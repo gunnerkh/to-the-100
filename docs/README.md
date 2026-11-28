@@ -4,6 +4,8 @@ To-the-100 is a mobile app that turns the habits most strongly linked to a longe
 
 These docs are the single source of truth for the product. Start with the PRD.
 
+**Current status and handoff:** [process/status.md](process/status.md) (read this first in a new session).
+
 ## Product
 - [Product requirements (PRD)](product/prd.md): what Version 1 does and why
 - [Decisions log](product/decisions-log.md): every founder decision, newest at the bottom
