@@ -5,6 +5,7 @@
   "exports": { ".": "./index.ts" },
   "scripts": {
     "test": "vitest run",
+    "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "run": "node --import tsx src/cli.ts run --gold fixtures/sample-gold-set.json --adapter mock --prices config/prices.example.json --out reports",
     "agreement": "node --import tsx src/cli.ts agreement --gold fixtures/sample-gold-set.json",
