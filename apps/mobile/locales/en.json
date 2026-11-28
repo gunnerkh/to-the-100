@@ -1,0 +1,5 @@
+{
+  "ios": {
+    "NSHealthShareUsageDescription": "To-the-100 reads your steps and sleep to show your daily habits. The app only reads this data and never changes it."
+  }
+}

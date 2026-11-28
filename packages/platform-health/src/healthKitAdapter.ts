@@ -1,0 +1,107 @@
+import {
+  AuthorizationRequestStatus,
+  CategoryValueSleepAnalysis,
+  getRequestStatusForAuthorization,
+  isHealthDataAvailableAsync,
+  queryCategorySamples,
+  querySources,
+  queryStatisticsCollectionForQuantity,
+  requestAuthorization,
+} from '@kingstinct/react-native-healthkit'
+import { healthKitIdentifiers } from './consts'
+import { toDailySteps } from './dailySteps'
+import { healthKitSource, uniqueSources } from './dataSources'
+import { bucketStartToLocalDateKey, sleepQueryStart } from './localDays'
+import { mapHealthKitPermission } from './permissionState'
+import type { HealthKitRequestStatus } from './permissionState'
+import type { HealthAdapter, HealthPermissionStatus, LocalDayRange, SleepSegment, SleepSegmentKind } from './types'
+
+// Read-only: nothing in toShare, so iOS never asks for write access.
+const authorizationRequest = {
+  toRead: [healthKitIdentifiers.steps, healthKitIdentifiers.sleep],
+} as const
+
+// limit 0 means "all samples" in @kingstinct/react-native-healthkit.
+const allSamples = 0
+
+const toRequestStatus = (status: AuthorizationRequestStatus): HealthKitRequestStatus => {
+  if (status === AuthorizationRequestStatus.shouldRequest) {
+    return 'shouldRequest'
+  }
+  return status === AuthorizationRequestStatus.unnecessary ? 'alreadyRequested' : 'unknown'
+}
+
+export const toSleepSegmentKind = (value: number): SleepSegmentKind => {
+  if (value === CategoryValueSleepAnalysis.inBed) {
+    return 'inBed'
+  }
+  return value === CategoryValueSleepAnalysis.awake ? 'awake' : 'asleep'
+}
+
+const getPermissionStatus = async (): Promise<HealthPermissionStatus> => {
+  const isHealthDataAvailable = await isHealthDataAvailableAsync()
+  if (!isHealthDataAvailable) {
+    return mapHealthKitPermission({ isHealthDataAvailable, requestStatus: 'unknown' })
+  }
+  const status = await getRequestStatusForAuthorization(authorizationRequest)
+  return mapHealthKitPermission({ isHealthDataAvailable, requestStatus: toRequestStatus(status) })
+}
+
+const requestPermissions = async (): Promise<HealthPermissionStatus> => {
+  if (await isHealthDataAvailableAsync()) {
+    await requestAuthorization(authorizationRequest)
+  }
+  return getPermissionStatus()
+}
+
+// HKStatisticsCollectionQuery with one-day intervals anchored at local midnight. Apple merges phone and
+// watch samples, so the totals match the Health app instead of adding both devices.
+const readDailySteps = async (range: LocalDayRange) => {
+  const statistics = await queryStatisticsCollectionForQuantity(
+    healthKitIdentifiers.steps,
+    ['cumulativeSum'],
+    range.start,
+    { day: 1 },
+    { filter: { date: { startDate: range.start, endDate: range.end } }, unit: 'count' },
+  )
+  const buckets = statistics.flatMap((interval) =>
+    interval.startDate ? [{ date: bucketStartToLocalDateKey(interval.startDate), steps: interval.sumQuantity?.quantity ?? null }] : [],
+  )
+  return toDailySteps(buckets, range)
+}
+
+const readSleepSegments = async (range: LocalDayRange): Promise<SleepSegment[]> => {
+  const samples = await queryCategorySamples(healthKitIdentifiers.sleep, {
+    limit: allSamples,
+    ascending: true,
+    filter: { date: { startDate: sleepQueryStart(range), endDate: range.end } },
+  })
+  return samples.map((sample) => ({
+    start: sample.startDate,
+    end: sample.endDate,
+    kind: toSleepSegmentKind(sample.value),
+    sourceId: sample.sourceRevision.source.bundleIdentifier,
+  }))
+}
+
+const readDataSources = async (range: LocalDayRange) => {
+  const dateFilter = { date: { startDate: sleepQueryStart(range), endDate: range.end } }
+  const [stepSources, sleepSources] = await Promise.all([
+    querySources(healthKitIdentifiers.steps, dateFilter),
+    querySources(healthKitIdentifiers.sleep, dateFilter),
+  ])
+  return {
+    steps: uniqueSources(stepSources.map(healthKitSource)),
+    sleep: uniqueSources(sleepSources.map(healthKitSource)),
+  }
+}
+
+export const createHealthKitAdapter = (openAppSettings: () => Promise<void>): HealthAdapter => ({
+  platform: 'ios',
+  getPermissionStatus,
+  requestPermissions,
+  readDailySteps,
+  readSleepSegments,
+  readDataSources,
+  openSettings: openAppSettings,
+})

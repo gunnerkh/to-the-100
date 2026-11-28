@@ -32,13 +32,19 @@ eas.json             EAS Build profiles: development, development-simulator, pre
 src/app/             Expo Router routes (default exports are required here)
   _layout.tsx        Root: i18n provider, status bar
   (tabs)/            Home (index), Progress, Family, Me
-src/components/      PlaceholderScreen (temporary)
+  debug/health.tsx   Health data check (development builds only)
+src/components/      PlaceholderScreen (temporary), HealthDebugScreen
 src/consts/          Tab list, placeholder theme tokens
-src/hooks/           useThemeColors
+src/hooks/           useThemeColors, useHealthCoverageReport
 src/i18n.ts          Creates the i18n instance from the device language
+locales/             Translated iOS permission text (Info.plist)
 ```
 
-Translations live in `@tothe100/core-i18n`; the encrypted database in `@tothe100/platform-storage`.
+Translations live in `@tothe100/core-i18n`; the encrypted database in `@tothe100/platform-storage`; Apple Health and Health Connect in `@tothe100/platform-health`.
+
+### Health data check (development builds only)
+
+For the [device test sheet](../../docs/qa/device-test-sheet.md). Open it from the Me tab ("Health data check (testing)") or with `tothe100://debug/health`. Release builds redirect it to Home and hide the link. It shows the permission state, steps and sleep coverage for the last 30 local days with per-day values, the data source apps, the time zone, and a **Share summary** button. The shared text has counts, percentages and app names only: no per-day values, and Apple device names (which can contain a person's name) are replaced by "Apple device".
 
 ## Settings
 
@@ -83,3 +89,4 @@ Also to decide before the first App Store upload: `ios.config.usesNonExemptEncry
 - VoiceOver and TalkBack read each tab by its name.
 - Dark mode on both platforms.
 - The encrypted-database checks listed in `packages/platform-storage/README.md`.
+- The health checks listed in `packages/platform-health/README.md`.

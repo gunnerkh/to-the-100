@@ -1,3 +1,4 @@
+import { IntlMessageFormat } from 'intl-messageformat'
 import { describe, expect, it } from 'vitest'
 import { localeInfo, pseudoLanguage, supportedLanguages } from './consts'
 import { createI18n, resolveLanguage, translations } from './createI18n'
@@ -11,7 +12,9 @@ const englishKeys = flattenKeys(translations.en).sort()
 
 describe('translation resources', () => {
   it('has at least the app name and the four tab titles', () => {
-    expect(englishKeys).toEqual(['app.name', 'tabs.family', 'tabs.home', 'tabs.me', 'tabs.progress'])
+    expect(englishKeys).toEqual(
+      expect.arrayContaining(['app.name', 'tabs.family', 'tabs.home', 'tabs.me', 'tabs.progress']),
+    )
   })
 
   it.each(supportedLanguages)('%s has exactly the English keys', (language) => {
@@ -28,7 +31,20 @@ describe('translation resources', () => {
   it.each(supportedLanguages)('%s parses as a valid ICU message', (language) => {
     const i18n = createI18n({ language })
     for (const key of englishKeys) {
-      expect(i18n.t(key), `${language}:${key}`).toBe(valueAt(translations[language], key))
+      const value = valueAt(translations[language], key) as string
+      expect(() => new IntlMessageFormat(value, language), `${language}:${key}`).not.toThrow()
+      if (!value.includes('{')) {
+        expect(i18n.t(key), `${language}:${key}`).toBe(value)
+      }
+    }
+  })
+
+  it.each(supportedLanguages)('%s uses the same placeholders as English', (language) => {
+    const placeholders = (message: string) => [...message.matchAll(/\{(\w+)/g)].map((match) => match[1]).sort()
+    for (const key of englishKeys) {
+      expect(placeholders(valueAt(translations[language], key) as string), `${language}:${key}`).toEqual(
+        placeholders(valueAt(translations.en, key) as string),
+      )
     }
   })
 
