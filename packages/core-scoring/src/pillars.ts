@@ -1,244 +1,247 @@
 import type { ScoringConfig } from './consts/scoringConfig'
-import { lerp, roundTo2 } from './math'
-import type { ClosePeopleAnswer, ComponentResult, HealthNumberInput, ScoringInput } from './types'
+import {
+  clampTo,
+  lerpIn,
+  lowerBandPoints,
+  piecewisePoints,
+  roundTo2,
+  scaleFraction,
+  upperBandPoints,
+} from './math'
+import type { ComponentId, ComponentResult, HealthNumberInput, PillarId, ScoringInput } from './types'
 
-type Components = ComponentResult[]
+type Components<P extends PillarId> = ComponentResult<P>[]
 
-const component = (id: string, max: number, earned: number | null): ComponentResult => ({
-  id,
-  max,
-  earned: earned === null ? null : roundTo2(earned),
-})
+/**
+ * Builders for one pillar's components. `points` takes earned points; `scaled` takes a 0-1 fraction
+ * of the component's maximum. The maximum comes from the config unless overridden.
+ */
+const componentKit = <P extends PillarId>(pillar: P, config: ScoringConfig) => {
+  const maxima: Record<ComponentId<P>, number> = config.components[pillar]
+  const points = (id: ComponentId<P>, earned: number | null, max: number = maxima[id]): ComponentResult<P> => ({
+    id,
+    max,
+    earned: earned === null ? null : roundTo2(earned),
+  })
+  const scaled = (id: ComponentId<P>, fraction: number | null, max: number = maxima[id]): ComponentResult<P> =>
+    points(id, fraction === null ? null : fraction * max, max)
+  return { points, scaled }
+}
 
 const isPresent = (value: number | null | undefined): value is number =>
   typeof value === 'number' && Number.isFinite(value)
 
-export const scoreActivity = (input: ScoringInput, config: ScoringConfig): Components => {
-  const max = config.components.activity
+/** Counts and amounts can never be negative; bad input is floored at zero. */
+const nonNegative = (value: number): number => Math.max(0, value)
+
+export const scoreActivity = (input: ScoringInput, config: ScoringConfig): Components<'activity'> => {
   const activity = input.activity
   if (!activity) return []
 
-  const hasEnoughDays = activity.stepDays >= config.minimumData.stepDays
-  const stepsFullAt = input.ageYears >= 60 ? config.steps.fullAt60Plus : config.steps.fullAtUnder60
-  const movement = input.wheelchair ? activity.avgDailyPushes : activity.avgDailySteps
-  const movementFraction = input.wheelchair
-    ? lerp(movement ?? 0, config.steps.pushesZeroAt, config.steps.pushesFullAt)
-    : lerp(movement ?? 0, config.steps.zeroAt, stepsFullAt)
-  const steps = hasEnoughDays && isPresent(movement) ? movementFraction * max.steps : null
-
-  const activeMinutes = isPresent(activity.activeMinutesWeek)
-    ? lerp(activity.activeMinutesWeek, 0, config.activeMinutesFullAt) * max.activeMinutes
-    : null
-
-  const sitting = isPresent(activity.sittingHoursPerDay) ? bandedHalf(activity.sittingHoursPerDay, 6, 8) * max.sitting : null
-  const tv = isPresent(activity.tvHoursPerDay) ? bandedHalf(activity.tvHoursPerDay, 3, 4) * max.tv : null
+  const { scaled, points } = componentKit('activity', config)
+  const rules = config.activity
+  const hours = config.inputRanges.hoursPerDay
+  const { sittingHoursPerDay, tvHoursPerDay, activeMinutesWeek } = activity
 
   return [
-    component('steps', max.steps, steps),
-    component('activeMinutes', max.activeMinutes, activeMinutes),
-    component('sitting', max.sitting, sitting),
-    component('tv', max.tv, tv),
+    scaled('steps', movementFraction(input, config)),
+    scaled('activeMinutes', isPresent(activeMinutesWeek) ? lerpIn(activeMinutesWeek, rules.activeMinutes) : null),
+    points('sitting', isPresent(sittingHoursPerDay) ? upperBandPoints(clampTo(sittingHoursPerDay, hours), rules.sitting) : null),
+    points('tv', isPresent(tvHoursPerDay) ? upperBandPoints(clampTo(tvHoursPerDay, hours), rules.tv) : null),
   ]
 }
 
-/** 1 below `full`, 0.5 up to `half`, 0 above. */
-const bandedHalf = (hours: number, full: number, half: number): number => {
-  if (hours < full) return 1
-  if (hours <= half) return 0.5
-  return 0
+/** Steps (or pushes for wheelchair users) as a 0-1 fraction; null without enough days of data. */
+const movementFraction = (input: ScoringInput, config: ScoringConfig): number | null => {
+  const activity = input.activity
+  if (!activity || activity.stepDays < config.minimumData.stepDays) return null
+
+  const { steps, pushes } = config.activity
+  if (input.wheelchair) return isPresent(activity.avgDailyPushes) ? lerpIn(activity.avgDailyPushes, pushes) : null
+  if (!isPresent(activity.avgDailySteps)) return null
+  const fullAt = input.ageYears >= steps.olderFromAge ? steps.fullAtOlder : steps.fullAtYounger
+  return lerpIn(activity.avgDailySteps, { from: steps.zeroAt, to: fullAt })
 }
 
-export const scoreFood = (input: ScoringInput, config: ScoringConfig): Components => {
-  const max = config.components.food
+export const scoreFood = (input: ScoringInput, config: ScoringConfig): Components<'food'> => {
+  const { scaled } = componentKit('food', config)
   const food = input.food
-  const measured = !!food && food.loggedDays >= config.minimumData.foodLoggedDays
+  const measured =
+    !!food &&
+    food.loggedDays >= config.minimumData.foodLoggedDays &&
+    isPresent(food.avgGoodGroups) &&
+    isPresent(food.avgLimitGroups)
+
   return [
-    component('goodGroups', max.goodGroups, measured ? lerp(food.avgGoodGroups, 1, 4) * max.goodGroups : null),
-    component('limitFoods', max.limitFoods, measured ? (1 - lerp(food.avgLimitGroups, 0, 2)) * max.limitFoods : null),
+    scaled('goodGroups', measured ? lerpIn(food.avgGoodGroups, config.food.goodGroups) : null),
+    scaled('limitFoods', measured ? 1 - lerpIn(food.avgLimitGroups, config.food.limitGroups) : null),
   ]
 }
 
-export const scoreSmokeFree = (input: ScoringInput, config: ScoringConfig, weight: number): Components => {
+export const scoreSmokeFree = (input: ScoringInput, config: ScoringConfig): Components<'smokeFree'> => {
+  const { points } = componentKit('smokeFree', config)
   const tobacco = input.tobacco
-  if (!tobacco) return [component('tobaccoStatus', weight, null)]
+  if (!tobacco) return [points('tobaccoStatus', null)]
 
-  const points = config.smokeFree
-  const statusPoints = smokeFreeStatusPoints(tobacco, points)
-  const penalty = tobacco.smokingAtHome ? points.smokingAtHomePenalty : 0
-  return [component('tobaccoStatus', weight, Math.max(0, statusPoints - penalty))]
+  const rules = config.smokeFree
+  const penalty = tobacco.smokingAtHome ? rules.smokingAtHomePenalty : 0
+  return [points('tobaccoStatus', nonNegative(smokeFreeStatusPoints(input, config) - penalty))]
 }
 
-const smokeFreeStatusPoints = (
-  tobacco: NonNullable<ScoringInput['tobacco']>,
-  points: ScoringConfig['smokeFree'],
-): number => {
-  if (tobacco.status === 'never') return points.never
-  if (tobacco.status === 'vapeOnly') return points.vapeOnly
-  if (tobacco.status === 'current') return points.current
-
-  const years = tobacco.yearsSinceQuit ?? 0
-  const smokingDays = tobacco.smokingDaysLast7 ?? 0
-  if (years < 1 && smokingDays >= points.quitModeSmokingDaysForCurrent) return points.current
-  if (years >= 15) return points.quit15Plus
-  if (years >= 5) return points.quit5To15
-  if (years >= 1) return points.quit1To5
-  return points.quitUnder1
+const smokeFreeStatusPoints = (input: ScoringInput, config: ScoringConfig): number => {
+  const rules = config.smokeFree
+  const status = input.tobacco?.status
+  if (status === 'never') return rules.never
+  if (status === 'vapeOnly') return rules.vapeOnly
+  if (status === 'current' || isCurrentSmoker(input, config)) return rules.current
+  return lowerBandPoints(yearsSinceQuit(input), rules.quitYearBands)
 }
 
+const yearsSinceQuit = (input: ScoringInput): number => nonNegative(input.tobacco?.yearsSinceQuit ?? 0)
+
+/** Current smoker, or in quit mode but smoking on enough of the last 7 days to count as current. */
 export const isCurrentSmoker = (input: ScoringInput, config: ScoringConfig): boolean => {
   const tobacco = input.tobacco
   if (!tobacco) return false
   if (tobacco.status === 'current') return true
   if (tobacco.status !== 'formerSmoker') return false
-  const years = tobacco.yearsSinceQuit ?? 0
-  return years < 1 && (tobacco.smokingDaysLast7 ?? 0) >= config.smokeFree.quitModeSmokingDaysForCurrent
+
+  const rules = config.smokeFree
+  const smokingDays = clampTo(tobacco.smokingDaysLast7 ?? 0, config.inputRanges.daysPerWeek)
+  return yearsSinceQuit(input) < rules.quitModeYears && smokingDays >= rules.quitModeSmokingDaysForCurrent
 }
 
-export const scoreFitness = (input: ScoringInput, config: ScoringConfig): Components => {
-  const max = config.components.fitness
+export const scoreFitness = (input: ScoringInput, config: ScoringConfig): Components<'fitness'> => {
+  const { scaled } = componentKit('fitness', config)
   const fitness = input.fitness
+  const rules = config.fitness
   const percentile = fitness?.vo2maxPercentile
-  const isEstimate = fitness?.vo2maxSource === 'estimate'
-  const cardioMax = isEstimate ? max.cardioEstimateCap : max.cardio
-  const cardio = isPresent(percentile) ? lerp(percentile, 10, 75) * cardioMax : null
-  const strength = isPresent(fitness?.strengthDaysPerWeek)
-    ? lerp(fitness.strengthDaysPerWeek, 0, 2) * max.strength
+  const cardioMax = fitness?.vo2maxSource === 'estimate' ? rules.cardioEstimateMax : undefined
+  const cardio = isPresent(percentile)
+    ? lerpIn(clampTo(percentile, config.inputRanges.vo2maxPercentile), rules.vo2maxPercentile)
     : null
 
-  return [
-    component('cardio', cardioMax, cardio),
-    component('strength', max.strength, strength),
-    component('functional', max.functional, null),
-  ]
+  return [scaled('cardio', cardio, cardioMax), scaled('strength', strengthFraction(input, config)), scaled('functional', null)]
 }
 
-export const scoreHealthNumbers = (input: ScoringInput, config: ScoringConfig): Components => {
-  const max = config.components.healthNumbers
+/** Strength days need enough weeks answered (spec section 5), like social days. */
+const strengthFraction = (input: ScoringInput, config: ScoringConfig): number | null => {
+  const fitness = input.fitness
+  if (!fitness || !isPresent(fitness.strengthDaysPerWeek)) return null
+  if (fitness.weeksAnswered < config.minimumData.strengthWeeksAnswered) return null
+  return lerpIn(clampTo(fitness.strengthDaysPerWeek, config.inputRanges.daysPerWeek), config.fitness.strengthDays)
+}
+
+export const scoreHealthNumbers = (input: ScoringInput, config: ScoringConfig): Components<'healthNumbers'> => {
+  const { points } = componentKit('healthNumbers', config)
+  const maxima = config.components.healthNumbers
+  const rules = config.healthNumbers
   const numbers = input.healthNumbers
+
   const scoreNumber = (value: HealthNumberInput | null | undefined, maxPoints: number): number | null => {
-    if (!value || value.measuredDaysAgo > max.validDays) return null
-    const rangePoints = value.inTargetRange === 'yes' ? maxPoints - max.measuredPoint : 0
-    return max.measuredPoint + rangePoints
+    if (!value || value.measuredDaysAgo > rules.validDays) return null
+    const rangePoints = value.inTargetRange === 'yes' ? maxPoints - rules.measuredPoints : 0
+    return rules.measuredPoints + rangePoints
   }
-  const bloodSugar = numbers?.hasDiabetes ? null : scoreNumber(numbers?.bloodSugar, max.bloodSugar)
+  const bloodSugar = numbers?.hasDiabetes ? null : scoreNumber(numbers?.bloodSugar, maxima.bloodSugar)
 
   return [
-    component('bloodPressure', max.bloodPressure, scoreNumber(numbers?.bloodPressure, max.bloodPressure)),
-    component('bloodSugar', max.bloodSugar, bloodSugar),
-    component('cholesterol', max.cholesterol, scoreNumber(numbers?.cholesterol, max.cholesterol)),
+    points('bloodPressure', scoreNumber(numbers?.bloodPressure, maxima.bloodPressure)),
+    points('bloodSugar', bloodSugar),
+    points('cholesterol', scoreNumber(numbers?.cholesterol, maxima.cholesterol)),
   ]
 }
 
-export const scoreSleep = (input: ScoringInput, config: ScoringConfig): Components => {
-  const max = config.components.sleep
+export const scoreSleep = (input: ScoringInput, config: ScoringConfig): Components<'sleep'> => {
+  const { points, scaled } = componentKit('sleep', config)
   const sleep = input.sleep
-  const hasNights = !!sleep && sleep.nights >= config.minimumData.sleepNights
-
-  const duration = hasNights ? sleepDurationPoints(sleep.avgHours, config) : null
+  const hasNights = !!sleep && sleep.nights >= config.minimumData.sleepNights && isPresent(sleep.avgHours)
+  const duration = hasNights
+    ? upperBandPoints(clampTo(sleep.avgHours, config.inputRanges.hoursPerDay), config.sleep.duration)
+    : null
   const regularity =
     hasNights && isPresent(sleep.midpointSdMinutes) && sleep.regularityTrusted !== false
-      ? regularityPoints(sleep.midpointSdMinutes)
+      ? piecewisePoints(nonNegative(sleep.midpointSdMinutes), config.sleep.regularity)
       : null
+  const hasRested = !!sleep && (sleep.restedAnswers ?? 0) >= config.minimumData.restedAnswers
   const rested =
-    !!sleep && (sleep.restedAnswers ?? 0) >= config.minimumData.restedAnswers && isPresent(sleep.avgRested)
-      ? ((sleep.avgRested - 1) / 4) * max.rested
-      : null
+    hasRested && isPresent(sleep.avgRested) ? scaleFraction(sleep.avgRested, config.inputRanges.restedFace) : null
 
-  return [
-    component('duration', max.duration, duration),
-    component('regularity', max.regularity, regularity),
-    component('rested', max.rested, rested),
-  ]
+  return [points('duration', duration), points('regularity', regularity), scaled('rested', rested)]
 }
 
-const sleepDurationPoints = (hours: number, config: ScoringConfig): number => {
-  const band = config.sleepDuration.find((entry) => (entry.inclusive ? hours <= entry.upTo : hours < entry.upTo))
-  return band ? band.points : config.sleepDurationAbove
-}
-
-/** 3 points up to 30 min SD, linear to 2 at 60, to 1 at 90, 0 above 90. */
-const regularityPoints = (sdMinutes: number): number => {
-  if (sdMinutes <= 30) return 3
-  if (sdMinutes <= 60) return 3 - (sdMinutes - 30) / 30
-  if (sdMinutes <= 90) return 2 - (sdMinutes - 60) / 30
-  return 0
-}
-
-const closePeoplePoints: Record<ClosePeopleAnswer, number> = { '0': 0, '1-2': 1, '3-5': 1.5, '6+': 2 }
-
-export const scoreFamilyFriends = (input: ScoringInput, config: ScoringConfig): Components => {
-  const max = config.components.familyFriends
+export const scoreFamilyFriends = (input: ScoringInput, config: ScoringConfig): Components<'familyFriends'> => {
+  const { points } = componentKit('familyFriends', config)
+  const rules = config.familyFriends
   const family = input.familyFriends
   const hasWeeks = !!family && family.weeksAnswered >= config.minimumData.familyWeeksAnswered
-  const socialDays = hasWeeks && isPresent(family.socialDaysAvg) ? socialDaysPoints(family.socialDaysAvg) : null
-  const closePeople = family?.closePeople ? closePeoplePoints[family.closePeople] : null
-  const groups = typeof family?.inGroup === 'boolean' ? (family.inGroup ? max.groups : 0) : null
+  const socialDays =
+    hasWeeks && isPresent(family.socialDaysAvg)
+      ? lowerBandPoints(clampTo(family.socialDaysAvg, config.inputRanges.daysPerWeek), rules.socialDays)
+      : null
+  const closePeople = family?.closePeople ? rules.closePeople[family.closePeople] : null
+  const inGroup = family?.inGroup
+  const groups = typeof inGroup === 'boolean' ? (inGroup ? rules.groups.member : rules.groups.notMember) : null
 
-  return [
-    component('socialDays', max.socialDays, socialDays),
-    component('closePeople', max.closePeople, closePeople),
-    component('groups', max.groups, groups),
-  ]
+  return [points('socialDays', socialDays), points('closePeople', closePeople), points('groups', groups)]
 }
 
-const socialDaysPoints = (days: number): number => {
-  if (days >= 5) return 4
-  if (days >= 3) return 3
-  if (days >= 1) return 1.5
-  return 0
+export const scoreAlcohol = (input: ScoringInput, config: ScoringConfig): Components<'alcohol'> => {
+  const { points } = componentKit('alcohol', config)
+  return [points('pattern', alcoholPatternPoints(input, config))]
 }
 
-export const scoreAlcohol = (input: ScoringInput, config: ScoringConfig, weight: number): Components => {
+const alcoholPatternPoints = (input: ScoringInput, config: ScoringConfig): number | null => {
   const alcohol = input.alcohol
-  if (!alcohol) return [component('pattern', weight, null)]
-  if (alcohol.nonDrinker) return [component('pattern', weight, weight)]
-  if (alcohol.daysAnswered < config.minimumData.alcoholDaysAnswered) return [component('pattern', weight, null)]
+  const rules = config.alcohol
+  if (!alcohol) return null
+  if (alcohol.nonDrinker) return rules.points.none
+  if (alcohol.daysAnswered < config.minimumData.alcoholDaysAnswered) return null
 
   const country = config.countries[input.country] ?? config.countries.default
-  if (!country) return [component('pattern', weight, null)]
+  if (!country) return null
   const useMale = input.sex === 'male'
   const weeklyLimit = useMale ? country.weeklyLimitDrinks.male : country.weeklyLimitDrinks.female
   const heavyDay = useMale ? country.heavyDayDrinks.male : country.heavyDayDrinks.female
+  const totalDrinks = nonNegative(alcohol.totalDrinks7d)
+  const maxDrinksOneDay = nonNegative(alcohol.maxDrinksOneDay)
 
-  if (alcohol.totalDrinks7d === 0) return [component('pattern', weight, weight)]
-  if (alcohol.maxDrinksOneDay >= heavyDay || alcohol.totalDrinks7d > weeklyLimit) return [component('pattern', weight, 0)]
-  if (alcohol.totalDrinks7d <= 7) return [component('pattern', weight, 4)]
-  return [component('pattern', weight, 2)]
+  if (totalDrinks === 0) return rules.points.none
+  if (maxDrinksOneDay >= heavyDay || totalDrinks > weeklyLimit) return rules.points.overLimit
+  if (totalDrinks <= rules.lowAverageWeeklyDrinks) return rules.points.lowAverage
+  return rules.points.withinLimit
 }
 
-export const scoreBody = (input: ScoringInput, config: ScoringConfig): Components => {
-  const max = config.components.body
+export const scoreBody = (input: ScoringInput, config: ScoringConfig): Components<'body'> => {
+  const { points, scaled } = componentKit('body', config)
   const body = input.body
   const bmi = isPresent(body?.bmi) ? bmiPoints(body.bmi, input.ageYears, config) : null
-  const waist = isPresent(body?.waistToHeight) ? (1 - lerp(body.waistToHeight, 0.5, 0.6)) * max.waistToHeight : null
-  return [component('bmi', max.bmi, bmi), component('waistToHeight', max.waistToHeight, waist)]
+  const waist = isPresent(body?.waistToHeight) ? 1 - lerpIn(body.waistToHeight, config.body.waistToHeight) : null
+  return [points('bmi', bmi), scaled('waistToHeight', waist)]
 }
 
 const bmiPoints = (bmi: number, ageYears: number, config: ScoringConfig): number => {
-  const band = config.bmiBands.find((entry) => bmi >= entry.from && bmi < entry.to)
+  const band = config.body.bmiBands.find((entry) => bmi >= entry.from && bmi < entry.to)
   if (!band) return 0
-  return ageYears >= 65 ? band.age65Plus : band.under65
+  return ageYears >= config.body.bmiOlderFromAge ? band.older : band.younger
 }
 
-export const scoreMood = (input: ScoringInput, config: ScoringConfig): Components => {
-  const max = config.components.mood
+export const scoreMood = (input: ScoringInput, config: ScoringConfig): Components<'mood'> => {
+  const { points, scaled } = componentKit('mood', config)
+  const ranges = config.inputRanges
   const mood = input.mood
-  const trend =
-    !!mood && mood.taps30d >= config.minimumData.moodTaps && isPresent(mood.avgMood)
-      ? ((mood.avgMood - 1) / 4) * max.trend
-      : null
-  const who5 = isPresent(mood?.who5Raw) ? ((mood.who5Raw * 4) / 100) * max.who5 : null
-  const practice = isPresent(mood?.practiceDaysPerWeek) ? practicePoints(mood.practiceDaysPerWeek) * max.practice : null
-  return [component('trend', max.trend, trend), component('who5', max.who5, who5), component('practice', max.practice, practice)]
+  const hasTaps = !!mood && mood.taps30d >= config.minimumData.moodTaps
+  const trend = hasTaps && isPresent(mood.avgMood) ? scaleFraction(mood.avgMood, ranges.moodTap) : null
+  const who5 = isPresent(mood?.who5Raw) ? scaleFraction(mood.who5Raw, ranges.who5Raw) : null
+  const practice = isPresent(mood?.practiceDaysPerWeek)
+    ? lowerBandPoints(clampTo(mood.practiceDaysPerWeek, ranges.daysPerWeek), config.mood.practiceDays)
+    : null
+
+  return [scaled('trend', trend), scaled('who5', who5), points('practice', practice)]
 }
 
-const practicePoints = (days: number): number => {
-  if (days >= 3) return 1
-  if (days >= 1) return 0.5
-  return 0
-}
-
-export const scorePurpose = (input: ScoringInput, weight: number): Components => {
+export const scorePurpose = (input: ScoringInput, config: ScoringConfig): Components<'purpose'> => {
+  const { scaled } = componentKit('purpose', config)
   const answer = input.purpose?.avgAnswer
-  return [component('purpose', weight, isPresent(answer) ? ((answer - 1) / 3) * weight : null)]
+  return [scaled('purpose', isPresent(answer) ? scaleFraction(answer, config.inputRanges.purposeAnswer) : null)]
 }
