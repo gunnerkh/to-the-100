@@ -36,3 +36,6 @@ These docs are the single source of truth for the product. Start with the PRD.
 - Decisions go in the decisions log first, then into the PRD or spec they affect.
 - When the PRD and the research report disagree, the PRD and decisions log win.
 - Keep one topic per file and link between files instead of copying text.
+
+## Meetings
+- [28 November 2026: team review](meetings/2026-11-28-team-review.md): minutes, founder decisions needed and the 2-week plan (30 Nov - 13 Dec)
