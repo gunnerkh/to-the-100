@@ -1,9 +1,10 @@
-export { calculateScore, combinePillars, buildPillarResult, levelFor, pickFocus, pillarOrder } from './calculateScore'
+export { calculateScore, combinePillars, levelFor, pickFocus } from './calculateScore'
 export { scoringConfigV1 } from './consts/scoringConfig'
-export type { BmiBand, CountryAlcoholConfig, ScoringConfig } from './consts/scoringConfig'
-export { lerp } from './math'
+export type { ScoringConfig } from './consts/scoringConfig'
 export type {
   ClosePeopleAnswer,
+  ComponentId,
+  ComponentIdByPillar,
   ComponentResult,
   HealthNumberInput,
   Level,

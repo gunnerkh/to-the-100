@@ -1,0 +1,61 @@
+# @tothe100/core-i18n
+
+Translations and the i18next setup for To-the-100. Pure TypeScript (i18next + ICU message format), no React or platform code, so the app, tests and the backend can all use it. The React binding (`react-i18next`) and device-language detection (`expo-localization`) live in `apps/mobile`.
+
+## Usage
+
+```ts
+import { createI18n, resolveLanguage } from '@tothe100/core-i18n'
+
+const i18n = createI18n({ language: resolveLanguage(['az-AZ', 'en-GB']) })
+i18n.t('tabs.home') // "Ana səhifə"
+```
+
+## Languages
+
+| Code | Language | File | Status |
+|---|---|---|---|
+| `en` | English | `src/consts/en.ts` | Source of truth |
+| `az` | Azerbaijani | `src/consts/az.ts` | Seima's proposals, **needs native review** |
+| `ja` | Japanese | `src/consts/ja.ts` | Seima's proposals, **needs native review** |
+| `en-XA` | Pseudo-locale | generated from English | Development only |
+
+The review status is also in code (`localeInfo`), so the app or a script can list what still needs review. Change it to `reviewed` only after a native speaker signs off.
+
+`az.ts` and `ja.ts` are typed against `en.ts`: a missing or extra key fails `pnpm typecheck`, and the tests check that every language has every key with a non-empty value.
+
+## Key naming
+
+- Dot-separated path: `area.screen.element`, with each segment in lowerCamelCase. Example: `checkIn.mood.title`, `home.focus.doneButton`.
+- The first segment is the feature or area (`app`, `tabs`, `home`, `checkIn`, `weeklyReview`, `settings`, `notifications`, `common`).
+- Name keys by meaning, not by the English text: `home.startCheckIn`, not `home.startCheckInButtonText` or `home.start`.
+- Suffixes for common roles: `title`, `body`, `button`, `label`, `hint` (screen-reader hint), `a11yLabel` (screen-reader label when it differs from the visible text), `error`, `empty`.
+- Shared words go under `common` (`common.notNow`, `common.save`). Do not reuse a key from another screen just because the English matches; the other languages may need different words.
+- Notification text goes under `notifications` and must stay neutral (no health details).
+- Never build sentences by joining keys. Use one key with ICU placeholders instead.
+
+## Plurals and placeholders (ICU)
+
+Messages use ICU MessageFormat through `i18next-icu`, so each language gets its own plural categories:
+
+```ts
+// en
+days: '{count, plural, one {# day} other {# days}}'
+// ja (no plural forms)
+days: '{count, plural, other {#日}}'
+// az
+days: '{count, plural, other {# gün}}'
+
+i18n.t('days', { count: 3 })
+```
+
+Use `{name}` for simple placeholders. Do not use i18next's `{{name}}` or `_one`/`_other` key suffixes; they do not work with the ICU plugin.
+
+## Pseudo-locale
+
+`createI18n({ language: 'en-XA', includePseudoLocale: true })` serves English with accented letters, brackets and about 40% extra length (the design rule for Azerbaijani). Use it in development builds to catch hard-coded strings (they stay plain) and text that truncates or overflows. Placeholders and plural syntax keep working.
+
+## Scripts
+
+- `pnpm typecheck`
+- `pnpm test` (Vitest)

@@ -1,0 +1,9 @@
+{
+  "$comment": "Prices per adapter id. Fill real vendor rows from the signed terms or the price page on the day of the run, and note the date in the PR. The mock row is made up.",
+  "mock": {
+    "currency": "USD",
+    "inputPerMillionTokens": 1.0,
+    "outputPerMillionTokens": 4.0,
+    "perImage": 0
+  }
+}

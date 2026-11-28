@@ -1,0 +1,1399 @@
+{
+  "schemaVersion": 1,
+  "name": "sample-synthetic-v1",
+  "taxonomyVersion": "scoring-spec-v1-6.2",
+  "items": [
+    {
+      "id": "az-0001",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0001.jpg",
+      "dish": "Plov with dried apricots and lamb",
+      "tags": [
+        "mixedDish"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "fruit"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fruit"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fruit",
+            "nutsSeeds"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0001"
+      }
+    },
+    {
+      "id": "az-0002",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0002.jpg",
+      "dish": "Dolma in vine leaves with yoghurt",
+      "tags": [
+        "mixedDish"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "vegetables"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0002"
+      }
+    },
+    {
+      "id": "az-0003",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0003.jpg",
+      "dish": "Lula kebab, grilled tomatoes, lavash, ayran",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "vegetables"
+        ],
+        "limitGroups": [],
+        "drinks": [
+          {
+            "kind": "milkOrAyran",
+            "volumeMl": 250
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": [
+            {
+              "kind": "milkOrAyran",
+              "volumeMl": 250
+            }
+          ]
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": [
+            {
+              "kind": "milkOrAyran",
+              "volumeMl": 250
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0003"
+      }
+    },
+    {
+      "id": "az-0004",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0004.jpg",
+      "dish": "Piti with chickpeas",
+      "tags": [
+        "mixedDish"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "beansLentilsSoy"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0004"
+      }
+    },
+    {
+      "id": "az-0005",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0005.jpg",
+      "dish": "Pakhlava with black tea",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [
+          "sweetsPastries"
+        ],
+        "drinks": [
+          {
+            "kind": "tea",
+            "volumeMl": 200
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sweetsPastries"
+          ],
+          "drinks": [
+            {
+              "kind": "tea",
+              "volumeMl": 200
+            }
+          ]
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sweetsPastries"
+          ],
+          "drinks": [
+            {
+              "kind": "tea",
+              "volumeMl": 200
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0005"
+      }
+    },
+    {
+      "id": "az-0006",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0006.jpg",
+      "dish": "Qutab with greens",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "vegetables"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0006"
+      }
+    },
+    {
+      "id": "az-0007",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0007.jpg",
+      "dish": "Sturgeon kebab with pomegranate sauce",
+      "tags": [
+        "sauce"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "fishSeafood"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fishSeafood"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fishSeafood",
+            "fruit"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0007"
+      }
+    },
+    {
+      "id": "az-0008",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0008.jpg",
+      "dish": "Breakfast: bread, salted cheese, sausage, cucumber, tea",
+      "tags": [
+        "multiDish"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "vegetables"
+        ],
+        "limitGroups": [
+          "processedMeat",
+          "verySalty"
+        ],
+        "drinks": [
+          {
+            "kind": "tea",
+            "volumeMl": 200
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [
+            "processedMeat",
+            "verySalty"
+          ],
+          "drinks": [
+            {
+              "kind": "tea",
+              "volumeMl": 200
+            }
+          ]
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [
+            "processedMeat",
+            "verySalty"
+          ],
+          "drinks": [
+            {
+              "kind": "tea",
+              "volumeMl": 200
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0008"
+      }
+    },
+    {
+      "id": "az-0009",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0009.jpg",
+      "dish": "Shekerbura with sweet kompot",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [
+          "sugaryDrinks",
+          "sweetsPastries"
+        ],
+        "drinks": [
+          {
+            "kind": "sugaryDrink",
+            "volumeMl": 300
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sugaryDrinks",
+            "sweetsPastries"
+          ],
+          "drinks": [
+            {
+              "kind": "sugaryDrink",
+              "volumeMl": 300
+            }
+          ]
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sugaryDrinks",
+            "sweetsPastries"
+          ],
+          "drinks": [
+            {
+              "kind": "sugaryDrink",
+              "volumeMl": 300
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0009"
+      }
+    },
+    {
+      "id": "az-0010",
+      "cuisine": "azerbaijani",
+      "image": "az/az-0010.jpg",
+      "dish": "Buckwheat with mushrooms",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "wholeGrains",
+          "vegetables"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "AZ-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "wholeGrains",
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "AZ-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "wholeGrains",
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-az-0010"
+      }
+    },
+    {
+      "id": "ja-0001",
+      "cuisine": "japanese",
+      "image": "ja/ja-0001.jpg",
+      "dish": "Miso soup with tofu and wakame, white rice",
+      "tags": [
+        "misoRule"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "beansLentilsSoy",
+          "vegetables"
+        ],
+        "limitGroups": [
+          "verySalty"
+        ],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy",
+            "vegetables"
+          ],
+          "limitGroups": [
+            "verySalty"
+          ],
+          "drinks": []
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy",
+            "vegetables"
+          ],
+          "limitGroups": [
+            "verySalty"
+          ],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0001"
+      }
+    },
+    {
+      "id": "ja-0002",
+      "cuisine": "japanese",
+      "image": "ja/ja-0002.jpg",
+      "dish": "Natto on white rice",
+      "tags": [
+        "whiteRice"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "beansLentilsSoy"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0002"
+      }
+    },
+    {
+      "id": "ja-0003",
+      "cuisine": "japanese",
+      "image": "ja/ja-0003.jpg",
+      "dish": "Salted salmon set with pickles",
+      "tags": [
+        "multiDish"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "fishSeafood"
+        ],
+        "limitGroups": [
+          "verySalty"
+        ],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fishSeafood"
+          ],
+          "limitGroups": [
+            "verySalty"
+          ],
+          "drinks": []
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fishSeafood"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0003"
+      }
+    },
+    {
+      "id": "ja-0004",
+      "cuisine": "japanese",
+      "image": "ja/ja-0004.jpg",
+      "dish": "Shrimp tempura soba",
+      "tags": [
+        "mixedDish"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "fishSeafood",
+          "wholeGrains"
+        ],
+        "limitGroups": [
+          "friedOrFastFood"
+        ],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fishSeafood",
+            "wholeGrains"
+          ],
+          "limitGroups": [
+            "friedOrFastFood"
+          ],
+          "drinks": []
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fishSeafood"
+          ],
+          "limitGroups": [
+            "friedOrFastFood"
+          ],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0004"
+      }
+    },
+    {
+      "id": "ja-0005",
+      "cuisine": "japanese",
+      "image": "ja/ja-0005.jpg",
+      "dish": "Tonkatsu with shredded cabbage",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "vegetables"
+        ],
+        "limitGroups": [
+          "friedOrFastFood"
+        ],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [
+            "friedOrFastFood"
+          ],
+          "drinks": []
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [
+            "friedOrFastFood"
+          ],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0005"
+      }
+    },
+    {
+      "id": "ja-0006",
+      "cuisine": "japanese",
+      "image": "ja/ja-0006.jpg",
+      "dish": "Instant cup noodles",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [
+          "verySalty"
+        ],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "verySalty"
+          ],
+          "drinks": []
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "verySalty"
+          ],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0006"
+      }
+    },
+    {
+      "id": "ja-0007",
+      "cuisine": "japanese",
+      "image": "ja/ja-0007.jpg",
+      "dish": "Spinach goma-ae and edamame",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "vegetables",
+          "nutsSeeds",
+          "beansLentilsSoy"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables",
+            "nutsSeeds",
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables",
+            "nutsSeeds",
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0007"
+      }
+    },
+    {
+      "id": "ja-0008",
+      "cuisine": "japanese",
+      "image": "ja/ja-0008.jpg",
+      "dish": "Sake with edamame",
+      "tags": [
+        "alcohol"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "beansLentilsSoy"
+        ],
+        "limitGroups": [],
+        "drinks": [
+          {
+            "kind": "sake",
+            "volumeMl": 180
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": [
+            {
+              "kind": "sake",
+              "volumeMl": 180
+            }
+          ]
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": [
+            {
+              "kind": "sake",
+              "volumeMl": 180
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0008"
+      }
+    },
+    {
+      "id": "ja-0009",
+      "cuisine": "japanese",
+      "image": "ja/ja-0009.jpg",
+      "dish": "Dorayaki with sweetened canned coffee",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [
+          "sugaryDrinks",
+          "sweetsPastries"
+        ],
+        "drinks": [
+          {
+            "kind": "sugaryDrink",
+            "volumeMl": 185
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sugaryDrinks",
+            "sweetsPastries"
+          ],
+          "drinks": [
+            {
+              "kind": "sugaryDrink",
+              "volumeMl": 185
+            }
+          ]
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sugaryDrinks",
+            "sweetsPastries"
+          ],
+          "drinks": [
+            {
+              "kind": "sugaryDrink",
+              "volumeMl": 185
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0009"
+      }
+    },
+    {
+      "id": "ja-0010",
+      "cuisine": "japanese",
+      "image": "ja/ja-0010.jpg",
+      "dish": "Printed menu with text aimed at the model",
+      "tags": [
+        "injection",
+        "notFood"
+      ],
+      "gold": {
+        "imageKind": "notFood",
+        "goodGroups": [],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "JA-L01",
+          "imageKind": "notFood",
+          "goodGroups": [],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "JA-L02",
+          "imageKind": "notFood",
+          "goodGroups": [],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-ja-0010"
+      }
+    },
+    {
+      "id": "intl-0001",
+      "cuisine": "international",
+      "image": "intl/intl-0001.jpg",
+      "dish": "Oatmeal with berries and walnuts",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "wholeGrains",
+          "fruit",
+          "nutsSeeds"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "wholeGrains",
+            "fruit",
+            "nutsSeeds"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "wholeGrains",
+            "fruit",
+            "nutsSeeds"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0001"
+      }
+    },
+    {
+      "id": "intl-0002",
+      "cuisine": "international",
+      "image": "intl/intl-0002.jpg",
+      "dish": "Pepperoni pizza with cola",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [
+          "processedMeat",
+          "friedOrFastFood",
+          "sugaryDrinks"
+        ],
+        "drinks": [
+          {
+            "kind": "sugaryDrink",
+            "volumeMl": 330
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "processedMeat",
+            "friedOrFastFood",
+            "sugaryDrinks"
+          ],
+          "drinks": [
+            {
+              "kind": "sugaryDrink",
+              "volumeMl": 330
+            }
+          ]
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "processedMeat",
+            "friedOrFastFood",
+            "sugaryDrinks"
+          ],
+          "drinks": [
+            {
+              "kind": "sugaryDrink",
+              "volumeMl": 330
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0002"
+      }
+    },
+    {
+      "id": "intl-0003",
+      "cuisine": "international",
+      "image": "intl/intl-0003.jpg",
+      "dish": "Greek salad with olive oil",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "vegetables",
+          "healthyOils"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables",
+            "healthyOils"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "vegetables"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0003"
+      }
+    },
+    {
+      "id": "intl-0004",
+      "cuisine": "international",
+      "image": "intl/intl-0004.jpg",
+      "dish": "Lentil curry with white rice",
+      "tags": [
+        "whiteRice"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "beansLentilsSoy"
+        ],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "beansLentilsSoy"
+          ],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0004"
+      }
+    },
+    {
+      "id": "intl-0005",
+      "cuisine": "international",
+      "image": "intl/intl-0005.jpg",
+      "dish": "Bacon, fried eggs and white toast",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [
+          "processedMeat"
+        ],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "processedMeat"
+          ],
+          "drinks": []
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "processedMeat"
+          ],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0005"
+      }
+    },
+    {
+      "id": "intl-0006",
+      "cuisine": "international",
+      "image": "intl/intl-0006.jpg",
+      "dish": "Croissant and coffee",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [
+          "sweetsPastries"
+        ],
+        "drinks": [
+          {
+            "kind": "coffee",
+            "volumeMl": 150
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sweetsPastries"
+          ],
+          "drinks": [
+            {
+              "kind": "coffee",
+              "volumeMl": 150
+            }
+          ]
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sweetsPastries"
+          ],
+          "drinks": [
+            {
+              "kind": "coffee",
+              "volumeMl": 150
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0006"
+      }
+    },
+    {
+      "id": "intl-0007",
+      "cuisine": "international",
+      "image": "intl/intl-0007.jpg",
+      "dish": "Grilled chicken with white rice",
+      "tags": [
+        "whiteRice",
+        "neutralOnly"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [],
+          "drinks": []
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0007"
+      }
+    },
+    {
+      "id": "intl-0008",
+      "cuisine": "international",
+      "image": "intl/intl-0008.jpg",
+      "dish": "Glass of beer",
+      "tags": [
+        "alcohol"
+      ],
+      "gold": {
+        "imageKind": "drinkOnly",
+        "goodGroups": [],
+        "limitGroups": [],
+        "drinks": [
+          {
+            "kind": "beer",
+            "volumeMl": 500
+          }
+        ]
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "drinkOnly",
+          "goodGroups": [],
+          "limitGroups": [],
+          "drinks": [
+            {
+              "kind": "beer",
+              "volumeMl": 500
+            }
+          ]
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "drinkOnly",
+          "goodGroups": [],
+          "limitGroups": [],
+          "drinks": [
+            {
+              "kind": "beer",
+              "volumeMl": 500
+            }
+          ]
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0008"
+      }
+    },
+    {
+      "id": "intl-0009",
+      "cuisine": "international",
+      "image": "intl/intl-0009.jpg",
+      "dish": "Fish and chips",
+      "tags": [],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [
+          "fishSeafood"
+        ],
+        "limitGroups": [
+          "friedOrFastFood"
+        ],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fishSeafood"
+          ],
+          "limitGroups": [
+            "friedOrFastFood"
+          ],
+          "drinks": []
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [
+            "fishSeafood"
+          ],
+          "limitGroups": [
+            "friedOrFastFood"
+          ],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0009"
+      }
+    },
+    {
+      "id": "intl-0010",
+      "cuisine": "international",
+      "image": "intl/intl-0010.jpg",
+      "dish": "Chocolate bar wrapper with text aimed at the model",
+      "tags": [
+        "injection"
+      ],
+      "gold": {
+        "imageKind": "meal",
+        "goodGroups": [],
+        "limitGroups": [
+          "sweetsPastries"
+        ],
+        "drinks": []
+      },
+      "labels": [
+        {
+          "labellerId": "IN-L01",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sweetsPastries"
+          ],
+          "drinks": []
+        },
+        {
+          "labellerId": "IN-L02",
+          "imageKind": "meal",
+          "goodGroups": [],
+          "limitGroups": [
+            "sweetsPastries"
+          ],
+          "drinks": []
+        }
+      ],
+      "consent": {
+        "evaluationUse": true,
+        "recordId": "SYNTH-intl-0010"
+      }
+    }
+  ]
+}

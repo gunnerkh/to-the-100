@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-the-100 · Home and onboarding wireframes · v0.1</title>
+<style>
+/* ---------- Page (annotation layer, not app UI) ---------- */
+:root{--ink:#1f2328;--muted:#545a61;--box:#eceef1;--line:#c4c9cf;--fill:#5f6670;--track:#d3d7dc;--good:#dbe5f4;--great:#dbeee0;--start:#e4e6e9;--annot:#a3128f}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#f5f5f2;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP","Noto Sans",sans-serif;font-size:16px;line-height:1.45}
+.doc{max-width:1000px}
+h1.page{font-size:28px;margin:0 0 8px}
+h2.sec{font-size:22px;margin:56px 0 8px;border-top:1px solid #bbb;padding-top:24px}
+h3.sub{font-size:18px;margin:32px 0 4px}
+.lead{max-width:860px;margin:0 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;margin:12px 0}
+.frames{display:flex;flex-wrap:wrap;gap:48px 36px;align-items:flex-start;margin-top:16px}
+figure{margin:0;width:min-content}
+figcaption{font-size:14px;margin-bottom:10px}
+figcaption b{display:block;font-size:15px;margin-bottom:4px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:4px;color:#fff;margin-right:4px}
+.tag.spec{background:#555}.tag.rec{background:#1b5e3a}.tag.fail{background:var(--annot)}.tag.lang{background:#2a4f86}
+.notes{font-size:13px;color:#333;margin:10px 0 0;padding-left:18px}
+.notes li{margin-bottom:4px}
+.meter{font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--annot);margin:10px 0 0;white-space:pre-line}
+
+/* ---------- Phone frames ---------- */
+.phone{position:relative;overflow:hidden;background:#fff;box-shadow:0 0 0 2px #2b2b2b,0 6px 18px rgba(0,0,0,.12);
+  --title:22px;--h:20px;--body:17px;--sec:15px;--lh:1.3;--ring:88px;--num:34px}
+.ios{width:390px;height:844px;border-radius:44px;--st:47px;--tb:83px}
+.and{width:360px;height:800px;border-radius:22px;--st:24px;--tb:104px}
+/* 200% text: modelled on iOS accessibility size AX2 (body 33) and Android font scale 2.0 */
+.phone.t2{--title:39px;--h:37px;--body:33px;--sec:30px;--ring:112px;--num:48px}
+.phone.ja{--lh:1.6}
+.phone.ja *{line-break:strict;word-break:auto-phrase}
+.phone.scroll{height:auto;padding-bottom:24px}
+.status{position:absolute;top:0;left:0;right:0;height:var(--st);display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px 8px;font-size:15px;font-weight:600;z-index:3;background:#fff}
+.and .status{align-items:center;padding:0 16px;font-size:13px}
+.sys i{display:inline-block;width:16px;height:10px;background:#9aa0a6;margin-inline-start:4px;border-radius:2px}
+.scr{position:absolute;top:var(--st);left:0;right:0;padding:0 16px 24px}
+.scroll .scr{position:relative;top:0;margin-top:var(--st)}
+.scr p{margin:0}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:var(--tb);display:flex;background:#f7f7f8;border-top:1px solid var(--line);z-index:4;padding-top:6px}
+.and .tabs{padding-top:12px}
+.tabs span{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;line-height:1.15;color:var(--muted);text-align:center;min-height:48px}
+.tabs i{width:24px;height:24px;border-radius:6px;background:var(--track)}
+.tabs .on{color:var(--ink);font-weight:700}.tabs .on i{background:var(--fill)}
+.tabs .dot{position:relative}.tabs .dot i::after{content:"";position:absolute;margin:-3px 0 0 20px;width:8px;height:8px;border-radius:50%;background:var(--fill)}
+.scroll .tabs{bottom:auto;background:rgba(247,247,248,.75);border:2px dashed #9aa0a6}
+.fold{position:absolute;left:0;right:0;bottom:var(--tb);border-top:3px dashed var(--annot);z-index:5;pointer-events:none}
+.fold span{position:absolute;right:8px;top:-22px;font-size:11px;color:#fff;background:var(--annot);padding:2px 6px;border-radius:3px;font-family:ui-monospace,Menlo,monospace;white-space:nowrap}
+.scroll .fold{bottom:auto}
+
+/* ---------- Home components ---------- */
+.hd{padding:8px 0 12px}
+.greet{font-size:var(--title);line-height:var(--lh);font-weight:700}
+.date{font-size:var(--sec);line-height:var(--lh);color:var(--muted)}
+.offline{font-size:var(--sec);color:var(--muted)}
+.card{background:var(--box);border-radius:14px;padding:16px;margin:0 0 12px}
+.card h2{font-size:var(--h);line-height:var(--lh);margin:0 0 8px;font-weight:700}
+.b{font-size:var(--body);line-height:var(--lh);font-weight:600}
+.tx{font-size:var(--body);line-height:var(--lh)}
+.s{font-size:var(--sec);line-height:var(--lh);color:var(--muted)}
+.lnk{text-decoration:underline;color:var(--ink);font-weight:600}
+.score{display:flex;align-items:center;gap:16px}
+.score .txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ringrow{display:flex;align-items:center;gap:12px;flex:none}
+.ring{position:relative;flex:none;width:var(--ring);height:var(--ring);border-radius:50%;background:conic-gradient(var(--fill) calc(var(--p,0)*1%),var(--track) 0);display:flex;align-items:center;justify-content:center;text-align:center}
+.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--box)}
+.ring>div{position:relative;z-index:1;line-height:1}
+.ring b{display:block;font-size:var(--num);font-weight:700}
+.ring small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.ring.seg::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(transparent 0 30.7deg,var(--box) 30.7deg 32.727deg)}
+.ring.seg b{font-size:calc(var(--num) * .8)}
+.oo{display:none;font-size:var(--sec);color:var(--muted)}
+.t2 .score{flex-direction:column;align-items:flex-start;gap:12px}
+.t2 .ring small{display:none}
+.t2 .oo{display:block}
+.today{display:flex;flex-direction:column}
+.rows{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;min-height:48px;border-top:1px solid var(--line);padding:4px 0}
+.rows .li:first-child{border-top:0}
+.tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--fill);display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;color:#fff}
+.tick.on{background:var(--fill)}
+.lab{font-size:var(--body);line-height:var(--lh);flex:1 1 auto}
+.val{font-size:var(--body);line-height:var(--lh);color:var(--muted);margin-inline-start:auto;text-align:end}
+.t2 .li{padding:8px 0}
+.t2 .val{flex-basis:100%;padding-inline-start:36px;text-align:start;margin:0}
+.acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.btnfirst h2{order:-2}
+.btnfirst .acts{order:-1;margin:0 0 12px}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:52px;padding:10px 16px;border-radius:12px;font-size:var(--body);line-height:1.25;font-weight:600}
+.pri{background:#2f3337;color:#fff}
+.sbtn{background:#fff;color:var(--ink);border:2px solid #2f3337}
+.btn.mini{width:auto;min-height:48px;padding:6px 16px;flex:none}
+.done{font-size:var(--body);line-height:var(--lh);font-weight:600;padding:12px 0 4px}
+.review{display:flex;align-items:center;gap:12px;border:2px solid var(--fill)}
+.review>div{flex:1}
+.chev{font-size:var(--h);color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--track);margin:12px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fill)}
+.focus .s:first-child{margin-bottom:4px}
+.secthead{font-size:var(--h);line-height:var(--lh);font-weight:700;margin:20px 0 8px}
+.pl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:48px;border-top:1px solid var(--line);padding:6px 0}
+.card h2+.pl{border-top:0}
+.ic{flex:none;width:24px;height:24px;border-radius:6px;background:var(--track)}
+.nm{flex:1 1 auto;font-size:var(--body);line-height:var(--lh)}
+.lv{flex:none;font-size:var(--sec);line-height:1.2;padding:4px 10px;border-radius:8px;background:var(--start);margin-inline-start:auto}
+.lv.good{background:var(--good)}.lv.great{background:var(--great)}
+.lv.none{background:none;color:var(--muted);font-size:var(--body);padding:4px 10px}
+.lv.quit{background:#fff;border:2px solid var(--fill);font-weight:600}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btnrow .btn{flex:1 1 140px;width:auto}
+.txtbtn{display:flex;align-items:center;justify-content:center;min-height:48px;font-size:var(--body);font-weight:600;text-decoration:underline;flex:1 1 100px}
+
+/* ---------- Onboarding components ---------- */
+.ob .scr{bottom:0;overflow:hidden;padding-bottom:200px}
+.obtop{display:flex;align-items:center;gap:12px;min-height:48px}
+.back,.skip{min-width:48px;min-height:48px;display:flex;align-items:center;font-size:var(--body);font-weight:600}
+.skip{justify-content:flex-end;text-decoration:underline}
+.prog{flex:1;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--fill)}
+.step{font-size:var(--sec);color:var(--muted);margin-top:4px}
+.obt{font-size:28px;line-height:1.25;font-weight:700;margin:12px 0 8px}
+.obb{font-size:var(--body);line-height:1.4;margin:0 0 16px}
+.q{font-size:var(--body);line-height:1.35;font-weight:700;margin:20px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:48px;padding:8px 16px;border:2px solid #8a9199;border-radius:24px;font-size:var(--body);line-height:1.2;background:#fff}
+.chip.on{background:var(--good);border-color:#2f3337;font-weight:600}
+.chip.on::before,.ans.on::before{content:"\2713";font-weight:700;margin-inline-end:8px}
+.ans{display:flex;align-items:center;min-height:56px;padding:12px 16px;border:2px solid #8a9199;border-radius:12px;font-size:var(--body);line-height:1.25;margin-bottom:8px;background:#fff}
+.ans.on{background:var(--good);border-color:#2f3337;font-weight:600}
+.ans.half{display:inline-flex;width:calc(50% - 4px);margin-inline-end:4px;justify-content:center}
+.obfoot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 42px;background:#fff;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px;z-index:4}
+.and .obfoot{padding-bottom:28px}
+.illo{height:150px;border-radius:14px;background:repeating-linear-gradient(45deg,#e3e6e9 0 10px,#eef0f2 10px 20px);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;margin-top:8px}
+.illo.sm{height:96px}
+.pt{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;font-size:var(--body);line-height:1.35}
+.pt i{flex:none;width:32px;height:32px;border-radius:8px;background:var(--track)}
+.consent{border:2px solid #2f3337;border-radius:14px;padding:16px;display:flex;gap:12px;font-size:var(--body);line-height:1.35;margin-top:8px}
+.cb{flex:none;width:28px;height:28px;border:2px solid #2f3337;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.cb.on{background:#2f3337;color:#fff}
+.prow{display:flex;justify-content:space-between;align-items:center;min-height:56px;border-top:1px solid var(--line);gap:8px 12px;font-size:var(--body);flex-wrap:wrap;padding:4px 0}
+.prow .s{flex-basis:100%}
+.stepper{display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.sb{width:48px;height:48px;border:2px solid #2f3337;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.toggle{width:52px;height:32px;border-radius:16px;background:var(--track);position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.toggle.on{background:var(--fill)}.toggle.on::after{inset-inline-start:23px}
+.faces{display:flex;gap:6px}
+.face{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:88px;padding:10px 2px;border:2px solid #8a9199;border-radius:12px;font-size:var(--sec);line-height:1.2;text-align:center;background:#fff}
+.face i{width:36px;height:36px;border-radius:50%;background:var(--track)}
+.face.on{background:var(--good);border-color:#2f3337;font-weight:600}
+.small{font-size:var(--sec);color:var(--muted);line-height:1.35}
+.drinkpic{display:flex;gap:8px;margin:8px 0}
+.drinkpic i{flex:1;height:56px;border-radius:8px;background:var(--track)}
+.sso{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:12px;font-size:var(--body);font-weight:600;border:2px solid #2f3337}
+.sso.dark{background:#111;color:#fff;border-color:#111}
+.kv{display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center;border-top:1px solid var(--line);font-size:var(--body)}
+.sheetnote{font-size:13px;color:var(--annot);font-family:ui-monospace,Menlo,monospace;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="doc">
+<h1 class="page">To-the-100 · Home and onboarding wireframes</h1>
+<p class="lead">Mid-fidelity grey boxes, v0.1, 28 Nov 2026, Halimat. Copy is the English from <code>docs/design/home-and-pillars.md</code> and <code>docs/design/onboarding.md</code>. Azerbaijani and Japanese frames are length tests with draft strings (Seima to replace). Grey tints stand in for colour; no colour carries meaning without a word.</p>
+<p class="lead">1 CSS px = 1 pt. iPhone frames are 390 x 844 (47 pt status bar, 49 + 34 pt tab bar). Android frames are 360 x 800 (24 dp status bar, 80 dp navigation bar, 24 dp gesture bar). 200% text is modelled on iOS accessibility size AX2 (body 33 pt, secondary 30, titles 37-39) and Android font scale 2.0. Under each frame, the line in magenta is measured live in your browser; your fonts change it by a few points.</p>
+<div class="legend">
+  <span><span class="tag spec">As specified</span> layout exactly as the spec says today</span>
+  <span><span class="tag rec">Recommended</span> my proposed spec change</span>
+  <span><span class="tag fail">Fails</span> breaks an acceptance rule</span>
+  <span><span class="tag lang">Language test</span> draft translation</span>
+  <span style="color:var(--annot)">- - - magenta dashed line = fold (end of first screen)</span>
+</div>
+<p class="lead"><a href="#home-fit">1. Home: first-screen fit</a> · <a href="#home-lang">2. Home: language length tests</a> · <a href="#home-states">3. Home: other states</a> · <a href="#onboarding">4. Onboarding</a> · Rules for the score card: <code>docs/design/score-display-rules.md</code></p>
+
+<!-- =========================================================
+     1. HOME FIT
+     ========================================================= -->
+<h2 class="sec" id="home-fit">1. Home: first-screen fit</h2>
+<p class="lead">Spec rule: items 1-5 (header, score, review card on review day, Today with "Start check-in", focus) fit the first screen at default text on 390 x 844. Accessibility rule: "Start check-in" stays on the first screen at 200%.</p>
+
+<h3 class="sub">1a. Default text</h3>
+<div class="frames">
+
+<!-- H1 normal iOS default -->
+<figure>
+<figcaption><b>H1 · Normal day · iPhone 390x844 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+    <p class="secthead">Your areas</p>
+    <section class="card"><h2>Body</h2><div class="pl"><i class="ic"></i><span class="nm">Activity</span><span class="lv good">Good</span></div><div class="pl"><i class="ic"></i><span class="nm">Fitness and strength</span><span class="lv">Getting started</span></div></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714 pt of content</span></div>
+</div>
+<ul class="notes"><li>Items 1-5 fit with about 45 pt to spare.</li><li>Whole score card taps to "How your score works". The arrow is neutral grey, never coloured by direction.</li><li>Screen reader: "To-the-100 score 68 out of 100, 3 higher than last week".</li></ul>
+</figure>
+
+<!-- H2 normal Android default -->
+<figure>
+<figcaption><b>H2 · Normal day · Android 360x800 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+    <p class="secthead">Your areas</p>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp of content</span></div>
+</div>
+<ul class="notes"><li>Borderline: the text column beside the ring is only 192 pt, so "8 of 11 areas · How it works" wraps. The focus card's last line sits on the fold (0-10 pt spare).</li><li>Any extra line (Offline note, a wrapped trend, Azerbaijani) pushes "3 of 5 days" below the fold. "Start check-in" is always safe.</li></ul>
+</figure>
+
+<!-- H3 review iOS default -->
+<figure>
+<figcaption><b>H3 · Review day · iPhone 390x844 · default</b><span class="tag spec">As specified</span><span class="tag fail">Items 1-5 do not all fit</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Sunday 29 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card review" data-k="review"><div><p class="b">Your weekly review is ready</p><p class="s">About 1 minute</p></div><span class="chev" aria-hidden="true">&rsaquo;</span></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714 pt of content</span></div>
+</div>
+<ul class="notes"><li>Review card (about 80 pt with its gap) pushes the focus card down: its title and action show, the bar and "3 of 5 days" fall below.</li><li>Recommendation: accept this. The peeking card signals there is more to scroll, and the review shows the focus result anyway. Change the acceptance rule for review day to "items 1-4 plus the review card".</li></ul>
+</figure>
+
+<!-- H4 review Android default -->
+<figure>
+<figcaption><b>H4 · Review day · Android 360x800 · default</b><span class="tag spec">As specified</span><span class="tag fail">Items 1-5 do not all fit</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Sunday 29 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card review" data-k="review"><div><p class="b">Your weekly review is ready</p><p class="s">About 1 minute</p></div><span class="chev" aria-hidden="true">&rsaquo;</span></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp of content</span></div>
+</div>
+<ul class="notes"><li>Only the focus card's first line shows. "Start check-in" still fits comfortably.</li><li>Same recommendation as H3.</li></ul>
+</figure>
+
+<!-- H5 day 1 iOS default -->
+<figure>
+<figcaption><b>H5 · Day 1 · iPhone 390x844 · default</b><span class="tag spec">As specified</span> + one gap filled</figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:64"><div><b>64</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Building your baseline · day 1 of 7</p><p class="s">7 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">1 question left</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">2,180 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Finish check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:0%"></i></div><p class="s">0 of 5 days · starts today</p></section>
+    <p class="secthead">Your areas</p>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714 pt of content</span></div>
+</div>
+<ul class="notes"><li>No trend in week 1. The baseline line wraps to 2 lines beside the ring; still fits (about 35 pt spare).</li><li>Spec gap: onboarding screen 8 already asked mood and drinks, so day 1 shows "1 question left" (food) and "Finish check-in". Needs Seima and Kataoka to confirm.</li><li>Focus comes from "Make it my focus" on onboarding screen 8. If skipped: "Pick this week's focus" with one suggestion.</li><li>Below the fold, Areas to add leads with the item matching the onboarding main focus.</li></ul>
+</figure>
+
+<!-- H6 day 1 Android default -->
+<figure>
+<figcaption><b>H6 · Day 1 · Android 360x800 · default</b><span class="tag spec">As specified</span><span class="tag fail">Focus card cut</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:64"><div><b>64</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Building your baseline · day 1 of 7</p><p class="s">7 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">1 question left</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">2,180 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Finish check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:0%"></i></div><p class="s">0 of 5 days · starts today</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp of content</span></div>
+</div>
+<ul class="notes"><li>The 2-line baseline text plus the 2-line areas line make the score card about 20 dp taller; the focus card's progress line drops below the fold.</li><li>Recommendation: on 360-wide phones the rule is "items 1-4 fit; focus card title visible".</li></ul>
+</figure>
+</div>
+
+<h3 class="sub">1b. 200% text</h3>
+<div class="frames">
+
+<!-- H7 normal iOS 200 as specified -->
+<figure>
+<figcaption><b>H7 · Normal day · iPhone · 200%</b><span class="tag spec">As specified</span><span class="tag fail">Start check-in off screen</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714 pt of content</span></div>
+</div>
+<ul class="notes"><li>Score card stacks (ring above text, as the spec asks). Today's three rows each wrap to 2 lines, about 100 pt each.</li><li>"Start check-in" lands around 900-980 pt, far below the 714 pt fold. Breaks PRD F2 and design README 5.</li></ul>
+</figure>
+
+<!-- H8 normal iOS 200 recommended -->
+<figure>
+<figcaption><b>H8 · Normal day · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s"><span class="lnk">How it works</span></p></div></section>
+    <section class="card today btnfirst" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714 pt of content</span></div>
+</div>
+<ul class="notes"><li>Large-text layout (from 150% / iOS AX1 / Android 1.5): (1) header shows the greeting only, no date; (2) score card third line is just "How it works" ("8 of 11 areas" stays on How your score works); (3) Today puts both buttons straight under its title, rows after.</li><li>"Start check-in" ends around 600 pt; about 110 pt spare.</li></ul>
+</figure>
+
+<!-- H9 normal Android 200 recommended -->
+<figure>
+<figcaption><b>H9 · Normal day · Android · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s"><span class="lnk">How it works</span></p></div></section>
+    <section class="card today btnfirst" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp of content</span></div>
+</div>
+<ul class="notes"><li>"Start check-in" ends around 600 dp; about 70 dp spare. "Snap or say a meal" wraps to 2 lines and may sit on the fold; that is acceptable.</li><li>Android 14+ scales large text non-linearly, so real devices land a little higher than this frame.</li></ul>
+</figure>
+
+<!-- H10 review Android 200 as specified -->
+<figure>
+<figcaption><b>H10 · Review day · Android · 200%</b><span class="tag spec">As specified</span><span class="tag fail">Start check-in off screen</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Sunday 29 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card review" data-k="review"><div><p class="b">Your weekly review is ready</p><p class="s">About 1 minute</p></div><span class="chev" aria-hidden="true">&rsaquo;</span></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp of content</span></div>
+</div>
+<ul class="notes"><li>Worst case. Even with the Today card reordered, a review card above Today (about 160 dp at 200%) pushes "Start check-in" to the fold or below on 360 x 800.</li></ul>
+</figure>
+
+<!-- H11 review iOS 200 recommended -->
+<figure>
+<figcaption><b>H11 · Review day · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s"><span class="lnk">How it works</span></p></div></section>
+    <section class="card today btnfirst" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card review" data-k="review"><div><p class="b">Your weekly review is ready</p><p class="s">About 1 minute</p></div><span class="chev" aria-hidden="true">&rsaquo;</span></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714 pt of content</span></div>
+</div>
+<ul class="notes"><li>At large text the review card moves to directly after the Today card. Daily action beats the weekly reward when space forces a choice; the review is also reachable from the reminder and Progress.</li><li>Screen reader order matches: score, Today, review.</li></ul>
+</figure>
+
+<!-- H12 review Android 200 recommended -->
+<figure>
+<figcaption><b>H12 · Review day · Android · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p><p class="s"><span class="lnk">How it works</span></p></div></section>
+    <section class="card today btnfirst" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card review" data-k="review"><div><p class="b">Your weekly review is ready</p><p class="s">About 1 minute</p></div><span class="chev" aria-hidden="true">&rsaquo;</span></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp of content</span></div>
+</div>
+<ul class="notes"><li>Same rule as H11. "Start check-in" fits with about 70 dp spare.</li></ul>
+</figure>
+
+<!-- H13 day1 iOS 200 recommended -->
+<figure>
+<figcaption><b>H13 · Day 1 · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:64"><div><b>64</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Building your baseline · day 1 of 7</p><p class="s"><span class="lnk">How it works</span></p></div></section>
+    <section class="card today btnfirst" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">1 question left</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">2,180 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Finish check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:0%"></i></div><p class="s">0 of 5 days · starts today</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714 pt of content</span></div>
+</div>
+<ul class="notes"><li>Baseline line takes 2 lines, like the trend. Same budget as H8.</li></ul>
+</figure>
+
+<!-- H14 day1 Android 200 recommended -->
+<figure>
+<figcaption><b>H14 · Day 1 · Android · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:64"><div><b>64</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Building your baseline · day 1 of 7</p><p class="s"><span class="lnk">How it works</span></p></div></section>
+    <section class="card today btnfirst" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">1 question left</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">2,180 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Finish check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 672 dp of content</span></div>
+</div>
+<ul class="notes"><li>On 296 dp of card width the baseline line may take 3 lines at 200%; "Finish check-in" still fits (about 30-70 dp spare).</li></ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     2. LANGUAGE TESTS
+     ========================================================= -->
+<h2 class="sec" id="home-lang">2. Home: language length tests</h2>
+<p class="lead">Draft strings for length only, not approved copy. Azerbaijani uses Seima's draft labels (Sağlamlıq göstəriciləri, Fiziki forma və güc, İrəliləyiş); everything else is my placeholder. Japanese uses line-height 1.6 and phrase-based line breaks.</p>
+<div class="frames">
+
+<!-- AZ Android full scroll -->
+<figure>
+<figcaption><b>L1 · Azerbaijani · Android 360 · default · full scroll</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone and scroll" lang="az">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Axşamınız xeyir, Leyla</p><p class="date">Şənbə, 28 noyabr</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>100-dən</small></div></div><span class="oo">100-dən</span></div><div class="txt"><p class="b">To-the-100 xalı</p><p class="tx"><span aria-hidden="true">&uarr;</span> Keçən həftədən 3 xal yuxarı</p><p class="s">11 sahədən 8-i · <span class="lnk">Necə işləyir</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Bu gün</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Gündəlik qeyd</span><span class="val">3 sual</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Yuxu</span><span class="val">7 saat 10 dəq</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Addımlar</span><span class="val">6 240 / 8 000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Gündəlik qeydə başla</span><span class="btn sbtn">Yeməyin şəklini çək və ya səslə de</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">Bu həftənin hədəfi · Fəallıq</p><p class="b">Nahardan sonra 20 dəqiqə gəzin</p><div class="bar"><i style="width:60%"></i></div><p class="s">5 gündən 3-ü</p></section>
+    <p class="secthead">Sahələriniz</p>
+    <section class="card"><h2>Bədən</h2>
+      <div class="pl"><i class="ic"></i><span class="nm">Fəallıq</span><span class="lv good">Yaxşı</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Fiziki forma və güc</span><span class="lv">Yeni başlayır</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Yuxu</span><span class="lv great">&#10003; Əla</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Bədən</span><span class="lv none">—</span></div></section>
+    <section class="card"><h2>Gündəlik vərdişlər</h2>
+      <div class="pl"><i class="ic"></i><span class="nm">Qidalanma</span><span class="lv good">Yaxşı</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Tüstüsüz</span><span class="lv great">&#10003; Əla</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Alkoqol</span><span class="lv great">&#10003; Əla</span></div></section>
+    <section class="card"><h2>Ağıl və insanlar</h2>
+      <div class="pl"><i class="ic"></i><span class="nm">Əhval</span><span class="lv good">Yaxşı</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Ailə və dostlar</span><span class="lv good">Yaxşı</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Məqsəd</span><span class="lv none">—</span></div></section>
+    <section class="card"><h2>Sağlamlıq göstəriciləri</h2><p class="tx">Qan təzyiqi — · Şəkər — · Xolesterin —</p></section>
+    <section class="card"><h2>Əlavə ediləcək sahələr · 3 qalıb</h2><p class="b">Qan təzyiqi</p><p class="s">Aptekdə ölçmək 2 dəqiqə çəkir</p><p class="s" style="margin-top:8px">Əlavə etmədiyiniz sahələr xalınızı azaltmır.</p>
+      <div class="btnrow"><span class="btn sbtn">Göstərici əlavə et</span><span class="txtbtn">İndi yox</span></div></section>
+  </div>
+  <nav class="tabs" style="top:696px"><span class="on"><i></i>Ana səhifə</span><span><i></i>İrəliləyiş</span><span><i></i>Ailə</span><span><i></i>Mən</span></nav>
+  <div class="fold" style="top:696px"><span>fold · 672 dp · tab bar sits here</span></div>
+</div>
+<ul class="notes"><li>Tab bar is drawn as a ghost at the fold so you can see what it covers.</li><li>The trend wraps to 2 lines and "Snap or say" wraps to 2 lines: the focus card falls mostly below the fold. "Gündəlik qeydə başla" fits on one line.</li><li>"Fiziki forma və güc" + "Yeni başlayır" do not fit on one row at 360: the level wraps to its own line, end-aligned. Nothing truncates. Rule for Sulaman: level labels wrap, never ellipsis.</li><li>"Sağlamlıq göstəriciləri" fits as a card title at default; at 200% it wraps to 2 lines (allowed).</li><li>"İrəliləyiş" and "Ana səhifə" fit at 13 pt in a 90 dp tab.</li></ul>
+</figure>
+
+<!-- JA iOS default -->
+<figure>
+<figcaption><b>L2 · Japanese · iPhone 390 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone ios ja" lang="ja">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">こんばんは、レイラさん</p><p class="date">11月28日（土）</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>/ 100</small></div></div><span class="oo">/ 100</span></div><div class="txt"><p class="b">To-the-100スコア</p><p class="tx"><span aria-hidden="true">&uarr;</span> 先週より3高い</p><p class="s">11分野中8分野 · <span class="lnk">しくみ</span></p></div></section>
+    <section class="card today" data-k="today"><h2>今日</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">チェックイン</span><span class="val">質問3つ</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">睡眠</span><span class="val">7時間10分</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">歩数</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">チェックインを始める</span><span class="btn sbtn">食事を撮る・話す</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">今週のフォーカス · 活動</p><p class="b">昼食のあとに20分歩く</p><div class="bar"><i style="width:60%"></i></div><p class="s">5日中3日</p></section>
+    <p class="secthead">あなたの分野</p>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>ホーム</span><span><i></i>推移</span><span><i></i>家族</span><span><i></i>マイページ</span></nav>
+  <div class="fold"><span>fold · 714 pt of content</span></div>
+</div>
+<ul class="notes"><li>Japanese is shorter in width but taller: line-height 1.6 adds about 30 pt. Items 1-5 still fit (about 10-15 pt spare).</li><li>"out of 100" becomes "/ 100" inside the ring; Seima to confirm.</li><li>No all-caps, no italics. Line breaks must not split words ("チェック / イン"): iOS handles this; Android needs phrase-based line breaking (Android 13+ LineBreakConfig) and a check on older versions.</li></ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     3. OTHER HOME STATES
+     ========================================================= -->
+<h2 class="sec" id="home-states">3. Home: other states (iPhone 390, default text)</h2>
+<div class="frames">
+
+<!-- S1 first week -->
+<figure>
+<figcaption><b>S1 · First week (day 4)</b></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good morning, Leyla</p><p class="date">Tuesday 1 December</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:66"><div><b>66</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Building your baseline · day 4 of 7</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Sleep</span><span class="val">Confirm in check-in</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">1,020 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:40%"></i></div><p class="s">2 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714</span></div>
+</div>
+<ul class="notes"><li>Number shown, no trend until day 8. Sleep: no data arrived, so it is confirmed inside the check-in (card A).</li></ul>
+</figure>
+
+<!-- S2 all done -->
+<figure>
+<figcaption><b>S2 · All done for today</b></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:69"><div><b>69</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 4 higher than last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Check-in</span><span class="val">Done</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Steps</span><span class="val">8,410 / 8,000</span></div></div>
+      <p class="done">All done for today. See you tomorrow.</p>
+      <div class="acts"><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:80%"></i></div><p class="s">4 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714</span></div>
+</div>
+<ul class="notes"><li>No primary button on Home in this state; "Snap or say a meal" stays secondary. Card order unchanged.</li><li>Small tick animation on finishing; none with reduced motion.</li></ul>
+</figure>
+
+<!-- S3 missed days -->
+<figure>
+<figcaption><b>S3 · Back after 3+ days away</b></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Welcome back, Leyla</p><p class="date">Thursday 3 December</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:67"><div><b>67</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&rarr;</span> Same as last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">6 h 50 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">3,900 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:20%"></i></div><p class="s">1 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714</span></div>
+</div>
+<ul class="notes"><li>Only the greeting changes. No count of missed days, no lost streak. Missed days are caught up in the weekly review ("Any days we missed?").</li></ul>
+</figure>
+
+<!-- S4 no step data -->
+<figure>
+<figcaption><b>S4 · No step data for 4+ days</b></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:66"><div><b>66</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&darr;</span> 2 lower than last week · <span class="lnk">See why</span></p><p class="s">7 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick" style="visibility:hidden"></span><span class="lab">Steps</span><span class="val">No step data · <span class="lnk">Check settings</span></span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:40%"></i></div><p class="s">2 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714</span></div>
+</div>
+<ul class="notes"><li>Activity becomes unmeasured (7 of 11). The Steps row has no tick circle, so it does not read as a miss.</li><li>Shows the "lower" trend wording: neutral arrow, "See why" opens Progress, Why my score moved.</li><li>Open: a focus on Activity with no step data. Proposal: focus progress still counts days the user ticks by hand in the check-in.</li></ul>
+</figure>
+
+<!-- S5 fewer than 6 -->
+<figure>
+<figcaption><b>S5 · Fewer than 6 areas (5 of 11)</b></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring seg" style="--p:45.45"><div><b>5</b><small>of 11</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Building your score · add 1 more area</p><p class="s"><span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Sleep</span><span class="val">Confirm in check-in</span></div>
+      <div class="li"><span class="tick" style="visibility:hidden"></span><span class="lab">Steps</span><span class="val">No step data · <span class="lnk">Check settings</span></span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Food</p><p class="b">Add vegetables to one meal a day</p><div class="bar"><i style="width:20%"></i></div><p class="s">1 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714</span></div>
+</div>
+<ul class="notes"><li>No score number. The ring is split into 11 segments with 5 filled, so it cannot be read as a score of 45.</li><li>Screen reader: "To-the-100 score not shown yet. 5 of 11 areas measured. Add 1 more area to see your score."</li><li>The card taps to Areas to add (not How your score works) in this state.</li></ul>
+</figure>
+
+<!-- S6 scoring updated -->
+<figure>
+<figcaption><b>S6 · Scoring method updated</b></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:70"><div><b>70</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Scoring updated · <span class="lnk">See what changed</span></p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+  </div>
+  <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold"><span>fold · 714</span></div>
+</div>
+<ul class="notes"><li>Replaces the trend for 7 days after a scoring config change that moved this user's score. See score-display-rules.md row 6.</li></ul>
+</figure>
+
+<!-- S7 quit mode full scroll -->
+<figure>
+<figcaption><b>S7 · Quit mode · full scroll (shows everything below the fold)</b></figcaption>
+<div class="phone ios scroll">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 28 November</p></header>
+    <section class="card score" data-k="score"><div class="ringrow"><div class="ring" style="--p:61"><div><b>61</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 2 higher than last week</p><p class="s">8 of 11 areas · <span class="lnk">How it works</span></p></div></section>
+    <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">4 questions</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Sleep</span><span class="val">7 h 10 min</span></div>
+      <div class="li"><span class="tick"></span><span class="lab">Steps</span><span class="val">6,240 / 8,000</span></div></div>
+      <div class="acts"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
+    <section class="card focus" data-k="focus"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+    <p class="secthead">Your areas</p>
+    <section class="card"><h2>Body</h2>
+      <div class="pl"><i class="ic"></i><span class="nm">Activity</span><span class="lv good">Good</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Fitness and strength</span><span class="lv">Getting started</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Sleep</span><span class="lv great">&#10003; Great</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Body</span><span class="lv none">—</span></div></section>
+    <section class="card"><h2>Daily habits</h2>
+      <div class="pl"><i class="ic"></i><span class="nm">Food</span><span class="lv good">Good</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Smoke-free</span><span class="lv quit">Quit plan · day 12 &rsaquo;</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Alcohol</span><span class="lv great">&#10003; Great</span></div></section>
+    <section class="card"><h2>Mind and people</h2>
+      <div class="pl"><i class="ic"></i><span class="nm">Mood</span><span class="lv good">Good</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Family and friends</span><span class="lv good">Good</span></div>
+      <div class="pl"><i class="ic"></i><span class="nm">Purpose</span><span class="lv none">—</span></div></section>
+    <section class="card"><h2>Health numbers</h2><p class="tx">Blood pressure — · Sugar — · Cholesterol —</p></section>
+    <section class="card"><h2>Areas to add · 3 left</h2><p class="b">Blood pressure</p><p class="s">A pharmacy reading takes 2 minutes</p><p class="s" style="margin-top:8px">Areas you haven't added don't lower your score.</p>
+      <div class="btnrow"><span class="btn sbtn">Add a reading</span><span class="txtbtn">Not now</span></div></section>
+    <section class="card"><h2>Family</h2><div class="li" style="border:0"><span class="lab">Mum reached her step goal</span><span class="btn sbtn mini">Cheer</span></div></section>
+    <section class="card"><h2>Extras this week</h2><p class="tx">Water · 4 days &nbsp;·&nbsp; Stretching · 2 days</p></section>
+  </div>
+  <nav class="tabs" style="top:761px"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
+  <div class="fold" style="top:761px"><span>fold · 714 pt · tab bar sits here</span></div>
+</div>
+<ul class="notes"><li>Quit mode: Smoke-free row shows "Quit plan · day 12" instead of a level; the check-in gains card E ("Smoke-free today?"), so it reads "4 questions".</li><li>Below the fold, all buttons are secondary: Home keeps one primary ("Start check-in").</li><li>"Areas to add · 3 left" counts areas (pillars): Body, Purpose, Health numbers.</li></ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     4. ONBOARDING
+     ========================================================= -->
+<h2 class="sec" id="onboarding">4. Onboarding (iPhone 390, default text)</h2>
+<p class="lead">Thin progress bar on every screen; "Step N of 9" text only on screens 1-2. Back and Skip are 48 pt targets. The primary button is pinned to the bottom; content scrolls behind it. System permission dialogs are not drawn.</p>
+<div class="frames">
+
+<!-- O1 -->
+<figure>
+<figcaption><b>O1 · Welcome and your why</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="prog"><i style="width:11%"></i></span></div>
+    <p class="step">Step 1 of 9</p>
+    <div class="illo sm">To-the-100 · calm illustration</div>
+    <p class="obt">Habits for a longer, healthier life</p>
+    <p class="obb">One score out of 100 for the habits research links to living well for longer, and one small step each week.</p>
+    <p class="q">What do you want to stay healthy for?</p>
+    <div class="chips"><span class="chip on">See my grandchildren grow up</span><span class="chip">Stay independent</span><span class="chip on">Travel</span><span class="chip">More energy</span><span class="chip">Be there for my family</span><span class="chip">Something else</span></div>
+  </div>
+  <div class="obfoot"><span class="btn pri">Continue</span><span class="txtbtn" style="flex:none">I already have an account</span></div>
+</div>
+<ul class="notes"><li>Multi-select; not scored. "Something else" opens text or voice.</li><li>No Skip here: Continue works with nothing selected.</li></ul>
+</figure>
+
+<!-- O2 -->
+<figure>
+<figcaption><b>O2 · Main focus</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:22%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">Step 2 of 9</p>
+    <p class="obt">What would you most like to improve?</p>
+    <div class="ans">More energy</div><div class="ans on">Better sleep</div><div class="ans">Less stress</div><div class="ans">Fitness</div><div class="ans">Eating well</div><div class="ans">Quit smoking</div><div class="ans">Drink less</div><div class="ans">Not sure yet</div>
+  </div>
+  <div class="obfoot"><span class="btn pri">Continue</span></div>
+</div>
+<ul class="notes"><li>Single choice, no auto-advance (older users expect to confirm). Last option sits just above the footer; check at 200%: list scrolls.</li></ul>
+</figure>
+
+<!-- O3 -->
+<figure>
+<figcaption><b>O3 · Your data, your choice (iOS)</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:33%"></i></span></div>
+    <p class="obt">Your health data stays yours</p>
+    <div class="pt"><i></i><span>We use it only to build your score and suggestions.</span></div>
+    <div class="pt"><i></i><span>Never for ads. Never sold.</span></div>
+    <div class="pt"><i></i><span>You can delete everything at any time.</span></div>
+    <div class="consent"><span class="cb on">&#10003;</span><div>I agree that To-the-100 may process my health information to calculate my score<br><span class="lnk">Read more</span></div></div>
+  </div>
+  <div class="obfoot"><span class="btn pri">Connect Apple Health</span><span class="txtbtn" style="flex:none">Not now</span></div>
+</div>
+<ul class="notes"><li>Consent box starts unticked. Tapping "Connect" while unticked shows, under the box: "Tick the box to connect Health." The button is never greyed out.</li><li>"Not now" continues without consent: "You can turn this on later in Me."</li><li>Japan: APPI wording; EU: GDPR Art. 9 wording (Read more is layered).</li></ul>
+</figure>
+
+<!-- O3b Android not installed -->
+<figure>
+<figcaption><b>O3b · Health Connect not installed (Android 13 and lower)</b></figcaption>
+<div class="phone and ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:33%"></i></span><span class="skip">Skip</span></div>
+    <div class="illo sm">Health Connect icon</div>
+    <p class="obt">Install Health Connect to bring in your steps</p>
+    <p class="obb">It's a free Google app. After installing, come back here and we'll connect it.</p>
+    <p class="small">Permission denied later shows: "No problem. You can add things by hand, and connect later in Me."</p>
+  </div>
+  <div class="obfoot"><span class="btn pri">Open Play Store</span><span class="txtbtn" style="flex:none">Skip</span></div>
+</div>
+<ul class="notes"><li>Body line is mine; Seima to confirm.</li></ul>
+</figure>
+
+<!-- O4 -->
+<figure>
+<figcaption><b>O4 · Confirm your profile</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:44%"></i></span><span class="skip">Skip</span></div>
+    <p class="obt">Is this right?</p>
+    <p class="obb">We use these to set fair targets for your age.</p>
+    <div class="prow"><span>Birth year</span><span class="b">1968</span></div>
+    <div class="prow"><span>Sex</span><span class="chips" style="flex-basis:100%"><span class="chip on">Female</span><span class="chip">Male</span><span class="chip">Prefer not to say</span></span></div>
+    <div class="prow"><span>Height</span><span class="b">165 cm</span></div>
+    <div class="prow"><span>Weight</span><span class="stepper"><span class="sb">&minus;</span>— kg<span class="sb">+</span></span></div>
+    <div class="prow"><span>Wheelchair user</span><span class="chips"><span class="chip">Yes</span><span class="chip on">No</span></span></div>
+    <div class="prow"><span>Hide weight numbers from me</span><span class="toggle"></span></div>
+  </div>
+  <div class="obfoot"><span class="btn pri">Looks right</span></div>
+</div>
+<ul class="notes"><li>Title is mine (spec has none); Seima to confirm.</li><li>Weight missing from Health: stepper starts empty ("—"); first tap on + or − jumps to an age/sex average. Or tap the value for a number pad.</li><li>"Prefer not to say" shows "We'll use averages for targets" when chosen.</li></ul>
+</figure>
+
+<!-- O5 -->
+<figure>
+<figcaption><b>O5 · Tobacco ("I used to" chosen)</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:55%"></i></span><span class="skip">Skip</span></div>
+    <p class="obt">Do you use tobacco or nicotine?</p>
+    <p class="s"><span class="lnk">Why we ask</span></p>
+    <div style="margin-top:12px"><div class="ans">Never</div><div class="ans on">I used to</div><div class="ans">Yes</div></div>
+    <p class="q">When did you stop?</p>
+    <div class="chips"><span class="chip">Less than 1 year</span><span class="chip">1-5 years</span><span class="chip on">5-15 years</span><span class="chip">More than 15 years</span></div>
+    <p class="q">Does anyone smoke inside your home?</p>
+    <div class="chips"><span class="chip">Yes</span><span class="chip on">No</span></div>
+  </div>
+  <div class="obfoot"><span class="btn pri">Continue</span></div>
+</div>
+<ul class="notes"><li>"Yes" path instead: "Which ones?" (multi) → "Roughly how many a day?" stepper → "Want to try a quit plan later? We can help." (Yes, later / No).</li></ul>
+</figure>
+
+<!-- O6 -->
+<figure>
+<figcaption><b>O6 · Alcohol ("Yes", AUDIT-C question 1 of 3)</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:66%"></i></span><span class="skip">Skip</span></div>
+    <p class="obt">Do you drink alcohol?</p>
+    <p class="s"><span class="lnk">Why we ask</span></p>
+    <div style="margin-top:12px"><span class="ans half">No or rarely</span><span class="ans half on">Yes</span></div>
+    <p class="q">How often do you have a drink with alcohol?</p>
+    <div class="drinkpic"><i></i><i></i><i></i></div>
+    <p class="small">1 drink = a small beer, a glass of wine or one shot</p>
+    <div style="margin-top:10px"><div class="ans">Monthly or less</div><div class="ans">2-4 times a month</div><div class="ans">2-3 times a week</div><div class="ans">4 or more times a week</div></div>
+  </div>
+  <div class="obfoot"><span class="btn pri">Continue</span></div>
+</div>
+<ul class="notes"><li>Questions 2 and 3 replace question 1 on the same screen. Drink pictures are local (Japan: 350 ml beer can, small sake glass, chuhai can).</li><li>"No or rarely": no follow-up and no "why".</li><li>AUDIT-C answer wording needs Dr. Fatima's check.</li></ul>
+</figure>
+
+<!-- O7 -->
+<figure>
+<figcaption><b>O7 · Quick baseline (scrolls)</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:77%"></i></span><span class="skip">Skip</span></div>
+    <p class="obt">Four quick questions</p>
+    <p class="q">On how many days a week do you eat vegetables?</p>
+    <div class="chips"><span class="chip">0-2</span><span class="chip on">3-5</span><span class="chip">6-7</span><span class="chip">Not sure</span></div>
+    <p class="q">How many people could you call in a crisis?</p>
+    <div class="chips"><span class="chip">0</span><span class="chip">1-2</span><span class="chip on">3-5</span><span class="chip">6+</span><span class="chip">Not sure</span></div>
+    <p class="q">How many days a week do you do strength exercise?</p>
+    <div class="chips"><span class="chip on">0</span><span class="chip">1</span><span class="chip">2+</span><span class="chip">Not sure</span></div>
+    <p class="q">Do you know your blood pressure from the last year?</p>
+    <div class="chips"><span class="chip">Yes</span><span class="chip">Roughly</span><span class="chip">No</span><span class="chip">Not sure</span></div>
+  </div>
+  <div class="obfoot"><span class="btn pri">Continue</span></div>
+</div>
+<ul class="notes"><li>The one screen with four questions. Question 4 sits partly behind the footer at default; at 200% the screen is about 3 screens long. Proposal: auto-scroll to the next question after each answer.</li><li>"0" people is a valid answer, no warning. "No" / "Not sure" become Areas to add.</li></ul>
+</figure>
+
+<!-- O8a -->
+<figure>
+<figcaption><b>O8a · First check-in</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:88%"></i></span><span class="skip">Skip</span></div>
+    <p class="obt">How do you feel today?</p>
+    <div class="faces"><span class="face"><i></i>Very low</span><span class="face"><i></i>Low</span><span class="face"><i></i>Okay</span><span class="face on"><i></i>Good</span><span class="face"><i></i>Great</span></div>
+    <p class="q">Drinks today</p>
+    <div class="chips"><span class="chip on">None</span><span class="chip">1</span><span class="chip">2</span><span class="chip">3 or more</span></div>
+    <p class="small" style="margin-top:8px">1 drink = a small beer, a glass of wine or one shot</p>
+  </div>
+  <div class="obfoot"><span class="btn pri">Continue</span></div>
+</div>
+<ul class="notes"><li>Drinks only for drinkers (from O6). Custom face drawings, not emoji; each face reads its label.</li></ul>
+</figure>
+
+<!-- O8b -->
+<figure>
+<figcaption><b>O8b · First score reveal (6+ areas)</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:88%"></i></span></div>
+    <section class="card score" style="margin-top:8px"><div class="ringrow"><div class="ring" style="--p:64"><div><b>64</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">Your starting score</p><p class="s">7 of 11 areas measured</p></div></section>
+    <p class="tx" style="margin-bottom:12px">This is where you start. Over the next 7 days we'll build your baseline.</p>
+    <p class="q" style="margin-top:4px">What we know so far</p>
+    <div class="kv"><span>Smoke-free</span><span class="lv great">&#10003; Great</span></div>
+    <div class="kv"><span>Sleep</span><span class="lv good">Good</span></div>
+    <div class="kv"><span>Activity</span><span class="s">From your steps</span></div>
+    <section class="card" style="margin-top:16px"><p class="s">Your first step this week</p><p class="b">Walk 20 minutes after lunch</p></section>
+  </div>
+  <div class="obfoot"><span class="btn pri">Make it my focus</span><span class="txtbtn" style="flex:none">Choose later</span></div>
+</div>
+<ul class="notes"><li>No counting animation with reduced motion; otherwise a short 1-second fill.</li><li>No trend, no "higher/lower". "Choose later" is my addition so the user is not forced into a focus.</li><li>Rules: score-display-rules.md row 1.</li></ul>
+</figure>
+
+<!-- O8c -->
+<figure>
+<figcaption><b>O8c · First score reveal (fewer than 6 areas)</b></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:88%"></i></span></div>
+    <section class="card score" style="margin-top:8px"><div class="ringrow"><div class="ring seg" style="--p:45.45"><div><b>5</b><small>of 11</small></div></div></div><div class="txt"><p class="b">Building your score</p><p class="s">5 of 11 areas measured</p></div></section>
+    <p class="tx" style="margin-bottom:12px">Add 1 more area to see your number. Areas you haven't added don't lower your score.</p>
+    <p class="q" style="margin-top:4px">What we know so far</p>
+    <div class="kv"><span>Smoke-free</span><span class="lv great">&#10003; Great</span></div>
+    <div class="kv"><span>Mood</span><span class="lv good">Good</span></div>
+    <section class="card" style="margin-top:16px"><p class="s">Your first step this week</p><p class="b">Add vegetables to one meal a day</p></section>
+  </div>
+  <div class="obfoot"><span class="btn pri">Make it my focus</span><span class="txtbtn" style="flex:none">Choose later</span></div>
+</div>
+<ul class="notes"><li>Typical for phone-only users who skipped Health. The fastest extra area is offered on Home in Areas to add, not here (one primary button).</li></ul>
+</figure>
+
+<!-- O9a -->
+<figure>
+<figcaption><b>O9a · Your rhythm</b><span class="tag rec">Recommended split</span></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:95%"></i></span><span class="skip">Skip</span></div>
+    <p class="q" style="font-size:22px;margin-top:8px">When should we check in?</p>
+    <div class="chips"><span class="chip">Morning (8:00)</span><span class="chip on">Evening (20:00)</span><span class="chip">Pick a time</span></div>
+    <p class="q">Weekly review day</p>
+    <div class="chips"><span class="chip">Sat</span><span class="chip on">Sun</span><span class="chip">Mon</span></div>
+    <div class="prow" style="margin-top:16px"><span>Lock the app with Face ID</span><span class="toggle"></span></div>
+    <p class="small" style="margin-top:16px">One gentle reminder a day at most. Neutral text, nothing personal on your lock screen.</p>
+  </div>
+  <div class="obfoot"><span class="btn pri">Continue</span></div>
+</div>
+<ul class="notes"><li>Continue triggers the system notification dialog, with the line above it on screen.</li><li>Day chips need full names for screen readers ("Sunday").</li><li>Lock label follows the device: Face ID / fingerprint / PIN.</li></ul>
+</figure>
+
+<!-- O9b -->
+<figure>
+<figcaption><b>O9b · Save your score</b><span class="tag rec">Recommended split</span></figcaption>
+<div class="phone ios ob">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="scr">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:100%"></i></span></div>
+    <p class="obt">Save your score</p>
+    <p class="obb">So it's safe if you change or lose your phone.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><span class="sso dark">Continue with Apple</span><span class="sso">Continue with Google</span><span class="sso">Use email</span></div>
+    <p class="small" style="margin-top:16px">Your data is stored in the EU and encrypted.</p>
+  </div>
+</div>
+<ul class="notes"><li>Splitting screen 9 into 9a and 9b keeps one task per screen; the count of screens the user feels stays at 9 (the progress bar treats them as one step).</li><li>Apple button styled per Apple rules; on Android, Google first.</li><li>Body line is mine; Seima to confirm. After sign-in: Home (frame H5).</li></ul>
+</figure>
+</div>
+
+<p class="lead" style="margin-top:48px;font-size:14px">Not drawn yet: Offline note on Home, loading skeleton, 200% onboarding, How your score works, pillar detail, Progress. Next round.</p>
+</div>
+
+<script>
+/* Measures each Home frame in this browser and prints where key cards end
+   relative to the fold. Progressive enhancement only; frames render without it. */
+window.addEventListener('load', function () {
+  var keys = [['score','Score card'],['review','Review card'],['today','Today card'],['checkin','Primary button'],['focus','Focus card']];
+  document.querySelectorAll('.phone').forEach(function (ph) {
+    try {
+      var fold = ph.querySelector('.fold');
+      if (!fold) return;
+      var st = parseFloat(getComputedStyle(ph).getPropertyValue('--st')) || 0;
+      var top = ph.getBoundingClientRect().top + st;
+      var f = Math.round(fold.getBoundingClientRect().top - top);
+      var lines = ['Measured here · first screen = ' + f + ' pt of content'];
+      keys.forEach(function (k) {
+        var el = ph.querySelector('[data-k="' + k[0] + '"]');
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        var t = Math.round(r.top - top), b = Math.round(r.bottom - top);
+        var s = b <= f ? 'above fold (' + (f - b) + ' spare)' :
+                (t >= f ? 'BELOW FOLD' : 'CUT: ' + (f - t) + ' of ' + (b - t) + ' visible');
+        lines.push(k[1] + ': ' + t + '-' + b + ' · ' + s);
+      });
+      var m = document.createElement('p');
+      m.className = 'meter';
+      m.textContent = lines.join('\n');
+      ph.parentNode.insertBefore(m, ph.nextSibling);
+    } catch (e) { /* ignore */ }
+  });
+});
+</script>
+</body>
+</html>
