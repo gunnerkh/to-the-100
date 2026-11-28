@@ -15,6 +15,7 @@ Scrollable, about two screens. The first screen (390 x 844 pt phone, default tex
    - Trend line: "3 higher than last week" / "Same as last week" / "2 lower than last week · See why" (See why opens Progress → Why my score moved). No colour for direction beyond a neutral arrow icon.
    - First 7 days: "Building your baseline · day 3 of 7".
    - Fewer than 6 areas measured: no number; ring shows "X of 11" and the text "Building your score · add 2 more areas".
+   - When more than one of these applies, [score display rules](score-display-rules.md) says which line wins.
 3. **Weekly review card** (review day until done): "Your weekly review is ready · about 1 minute". Taps into the review.
 4. **Today card:**
    - Rows: Check-in (3 questions / Done) · Sleep (7 h 10 min, or "Confirm in check-in") · Steps (6,240 / 8,000).
