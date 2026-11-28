@@ -1,0 +1,38 @@
+import { StorageError } from './StorageError'
+import type { RandomBytes, SecureKeyStore } from './types'
+
+export const databaseKeyStorageKey = 'tothe100.database-key.v1'
+
+const keyByteLength = 32
+
+const hexKeyPattern = /^[0-9a-f]{64}$/
+
+const toHex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+
+// Returns the 256-bit database key as 64 lowercase hex characters, creating and storing it on first launch.
+// A stored key in the wrong format is an error, never silently replaced: a new key would lock the user out of their data.
+export const getOrCreateDatabaseKey = async (store: SecureKeyStore, randomBytes: RandomBytes): Promise<string> => {
+  const storedKey = await store.getItem(databaseKeyStorageKey)
+  if (storedKey !== null) {
+    if (!hexKeyPattern.test(storedKey)) {
+      throw new StorageError('invalidStoredKey', 'The stored database key has an unexpected format')
+    }
+    return storedKey
+  }
+
+  const bytes = randomBytes(keyByteLength)
+  if (bytes.length !== keyByteLength) {
+    throw new StorageError('invalidStoredKey', 'Random source returned the wrong number of bytes')
+  }
+  const newKey = toHex(bytes)
+  await store.setItem(databaseKeyStorageKey, newKey)
+  return newKey
+}
+
+// SQLCipher raw-key syntax: the hex key is used directly, without passphrase derivation.
+export const buildKeyPragma = (hexKey: string): string => {
+  if (!hexKeyPattern.test(hexKey)) {
+    throw new StorageError('invalidStoredKey', 'Database key must be 64 lowercase hex characters')
+  }
+  return `PRAGMA key = "x'${hexKey}'"`
+}
