@@ -17,6 +17,8 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Weekly review](weekly-review.md) | Weekly review, monthly and quarterly add-ons, focus picker |
 | [Family, quit mode, paywall and Me](other-screens.md) | Family tab, buddy invite, quit mode, paywall, Me, Need help |
 | [Notifications](notifications.md) | All notification types and copy |
+| [Score display rules](score-display-rules.md) | Which score-card line wins (baseline, building, review day, scoring update) |
+| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict |
 
 ## 1. Design principles
 

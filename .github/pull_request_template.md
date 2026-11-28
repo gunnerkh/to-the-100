@@ -21,11 +21,12 @@ Full explanations: [docs/process/pr-checklist.md](../docs/process/pr-checklist.m
 - [ ] Self-review pass 2: code quality and project conventions
 - [ ] Self-review pass 3: user impact, privacy, accessibility, performance
 - [ ] Fourth pass in the GitHub diff view
-- [ ] Tests added or updated; CI green; no new skipped tests
+- [ ] Tests added or updated; CI "Typecheck and test" green (lint not in CI yet); no new skipped tests
+- [ ] `pnpm typecheck` and `pnpm test` run locally on Node 22 (see `.nvmrc`)
 - [ ] Tested on a real iPhone and a mid-range Android phone
 - [ ] States checked: loading, empty, error, offline, permission denied, first-time user
 - [ ] Main flows still work (onboarding, check-in, home, weekly review)
-- [ ] Reviewed and all comments resolved
+- [ ] Reviewed (while solo: fresh-eyes review plus AI review) and all conversations resolved; branch up to date with `main`
 
 ### Only if affected (tick "Not affected" otherwise)
 
