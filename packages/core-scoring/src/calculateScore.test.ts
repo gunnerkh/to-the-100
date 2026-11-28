@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { calculateScore, combinePillars, pickFocus } from './calculateScore'
+import { calculateScore, combinePillars, pickFocus, pillarOrder } from './calculateScore'
 import { scoringConfigV1 } from './consts/scoringConfig'
+import { exactHalfUpScore } from './testing'
 import type { ComponentId, PillarId, PillarResult, ScoreResult, ScoringInput } from './types'
 
 const baseInput: ScoringInput = { ageYears: 52, sex: 'female', country: 'AZ', wheelchair: false }
@@ -71,7 +72,35 @@ describe('scoring spec section 12 test cases', () => {
     expect(result.score).toBeNull()
   })
 
-  it('7: measured weights add to 73 with 49.6 earned gives 68', () => {
+  it('7: measured weights add to 73 with 49.6 earned gives 68 (8 pillars through calculateScore)', () => {
+    // Food (15), Body (6) and Mood (6) are left unmeasured, so the measured weights add to 73.
+    const result = calculateScore({
+      ...baseInput,
+      activity: { stepDays: 7, avgDailySteps: 12000 }, // 1.00 × 15 = 15
+      tobacco: { status: 'never', smokingAtHome: false }, // 1.00 × 13 = 13
+      fitness: { strengthDaysPerWeek: 1, weeksAnswered: 4 }, // 0.50 × 10 = 5
+      healthNumbers: {
+        bloodPressure: { measuredDaysAgo: 30, inTargetRange: 'yes' },
+        bloodSugar: { measuredDaysAgo: 30, inTargetRange: 'notSure' },
+        cholesterol: { measuredDaysAgo: 30, inTargetRange: 'notSure' },
+      }, // 0.60 × 10 = 6
+      sleep: { nights: 7, avgHours: 9 }, // 0.75 × 8 = 6
+      familyFriends: { weeksAnswered: 0, closePeople: '1-2' }, // 0.50 × 8 = 4
+      alcohol: { nonDrinker: false, daysAnswered: 7, totalDrinks7d: 8, maxDrinksOneDay: 2 }, // 0 × 6 = 0
+      purpose: { avgAnswer: 1.6 }, // 0.20 × 3 = 0.6
+    })
+    const measured = result.pillars.filter((entry) => entry.measured)
+    const weightSum = measured.reduce((sum, entry) => sum + entry.weight, 0)
+    const earned = measured.reduce((sum, entry) => sum + (entry.fraction ?? 0) * entry.weight, 0)
+
+    expect(result.measuredCount).toBe(8)
+    expect(weightSum).toBe(73)
+    expect(earned).toBeCloseTo(49.6, 10)
+    expect(result.score).toBe(68)
+  })
+
+  it('7b: combinePillars gives the same 68 for any pillars with weights adding to 73 and 49.6 earned', () => {
+    // Kept as a direct check of the combining formula with a fraction (49.6 / 73) no real input produces.
     const weights: Array<[PillarId, number]> = [
       ['activity', 15],
       ['food', 15],
@@ -133,6 +162,39 @@ describe('missing data and overall score', () => {
     const result = calculateScore(fullSix)
     expect(result.measuredCount).toBe(6)
     expect(result.score).toBe(100)
+  })
+
+  it('rounds an exact half up (99.5 gives 100)', () => {
+    // Six pillars weighing 60: five at full points (57) + Purpose 0.9 × 3 = 2.7, so 100 × 59.7 / 60 = 99.5.
+    const result = calculateScore({ ...fullSix, purpose: { avgAnswer: 3.7 } })
+    expect(pillar(result, 'purpose').fraction).toBe(0.9)
+    expect(exactHalfUpScore(result)).toBe(100)
+    expect(result.score).toBe(100)
+  })
+
+  it('rounds just below a half down (99.33 gives 99)', () => {
+    // Purpose 0.8 × 3 = 2.4, so 100 × 59.4 / 60 = 99.
+    const atWhole = calculateScore({ ...fullSix, purpose: { avgAnswer: 3.4 } })
+    expect(atWhole.score).toBe(99)
+    // Purpose 0.87 × 3 = 2.61, so 100 × 59.61 / 60 = 99.35.
+    const belowHalf = calculateScore({ ...fullSix, purpose: { avgAnswer: 3.61 } })
+    expect(pillar(belowHalf, 'purpose').fraction).toBe(0.87)
+    expect(belowHalf.score).toBe(99)
+  })
+
+  it('combinePillars rounds an exact half up (12.5 gives 13)', () => {
+    // 0.125 is exact in binary, so 100 × (6 × 0.125 × 10) / 60 = 12.5 with no floating-point error.
+    const pillars: PillarResult[] = pillarOrder.slice(0, 6).map((id) => ({
+      id,
+      weight: 10,
+      measured: true,
+      earned: 1.25,
+      available: 10,
+      fraction: 0.125,
+      level: 'gettingStarted',
+      components: [],
+    }))
+    expect(combinePillars(pillars).score).toBe(13)
   })
 
   it('an unmeasured pillar does not change the score', () => {
