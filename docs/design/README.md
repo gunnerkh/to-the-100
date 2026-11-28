@@ -18,7 +18,7 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Family, quit mode, paywall and Me](other-screens.md) | Family tab, buddy invite, quit mode, paywall, Me, Need help |
 | [Notifications](notifications.md) | All notification types and copy |
 | [Score display rules](score-display-rules.md) | Which score-card line wins (baseline, building, review day, scoring update) |
-| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict |
+| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict; check-in, confirm sheet and weekly review ([check-in-and-review.html](wireframes/check-in-and-review.html)) |
 
 ## 1. Design principles
 
@@ -69,6 +69,10 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Verbs on buttons: "Start check-in", "Add a reading", "Not now".
 - No exclamation marks in system copy, no "please", no "simply".
 - Numbers written as numerals.
+- Terms come from the [glossary](../process/glossary.md); copy the listed word exactly. Three that are easy to get wrong:
+  - **Focus, not goal.** The one action for the week is always "focus" ("This week's focus", "Next week's focus"), on Home, in the weekly review and in notifications. "Goal" is kept only for number targets the user sets, such as a step goal or the Water goal Extra.
+  - **Physical is the group, Body is the area.** The group card on Home and in How your score works is "Physical" (Activity, Fitness and strength, Sleep, Body). "Body" (BMI, waist) is only ever the area.
+  - **Mood faces are not levels.** Faces say Very low · Low · Okay · Happy · Very happy; levels say Getting started · Good · Great.
 - Praise is specific and quiet: "3 alcohol-free days this week", not "Amazing!".
 - Health wording checklist (must pass before any copy ships): no diagnosis, no disease names attached to the user, no "high/low/abnormal", no lifespan predictions, "talk to your doctor" only as a gentle suggestion.
 - Sensitive words never appear in notifications or on the lock screen (see [notifications](notifications.md)).
@@ -80,7 +84,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Support system text size up to 200%: layouts reflow, nothing truncates important information, "Start check-in" stays on Home's first screen.
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
-- Screen readers: every control labelled; the score reads "To-the-100 score 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Good", "Great".
+- Screen readers: every control labelled; the score reads "To-the-100 score 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
 - Respect reduced motion: no animated score counting or confetti when it is on.
 - Voice input always has a tap alternative, and tap always has a voice alternative where logging is involved.
 

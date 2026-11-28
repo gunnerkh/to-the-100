@@ -19,7 +19,7 @@
 |---|---|---|---|
 | Daily check-in | User's chosen time, if not done | "Your 20-second check-in is ready" | No |
 | Weekly review | Review day, 18:00 or user's time | "Your week is ready to look back on" | No |
-| Focus nudge | Afternoon, if behind on the week's focus | "A small step for this week's goal" | Yes |
+| Focus nudge | Afternoon, if behind on the week's focus | "A small step for this week's focus" | Yes |
 | Move nudge | Afternoon, if clearly behind usual step pace | "A short walk fits nicely into today" | Yes |
 | Sleep wind-down | User-set, optional | "Time to start winding down" | No |
 | Quit plan check-in | User-set time in quit mode | "Your daily check-in for your plan" | No |

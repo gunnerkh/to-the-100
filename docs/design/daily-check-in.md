@@ -17,9 +17,10 @@ Opens as a full-screen sheet. One scrolling screen of cards, in this order. A st
 
 ### Card B: Mood (always)
 - "How do you feel today?"
-- Five face buttons with labels under each: Very low · Low · Okay · Good · Great.
-- Optional chips after choosing: "What's affecting it?" Work · Sleep · Family · Health · Money · Other.
-- Small link, always visible: "Need help?"
+- Five face buttons with labels under each: Very low · Low · Okay · Happy · Very happy ([glossary G28-G32](../process/glossary.md#5-levels-and-mood-faces)). Faces never reuse the level words "Good" or "Great".
+- Labels wrap to 2 lines under the face, never truncate (Azerbaijani "Bir az qəmgin", Japanese 「とても元気」). At 200% text the five faces become a vertical list of full-width answer buttons (face, then label), each at least 56 pt tall.
+- Optional link after choosing: "What's affecting it?" Tapping it opens the chips in place: Work · Sleep · Family · Health · Money · Other. (The chips don't appear automatically: they added about 150 pt and pushed the Food card off the first screen.)
+- Small link, always visible, on the same row: "Need help?" It never depends on the face chosen.
 
 ### Card C: Drinks (drinkers only)
 - "Drinks today"
@@ -37,7 +38,7 @@ Opens as a full-screen sheet. One scrolling screen of cards, in this order. A st
 
 ### Card D: Food (always)
 - Question 1: "What did you have today?" Multi-select chips with small icons: Vegetables · Fruit · Whole grains · Beans or soy · Nuts or seeds · Fish · Healthy oils · None of these.
-- Question 2: "Any of these today?" Yes · No. "Yes" reveals chips: Processed meat · Sugary drinks · Fried or fast food · Sweets · Very salty food.
+- Question 2: "Any of these today?" with a helper line naming the foods, so "these" is clear before answering. Yes · No. "Yes" reveals chips: Processed meat · Sugary drinks · Fried or fast food · Sweets · Very salty food.
 - If meals were already logged by photo or voice today, the chips arrive pre-selected with a note "From your meal photos".
 - Button inside the card: "Snap or say a meal".
 
@@ -52,6 +53,13 @@ Opens as a full-screen sheet. One scrolling screen of cards, in this order. A st
 ### Rules
 - Every card needs an explicit answer or is left blank; a blank card is "not answered", never "no".
 - The check-in can be reopened and changed until midnight.
+- Under the sticky Done button, a small line "2 of 3 answered". It is information only; Done works after one answer.
+- After the last answer in a card, the list scrolls so the next card's title is at the top (a jump, not an animation, when reduced motion is on).
+
+### Large text (150% and up)
+- Mood faces become a vertical list of full-width answer buttons (face, then label), each at least 56 pt tall.
+- Chips wrap one or two per row; nothing truncates. The whole check-in is about 3-4 screens at 200%, so Done stays sticky and the user can stop after any card.
+- Frames C3-C4 in the wireframes.
 - Under 30 seconds for three cards, tested with users aged 60+.
 
 ## Snap or say
@@ -72,7 +80,9 @@ Opens from Home or from the Food card. One screen with two large buttons: "Take 
 4. Audio deleted after the result is saved.
 
 ### AI rules (shown or enforced)
-- Label on the sheet: "AI read this. Please check."
+- Label on the sheet: "AI read this. Check it looks right." ([glossary G48](../process/glossary.md#7-logging-and-ai)). It sits at the top of the sheet, under the title, and wraps to 2-3 lines in Azerbaijani; never truncated.
+- The sheet has one primary button, "Looks right". Secondary: "Change foods" for photos, "Say it again" for voice. Voice results show only the groups that were found.
+- At large text (150% and up) the sheet opens at full height. The AI label stays first, the photo thumbnail moves to the end at 56 pt, and both buttons stay in the footer while the chips scroll.
 - Never shows calories, portion sizes or nutrition advice.
 - Never suggests or records a mood from the voice.
 - Free plan: after the third AI log of the day, the sheet says "You've used today's 3 AI logs. Choose the foods instead, or get unlimited logs with Plus." with "Choose foods" (primary) and "See Plus" (secondary).
@@ -82,6 +92,9 @@ Opens from Home or from the Food card. One screen with two large buttons: "Take 
 ## Localisation
 - Food chip icons and examples per language (for example Azerbaijani: dolma counts as vegetables, and plov made with white rice is neutral; Japanese: miso soup counts as soy and as very salty food, natto as soy).
 - The AI test set must include the top 50 everyday dishes for each launch language (see PRD F4 accuracy target).
+
+## Wireframes
+[check-in-and-review.html](wireframes/check-in-and-review.html), sections 1-2: check-in and the snap/say confirm sheet at 390 x 844 and 360 x 800, default and 200% text.
 
 ## Acceptance
 - A tester aged 60+ completes a three-card check-in in under 30 seconds on first try.

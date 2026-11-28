@@ -4,7 +4,7 @@
 |---|---|
 | Owner | Halimat (UX/UI) |
 | Date | 28 Nov 2026 (week 1 task from the team review) |
-| File | [index.html](index.html), one self-contained page with no external scripts or fonts |
+| File | [index.html](index.html) (Home and onboarding, week 1) and [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2). Each is one self-contained page with no external scripts or fonts |
 | Specs | [Home](../home-and-pillars.md), [onboarding](../onboarding.md), [score display rules](../score-display-rules.md), [design foundations](../README.md) |
 
 ## How to open
@@ -70,6 +70,33 @@ To [onboarding.md](../onboarding.md):
 8. **Screen 8 reveal:** label "Your starting score" plus one line, "Over the next 7 days we'll build your baseline.", and a "Choose later" text link next to "Make it my focus" so a focus isn't forced.
 9. **Screen 3 consent:** the "Connect" button is never disabled; tapping it without the box ticked shows "Tick the box to connect Health."
 10. **Screen 7:** auto-scroll to the next question after each answer (it is 3 screens long at 200%).
+
+## Week 2: check-in, confirm sheet and weekly review
+
+[check-in-and-review.html](check-in-and-review.html). These screens have no tab bar, so the fold is the top of the sticky footer. The magenta meter under each frame gives the visible area, the content length in screens and where key items sit.
+
+| Section | Frames |
+|---|---|
+| 1. Daily check-in | iPhone and Android at default (C1, C2) and 200% (C3, C4); Azerbaijani on Android (C5); Japanese on iPhone (C6) |
+| 2. Snap/say confirm sheet | Photo at default (P1, P2) and 200% (P4, P5); voice (P3); Azerbaijani (P6) and Japanese (P7) AI label |
+| 3. Weekly review | Normal: Your week (R1-R4), a question step (R5, R6), Next week's focus (R7, R8). Monthly: WHO-5 (M1-M4), weight (M5). Quarterly: Purpose (Q1-Q4), close people (Q5) |
+
+Verdict, in short:
+- **Check-in.** At default, Mood and Drinks fit the first screen on both sizes and Food's title peeks. At 200% it is about 3-4 screens; the 1.5-screen target from the expert review can't be met with three cards. Done is sticky, and the list scrolls to the next card after each one.
+- **Confirm sheet.** Fits without scrolling at default. At 200% it opens full height; the AI label and "Looks right" are always visible, the chips scroll.
+- **Weekly review.** Normal-week steps fit at default; at 200% Continue is always reachable. WHO-5's six answers don't all fit at 200%, hence the new "More answers below" rule.
+
+Changes I wrote into the specs ([daily check-in](../daily-check-in.md), [weekly review](../weekly-review.md)): faces as a vertical list at large text; "What's affecting it?" as a link instead of auto-shown chips; a helper line naming the foods for "Any of these today?"; "2 of 3 answered" under Done; full-height sheet at large text; WHO-5 intro inline and auto-advance; steppers start empty; "Ideas for [area]" on the focus step. Open questions for Dr. Fatima, Seima, Sulaman and Malik are in section 4 of the page.
+
+### Usability test additions (same 5 people per language)
+
+| Task | Pass |
+|---|---|
+| "Do today's check-in" from Home at the participant's own text size, timed | Median under 30 seconds at default; 5 of 5 find Done without help |
+| Mood read-back: "Which face would you pick on an ordinary day?" | 4 of 5 pick Okay or Happy and nobody reads a face as a score level |
+| Photo confirm: remove a wrong food and save | 4 of 5 without help; 4 of 5 can say what "AI read this. Check it looks right." asks them to do |
+| Normal-week review, timed | Median under 60 seconds; 5 of 5 can say what next week's focus is afterwards |
+| WHO-5 at 200% (large-text participants) | Every participant sees all six answers before choosing |
 
 ## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
 
