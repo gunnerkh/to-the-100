@@ -1,0 +1,5 @@
+id,cuisine,image,dish,image_kind,good_groups,limit_groups,drinks,tags,consent_evaluation_use,consent_record_id
+az-0001,azerbaijani,az/az-0001.jpg,"Plov with dried apricots, lamb",meal,fruit,,,mixedDish,true,SYNTH-az-0001
+ja-0001,japanese,ja/ja-0001.jpg,"Miso soup with tofu and wakame, white rice",meal,beansLentilsSoy|vegetables,verySalty,,misoRule,true,SYNTH-ja-0001
+intl-0002,international,intl/intl-0002.jpg,Pepperoni pizza with cola,meal,,processedMeat|friedOrFastFood|sugaryDrinks,sugaryDrink:330,,true,SYNTH-intl-0002
+intl-0008,international,intl/intl-0008.jpg,Glass of beer,drinkOnly,,,beer:500,alcohol,true,SYNTH-intl-0008

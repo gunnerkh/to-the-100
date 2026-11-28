@@ -25,7 +25,8 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 
 ## C. Testing
 
-- **Automated tests added or updated** for the change; CI is green (lint, typecheck, unit tests).
+- **Automated tests added or updated** for the change; CI is green. CI ("Typecheck and test") currently runs typecheck and unit tests; lint will be added once ESLint is set up. Until then, keep the conventions in pass 2 by hand.
+- **Run the checks locally first** with Node 22 (the version CI uses; `.nvmrc` pins it, so `nvm use` picks it up) and pnpm: `pnpm install`, `pnpm typecheck`, `pnpm test`.
 - **Core logic is unit-tested** (`core-*` packages). Scoring changes must add or update spec test cases.
 - **Manual test on real devices:** at least one iPhone and one mid-range Android phone, with notes in the PR.
 - **States checked:** loading, empty, error, offline, permission denied, first-time user, returning user (see [design foundations](../design/README.md#7-standard-states)).
@@ -34,8 +35,22 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 
 ## D. Reviewer
 
-- **At least one other reviewer** approves (or, while working solo, a fresh-eyes review after at least a few hours away, plus an AI code review).
-- **Review comments answered:** each fixed, or replied to with a reason. No unresolved threads.
+- **At least one other reviewer** approves (or, while working solo, a fresh-eyes review after at least a few hours away, plus an AI code review). Branch protection does not enforce approvals yet (see below), so this is on the author.
+- **Review comments answered:** each fixed, or replied to with a reason. No unresolved threads (branch protection blocks the merge until every conversation is resolved).
+
+## What branch protection on `main` enforces now
+
+| Rule | Setting |
+|---|---|
+| Pull request required | Yes; no direct pushes to `main` |
+| Required status check | CI "Typecheck and test" must pass |
+| Branch up to date | Yes; the PR must be up to date with `main` before merging |
+| Conversations resolved | Yes; all review threads must be resolved |
+| Force pushes and branch deletion | Blocked |
+| Applies to admins | Yes; admins follow the same rules |
+| Required approvals | 0 while working solo; raise to 1 when a second developer joins |
+
+Everything else on this page (self-review passes, device tests, language and clinical review) is checked by people, not by GitHub.
 
 ## E. Language and localisation (any user-facing text)
 
@@ -118,14 +133,17 @@ Applies to English, Azerbaijani and Japanese, and any future language.
 
 A shared terminology list in `docs/process/glossary.md` with the approved English, Azerbaijani and Japanese term for each pillar, screen and key word. Translators and reviewers use it to keep wording consistent. To be written with native speakers.
 
-## Automation to add later
+## Automation
 
-| Check | How |
-|---|---|
-| Lint, typecheck, unit tests | GitHub Actions on every PR (required to merge) |
-| Missing translations | Script that fails if any key is missing in a launch language |
-| Forbidden health words | Script that scans string files for words like "abnormal", "diagnosis", "predicts", "cure" in all languages |
-| Neutral notification text | Same scan over notification strings |
-| Secrets | Secret scanning in GitHub |
-| Dependency licences and vulnerabilities | Dependabot and a licence check |
-| Branch protection | Require PR, green checks and one approval before merging to `main` |
+| Check | How | Status |
+|---|---|---|
+| Typecheck and unit tests | GitHub Actions (`.github/workflows/ci.yml`, job "Typecheck and test") on every PR and on pushes to `main`; required to merge | Done |
+| Branch protection | Rules listed in [What branch protection on `main` enforces now](#what-branch-protection-on-main-enforces-now) | Done (0 approvals while solo; raise to 1 later) |
+| Dependency updates | Dependabot: npm weekly (dev dependencies grouped), GitHub Actions monthly (`.github/dependabot.yml`) | Done |
+| Lint | ESLint added to CI as a required step | To add |
+| Missing translations | Script that fails if any key is missing in a launch language | To add |
+| Forbidden health words | Script that scans string files for words like "abnormal", "diagnosis", "predicts", "cure" in all languages | To add |
+| Neutral notification text | Same scan over notification strings | To add |
+| Secrets | Secret scanning in GitHub | To add |
+| Dependency licences and vulnerabilities | Licence check and vulnerability alerts (Dependabot covers version updates only) | To add |
+| Approvals | Require 1 approval in branch protection | When a second developer joins |

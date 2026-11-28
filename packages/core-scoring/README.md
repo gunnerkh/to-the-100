@@ -43,4 +43,8 @@ All weights, thresholds and tables are in `src/consts/scoringConfig.ts` (`scorin
 pnpm --filter @tothe100/core-scoring test
 ```
 
-Covers the 12 test cases in spec section 12 plus missing-data, level, health-number and focus rules.
+Covers the 12 test cases in spec section 12 plus missing-data, level, health-number, focus, input-clamping and strength-weeks rules. `src/consts/scoringConfig.test.ts` checks config integrity: component maxima add up to each pillar weight, weights add up to 100, and point tables top out at their component maximum.
+
+## Public API
+
+`index.ts` exports only what apps need: `calculateScore`, `combinePillars`, `pickFocus`, `levelFor`, `scoringConfigV1` and the input, result and config types. Pillar scorers and math helpers are internal; tests import them directly from `src/`.

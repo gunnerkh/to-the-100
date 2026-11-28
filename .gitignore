@@ -1,6 +1,8 @@
 .DS_Store
-.claude/
-**/.claude/
+# Claude Code: share the team agents, keep personal settings local
+.claude/*
+!.claude/agents/
+*/**/.claude/
 .env
 .env.*
 node_modules/
