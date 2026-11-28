@@ -63,7 +63,8 @@ export const buildPillarResult = (
   const measured = required.some((requiredId) => measuredComponents.some((entry) => entry.id === requiredId))
   const available = measured ? measuredComponents.reduce((sum, entry) => sum + entry.max, 0) : 0
   const earned = measured ? measuredComponents.reduce((sum, entry) => sum + (entry.earned ?? 0), 0) : 0
-  const fraction = measured && available > 0 ? Math.min(1, earned / available) : null
+  // The level and the score both use the reported 2-decimal fraction (spec sections 3 and 7).
+  const fraction = measured && available > 0 ? roundTo2(Math.min(1, earned / available)) : null
 
   return {
     id,
@@ -71,25 +72,29 @@ export const buildPillarResult = (
     measured,
     earned: roundTo2(earned),
     available: roundTo2(available),
-    fraction: fraction === null ? null : roundTo2(fraction),
+    fraction,
     level: levelFor(fraction, config),
     components,
   }
 }
 
+/** A 2-decimal fraction as a whole number of hundredths, so sums are exact integers. */
+const toHundredths = (fraction: number): number => Math.round(fraction * 100)
+
 /**
  * Combines pillar results into the overall score:
- * round(100 × Σ fraction × weight / Σ weight) over measured pillars.
+ * round half up (100 × Σ fraction × weight / Σ weight) over measured pillars.
+ * Sums run in integer hundredths so an exact .5 is never lost to floating-point error.
  * Returns null when fewer than `minPillarsForScore` pillars are measured.
  */
 export const combinePillars = (pillars: PillarResult[], config: ScoringConfig = scoringConfigV1): ScoreResult => {
   const measured = pillars.filter((pillar) => pillar.measured && pillar.fraction !== null)
   const weightSum = measured.reduce((sum, pillar) => sum + pillar.weight, 0)
-  const weighted = measured.reduce((sum, pillar) => sum + (pillar.fraction ?? 0) * pillar.weight, 0)
+  const weightedHundredths = measured.reduce((sum, pillar) => sum + toHundredths(pillar.fraction ?? 0) * pillar.weight, 0)
   const hasEnough = measured.length >= config.minPillarsForScore && weightSum > 0
 
   return {
-    score: hasEnough ? Math.round((100 * weighted) / weightSum) : null,
+    score: hasEnough ? Math.round(weightedHundredths / weightSum) : null,
     measuredCount: measured.length,
     totalPillars: pillars.length,
     pillars,

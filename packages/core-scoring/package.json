@@ -9,6 +9,7 @@
     "test": "vitest run --coverage",
     "test:coverage": "vitest run --coverage --coverage.reporter=text --coverage.reporter=html",
     "test:watch": "vitest",
+    "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

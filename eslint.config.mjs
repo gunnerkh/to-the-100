@@ -1,0 +1,120 @@
+// Root ESLint flat config for the whole monorepo. Each package runs `eslint .` through `turbo run lint`;
+// ESLint finds this file by walking up from the linted files, and paths below are resolved from the repo root.
+import js from '@eslint/js'
+import boundaries from 'eslint-plugin-boundaries'
+import globals from 'globals'
+import tseslint from 'typescript-eslint'
+
+const rootPath = import.meta.dirname
+
+/** Layers, top to bottom. A layer may import only from layers to its right (and itself for `core`). */
+const layers = {
+  app: ['feature', 'platform', 'core'],
+  tool: ['feature', 'platform', 'core'],
+  feature: ['platform', 'core'],
+  platform: ['core'],
+  core: ['core'],
+}
+
+/** Another package may be imported only through its public entry point. */
+const entryPoint = 'index.ts'
+
+const dependencyPolicies = Object.entries(layers).map(([from, allowed]) => ({
+  from: { element: { type: from } },
+  allow: { to: { element: { types: allowed, fileInternalPath: entryPoint } } },
+}))
+
+const noDefaultExport = [
+  { selector: 'ExportDefaultDeclaration', message: 'Use named exports only (see docs/architecture/architecture.md).' },
+  {
+    selector: "ExportNamedDeclaration > ExportSpecifier[exported.name='default']",
+    message: 'Use named exports only (see docs/architecture/architecture.md).',
+  },
+]
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '**/.expo/**',
+      '**/.turbo/**',
+      '**/reports/**',
+      'apps/mobile/ios/**',
+      'apps/mobile/android/**',
+      '**/expo-env.d.ts',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+    rules: {
+      '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+      '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'func-style': ['error', 'expression'],
+      'no-restricted-syntax': ['error', ...noDefaultExport],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@tothe100/*/*'],
+              message: 'Import packages only through their index.ts: use "@tothe100/<name>", not a deep path.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}', 'tools/**/*.ts'],
+    plugins: { boundaries },
+    settings: {
+      'boundaries/root-path': rootPath,
+      'boundaries/elements': [
+        { type: 'app', pattern: 'apps/*', capture: ['name'] },
+        { type: 'tool', pattern: 'tools/*', capture: ['name'] },
+        { type: 'feature', pattern: 'packages/feature-*', capture: ['name'] },
+        { type: 'platform', pattern: 'packages/platform-*', capture: ['name'] },
+        { type: 'core', pattern: 'packages/core-*', capture: ['name'] },
+      ],
+      'import/resolver': {
+        typescript: {
+          alwaysTryTypes: true,
+          noWarnOnMultipleProjects: true,
+          project: [`${rootPath}/apps/*/tsconfig.json`, `${rootPath}/packages/*/tsconfig.json`, `${rootPath}/tools/*/tsconfig.json`],
+        },
+      },
+    },
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'disallow',
+          policies: [
+            // Files inside one package import each other freely.
+            { allow: { dependency: { relationship: { to: 'internal' } } } },
+            // npm packages and Node built-ins are not governed here.
+            { allow: { to: { origin: ['external', 'core'] } } },
+            ...dependencyPolicies,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Expo Router requires a default export per route file; tool config files require one too.
+    files: ['apps/mobile/src/app/**/*.tsx', '**/*.config.{js,mjs,cjs,ts}', 'eslint.config.mjs'],
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
+    files: ['**/*.{js,cjs}'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+)
