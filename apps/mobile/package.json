@@ -2,7 +2,9 @@
   "name": "@tothe100/mobile",
   "private": true,
   "main": "expo-router/entry",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "start": "expo start --dev-client",
     "ios": "expo run:ios",
@@ -14,7 +16,9 @@
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "@kingstinct/react-native-healthkit": "^16.2.0",
     "@tothe100/core-i18n": "workspace:*",
+    "@tothe100/platform-health": "workspace:*",
     "@tothe100/platform-storage": "workspace:*",
     "expo": "~58.1.0",
     "expo-build-properties": "~58.0.12",
@@ -34,6 +38,8 @@
     "react-dom": "19.3.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.1",
+    "react-native-health-connect": "^4.1.3",
+    "react-native-nitro-modules": "^0.37.2",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1"
   },
