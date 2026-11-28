@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1 |
+| Status | Draft 0.2 |
 | Last updated | 28 November 2026 |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
@@ -48,11 +48,15 @@ flowchart LR
 
 A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `apps → feature → platform → core`. Every package is reached through its `index.ts`; named exports only.
 
+Built so far: `apps/mobile`, `packages/core-scoring`, `packages/core-i18n`, `packages/platform-storage` and `tools/ai-eval`. Everything else in the tree below is planned.
+
 ```
 apps/
   mobile/                  Expo app: navigation, wiring, app config
   backend/                 Supabase project: SQL migrations, RLS policies, edge functions
   e2e/                     Maestro end-to-end flows
+tools/
+  ai-eval/                 AI evaluation harness (gold sets, metrics, cost); not shipped in the app
 packages/
   core-scoring/            Score engine + versioned config (pure TypeScript)
   core-types/              Shared domain types (pillars, inputs, records)
@@ -79,6 +83,21 @@ docs/                      Product, scoring, design, compliance, architecture, r
 ```
 
 Workspace scope: `@tothe100/*`.
+
+### 3.1 How the rules are enforced
+
+One ESLint flat config at the repo root (`eslint.config.mjs`); each package runs `eslint .` through `turbo run lint` (`pnpm lint` at the root).
+
+| Rule | Enforced by |
+|---|---|
+| Dependency direction `apps/tools → feature → platform → core`; `core` may use other `core` packages | `eslint-plugin-boundaries` (`boundaries/dependencies`, default disallow) |
+| Another package only through its `index.ts` (no deep imports) | `boundaries/dependencies` (only `index.ts` is an allowed target) plus `no-restricted-imports` for `@tothe100/<name>/...` paths |
+| Named exports only | `no-restricted-syntax`; exceptions: Expo Router route files in `apps/mobile/src/app/` and tool config files (`*.config.*`), which need a default export |
+| `type` over `interface` | `@typescript-eslint/consistent-type-definitions` (module augmentation that needs declaration merging uses an inline disable with a reason) |
+| Arrow functions | `func-style: expression` |
+| No `any` | `@typescript-eslint/no-explicit-any` |
+
+Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm typecheck` covers types.
 
 ## 4. Mobile app
 
@@ -153,6 +172,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
 - Weights, thresholds and tables live in a versioned config object (`scoringConfigV1`). The public method page is generated from the same config.
 - Recalculation: on app open, after each input, and at local midnight (snapshot).
 - Tested with the scoring spec's test cases plus property tests (score always 0-100, missing data never lowers the score).
+- Rounding: each pillar fraction is rounded to 2 decimals first, and both the level and the score use that rounded value. The score is summed in integer hundredths and rounded half up, so an exact .5 (for example 55.5) always becomes the next whole number instead of being lost to floating-point error.
 
 See [scoring spec](../scoring/scoring-spec.md) for the rules.
 
@@ -223,7 +243,7 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 | AI evaluation | Script with the evaluation set | Accuracy, latency, cost per log |
 | Accessibility | Manual and automated checks | 200% text, screen readers, contrast |
 
-CI (GitHub Actions): install, lint, typecheck, unit tests on every pull request; EAS preview builds on main.
+CI (GitHub Actions, `.github/workflows/ci.yml`): one job, "Typecheck and test", runs install, typecheck, lint and unit tests (with `core-scoring` coverage thresholds) on every pull request and on pushes to `main`; it must pass before a PR merges. EAS preview builds on main are planned, not set up yet.
 
 ## 13. Environments and release
 - Environments: local (Supabase CLI), staging (EU), production (EU, plus any regional project).
