@@ -1,0 +1,10 @@
+{
+  "name": "@tothe100/backend",
+  "private": true,
+  "scripts": {
+    "start": "supabase start",
+    "stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "test": "bash ./scripts/test.sh"
+  }
+}
