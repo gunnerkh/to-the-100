@@ -1,0 +1,87 @@
+# Wireframes: Home and onboarding (v0.1)
+
+| | |
+|---|---|
+| Owner | Halimat (UX/UI) |
+| Date | 28 Nov 2026 (week 1 task from the team review) |
+| File | [index.html](index.html), one self-contained page with no external scripts or fonts |
+| Specs | [Home](../home-and-pillars.md), [onboarding](../onboarding.md), [score display rules](../score-display-rules.md), [design foundations](../README.md) |
+
+## How to open
+
+Open `docs/design/wireframes/index.html` in any desktop browser (double-click it, or drag it into Chrome, Safari or Firefox). No server or install is needed. View it at 100% zoom: 1 CSS pixel = 1 pt, so the frames are real size.
+
+Under each Home frame, a magenta line **measured in your browser** gives each card's top and bottom in pt and says whether it is above the fold, cut by it or below it. System fonts differ by a few points between machines; if the measured line and this README disagree, trust the measurement and tell me.
+
+## What is shown
+
+| Section | Frames |
+|---|---|
+| 1a. Home fit, default text | Normal, review day and day 1, each at iPhone 390 x 844 and Android 360 x 800 (H1-H6) |
+| 1b. Home fit, 200% text | Normal and review day "as specified" (H7, H10) next to my recommended large-text layout (H8, H9, H11-H14), plus day 1 |
+| 2. Language length tests | Azerbaijani, Android 360, full scroll with Seima's draft labels (L1). Japanese, iPhone 390 (L2) |
+| 3. Other Home states | First week (day 4), all done, welcome back after missed days, no step data (also shows the "lower" trend), fewer than 6 areas, scoring updated, quit mode as a full scroll showing everything below the fold (S1-S7) |
+| 4. Onboarding | All 9 screens, plus the Android "Health Connect not installed" state, both versions of the first-score reveal (6+ and fewer than 6 areas), and screen 9 split into two (O1-O9b) |
+
+Frame conventions:
+- The **fold** is a magenta dashed line at the top of the tab bar. iPhone: 844 − 47 status bar − 83 tab bar = **714 pt** of content. Android: 800 − 24 status bar − 80 navigation bar − 24 gesture bar = **672 dp** (3-button navigation leaves 648 dp, which is worse).
+- **200% text** is modelled on iOS accessibility size AX2 (body 33 pt, secondary 30, titles 37-39) and Android font scale 2.0 (linear). Android 14+ scales large text less, so real devices do slightly better than these frames.
+- Grey tints stand in for colour. Blue tint = "Good", green tint plus a tick = "Great", plain grey = "Getting started". Every tint has its word.
+- Tags: "As specified" = today's spec; "Recommended" = my proposed change; magenta "Fails" = breaks an acceptance rule.
+
+Not drawn yet: Offline note, loading skeleton, onboarding at 200%, How your score works, pillar detail, Progress.
+
+## Verdict: Home first-screen fit
+
+Rules checked: [Home spec](../home-and-pillars.md) "items 1-5 fit the first screen at default text on 390 x 844"; [PRD F2](../../product/prd.md) and [design foundations 5](../README.md) "'Start check-in' stays on the first screen at 200%".
+
+| | iPhone 390 x 844 (714 pt) | Android 360 x 800 (672 dp) |
+|---|---|---|
+| **Default, normal day** | **Fits.** Focus card ends around 670 pt, about 45 pt spare (H1) | **Just fits, 0-10 dp spare.** The 192 dp text column beside the ring wraps "8 of 11 areas · How it works". Any extra line pushes "3 of 5 days" below the fold (H2) |
+| **Default, day 1** | **Fits**, about 35 pt spare. The baseline line takes 2 lines (H5) | **Focus card cut.** Its last line falls about 20 dp below the fold. "Finish check-in" is fine (H6) |
+| **Default, review day** | **Items 1-5 don't all fit.** The review card pushes the focus card down; about 80 of its 123 pt show (title and action), the bar and day count don't. "Start check-in" fine (H3) | **Items 1-5 don't all fit.** Only the focus card's first line shows. "Start check-in" fine (H4) |
+| **200%, as specified** | **Fails.** Today's 3 rows wrap to about 100 pt each; "Start check-in" lands around 900-980 pt (H7) | **Fails**, worst on review day: the review card alone is about 160 dp (H10) |
+| **200%, recommended layout** | **Passes.** "Start check-in" ends around 600 pt (about 110 pt spare) on normal, review and day 1 (H8, H11, H13) | **Passes.** "Start check-in" ends around 600 dp (about 70 dp spare). "Snap or say a meal" wraps to 2 lines and may sit on the fold, which is acceptable (H9, H12, H14) |
+| **Azerbaijani, default** | Not drawn; expect it to fit (wider than Android) | **"Gündəlik qeydə başla" fits.** The focus card falls mostly below the fold (the trend and "Snap or say" each wrap to 2 lines) (L1) |
+| **Japanese, default** | **Fits**, about 10-15 pt spare. Line-height 1.6 adds about 30 pt (L2) | Not drawn; expect it to behave like Android normal (borderline) |
+
+**In short:** at default text, PRD F2's rule (score, Today and "Start check-in" visible) holds everywhere. The Home spec's stricter rule (items 1-5, including the whole focus card) holds only on iPhone on a normal day and day 1. At 200%, the spec as written fails PRD F2 on both sizes. The recommended large-text layout below fixes that.
+
+## Spec changes I recommend
+
+To [home-and-pillars.md](../home-and-pillars.md). I haven't edited that spec yet; I'll update it once Kataoka agrees.
+
+1. **Review day: the focus card may fall below the fold.** Change the acceptance rule to "header, score, review card and Today including 'Start check-in' fit; the focus card may start above the fold and continue below". The peeking card signals there is more to scroll, and the review shows the focus result anyway.
+2. **Add a 360 x 800 rule.** At default text: header, score card, review card (if any) and Today with "Start check-in" fit; the focus card's title is visible. The current acceptance rule names only 390 x 844, but 360 dp is the usual width of mid-range Android phones, so we should plan for it.
+3. **Large-text layout (150% and up: iOS AX1+, Android font scale 1.5+).** Replace the current state row "200% text: Today's primary button stays on the first screen; focus card may move below" with:
+   - Header: greeting only; the date is hidden.
+   - Score card: ring above the text, number at least 44 pt, "out of 100" beside the ring; the third line is "How it works" only ("X of 11 areas measured" stays on How your score works and in Areas to add).
+   - Today card: "Start check-in" and "Snap or say a meal" sit directly under the "Today" title; the rows follow.
+   - Review day: the review card goes directly after the Today card.
+   - Focus card and everything else below the fold.
+   - Rows wrap; nothing truncates. Level labels wrap to their own line, end-aligned, never with an ellipsis (see L1, "Fiziki forma və güc").
+4. **Day 1 Today card (spec gap).** Onboarding screen 8 already asks mood and drinks, so day 1 Home should count those: the Check-in row reads "1 question left" and the primary button reads "Finish check-in". Copy needs Seima.
+5. **One "Building your score" string.** Home says "add 2 more areas", onboarding says "X of 11 areas measured", the scoring spec says both. Use "X of 11" inside a segmented ring and "Building your score · add N more areas" as the line on Home, and "5 of 11 areas measured" on the onboarding reveal. Details in [score-display-rules.md](../score-display-rules.md).
+6. **Score card text on 360-wide phones.** Keep "8 of 11 areas · How it works" as one string so it wraps as a unit. Don't shrink the ring below 88 pt to make room: the number must stay 34 pt or larger at default.
+
+To [onboarding.md](../onboarding.md):
+
+7. **Split screen 9** into 9a "Your rhythm" (check-in time, review day, app lock, notification permission) and 9b "Save your score" (sign-in). One task per screen; the progress bar counts them as one step.
+8. **Screen 8 reveal:** label "Your starting score" plus one line, "Over the next 7 days we'll build your baseline.", and a "Choose later" text link next to "Make it my focus" so a focus isn't forced.
+9. **Screen 3 consent:** the "Connect" button is never disabled; tapping it without the box ticked shows "Tick the box to connect Health."
+10. **Screen 7:** auto-scroll to the next question after each answer (it is 3 screens long at 200%).
+
+## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
+
+Participants are aged 40-70, at least 2 per language aged 60+, at least 2 on their own Android phone with their own font size, and at least 1 who uses large text.
+
+| Task | Pass |
+|---|---|
+| 5-second Home test (H1 / L1 / L2): "What is your score? What does the line under it mean?" | 4 of 5 answer both correctly |
+| "Do today's check-in": find and tap the button at the participant's own text size | 5 of 5 without scrolling |
+| "What does the line mean?" for the baseline and "Building your score" frames (H5, S5) | 4 of 5 say "not ready yet" rather than "I scored badly" |
+| Review day (H3): "Is there anything new for you today?" | 4 of 5 find the review card |
+| Onboarding O1 to O9b, clickable prototype, timed | Median under 2 minutes; no one stuck on screen 3 |
+| Label read-back: "What does Fiziki forma və güc / Sağlamlıq göstəriciləri cover?" (Azerbaijani only) | 4 of 5 match the meaning |
+
+Malik joins the large-text sessions to log truncation bugs. Dr. Fatima reviews the AUDIT-C and reveal wording before the sessions.

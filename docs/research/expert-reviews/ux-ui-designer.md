@@ -1,5 +1,7 @@
 # UX/UI review: To-the-100
 
+> **Superseded (languages):** this review's language recommendation (launch in Azerbaijani and Russian, with Arabic and right-to-left after testing; see finding 11, "Usability tests to run" and decision 7) was replaced by the founder's decision. The launch languages are **English, Azerbaijani and Japanese** (see the [PRD](../../product/prd.md) and [design foundations, localisation](../../design/README.md#6-localisation)). Layouts still use start and end so right-to-left can be added later. The rest of this review stands.
+
 ## Verdict
 
 The behavioural design is strong: passive data first, one-tap confirms, "unknown is not zero" and the one-nudge budget are better than most apps in the category. The information architecture is not. It asks a 40-70-year-old to understand 11 metaphorical pillars, two scores, a bonus, a completeness percentage, streaks and circles, and few of those pillar names survive translation. Fix the hierarchy and the naming before anyone opens Figma, because every screen inherits them.
