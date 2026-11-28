@@ -5,6 +5,7 @@
   "exports": { ".": "./index.ts" },
   "scripts": {
     "test": "vitest run",
+    "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
   },
   "peerDependencies": {
