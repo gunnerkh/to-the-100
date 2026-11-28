@@ -95,6 +95,8 @@ When a value expires, its component becomes unmeasured (it never turns into zero
 
 Linear interpolation is written as `lerp(x, a, b)`: 0 at or below *a*, 1 at or above *b*, straight line in between. "×N" means multiply by the component's maximum points.
 
+Every input is clamped to its valid range before scoring, so no component can go below 0 or above its maximum: answer scales (mood taps and rested faces 1-5, purpose 1-4, WHO-5 raw 0-25), days per week 0-7, hours per day 0-24, VO2 max percentile 0-100. Counts and amounts that cannot be negative (drinks, years since quitting, sleep midpoint SD) are floored at 0. All numbers in this section live in the config (section 11).
+
 ### 6.1 Activity (15)
 
 **Steps (8).** 7-day average of daily steps.
@@ -151,6 +153,7 @@ White rice counts as neither good nor limit. Fermented foods have no separate cr
 
 **Strength days (3).** Average strength-training days per week over the last 4 weeks, from automatic workouts or the weekly review.
 - 2 or more days: 3 · 1 day: 1.5 · 0 days: 0 (linear in between)
+- Needs at least 2 weeks answered (section 5); with fewer, strength days are unmeasured. The input builder passes the count as `fitness.weeksAnswered`.
 
 **Functional test (2).** Coming soon. Unmeasured in Version 1.
 
@@ -288,6 +291,7 @@ Exception: a current smoker sees "Quit plan" on Smoke-free instead of a level.
 | Data entered for a past date | Recalculate the affected days; history snapshots are updated |
 | Config version change | Recalculate current score; keep old snapshots with their version; show "Scoring updated" in Progress |
 | User changes birth year or sex | Recalculate from the next snapshot |
+| Input outside its valid range (for example purpose answer 0, WHO-5 raw 40) | Clamped to the range before scoring (section 6); the component stays between 0 and its maximum |
 | Pregnancy | Not supported in Version 1; Body and Activity rules may not fit. The app shows a note in Body settings **(to design)** |
 
 ## 11. Config
@@ -299,18 +303,22 @@ All weights, thresholds, tables and windows live in one versioned file read by b
   "version": "v1",
   "minPillarsForScore": 6,
   "levels": { "good": 0.45, "great": 0.80 },
-  "pillars": {
-    "activity": { "weight": 15, "components": { "steps": 8, "activeMinutes": 5, "sitting": 1, "tv": 1 } },
-    "food": { "weight": 15, "components": { "goodGroups": 10, "limitFoods": 5 } },
-    "smokeFree": { "weight": 13 },
-    "fitness": { "weight": 10, "components": { "cardio": 5, "strength": 3, "functional": 2 } },
-    "healthNumbers": { "weight": 10, "components": { "bloodPressure": 4, "bloodSugar": 3, "cholesterol": 3 } },
-    "sleep": { "weight": 8, "components": { "duration": 4, "regularity": 3, "rested": 1 } },
-    "familyFriends": { "weight": 8, "components": { "socialDays": 4, "closePeople": 2, "groups": 2 } },
-    "alcohol": { "weight": 6 },
-    "body": { "weight": 6, "components": { "bmi": 3, "waistToHeight": 3 } },
-    "mood": { "weight": 6, "components": { "trend": 3, "who5": 2, "practice": 1 } },
-    "purpose": { "weight": 3 }
+  "weights": {
+    "activity": 15, "food": 15, "smokeFree": 13, "fitness": 10, "healthNumbers": 10, "sleep": 8,
+    "familyFriends": 8, "alcohol": 6, "body": 6, "mood": 6, "purpose": 3
+  },
+  "components": {
+    "activity": { "steps": 8, "activeMinutes": 5, "sitting": 1, "tv": 1 },
+    "food": { "goodGroups": 10, "limitFoods": 5 },
+    "smokeFree": { "tobaccoStatus": 13 },
+    "fitness": { "cardio": 5, "strength": 3, "functional": 2 },
+    "healthNumbers": { "bloodPressure": 4, "bloodSugar": 3, "cholesterol": 3 },
+    "sleep": { "duration": 4, "regularity": 3, "rested": 1 },
+    "familyFriends": { "socialDays": 4, "closePeople": 2, "groups": 2 },
+    "alcohol": { "pattern": 6 },
+    "body": { "bmi": 3, "waistToHeight": 3 },
+    "mood": { "trend": 3, "who5": 2, "practice": 1 },
+    "purpose": { "purpose": 3 }
   },
   "countries": {
     "default": { "standardDrinkGrams": 10, "weeklyLimitDrinks": { "male": 14, "female": 7 }, "heavyDayDrinks": { "male": 6, "female": 4 } },
@@ -320,7 +328,30 @@ All weights, thresholds, tables and windows live in one versioned file read by b
 }
 ```
 
-The full config also holds every table in section 6. It is implemented in `packages/core-scoring/src/consts/scoringConfig.ts`. Japan and Azerbaijan currently use the defaults; check national guidance and adjust before launch.
+Every pillar's component maxima add up to its weight, and the weights add up to 100; tests enforce both. Component IDs are typed per pillar, so a misspelt ID does not compile.
+
+The full config also holds every rule and table in section 6, under these keys:
+
+| Rule (section) | Config key |
+|---|---|
+| Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
+| Valid input ranges (6) | `inputRanges` |
+| Steps: 4,000 to 10,000, or 8,000 from age 60 (6.1) | `activity.steps` (`zeroAt`, `fullAtYounger`, `fullAtOlder`, `olderFromAge`) |
+| Wheelchair pushes 1,000 to 3,000 (6.1) | `activity.pushes` |
+| Active minutes 0 to 150 (6.1) | `activity.activeMinutes` |
+| Sitting and TV bands (6.1) | `activity.sitting`, `activity.tv` |
+| Good groups 1 to 4, limit groups 0 to 2 (6.2) | `food.goodGroups`, `food.limitGroups` |
+| Smoke-free status points, quit-year bands, home penalty, quit mode (6.3) | `smokeFree` |
+| VO2 max percentile 10 to 75, estimate maximum 2 (6.4) | `fitness.vo2maxPercentile`, `fitness.cardioEstimateMax` |
+| Strength days full at 2 (6.4) | `fitness.strengthDays` |
+| Health numbers: 1 point for a recent value, valid 365 days (6.5) | `healthNumbers` |
+| Sleep duration table, regularity points (6.6) | `sleep.duration`, `sleep.regularity` |
+| Social-day bands, close-people points, group points (6.7) | `familyFriends` |
+| Alcohol pattern points and the 7-drinks-a-week line (6.8) | `alcohol` |
+| BMI bands, age 65 cut-off, waist-to-height 0.5 to 0.6 (6.9) | `body` |
+| Practice bands (6.10) | `mood.practiceDays` |
+
+It is implemented in `packages/core-scoring/src/consts/scoringConfig.ts`. Japan and Azerbaijan currently use the defaults; check national guidance and adjust before launch.
 
 ## 12. Test cases
 

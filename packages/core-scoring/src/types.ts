@@ -11,6 +11,23 @@ export type PillarId =
   | 'mood'
   | 'purpose'
 
+/** Component IDs per pillar. A typo in a component ID fails to compile. */
+export type ComponentIdByPillar = {
+  activity: 'steps' | 'activeMinutes' | 'sitting' | 'tv'
+  food: 'goodGroups' | 'limitFoods'
+  smokeFree: 'tobaccoStatus'
+  fitness: 'cardio' | 'strength' | 'functional'
+  healthNumbers: 'bloodPressure' | 'bloodSugar' | 'cholesterol'
+  sleep: 'duration' | 'regularity' | 'rested'
+  familyFriends: 'socialDays' | 'closePeople' | 'groups'
+  alcohol: 'pattern'
+  body: 'bmi' | 'waistToHeight'
+  mood: 'trend' | 'who5' | 'practice'
+  purpose: 'purpose'
+}
+
+export type ComponentId<P extends PillarId = PillarId> = ComponentIdByPillar[P]
+
 export type Sex = 'female' | 'male' | 'unspecified'
 
 export type Level = 'gettingStarted' | 'good' | 'great' | 'quitPlan' | 'notMeasured'
@@ -60,6 +77,8 @@ export type ScoringInput = {
     vo2maxPercentile?: number | null
     vo2maxSource?: 'measured' | 'estimate'
     strengthDaysPerWeek?: number | null
+    /** Weeks with a strength answer (or automatic workouts) in the last 4. Strength needs `minimumData.strengthWeeksAnswered`. */
+    weeksAnswered: number
   }
   healthNumbers?: {
     bloodPressure?: HealthNumberInput | null
@@ -102,8 +121,8 @@ export type ScoringInput = {
   }
 }
 
-export type ComponentResult = {
-  id: string
+export type ComponentResult<P extends PillarId = PillarId> = {
+  id: ComponentId<P>
   max: number
   earned: number | null
 }

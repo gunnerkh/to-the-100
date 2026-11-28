@@ -1,0 +1,292 @@
+# To-the-100: glossary
+
+| | |
+|---|---|
+| Version | 1 (first draft) |
+| Owner | Seima (localisation); native reviewers for Azerbaijani and Japanese still to be named |
+| Last updated | 28 November 2026 |
+| Status | Every term is **proposed**. Nothing here is native-approved yet. |
+| Related | [Design foundations](../design/README.md) (tone, localisation), [PR checklist E](pr-checklist.md#e-language-and-localisation-any-user-facing-text), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads), [daily check-in](../design/daily-check-in.md), [notifications](../design/notifications.md) |
+
+This page lists the approved word for each key term in English, Azerbaijani and Japanese. Use it when you write, translate or review any user-facing text: app strings, notifications, store listings, the website and support replies.
+
+The draft was written by an AI language reviewer (Seima). **None of it should ship before a native speaker has checked it in context.** Terms marked **High** in the Review column need that check most.
+
+---
+
+## 1. How to use the glossary
+
+1. **Find the concept first, then copy the term exactly.** If a string uses a word from this list, use the listed form in every language. Don't swap in a synonym because it sounds nicer in one sentence. If the listed term really doesn't work in a sentence, raise it with Seima.
+2. **Grammar can change, the word can't.** Azerbaijani adds suffixes (sahə → sahələr → sahələrinizi), and Japanese adds particles and polite endings. That's expected. Change the ending, never the root word.
+3. **Check the "Do not use" column.** These words are wrong, confusing, judgemental or not allowed by the compliance rules. The planned forbidden-words script (PR checklist, "Automation to add later") should scan for the ones listed in section 15.
+4. **Status.** `proposed` means drafted and not yet checked by a native speaker. `native-approved` means a named native reviewer approved it in context, recorded per language (for example "AZ native-approved 05 Dec, JA proposed"). If anyone changes an approved term, it goes back to `proposed`.
+5. **Review column.** **High** means a native speaker (and Dr. Fatima, where marked) must look at it before any build goes to testers. Normal means it can be reviewed in the regular batch.
+6. **Adding a term.** If a PR introduces a new concept, add a row in the same PR with status `proposed` (PR checklist E, "Glossary updated"). Give the English term, a one-line definition and where it appears. Seima fills in or checks the Azerbaijani and Japanese.
+7. **"Pillar" is an internal word.** Docs and code say *pillar*. Users always see *area* (sahə, 項目). Never show "pillar" in the app.
+8. **Lengths.** The notes column gives a rough length versus English where it matters. Design rule: allow 40% extra for Azerbaijani. Anything flagged "over +40%" needs a layout check at 200% text.
+9. **String keys.** Sulaman: one glossary row should map to one shared i18n key (suggested pattern `term.<area>.<name>`, for example `term.pillar.body`, `term.group.physical`) so a term changes in one place. A verb and a noun with the same English word get **separate keys** (see Cheer, G66 and G67).
+
+### Rules that apply to every term
+
+| Rule | English | Azerbaijani | Japanese |
+|---|---|---|---|
+| Register | Plain, friendly, second person | Respectful **Siz** form (edirsiniz, baxın). No **sen** in system copy | Polite **です/ます**. Not stiff keigo, not casual |
+| "Please" | Never in system copy | Avoid "zəhmət olmasa" in system copy (same reason as English) | 「ください」 is the normal polite request in Japanese and is **allowed**. The English "no please" rule doesn't carry over |
+| Exclamation marks | None in system copy | None | No 「！」 in system copy |
+| Case | Sentence case | Sentence case; proper nouns capitalised (Novruz, Leyla) | Not applicable; katakana only for loanwords that are already everyday (スコア, プラン) |
+| Names in sentences | "Murad sent you a cheer" | **Never attach a suffix to an interpolated name** (Leyla + -nın, Murad + -a). Vowel harmony depends on the name and the code can't know it. Rewrite so the name stands alone: "Murad sizə dəstək göndərdi" | Always add 「さん」 after another person's name: 「ムラドさん」. Sulaman: the key adds さん, so the name variable must never already contain it |
+| Numbers | Numerals, "3 days" | Numerals, **no plural after a number**: "3 gün", not "3 günlər" | Numerals with counters: 3日, 2杯, 1本. Full-width punctuation 「。」「、」「？」 |
+| Separators | " · " | " · " | Use 「・」 or a line break; 「・」 also appears inside terms (家族・友人), so Halimat to confirm the visual |
+| Calques to avoid | — | Literal English or Russian calques, and **Turkish forms** that machine translation often slips in (sağlık, mutlu, düşük, uygulama). Use sağlamlıq, şad, aşağı/az, tətbiq | Literal English word order; katakana English where a plain Japanese word exists (フォーカス, エクストラ) |
+
+---
+
+## 2. Product and score
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G01 | To-the-100 | To-the-100 | To-the-100 | Product name | "To the 100", "Tothe100", "To-The-100"; any translation (AZ "100-ə doğru", JA 「100歳へ」) | Never translated. Use non-breaking hyphens (U+2011) so it never splits across lines. **AZ:** never add a case suffix to the name, because nobody knows whether vowel harmony follows "hundred" or "yüz". Add a noun and inflect that instead: "To-the-100 tətbiqində". **JA:** screen readers need a reading; proposed 「トゥ・ザ・ハンドレッド」 (open question for Kataoka) | proposed | High |
+| G02 | To-the-100 score | To-the-100 balı (balınız) | To-the-100スコア | The one number from 0 to 100 that sums up the user's habits | "health score", "longevity score", "life score"; AZ "sağlamlıq balı", "reytinq", "nəticə"; JA 「健康スコア」「健康年齢」「寿命スコア」 | The only score in the app. Screen reader: EN "To-the-100 score 68 out of 100"; AZ "To-the-100 balı: 100-dən 68"; JA 「To-the-100スコア、100点中68点」 | proposed | High |
+| G03 | points (pillar points) | xal | 点 | Points inside one area, shown only in area detail ("11 of 15 points") | AZ "bal" (kept for the score, so the two never mix); JA 「ポイント」 (sounds like shop loyalty points) | AZ "15 xaldan 11"; JA 「15点中11点」. AZ "bal" can sound like exam marks; the native reviewer should check whether that feels like being graded | proposed | High |
+| G04 | area | sahə | 項目 | What users see for one of the 11 habit areas | "pillar", "category", "domain" in the UI; AZ "sütun"; JA 「柱」「ピラー」「分野」 | "8 of 11 areas measured": AZ "11 sahədən 8-i əlavə olunub"; JA 「11項目中8項目を記録済み」 | proposed | Normal |
+| G05 | pillar (internal only) | — | — | Word used in docs, code and the scoring spec | Never shown in the app | Translators: if a source string says "pillar", it's a bug; use "area" | proposed | Normal |
+| G06 | Building your score | Balınız formalaşır | スコアを準備中 | Shown when fewer than 6 areas are measured | "Incomplete", "Not enough data"; AZ "Məlumat çatışmır"; JA 「データ不足」 | Full line: AZ "Balınız formalaşır · daha 2 sahə əlavə edin"; JA 「スコアを準備中・あと2項目を追加」 | proposed | Normal |
+| G07 | first week (baseline) | ilk həftə | はじめの1週間 | The first 7 days, while the app learns the user's usual pattern | "baseline" in the AZ and JA UI (technical); AZ "Başlanğıc" (taken by the level G24); JA 「ベースライン」 | EN keeps "Building your baseline · day 3 of 7". AZ "İlk həftə · 7 gündən 3-cü gün"; JA 「はじめの1週間・3日目」 | proposed | Normal |
+| G08 | higher / lower than last week (score trend) | keçən həftədən çox / az | 先週よりアップ / ダウン | Neutral trend line under the score | "better/worse", "dropped", "declined"; AZ "pisləşib", "geriləyib"; JA 「悪化」「低下」「高い/低い」 | AZ "Keçən həftədən 3 bal çox" · "Keçən həftə ilə eyni" · "Keçən həftədən 2 bal az · Səbəbinə baxın". JA 「先週より3点アップ」・「先週と同じ」・「先週より2点ダウン・理由を見る」. Only for the score, never for health numbers | proposed | Normal |
+
+---
+
+## 3. Areas (pillars)
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G09 | Activity | Hərəkət | 活動量 | Steps, active minutes and sitting time | "Move", "Power" (old names); AZ "İdman" (sport, too narrow), "Aktivlik" (accepted in speech but a loanword); JA 「運動」 (means exercise, too narrow), 「アクティビティ」 | AZ "Hərəkət" is plain and warm. JA 「活動量」 is the usual health word (活動量計) | proposed | Normal |
+| G10 | Food | Yemək | 食事 | Food groups eaten each day | "Fuel", "Diet", "Nutrition score"; AZ "Pəhriz" (weight-loss diet), "Qidalanma" (formal, acceptable in the methodology); JA 「ダイエット」「栄養管理」 | AZ "Yemək" is also the verb "to eat"; context makes it clear | proposed | Normal |
+| G11 | Smoke-free | Tütünsüz | たばこなし | Tobacco and nicotine status | "Clean Air", "Non-smoker"; AZ "Siqaretsiz" as the area name (leaves out hookah, which is common in Azerbaijan, and vapes); JA 「禁煙」 as the area name (sounds like a "No smoking" sign and suggests the user has quit), 「非喫煙」 (clinical) | 禁煙 is fine **inside the quit plan** (G53, G54). Japanese alternative to test: 「スモークフリー」 | proposed | **High** |
+| G12 | Fitness and strength | Dözümlülük və güc | 体力と筋力 | Cardio fitness and strength days | "Power", "Fitness level"; AZ "Fitnes" (sounds like a gym), "Fiziki forma" (too close to the group name); JA 「フィットネス」 | AZ 17 characters vs EN 20, fine | proposed | Normal |
+| G13 | Health numbers | Sağlamlıq göstəriciləri | 健康の数値 | Blood pressure, blood sugar, cholesterol. Also the name of its own group | "Vital Signs", "Lab results", "Medical data"; AZ "Analiz nəticələri", "Tibbi göstəricilər"; JA 「検査結果」「バイタル」 | **AZ 24 characters vs EN 14 (+71%), over the +40% allowance**: check the Home row and the How your score works list at 200% | proposed | High |
+| G14 | Sleep | Yuxu | 睡眠 | Sleep length, regularity, feeling rested | "Recharge"; JA 「眠り」 is acceptable in stories but not as the label | — | proposed | Normal |
+| G15 | Family and friends | Ailə və dostlar | 家族・友人 | Social days, close people, group belonging | "Moai" in the UI (story name only, G58), "Social score"; AZ "Sosial əlaqələr" (cold); JA 「模合」 as a label, 「人間関係」 (suggests problems at work) | "dost" is used here, so **buddy cannot be "dost"** (see G64) | proposed | Normal |
+| G16 | Alcohol | Spirtli içkilər | お酒 | Drinking pattern over 7 days | "Clear Mind", "Drinking problem"; AZ "Alkoqol asılılığı", "İçki düşkünlüyü"; JA 「飲酒問題」「アルコール依存」 | JA 「お酒」 is warmer than 「アルコール」. Never in notifications | proposed | Normal |
+| G17 | Body | Bədən | 体格 | BMI and waist-to-height. **The area keeps the name "Body"** (team decision) | "Balance", "Weight", "BMI" as the label; AZ "Çəki" (weight); JA 「体型」 (about looks), 「肥満度」 (obesity grade), 「からだ」 (taken by the group G20) | JA 「体格」 (build) is more neutral than 「体型」 (shape). Eating-disorder sensitivity: **Dr. Fatima and a JA native should check this** | proposed | **High** |
+| G18 | Mood | Əhval | 気分 | Daily mood taps, wellbeing questions, practice | "Calm", "Mental health"; AZ "Psixi sağlamlıq", "Ruhi vəziyyət"; JA 「メンタルヘルス」「心の健康」 (sound like a mental-health assessment), 「ストレス度」 | Never in notifications | proposed | Normal |
+| G19 | Purpose | Həyat məqsədi | 生きがい | Two statements about purpose, asked every quarter | "Ikigai" as the EN or AZ label (story name only, G57); AZ "Məqsəd" alone (too vague); JA 「目的」 (sounds like a task), 「イキガイ」 | **JA:** 生きがい is the ordinary Japanese word for purpose, so it is the *plain* label in Japanese, not the story name. Native reviewer to confirm it doesn't feel like a cliché | proposed | **High** |
+
+---
+
+## 4. Groups
+
+**Clash resolved.** The area "Body" (G17) keeps its name, so the group that used to be called "Body" needs a new name. Candidates:
+
+| Candidate | For | Against |
+|---|---|---|
+| EN "Physical health" | Clear | "Health" appears again in the **Health numbers** group, and blood pressure is "physical health" too, so users may look for it in the wrong group |
+| EN "Move and rest" | Warm | Leaves out Body (BMI, waist) |
+| **EN "Physical"** (chosen) | Short (8 characters), clear, no clash with any area or group, common category word in health apps | An adjective standing alone; reads fine as a heading next to "Daily habits" |
+| **AZ "Fiziki sağlamlıq"** (chosen) | Natural; "Fiziki" alone isn't a noun and can't stand as a heading in Azerbaijani | Shares "sağlamlıq" with "Sağlamlıq göstəriciləri". Alternative to test: "Hərəkət və dinclik" (movement and rest) |
+| **JA 「からだ」** (chosen) | Warm, everyday, pairs naturally with 「こころ」 in the Mind and people group; no clash because the Body area is 「体格」 | Hiragana could look childish to some users; 「からだの健康」 is the fallback |
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G20 | Physical | Fiziki sağlamlıq | からだ | Group: Activity, Fitness and strength, Sleep, Body (39 points) | "Body" (taken by the area G17), "Physical health" (EN, clashes with Health numbers); AZ "Bədən"; JA 「体」「身体」 | **AZ 16 characters vs EN 8 (+100%)**: short in absolute terms but check the group card heading at 200% | proposed | **High** |
+| G21 | Daily habits | Gündəlik vərdişlər | 毎日の習慣 | Group: Food, Smoke-free, Alcohol (34 points) | "Bad habits", "Vices", "Lifestyle"; AZ "Pis vərdişlər", "Zərərli vərdişlər"; JA 「悪習慣」, 「生活習慣」 as the heading (one word away from 「生活習慣病」, "lifestyle disease") | — | proposed | Normal |
+| G22 | Mind and people | Ruh halı və ünsiyyət | こころとつながり | Group: Mood, Family and friends, Purpose (17 points) | "Mental health"; AZ "Zehin" (means intellect), "Psixologiya", "Ürək" (could be read as the heart, cardiac); JA 「メンタル」「精神」 | AZ 20 characters vs EN 15 (+33%) | proposed | High |
+| G23 | Health numbers (group) | Sağlamlıq göstəriciləri | 健康の数値 | Group with one area (10 points) | As G13 | Same word as the area G13, on purpose | proposed | Normal |
+
+---
+
+## 5. Levels and mood faces
+
+**Clash resolved.** Levels say "Good" and "Great". Until now the mood faces said "Very low · Low · Okay · Good · Great", so a user could read "Sleep: Good" as a mood. **Mood faces get their own labels** that never reuse the level words in any language.
+
+**For Dr. Fatima (Japanese "low").** A literal Japanese translation of the faces would use 「低い」 (low). That doesn't work, for three reasons. 気分が低い isn't natural Japanese. 低い is the word the compliance rules ban for health values (血圧が低い), so the forbidden-words scan would flag it. And the natural Japanese words for low mood (落ち込んでいる, 沈んでいる) sit close to depression vocabulary. The proposal is 「つらい」 ("hard, rough"), which is everyday and non-clinical. Dr. Fatima, please decide whether 「とてもつらい」 is acceptable next to an always-visible "Need help?" link, given that mood must never trigger the crisis screen (compliance 2.2 rule 4). The Need help label (G44) was deliberately chosen *not* to reuse つらい.
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G24 | Getting started | Başlanğıc | これから | Level: area fraction under 0.45 | "Low", "Poor", "Needs work", "Beginner"; AZ "Zəif", "Aşağı", "Pis"; JA 「低い」「要改善」「初心者」「不十分」 | JA 「これから」 ("from here on") is kind and non-judging. Only for areas, never for health numbers | proposed | High |
+| G25 | Good | Yaxşı | 順調 | Level: 0.45 to under 0.80 | AZ "Normal" (banned word family), "Orta" (average, sounds like a grade); JA 「普通」「標準」 | **Not used as a mood label** in any language | proposed | High |
+| G26 | Great | Əla | とても順調 | Level: 0.80 or more | "Excellent", "Perfect"; AZ "Mükəmməl" (too strong); JA 「最高」, 「優秀」 (school grade), 「絶好調」 (too loud) | **Not used as a mood label** | proposed | High |
+| G27 | Not added yet ("—") | Hələ əlavə olunmayıb | まだ追加していません | Area with no data. Lists show "—" | "0", "Missing", "No data"; AZ "Məlumat yoxdur"; JA 「データなし」, 「未入力」 (sounds like an error) | **AZ 20 characters vs EN 13 (+54%)** | proposed | Normal |
+| G28 | Very low (mood face 1) | Çox qəmgin | とてもつらい | Mood face 1 of 5 | "Bad", "Awful", "Depressed"; AZ "Çox pis", "Depressiv", "Kefsiz" (also means physically unwell); JA 「とても低い」「最悪」「うつ」 | EN keeps "low" because compliance allows "Lower mood". See the note above for Dr. Fatima | proposed | **High** |
+| G29 | Low (mood face 2) | Bir az qəmgin | 少しつらい | Mood face 2 of 5 | As G28; JA 「低い」「落ち込み」 | — | proposed | **High** |
+| G30 | Okay (mood face 3) | Pis deyil | ふつう | Mood face 3 of 5 | AZ "Normal" (banned word family), "Yaxşı" (taken by the level G25), "Orta"; JA 「普通」 in kanji (looks like a grade) | AZ "Pis deyil" ("not bad") is everyday speech | proposed | **High** |
+| G31 | Happy (mood face 4) | Şad | 元気 | Mood face 4 of 5. **Replaces "Good"** | "Good" (level clash); AZ "Yaxşı", "Mutlu" (Turkish); JA 「良い」「順調」 (level clash) | Halimat: the screen-reader face labels in [design foundations](../design/README.md#5-accessibility) and Card B in [daily check-in](../design/daily-check-in.md) need the same change | proposed | **High** |
+| G32 | Very happy (mood face 5) | Çox şad | とても元気 | Mood face 5 of 5. **Replaces "Great"** | "Great" (level clash); AZ "Əla"; JA 「最高」「とても順調」 | JA 元気 can also suggest physical energy; native reviewer to check it reads as mood | proposed | **High** |
+| G33 | How do you feel today? | Bu gün özünüzü necə hiss edirsiniz? | 今日の気分はいかがですか？ | Mood question | "How is your mental health?"; JA 「精神状態は？」 | AZ 35 characters vs EN 23 (+52%); wraps to 2 lines at 200%, which is acceptable | proposed | Normal |
+| G34 | lower mood (trend) | əhval bir az düşüb | 気分が沈みがち | Neutral wording for a lower mood trend, the form compliance 2.3 allows | "You may be depressed", "anxiety risk"; AZ "depressiya", "narahatlıq riski"; JA 「うつの可能性」「不安リスク」 | Example: AZ "Bu həftə əhvalınız bir az düşüb"; JA 「今週は気分が沈みがちでした」. **Dr. Fatima to check** | proposed | **High** |
+
+---
+
+## 6. Navigation and screens
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G35 | Home (tab) | Ana səhifə | ホーム | Main tab | AZ "Ev" (a physical house) | — | proposed | Normal |
+| G36 | Progress (tab) | İrəliləyiş | あゆみ | Score history and past reviews | AZ "Dinamika" (Russian calque), "Tərəqqi" (bookish); JA 「進捗」 (project-management word), 「推移」 (cold) | JA 「あゆみ」 ("your journey so far") is warm; 「記録」 is the fallback | proposed | High |
+| G37 | Family (tab) | Ailə | 家族 | Buddies, invites, cheers, sharing | — | Buddies can be friends too, in every language. JA alternative to test: 「家族・仲間」 | proposed | Normal |
+| G38 | Me (tab) | Profil | マイページ | Profile, plan, privacy, settings | AZ "Mən" (reads as the pronoun "I"); JA 「私」「わたし」 | JA 「マイページ」 is the usual label in Japanese apps | proposed | Normal |
+| G39 | check-in (daily) | gündəlik qeyd | 今日のチェック | The daily 3-card questions (mood, drinks, food) | AZ "Qeydiyyat" (registration), "Çek-in", "Yoxlama" (inspection, judging); JA 「チェックイン」 (hotel), 「問診」 (medical interview), 「日報」 | Button "Start check-in": AZ "Gündəlik qeydə başlayın" (**23 vs 14, +64%**: check Home at 200%); JA 「チェックをはじめる」. Toast: AZ "Qeyd tamamlandı. Sabah görüşərik."; JA 「今日のチェックが完了しました。また明日。」 | proposed | **High** |
+| G40 | weekly review | həftəlik icmal | 週のふりかえり | The 1-minute weekly look back and next week's focus | AZ "Həftəlik hesabat" (work report), "yoxlama"; JA 「週次レビュー」 (business), 「週間報告」 | JA 「ふりかえり」 is not used for anything else, so check-in can't be confused with it | proposed | High |
+| G41 | focus (this week's focus) | həftənin hədəfi | 今週の目標 | The one action the user works on this week | "Challenge", "Task", "Assignment"; AZ "Fokus", "Tapşırıq" (homework); JA 「フォーカス」「課題」 | **"Hədəf" and 「目標」 are reserved for focus**, so target range (G60) uses other words. EN: the weekly review says "goal" while Home says "focus" for the same thing. Halimat to confirm that's intended | proposed | High |
+| G42 | Your next step | Növbəti addımınız | 次の一歩 | The suggested action in area detail | "Recommendation", "Prescription"; AZ "Tövsiyə" (sounds medical); JA 「推奨」, 「指導」 (sounds like official health guidance, 保健指導) | — | proposed | Normal |
+| G43 | Areas to add | Sahə əlavə edin | 追加できる項目 | Card and list of areas not yet measured | "Missing data", "Incomplete"; AZ "Çatışmayan məlumat", "Əlavə ediləcək sahələr" (bureaucratic); JA 「未入力項目」「不足データ」 | AZ card: "Sahə əlavə edin · 3 qalıb"; reassurance line: "Əlavə etmədiyiniz sahələr balınızı aşağı salmır." JA: 「追加できる項目・あと3つ」; 「追加していない項目があっても、スコアは下がりません。」 | proposed | High |
+| G44 | Need help? | Kömək lazımdır? | 困ったときは | Always-visible link to crisis lines | "Emergency", "Crisis", "SOS" as the label; AZ "Təcili yardım" (means the ambulance service); JA 「緊急」「危機」, 「つらいときは」 (would echo the mood faces G28 and G29 and suggest mood leads to the crisis screen) | Screen title: AZ "Bununla tək üzləşməli deyilsiniz"; JA 「ひとりで抱え込まなくて大丈夫です」. **Dr. Fatima and the mental-health advisor to check** | proposed | **High** |
+| G45 | Extras | Xırda vərdişlər | ちょっといい習慣 | Optional ticks (water, sunscreen, time outdoors, sauna, mindful minutes, hobby); badges only, no points | "Bonus", "Points"; AZ "Əlavələr" (clashes with "Areas to add", G43), "Bonuslar"; JA 「プラスα」 (clashes with Plus, G70), 「おまけ」 (sounds trivial), 「エクストラ」 | AZ "Xırda vərdişlər" means "little habits". The EN term stays "Extras". AZ 15 characters vs EN 6, short in absolute terms | proposed | High |
+| G46 | How your score works | Balınız necə hesablanır | スコアのしくみ | Explainer screen | "Algorithm"; JA 「アルゴリズム」 | AZ 23 vs EN 20 | proposed | Normal |
+
+---
+
+## 7. Logging and AI
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G47 | Snap or say (a meal) | Şəkil və ya səslə qeyd | 写真か声で記録 | Logging by photo or voice | AZ literal "Çəkin və ya deyin" (unclear without an object), "Yeməyin şəklini çəkin və ya deyin" (**33 characters, +83%**); JA 「スナップ」 | Sub-buttons: "Take a photo" AZ "Şəkil çəkin", JA 「写真を撮る」; "Say it" AZ "Danışın", JA 「声で入力」 | proposed | High |
+| G48 | AI read this. Check it looks right. | Bunu süni intellekt oxuyub. Düzgün olub-olmadığını yoxlayın. | AIが読み取りました。内容が正しいかご確認ください。 | Label on every AI confirm sheet (team decision) | EN "Please check", "AI verified", "Accurate"; AZ "Sİ" abbreviation (not widely recognised), "zəhmət olmasa"; JA 「AIが判定」 (sounds diagnostic), 「AI診断」 | JA breaks after 「。」 if it wraps. **AZ is long (about 60 characters vs 35)**, so let it wrap to 2-3 lines and never truncate. Halimat: [daily check-in](../design/daily-check-in.md) still says "AI read this. Please check." | proposed | High |
+| G49 | AI logs (3 a day) | süni intellekt qeydləri | AI記録 | Daily free limit of photo or voice logs | "Credits", "Tokens"; JA 「クレジット」 | AZ "Bugünkü 3 süni intellekt qeydindən istifadə etdiniz." | proposed | Normal |
+| G50 | Looks right | Düzdür | 合っています | Confirm button on the AI sheet and the profile screen | "Confirm", "Submit"; AZ "Təsdiq et" (bureaucratic); JA 「送信」「確定」 | — | proposed | Normal |
+
+---
+
+## 8. Food and drink
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G51 | Limit foods (chip group) | Azaltmağa dəyər | 控えたいもの | Processed meat, sugary drinks, fried or fast food, sweets, very salty food | "Bad foods", "Junk", "Forbidden"; AZ "Zərərli qidalar", "Qadağan"; JA 「悪い食べ物」「禁止」 | Question stays neutral: "Any of these today?" AZ "Bu gün bunlardan nəsə oldu?"; JA 「今日、これらを食べましたか？」 | proposed | Normal |
+| G52 | 1 drink (standard drink) | 1 içki (standart içki) | 1ドリンク | 10 g of pure alcohol. UI says "1 drink"; the methodology says "standard drink" | "Unit" (UK meaning differs), "Glass"; AZ "Porsiya"; JA 「1杯」 as the unit (glass sizes vary), 「単位」 | JA 「1ドリンク＝純アルコール10g」 is used in Japanese public health material. **Dr. Fatima: picture sizes must equal 10 g.** A 350 ml can of beer at 5% is about 14 g and a 9% chuhai can about 25 g, so the [daily check-in](../design/daily-check-in.md) examples (350 ml can, chuhai can) overcount. Rough 10 g sizes: beer 250 ml, wine 100 ml, sake 80 ml, spirits 30 ml. AZ helper line: "1 içki = kiçik pivə, bir qədəh şərab və ya bir rümkə araq", sizes to match | proposed | **High** |
+
+---
+
+## 9. Quit plan and smoking
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G53 | quit plan | tərk etmə planı | 禁煙プラン | The quit-smoking mode | "Treatment", "Therapy", "Cure", "Addiction programme"; AZ "Müalicə", "Terapiya", "Asılılıqdan qurtulma"; JA 「禁煙治療」「禁煙外来」「依存症」 | Compliance 2.2 rule 6. AZ full form "Siqareti tərk etmə planı" when the user smokes cigarettes; "plan" is kept for this, and paid plans use "tarif" (G72). In Home rows: AZ "Tərk etmə planı · 12-ci gün"; JA 「禁煙プラン・12日目」 | proposed | High |
+| G54 | smoke-free days | tütünsüz günlər | 禁煙日数 | Count of days without tobacco | "Clean days", "Sober"; AZ "Təmiz günlər"; JA 「クリーン」 | JA "day 12": 「禁煙12日目」. Check-in question: AZ "Bu günü tütünsüz keçirdiniz?"; JA 「今日はたばこを吸わずに過ごせましたか？」 (19 characters; may wrap at 200%) | proposed | Normal |
+| G55 | I slipped | Bir az çəkdim | 少し吸いました | Answer for a smoking day in quit mode | "Relapse", "Failed"; AZ "Uğursuz oldum", "Pozdum"; JA 「失敗」, 「再発」 (medical), 「吸ってしまった」 (sounds like regret and guilt) | Reply: AZ "Eybi yoxdur. Tütünsüz keçən hər gün yenə də sayılır."; JA 「大丈夫です。たばこを吸わなかった日は、ちゃんと記録に残っています。」 | proposed | High |
+| G56 | Craving help | Çəkmək istəyəndə | 吸いたくなったら | 2-minute breathing button | "Withdrawal", "Craving attack"; AZ "Abstinensiya"; JA 「離脱症状」「禁断症状」 | AZ and JA read as "When you want to smoke", which is warmer than a literal "craving" | proposed | Normal |
+
+---
+
+## 10. Story names (Moai and Ikigai)
+
+Team decision: plain area labels in the UI, and Moai and Ikigai kept for stories. In Japanese they are told **as ordinary Japanese and Okinawan ideas, without the "Okinawan secret" framing**.
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G57 | ikigai (story) | ikiqay (story) | 生きがい | Story and methodology word for Purpose | "Japanese secret to long life", "ancient secret", "Blue Zones" (trademark); JA 「長寿の秘訣」「日本人の秘密」 | In Japanese it's an ordinary word, so explaining it as exotic sounds odd to a Japanese reader. Japanese stories just use it naturally. **AZ spelling "ikiqay" to confirm** with the native reviewer (an alternative is to keep the Latin "ikigai" in italics) | proposed | **High** |
+| G58 | Moai (story) | Moai (story) | 模合（もあい） | Story word for a lifelong circle of friends who meet regularly (Family and friends) | "Okinawan secret", "Blue Zones"; never as a UI label; JA 「沖縄の秘密」 | EN and AZ readers mostly know Moai as the Easter Island statues, so always explain it in the same sentence. **JA:** 模合 is mainly known in Okinawa and is often a rotating savings group, so a mainland reader may think of money. Stories should present it as a circle of friends and not mention money | proposed | **High** |
+
+---
+
+## 11. Health numbers and safety wording
+
+All strings in this section must pass [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) in **every** language. Dr. Fatima checks all of them.
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G59 | blood pressure · blood sugar · cholesterol | qan təzyiqi · qan şəkəri · xolesterin | 血圧・血糖値・コレステロール | The three health numbers | Disease names next to the user's data: "hypertension", "diabetes"; AZ "Hipertoniya", "Şəkərli diabet"; JA 「高血圧」「糖尿病」「脂質異常症」 | Home row: AZ "Qan təzyiqi ✓ · Qan şəkəri — · Xolesterin —"; JA 「血圧 ✓・血糖値 —・コレステロール —」 | proposed | High |
+| G60 | target range your doctor gave you | həkiminizin dediyi aralıq | 医師から言われた範囲 | The user's own answer about their doctor's target, the only basis for scoring health numbers | "Normal range", "Healthy range", "High/low"; AZ "norma", "normada", "yüksək/aşağı", "hədəf" (reserved for focus, G41); JA 「正常値」「基準値」「基準範囲」, 「目標範囲」 (目標 is reserved for focus), 「高い/低い」 | Question: AZ "Həkiminizin dediyi aralıqdadırmı?" · "Bəli · Xeyr · Əmin deyiləm"; JA 「医師から言われた範囲内ですか？」・「はい・いいえ・わかりません」. **AZ speakers say "normadadır" naturally, and machine translation will produce it; it's a banned word** | proposed | **High** |
+| G61 | Talk to your doctor if you have questions | Sualınız olsa, həkiminizlə danışın | 気になることがあれば、医師に相談してみてください | The only allowed doctor suggestion, always gentle | "You need to see a doctor"; AZ "Mütləq həkimə müraciət edin"; JA 「必ず受診してください」「受診が必要です」 | JA 「〜してみてください」 keeps it a gentle suggestion | proposed | High |
+| G62 | A habits score, not a medical test | Bu, vərdişlər balıdır, tibbi müayinə deyil | 生活習慣のスコアです。医療検査ではありません。 | Footer on the score explainer | "Clinically proven", "Medical grade"; AZ "Klinik cəhətdən sübut olunub"; JA 「医学的に証明」「医療グレード」 | 生活習慣 is fine in a sentence (the G21 warning is about headings) | proposed | High |
+| G63 | habits linked to a longer, healthier life | uzun və sağlam həyatla əlaqəli vərdişlər | 健康で長生きにつながる習慣 | Core positioning line | "Predicts how long you'll live", "+X years", "Biological age"; AZ "Ömrünüzü uzadır", "Bioloji yaş"; JA 「寿命が延びる」「寿命予測」「体内年齢」 | Store and website use the same wording | proposed | High |
+
+---
+
+## 12. Family and buddies
+
+**Buddy clash resolved.**
+- **Azerbaijani:** "dost" is already in the Family and friends area (G15), so it can't be used. "Yoldaş" alone is warm, but in everyday speech "yoldaşım" also means "my husband/my wife". So "Murad sent you a cheer" could read as a message from the user's spouse. Proposal: always say **"sağlamlıq yoldaşı"** ("health companion") and never "yoldaş" alone. Alternative to test: "həmrah" (companion; shorter and warm, but slightly literary). Not used: "tərəfdaş" (business partner), "dəstəkçi" (sounds like a fan).
+- **Japanese:** there is no warm direct word for buddy. 「バディ」 is katakana that many 60+ users won't feel close to. 「相棒」 sounds like a TV detective duo. 「パートナー」 suggests a romantic partner or business. Proposal: **「仲間」** (people on the same path), with 「健康仲間」 in the invite where it needs explaining.
+
+**Cheer clash resolved.** In English, "Cheer" is both the button (verb) and the thing you receive (noun). Azerbaijani and Japanese need different forms, so they get **two separate keys**.
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G64 | buddy | sağlamlıq yoldaşı | 仲間 | A family member or friend linked in the app (up to 5) | "Friend" (taken), "Follower", "Contact"; AZ "dost" (taken), bare "yoldaş" (spouse reading), "tərəfdaş", "dəstəkçi"; JA 「バディ」「相棒」「パートナー」「友達」 | Invite text: AZ "Leyla sizi sağlamlıq yoldaşı olmağa dəvət edir"; JA 「レイラさんから、健康仲間へのお誘いが届きました」. **AZ 17 characters vs EN 5**: fine in sentences, check the buddy list header | proposed | **High** |
+| G65 | Invite a buddy | Sağlamlıq yoldaşı dəvət edin | 仲間を招待する | Button to send an invite link | "Add friend", "Recruit"; JA 「友達追加」 (sounds like LINE) | **AZ 28 characters vs EN 14 (+100%)**: the button must wrap to 2 lines, never truncate | proposed | High |
+| G66 | Cheer (verb, button) | Dəstək olun | 応援する | Button next to a buddy | AZ "Alqışla" (applaud, odd here), "Cheer et"; JA 「チアー」「いいね」 | Separate key from G67 | proposed | High |
+| G67 | cheer (noun, received) | dəstək | 応援 | A preset message received from a buddy | AZ "alqış"; JA 「エール」 (acceptable in speech but less clear for older users) | Notification: AZ "Murad sizə dəstək göndərdi"; JA 「ムラドさんから応援が届きました」. Neutral, so fine on the lock screen | proposed | High |
+| G68 | Cheer presets: Well done · Keep going · Thinking of you | Afərin · Belə davam · Fikrimdəsiniz | すごいですね・その調子です・いつも気にかけています | The only cheer texts in Version 1 | Exclamation marks; AZ "Əla!" (also the level G26); JA 「よくできました」 (sounds like a teacher to a child), 「頑張れ」 (can feel like pressure) | **Register question:** these go from one person to another (son to mother, friends). The AZ "Siz" form (Fikrimdəsiniz) and JA polite form may feel stiff between family; the casual forms (Fikrimdəsən, その調子) may feel rude to an older parent | proposed | **High** |
+| G69 | What I share | Paylaşdıqlarım | 共有する内容 | Sharing toggles, all off by default | "Privacy level" | — | proposed | Normal |
+
+---
+
+## 13. Plans and payment
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G70 | Plus | Plus | Plus | Paid tier name (brand) | "Premium", "Pro"; AZ "Plyus"; JA 「プレミアム」 | Latin in every language. AZ: never add a suffix to "Plus"; inflect "tarif" instead ("Plus tarifi", "Plus tarifinə keçin"). JA screen-reader reading 「プラス」 | proposed | Normal |
+| G71 | family plan | ailə tarifi | ファミリープラン | Paid plan for up to 5 people | "Group subscription"; AZ "ailə planı" ("plan" is used by quit plan, G53) | "Leyla's family plan covers you": AZ "Siz də ailə tarifinə daxilsiniz · {name}" (avoids a suffix on the name); JA 「{name}さんのファミリープランに含まれています」 | proposed | High |
+| G72 | plan (subscription) | tarif | プラン | The user's current paid or free plan | AZ "abunə planı" (heavy), "paket" | AZ "tarif" is the word Azerbaijani mobile operators use | proposed | Normal |
+| G73 | free month | ilk ay pulsuz | 1か月無料 | First month of paid features free | "Free gift", "Trial period"; AZ "Sınaq müddəti" (sounds like probation at work); JA 「お試し期間」 (acceptable in speech but less clear) | Button "Start free month": AZ "Pulsuz aya başlayın"; JA 「1か月無料で始める」. Notification: AZ "Pulsuz ayınız 28 dekabrda bitir"; JA 「無料期間は12月28日に終了します」 | proposed | Normal |
+
+---
+
+## 14. Common UI words
+
+| ID | English | Azerbaijani | Japanese | Definition | Do not use | Notes | Status | Review |
+|---|---|---|---|---|---|---|---|---|
+| G74 | Not now | İndi yox | あとで | Secondary dismiss button | "Cancel", "Later maybe"; AZ "Xeyr" (a flat no); JA 「キャンセル」 | — | proposed | Normal |
+| G75 | Continue · Skip · Done | Davam edin · Keçin · Hazırdır | 次へ・スキップ・完了 | Step buttons | AZ "Davam et", "Ötür" (sen form), "OK"; JA 「続ける」 | **Open question:** should AZ buttons use the Siz imperative (Davam edin, Başlayın), as proposed here, or the shorter neutral form (Davam et) that many Azerbaijani apps use? One rule for the whole app | proposed | **High** |
+| G76 | Welcome back | Yenidən xoş gəlmisiniz | おかえりなさい | Greeting after 3+ days away | Anything about missed days or streaks; AZ "Çoxdandır yoxsunuz"; JA 「お久しぶりです」 (can sound like a gentle telling-off) | JA with name: 「おかえりなさい、{name}さん」 | proposed | Normal |
+| G77 | Why we ask | Niyə soruşuruq | おたずねする理由 | Link on sensitive questions | "Required"; JA 「必須」 | — | proposed | Normal |
+
+---
+
+## 15. Words that need a review (for the forbidden-words script)
+
+These words trigger a manual check in string files. They are **not automatic failures**: "low" is allowed in "Lower mood this week". The scan should flag them so a person decides.
+
+| Language | Health and compliance words | Tone words |
+|---|---|---|
+| English | abnormal, normal, high, low (next to health numbers), diagnosis, predict, risk, disease, cure, treatment, therapy, addiction, biological age, years added, clinically proven | please, simply, "!", missed, failed, streak, bad habit |
+| Azerbaijani | qeyri-normal, normal, norma, yüksək, aşağı, diaqnoz, proqnoz, risk, xəstəlik, müalicə, terapiya, sağalma, asılılıq, bioloji yaş, hipertoniya, diabet; Turkish slips: sağlık, mutlu, düşük | zəhmət olmasa, sadəcə, "!", buraxdınız, uğursuz, pis vərdiş |
+| Japanese | 異常, 正常, 高い, 低い, 診断, 予測, リスク, 病気, 治療, 完治, 依存症, 体内年齢, 寿命, 高血圧, 糖尿病, 医学的に証明 | 「！」, 失敗, サボ, 悪い習慣, 頑張れ |
+
+---
+
+## 16. Local examples (for chips, pictures, helper lines and test data)
+
+| | Azerbaijani | Japanese | English (global) |
+|---|---|---|---|
+| Good foods | Dolma, mərci şorbası, göyərti, pomidor-xiyar salatı, badımcan, qoz, balıq (kütüm), tam taxıl çörəyi | 味噌汁 (soy, and also very salty), 納豆, 豆腐, 焼き魚, 海藻, 玄米 | Lentil soup, salad, porridge, beans on whole-grain toast |
+| Neutral or limit | Plov with white rice (neutral), qutab, şirin çay with lots of sugar (sugary drink), kolbasa (processed meat), turşu (very salty) | ラーメン, 漬物 (very salty), 菓子パン, 缶コーヒー (sugary) | Bacon, fizzy drinks, crisps |
+| Drinks pictures | Pivə, qırmızı şərab (local), araq or konyak in a rümkə | 缶ビール, 日本酒, チューハイ, 焼酎, ハイボール | Beer, wine, spirits |
+| Names in examples | Leyla, Murad, Aysel, Elvin, Nigar | 佐藤さん, ゆみこさん, ひろしさん | Leyla, Murad (as in the specs), Sam, Maria |
+| Holidays and times | Novruz, Ramazan bayramı, Qurban bayramı, Yeni il; weekend Saturday and Sunday | お正月, お盆, ゴールデンウィーク; weekend Saturday and Sunday | Region-dependent |
+| Extras | Hamam (with Sauna), çay with friends counts as time with people | 銭湯, 温泉, サウナ | Sauna |
+
+Open food-group calls for Dr. Fatima: dovğa (qatıq and greens), qutab with greens vs with meat, and sweetened tea, which is drunk many times a day in Azerbaijan.
+
+---
+
+## 17. Translation workflow
+
+Every new or changed user-facing string goes through these five steps before it ships. A step can't be skipped. If a string changes after step 3, it goes back to step 2.
+
+| Step | Who | What happens | Done when |
+|---|---|---|---|
+| 1. Machine draft | Sulaman (creates keys), machine translation | Sulaman adds the English source with a key, a context note (screen, where it shows, maximum length) and a screenshot or Figma link. Machine translation fills in AZ and JA, marked `mt-draft`. **A `mt-draft` string never ships** | All three languages exist for the key |
+| 2. Seima review | Seima | Checks glossary terms, register (Siz, です/ます), natural wording, the "Do not use" lists, local examples, name and suffix rules, plurals (ICU) and length. Flags anything health-related for step 4 and anything over +40% for step 5. Updates this glossary if a new term appears | Status `seima-reviewed`, with notes for the native reviewer |
+| 3. Native review | One native speaker per language (AZ, JA; EN copy by Halimat) | Reads every string **in context** (screenshot or test build), not as a list. Fixes grammar and wording, and checks warmth, register and cultural fit. Approves or changes glossary terms | Glossary row and string marked `native-approved` for that language, with reviewer name and date |
+| 4. Health wording check | Dr. Fatima | Checks every health, mood, alcohol, smoking, body, crisis and notification string against [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) **in all three languages**. For AZ and JA she works from the native reviewer's back-translation into English, or with a native-speaking clinician | Signed off in the PR |
+| 5. Pseudo-locale +40% screenshot check | Malik (QA), with Sulaman's pseudo-locale build | A pseudo-locale pads every English string by 40% and adds accents (for example "[Ŝţåŕţ çĥéçķ-îñ ·········]"), so truncation and hard-coded strings show up. Screenshots at default and 200% text, on iPhone SE size and a large phone, light and dark. Then the same screens in real AZ and JA, checking Japanese line breaks | No important text truncated; "Start check-in" still on Home's first screen at 200%; Japanese breaks never split a word, a name plus さん, or "To-the-100" |
+
+---
+
+## 18. Terms that most need native review
+
+In priority order. Each needs a native reviewer looking at it on a real screen.
+
+| Priority | IDs | Language | Why |
+|---|---|---|---|
+| 1 | G28-G32, G34 | JA, AZ (+ Dr. Fatima) | Mood faces: the new labels, the Japanese 「低い」 problem, and whether 「つらい」 / "qəmgin" are acceptable |
+| 2 | G64, G65 | AZ, JA | Buddy: "sağlamlıq yoldaşı" vs "həmrah"; 「仲間」 |
+| 3 | G20, G22 | AZ, JA | New group names; AZ overlap of "sağlamlıq" with Health numbers |
+| 4 | G17 | JA (+ Dr. Fatima) | Body as 「体格」 vs 「体型」 |
+| 5 | G11 | JA, AZ | Smoke-free area label |
+| 6 | G19, G57, G58 | JA | 生きがい as a plain label; Moai and Ikigai stories without cliché |
+| 7 | G68, G75 | AZ, JA | Register of buttons and of person-to-person cheers |
+| 8 | G39, G40 | AZ, JA | Check-in and weekly review names |
+| 9 | G02, G03 | AZ | "bal" vs "xal" and the exam feeling |
+| 10 | G60, G44 | AZ, JA (+ Dr. Fatima) | Target range without "norma" or 目標; the Need help label |

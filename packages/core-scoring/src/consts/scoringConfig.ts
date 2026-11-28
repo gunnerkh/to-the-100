@@ -1,4 +1,23 @@
-import type { PillarId } from '../types'
+import type { ClosePeopleAnswer, ComponentId, PillarId } from '../types'
+
+/** Linear range for `lerp`: 0 at or below `from`, 1 at or above `to`. */
+export type LerpRange = { from: number; to: number }
+
+/** Valid range of an input; values outside it are clamped. */
+export type InputRange = { min: number; max: number }
+
+/** Points for values up to `upTo` (strictly below it unless `inclusive`). Bands are in ascending order. */
+export type UpperBand = { upTo: number; inclusive: boolean; points: number }
+
+export type UpperBandTable = { bands: UpperBand[]; pointsAbove: number }
+
+/** Points for values at or above `atLeast`. Bands are in descending order; values below the last band score 0. */
+export type LowerBand = { atLeast: number; points: number }
+
+/** Points at given values, linear in between; `pointsAbove` applies beyond the last point. */
+export type PiecewisePoint = { at: number; points: number }
+
+export type PiecewiseTable = { points: PiecewisePoint[]; pointsAbove: number }
 
 export type CountryAlcoholConfig = {
   standardDrinkGrams: number
@@ -6,23 +25,17 @@ export type CountryAlcoholConfig = {
   heavyDayDrinks: { male: number; female: number }
 }
 
-export type BmiBand = { from: number; to: number; under65: number; age65Plus: number }
+export type BmiBand = { from: number; to: number; younger: number; older: number }
+
+export type ComponentMaxima = { [P in PillarId]: Record<ComponentId<P>, number> }
 
 export type ScoringConfig = {
   version: string
   minPillarsForScore: number
   levels: { good: number; great: number }
   weights: Record<PillarId, number>
-  components: {
-    activity: { steps: number; activeMinutes: number; sitting: number; tv: number }
-    food: { goodGroups: number; limitFoods: number }
-    fitness: { cardio: number; cardioEstimateCap: number; strength: number; functional: number }
-    healthNumbers: { bloodPressure: number; bloodSugar: number; cholesterol: number; measuredPoint: number; validDays: number }
-    sleep: { duration: number; regularity: number; rested: number }
-    familyFriends: { socialDays: number; closePeople: number; groups: number }
-    body: { bmi: number; waistToHeight: number }
-    mood: { trend: number; who5: number; practice: number }
-  }
+  /** Maximum points per component. Each pillar's maxima add up to its weight. */
+  components: ComponentMaxima
   minimumData: {
     stepDays: number
     foodLoggedDays: number
@@ -31,23 +44,48 @@ export type ScoringConfig = {
     restedAnswers: number
     moodTaps: number
     familyWeeksAnswered: number
+    strengthWeeksAnswered: number
   }
-  steps: { zeroAt: number; fullAtUnder60: number; fullAt60Plus: number; pushesZeroAt: number; pushesFullAt: number }
-  activeMinutesFullAt: number
+  inputRanges: {
+    daysPerWeek: InputRange
+    hoursPerDay: InputRange
+    vo2maxPercentile: InputRange
+    moodTap: InputRange
+    restedFace: InputRange
+    who5Raw: InputRange
+    purposeAnswer: InputRange
+  }
+  activity: {
+    steps: { zeroAt: number; fullAtYounger: number; fullAtOlder: number; olderFromAge: number }
+    pushes: LerpRange
+    activeMinutes: LerpRange
+    sitting: UpperBandTable
+    tv: UpperBandTable
+  }
+  food: { goodGroups: LerpRange; limitGroups: LerpRange }
   smokeFree: {
     never: number
-    quit15Plus: number
-    quit5To15: number
-    quit1To5: number
-    quitUnder1: number
     vapeOnly: number
     current: number
+    quitYearBands: LowerBand[]
     smokingAtHomePenalty: number
+    quitModeYears: number
     quitModeSmokingDaysForCurrent: number
   }
-  sleepDuration: Array<{ upTo: number; inclusive: boolean; points: number }>
-  sleepDurationAbove: number
-  bmiBands: BmiBand[]
+  fitness: { vo2maxPercentile: LerpRange; cardioEstimateMax: number; strengthDays: LerpRange }
+  healthNumbers: { measuredPoints: number; validDays: number }
+  sleep: { duration: UpperBandTable; regularity: PiecewiseTable }
+  familyFriends: {
+    socialDays: LowerBand[]
+    closePeople: Record<ClosePeopleAnswer, number>
+    groups: { member: number; notMember: number }
+  }
+  alcohol: {
+    points: { none: number; lowAverage: number; withinLimit: number; overLimit: number }
+    lowAverageWeeklyDrinks: number
+  }
+  body: { bmiBands: BmiBand[]; bmiOlderFromAge: number; waistToHeight: LerpRange }
+  mood: { practiceDays: LowerBand[] }
   countries: Record<string, CountryAlcoholConfig>
 }
 
@@ -78,12 +116,15 @@ export const scoringConfigV1: ScoringConfig = {
   components: {
     activity: { steps: 8, activeMinutes: 5, sitting: 1, tv: 1 },
     food: { goodGroups: 10, limitFoods: 5 },
-    fitness: { cardio: 5, cardioEstimateCap: 2, strength: 3, functional: 2 },
-    healthNumbers: { bloodPressure: 4, bloodSugar: 3, cholesterol: 3, measuredPoint: 1, validDays: 365 },
+    smokeFree: { tobaccoStatus: 13 },
+    fitness: { cardio: 5, strength: 3, functional: 2 },
+    healthNumbers: { bloodPressure: 4, bloodSugar: 3, cholesterol: 3 },
     sleep: { duration: 4, regularity: 3, rested: 1 },
     familyFriends: { socialDays: 4, closePeople: 2, groups: 2 },
+    alcohol: { pattern: 6 },
     body: { bmi: 3, waistToHeight: 3 },
     mood: { trend: 3, who5: 2, practice: 1 },
+    purpose: { purpose: 3 },
   },
   minimumData: {
     stepDays: 4,
@@ -93,36 +134,113 @@ export const scoringConfigV1: ScoringConfig = {
     restedAnswers: 3,
     moodTaps: 8,
     familyWeeksAnswered: 2,
+    strengthWeeksAnswered: 2,
   },
-  steps: { zeroAt: 4000, fullAtUnder60: 10000, fullAt60Plus: 8000, pushesZeroAt: 1000, pushesFullAt: 3000 },
-  activeMinutesFullAt: 150,
+  inputRanges: {
+    daysPerWeek: { min: 0, max: 7 },
+    hoursPerDay: { min: 0, max: 24 },
+    vo2maxPercentile: { min: 0, max: 100 },
+    moodTap: { min: 1, max: 5 },
+    restedFace: { min: 1, max: 5 },
+    who5Raw: { min: 0, max: 25 },
+    purposeAnswer: { min: 1, max: 4 },
+  },
+  activity: {
+    steps: { zeroAt: 4000, fullAtYounger: 10000, fullAtOlder: 8000, olderFromAge: 60 },
+    pushes: { from: 1000, to: 3000 },
+    activeMinutes: { from: 0, to: 150 },
+    sitting: {
+      bands: [
+        { upTo: 6, inclusive: false, points: 1 },
+        { upTo: 8, inclusive: true, points: 0.5 },
+      ],
+      pointsAbove: 0,
+    },
+    tv: {
+      bands: [
+        { upTo: 3, inclusive: false, points: 1 },
+        { upTo: 4, inclusive: true, points: 0.5 },
+      ],
+      pointsAbove: 0,
+    },
+  },
+  food: {
+    goodGroups: { from: 1, to: 4 },
+    limitGroups: { from: 0, to: 2 },
+  },
   smokeFree: {
     never: 13,
-    quit15Plus: 13,
-    quit5To15: 11,
-    quit1To5: 9,
-    quitUnder1: 6,
     vapeOnly: 3,
     current: 0,
+    quitYearBands: [
+      { atLeast: 15, points: 13 },
+      { atLeast: 5, points: 11 },
+      { atLeast: 1, points: 9 },
+      { atLeast: 0, points: 6 },
+    ],
     smokingAtHomePenalty: 2,
+    quitModeYears: 1,
     quitModeSmokingDaysForCurrent: 3,
   },
-  sleepDuration: [
-    { upTo: 5, inclusive: false, points: 0 },
-    { upTo: 6, inclusive: false, points: 1 },
-    { upTo: 7, inclusive: false, points: 2.5 },
-    { upTo: 8, inclusive: true, points: 4 },
-    { upTo: 9, inclusive: true, points: 3 },
-  ],
-  sleepDurationAbove: 2,
-  bmiBands: [
-    { from: 0, to: 18.5, under65: 1, age65Plus: 0.5 },
-    { from: 18.5, to: 22, under65: 3, age65Plus: 2 },
-    { from: 22, to: 25, under65: 3, age65Plus: 3 },
-    { from: 25, to: 30, under65: 1.5, age65Plus: 3 },
-    { from: 30, to: 35, under65: 0.5, age65Plus: 1.5 },
-    { from: 35, to: Number.POSITIVE_INFINITY, under65: 0, age65Plus: 0.5 },
-  ],
+  fitness: {
+    vo2maxPercentile: { from: 10, to: 75 },
+    cardioEstimateMax: 2,
+    strengthDays: { from: 0, to: 2 },
+  },
+  healthNumbers: { measuredPoints: 1, validDays: 365 },
+  sleep: {
+    duration: {
+      bands: [
+        { upTo: 5, inclusive: false, points: 0 },
+        { upTo: 6, inclusive: false, points: 1 },
+        { upTo: 7, inclusive: false, points: 2.5 },
+        { upTo: 8, inclusive: true, points: 4 },
+        { upTo: 9, inclusive: true, points: 3 },
+      ],
+      pointsAbove: 2,
+    },
+    regularity: {
+      points: [
+        { at: 30, points: 3 },
+        { at: 60, points: 2 },
+        { at: 90, points: 1 },
+      ],
+      pointsAbove: 0,
+    },
+  },
+  familyFriends: {
+    socialDays: [
+      { atLeast: 5, points: 4 },
+      { atLeast: 3, points: 3 },
+      { atLeast: 1, points: 1.5 },
+      { atLeast: 0, points: 0 },
+    ],
+    closePeople: { '0': 0, '1-2': 1, '3-5': 1.5, '6+': 2 },
+    groups: { member: 2, notMember: 0 },
+  },
+  alcohol: {
+    points: { none: 6, lowAverage: 4, withinLimit: 2, overLimit: 0 },
+    lowAverageWeeklyDrinks: 7,
+  },
+  body: {
+    bmiBands: [
+      { from: 0, to: 18.5, younger: 1, older: 0.5 },
+      { from: 18.5, to: 22, younger: 3, older: 2 },
+      { from: 22, to: 25, younger: 3, older: 3 },
+      { from: 25, to: 30, younger: 1.5, older: 3 },
+      { from: 30, to: 35, younger: 0.5, older: 1.5 },
+      { from: 35, to: Number.POSITIVE_INFINITY, younger: 0, older: 0.5 },
+    ],
+    bmiOlderFromAge: 65,
+    waistToHeight: { from: 0.5, to: 0.6 },
+  },
+  mood: {
+    practiceDays: [
+      { atLeast: 3, points: 1 },
+      { atLeast: 1, points: 0.5 },
+      { atLeast: 0, points: 0 },
+    ],
+  },
   countries: {
     default: defaultAlcohol,
     AZ: defaultAlcohol,
