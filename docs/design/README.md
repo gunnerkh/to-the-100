@@ -1,0 +1,112 @@
+# To-the-100: design foundations
+
+| | |
+|---|---|
+| Status | Draft 0.1 |
+| Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [home-screen review](../research/expert-reviews/ux-home-screen-review.md) |
+
+These rules apply to every screen. The screen specs in this folder describe layout, content, states and behaviour; visual style (colours, type, illustration) comes later in Figma and must follow these rules.
+
+## Screen specs
+
+| Spec | Screens |
+|---|---|
+| [Onboarding](onboarding.md) | 9 first-run screens, consent, sign-in |
+| [Daily check-in and snap/say](daily-check-in.md) | Check-in, photo and voice logging, confirm sheet |
+| [Home, pillars and progress](home-and-pillars.md) | Home, How your score works, pillar detail, Areas to add, Progress tab |
+| [Weekly review](weekly-review.md) | Weekly review, monthly and quarterly add-ons, focus picker |
+| [Family, quit mode, paywall and Me](other-screens.md) | Family tab, buddy invite, quit mode, paywall, Me, Need help |
+| [Notifications](notifications.md) | All notification types and copy |
+
+## 1. Design principles
+
+1. **One thing at a time.** Each screen has one main purpose and at most one primary button.
+2. **One number.** The To-the-100 score is the only score. Pillars show words (Getting started, Good, Great), not points, except inside pillar detail.
+3. **Missing is not bad.** Anything not measured shows "—" or appears in "Areas to add". Never a zero, never a warning.
+4. **Kind, never judging.** No red for scores, no guilt, no "bad habits" wording. Trends are neutral ("2 lower than last week · See why").
+5. **Effort under 20 seconds a day.** Automatic first, then one tap, then snap or say.
+6. **Wellness language.** "Habits linked to a longer, healthier life." Never "predicts", "diagnosis", "abnormal", or disease names next to the user's data.
+7. **Private by default.** Nothing is shared with buddies, family or anyone else unless the user turns it on.
+
+## 2. Navigation
+
+Bottom tab bar, always visible on top-level screens:
+
+| Tab | Contains |
+|---|---|
+| Home | Score, Today, focus, areas, family preview, Extras |
+| Progress | Score history, why the score moved, past weekly reviews |
+| Family | Buddies, invites, cheers, sharing settings |
+| Me | Profile, plan, privacy, notifications, method and sources, language, Need help |
+
+- Check-in is a **button on Home**, not a tab. It opens as a full-screen sheet.
+- Pillar detail, How your score works, Areas to add flows, and the weekly review open as pushed screens with a back button.
+- Badges on tabs: a dot on Family when a buddy has news. No numbers on tabs.
+
+## 3. Components
+
+| Component | Use | Rules |
+|---|---|---|
+| Score ring | Home and Progress | Number 0-100 inside a ring; ring fill equals the score; no colour coding by value |
+| Card | Groups content on Home and in flows | One topic per card; 16 pt padding; 14 pt corner radius |
+| Level label | Pillar rows | Word plus tint: Getting started (neutral), Good (blue), Great (green); always with the word |
+| Checklist row | Today card | Tick circle + label + right-aligned value |
+| Choice chip | Check-in answers | Single or multi-select; selected state uses tint and a tick icon, not colour alone |
+| Answer button | Single choice with large targets (faces, yes/no) | Full-width or equal-width, at least 48 pt tall |
+| Stepper | Numbers (days, hours, drinks) | Minus and plus buttons with the value in the middle; replaces sliders |
+| Primary button | The one main action per screen | Full width, 52 pt tall |
+| Secondary button | Other actions | Outline style, same height |
+| Bottom sheet | Confirm AI results, short choices | Drag handle, close button, never more than one at a time |
+| Progress bar | Focus progress | Thin bar with a text value ("3 of 5 days") |
+
+Sliders are not used anywhere (hard to use for older adults and with large text).
+
+## 4. Tone and copy
+
+- Plain words, short sentences, second person ("your score"), sentence case.
+- Verbs on buttons: "Start check-in", "Add a reading", "Not now".
+- No exclamation marks in system copy, no "please", no "simply".
+- Numbers written as numerals.
+- Praise is specific and quiet: "3 alcohol-free days this week", not "Amazing!".
+- Health wording checklist (must pass before any copy ships): no diagnosis, no disease names attached to the user, no "high/low/abnormal", no lifespan predictions, "talk to your doctor" only as a gentle suggestion.
+- Sensitive words never appear in notifications or on the lock screen (see [notifications](notifications.md)).
+
+## 5. Accessibility
+
+- Body text 17-18 pt; secondary text at least 15 pt; nothing below 13 pt.
+- Tap targets at least 48 x 48 pt, with 8 pt between targets.
+- Support system text size up to 200%: layouts reflow, nothing truncates important information, "Start check-in" stays on Home's first screen.
+- Contrast at least 4.5:1 for text and 3:1 for icons and borders.
+- Never use colour alone: every coloured state has a word or icon.
+- Screen readers: every control labelled; the score reads "To-the-100 score 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Good", "Great".
+- Respect reduced motion: no animated score counting or confetti when it is on.
+- Voice input always has a tap alternative, and tap always has a voice alternative where logging is involved.
+
+## 6. Localisation
+
+- Launch languages: English, Azerbaijani, Japanese.
+- Design every screen with the longest translation in mind: allow 40% extra length for Azerbaijani; check Japanese line breaks and vertical rhythm.
+- Layout uses start and end, not left and right, so right-to-left languages can be added later.
+- Dates, times, units (kg/lb, cm/in, mmol/L and mg/dL) follow the region setting.
+- Food chips, drink pictures and example meals are localised per language (see [daily check-in](daily-check-in.md)).
+- Weekly review default day follows the local weekend (Sunday by default).
+
+## 7. Standard states
+
+Every screen spec covers these where they apply:
+
+| State | Rule |
+|---|---|
+| Loading | Skeleton of the final layout; no spinners longer than 1 second without text |
+| Empty | An invitation with one action, never "Nothing here" |
+| Offline | Everything except AI logging and sign-in works; a small "Offline · will sync" note |
+| Error | Say what happened and what to do: "Couldn't read the photo. Try again or choose the foods instead." |
+| Permission denied | Explain what the app can't do and offer the manual alternative; never block the screen |
+| Large text | Content stacks vertically; cards keep one column |
+
+## 8. Privacy patterns
+
+- Optional app lock (Face ID, fingerprint or PIN), offered in onboarding step 9 and in Me.
+- Health data screens never show a preview in the app switcher when app lock is on.
+- "Why we ask" link on tobacco, alcohol, weight, mood and health-number screens.
+- Consent toggles are separate and can be changed in Me at any time.

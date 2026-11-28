@@ -1,0 +1,93 @@
+# Onboarding
+
+| | |
+|---|---|
+| Goal | First score and one action in under 2 minutes; correct consents; check-in habit started |
+| Screens | 9, plus system permission dialogs |
+| Related | [PRD F1](../product/prd.md), [scoring spec](../scoring/scoring-spec.md) |
+
+## Rules
+- A thin progress bar at the top shows the step (no "Step 3 of 9" text beyond screen 2, to avoid feeling long).
+- Every question has a visible "Skip"; skipped items become "Areas to add". Only consent (screen 3) cannot be skipped if the user wants health data used.
+- Back is always possible; answers are kept.
+- One question per screen except screen 7 (four quick taps).
+- No account until screen 9. Data stays on the device until sign-in.
+
+## Screen 1: Welcome and your why
+- **Top:** app name and a calm illustration.
+- **Title:** "Habits for a longer, healthier life"
+- **Body:** "One score out of 100 for the habits research links to living well for longer, and one small step each week."
+- **Question:** "What do you want to stay healthy for?" Multi-select chips: See my grandchildren grow up · Stay independent · Travel · More energy · Be there for my family · Something else (opens text or voice).
+- **Primary:** "Continue". Secondary text link: "I already have an account".
+- **Why:** answers are not scored; they personalise later messages ("For your trips: a 20-minute walk today").
+
+## Screen 2: Main focus
+- **Title:** "What would you most like to improve?"
+- **Single choice, large answer buttons:** More energy · Better sleep · Less stress · Fitness · Eating well · Quit smoking · Drink less · Not sure yet.
+- Sets the first suggested focus (if measured) and the order of Areas to add.
+
+## Screen 3: Your data, your choice
+- **Title:** "Your health data stays yours"
+- **Three short points with icons:**
+  - "We use it only to build your score and suggestions."
+  - "Never for ads. Never sold."
+  - "You can delete everything at any time."
+- **Consent block** (separate from terms): checkbox "I agree that To-the-100 may process my health information to calculate my score" with "Read more" (layered explanation: what data, where stored, how long, rights). Japan: APPI wording; EU: GDPR Art. 9 wording.
+- **Primary:** "Connect Apple Health" (iOS) / "Connect Health Connect" (Android). Secondary: "Not now".
+- Then the system permission screen, requesting only: steps, workouts, exercise minutes, sleep, weight, height, date of birth, sex, wheelchair use, blood pressure, mindful minutes, VO2 max, State of Mind, alcohol (iOS).
+- **States:**
+  - Health Connect not installed (Android 13 and lower): "Install Health Connect to bring in your steps" with a Play Store button and "Skip".
+  - Permission denied: "No problem. You can add things by hand, and connect later in Me."
+  - No consent: the app still works for check-ins, but nothing from Health is read; show "You can turn this on later in Me".
+
+## Screen 4: Confirm your profile
+- Pre-filled from Health: birth year, sex, height, weight, wheelchair use. Missing fields show empty with a stepper or picker.
+- Sex options: Female · Male · Prefer not to say ("We'll use averages for targets").
+- Toggle: "Hide weight numbers from me" (default off).
+- Short note: "We use these to set fair targets for your age."
+- **Primary:** "Looks right".
+
+## Screen 5: Tobacco
+- **Title:** "Do you use tobacco or nicotine?" with "Why we ask".
+- **Answers:** Never · I used to · Yes.
+- "I used to" → follow-up on the same screen: "When did you stop?" Less than 1 year · 1-5 years · 5-15 years · More than 15 years.
+- "Yes" → follow-up: "Which ones?" (multi): Cigarettes · Vape · Hookah · Heated tobacco · Cigars or pipe; then "Roughly how many a day?" stepper. Then a gentle offer: "Want to try a quit plan later? We can help." (Yes, later / No).
+- Extra question for everyone: "Does anyone smoke inside your home?" Yes · No.
+
+## Screen 6: Alcohol
+- **Title:** "Do you drink alcohol?" with "Why we ask".
+- **Answers:** No or rarely · Yes.
+- "Yes" → three AUDIT-C questions, one at a time on the same screen, with local drink pictures explaining one drink.
+- "No or rarely" → no follow-up and no questions about why.
+
+## Screen 7: Quick baseline
+- **Title:** "Four quick questions"
+- Each with a "Not sure" option:
+  1. "On how many days a week do you eat vegetables?" 0-2 · 3-5 · 6-7
+  2. "How many people could you call in a crisis?" 0 · 1-2 · 3-5 · 6+
+  3. "How many days a week do you do strength exercise?" 0 · 1 · 2+
+  4. "Do you know your blood pressure from the last year?" Yes · Roughly · No
+- Answers seed Food, Family and friends, Fitness and Health numbers as described in the scoring spec. "No" or "Not sure" becomes an item in Areas to add.
+
+## Screen 8: First check-in and first score
+- **Part 1 (same screen):** "How do you feel today?" five labelled faces; drinkers also see the drinks question.
+- **Part 2 (after tapping Continue):** the first score reveal.
+  - Score ring with the number, or "Building your score · X of 11 areas measured" if fewer than 6.
+  - "What we know so far": 2-3 lines ("Smoke-free: Great · Sleep: Good · Activity: from your steps").
+  - "Your first step this week": one action from the weakest measured area, with "Make it my focus".
+- Reduced motion: no counting animation.
+
+## Screen 9: Your rhythm and save your score
+- "When should we check in?" Morning (8:00) · Evening (20:00) · Pick a time.
+- "Weekly review day" Sat · Sun · Mon (default from local weekend).
+- "Lock the app?" toggle (Face ID / fingerprint / PIN).
+- Then the system notification permission, with the line above it: "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen."
+- **Save your score:** Continue with Apple · Continue with Google · Use email. Small text: "Your data is stored in the EU and encrypted."
+- After sign-in: land on Home.
+
+## Later in the app (not onboarding)
+- "Your typical day" (sitting, on feet, physical work, shift or night, not working): asked in the first weekly review.
+- Invite a buddy: suggested on Home's Family card after day 3.
+
+## Metrics (own database, neutral event names)
+Drop-off per screen; time to first score; share completing screen 3 consent; share connecting Health; share finishing the first check-in.

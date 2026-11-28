@@ -1,0 +1,355 @@
+# To-the-100: scoring spec (Version 1)
+
+| | |
+|---|---|
+| Status | Draft for founder and clinical-advisor review |
+| Spec version | 0.1 (scoring config `v1`) |
+| Last updated | 28 November 2026 |
+| Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
+
+This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
+
+## 1. Principles
+
+1. **One score out of 100**, built from 11 pillars with fixed weights.
+2. **Missing data never lowers the score.** The score is calculated over the areas that are measured, and the app always shows how many are measured.
+3. **Deterministic and explainable.** The same inputs always give the same score, and every point can be traced to an input and a rule.
+4. **Wellness, not diagnosis.** No input is compared with a clinical cut-off computed by the app; health numbers use the user's own answer about their doctor's target range.
+5. **Calculated on the phone.** The engine runs locally from on-device data; only daily totals and results sync.
+6. **Versioned.** Every stored score records the config version it was calculated with.
+
+## 2. Terms
+
+| Term | Meaning |
+|---|---|
+| Pillar | One of the 11 habit areas (Activity, Food, and so on) |
+| Weight | The pillar's maximum points (all weights add up to 100) |
+| Component | A part of a pillar with its own maximum points (for example, Activity has steps, active minutes and sitting) |
+| Measured | Has enough valid, fresh data to score (rules in section 5) |
+| Fraction | Points earned divided by points available, from 0 to 1 |
+| Day | The user's local calendar day, using the phone's time zone at the time of the data |
+| Rolling window | The last N complete days plus today so far |
+
+## 3. Overall formula
+
+For each pillar *p*:
+
+- `available_p` = sum of the maximum points of the pillar's **measured** components
+- `earned_p` = sum of points earned by those components
+- `fraction_p` = `earned_p / available_p`
+- The pillar is **measured** when its required component is measured (section 6).
+
+Score over the measured pillars *M*:
+
+```
+score = round( 100 × Σ_{p in M} (fraction_p × weight_p)  /  Σ_{p in M} weight_p )
+```
+
+- Rounding: half up to a whole number. Component and pillar points are kept to 2 decimals internally.
+- **Minimum to show a number:** at least 6 of the 11 pillars measured. Before that, Home shows "Building your score · X of 11 areas measured" and the areas to add.
+- **Measured areas** shown to the user: "X of 11 areas measured".
+
+**Example:** a user has 8 pillars measured with weights adding up to 73, earning 49.6 of those points. Score = round(100 × 49.6 / 73) = 68.
+
+## 4. Pillars, components and weights
+
+| Pillar (label) | Weight | Components (max points) | Required component |
+|---|---|---|---|
+| Activity | 15 | Steps 8 · Active minutes 5 · Sitting and TV 2 | Steps |
+| Food | 15 | Good food groups 10 · Limit foods 5 | Both (from the same check-ins) |
+| Smoke-free | 13 | Tobacco status 13 (minus up to 2 for smoking at home) | Tobacco status |
+| Fitness and strength | 10 | Cardio fitness 5 · Strength days 3 · Functional test 2 (coming soon) | Cardio fitness or strength days |
+| Health numbers | 10 | Blood pressure 4 · Blood sugar 3 · Cholesterol 3 | Any one of the three |
+| Sleep | 8 | Duration 4 · Regularity 3 · Feeling rested 1 | Duration |
+| Family and friends | 8 | Social days 4 · Close people 2 · Group belonging 2 | Social days or close people |
+| Alcohol | 6 | Drinking pattern 6 | Drinking pattern |
+| Body | 6 | BMI 3 · Waist-to-height 3 | Either |
+| Mood | 6 | Mood trend 3 · Wellbeing (WHO-5) 2 · Practice 1 | Mood trend or WHO-5 |
+| Purpose | 3 | Purpose questions 3 | Purpose questions |
+
+Within a pillar, unmeasured components are left out of both earned and available points (the same rule as for the overall score).
+
+## 5. Data freshness
+
+| Input | Window used | Valid for |
+|---|---|---|
+| Steps, active minutes | Rolling 7 days | Needs at least 4 days with data in the window |
+| Sitting and TV sliders | Latest weekly answer | 21 days |
+| Food check-ins | Rolling 7 days | Needs at least 3 logged days in the window; otherwise the last value carries for up to 14 days |
+| Drinks | Rolling 7 days | Needs at least 4 days answered; non-drinkers from onboarding are always measured |
+| Sleep | Rolling 7 nights | Needs at least 4 nights |
+| Mood taps | Rolling 30 days | Needs at least 8 taps |
+| WHO-5 | Latest answer | 60 days |
+| Strength days, social days | Last 4 weekly answers (or automatic workouts) | Needs at least 2 weeks answered |
+| Tobacco status | Latest answer | 13 months (yearly re-check) |
+| Close people, group belonging | Latest answer | 6 months |
+| Purpose | Latest answer | 4 months |
+| Weight | Latest value | 90 days |
+| Waist, height | Latest value | Waist 180 days; height does not expire |
+| Health numbers | Latest value each | 12 months from the measurement date |
+| VO2 max | Latest value | 180 days |
+
+When a value expires, its component becomes unmeasured (it never turns into zero), and the related item appears in "Areas to add".
+
+## 6. Component rules
+
+Linear interpolation is written as `lerp(x, a, b)`: 0 at or below *a*, 1 at or above *b*, straight line in between. "×N" means multiply by the component's maximum points.
+
+### 6.1 Activity (15)
+
+**Steps (8).** 7-day average of daily steps.
+- Under 60 years: `lerp(steps, 4000, 10000) × 8`
+- 60 and over: `lerp(steps, 4000, 8000) × 8`
+- Wheelchair users: pushes instead of steps, `lerp(pushes, 1000, 3000) × 8` **(provisional; needs advisor input)**
+- Source: the platform's aggregated daily step total (HealthKit statistics query or Health Connect aggregate), which removes double counting between phone and watch.
+
+**Active minutes (5).** Moderate-to-vigorous minutes over the last 7 days; vigorous minutes (MET 6 or more) count double.
+- `lerp(minutes, 0, 150) × 5`
+- Sources: Apple exercise minutes, Health Connect exercise sessions, and activities logged by chip or voice (converted with the Compendium of Physical Activities MET values; MET 3 or more counts). Strength sessions count in Fitness and strength, not here.
+
+**Sitting and TV (2).** From watch stand/inactivity data or the weekly sliders.
+- 1 point if sitting outside work is under 6 hours a day, 0.5 if 6-8 hours, 0 above 8.
+- 1 point if TV or streaming is under 3 hours a day, 0.5 if 3-4 hours, 0 above 4.
+- Unmeasured if neither source exists.
+
+### 6.2 Food (15)
+
+Food groups are designed to work across Azerbaijani, Japanese and international diets **(provisional; to test with local examples)**:
+
+- **Good groups (7):** vegetables (including seaweed); fruit; whole grains (including brown rice, buckwheat, whole-grain bread); beans, lentils and soy foods (including tofu, natto, edamame); nuts and seeds; fish and seafood; healthy oils (olive, rapeseed, sesame).
+- **Limit groups (5):** processed meat; sugary drinks; fried or fast food; sweets and pastries; very salty foods (instant noodles, salty pickles, large amounts of soy sauce or salted fish).
+
+Each logged day records which groups were eaten (from taps, photo or voice).
+
+- **Good groups (10):** average number of good groups per logged day over 7 days. `lerp(avg_good, 1, 4) × 10`
+- **Limit foods (5):** average number of limit groups per logged day. `(1 − lerp(avg_limit, 0, 2)) × 5`
+
+White rice counts as neither good nor limit. Fermented foods have no separate credit.
+
+### 6.3 Smoke-free (13)
+
+| Status | Points |
+|---|---|
+| Never used tobacco or nicotine | 13 |
+| Quit 15 or more years ago | 13 |
+| Quit 5-15 years ago | 11 |
+| Quit 1-5 years ago | 9 |
+| Quit less than 1 year ago | 6 |
+| Currently vapes only (e-cigarettes), no tobacco | 3 **(provisional; follows Life's Essential 8, which gives vaping 25 of 100)** |
+| Currently smokes any tobacco (cigarettes, hookah, heated tobacco, cigars, pipe) | 0 |
+
+- **Smoking inside the home** by anyone: minus 2, never below 0.
+- **Quit mode:** once the quit date has passed, the user counts as "quit less than 1 year" unless they have reported smoking on 3 or more of the last 7 days, in which case they count as current. Single slips do not change status.
+- Years since quitting are counted automatically from the quit date, so the score rises over time without new input.
+- Cutting down does not change the score.
+
+### 6.4 Fitness and strength (10)
+
+**Cardio fitness (5).**
+- With a measured VO2 max (watch or ring): percentile for age and sex from a published reference table **(table to be chosen by advisors)**. `lerp(percentile, 10, 75) × 5`
+- With only a non-exercise estimate: capped at 2 points, `lerp(percentile, 10, 75) × 2`, labelled "estimate". In Version 1, no estimate is calculated (fitness tests are coming soon), so users without a VO2 max are scored on strength days only.
+
+**Strength days (3).** Average strength-training days per week over the last 4 weeks, from automatic workouts or the weekly review.
+- 2 or more days: 3 · 1 day: 1.5 · 0 days: 0 (linear in between)
+
+**Functional test (2).** Coming soon. Unmeasured in Version 1.
+
+### 6.5 Health numbers (10)
+
+For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and cholesterol (3, non-HDL or LDL):
+
+- The component is measured only when the user has entered a value measured in the last 12 months.
+- **1 point** for the recent value.
+- **Remaining points** from the user's answer to "Is this in the target range your doctor gave you?": Yes = full, No = 0, Not sure = 0 (with the suggestion "Ask your doctor what your target is").
+- The app never reads the number to decide the range and never shows "high", "low" or "abnormal".
+- People taking medication are scored the same way; their answer refers to the target their doctor set.
+- Users who say they have diabetes are not scored on blood sugar in Version 1 (component unmeasured) **(provisional)**.
+
+### 6.6 Sleep (8)
+
+**Duration (4).** Average hours of sleep over the last 7 nights (from wearable, phone sleep schedule or morning confirm).
+
+| Average | Points |
+|---|---|
+| Under 5 h | 0 |
+| 5-6 h | 1 |
+| 6-7 h | 2.5 |
+| 7-8 h | 4 |
+| 8-9 h | 3 |
+| Over 9 h | 2 |
+
+Shift workers: the same table, using their main sleep period, wherever it falls in the day.
+
+**Regularity (3).** Standard deviation of the sleep midpoint over the last 7 nights (at least 4 nights).
+- 30 minutes or less: 3 · 60 minutes: 2 · 90 minutes: 1 · over 90 minutes: 0 (linear in between)
+- Phone-only users whose sleep comes from an alarm schedule: regularity is scored only when nights were confirmed in the morning tap **(provisional; phone schedules reflect the alarm, not real sleep)**.
+
+**Feeling rested (1).** Average of the optional morning faces (1-5): `(avg − 1) / 4 × 1`. Unmeasured if fewer than 3 answers in 7 days.
+
+### 6.7 Family and friends (8)
+
+**Social days (4).** From the weekly review question "On how many days this week did you have a real conversation with someone you care about?" Calls count as half a day. Average of the last 4 answered weeks:
+- 5 or more days: 4 · 3-4 days: 3 · 1-2 days: 1.5 · 0 days: 0
+- Buddy activity in the app does not add points on its own.
+
+**Close people (2).** Onboarding question "How many people could you call in a crisis?" (re-asked every 6 months): 0 → 0 · 1-2 → 1 · 3-5 → 1.5 · 6 or more → 2.
+
+**Group belonging (2).** "Are you part of a club, team, volunteer group, class or community that meets regularly?" Yes → 2, No → 0.
+
+Version 1 uses these app-written questions, not the UCLA-3 or LSNS-6 scales, until commercial licences are confirmed.
+
+### 6.8 Alcohol (6)
+
+A standard drink is **10 g of pure alcohol**; the drink pictures in each language show local examples of one standard drink. Weekly totals use the last 7 days.
+
+Thresholds come from the country config (section 11). Defaults **(provisional)**:
+
+| | Men | Women and "prefer not to say" |
+|---|---|---|
+| Low-risk weekly limit | 14 drinks (140 g) | 7 drinks (70 g) |
+| Heavy-drinking day | 6 or more drinks (60 g) | 4 or more drinks (40 g) |
+
+| Pattern over 7 days | Points |
+|---|---|
+| No alcohol (including non-drinkers from onboarding) | 6 |
+| No heavy day and on average 1 drink a day or less (7 or fewer a week) | 4 |
+| No heavy day and within the weekly limit | 2 |
+| Above the weekly limit, or any heavy day | 0 |
+
+For women the second and third rows collapse into one (7 drinks), so the "within the limit" row gives 4 points.
+
+### 6.9 Body (6)
+
+**BMI (3)** from height and the latest weight **(provisional; bands to be confirmed by advisors)**:
+
+| BMI | Under 65 years | 65 and over |
+|---|---|---|
+| Under 18.5 | 1 | 0.5 |
+| 18.5-22 | 3 | 2 |
+| 22-25 | 3 | 3 |
+| 25-30 | 1.5 | 3 |
+| 30-35 | 0.5 | 1.5 |
+| 35 or more | 0 | 0.5 |
+
+**Waist-to-height (3).** Waist divided by height: `(1 − lerp(ratio, 0.5, 0.6)) × 3`.
+
+Users who chose "hide weight numbers" still get points; the app shows only the level.
+
+### 6.10 Mood (6)
+
+**Mood trend (3).** Average of daily mood taps (1-5) over 30 days, at least 8 taps: `(avg − 1) / 4 × 3`.
+
+**Wellbeing (2).** WHO-5 raw score 0-25, multiplied by 4 to give 0-100: `(who5_percent / 100) × 2`. No thresholds, no alerts and no crisis trigger.
+
+**Practice (1).** Days a week with the user's chosen practice (mindful minutes, yoga, nature time or a "done" tap), averaged over 4 weeks: 3 or more days → 1, 1-2 days → 0.5, 0 → 0.
+
+Mood is never inferred from voice or tone.
+
+### 6.11 Purpose (3)
+
+Two app-written statements, each answered 1-4 (Not really, Somewhat, Mostly, Strongly): "I have a clear sense of purpose in my life" and "Most days I do things that feel meaningful to me." **(provisional wording)**
+
+`(average − 1) / 3 × 3`
+
+## 7. Levels
+
+| Pillar fraction | Level shown |
+|---|---|
+| Under 0.45 | Getting started |
+| 0.45 to under 0.80 | Good |
+| 0.80 or more | Great |
+| Not measured | — |
+
+Exception: a current smoker sees "Quit plan" on Smoke-free instead of a level.
+
+## 8. Updates, trends and history
+
+- **Recalculation:** on app open, after each check-in or import, and once at local midnight. All calculations are local.
+- **Daily snapshot:** the score and every pillar's fraction are stored once per day at local midnight.
+- **Weekly score:** the daily snapshot at the end of the user's weekly review day.
+- **Trend:** this week's score minus last week's, shown as "X higher than last week" or "X lower than last week · See why". Hidden until 7 days of data exist ("Building your baseline").
+- **Why my score moved:** for each pillar, the change in its contribution `100 × fraction_p × weight_p / Σ weights of measured pillars` between the two weeks. Show the two largest changes. When the set of measured pillars changed, say so ("New area added: Health numbers").
+- **Time zones:** each record keeps its local date; travelling never creates duplicate or missing days.
+
+## 9. Weekly focus
+
+- Candidates: measured pillars, excluding Smoke-free for current smokers (they get the quit plan instead) and pillars the user dismissed in the last 4 weeks.
+- Pick the pillar with the most points to gain: `weight_p × (1 − fraction_p)`. Ties go to the higher weight.
+- Each pillar has a short list of starter actions (in the content file, not the config). The user can change the focus at any time.
+
+## 10. Edge cases
+
+| Case | Rule |
+|---|---|
+| Fewer than 6 pillars measured | No number; show "Building your score" |
+| Health permission denied | Automatic inputs unmeasured; quick inputs still work. On iOS, denied and "no data" look the same, so show one neutral message: "No step data yet" |
+| No step data for 4 or more days in a row | Activity becomes unmeasured; show "No step data. Check your phone or watch settings" |
+| Duplicate sources (phone and watch) | Use platform aggregate totals only |
+| Data entered for a past date | Recalculate the affected days; history snapshots are updated |
+| Config version change | Recalculate current score; keep old snapshots with their version; show "Scoring updated" in Progress |
+| User changes birth year or sex | Recalculate from the next snapshot |
+| Pregnancy | Not supported in Version 1; Body and Activity rules may not fit. The app shows a note in Body settings **(to design)** |
+
+## 11. Config
+
+All weights, thresholds, tables and windows live in one versioned file read by both the scoring engine and the public methodology page.
+
+```json
+{
+  "version": "v1",
+  "minPillarsForScore": 6,
+  "levels": { "good": 0.45, "great": 0.80 },
+  "pillars": {
+    "activity": { "weight": 15, "components": { "steps": 8, "activeMinutes": 5, "sitting": 2 } },
+    "food": { "weight": 15, "components": { "goodGroups": 10, "limitFoods": 5 } },
+    "smokeFree": { "weight": 13 },
+    "fitness": { "weight": 10, "components": { "cardio": 5, "strength": 3, "functional": 2 } },
+    "healthNumbers": { "weight": 10, "components": { "bloodPressure": 4, "bloodSugar": 3, "cholesterol": 3 } },
+    "sleep": { "weight": 8, "components": { "duration": 4, "regularity": 3, "rested": 1 } },
+    "familyFriends": { "weight": 8, "components": { "socialDays": 4, "closePeople": 2, "groups": 2 } },
+    "alcohol": { "weight": 6 },
+    "body": { "weight": 6, "components": { "bmi": 3, "waistToHeight": 3 } },
+    "mood": { "weight": 6, "components": { "trend": 3, "who5": 2, "practice": 1 } },
+    "purpose": { "weight": 3 }
+  },
+  "countries": {
+    "default": { "standardDrinkGrams": 10, "weeklyLimitDrinks": { "male": 14, "female": 7 }, "heavyDayDrinks": { "male": 6, "female": 4 } },
+    "JP": { "standardDrinkGrams": 10, "weeklyLimitDrinks": { "male": 14, "female": 7 }, "heavyDayDrinks": { "male": 6, "female": 4 } },
+    "AZ": { "standardDrinkGrams": 10, "weeklyLimitDrinks": { "male": 14, "female": 7 }, "heavyDayDrinks": { "male": 6, "female": 4 } }
+  }
+}
+```
+
+The full file also holds every table in section 6. Japan and Azerbaijan currently use the defaults; check national guidance and adjust before launch.
+
+## 12. Test cases
+
+The engine must pass these before release (more to add with the advisors).
+
+| # | Situation | Expected |
+|---|---|---|
+| 1 | Age 52, 7-day average 7,000 steps | Steps = lerp(7000, 4000, 10000) × 8 = 4.00 |
+| 2 | Age 63, 7-day average 7,000 steps | Steps = lerp(7000, 4000, 8000) × 8 = 6.00 |
+| 3 | Never smoked, someone smokes at home | Smoke-free = 11 |
+| 4 | Woman, 8 drinks in 7 days, no heavy day | Alcohol = 0 (over the 7-drink limit) |
+| 5 | Blood pressure measured 3 months ago, answer "Not sure" | Blood pressure = 1 of 4; component measured |
+| 6 | Only 5 pillars measured | No score shown; "Building your score · 5 of 11" |
+| 7 | Measured weights add to 73, earned 49.6 | Score = 68 |
+| 8 | Sleep 9.5 h average, midpoint SD 40 min | Duration 2; regularity = 2.67 |
+| 9 | Food: 3 logged days, average 3 good groups and 1 limit group | Good = lerp(3, 1, 4) × 10 = 6.67; limit = (1 − 0.5) × 5 = 2.5 |
+| 10 | Quit date passed 10 days ago, smoked on 1 of the last 7 days | Smoke-free = 6 (quit less than 1 year) |
+| 11 | Weight older than 90 days, no waist | Body unmeasured; "Areas to add: weigh yourself" |
+| 12 | WHO-5 raw 13 | Wellbeing = 52% × 2 = 1.04; no alert |
+
+## 13. Open items for advisor sign-off
+
+1. VO2 max reference table and percentile bands.
+2. Wheelchair push targets.
+3. BMI bands, especially for adults over 65.
+4. Alcohol limits and heavy-day thresholds for Japan and Azerbaijan.
+5. Vaping points (currently 3 of 13).
+6. Food groups and the salt rule with local food examples (Azerbaijani and Japanese).
+7. Purpose statements and social questions (wording and validation).
+8. Whether people with diabetes should be scored on blood sugar.
+9. Sleep regularity for phone-only users.
+10. Level thresholds (0.45 and 0.80) after testing with real users.

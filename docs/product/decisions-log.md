@@ -1,0 +1,98 @@
+# To-the-100: decisions log
+
+Decisions made by the founder after the five expert reviews (see [the expert review summary](../research/expert-reviews/00-summary-and-decisions.md)). Newest decisions at the bottom.
+
+## Round 1
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 1 | Target devices | Focus on users whose phone or device records steps. Phones that record nothing are out of scope. | Design still needs a fallback for days with no data. |
+| 2 | Scope | Split features into **Version 1** (build now) and **Coming soon**. | v1 / coming-soon list still to be written. |
+| 3 | On-screen complexity | Design must be simple and user-friendly; decide the score display carefully before visual design. | Open: one score vs score + daily checklist; how Extras show. |
+| 4 | Pillar names | **Agreed:** plain labels with icons, grouped into areas. Moai and Ikigai kept for storytelling. | Card-sort labels in each launch language. |
+| 5 | Legal risk | Recommended approach (pending founder confirmation): score "measured recently" + user's own "in my doctor's target range"; lab reports are import-and-confirm, never interpretation; WHO-5 as a trend with no alarm; always-visible "Need help?"; crisis lines only on explicit self-harm language; voice AI extracts content only, never mood from tone; wellness wording; prayer data out of v1; two paid clinical advisors. | |
+| 6 | AI logging | **AI photo and voice logging are in Version 1.** | Needs an accuracy spike on local dishes (Azerbaijani and Japanese food) and an EU/Japan-compliant, no-retention AI vendor. |
+| 7 | Pricing | First month free. | Superseded by round 2 price. |
+
+## Round 2
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 8 | Launch languages and markets | **English, Azerbaijani and Japanese.** | See implications below. |
+| 9 | Score weights | **Keep the current evidence-based weights**, locked and versioned, method published. | |
+| 10 | Circles | **Simple buddy in v1:** invite 1-5 family or friends, see progress, preset cheers. Full circles later. | |
+| 11 | Price | **$5/month or $39/year**, first month free. | Regional pricing still possible. |
+
+## Round 3
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 12 | Platforms | **iOS and Android together in v1**, one React Native / Expo codebase. | Needed for Japan's high iPhone share. |
+| 13 | English market | **Global, no specific country** at first; focus once real usage shows where users come from. | |
+| 14 | Who pays | **Individual plan + family plan** (an adult child can buy for parents, e.g. up to 5 people). | Family price still to set. |
+| 15 | Legal safety | **Agreed in full** (decision 5 confirmed): measured-recently + user's own target range; lab import only; WHO-5 without alarms; always-visible "Need help?"; voice AI extracts content, not mood; prayer out of v1; two paid clinical advisors. | |
+
+## Round 4
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 16 | Free tier | **Everything free, with AI limits:** a few AI photo/voice logs a day for free users; unlimited AI and insights are paid. First month of paid features free. | Daily AI limit still to set. |
+| 17 | Family plan | **$8/month or $59/year**, up to 5 people. | |
+| 18 | Onboarding | **About 9 screens.** "Typical day" and "invite buddy" move to later moments. | |
+| 19 | Extras | **Badges and ticks**, no numeric bonus next to the score. | Replaces the earlier daily-score bonus decision. |
+
+## Round 5
+
+| # | Topic | Decision |
+|---|---|---|
+| 20 | Free AI limit | **3 AI photo/voice logs a day** for free users; unlimited on paid plans. |
+| 21 | Lab reports | **Lab report photo import is in Version 1** (AI reads numbers, user confirms; import only, no interpretation). |
+
+## Round 6: home screen
+
+| # | Topic | Decision |
+|---|---|---|
+| 22 | Home layout | **Scrollable, about two screens.** First screen: header, score, weekly review card on review day, Today with "Start check-in" and "Snap or say a meal", this week's focus. Below: areas, health numbers row, "Areas to add", family, Extras. |
+| 23 | Levels | **Three words: Getting started, Good, Great.** No group-level badges; unmeasured areas show "—"; smokers see "Quit plan" instead of a level. |
+| 24 | Tabs | **Home, Progress, Family, Me.** Check-in is a button on Home, not a tab. |
+| 25 | Trend wording | Neutral, never red; "Welcome back" after missed days. |
+
+## Version 1 scope
+
+**Version 1 (build now)**
+- iOS and Android together (React Native / Expo); English (global), Azerbaijani, Japanese
+- About 9 onboarding screens
+- One score out of 100; 11 pillars with plain names, grouped into 4-5 areas; current evidence-based weights, locked and versioned
+- Daily check-in: mood, drinks (drinkers only), food groups; AI photo and voice logging (3 a day free, unlimited paid)
+- Weekly review with one action; monthly WHO-5 and quarterly purpose questions inside it
+- Health import: steps, workouts, sleep, weight, blood pressure (where available)
+- Health numbers: manual or voice entry, plus lab report photo import (import and confirm only)
+- Quit-smoking mode
+- Simple buddy: invite 1-5 family or friends, see progress, preset cheers
+- Extras as badges and ticks
+- Methodology page; always-visible "Need help?" with verified crisis lines per country
+- Individual plan ($5/month or $39/year) and family plan ($8/month or $59/year, up to 5 people); first month free
+- App lock, neutral notifications, in-app account deletion; one nudge a day
+
+**Coming soon**
+- Calendar integration
+- Quarterly fitness tests (chair stand, walk test, fitness estimate) with safety questions
+- Full circles and team challenges
+- AI coach chat
+- Corporate wellness
+- In-app strength routines, meal planning and recipes
+- Prayer as a Calm practice (needs separate consent)
+- Ramadan / fasting mode
+
+**Still to decide in design:** how the one score, daily progress and pillar groups look on screen (decision 3).
+
+## Implications of launching in Japan
+
+- **Privacy law:** Japan's APPI treats health data as "special care-required personal information": explicit consent is needed to collect it, and transfers outside Japan need consent or adequate safeguards. Japan and the EU have a mutual adequacy decision, which helps if data is hosted in the EU. Verify with a local expert.
+- **Medical device rules:** Japan regulates software as a medical device (SaMD) under the PMD Act. The same wellness-only wording and "no app-computed ranges" approach applies. Verify with a local expert.
+- **Platform:** iPhone has a very large share in Japan (roughly half or more of smartphones). An Android-first launch would miss many Japanese users, so iOS likely needs to be in v1.
+- **Diet scoring:** the Fuel pillar is built on a Mediterranean pattern (olive oil, whole grains). A typical Japanese diet (fish, soy, seaweed, vegetables, fermented foods, white rice, miso and soy sauce high in salt) scores oddly on it. Fuel needs food groups and examples that work across cuisines, plus a salt check that suits Japan.
+- **Alcohol:** Japan's national drinking guideline uses grams of pure alcohol and its own limits; standard-drink pictures must match local drinks (beer cans, sake, chuhai, shochu).
+- **Crisis lines:** a verified Japanese crisis-line list is needed for the "Need help?" button.
+- **Culture:** Ikigai and Moai are Japanese ideas, which may feel natural in Japan, but check they don't come across as clichéd to Japanese users.
+- **English:** decide which countries the English version targets, since pricing, food and legal checks depend on it.

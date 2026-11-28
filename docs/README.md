@@ -1,0 +1,30 @@
+# To-the-100 docs
+
+To-the-100 is a mobile app that turns the habits most strongly linked to a longer, healthier life into one score out of 100, with one small action a week to improve it.
+
+These docs are the single source of truth for the product. Start with the PRD.
+
+## Product
+- [Product requirements (PRD)](product/prd.md): what Version 1 does and why
+- [Decisions log](product/decisions-log.md): every founder decision, newest at the bottom
+
+## Scoring
+- [Scoring spec](scoring/scoring-spec.md): exact formula per pillar, missing-data rule, rolling windows, levels, trends, config and test cases (draft, needs advisor sign-off)
+- Public methodology: to be written, based on the scoring spec.
+
+## Design
+- [Design foundations](design/README.md): principles, navigation, components, tone, accessibility, localisation, standard states
+- [Onboarding](design/onboarding.md) · [Daily check-in and snap/say](design/daily-check-in.md) · [Home, pillars and Progress](design/home-and-pillars.md) · [Weekly review](design/weekly-review.md) · [Family, quit mode, paywall, Me and Need help](design/other-screens.md) · [Notifications](design/notifications.md)
+
+## Compliance
+- Privacy, legal and safety rules: to be written, starting from section 12 of the [PRD](product/prd.md).
+
+## Research
+- [Research report](research/research-report.md): evidence, competitors, retention, compliance, monetization and pillar-by-pillar input design
+- [Research notes](research/notes/): source notes behind the report
+- [Expert reviews](research/expert-reviews/): five senior reviews, the [combined summary](research/expert-reviews/00-summary-and-decisions.md) and the [home-screen review](research/expert-reviews/ux-home-screen-review.md)
+
+## How to update these docs
+- Decisions go in the decisions log first, then into the PRD or spec they affect.
+- When the PRD and the research report disagree, the PRD and decisions log win.
+- Keep one topic per file and link between files instead of copying text.

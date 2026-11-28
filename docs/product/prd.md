@@ -1,0 +1,295 @@
+# To-the-100: product requirements (Version 1)
+
+| | |
+|---|---|
+| Status | Draft for founder review |
+| Version | 0.1 |
+| Last updated | 28 November 2026 |
+| Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
+
+This document says **what** Version 1 must do and **why**. The exact score formula belongs in the scoring spec (`../scoring/`, to be written), and screen-level detail belongs in the design docs (`../design/`). Where this PRD and the research report disagree, this PRD and the decisions log win.
+
+## 1. Summary
+
+To-the-100 is a mobile app for adults who want to stay healthy and independent for longer. It turns the habits most strongly linked to a longer, healthier life into **one score out of 100**, shows which areas need attention, and gives the user **one small action a week** to improve. Most data comes in automatically from the phone; the rest takes about 20 seconds a day through taps, a photo or a voice note.
+
+What makes it different:
+- **Transparent:** every point is tied to published research, and the method is public.
+- **Low effort:** automatic data first, AI photo and voice logging instead of food diaries.
+- **Action, not just a number:** one weekly focus and a short weekly review.
+- **Together:** a simple buddy feature for family and friends.
+
+## 2. Problem
+
+- People aged roughly 40-70 know that sleep, movement, food, smoking, alcohol and relationships matter, but don't know **which habits matter most for them** or **what to do next**.
+- Existing apps either track one thing (steps, food, sleep), need an expensive wearable or lab subscription, hide how their scores work, or demand daily logging that most people abandon within weeks (fewer than half of users are still logging food after week 10 in trials).
+- In the launch markets (Azerbaijan, Japan, English-speaking users worldwide), affordable, localised, evidence-based options are scarce.
+
+## 3. Goals and non-goals
+
+**Goals for Version 1**
+1. A user understands their score and their next action within 90 seconds of first opening the app.
+2. A user can keep their score up to date in about 20 seconds a day.
+3. Users return weekly: the weekly review and focus give a reason to come back.
+4. The score is evidence-based, explainable and stays clearly in the wellness category, not medical.
+5. The app earns revenue from day one through subscriptions after a free first month.
+
+**Non-goals for Version 1**
+- Diagnosing, predicting lifespan or interpreting medical results.
+- Replacing doctors, therapists or quit-smoking clinics.
+- Calorie counting or detailed nutrition tracking.
+- Public social feeds, leaderboards with strangers, or cash rewards.
+- Corporate wellness dashboards or insurer integrations.
+
+## 4. Target users
+
+**Primary user:** an adult aged about 40-70 whose phone or device records steps, who cares about healthy ageing, and who will not keep a detailed diary.
+
+**Buyer (family plan):** often an adult child aged 30-50 who wants a parent to stay healthy and buys the plan for the family.
+
+| Persona | Who | Needs | Watch-outs |
+|---|---|---|---|
+| Leyla, 52, Baku | Office worker, Android phone, no watch, mother of two | A clear picture of her health habits; easy food logging for Azerbaijani meals | Low tolerance for long forms; shared family phone |
+| Hiroshi, 63, Osaka | Recently retired, iPhone, walks daily | Stay independent; understand blood pressure; staying in touch with friends | Japanese diet and drink norms; privacy-conscious |
+| Murad, 34, Baku | Son of Leyla, buys the family plan | Encourage his parents without nagging | Will pay if the parents actually use it |
+| Emma, 47, English-speaking | Busy parent, has a watch | Quick, credible score; one thing to work on | Compares with Oura, Whoop, Apple Health |
+
+## 5. Markets, platforms and languages
+
+- **Platforms:** iOS and Android at launch, one React Native / Expo codebase.
+- **Languages:** English (worldwide, no specific country at first), Azerbaijani, Japanese. Layouts must align to start and end so right-to-left languages can be added later.
+- **Devices:** phones or wearables that record steps. Phones that record nothing are out of scope; the app shows a clear message if no step data arrives.
+- **Age:** 18+ only.
+
+## 6. Core concepts
+
+### 6.1 The score
+- One To-the-100 score out of 100, built from 11 pillars with fixed, versioned weights.
+- Shown with a neutral weekly trend and "X of 11 areas measured".
+- Areas not added yet **do not lower the score** (see open question 1 for how this is calculated).
+- Week 1 shows "Building your baseline" instead of a trend.
+
+### 6.2 Pillars, labels and weights
+
+| On-screen label | Method name | Points | Group |
+|---|---|---|---|
+| Activity | Move | 15 | Body |
+| Fitness and strength | Power | 10 | Body |
+| Sleep | Recharge | 8 | Body |
+| Body | Balance | 6 | Body |
+| Food | Fuel | 15 | Daily habits |
+| Smoke-free | Clean Air | 13 | Daily habits |
+| Alcohol | Clear Mind | 6 | Daily habits |
+| Mood | Calm | 6 | Mind and people |
+| Family and friends | Moai | 8 | Mind and people |
+| Purpose | Ikigai | 3 | Mind and people |
+| Health numbers | Vital Signs | 10 | Health numbers |
+| **Total** | | **100** | |
+
+### 6.3 Levels
+Each pillar shows one of three words: **Getting started**, **Good**, **Great**. Proposed thresholds (share of the pillar's points): under 45%, 45-79%, 80% and above. Areas not added show "—". A current smoker sees "Quit plan" on Smoke-free instead of a level. No group-level badges.
+
+### 6.4 Extras
+Hydration, Skin care, Nature time, Sauna and spa, Mindful minutes, Hobbies and Adventures earn badges and ticks only. They never add points to the score and never lower it.
+
+### 6.5 Rhythm
+| Cadence | What |
+|---|---|
+| Daily (~20 s) | Mood, drinks (drinkers only), food groups or snap/say; sleep confirm and smoke-free card only when needed |
+| Weekly review (~1 min) | "Your week" summary, social days, strength days, sitting/TV (phone-only users), catch-up for missed days, cigarettes for smokers not in quit mode, one goal for next week |
+| Monthly (inside the review) | WHO-5 wellbeing, weight without a smart scale |
+| Quarterly (inside the review) | Purpose questions, loneliness and network questions (subject to licensing, see section 12) |
+| Yearly | Blood pressure and lab reminders, smoking and alcohol status re-check |
+
+## 7. Version 1 features
+
+Priority: **P0** = launch blocker, **P1** = should ship in v1, can slip a few weeks.
+
+### F1. Onboarding (P0)
+About 9 screens: (1) welcome and your why, (2) main focus, (3) health-data consent and Health / Health Connect permission, (4) confirm profile (pre-filled from Health; hide-weight option), (5) tobacco, (6) alcohol (+ AUDIT-C for drinkers), (7) quick baseline (vegetables, people you could call, strength, know your blood pressure), (8) first check-in and first score with one action, (9) check-in time, weekly review day, notifications and sign in.
+
+Acceptance criteria:
+- A median user reaches their first score in under 2 minutes.
+- Every question can be skipped except consent; skipped items become "Areas to add", never zeros.
+- Sign-in comes after the first score; data stays on the device until then.
+- Separate, plain-language consent for health data (GDPR Art. 9 and Japan's APPI). No consent bundled into terms.
+
+### F2. Home screen (P0)
+As specified in the research report's "Home screen design" section. First screen: header, score card, weekly review card (review day), Today checklist with "Start check-in" and "Snap or say a meal", this week's focus. Below: areas with levels, health numbers row, Areas to add, family, Extras.
+
+Acceptance criteria:
+- At default text size, the score, Today and "Start check-in" are visible without scrolling on a 390 x 844 pt phone.
+- At 200% text size, "Start check-in" is still on the first screen.
+- No red colour is used for scores or trends; every colour has a word next to it.
+
+### F3. Daily check-in (P0)
+Mood (5 labelled faces), drinks (drinkers only: none / 1 / 2 / 3+, with local standard-drink pictures), food groups (positive groups, "none of these", then one yes/no for limit foods), optional sleep confirm and smoke-free cards.
+
+Acceptance criteria:
+- Completable in under 30 seconds with three answers.
+- Every card needs an explicit answer or skip; an untapped chip is never read as "no".
+- Answers update the score the same day.
+
+### F4. AI photo and voice logging (P0)
+Users can snap a meal or say what they ate, drank or did. AI turns it into food groups, drinks, activities or social moments; the user confirms in one tap.
+
+Acceptance criteria:
+- Food-group accuracy of at least 85% on a test set of Azerbaijani, Japanese and common international dishes, measured before launch.
+- Typical response under 5 seconds on a mobile connection.
+- Photos and audio are deleted after extraction; only the confirmed result is stored.
+- Voice processing extracts content only and never infers mood or emotion from tone.
+- Labelled as AI-powered in the interface (EU AI Act Art. 50).
+- Free users: 3 AI logs a day; paid: unlimited. The limit is mentioned only when reached.
+
+### F5. Weekly review and focus (P0)
+Opens with "Your week" (score change, one insight), then 2-4 questions, monthly or quarterly items when due, and ends with choosing one goal for next week. The weekly focus is suggested from the weakest measured pillar; the user can change it.
+
+Acceptance criteria:
+- Under 1 minute in a normal week, under 4 minutes in a quarterly week.
+- A skipped review's questions move into the next daily check-ins, one at a time.
+
+### F6. Health data import (P0)
+Read from Apple Health and Health Connect: steps, workouts, sleep, weight, blood pressure, mindful minutes; VO2 max and State of Mind where available.
+
+Acceptance criteria:
+- 30 days of history imported at onboarding where permitted.
+- Clear handling of "permission denied", "no data" and "Health Connect not installed" states.
+- Raw samples stay on the device; only daily totals sync.
+
+### F7. Health numbers and lab report import (P0)
+Manual or voice entry of blood pressure, blood sugar and cholesterol; photo or PDF import of lab reports.
+
+Acceptance criteria:
+- Points for a value measured in the last 12 months plus the user's own answer to "Is this in the target range your doctor gave you?". The app never computes or labels a range.
+- Lab import extracts values, units and date; the user confirms every value; the file is deleted after extraction unless the user chooses to keep it encrypted.
+- No interpretation text ("high", "abnormal") anywhere.
+
+### F8. Pillar detail and "How your score works" (P0)
+Each pillar shows the next step first, then level, points, data source and "Why this matters · sources". The method page lists every weight and its citations, and states "A habits score, not a medical test".
+
+### F9. Quit-smoking mode (P1)
+Quit date, daily "smoke-free today?", progress (days, money saved), a craving help button with a 2-minute breathing exercise, kind handling of slips. Optional cut-down counter for smokers not ready to quit.
+
+### F10. Buddy (P1)
+Invite 1-5 family members or friends; each person chooses what to share (score, steps, check-ins); preset cheers only, no free-text chat.
+
+Acceptance criteria:
+- Nothing is shared by default; sharing is per item.
+- At most two buddy updates on Home.
+
+### F11. Extras badges (P1)
+Badges and ticks for the Extras, logged in the check-in or weekly review; hidden on Home when the user has none.
+
+### F12. Progress tab (P1)
+Score history, "why my score moved" and past weekly reviews.
+
+### F13. "Need help?" and safety (P0)
+Always visible in Mood and Me. Crisis lines from a verified list per launch country, with the local emergency number as fallback. Crisis content appears only on explicit self-harm language, never because of a questionnaire score. PAR-Q+-style safety questions before any future fitness test.
+
+### F14. Subscriptions (P0)
+Individual $5/month or $39/year; family (up to 5 people) $8/month or $59/year; first month free. After the free month, everything stays free except AI logging above 3 a day and paid insights. Regional pricing allowed.
+
+Acceptance criteria:
+- No score input is ever behind the paywall.
+- Google Play grace period and account hold turned on.
+- Family plan members join by invite and keep their own data private by default.
+
+### F15. Privacy and account (P0)
+Neutral notification text by default (no "drinks" or "cigarettes" on the lock screen), optional app lock, in-app data export and account deletion, no third-party analytics or ad SDKs receiving health data.
+
+### F16. Notifications (P0)
+At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
+
+## 8. Coming soon (not in Version 1)
+Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages.
+
+## 9. Key user flows
+1. **First run:** install → onboarding (F1) → first score → choose check-in time → sign in.
+2. **Daily:** notification or open app → Home → Start check-in (or snap/say) → done → Today ticks update.
+3. **Weekly:** review-day reminder → weekly review → choose next week's goal → focus card updates.
+4. **Add an area:** Areas to add → for example "Add a blood pressure reading" → number pad, voice or lab photo → confirm → area appears with a level.
+5. **Quit smoking:** Smoke-free → Quit plan → set date → daily smoke-free tap.
+6. **Family:** Family tab → invite → buddy accepts → choose what to share → cheers.
+7. **Upgrade:** fourth AI log of the day, or end of free month → paywall → individual or family plan.
+
+## 10. Data sources in Version 1
+
+| Pillar | Automatic | Quick input |
+|---|---|---|
+| Activity | Steps, workouts | Activity chips or voice for missed activity; weekly sitting/TV (phone-only) |
+| Fitness and strength | VO2 max and workouts where available | Weekly strength days |
+| Sleep | Wearable or phone sleep schedule | Pre-filled morning confirm |
+| Body | Weight from smart scale | Monthly weight; waist (later quarterly) |
+| Food | Nutrition from other apps where present | Food-group taps, photo or voice |
+| Smoke-free | — | Onboarding; weekly or quit mode |
+| Alcohol | iOS alcohol entries | Daily tap or voice |
+| Mood | State of Mind (iOS), mindful minutes | Daily mood tap; monthly WHO-5 |
+| Family and friends | Buddy activity | Weekly social days; quarterly questions |
+| Purpose | — | Quarterly questions |
+| Health numbers | Blood pressure from connected cuffs | Number pad, voice, lab photo |
+
+## 11. Non-functional requirements
+- **Performance:** Home opens in under 2 seconds on a mid-range Android phone; score recalculates locally.
+- **Offline:** check-ins and taps work offline and sync later.
+- **Accessibility:** 17-18 pt body text, 48 pt tap targets, support for 200% text, screen-reader labels, reduced motion, no colour-only meaning.
+- **Localisation:** all strings translatable; local food groups and drink pictures per language; dates, units (kg/lb, mmol/mg/dL) by region.
+- **Security:** encrypted local database excluded from cloud backups; EU-region backend; encrypted transport; least-privilege access.
+- **Reliability:** background sync is best-effort; the app never depends on background reads to show today's state.
+
+## 12. Compliance and safety requirements
+- **Wellness only:** wording such as "habits linked to a longer, healthier life"; never "predicts your lifespan", "+X years", "abnormal" or disease names attached to the user's data.
+- **No app-computed medical ranges;** lab reports are import and confirm only.
+- **WHO-5** shown as a continuous trend with no cut-offs or alarms.
+- **Consent:** separate consents for health data, AI features and buddy sharing; prayer and religion data not collected in v1.
+- **Privacy laws:** GDPR (EU users), Japan's APPI, Azerbaijan's personal-data law; local legal review before launch in each market.
+- **App stores:** HealthKit and Health Connect data never used for advertising; no health data in iCloud; account deletion in-app; Google Play health declarations.
+- **Questionnaire licensing:** confirm commercial permission for WHO-5, AUDIT-C, UCLA-3 and LSNS-6 before launch, or replace them.
+- **Advisors:** two paid clinical advisors (physician and mental-health clinician) review the scoring, the crisis flow and all health wording before launch.
+
+## 13. Success metrics
+
+**North star:** weekly acted users, the share of active users who complete their weekly focus action.
+
+| Metric | Target at launch + 3 months |
+|---|---|
+| First score reached during onboarding | 80% of installs |
+| Day 1 retention | 30% |
+| Day 30 retention | 10% (category median about 3-4%) |
+| Daily check-in completion | 50% of weekly active users on at least 4 days a week |
+| Weekly review completion | 40% of weekly active users |
+| AI log confirmation without edits | 80% |
+| Trial to paid | 25-35% |
+| Buddy invites | 15% of activated users invite at least one person |
+
+## 14. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Users drop off from logging | Automatic data first; 20-second check-in; AI photo and voice; partial data still counts |
+| AI misreads local dishes | Pre-launch accuracy test; one-tap correction; tap fallback |
+| App treated as a medical device | Wellness wording; no app-computed ranges; import-only labs; clinical advisor review |
+| Mental-health incident | Always-visible "Need help?"; verified crisis lines; crisis flow reviewed by a clinician |
+| Score feels arbitrary in week 1 | "Building your baseline"; show what is measured and what is not |
+| Low willingness to pay | Free month; low price; family plan; free score forever |
+| Platform data gaps (Android) | Focus on step-recording devices; clear "no data" states; quick manual inputs |
+| Scope too large for the team | Clear P0/P1 split; Coming soon list; weekly scope review |
+
+## 15. Open questions
+
+Questions 1-5 now have proposed answers in the [scoring spec](../scoring/scoring-spec.md): the score is scaled over measured areas and shown from 6 of 11 areas; levels at 0.45 and 0.80; cross-cuisine food groups with a salt rule; a 10 g standard drink with country limits; age-adjusted BMI bands and vaping at 3 of 13. They still need founder and advisor sign-off.
+
+1. **Missing data in the score.** Recommended: show earned points scaled to 100 over the areas measured, with "X of 11 areas measured" beside it, and hide the number until at least 6 areas are measured. Alternative: absolute points with onboarding estimates for missing areas. Must be fixed in the scoring spec.
+2. **Level thresholds:** confirm 45% and 80%.
+3. **Food scoring across cuisines:** define food groups that work for Azerbaijani, Japanese and international diets, including a salt check for Japan.
+4. **Alcohol scoring:** reconcile the two tables in the research report, use a 10 g standard drink, and set limits per country (including the lower threshold for women).
+5. **BMI bands for older adults** and the vaping score (Life's Essential 8 gives 25/100, not 0).
+6. **AI vendor:** choose after the accuracy and cost test; must offer EU or Japan regions and no data retention.
+7. **Family plan mechanics:** who manages the subscription, and what happens when a member leaves.
+8. **Japanese market legal check** (APPI, medical-device rules) and **Azerbaijan data-localisation rules.**
+
+## 16. Next steps
+1. Founder review of this PRD.
+2. Write the scoring spec (`../scoring/scoring-spec.md`), resolving open questions 1-5.
+3. Run the phone check (10-20 devices in Azerbaijan and Japan) and the AI accuracy test.
+4. Wireframes for all Version 1 screens and a 5-person test per language.
+5. Visual design, then build.
