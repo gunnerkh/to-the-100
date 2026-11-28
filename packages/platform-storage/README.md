@@ -1,0 +1,61 @@
+# @tothe100/platform-storage
+
+The encrypted on-device database: SQLite with SQLCipher, a key kept in the Keychain / Keystore, and a migration runner. Health data lives here and nowhere else on the phone.
+
+## Choice: expo-sqlite with SQLCipher
+
+The architecture doc names op-sqlite as an example. This package uses **expo-sqlite with its `useSQLCipher` option** instead because:
+
+- it is first-party and versioned with the Expo SDK, so upgrades follow `expo install --fix`;
+- SQLCipher is switched on by a config plugin (`app.config.ts`), with no hand-edited native files;
+- it supports the New Architecture and is covered by Expo's own CI.
+
+The rest of the app only sees the `SqlDatabase` type in `src/types.ts`, so switching to op-sqlite later means writing one adapter like `src/expoSqlDatabase.ts`.
+
+## Usage
+
+```ts
+import { openEncryptedDatabase } from '@tothe100/platform-storage'
+
+const { db, migration } = await openEncryptedDatabase()
+const profile = await db.getFirst<ProfileRow>('SELECT * FROM profile WHERE deleted = 0')
+```
+
+`openEncryptedDatabase`:
+
+1. reads the 256-bit key from expo-secure-store, or creates it with `expo-crypto` on first launch (Keychain: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, never synced to iCloud or another device);
+2. opens the file and sends `PRAGMA key` as the first statement (raw hex key, no passphrase derivation);
+3. checks `PRAGMA cipher_version` and **fails closed**: if SQLCipher is missing it throws `encryptionUnavailable` instead of writing plain text;
+4. checks the key matches the file, turns on foreign keys and WAL;
+5. runs pending migrations.
+
+A stored key in the wrong format throws `invalidStoredKey`. It is never silently replaced, because a new key would make the existing data unreadable.
+
+## Migrations
+
+- `src/consts/migrations.ts` holds an ordered list. Versions are consecutive from 1.
+- The current version is SQLite's `PRAGMA user_version`. Each migration and its version bump run in one exclusive transaction, so a failure leaves the database at the last good version.
+- A database newer than the app (for example after a downgrade) throws `databaseNewerThanApp`; the app must not touch it.
+- Never edit a migration that has shipped. Add a new one.
+
+Tables so far: `profile` (version 1). Columns follow section 5.1 of the architecture doc, plus the sync fields `updated_at`, `deleted` and `device_id`.
+
+## Tests
+
+`pnpm test` runs the migration runner and the key logic against real SQLite compiled to WebAssembly (`sql.js`) behind the same `SqlDatabase` interface. That build has **no SQLCipher**, so encryption itself is not covered by these tests.
+
+## Must be tested on a device
+
+The native side cannot be checked in CI or on a laptop. On a development build (Expo Go does not include SQLCipher), on one iPhone and one Android phone:
+
+- [ ] First launch creates the key and database; `openEncryptedDatabase` resolves with migration `0 -> 1`.
+- [ ] `PRAGMA cipher_version` returns a version (the fail-closed check passes).
+- [ ] The database file pulled from the device (`xcrun simctl` container or `adb`) cannot be opened with plain `sqlite3` and does not show readable text.
+- [ ] Second launch reuses the same key; data written before is still there.
+- [ ] App update keeps the key and data; uninstall and reinstall starts empty (Android Keystore entries go with the app; iOS Keychain items can survive reinstall, so check what happens and decide with Hirao).
+- [ ] With the device locked, a background task does not crash on the key read (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`).
+- [ ] Android backups: `allowBackup=false`, and the secure-store backup rules are present after prebuild.
+
+## Not done yet
+
+- Repositories (typed read/write helpers per table), the other tables in section 5.1, and wiping the database and key for account deletion.
