@@ -62,7 +62,7 @@
 
 1. Name and plan ("Plus · renews 28 Dec").
 2. **Need help?** (always near the top).
-3. Profile and goals (birth year, sex, height, wheelchair, typical day, main focus, your why).
+3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
 4. Plan and family.
 5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; export my data; delete my account.
 6. Notifications: daily check-in time, weekly review day, nudge on or off, quit reminders.

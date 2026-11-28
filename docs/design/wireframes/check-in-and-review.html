@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-the-100 · Check-in, confirm sheet and weekly review wireframes · v0.1</title>
+<style>
+/* ---------- Page (annotation layer, not app UI) ---------- */
+:root{--ink:#1f2328;--muted:#545a61;--box:#eceef1;--line:#c4c9cf;--fill:#5f6670;--track:#d3d7dc;--good:#dbe5f4;--great:#dbeee0;--start:#e4e6e9;--annot:#a3128f}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#f5f5f2;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP","Noto Sans",sans-serif;font-size:16px;line-height:1.45}
+.doc{max-width:1000px}
+h1.page{font-size:28px;margin:0 0 8px}
+h2.sec{font-size:22px;margin:56px 0 8px;border-top:1px solid #bbb;padding-top:24px}
+h3.sub{font-size:18px;margin:32px 0 4px}
+.lead{max-width:860px;margin:0 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;margin:12px 0}
+.frames{display:flex;flex-wrap:wrap;gap:48px 36px;align-items:flex-start;margin-top:16px}
+figure{margin:0;width:min-content}
+figcaption{font-size:14px;margin-bottom:10px}
+figcaption b{display:block;font-size:15px;margin-bottom:4px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:4px;color:#fff;margin-right:4px}
+.tag.spec{background:#555}.tag.rec{background:#1b5e3a}.tag.fail{background:var(--annot)}.tag.lang{background:#2a4f86}
+.notes{font-size:13px;color:#333;margin:10px 0 0;padding-left:18px}
+.notes li{margin-bottom:4px}
+.meter{font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--annot);margin:10px 0 0;white-space:pre-line}
+
+/* ---------- Phone frames (same scale as index.html) ---------- */
+.phone{position:relative;overflow:hidden;background:#fff;box-shadow:0 0 0 2px #2b2b2b,0 6px 18px rgba(0,0,0,.12);
+  --title:22px;--h:20px;--body:17px;--sec:15px;--lh:1.3;--ring:88px;--num:34px}
+.ios{width:390px;height:844px;border-radius:44px;--st:47px}
+.and{width:360px;height:800px;border-radius:22px;--st:24px}
+/* 200% text: iOS accessibility size AX2 (body 33) and Android font scale 2.0 */
+.phone.t2{--title:39px;--h:37px;--body:33px;--sec:30px;--ring:112px;--num:48px}
+.phone.ja{--lh:1.6}
+.phone.ja *{line-break:strict;word-break:auto-phrase}
+.status{position:absolute;top:0;left:0;right:0;height:var(--st);display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px 8px;font-size:15px;font-weight:600;z-index:3;background:#fff}
+.and .status{align-items:center;padding:0 16px;font-size:13px}
+.sys i{display:inline-block;width:16px;height:10px;background:#9aa0a6;margin-inline-start:4px;border-radius:2px}
+p{margin:0}
+
+/* Scroll area and sticky footer. The footer top is the fold for full-screen frames. */
+.sa{position:absolute;top:var(--st);left:0;right:0;bottom:0;padding:0 16px 24px;overflow:hidden}
+.ft{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 42px;background:#fff;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;z-index:4}
+.and .ft{padding-bottom:28px}
+.ftnote{font-size:var(--sec);line-height:1.25;color:var(--muted);text-align:center}
+
+/* ---------- Shared components (from index.html) ---------- */
+.card{background:var(--box);border-radius:14px;padding:16px;margin:0 0 12px}
+.card h2{font-size:var(--h);line-height:var(--lh);margin:0 0 10px;font-weight:700}
+.b{font-size:var(--body);line-height:var(--lh);font-weight:600}
+.tx{font-size:var(--body);line-height:var(--lh)}
+.s{font-size:var(--sec);line-height:var(--lh);color:var(--muted)}
+.small{font-size:var(--sec);color:var(--muted);line-height:1.35}
+.q{font-size:var(--body);line-height:1.35;font-weight:700;margin:20px 0 10px}
+.score{display:flex;align-items:center;gap:16px}
+.score .txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ringrow{display:flex;align-items:center;gap:12px;flex:none}
+.ring{position:relative;flex:none;width:var(--ring);height:var(--ring);border-radius:50%;background:conic-gradient(var(--fill) calc(var(--p,0)*1%),var(--track) 0);display:flex;align-items:center;justify-content:center;text-align:center}
+.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--box)}
+.ring>div{position:relative;z-index:1;line-height:1}
+.ring b{display:block;font-size:var(--num);font-weight:700}
+.ring small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.oo{display:none;font-size:var(--sec);color:var(--muted)}
+.t2 .score{flex-direction:column;align-items:flex-start;gap:12px}
+.t2 .ring small{display:none}
+.t2 .oo{display:block}
+.li{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;min-height:48px;border-top:1px solid var(--line);padding:4px 0}
+.card h2+.li{border-top:0}
+.tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--fill);display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;color:#fff}
+.tick.on{background:var(--fill)}
+.lab{font-size:var(--body);line-height:var(--lh);flex:1 1 0;min-width:0}
+.t2 .li{padding:8px 0;align-items:flex-start}
+.t2 .li .tick{margin-top:8px}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:52px;padding:10px 16px;border-radius:12px;font-size:var(--body);line-height:1.25;font-weight:600}
+.pri{background:#2f3337;color:#fff}
+.sbtn{background:#fff;color:var(--ink);border:2px solid #2f3337}
+.bar{height:8px;border-radius:4px;background:var(--track);margin:12px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fill)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:48px;padding:8px 16px;border:2px solid #8a9199;border-radius:24px;font-size:var(--body);line-height:1.2;background:#fff}
+.chip.on{background:var(--good);border-color:#2f3337;font-weight:600}
+.chip.on::before,.ans.on::before{content:"\2713";font-weight:700;margin-inline-end:8px}
+.ans{display:flex;align-items:center;min-height:56px;padding:12px 16px;border:2px solid #8a9199;border-radius:12px;font-size:var(--body);line-height:1.25;margin-bottom:8px;background:#fff}
+.ans.on{background:var(--good);border-color:#2f3337;font-weight:600}
+.yn{display:flex;gap:8px;flex-wrap:wrap}
+.yn .ans{flex:1 1 120px;justify-content:center;margin:0}
+.obtop{display:flex;align-items:center;gap:12px;min-height:48px}
+.back,.skip{min-width:48px;min-height:48px;display:flex;align-items:center;font-size:var(--body);font-weight:600}
+.skip{justify-content:flex-end;text-decoration:underline}
+.prog{flex:1;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--fill)}
+.step{font-size:var(--sec);color:var(--muted);margin-top:4px}
+.obt{font-size:var(--title);line-height:1.25;font-weight:700;margin:12px 0 12px}
+.illo{height:96px;border-radius:14px;background:repeating-linear-gradient(45deg,#e3e6e9 0 10px,#eef0f2 10px 20px);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.drinkpic{display:flex;gap:8px;margin:8px 0 0}
+.drinkpic i{flex:1;height:56px;border-radius:8px;background:var(--track)}
+.stepper{display:flex;align-items:center;justify-content:center;gap:16px;font-weight:700;font-size:var(--title);margin:8px 0 4px;flex-wrap:wrap}
+.sb{width:56px;height:56px;border:2px solid #2f3337;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;background:#fff;flex:none}
+
+/* ---------- New: check-in sheet ---------- */
+.shtop{display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 0 8px}
+.shtitle{flex:1;font-size:var(--h);line-height:var(--lh);font-weight:700}
+.x{flex:none;width:48px;height:48px;border-radius:50%;background:var(--box);display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.chead{display:flex;align-items:flex-start;gap:8px}
+.chead h2{flex:1}
+.mic{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid #2f3337;display:inline-flex;align-items:center;justify-content:center;background:#fff;margin-top:-6px}
+.mic i{width:12px;height:20px;border-radius:6px;background:#2f3337}
+.faces{display:flex;gap:6px}
+.face{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:88px;padding:10px 2px;border:2px solid #8a9199;border-radius:12px;font-size:var(--sec);line-height:1.2;text-align:center;background:#fff;overflow-wrap:anywhere}
+.ja .face{overflow-wrap:normal}
+.face i{flex:none;width:36px;height:36px;border-radius:50%;background:var(--track)}
+.face.on{background:var(--good);border-color:#2f3337;font-weight:600}
+.face.on::before{content:"\2713";position:absolute;top:3px;inset-inline-end:6px;font-size:14px;font-weight:700}
+/* Large text: faces become a vertical list of full-width answer buttons */
+.t2 .faces{flex-direction:column;gap:8px}
+.t2 .face{flex-direction:row;justify-content:flex-start;gap:16px;min-height:56px;padding:8px 16px;font-size:var(--body);text-align:start}
+.t2 .face i{width:40px;height:40px}
+.t2 .face.on::before{top:50%;margin-top:-10px;inset-inline-end:16px;font-size:20px}
+.links{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:8px}
+.lk{display:inline-flex;align-items:center;min-height:48px;font-size:var(--body);font-weight:600;text-decoration:underline}
+
+/* ---------- New: bottom sheet ---------- */
+.under{position:absolute;top:var(--st);left:0;right:0;bottom:0;padding:12px 16px}
+.under .big{height:150px;border:2px solid #8a9199;border-radius:16px;margin-top:12px}
+.dim{position:absolute;inset:0;background:rgba(20,22,25,.45);z-index:5}
+.bs{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - var(--st) - 10px);background:#fff;border-radius:16px 16px 0 0;z-index:6;display:flex;flex-direction:column}
+.handle{display:block;width:40px;height:5px;border-radius:3px;background:#9aa0a6;margin:8px auto 0;flex:none}
+.bshead{display:flex;align-items:center;gap:8px;padding:4px 16px 8px;flex:none}
+.bs .sa{position:relative;top:auto;bottom:auto;flex:1 1 auto;min-height:0;padding:0 16px 12px}
+.bs .ft{position:relative;flex:none}
+.ailab{display:flex;align-items:flex-start;gap:10px;border:2px solid var(--fill);border-radius:12px;padding:10px 12px;font-size:var(--body);line-height:1.3;font-weight:600}
+.aitag{flex:none;font-size:13px;font-weight:700;line-height:1;padding:5px 6px;border-radius:6px;background:#2f3337;color:#fff;margin-top:2px}
+.thumbrow{display:flex;align-items:center;gap:12px;margin-top:12px}
+.thumb{flex:none;width:72px;height:72px;border-radius:10px;background:repeating-linear-gradient(45deg,#d9dde1 0 8px,#e9ecef 8px 16px)}
+.t2 .thumb{width:56px;height:56px}
+.transcript{font-size:var(--body);line-height:1.35;font-style:normal;padding:10px 12px;border-inline-start:4px solid var(--track);margin-top:12px}
+.kvrow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;min-height:56px;border-top:1px solid var(--line);font-size:var(--body);padding:4px 0}
+.mini{display:inline-flex;align-items:center;gap:10px;font-weight:700}
+.mini .sb{width:48px;height:48px;font-size:22px}
+
+/* ---------- New: weekly review ---------- */
+.stmt{font-size:var(--title);line-height:1.3;font-weight:700;margin:12px 0 16px}
+.t2 .ans{padding:8px 16px;min-height:56px;line-height:1.2}
+.field{display:flex;align-items:center;justify-content:space-between;min-height:64px;border:2px solid #2f3337;border-radius:12px;padding:8px 16px;font-size:var(--title);font-weight:700}
+.field span{font-size:var(--body);font-weight:400;color:var(--muted)}
+.keypad{position:absolute;left:0;right:0;bottom:0;height:291px;background:#d1d4d9;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 6px 40px;z-index:4}
+.keypad i{background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:24px}
+</style>
+</head>
+<body>
+<div class="doc">
+<h1 class="page">To-the-100 · Check-in, confirm sheet and weekly review wireframes</h1>
+<p class="lead">Mid-fidelity grey boxes, v0.1, week 2, Halimat. Copy is the English from <code>docs/design/daily-check-in.md</code> and <code>docs/design/weekly-review.md</code>, with terms from <code>docs/process/glossary.md</code>. Azerbaijani and Japanese frames are length tests with glossary terms where they exist and my placeholders where they don't (marked "draft"); Seima to replace. Grey tints stand in for colour; every selected state also has a tick.</p>
+<p class="lead">Same scale as <code>index.html</code>: 1 CSS px = 1 pt. iPhone 390 x 844 (47 pt status bar, 34 pt home indicator). Android 360 x 800 (24 dp status bar, 24 dp gesture bar). 200% text is iOS AX2 (body 33 pt, secondary 30, titles 37-39) and Android font scale 2.0. These screens have no tab bar (check-in is a full-screen sheet; the review is a pushed screen), so <b>the top of the sticky footer is the fold</b>. Under each frame, the magenta line is measured live in your browser: the visible area, the content length in screens, and where key items sit.</p>
+<div class="legend">
+  <span><span class="tag spec">As specified</span> layout exactly as the spec says</span>
+  <span><span class="tag rec">Recommended</span> my change, now written into the spec</span>
+  <span><span class="tag fail">Fails</span> breaks an acceptance rule</span>
+  <span><span class="tag lang">Language test</span> draft translation</span>
+</div>
+<p class="lead"><a href="#checkin">1. Daily check-in</a> · <a href="#sheet">2. Snap/say confirm sheet</a> · <a href="#review">3. Weekly review</a> (<a href="#normal">normal</a>, <a href="#monthly">monthly</a>, <a href="#quarterly">quarterly</a>) · <a href="#open">4. Open questions</a></p>
+
+<!-- =========================================================
+     1. DAILY CHECK-IN
+     ========================================================= -->
+<h2 class="sec" id="checkin">1. Daily check-in</h2>
+<p class="lead">State drawn: sleep data arrived (no Card A), user drinks (Card C shown), not in quit mode, mood and drinks answered, food not yet. Rules checked: sticky "Done" always reachable; every target 48 pt or more; faces carry words; nothing truncates at 200%.</p>
+
+<h3 class="sub">1a. Default text</h3>
+<div class="frames">
+
+<!-- C1 -->
+<figure>
+<figcaption><b>C1 · Check-in · iPhone 390x844 · default</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" role="button" aria-label="Close">&#10005;</span><p class="shtitle">Today's check-in</p></div>
+    <section class="card" data-k="mood" data-l="Mood card"><h2>How do you feel today?</h2>
+      <div class="faces"><span class="face"><i></i>Very low</span><span class="face"><i></i>Low</span><span class="face"><i></i>Okay</span><span class="face on"><i></i>Happy</span><span class="face"><i></i>Very happy</span></div>
+      <div class="links"><span class="lk">What's affecting it?</span><span class="lk">Need help?</span></div></section>
+    <section class="card" data-k="drinks" data-l="Drinks card"><div class="chead"><h2>Drinks today</h2><span class="mic" role="button" aria-label="Say your drinks"><i></i></span></div>
+      <div class="chips"><span class="chip on">None</span><span class="chip">1</span><span class="chip">2</span><span class="chip">3 or more</span></div>
+      <p class="small" style="margin-top:12px">1 drink = a small beer, a glass of wine or one shot</p>
+      <div class="drinkpic"><i></i><i></i><i></i></div></section>
+    <section class="card" data-k="food" data-l="Food card"><h2>What did you have today?</h2>
+      <div class="chips"><span class="chip">Vegetables</span><span class="chip">Fruit</span><span class="chip">Whole grains</span><span class="chip">Beans or soy</span><span class="chip">Nuts or seeds</span><span class="chip">Fish</span><span class="chip">Healthy oils</span><span class="chip">None of these</span></div>
+      <p class="q">Any of these today?</p><p class="small" style="margin-bottom:10px">Processed meat, sugary drinks, fried or fast food, sweets, very salty food</p>
+      <div class="yn"><span class="ans">Yes</span><span class="ans">No</span></div>
+      <span class="btn sbtn" style="margin-top:12px">Snap or say a meal</span></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="done" data-l="Done">Done</span><p class="ftnote">2 of 3 answered</p></div>
+</div>
+<ul class="notes">
+<li>Mood and Drinks fit the first screen; the Food card's title peeks above the footer, which tells the user to scroll.</li>
+<li>Change from spec: "What's affecting it?" is a link that opens the chips in place, instead of 6 chips appearing as soon as a face is tapped. The chips added about 150 pt and pushed Food fully off screen. It stays optional.</li>
+<li>"Need help?" sits on the same row as a plain link, always visible, never triggered by the face chosen.</li>
+<li>"Any of these today?" now has a helper line listing the foods. Without it "these" means nothing until "Yes" is tapped. "Yes" still reveals the chips.</li>
+<li>"2 of 3 answered" under Done is information, not pressure: Done works after one answer; blank cards save as "not answered".</li>
+<li>Faces are custom drawings with a tick when chosen. Screen reader: "Happy, 4 of 5, selected".</li>
+</ul>
+</figure>
+
+<!-- C2 -->
+<figure>
+<figcaption><b>C2 · Check-in · Android 360x800 · default</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" role="button" aria-label="Close">&#10005;</span><p class="shtitle">Today's check-in</p></div>
+    <section class="card" data-k="mood" data-l="Mood card"><h2>How do you feel today?</h2>
+      <div class="faces"><span class="face"><i></i>Very low</span><span class="face"><i></i>Low</span><span class="face"><i></i>Okay</span><span class="face on"><i></i>Happy</span><span class="face"><i></i>Very happy</span></div>
+      <div class="links"><span class="lk">What's affecting it?</span><span class="lk">Need help?</span></div></section>
+    <section class="card" data-k="drinks" data-l="Drinks card"><div class="chead"><h2>Drinks today</h2><span class="mic" role="button" aria-label="Say your drinks"><i></i></span></div>
+      <div class="chips"><span class="chip on">None</span><span class="chip">1</span><span class="chip">2</span><span class="chip">3 or more</span></div>
+      <p class="small" style="margin-top:12px">1 drink = a small beer, a glass of wine or one shot</p>
+      <div class="drinkpic"><i></i><i></i><i></i></div></section>
+    <section class="card" data-k="food" data-l="Food card"><h2>What did you have today?</h2>
+      <div class="chips"><span class="chip">Vegetables</span><span class="chip">Fruit</span><span class="chip">Whole grains</span><span class="chip">Beans or soy</span><span class="chip">Nuts or seeds</span><span class="chip">Fish</span><span class="chip">Healthy oils</span><span class="chip">None of these</span></div>
+      <p class="q">Any of these today?</p><p class="small" style="margin-bottom:10px">Processed meat, sugary drinks, fried or fast food, sweets, very salty food</p>
+      <div class="yn"><span class="ans">Yes</span><span class="ans">No</span></div>
+      <span class="btn sbtn" style="margin-top:12px">Snap or say a meal</span></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="done" data-l="Done">Done</span><p class="ftnote">2 of 3 answered</p></div>
+</div>
+<ul class="notes">
+<li>Faces are about 58 dp wide each. "Very low" and "Very happy" wrap to 2 lines under the face; the faces stay 88 dp tall so the row stays even.</li>
+<li>Drinks card may end right at the footer; Food starts below. About 1.6 screens in total.</li>
+</ul>
+</figure>
+</div>
+
+<h3 class="sub">1b. 200% text</h3>
+<div class="frames">
+
+<!-- C3 -->
+<figure>
+<figcaption><b>C3 · Check-in · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" role="button" aria-label="Close">&#10005;</span><p class="shtitle">Today's check-in</p></div>
+    <section class="card" data-k="mood" data-l="Mood card"><h2>How do you feel today?</h2>
+      <div class="faces"><span class="face"><i></i>Very low</span><span class="face"><i></i>Low</span><span class="face"><i></i>Okay</span><span class="face on"><i></i>Happy</span><span class="face"><i></i>Very happy</span></div>
+      <div class="links"><span class="lk">What's affecting it?</span><span class="lk">Need help?</span></div></section>
+    <section class="card" data-k="drinks" data-l="Drinks card"><div class="chead"><h2>Drinks today</h2><span class="mic" role="button" aria-label="Say your drinks"><i></i></span></div>
+      <div class="chips"><span class="chip on">None</span><span class="chip">1</span><span class="chip">2</span><span class="chip">3 or more</span></div>
+      <p class="small" style="margin-top:12px">1 drink = a small beer, a glass of wine or one shot</p>
+      <div class="drinkpic"><i></i><i></i><i></i></div></section>
+    <section class="card" data-k="food" data-l="Food card"><h2>What did you have today?</h2>
+      <div class="chips"><span class="chip">Vegetables</span><span class="chip">Fruit</span><span class="chip">Whole grains</span><span class="chip">Beans or soy</span><span class="chip">Nuts or seeds</span><span class="chip">Fish</span><span class="chip">Healthy oils</span><span class="chip">None of these</span></div>
+      <p class="q">Any of these today?</p><p class="small" style="margin-bottom:10px">Processed meat, sugary drinks, fried or fast food, sweets, very salty food</p>
+      <div class="yn"><span class="ans">Yes</span><span class="ans">No</span></div>
+      <span class="btn sbtn" style="margin-top:12px">Snap or say a meal</span></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="done" data-l="Done">Done</span><p class="ftnote">2 of 3 answered</p></div>
+</div>
+<ul class="notes">
+<li>Faces become a vertical list of full-width answer buttons (face, then the word), 56 pt each. Five across at 33 pt would truncate "Very happy".</li>
+<li>The first screen holds the title and the Mood card. The whole check-in is about 3-4 screens (see the meter). The expert-review target of "about 1.5 screens at 200%" can't be met with three cards at AX2 without hiding content.</li>
+<li>Mitigations: Done is sticky, so the user can stop after any card; after an answer to the last question of a card, the list scrolls the next card's title to the top (off when reduced motion is on: jump instead of animate).</li>
+</ul>
+</figure>
+
+<!-- C4 -->
+<figure>
+<figcaption><b>C4 · Check-in · Android · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" role="button" aria-label="Close">&#10005;</span><p class="shtitle">Today's check-in</p></div>
+    <section class="card" data-k="mood" data-l="Mood card"><h2>How do you feel today?</h2>
+      <div class="faces"><span class="face"><i></i>Very low</span><span class="face"><i></i>Low</span><span class="face"><i></i>Okay</span><span class="face on"><i></i>Happy</span><span class="face"><i></i>Very happy</span></div>
+      <div class="links"><span class="lk">What's affecting it?</span><span class="lk">Need help?</span></div></section>
+    <section class="card" data-k="drinks" data-l="Drinks card"><div class="chead"><h2>Drinks today</h2><span class="mic" role="button" aria-label="Say your drinks"><i></i></span></div>
+      <div class="chips"><span class="chip on">None</span><span class="chip">1</span><span class="chip">2</span><span class="chip">3 or more</span></div>
+      <p class="small" style="margin-top:12px">1 drink = a small beer, a glass of wine or one shot</p>
+      <div class="drinkpic"><i></i><i></i><i></i></div></section>
+    <section class="card" data-k="food" data-l="Food card"><h2>What did you have today?</h2>
+      <div class="chips"><span class="chip">Vegetables</span><span class="chip">Fruit</span><span class="chip">Whole grains</span><span class="chip">Beans or soy</span><span class="chip">Nuts or seeds</span><span class="chip">Fish</span><span class="chip">Healthy oils</span><span class="chip">None of these</span></div>
+      <p class="q">Any of these today?</p><p class="small" style="margin-bottom:10px">Processed meat, sugary drinks, fried or fast food, sweets, very salty food</p>
+      <div class="yn"><span class="ans">Yes</span><span class="ans">No</span></div>
+      <span class="btn sbtn" style="margin-top:12px">Snap or say a meal</span></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="done" data-l="Done">Done</span><p class="ftnote">2 of 3 answered</p></div>
+</div>
+<ul class="notes">
+<li>Worst case. The Mood card alone is taller than the visible area: the "Very happy" button and the two links fall below. Acceptable because the list scrolls and nothing truncates, but the five faces must all be reachable: no scroll-locking inside the card.</li>
+<li>"What did you have today?" wraps to 2-3 lines at 37 pt in 296 dp. Chips go one or two per row.</li>
+<li>Footer "2 of 3 answered" stays one line; if it would wrap at larger sizes, hide it (Done alone is enough).</li>
+</ul>
+</figure>
+</div>
+
+<h3 class="sub">1c. Language length tests (default text)</h3>
+<div class="frames">
+
+<!-- C5 AZ -->
+<figure>
+<figcaption><b>C5 · Azerbaijani · Android 360 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone and" lang="az">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" role="button" aria-label="Bağlayın">&#10005;</span><p class="shtitle">Gündəlik qeyd</p></div>
+    <section class="card" data-k="mood" data-l="Mood card"><h2>Bu gün özünüzü necə hiss edirsiniz?</h2>
+      <div class="faces"><span class="face"><i></i>Çox qəmgin</span><span class="face"><i></i>Bir az qəmgin</span><span class="face"><i></i>Pis deyil</span><span class="face on"><i></i>Şad</span><span class="face"><i></i>Çox şad</span></div>
+      <div class="links"><span class="lk">Nə təsir edir?</span><span class="lk">Kömək lazımdır?</span></div></section>
+    <section class="card" data-k="drinks" data-l="Drinks card"><div class="chead"><h2>Bu gün içdikləriniz</h2><span class="mic" role="button" aria-label="Səslə deyin"><i></i></span></div>
+      <div class="chips"><span class="chip on">Heç nə</span><span class="chip">1</span><span class="chip">2</span><span class="chip">3 və ya çox</span></div>
+      <p class="small" style="margin-top:12px">1 içki = kiçik pivə, bir qədəh şərab və ya bir rümkə araq</p>
+      <div class="drinkpic"><i></i><i></i><i></i></div></section>
+    <section class="card" data-k="food" data-l="Food card"><h2>Bu gün nə yediniz?</h2>
+      <div class="chips"><span class="chip">Tərəvəz</span><span class="chip">Meyvə</span><span class="chip">Tam taxıl</span><span class="chip">Paxlalılar və ya soya</span><span class="chip">Qoz-fındıq və ya toxum</span></div></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="done" data-l="Done">Hazırdır</span><p class="ftnote">3 sualdan 2-si cavablandı</p></div>
+</div>
+<ul class="notes">
+<li>Glossary terms: Gündəlik qeyd (G39), mood question (G33), faces (G28-G32), Kömək lazımdır? (G44), Hazırdır (G75), drinks helper (G52). Draft (mine): "Nə təsir edir?", "Bu gün içdikləriniz", "Bu gün nə yediniz?", food chips, footer note.</li>
+<li>"Bir az qəmgin" breaks to 2 lines in a 58 dp face ("Bir az / qəmgin"); "Çox qəmgin" also takes 2. No face label may break inside a word: Sulaman, use word wrapping only, no hyphenation, and check "qəmgin" never splits.</li>
+<li>The mood question takes 2 lines; the drinks helper takes 3. Food starts below the footer.</li>
+</ul>
+</figure>
+
+<!-- C6 JA -->
+<figure>
+<figcaption><b>C6 · Japanese · iPhone 390 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone ios ja" lang="ja">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" role="button" aria-label="閉じる">&#10005;</span><p class="shtitle">今日のチェック</p></div>
+    <section class="card" data-k="mood" data-l="Mood card"><h2>今日の気分はいかがですか？</h2>
+      <div class="faces"><span class="face"><i></i>とても<wbr>つらい</span><span class="face"><i></i>少し<wbr>つらい</span><span class="face"><i></i>ふつう</span><span class="face on"><i></i>元気</span><span class="face"><i></i>とても<wbr>元気</span></div>
+      <div class="links"><span class="lk">気分に影響していること</span><span class="lk">困ったときは</span></div></section>
+    <section class="card" data-k="drinks" data-l="Drinks card"><div class="chead"><h2>今日のお酒</h2><span class="mic" role="button" aria-label="声で入力"><i></i></span></div>
+      <div class="chips"><span class="chip on">なし</span><span class="chip">1</span><span class="chip">2</span><span class="chip">3以上</span></div>
+      <p class="small" style="margin-top:12px">1ドリンク＝純アルコール10g（ビール250ml、日本酒80mlなど）</p>
+      <div class="drinkpic"><i></i><i></i><i></i></div></section>
+    <section class="card" data-k="food" data-l="Food card"><h2>今日食べたものは？</h2>
+      <div class="chips"><span class="chip">野菜</span><span class="chip">果物</span><span class="chip">全粒穀物</span><span class="chip">豆・大豆製品</span><span class="chip">ナッツ・種</span><span class="chip">魚</span></div></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="done" data-l="Done">完了</span><p class="ftnote">3問中2問回答済み</p></div>
+</div>
+<ul class="notes">
+<li>Glossary terms: 今日のチェック (G39), question (G33), faces (G28-G32), 困ったときは (G44), 完了 (G75), 1ドリンク (G52). Draft (mine): 気分に影響していること, 今日のお酒, 今日食べたものは？, food chips, footer note.</li>
+<li>Face labels break only at the marked phrase boundary (とても / つらい). Android needs phrase-based line breaking (LineBreakConfig on 13+); on older versions put a zero-width break opportunity in the string, never let it split つら / い.</li>
+<li>「とてもつらい」 is still waiting for Dr. Fatima (glossary section 5). The "Need help" link deliberately uses different words (困ったときは).</li>
+<li>Line-height 1.6 makes the Mood card about 20 pt taller than English; Drinks still fits.</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     2. CONFIRM SHEET
+     ========================================================= -->
+<h2 class="sec" id="sheet">2. Snap/say confirm sheet</h2>
+<p class="lead">Shown after "Reading your meal…". One bottom sheet, one primary button ("Looks right"). The AI label from glossary G48, "AI read this. Check it looks right.", sits at the top of every confirm sheet, inside a bordered box with an "AI" tag so it isn't carried by colour.</p>
+
+<h3 class="sub">2a. Photo, default text</h3>
+<div class="frames">
+
+<!-- P1 -->
+<figure>
+<figcaption><b>P1 · Photo confirm · iPhone 390x844 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p><div class="big"></div><div class="big"></div></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab" data-k="ai" data-l="AI label"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <div class="thumbrow"><span class="thumb" aria-label="Your photo"></span><p class="small">Photo deleted after reading.</p></div>
+      <p class="q">Food groups</p>
+      <div class="chips"><span class="chip on">Beans or soy</span><span class="chip on">Whole grains</span><span class="chip on">Vegetables</span></div>
+      <p class="q">Limit foods</p>
+      <div class="chips"><span class="chip on">Very salty food</span></div>
+      <p class="small" style="margin-top:12px" data-k="hint" data-l="Remove hint">Tap a food to remove it.</p>
+    </div>
+    <div class="ft"><span class="btn pri" data-k="ok" data-l="Looks right">Looks right</span><span class="btn sbtn">Change foods</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Sheet fits without scrolling; the dimmed Snap or say screen shows above it.</li>
+<li>"Limit foods" is the glossary chip-group name (G51). Never calories, portions or advice.</li>
+<li>"Change foods" opens the full chip list (same chips as the check-in Food card), pre-selected with what the AI found.</li>
+<li>"Your meal" title is mine; Seima to confirm. Close = discard, with no "Are you sure?" (nothing is saved yet).</li>
+</ul>
+</figure>
+
+<!-- P2 -->
+<figure>
+<figcaption><b>P2 · Photo confirm · Android 360x800 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p><div class="big"></div><div class="big"></div></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab" data-k="ai" data-l="AI label"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <div class="thumbrow"><span class="thumb" aria-label="Your photo"></span><p class="small">Photo deleted after reading.</p></div>
+      <p class="q">Food groups</p>
+      <div class="chips"><span class="chip on">Beans or soy</span><span class="chip on">Whole grains</span><span class="chip on">Vegetables</span></div>
+      <p class="q">Limit foods</p>
+      <div class="chips"><span class="chip on">Very salty food</span></div>
+      <p class="small" style="margin-top:12px" data-k="hint" data-l="Remove hint">Tap a food to remove it.</p>
+    </div>
+    <div class="ft"><span class="btn pri" data-k="ok" data-l="Looks right">Looks right</span><span class="btn sbtn">Change foods</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>The AI label wraps to 2 lines at 360. Still no scrolling.</li>
+<li>Android back gesture = close the sheet.</li>
+</ul>
+</figure>
+
+<!-- P3 voice -->
+<figure>
+<figcaption><b>P3 · Voice confirm · iPhone 390x844 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p><div class="big"></div></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">What you told us</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab" data-k="ai" data-l="AI label"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="transcript">"Lentil soup, bread and a salad. Then two beers with friends."</p>
+      <p class="q">Food groups</p>
+      <div class="chips"><span class="chip on">Beans or soy</span><span class="chip on">Whole grains</span><span class="chip on">Vegetables</span></div>
+      <p class="q">Drinks</p>
+      <div class="kvrow"><span>Drinks</span><span class="mini"><span class="sb" aria-label="One less">&minus;</span>2<span class="sb" aria-label="One more">+</span></span></div>
+      <p class="q">Time with people</p>
+      <div class="chips"><span class="chip on">With friends</span></div>
+      <p class="small" style="margin-top:12px" data-k="hint" data-l="Audio note">Audio deleted after reading.</p>
+    </div>
+    <div class="ft"><span class="btn pri" data-k="ok" data-l="Looks right">Looks right</span><span class="btn sbtn">Say it again</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Only groups the AI found are shown (no empty "Activity" heading). Each item edits in place: chips toggle, drinks use a stepper, never a slider.</li>
+<li>The sheet reaches the top detent and scrolls a little; "Looks right" stays in the footer.</li>
+<li>Drinks are counted as said ("two beers" = 2). The user can change it; the app never questions the amount. No mood is ever read from the voice.</li>
+<li>Secondary is "Say it again", because "Change foods" doesn't fit a mixed result.</li>
+</ul>
+</figure>
+</div>
+
+<h3 class="sub">2b. Photo, 200% text</h3>
+<div class="frames">
+
+<!-- P4 -->
+<figure>
+<figcaption><b>P4 · Photo confirm · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab" data-k="ai" data-l="AI label"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="q">Food groups</p>
+      <div class="chips"><span class="chip on">Beans or soy</span><span class="chip on">Whole grains</span><span class="chip on">Vegetables</span></div>
+      <p class="q">Limit foods</p>
+      <div class="chips"><span class="chip on">Very salty food</span></div>
+      <p class="small" style="margin-top:12px" data-k="hint" data-l="Remove hint">Tap a food to remove it.</p>
+      <div class="thumbrow"><span class="thumb" aria-label="Your photo"></span><p class="small">Photo deleted after reading.</p></div>
+    </div>
+    <div class="ft"><span class="btn pri" data-k="ok" data-l="Looks right">Looks right</span><span class="btn sbtn">Change foods</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>At large text (150% and up) the sheet opens at full height straight away; no half-height state that hides the chips.</li>
+<li>The AI label always stays first (3 lines here). The photo thumbnail moves to the end and shrinks to 56 pt: the user needs the chips more than the picture.</li>
+<li>Both buttons stay in the footer. The chip list scrolls between them and the label.</li>
+</ul>
+</figure>
+
+<!-- P5 -->
+<figure>
+<figcaption><b>P5 · Photo confirm · Android · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab" data-k="ai" data-l="AI label"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="q">Food groups</p>
+      <div class="chips"><span class="chip on">Beans or soy</span><span class="chip on">Whole grains</span><span class="chip on">Vegetables</span></div>
+      <p class="q">Limit foods</p>
+      <div class="chips"><span class="chip on">Very salty food</span></div>
+      <p class="small" style="margin-top:12px" data-k="hint" data-l="Remove hint">Tap a food to remove it.</p>
+      <div class="thumbrow"><span class="thumb" aria-label="Your photo"></span><p class="small">Photo deleted after reading.</p></div>
+    </div>
+    <div class="ft"><span class="btn pri" data-k="ok" data-l="Looks right">Looks right</span><span class="btn sbtn">Change foods</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Worst case: the footer (2 buttons, about 175 dp) plus the AI label leave room for roughly the first chip group. Acceptable: the label and the primary button are always visible; the user scrolls to check the rest.</li>
+<li>Do not stack the buttons side by side to save space; at 33 pt "Change foods" would wrap inside a half-width button.</li>
+</ul>
+</figure>
+</div>
+
+<h3 class="sub">2c. Language length tests (default text)</h3>
+<div class="frames">
+
+<!-- P6 AZ -->
+<figure>
+<figcaption><b>P6 · Azerbaijani · Android 360 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone and" lang="az">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Şəkil və ya səslə qeyd</p><div class="big"></div></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Yeməyiniz</p><span class="x" role="button" aria-label="Bağlayın">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab" data-k="ai" data-l="AI label"><span class="aitag">AI</span><span>Bunu süni intellekt oxuyub. Düzgün olub-olmadığını yoxlayın.</span></p>
+      <div class="thumbrow"><span class="thumb"></span><p class="small">Şəkil oxunduqdan sonra silinir.</p></div>
+      <p class="q">Qida qrupları</p>
+      <div class="chips"><span class="chip on">Paxlalılar və ya soya</span><span class="chip on">Tam taxıl</span><span class="chip on">Tərəvəz</span></div>
+      <p class="q">Azaltmağa dəyər</p>
+      <div class="chips"><span class="chip on">Çox duzlu yemək</span></div>
+    </div>
+    <div class="ft"><span class="btn pri" data-k="ok" data-l="Looks right">Düzdür</span><span class="btn sbtn">Yeməkləri dəyişin</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Glossary: AI label (G48), Azaltmağa dəyər (G51), Düzdür (G50), Şəkil və ya səslə qeyd (G47). Draft (mine): Yeməyiniz, Qida qrupları, chips, photo note, Yeməkləri dəyişin.</li>
+<li>The AI label takes 3 lines and is never truncated, as G48 asks. The box grows; the "AI" tag stays top-aligned.</li>
+<li>The "AI" tag is Latin in every language; the label text spells out "süni intellekt" (glossary: no "Sİ").</li>
+</ul>
+</figure>
+
+<!-- P7 JA -->
+<figure>
+<figcaption><b>P7 · Japanese · iPhone 390 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone ios ja" lang="ja">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">写真か声で記録</p><div class="big"></div></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">食事の内容</p><span class="x" role="button" aria-label="閉じる">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab" data-k="ai" data-l="AI label"><span class="aitag">AI</span><span>AIが読み取りました。<wbr>内容が正しいかご確認ください。</span></p>
+      <div class="thumbrow"><span class="thumb"></span><p class="small">写真は読み取り後に削除されます。</p></div>
+      <p class="q">食品グループ</p>
+      <div class="chips"><span class="chip on">豆・大豆製品</span><span class="chip on">全粒穀物</span><span class="chip on">野菜</span></div>
+      <p class="q">控えたいもの</p>
+      <div class="chips"><span class="chip on">塩分の多い食事</span></div>
+    </div>
+    <div class="ft"><span class="btn pri" data-k="ok" data-l="Looks right">合っています</span><span class="btn sbtn">食品を変更</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Glossary: AI label (G48), 控えたいもの (G51), 合っています (G50), 写真か声で記録 (G47). Draft (mine): 食事の内容, 食品グループ, 塩分の多い食事, photo note, 食品を変更.</li>
+<li>If the AI label wraps, it breaks after 「。」 (G48), never mid-phrase.</li>
+<li>Miso soup photos: chips arrive as both 豆・大豆製品 and 塩分の多い食事 (spec localisation rule). Make sure the sheet doesn't read as a telling-off: no extra text next to the Limit chip.</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     3. WEEKLY REVIEW
+     ========================================================= -->
+<h2 class="sec" id="review">3. Weekly review</h2>
+<p class="lead">A pushed screen without the tab bar, one step per screen, sticky footer with one primary button. "Skip" appears only on question steps. The step line says how far along the user is in words ("2 of 3"), not only with the bar. The weekly action is always called <b>focus</b>, as on Home (glossary G41): Step 5 is "Next week's focus", never "goal".</p>
+
+<h3 class="sub" id="normal">3a. Normal week (about 1 minute, 3 steps)</h3>
+<div class="frames">
+
+<!-- R1 -->
+<figure>
+<figcaption><b>R1 · Your week · iPhone 390x844 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:33%"></i></span></div>
+    <p class="step">1 of 3 · about 1 minute</p>
+    <p class="obt">Your week</p>
+    <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p></div></section>
+    <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Steps: 5 of 7 days over 8,000</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">3 alcohol-free days</span></div></section>
+    <section class="card" data-k="noticed" data-l="One thing we noticed"><h2>One thing we noticed</h2><p class="tx">You slept 40 minutes longer on alcohol-free nights.</p></section>
+    <section class="card" data-k="focusres" data-l="Focus result"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:80%"></i></div><p class="s">4 of 5 days</p></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>Everything fits on one screen at default; nothing to scroll on the reward step.</li>
+<li>The focus result reuses the Home focus card so it is recognised at a glance.</li>
+<li>Trend arrow neutral grey. "One thing we noticed" disappears when there isn't enough data; it is never negative or medical.</li>
+<li>"Back" on step 1 returns to Home; answers already given are kept.</li>
+</ul>
+</figure>
+
+<!-- R2 -->
+<figure>
+<figcaption><b>R2 · Your week · Android 360x800 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:33%"></i></span></div>
+    <p class="step">1 of 3 · about 1 minute</p>
+    <p class="obt">Your week</p>
+    <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p></div></section>
+    <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Steps: 5 of 7 days over 8,000</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">3 alcohol-free days</span></div></section>
+    <section class="card" data-k="noticed" data-l="One thing we noticed"><h2>One thing we noticed</h2><p class="tx">You slept 40 minutes longer on alcohol-free nights.</p></section>
+    <section class="card" data-k="focusres" data-l="Focus result"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:80%"></i></div><p class="s">4 of 5 days</p></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>The trend and the first "went well" line wrap to 2 lines; the focus result may end just under the footer (check the meter). Acceptable: it is repeated on Home.</li>
+</ul>
+</figure>
+
+<!-- R3 -->
+<figure>
+<figcaption><b>R3 · Your week · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:33%"></i></span></div>
+    <p class="step">1 of 3</p>
+    <p class="obt">Your week</p>
+    <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p></div></section>
+    <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Steps: 5 of 7 days over 8,000</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">3 alcohol-free days</span></div></section>
+    <section class="card" data-k="noticed" data-l="One thing we noticed"><h2>One thing we noticed</h2><p class="tx">You slept 40 minutes longer on alcohol-free nights.</p></section>
+    <section class="card" data-k="focusres" data-l="Focus result"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:80%"></i></div><p class="s">4 of 5 days</p></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>Large-text changes: Back becomes the chevron alone (screen reader still says "Back"), the step line drops "about 1 minute", the score card stacks as on Home.</li>
+<li>First screen shows the score and the start of "What went well". The rest is about 2-3 screens; Continue is always reachable, so a quick user isn't forced to scroll.</li>
+</ul>
+</figure>
+
+<!-- R4 -->
+<figure>
+<figcaption><b>R4 · Your week · Android · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:33%"></i></span></div>
+    <p class="step">1 of 3</p>
+    <p class="obt">Your week</p>
+    <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p></div></section>
+    <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Steps: 5 of 7 days over 8,000</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">3 alcohol-free days</span></div></section>
+    <section class="card" data-k="noticed" data-l="One thing we noticed"><h2>One thing we noticed</h2><p class="tx">You slept 40 minutes longer on alcohol-free nights.</p></section>
+    <section class="card" data-k="focusres" data-l="Focus result"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:80%"></i></div><p class="s">4 of 5 days</p></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>The score card alone fills most of the first screen. Fine: the score is the reward; the lines follow on scroll.</li>
+</ul>
+</figure>
+
+<!-- R5 question step -->
+<figure>
+<figcaption><b>R5 · This week's questions · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:66%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">2 of 3</p>
+    <p class="stmt" data-k="stmt" data-l="Question">On how many days did you have a real conversation with someone you care about?</p>
+    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="One fewer day">&minus;</span><span>4 days</span><span class="sb" role="button" aria-label="One more day">+</span></div>
+    <p class="q">Mostly in person or by phone?</p>
+    <div class="yn" data-k="mode" data-l="In person / phone"><span class="ans on">In person</span><span class="ans">By phone or video</span></div>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>Stepper 0-7, 56 pt buttons, value in words ("4 days"). Starts empty ("—"), not at 0, so an untouched stepper is "not answered".</li>
+<li>Normal weeks show 2-4 such questions, one per screen; the step line stays "2 of 3" and the bar moves within it.</li>
+<li>"By phone or video" is my wording (most calls with family abroad are video); Seima to confirm.</li>
+</ul>
+</figure>
+
+<!-- R6 question step 200 Android -->
+<figure>
+<figcaption><b>R6 · This week's questions · Android · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:66%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">2 of 3</p>
+    <p class="stmt" data-k="stmt" data-l="Question">On how many days did you have a real conversation with someone you care about?</p>
+    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="One fewer day">&minus;</span><span>4 days</span><span class="sb" role="button" aria-label="One more day">+</span></div>
+    <p class="q">Mostly in person or by phone?</p>
+    <div class="yn" data-k="mode" data-l="In person / phone"><span class="ans on">In person</span><span class="ans">By phone or video</span></div>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>The question takes about 6 lines at 39 pt. The stepper stays visible; the follow-up question falls below. It appears only after the stepper is set, and the screen scrolls to it.</li>
+<li>Split rule for large text: when a step has two questions, show the second only after the first is answered (no extra screen, no extra tap).</li>
+</ul>
+</figure>
+
+<!-- R7 focus step -->
+<figure>
+<figcaption><b>R7 · Next week's focus · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:100%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">3 of 3</p>
+    <p class="obt">Next week's focus</p>
+    <p class="small" style="margin-bottom:12px">Ideas for Activity</p>
+    <div data-k="opts" data-l="Choices">
+      <span class="ans on">A 10-minute walk after dinner</span>
+      <span class="ans">Take the stairs once a day</span>
+      <span class="ans">Stand up for 5 minutes every hour</span>
+      <span class="ans">Keep this week's focus: walk 20 minutes after lunch</span>
+    </div>
+    <p class="lk">Choose another area</p>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="save" data-l="Save my week">Save my week</span><p class="ftnote">See you next Sunday.</p></div>
+</div>
+<ul class="notes">
+<li>Title from glossary G41 ("focus"); "goal" is not used anywhere in the review now.</li>
+<li>"Ideas for Activity" replaces "the pillar with the most points to gain", which users must never see. No points here.</li>
+<li>Nothing is pre-selected. If the user taps "Save my week" without choosing, this week's focus is kept. Skip does the same.</li>
+<li>"See you next Sunday." follows the user's review day.</li>
+</ul>
+</figure>
+
+<!-- R8 focus step 200 iPhone -->
+<figure>
+<figcaption><b>R8 · Next week's focus · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:100%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">3 of 3</p>
+    <p class="obt">Next week's focus</p>
+    <p class="small" style="margin-bottom:12px">Ideas for Activity</p>
+    <div data-k="opts" data-l="Choices">
+      <span class="ans on">A 10-minute walk after dinner</span>
+      <span class="ans">Take the stairs once a day</span>
+      <span class="ans">Stand up for 5 minutes every hour</span>
+      <span class="ans">Keep this week's focus: walk 20 minutes after lunch</span>
+    </div>
+    <p class="lk">Choose another area</p>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="save" data-l="Save my week">Save my week</span></div>
+</div>
+<ul class="notes">
+<li>Each choice wraps to 2-3 lines. The first two or three fit; the rest scroll. "See you next Sunday." moves to the confirmation toast at large text so the footer stays one button.</li>
+</ul>
+</figure>
+</div>
+
+<h3 class="sub" id="monthly">3b. Monthly add-on: WHO-5 (first review of each month, about 2 minutes)</h3>
+<p class="lead">Five statements, one per screen, six answers each. Tapping an answer saves it and moves on, so these screens have no footer button. No result, no score, no alerts.</p>
+<div class="frames">
+
+<!-- M1 -->
+<figure>
+<figcaption><b>M1 · WHO-5 statement 1 · iPhone 390x844 · default</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:40%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">Monthly questions · 1 of 6</p>
+    <p class="small" style="margin-top:12px">Five quick questions about the last two weeks.</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">I have felt cheerful and in good spirits</p>
+    <span class="ans">At no time</span>
+    <span class="ans">Some of the time</span>
+    <span class="ans">Less than half of the time</span>
+    <span class="ans">More than half of the time</span>
+    <span class="ans">Most of the time</span>
+    <span class="ans" data-k="last" data-l="Last answer">All of the time</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Change from spec: the intro is a line on the first statement, not its own screen. One tap fewer; the intro line shows only on statement 1.</li>
+<li>All six answers visible without scrolling, so no answer is favoured by position.</li>
+<li>"1 of 6" counts the 5 statements plus weight (users without a smart scale).</li>
+</ul>
+</figure>
+
+<!-- M2 -->
+<figure>
+<figcaption><b>M2 · WHO-5 statement 2 · Android 360x800 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:48%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">Monthly questions · 2 of 6</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">I have felt calm and relaxed</p>
+    <span class="ans">At no time</span>
+    <span class="ans">Some of the time</span>
+    <span class="ans on">Less than half of the time</span>
+    <span class="ans">More than half of the time</span>
+    <span class="ans">Most of the time</span>
+    <span class="ans" data-k="last" data-l="Last answer">All of the time</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Shown after going Back: the earlier answer is ticked. Moving on happens about 300 ms after a tap, so the user sees the tick first (instant with reduced motion).</li>
+<li>Fits at 360 with room to spare.</li>
+</ul>
+</figure>
+
+<!-- M3 -->
+<figure>
+<figcaption><b>M3 · WHO-5 · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:48%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">2 of 6</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">I have felt calm and relaxed</p>
+    <span class="ans">At no time</span>
+    <span class="ans">Some of the time</span>
+    <span class="ans">Less than half of the time</span>
+    <span class="ans">More than half of the time</span>
+    <span class="ans">Most of the time</span>
+    <span class="ans" data-k="last" data-l="Last answer">All of the time</span>
+  </div>
+</div>
+<ul class="notes">
+<li>At 200% the longer answers wrap to 2 lines and "All of the time" falls below the screen. Users might not see all choices, which can skew answers.</li>
+<li>Rule: at large text, if the answers don't fit, show a "More answers below" line at the bottom edge until the list is scrolled, and the screen reader announces "6 answers". Answer padding drops to 8 pt (still 56 pt tall).</li>
+</ul>
+</figure>
+
+<!-- M4 -->
+<figure>
+<figcaption><b>M4 · WHO-5 · Android · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:48%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">2 of 6</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">I have felt calm and relaxed</p>
+    <span class="ans">At no time</span>
+    <span class="ans">Some of the time</span>
+    <span class="ans">Less than half of the time</span>
+    <span class="ans">More than half of the time</span>
+    <span class="ans">Most of the time</span>
+    <span class="ans" data-k="last" data-l="Last answer">All of the time</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Worst case: about four of six answers visible. Same "More answers below" rule as M3.</li>
+<li>Don't shorten the WHO-5 answers to make them fit; they are the validated wording.</li>
+</ul>
+</figure>
+
+<!-- M5 weight -->
+<figure>
+<figcaption><b>M5 · Weight · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:80%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">Monthly questions · 6 of 6</p>
+    <p class="obt">Your weight</p>
+    <div class="field" data-k="field" data-l="Weight field"><b>72.5</b><span>kg</span></div>
+    <p class="lk">Why we ask</p>
+    <span class="btn pri" data-k="cont" data-l="Continue" style="margin-top:8px">Continue</span>
+  </div>
+  <div class="keypad" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>.</i><i>0</i><i>&#9003;</i></div>
+</div>
+<ul class="notes">
+<li>System number pad; Continue sits above it, not behind it. No scale picture, no BMI, no comparison with last month.</li>
+<li>"Hide weight numbers" on: the field shows dots while typing and the next screen says only "Saved".</li>
+</ul>
+</figure>
+</div>
+
+<h3 class="sub" id="quarterly">3c. Quarterly add-on (every 13 weeks, about 4 minutes)</h3>
+<p class="lead">Purpose (2 statements), close people, groups, waist if added, and "Your typical day" in the first review only. Same one-question-per-screen pattern; answers move on when tapped.</p>
+<div class="frames">
+
+<!-- Q1 -->
+<figure>
+<figcaption><b>Q1 · Purpose · iPhone 390x844 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:40%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">Every 3 months · 1 of 4</p>
+    <p class="small" style="margin-top:12px">A few questions we ask a few times a year.</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">I have a clear sense of purpose in my life</p>
+    <span class="ans">Not really</span>
+    <span class="ans">Somewhat</span>
+    <span class="ans">Mostly</span>
+    <span class="ans" data-k="last" data-l="Last answer">Strongly</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Statements and answers are provisional (scoring spec 6.11). "Strongly" doesn't fit a statement about yourself; I suggest "Very much". Kataoka and Dr. Fatima to decide.</li>
+<li>"1 of 4" counts purpose (2), close people and groups. Waist and "Your typical day" add to it when they apply.</li>
+<li>The intro line is mine; Seima to confirm.</li>
+</ul>
+</figure>
+
+<!-- Q2 -->
+<figure>
+<figcaption><b>Q2 · Purpose · Android 360x800 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:50%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">Every 3 months · 2 of 4</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">Most days I do things that feel meaningful to me</p>
+    <span class="ans">Not really</span>
+    <span class="ans on">Somewhat</span>
+    <span class="ans">Mostly</span>
+    <span class="ans" data-k="last" data-l="Last answer">Strongly</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Fits easily. Statement wraps to 3 lines at 22 pt.</li>
+</ul>
+</figure>
+
+<!-- Q3 -->
+<figure>
+<figcaption><b>Q3 · Purpose · iPhone · 200%</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:40%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">1 of 4</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">I have a clear sense of purpose in my life</p>
+    <span class="ans">Not really</span>
+    <span class="ans">Somewhat</span>
+    <span class="ans">Mostly</span>
+    <span class="ans" data-k="last" data-l="Last answer">Strongly</span>
+  </div>
+</div>
+<ul class="notes">
+<li>All four answers fit at 200%. The intro line is hidden at large text (the step line already says where the user is).</li>
+</ul>
+</figure>
+
+<!-- Q4 -->
+<figure>
+<figcaption><b>Q4 · Purpose · Android · 200%</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:50%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">2 of 4</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">Most days I do things that feel meaningful to me</p>
+    <span class="ans">Not really</span>
+    <span class="ans on">Somewhat</span>
+    <span class="ans">Mostly</span>
+    <span class="ans" data-k="last" data-l="Last answer">Strongly</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Statement takes about 5 lines; the last answer sits near the bottom edge (see the meter). Same "More answers below" rule as M3 if it doesn't fit.</li>
+</ul>
+</figure>
+
+<!-- Q5 close people -->
+<figure>
+<figcaption><b>Q5 · Close people · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:70%"></i></span><span class="skip">Skip</span></div>
+    <p class="step">Every 3 months · 3 of 4</p>
+    <p class="stmt" data-k="stmt" data-l="Statement">How many people could you call in a crisis?</p>
+    <span class="ans">0</span>
+    <span class="ans">1 or 2</span>
+    <span class="ans">3 to 5</span>
+    <span class="ans" data-k="last" data-l="Last answer">6 or more</span>
+  </div>
+</div>
+<ul class="notes">
+<li>"0" is a valid answer: no follow-up message and no link to Need help.</li>
+<li>"In a crisis" is a heavy word next to mood questions, and in Japanese and Azerbaijani it can read as an emergency. Suggest "if you needed help". Dr. Fatima and Seima to decide.</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     4. OPEN QUESTIONS
+     ========================================================= -->
+<h2 class="sec" id="open">4. Open questions</h2>
+<ul class="lead">
+<li><b>Dr. Fatima:</b> 「とてもつらい」 next to the Need help link (glossary section 5); 10 g drink pictures per language (G52); "Strongly" vs "Very much" on Purpose; "in a crisis" wording; WHO-5 must use the official translation in each language. Is there a validated Azerbaijani version?</li>
+<li><b>Seima:</b> all strings marked "draft"; "By phone or video"; "Ideas for Activity"; the confirm-sheet titles.</li>
+<li><b>Sulaman:</b> face labels wrap by word only (no hyphenation) and use phrase breaks in Japanese; check-in auto-scroll to the next card after its last answer; WHO-5 auto-advance about 300 ms after a tap; sheet opens at full height from 150% text.</li>
+<li><b>Malik:</b> large-text checks: all five faces reachable at 200% on 360 dp; AI label never truncated in Azerbaijani; "More answers below" shown on WHO-5 at 200%.</li>
+</ul>
+<p class="lead" style="margin-top:24px;font-size:14px">Not drawn yet: Card A (sleep confirm), Card E (quit mode), the Extras row, the "3 AI logs used" and error states of the sheet, the review's "first week" and "quiet week" states, typical day and waist. Next round.</p>
+</div>
+
+<script>
+/* Measures each frame in this browser. Visible area = from the top of the scroll
+   area to the top of the sticky footer (or the home indicator when there is no
+   footer). Progressive enhancement only; frames render without it. */
+window.addEventListener('load', function () {
+  document.querySelectorAll('.phone').forEach(function (ph) {
+    try {
+      var sa = ph.querySelector('.sa');
+      if (!sa) return;
+      var ft = sa.parentNode.querySelector(':scope > .ft');
+      var ios = ph.classList.contains('ios');
+      var top = sa.getBoundingClientRect().top;
+      var kp = ph.querySelector('.keypad');
+      var visB = ft ? ft.getBoundingClientRect().top :
+                 (kp ? kp.getBoundingClientRect().top : ph.getBoundingClientRect().bottom - (ios ? 34 : 24));
+      var V = Math.round(visB - top);
+      var last = top;
+      Array.prototype.forEach.call(sa.children, function (c) {
+        var b = c.getBoundingClientRect().bottom; if (b > last) last = b;
+      });
+      var C = Math.round(last - top) + 16;
+      var lines = ['Measured here · visible ' + V + ' pt · content ' + C + ' pt = ' + (C / V).toFixed(1) + ' screens'];
+      ph.querySelectorAll('[data-k]').forEach(function (el) {
+        var name = el.getAttribute('data-l') || el.getAttribute('data-k');
+        if (ft && ft.contains(el)) { lines.push(name + ': sticky footer, always visible'); return; }
+        var r = el.getBoundingClientRect();
+        var t = Math.round(r.top - top), b = Math.round(r.bottom - top);
+        var s = b <= V ? 'visible (' + (V - b) + ' spare)' :
+                (t >= V ? 'BELOW, needs scroll' : 'CUT: ' + (V - t) + ' of ' + (b - t) + ' visible');
+        lines.push(name + ': ' + t + '-' + b + ' · ' + s);
+      });
+      var m = document.createElement('p');
+      m.className = 'meter';
+      m.textContent = lines.join('\n');
+      ph.parentNode.insertBefore(m, ph.nextSibling);
+    } catch (e) { /* ignore */ }
+  });
+});
+</script>
+</body>
+</html>

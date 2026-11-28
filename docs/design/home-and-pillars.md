@@ -24,7 +24,7 @@ Scrollable, about two screens. The first screen (390 x 844 pt phone, default tex
 5. **This week's focus card:** "This week's focus · Activity", the action ("Walk 20 minutes after lunch"), progress bar and "3 of 5 days". Tap opens the focus detail with "Change focus".
 
 ### Below the fold
-6. **Your areas:** heading, then three group cards: Body (Activity, Fitness and strength, Sleep, Body) · Daily habits (Food, Smoke-free, Alcohol) · Mind and people (Mood, Family and friends, Purpose). Each pillar row: name + level label (Getting started / Good / Great) or "—". Current smokers: "Quit plan →" on Smoke-free. Rows open pillar detail.
+6. **Your areas:** heading, then three group cards: Physical (Activity, Fitness and strength, Sleep, Body) · Daily habits (Food, Smoke-free, Alcohol) · Mind and people (Mood, Family and friends, Purpose). Each pillar row: name + level label (Getting started / Good / Great) or "—". Current smokers: "Quit plan →" on Smoke-free. Rows open pillar detail.
 7. **Health numbers row card:** "Blood pressure ✓ · Sugar — · Cholesterol —". Opens the Health numbers detail.
 8. **Areas to add card:** "Areas to add · 3 left", one suggestion at a time ("Blood pressure · A pharmacy reading takes 2 minutes"), "Areas you haven't added don't lower your score.", buttons "Add a reading" and "Not now" (shows the next suggestion; dismissed items return after 14 days). Hidden when nothing is missing.
 9. **Family card:** up to two updates ("Mum reached her step goal" + Cheer). No buddy: "Health habits stick better with someone you know." + "Invite a buddy" (from day 3).
@@ -46,7 +46,7 @@ Scrollable, about two screens. The first screen (390 x 844 pt phone, default tex
 ## How your score works
 - Title "How your score works".
 - Paragraph: "Your score adds up 11 habit areas linked to a longer, healthier life. Each area has points based on research."
-- Groups with maximum points (Body 39 · Daily habits 34 · Mind and people 17 · Health numbers 10), each expandable to its pillars and points.
+- Groups with maximum points (Physical 39 · Daily habits 34 · Mind and people 17 · Health numbers 10), each expandable to its pillars and points.
 - "X of 11 areas measured. Areas you haven't added don't lower your score; your score is worked out from the areas you have."
 - Links: "Full method and sources" (public methodology page, generated from the scoring config) · "What changed this week".
 - Footer: "A habits score, not a medical test."
@@ -76,7 +76,7 @@ Each missing item opens the shortest possible input:
 ## Progress tab
 1. **Score history:** line chart, toggle 8 weeks / 6 months / 1 year. Points are weekly scores. Area changes (new area added, scoring update) marked with a small dot and label.
 2. **Why my score moved:** this week vs last week, the two biggest pillar changes ("+2 Activity · +1 Sleep"), plus notes like "New area added: Health numbers".
-3. **Past weekly reviews:** list by week; each opens the summary and the goal chosen.
+3. **Past weekly reviews:** list by week; each opens the summary and the focus chosen.
 4. Empty (first week): "Your progress appears after your first full week."
 
 ## Acceptance
