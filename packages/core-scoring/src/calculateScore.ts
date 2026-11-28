@@ -14,10 +14,10 @@ import {
   scoreSleep,
   scoreSmokeFree,
 } from './pillars'
-import type { ComponentResult, Level, PillarId, PillarResult, ScoreResult, ScoringInput } from './types'
+import type { ComponentId, ComponentResult, Level, PillarId, PillarResult, ScoreResult, ScoringInput } from './types'
 
 /** Components that must be measured for the pillar to count (any one of them). */
-const requiredComponents: Record<PillarId, string[]> = {
+const requiredComponents: { [P in PillarId]: ComponentId<P>[] } = {
   activity: ['steps'],
   food: ['goodGroups'],
   smokeFree: ['tobaccoStatus'],
@@ -45,7 +45,7 @@ export const pillarOrder: PillarId[] = [
   'purpose',
 ]
 
-export const levelFor = (fraction: number | null, config: ScoringConfig): Level => {
+export const levelFor = (fraction: number | null, config: ScoringConfig = scoringConfigV1): Level => {
   if (fraction === null) return 'notMeasured'
   if (fraction >= config.levels.great) return 'great'
   if (fraction >= config.levels.good) return 'good'
@@ -59,9 +59,8 @@ export const buildPillarResult = (
   config: ScoringConfig,
 ): PillarResult => {
   const measuredComponents = components.filter((entry) => entry.earned !== null)
-  const measured = requiredComponents[id].some((required) =>
-    measuredComponents.some((entry) => entry.id === required),
-  )
+  const required: ComponentId[] = requiredComponents[id]
+  const measured = required.some((requiredId) => measuredComponents.some((entry) => entry.id === requiredId))
   const available = measured ? measuredComponents.reduce((sum, entry) => sum + entry.max, 0) : 0
   const earned = measured ? measuredComponents.reduce((sum, entry) => sum + (entry.earned ?? 0), 0) : 0
   const fraction = measured && available > 0 ? Math.min(1, earned / available) : null
@@ -99,14 +98,13 @@ export const combinePillars = (pillars: PillarResult[], config: ScoringConfig = 
 }
 
 const componentsFor = (id: PillarId, input: ScoringInput, config: ScoringConfig): ComponentResult[] => {
-  const weight = config.weights[id]
   switch (id) {
     case 'activity':
       return scoreActivity(input, config)
     case 'food':
       return scoreFood(input, config)
     case 'smokeFree':
-      return scoreSmokeFree(input, config, weight)
+      return scoreSmokeFree(input, config)
     case 'fitness':
       return scoreFitness(input, config)
     case 'healthNumbers':
@@ -116,13 +114,13 @@ const componentsFor = (id: PillarId, input: ScoringInput, config: ScoringConfig)
     case 'familyFriends':
       return scoreFamilyFriends(input, config)
     case 'alcohol':
-      return scoreAlcohol(input, config, weight)
+      return scoreAlcohol(input, config)
     case 'body':
       return scoreBody(input, config)
     case 'mood':
       return scoreMood(input, config)
     case 'purpose':
-      return scorePurpose(input, weight)
+      return scorePurpose(input, config)
   }
 }
 
