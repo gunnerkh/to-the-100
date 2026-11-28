@@ -4,6 +4,8 @@ To-the-100 is a mobile app that turns the habits most strongly linked to a longe
 
 These docs are the single source of truth for the product. Start with the PRD.
 
+**Current status and handoff:** [process/status.md](process/status.md) (read this first in a new session).
+
 ## Product
 - [Product requirements (PRD)](product/prd.md): what Version 1 does and why
 - [Decisions log](product/decisions-log.md): every founder decision, newest at the bottom
@@ -24,6 +26,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [Privacy, legal and safety requirements](compliance/compliance.md): wellness vs medical-device rules, data protection per market, consent matrix, data inventory, app store, AI and safety rules, licensing, launch checklist (draft, needs local counsel review)
 
 ## Process
+- [Team](process/team.md): the eight named Claude Code agents (PM, tech lead, mobile, backend and AI, design, QA, clinical and compliance, localisation) and how to talk to them
 - [Pull request checklist](process/pr-checklist.md): what every PR must pass before merging (three self-review passes, testing, language, health wording, privacy, accessibility, scoring, AI, backend, release). Short version: `.github/pull_request_template.md`
 
 ## Research
@@ -35,3 +38,6 @@ These docs are the single source of truth for the product. Start with the PRD.
 - Decisions go in the decisions log first, then into the PRD or spec they affect.
 - When the PRD and the research report disagree, the PRD and decisions log win.
 - Keep one topic per file and link between files instead of copying text.
+
+## Meetings
+- [28 November 2026: team review](meetings/2026-11-28-team-review.md): minutes, founder decisions needed and the 2-week plan (30 Nov - 13 Dec)

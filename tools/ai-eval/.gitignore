@@ -1,0 +1,4 @@
+# Evaluation photos never live in git (docs/ai/labelling-guide.md, section 7).
+images/
+# Generated reports; attach the markdown to the pull request instead.
+reports/
