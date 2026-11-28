@@ -1,0 +1,150 @@
+import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
+import { roundTo2 } from './math'
+import {
+  isCurrentSmoker,
+  scoreActivity,
+  scoreAlcohol,
+  scoreBody,
+  scoreFamilyFriends,
+  scoreFitness,
+  scoreFood,
+  scoreHealthNumbers,
+  scoreMood,
+  scorePurpose,
+  scoreSleep,
+  scoreSmokeFree,
+} from './pillars'
+import type { ComponentResult, Level, PillarId, PillarResult, ScoreResult, ScoringInput } from './types'
+
+/** Components that must be measured for the pillar to count (any one of them). */
+const requiredComponents: Record<PillarId, string[]> = {
+  activity: ['steps'],
+  food: ['goodGroups'],
+  smokeFree: ['tobaccoStatus'],
+  fitness: ['cardio', 'strength'],
+  healthNumbers: ['bloodPressure', 'bloodSugar', 'cholesterol'],
+  sleep: ['duration'],
+  familyFriends: ['socialDays', 'closePeople'],
+  alcohol: ['pattern'],
+  body: ['bmi', 'waistToHeight'],
+  mood: ['trend', 'who5'],
+  purpose: ['purpose'],
+}
+
+export const pillarOrder: PillarId[] = [
+  'activity',
+  'food',
+  'smokeFree',
+  'fitness',
+  'healthNumbers',
+  'sleep',
+  'familyFriends',
+  'alcohol',
+  'body',
+  'mood',
+  'purpose',
+]
+
+export const levelFor = (fraction: number | null, config: ScoringConfig): Level => {
+  if (fraction === null) return 'notMeasured'
+  if (fraction >= config.levels.great) return 'great'
+  if (fraction >= config.levels.good) return 'good'
+  return 'gettingStarted'
+}
+
+export const buildPillarResult = (
+  id: PillarId,
+  weight: number,
+  components: ComponentResult[],
+  config: ScoringConfig,
+): PillarResult => {
+  const measuredComponents = components.filter((entry) => entry.earned !== null)
+  const measured = requiredComponents[id].some((required) =>
+    measuredComponents.some((entry) => entry.id === required),
+  )
+  const available = measured ? measuredComponents.reduce((sum, entry) => sum + entry.max, 0) : 0
+  const earned = measured ? measuredComponents.reduce((sum, entry) => sum + (entry.earned ?? 0), 0) : 0
+  const fraction = measured && available > 0 ? Math.min(1, earned / available) : null
+
+  return {
+    id,
+    weight,
+    measured,
+    earned: roundTo2(earned),
+    available: roundTo2(available),
+    fraction: fraction === null ? null : roundTo2(fraction),
+    level: levelFor(fraction, config),
+    components,
+  }
+}
+
+/**
+ * Combines pillar results into the overall score:
+ * round(100 × Σ fraction × weight / Σ weight) over measured pillars.
+ * Returns null when fewer than `minPillarsForScore` pillars are measured.
+ */
+export const combinePillars = (pillars: PillarResult[], config: ScoringConfig = scoringConfigV1): ScoreResult => {
+  const measured = pillars.filter((pillar) => pillar.measured && pillar.fraction !== null)
+  const weightSum = measured.reduce((sum, pillar) => sum + pillar.weight, 0)
+  const weighted = measured.reduce((sum, pillar) => sum + (pillar.fraction ?? 0) * pillar.weight, 0)
+  const hasEnough = measured.length >= config.minPillarsForScore && weightSum > 0
+
+  return {
+    score: hasEnough ? Math.round((100 * weighted) / weightSum) : null,
+    measuredCount: measured.length,
+    totalPillars: pillars.length,
+    pillars,
+    configVersion: config.version,
+  }
+}
+
+const componentsFor = (id: PillarId, input: ScoringInput, config: ScoringConfig): ComponentResult[] => {
+  const weight = config.weights[id]
+  switch (id) {
+    case 'activity':
+      return scoreActivity(input, config)
+    case 'food':
+      return scoreFood(input, config)
+    case 'smokeFree':
+      return scoreSmokeFree(input, config, weight)
+    case 'fitness':
+      return scoreFitness(input, config)
+    case 'healthNumbers':
+      return scoreHealthNumbers(input, config)
+    case 'sleep':
+      return scoreSleep(input, config)
+    case 'familyFriends':
+      return scoreFamilyFriends(input, config)
+    case 'alcohol':
+      return scoreAlcohol(input, config, weight)
+    case 'body':
+      return scoreBody(input, config)
+    case 'mood':
+      return scoreMood(input, config)
+    case 'purpose':
+      return scorePurpose(input, weight)
+  }
+}
+
+/** Calculates the To-the-100 score for one day of pre-aggregated inputs. */
+export const calculateScore = (input: ScoringInput, config: ScoringConfig = scoringConfigV1): ScoreResult => {
+  const pillars = pillarOrder.map((id) => {
+    const result = buildPillarResult(id, config.weights[id], componentsFor(id, input, config), config)
+    const showQuitPlan = id === 'smokeFree' && isCurrentSmoker(input, config)
+    return showQuitPlan ? { ...result, level: 'quitPlan' as const } : result
+  })
+  return combinePillars(pillars, config)
+}
+
+/** Picks the measured pillar with the most points to gain; ties go to the higher weight. */
+export const pickFocus = (result: ScoreResult, excluded: PillarId[] = []): PillarId | null => {
+  const candidates = result.pillars.filter(
+    (pillar) => pillar.measured && pillar.level !== 'quitPlan' && !excluded.includes(pillar.id),
+  )
+  const ranked = [...candidates].sort((a, b) => {
+    const gainA = a.weight * (1 - (a.fraction ?? 0))
+    const gainB = b.weight * (1 - (b.fraction ?? 0))
+    return gainB - gainA || b.weight - a.weight
+  })
+  return ranked[0]?.id ?? null
+}

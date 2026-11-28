@@ -1,0 +1,128 @@
+export type PillarId =
+  | 'activity'
+  | 'food'
+  | 'smokeFree'
+  | 'fitness'
+  | 'healthNumbers'
+  | 'sleep'
+  | 'familyFriends'
+  | 'alcohol'
+  | 'body'
+  | 'mood'
+  | 'purpose'
+
+export type Sex = 'female' | 'male' | 'unspecified'
+
+export type Level = 'gettingStarted' | 'good' | 'great' | 'quitPlan' | 'notMeasured'
+
+export type TargetRangeAnswer = 'yes' | 'no' | 'notSure'
+
+export type HealthNumberInput = {
+  measuredDaysAgo: number
+  inTargetRange: TargetRangeAnswer
+}
+
+export type ClosePeopleAnswer = '0' | '1-2' | '3-5' | '6+'
+
+export type TobaccoStatus = 'never' | 'formerSmoker' | 'vapeOnly' | 'current'
+
+/**
+ * Pre-aggregated inputs for one day. The input builder (outside this package)
+ * reads the local database, applies the rolling windows and drops values past
+ * their validity period (scoring spec section 5). Counts are passed so the
+ * engine can apply the minimum-data rules itself.
+ */
+export type ScoringInput = {
+  ageYears: number
+  sex: Sex
+  country: string
+  wheelchair: boolean
+  activity?: {
+    stepDays: number
+    avgDailySteps?: number | null
+    avgDailyPushes?: number | null
+    activeMinutesWeek?: number | null
+    sittingHoursPerDay?: number | null
+    tvHoursPerDay?: number | null
+  }
+  food?: {
+    loggedDays: number
+    avgGoodGroups: number
+    avgLimitGroups: number
+  }
+  tobacco?: {
+    status: TobaccoStatus
+    yearsSinceQuit?: number | null
+    smokingAtHome: boolean
+    smokingDaysLast7?: number | null
+  }
+  fitness?: {
+    vo2maxPercentile?: number | null
+    vo2maxSource?: 'measured' | 'estimate'
+    strengthDaysPerWeek?: number | null
+  }
+  healthNumbers?: {
+    bloodPressure?: HealthNumberInput | null
+    bloodSugar?: HealthNumberInput | null
+    cholesterol?: HealthNumberInput | null
+    hasDiabetes?: boolean
+  }
+  sleep?: {
+    nights: number
+    avgHours: number
+    midpointSdMinutes?: number | null
+    regularityTrusted?: boolean
+    restedAnswers?: number
+    avgRested?: number | null
+  }
+  familyFriends?: {
+    weeksAnswered: number
+    socialDaysAvg?: number | null
+    closePeople?: ClosePeopleAnswer | null
+    inGroup?: boolean | null
+  }
+  alcohol?: {
+    nonDrinker: boolean
+    daysAnswered: number
+    totalDrinks7d: number
+    maxDrinksOneDay: number
+  }
+  body?: {
+    bmi?: number | null
+    waistToHeight?: number | null
+  }
+  mood?: {
+    taps30d: number
+    avgMood?: number | null
+    who5Raw?: number | null
+    practiceDaysPerWeek?: number | null
+  }
+  purpose?: {
+    avgAnswer?: number | null
+  }
+}
+
+export type ComponentResult = {
+  id: string
+  max: number
+  earned: number | null
+}
+
+export type PillarResult = {
+  id: PillarId
+  weight: number
+  measured: boolean
+  earned: number
+  available: number
+  fraction: number | null
+  level: Level
+  components: ComponentResult[]
+}
+
+export type ScoreResult = {
+  score: number | null
+  measuredCount: number
+  totalPillars: number
+  pillars: PillarResult[]
+  configVersion: string
+}

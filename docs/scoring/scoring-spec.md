@@ -110,7 +110,7 @@ Linear interpolation is written as `lerp(x, a, b)`: 0 at or below *a*, 1 at or a
 **Sitting and TV (2).** From watch stand/inactivity data or the weekly sliders.
 - 1 point if sitting outside work is under 6 hours a day, 0.5 if 6-8 hours, 0 above 8.
 - 1 point if TV or streaming is under 3 hours a day, 0.5 if 3-4 hours, 0 above 4.
-- Unmeasured if neither source exists.
+- Sitting and TV are scored as two 1-point halves; each half is unmeasured if its answer is missing.
 
 ### 6.2 Food (15)
 
@@ -147,7 +147,7 @@ White rice counts as neither good nor limit. Fermented foods have no separate cr
 
 **Cardio fitness (5).**
 - With a measured VO2 max (watch or ring): percentile for age and sex from a published reference table **(table to be chosen by advisors)**. `lerp(percentile, 10, 75) × 5`
-- With only a non-exercise estimate: capped at 2 points, `lerp(percentile, 10, 75) × 2`, labelled "estimate". In Version 1, no estimate is calculated (fitness tests are coming soon), so users without a VO2 max are scored on strength days only.
+- With only a non-exercise estimate: the component counts as 2 points instead of 5, `lerp(percentile, 10, 75) × 2`, labelled "estimate" (so an estimate can never lower the pillar more than a measured value would). In Version 1, no estimate is calculated (fitness tests are coming soon), so users without a VO2 max are scored on strength days only.
 
 **Strength days (3).** Average strength-training days per week over the last 4 weeks, from automatic workouts or the weekly review.
 - 2 or more days: 3 · 1 day: 1.5 · 0 days: 0 (linear in between)
@@ -300,7 +300,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
   "minPillarsForScore": 6,
   "levels": { "good": 0.45, "great": 0.80 },
   "pillars": {
-    "activity": { "weight": 15, "components": { "steps": 8, "activeMinutes": 5, "sitting": 2 } },
+    "activity": { "weight": 15, "components": { "steps": 8, "activeMinutes": 5, "sitting": 1, "tv": 1 } },
     "food": { "weight": 15, "components": { "goodGroups": 10, "limitFoods": 5 } },
     "smokeFree": { "weight": 13 },
     "fitness": { "weight": 10, "components": { "cardio": 5, "strength": 3, "functional": 2 } },
@@ -320,7 +320,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
 }
 ```
 
-The full file also holds every table in section 6. Japan and Azerbaijan currently use the defaults; check national guidance and adjust before launch.
+The full config also holds every table in section 6. It is implemented in `packages/core-scoring/src/consts/scoringConfig.ts`. Japan and Azerbaijan currently use the defaults; check national guidance and adjust before launch.
 
 ## 12. Test cases
 

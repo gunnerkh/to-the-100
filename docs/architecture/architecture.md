@@ -1,0 +1,267 @@
+# To-the-100: technical architecture (Version 1)
+
+| | |
+|---|---|
+| Status | Draft 0.1 |
+| Last updated | 28 November 2026 |
+| Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
+
+## 1. Goals and constraints
+
+- iOS and Android from one codebase; English, Azerbaijani, Japanese.
+- **Privacy by design:** raw health data stays on the phone; only daily totals and user answers sync; photos and audio are never stored.
+- **Works offline** for everything except AI logging, sign-in and purchases.
+- **Deterministic, versioned scoring** that runs on the phone and is fully unit-tested.
+- Small team: prefer managed services and few moving parts.
+- Hosting region must follow the legal checks (EU by default; Azerbaijan pending the data-localisation answer).
+
+## 2. System overview
+
+```mermaid
+flowchart LR
+  subgraph Phone
+    UI[Mobile app<br/>Expo / React Native]
+    DB[(Encrypted SQLite)]
+    SC[core-scoring]
+    HK[Apple Health / Health Connect]
+    OCR[On-device OCR and speech]
+    NT[Local notifications]
+  end
+  subgraph EU backend
+    AUTH[Supabase Auth]
+    PG[(Postgres with row-level security)]
+    FN[Edge functions<br/>AI proxy, quotas, webhooks, deletion]
+  end
+  AI[AI vendor<br/>EU region, no retention]
+  RC[RevenueCat]
+  UI --> DB --> SC --> UI
+  HK --> UI
+  OCR --> UI
+  UI --> NT
+  UI <-->|sync totals and answers| PG
+  UI --> AUTH
+  UI -->|photo or text| FN --> AI
+  RC -->|webhooks| FN --> PG
+```
+
+## 3. Repository layout
+
+A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `apps → feature → platform → core`. Every package is reached through its `index.ts`; named exports only.
+
+```
+apps/
+  mobile/                  Expo app: navigation, wiring, app config
+  backend/                 Supabase project: SQL migrations, RLS policies, edge functions
+  e2e/                     Maestro end-to-end flows
+packages/
+  core-scoring/            Score engine + versioned config (pure TypeScript)
+  core-types/              Shared domain types (pillars, inputs, records)
+  core-content/            Actions, crisis lines, food and drink catalogues per language
+  core-i18n/               Translations and formatting helpers
+  core-sync/               Sync protocol types and conflict rules
+  platform-health/         HealthKit and Health Connect adapters
+  platform-storage/        Encrypted SQLite, migrations, repositories
+  platform-notifications/  Local scheduling and the 1-a-day budget
+  platform-capture/        Camera, on-device OCR, on-device speech-to-text
+  platform-ui/             React Native UI kit (cards, chips, steppers, score ring)
+  feature-onboarding/
+  feature-check-in/
+  feature-capture/         Snap or say flow and confirm sheet
+  feature-home/
+  feature-pillars/         Pillar detail, How your score works, Areas to add
+  feature-weekly-review/
+  feature-progress/
+  feature-family/
+  feature-quit/
+  feature-paywall/
+  feature-settings/        Me tab, privacy, consents, export and deletion, Need help
+docs/                      Product, scoring, design, compliance, architecture, research
+```
+
+Workspace scope: `@tothe100/*`.
+
+## 4. Mobile app
+
+| Concern | Choice | Notes |
+|---|---|---|
+| Framework | Expo (latest SDK), React Native New Architecture, TypeScript strict | EAS Build, Submit and Update |
+| Navigation | Expo Router | Tabs: Home, Progress, Family, Me; check-in as a modal |
+| State | TanStack Query for server data; small local stores for UI state | The local database is the source of truth for health data |
+| Local database | SQLite with SQLCipher encryption (for example op-sqlite) | Key in Keychain / Keystore via expo-secure-store |
+| Health data | iOS: `@kingstinct/react-native-healthkit`; Android: `react-native-health-connect` | Read-only in v1, except alcohol and State of Mind written back on iOS if the user agrees |
+| Camera and photos | expo-camera, expo-image-picker, expo-image-manipulator | Resize to about 1024 px and strip metadata before upload |
+| On-device OCR | Apple Vision / Google ML Kit text recognition | Lab reports: text extracted on the phone; only text is sent for structuring |
+| Speech-to-text | iOS Speech and Android SpeechRecognizer, on-device where the language supports it | Fallback to an EU cloud speech service if Azerbaijani on-device is unavailable (spike) |
+| Notifications | expo-notifications, local scheduling only | Neutral text; budget enforced in `platform-notifications` |
+| Purchases | RevenueCat (`react-native-purchases`) | Individual and family entitlements |
+| Auth | Supabase Auth: Apple, Google, email magic link | Session tokens in secure storage |
+| App lock | expo-local-authentication | Blur app-switcher snapshot when lock is on |
+| i18n | i18next with ICU plurals; `Intl` for dates and numbers | Start/end layout props only |
+| Crash reporting | Sentry (EU region) with screenshots off and input scrubbing | No health values in breadcrumbs |
+| Product metrics | Own `events` table, pseudonymous IDs, neutral names | No third-party analytics SDK |
+
+### Step-only devices
+Version 1 targets phones and wearables that record steps into Apple Health or Health Connect. The app does not run its own background step counter. If no steps arrive for 4 days, the app shows the "No step data" help screen (see the [scoring spec](../scoring/scoring-spec.md) edge cases).
+
+### Health permission states
+- iOS cannot tell "denied" from "no data". The app shows one neutral message and a "How to connect" help sheet.
+- Android: detect Health Connect availability (`getSdkStatus`), prompt install where needed, request history and background permissions only if used.
+
+## 5. Data architecture
+
+### 5.1 On-device tables (encrypted SQLite)
+
+| Table | Contents |
+|---|---|
+| `profile` | Birth year, sex, height, wheelchair, typical day, region, language, hide-weight flag |
+| `consents` | Purpose, version, granted/withdrawn, timestamp |
+| `health_daily` | Per day: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes, stand data |
+| `checkins` | Per day: mood, mood tags, drinks, smoke-free answer, rested face |
+| `food_days` | Per day: good groups, limit groups, source (tap, photo, voice) |
+| `activities` | Logged activities with MET and minutes |
+| `health_numbers` | Type, value, unit, measured date, target-range answer, source |
+| `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes |
+| `periodic_answers` | WHO-5, purpose, close people, groups, waist, with dates |
+| `tobacco` | Status, quit date, products, smoking at home, quit-mode events |
+| `extras` | Day, extra type |
+| `focus` | Week, pillar, action, progress days, dismissed pillars |
+| `score_snapshots` | Day, score, measured count, config version, per-pillar fractions |
+| `events` | Pseudonymous product events (neutral names) |
+
+Raw Health samples are not copied into the database; the app stores only daily totals it needs.
+
+### 5.2 What syncs to the server
+
+| Synced | Not synced |
+|---|---|
+| Profile, consents, check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, score snapshots, buddy relationships and sharing settings, subscription status | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
+
+### 5.3 Sync model
+- Every record has `id` (UUID), `user_id`, `updated_at`, `deleted` and `device_id`.
+- Push local changes, then pull changes since the last cursor; last-write-wins per record, which is safe because each record has one owner (the user).
+- Runs on app open, after a check-in, and when connectivity returns. Background sync is best-effort.
+- Server tables mirror the synced tables. Row-level security: users can read and write only their own rows; buddies can read only the `shared_status` view (score, steps, check-in done, focus progress) for items the owner has turned on.
+
+### 5.4 Account deletion and export
+- Export: an edge function builds a JSON file of all server data; the app adds local-only data and shares the file.
+- Deletion: the app wipes the local database and key; an edge function deletes all rows, auth user and RevenueCat subscriber link; backups expire within 30 days.
+
+## 6. Scoring engine (`core-scoring`)
+
+- Pure TypeScript, no platform or network code; runs on the phone and can run on the server for checks.
+- Input: a `ScoringInput` snapshot built from the local database for a given date (rolling windows already aggregated). Output: score, measured count, per-pillar earned/available/fraction/level, per-component detail, and the config version.
+- Weights, thresholds and tables live in a versioned config object (`scoringConfigV1`). The public method page is generated from the same config.
+- Recalculation: on app open, after each input, and at local midnight (snapshot).
+- Tested with the scoring spec's test cases plus property tests (score always 0-100, missing data never lowers the score).
+
+See [scoring spec](../scoring/scoring-spec.md) for the rules.
+
+## 7. AI pipeline
+
+### 7.1 Food photos
+1. Phone resizes the photo, strips metadata, sends it over TLS to the `ai-extract` edge function with the user's session token.
+2. The function checks consent and the daily quota (3 for free users), then calls the AI vendor with a fixed prompt and a strict JSON schema: food groups, limit groups, drinks (with standard-drink estimate), confidence.
+3. The response is validated (schema plus allowed values). Anything else is rejected with a friendly error.
+4. The image is held only in memory and never written to storage. The vendor must offer EU processing and zero data retention.
+5. The phone shows the confirm sheet; only the confirmed result is saved.
+
+### 7.2 Voice
+1. Speech is transcribed on the phone where possible; otherwise audio goes to an EU speech-to-text service and is discarded after transcription.
+2. The transcript (text only) goes to `ai-extract` with a schema for food groups, drinks, activities (with MET), social moments and sleep times.
+3. No emotion or mood fields exist in the schema.
+
+### 7.3 Lab reports
+1. Text is extracted on the phone (Vision / ML Kit OCR). The image never leaves the phone.
+2. Text goes to `ai-extract` with a schema for blood pressure, HbA1c, fasting glucose, LDL and non-HDL cholesterol, units and test date.
+3. The phone converts units deterministically (not the model) and asks the user to confirm each value.
+
+### 7.4 Safety and quality
+- Inputs are treated as data, never as instructions; the model has no tools.
+- Self-harm language in transcripts or typed text is detected on the phone with a keyword and phrase list per language (reviewed by the mental-health advisor) and opens the Need help screen; the AI is not relied on for this.
+- AI evaluation set: at least 200 local meal photos and 100 voice samples per language, run on every model or prompt change. Launch bar: 85% food-group accuracy.
+- Vendor chosen after the accuracy and cost spike; candidates must support EU (or Japan) regions, no training on inputs and a signed DPA.
+
+## 8. Backend (Supabase, EU region)
+
+| Part | Purpose |
+|---|---|
+| Postgres | Synced tables, buddy relationships, quotas, consent records, events |
+| Row-level security | Every table locked to `auth.uid()`; buddy view via a security-definer function honouring sharing settings |
+| Auth | Apple, Google, email; account linking |
+| Edge functions | `ai-extract`, `quota`, `revenuecat-webhook`, `export-data`, `delete-account`, `invite` |
+| Storage | Not used for user media in v1 |
+| Scheduled jobs | Quota reset, deletion of soft-deleted rows after 30 days |
+
+Region: EU (Frankfurt) by default. The data layer reads the backend URL from the user's region so that a second project (for example in Azerbaijan, if the law requires local storage) can be added without app changes. Japan stays on the EU project (EU-Japan mutual adequacy), subject to the APPI review.
+
+## 9. Subscriptions
+- RevenueCat products: individual monthly and yearly, family monthly and yearly; first month free as an introductory offer.
+- Entitlement `plus` unlocks unlimited AI logging and insights.
+- Family plan: the payer creates a family group in our backend; members accept an invite and receive the entitlement through our backend (RevenueCat entitlements are per purchaser, so family membership is handled server-side and checked by `quota`). Health data is never shared through the family group.
+- Webhooks keep `subscriptions` up to date; the app trusts the server entitlement for quotas.
+
+## 10. Notifications
+- All scheduled on the phone by `platform-notifications`.
+- Candidates (focus, move, area to add) are scored by expected impact; one per day at most; suppressed if the action is done; quiet hours 21:30-08:00; back-off after ignored nudges.
+- Copy comes from `core-i18n` neutral strings; sensitive details only if the user turns them on.
+
+## 11. Security
+- TLS everywhere; certificate pinning is not used (operational risk), but HSTS and modern TLS on the backend.
+- Database encryption key in Keychain / Keystore; iOS file protection `complete`; local data excluded from iCloud and Android backups (`allowBackup=false`, backup rules).
+- Secrets only in edge functions; the app holds only the public Supabase anon key.
+- Admin access with two-factor authentication; audit logs on.
+- Dependency scanning in CI; penetration test before launch.
+
+## 12. Testing and quality
+
+| Level | Tooling | Scope |
+|---|---|---|
+| Unit | Vitest | `core-*` packages, especially `core-scoring` (spec cases, property tests) |
+| Component | React Native Testing Library | Check-in cards, confirm sheet, home states |
+| Integration | Vitest against local Supabase | RLS policies, sync, quota, deletion |
+| End-to-end | Maestro | Onboarding, check-in, snap/say (mocked AI), weekly review, paywall |
+| AI evaluation | Script with the evaluation set | Accuracy, latency, cost per log |
+| Accessibility | Manual and automated checks | 200% text, screen readers, contrast |
+
+CI (GitHub Actions): install, lint, typecheck, unit tests on every pull request; EAS preview builds on main.
+
+## 13. Environments and release
+- Environments: local (Supabase CLI), staging (EU), production (EU, plus any regional project).
+- EAS Build for store builds; EAS Update for JavaScript-only fixes. A scoring config change ships as a new config version with release notes in Progress.
+- Feature flags for snap/say, quit mode and family, so they can be switched off per market.
+
+## 14. Effort estimate (rough)
+
+For one senior full-stack mobile developer, after design is ready:
+
+| Block | Weeks |
+|---|---|
+| Monorepo, CI, Supabase, auth, encrypted storage, sync | 3 |
+| Health import (iOS and Android) and permission states | 2 |
+| Scoring engine integration and score snapshots | 1 |
+| Onboarding, home, pillar detail, Areas to add, progress | 4 |
+| Daily check-in and weekly review | 2 |
+| AI snap/say and lab import (with evaluation set) | 4 |
+| Quit mode, family/buddy, extras | 3 |
+| Paywall, RevenueCat, family plan | 2 |
+| Notifications, settings, export and deletion, Need help | 2 |
+| Localisation (3 languages), accessibility pass, QA, store submission | 3 |
+| **Total** | **about 26 weeks** (about 14-16 with two developers) |
+
+## 15. Spikes before build
+
+1. **AI accuracy and cost:** 200 Azerbaijani and Japanese meal photos through 2-3 EU-capable models.
+2. **On-device speech:** Azerbaijani and Japanese recognition quality on iOS and Android; decide on the cloud fallback.
+3. **Health data reality:** 10-20 real phones in Azerbaijan and Japan; steps, sleep and history availability.
+4. **Azerbaijan data localisation:** legal answer decides the hosting setup.
+5. **Family entitlement:** prototype the server-side family group with RevenueCat in sandbox.
+
+## 16. Open decisions
+
+| # | Decision | Recommendation |
+|---|---|---|
+| 1 | AI vendor | Decide after spike 1 |
+| 2 | Cloud speech fallback vendor | Decide after spike 2 |
+| 3 | Hosting for Azerbaijani users | Wait for spike 4; data layer already supports a second region |
+| 4 | Write back to Apple Health (alcohol, State of Mind) | Yes, with an explicit toggle |
+| 5 | End-to-end test tool | Maestro (simpler for a small team) |
