@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { calculateScore, combinePillars, pickFocus } from './calculateScore'
 import { scoringConfigV1 } from './consts/scoringConfig'
-import type { PillarId, PillarResult, ScoreResult, ScoringInput } from './types'
+import type { ComponentId, PillarId, PillarResult, ScoreResult, ScoringInput } from './types'
 
 const baseInput: ScoringInput = { ageYears: 52, sex: 'female', country: 'AZ', wheelchair: false }
 
@@ -11,7 +11,7 @@ const pillar = (result: ScoreResult, id: PillarId): PillarResult => {
   return found
 }
 
-const componentEarned = (result: ScoreResult, id: PillarId, componentId: string): number | null => {
+const componentEarned = <P extends PillarId>(result: ScoreResult, id: P, componentId: ComponentId<P>): number | null => {
   const found = pillar(result, id).components.find((entry) => entry.id === componentId)
   if (!found) throw new Error(`Missing component ${componentId}`)
   return found.earned
@@ -219,5 +219,165 @@ describe('focus', () => {
 
   it('uses the config version', () => {
     expect(calculateScore(baseInput).configVersion).toBe(scoringConfigV1.version)
+  })
+})
+
+describe('input clamping (bug 1)', () => {
+  it('purpose answer below the 1-4 scale scores 0, not negative', () => {
+    const result = calculateScore({ ...baseInput, purpose: { avgAnswer: 0 } })
+    expect(componentEarned(result, 'purpose', 'purpose')).toBe(0)
+    expect(pillar(result, 'purpose').fraction).toBe(0)
+  })
+
+  it('purpose answer above the scale scores full points only', () => {
+    const result = calculateScore({ ...baseInput, purpose: { avgAnswer: 9 } })
+    expect(componentEarned(result, 'purpose', 'purpose')).toBe(3)
+  })
+
+  it('mood average below the 1-5 scale scores 0, not negative', () => {
+    const result = calculateScore({ ...baseInput, mood: { taps30d: 10, avgMood: 0 } })
+    expect(componentEarned(result, 'mood', 'trend')).toBe(0)
+  })
+
+  it('WHO-5 raw above 25 is capped at the 2-point maximum', () => {
+    const result = calculateScore({ ...baseInput, mood: { taps30d: 0, who5Raw: 40 } })
+    expect(componentEarned(result, 'mood', 'who5')).toBe(2)
+  })
+
+  it('WHO-5 raw below 0 scores 0', () => {
+    const result = calculateScore({ ...baseInput, mood: { taps30d: 0, who5Raw: -5 } })
+    expect(componentEarned(result, 'mood', 'who5')).toBe(0)
+  })
+
+  it('rested faces outside 1-5 stay within 0 and 1 point', () => {
+    const low = calculateScore({ ...baseInput, sleep: { nights: 7, avgHours: 7.5, restedAnswers: 5, avgRested: 0 } })
+    const high = calculateScore({ ...baseInput, sleep: { nights: 7, avgHours: 7.5, restedAnswers: 5, avgRested: 8 } })
+    expect(componentEarned(low, 'sleep', 'rested')).toBe(0)
+    expect(componentEarned(high, 'sleep', 'rested')).toBe(1)
+  })
+
+  it('negative years since quitting count as quit less than 1 year', () => {
+    const result = calculateScore({
+      ...baseInput,
+      tobacco: { status: 'formerSmoker', yearsSinceQuit: -2, smokingAtHome: false },
+    })
+    expect(pillar(result, 'smokeFree').earned).toBe(6)
+  })
+
+  it('negative drink counts are treated as no drinks', () => {
+    const result = calculateScore({
+      ...baseInput,
+      alcohol: { nonDrinker: false, daysAnswered: 7, totalDrinks7d: -3, maxDrinksOneDay: 0 },
+    })
+    expect(pillar(result, 'alcohol').earned).toBe(6)
+  })
+
+  it('keeps every component between 0 and its maximum with out-of-range input', () => {
+    const result = calculateScore({
+      ...baseInput,
+      activity: { stepDays: 7, avgDailySteps: -100, activeMinutesWeek: 9999, sittingHoursPerDay: -1, tvHoursPerDay: 30 },
+      food: { loggedDays: 7, avgGoodGroups: 12, avgLimitGroups: -2 },
+      fitness: { vo2maxPercentile: 140, strengthDaysPerWeek: 12, weeksAnswered: 4 },
+      sleep: { nights: 7, avgHours: -3, midpointSdMinutes: -10, restedAnswers: 5, avgRested: 9 },
+      familyFriends: { weeksAnswered: 4, socialDaysAvg: 20, closePeople: '6+', inGroup: true },
+      body: { bmi: -4, waistToHeight: 2 },
+      mood: { taps30d: 30, avgMood: 11, who5Raw: 99, practiceDaysPerWeek: 14 },
+      purpose: { avgAnswer: -1 },
+    })
+    const measured = result.pillars.flatMap((entry) => entry.components).filter((entry) => entry.earned !== null)
+    expect(measured.length).toBeGreaterThan(0)
+    for (const component of measured) {
+      expect(component.earned).toBeGreaterThanOrEqual(0)
+      expect(component.earned).toBeLessThanOrEqual(component.max)
+    }
+  })
+})
+
+describe('strength days need 2 weeks answered (bug 2)', () => {
+  it('leaves strength unmeasured with only 1 week answered', () => {
+    const result = calculateScore({ ...baseInput, fitness: { strengthDaysPerWeek: 2, weeksAnswered: 1 } })
+    expect(componentEarned(result, 'fitness', 'strength')).toBeNull()
+    expect(pillar(result, 'fitness').measured).toBe(false)
+  })
+
+  it('scores strength once 2 weeks are answered', () => {
+    const result = calculateScore({ ...baseInput, fitness: { strengthDaysPerWeek: 1, weeksAnswered: 2 } })
+    expect(componentEarned(result, 'fitness', 'strength')).toBe(1.5)
+    expect(pillar(result, 'fitness').measured).toBe(true)
+  })
+
+  it('still scores cardio when strength weeks are missing', () => {
+    const result = calculateScore({
+      ...baseInput,
+      fitness: { vo2maxPercentile: 75, vo2maxSource: 'measured', strengthDaysPerWeek: 3, weeksAnswered: 0 },
+    })
+    expect(componentEarned(result, 'fitness', 'cardio')).toBe(5)
+    expect(componentEarned(result, 'fitness', 'strength')).toBeNull()
+  })
+
+  it('caps a non-exercise estimate at 2 cardio points', () => {
+    const result = calculateScore({
+      ...baseInput,
+      fitness: { vo2maxPercentile: 90, vo2maxSource: 'estimate', weeksAnswered: 0 },
+    })
+    const cardio = pillar(result, 'fitness').components.find((entry) => entry.id === 'cardio')
+    expect(cardio).toEqual({ id: 'cardio', max: 2, earned: 2 })
+  })
+})
+
+describe('config-driven rules', () => {
+  it('uses the config age cut-off for the step target', () => {
+    const steps = { ...scoringConfigV1.activity.steps, olderFromAge: 50 }
+    const config = { ...scoringConfigV1, activity: { ...scoringConfigV1.activity, steps } }
+    const result = calculateScore({ ...baseInput, activity: { stepDays: 7, avgDailySteps: 7000 } }, config)
+    expect(componentEarned(result, 'activity', 'steps')).toBe(6)
+  })
+
+  it('switches BMI bands at age 65', () => {
+    const younger = calculateScore({ ...baseInput, ageYears: 64, body: { bmi: 27 } })
+    const older = calculateScore({ ...baseInput, ageYears: 65, body: { bmi: 27 } })
+    expect(componentEarned(younger, 'body', 'bmi')).toBe(1.5)
+    expect(componentEarned(older, 'body', 'bmi')).toBe(3)
+  })
+
+  it('gives men with 10 drinks and no heavy day the within-limit points', () => {
+    const result = calculateScore({
+      ...baseInput,
+      sex: 'male',
+      alcohol: { nonDrinker: false, daysAnswered: 7, totalDrinks7d: 10, maxDrinksOneDay: 3 },
+    })
+    expect(pillar(result, 'alcohol').earned).toBe(2)
+  })
+
+  it('scores sitting and TV bands', () => {
+    const result = calculateScore({
+      ...baseInput,
+      activity: { stepDays: 7, avgDailySteps: 10000, sittingHoursPerDay: 7, tvHoursPerDay: 5 },
+    })
+    expect(componentEarned(result, 'activity', 'sitting')).toBe(0.5)
+    expect(componentEarned(result, 'activity', 'tv')).toBe(0)
+  })
+
+  it('scores social days, close people, groups and practice from the config tables', () => {
+    const result = calculateScore({
+      ...baseInput,
+      familyFriends: { weeksAnswered: 4, socialDaysAvg: 3.5, closePeople: '3-5', inGroup: false },
+      mood: { taps30d: 0, practiceDaysPerWeek: 2 },
+    })
+    expect(componentEarned(result, 'familyFriends', 'socialDays')).toBe(3)
+    expect(componentEarned(result, 'familyFriends', 'closePeople')).toBe(1.5)
+    expect(componentEarned(result, 'familyFriends', 'groups')).toBe(0)
+    expect(componentEarned(result, 'mood', 'practice')).toBe(0.5)
+  })
+
+  it('scores sleep regularity 0 above 90 minutes', () => {
+    const result = calculateScore({ ...baseInput, sleep: { nights: 7, avgHours: 7.5, midpointSdMinutes: 91 } })
+    expect(componentEarned(result, 'sleep', 'regularity')).toBe(0)
+  })
+
+  it('rejects a misspelled component ID at compile time', () => {
+    const result = calculateScore(baseInput)
+    // @ts-expect-error 'stepz' is not an Activity component
+    expect(() => componentEarned(result, 'activity', 'stepz')).toThrow()
   })
 })
