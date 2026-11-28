@@ -1,0 +1,131 @@
+# Pull request checklist
+
+Every pull request must pass this checklist before it is merged into `main`. The short version is in the PR template (`.github/pull_request_template.md`); this page explains each item.
+
+Sections A to D apply to **every** PR. Sections E to M apply only when the PR touches that area; tick "Not affected" when it doesn't.
+
+## A. Before opening the PR
+
+- **Small and focused.** One change per PR. Aim for under about 400 changed lines (excluding tests, lock files and translations). Split larger work.
+- **Clear description:** what changed, why, how it was tested, screenshots or screen recordings for any UI change (light and dark, default and large text).
+- **Linked:** the issue, PRD feature (for example F3) or decision it implements.
+- **Branch up to date** with `main`; no merge conflicts.
+
+## B. Three self-review passes
+
+Read your own diff three times, each time with a different question. Do them separately; one combined pass misses things.
+
+| Pass | Question | Look for |
+|---|---|---|
+| 1. Correctness | Does it do what the spec says, in every case? | Logic against the PRD, scoring spec or design spec; edge cases (no data, permission denied, offline, first day, large numbers, time zones, other languages); error handling; nothing left half-done (TODOs, debug logs, commented-out code) |
+| 2. Code quality | Would a new developer understand and safely change it? | Project conventions (dependency direction `apps → feature → platform → core`, imports only through package `index.ts`, named exports, `type` over `interface`, arrow functions); clear names; small functions; no duplication; no `any` or unchecked casts; no dead code |
+| 3. User and risk | What could this do to a real user, their data or their trust? | Copy and tone; health wording; privacy (what data goes where); accessibility; performance on a cheap Android phone; what happens if this fails in production; can it be switched off (feature flag) |
+
+After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in a different tool catches things the editor hid.
+
+## C. Testing
+
+- **Automated tests added or updated** for the change; CI is green (lint, typecheck, unit tests).
+- **Core logic is unit-tested** (`core-*` packages). Scoring changes must add or update spec test cases.
+- **Manual test on real devices:** at least one iPhone and one mid-range Android phone, with notes in the PR.
+- **States checked:** loading, empty, error, offline, permission denied, first-time user, returning user (see [design foundations](../design/README.md#7-standard-states)).
+- **Regression check:** the main flows still work: onboarding, daily check-in, home, weekly review.
+- **No flaky or skipped tests** added. Any `skip` must have an issue link and an owner.
+
+## D. Reviewer
+
+- **At least one other reviewer** approves (or, while working solo, a fresh-eyes review after at least a few hours away, plus an AI code review).
+- **Review comments answered:** each fixed, or replied to with a reason. No unresolved threads.
+
+## E. Language and localisation (any user-facing text)
+
+Applies to English, Azerbaijani and Japanese, and any future language.
+
+- **No hard-coded strings.** All text goes through `core-i18n` keys; plurals use ICU plural rules.
+- **All three languages added** in the same PR (or the PR is behind a feature flag until they are).
+- **Human-written, natural language.** Machine translation may be a first draft only. A native speaker reviews every new or changed string for:
+  - correct grammar and spelling;
+  - natural, warm, human wording (reads like a person talking, not a translated manual);
+  - the right register: Azerbaijani uses the respectful "Siz" form; Japanese uses polite です/ます style; English is plain and friendly;
+  - consistent terms from the glossary (pillar names, "score", "check-in", "weekly review", "buddy");
+  - culturally fitting examples (local foods, drinks, names, holidays, weekends).
+- **Fits on screen:** checked at default and 200% text size; Azerbaijani can be about 40% longer than English; Japanese line breaks look right.
+- **Formats:** dates, times, numbers and units follow the region (kg or lb, mmol/L or mg/dL, 24-hour clock).
+- **Tone rules** from the [design foundations](../design/README.md#4-tone-and-copy): no guilt, no exclamation marks in system copy, no "please" or "simply".
+- **Glossary updated** if a new term is introduced.
+
+## F. Health wording and compliance (any health-related text, store text or notification)
+
+- Checked against the wording table in the [compliance doc](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads): no diagnosis, no "high/low/abnormal", no disease names attached to the user, no lifespan predictions, no treatment claims.
+- **Clinical advisor review** for new health statements, crisis-related screens, or changes to safety notes.
+- **Notifications** use neutral lock-screen text (no alcohol, smoking, weight, mood or health-number words).
+- **Need help? / crisis flow** unchanged, or re-tested with the crisis test cases if touched.
+
+## G. Privacy and data
+
+- **No new data leaves the phone** unless it is listed in the [data inventory](../compliance/compliance.md#34-data-inventory-and-retention); if it does, the inventory and privacy policy are updated in the same PR.
+- **Consent respected:** the feature checks the right consent before reading or sending data.
+- **No third-party SDK** that receives health data; any new dependency that sends data anywhere is called out in the description.
+- **Event names are neutral** (no health status in names or properties).
+- **No secrets** in code, logs or screenshots; logs contain no health values.
+- **Export and deletion** include any new stored data.
+
+## H. Accessibility
+
+- Text at least 17-18 pt body; tap targets at least 48 pt.
+- Works at 200% text size without hiding the main action.
+- Every control has a screen-reader label; tested with VoiceOver or TalkBack for new screens.
+- No meaning carried by colour alone; contrast at least 4.5:1.
+- Reduced motion respected.
+
+## I. Design fidelity (UI changes)
+
+- Matches the Figma frame and the screen spec; differences explained in the PR.
+- One primary button per screen; no red for scores or trends.
+- Light and dark mode checked; iPhone SE-size and large-phone layouts checked.
+
+## J. Scoring changes (anything in `core-scoring` or its config)
+
+- Matches the [scoring spec](../scoring/scoring-spec.md); the spec is updated in the same PR.
+- Config `version` bumped when any weight, threshold or table changes; release note drafted for the Progress tab ("Scoring updated").
+- Spec test cases added or updated; all pass.
+- Clinical advisor sign-off for changes to provisional values.
+- Decision recorded in the [decisions log](../product/decisions-log.md).
+
+## K. AI changes (prompts, models, schemas, vendors)
+
+- AI evaluation set re-run; accuracy, latency and cost per log reported in the PR (launch bar: 85% food-group accuracy).
+- Output schema still strict; no free-text medical advice possible.
+- Vendor still meets region, no-retention and no-training requirements.
+- Photos and audio still deleted after extraction (tested).
+
+## L. Backend and data changes (migrations, RLS, edge functions)
+
+- Migrations are reversible or have a written rollback plan; tested on a copy of staging data.
+- Row-level security tests updated and passing; a user can never read another user's data.
+- Older app versions keep working (backward-compatible API and sync).
+- New tables included in export and deletion.
+
+## M. Dependencies, performance and release
+
+- **New dependencies:** needed, maintained, licence compatible (MIT, Apache 2.0, BSD), size checked; explained in the PR.
+- **Performance:** no noticeable slowdown on a mid-range Android phone; Home still opens in under 2 seconds.
+- **Feature flag** for risky or partial features.
+- **Store impact:** new permissions, health data types or purchase changes noted (they may need App Store / Play declarations).
+- **Docs updated:** PRD, specs, architecture or compliance docs changed in the same PR when behaviour changes.
+
+## Glossary to create
+
+A shared terminology list in `docs/process/glossary.md` with the approved English, Azerbaijani and Japanese term for each pillar, screen and key word. Translators and reviewers use it to keep wording consistent. To be written with native speakers.
+
+## Automation to add later
+
+| Check | How |
+|---|---|
+| Lint, typecheck, unit tests | GitHub Actions on every PR (required to merge) |
+| Missing translations | Script that fails if any key is missing in a launch language |
+| Forbidden health words | Script that scans string files for words like "abnormal", "diagnosis", "predicts", "cure" in all languages |
+| Neutral notification text | Same scan over notification strings |
+| Secrets | Secret scanning in GitHub |
+| Dependency licences and vulnerabilities | Dependabot and a licence check |
+| Branch protection | Require PR, green checks and one approval before merging to `main` |

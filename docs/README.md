@@ -23,6 +23,9 @@ These docs are the single source of truth for the product. Start with the PRD.
 ## Compliance
 - [Privacy, legal and safety requirements](compliance/compliance.md): wellness vs medical-device rules, data protection per market, consent matrix, data inventory, app store, AI and safety rules, licensing, launch checklist (draft, needs local counsel review)
 
+## Process
+- [Pull request checklist](process/pr-checklist.md): what every PR must pass before merging (three self-review passes, testing, language, health wording, privacy, accessibility, scoring, AI, backend, release). Short version: `.github/pull_request_template.md`
+
 ## Research
 - [Research report](research/research-report.md): evidence, competitors, retention, compliance, monetization and pillar-by-pillar input design
 - [Research notes](research/notes/): source notes behind the report
