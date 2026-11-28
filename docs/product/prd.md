@@ -237,6 +237,8 @@ Calendar integration; quarterly fitness tests (chair stand, walk test, fitness e
 - **Reliability:** background sync is best-effort; the app never depends on background reads to show today's state.
 
 ## 12. Compliance and safety requirements
+
+Full detail, per market, is in the [compliance doc](../compliance/compliance.md). Summary:
 - **Wellness only:** wording such as "habits linked to a longer, healthier life"; never "predicts your lifespan", "+X years", "abnormal" or disease names attached to the user's data.
 - **No app-computed medical ranges;** lab reports are import and confirm only.
 - **WHO-5** shown as a continuous trend with no cut-offs or alarms.

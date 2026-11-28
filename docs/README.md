@@ -17,7 +17,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [Onboarding](design/onboarding.md) · [Daily check-in and snap/say](design/daily-check-in.md) · [Home, pillars and Progress](design/home-and-pillars.md) · [Weekly review](design/weekly-review.md) · [Family, quit mode, paywall, Me and Need help](design/other-screens.md) · [Notifications](design/notifications.md)
 
 ## Compliance
-- Privacy, legal and safety rules: to be written, starting from section 12 of the [PRD](product/prd.md).
+- [Privacy, legal and safety requirements](compliance/compliance.md): wellness vs medical-device rules, data protection per market, consent matrix, data inventory, app store, AI and safety rules, licensing, launch checklist (draft, needs local counsel review)
 
 ## Research
 - [Research report](research/research-report.md): evidence, competitors, retention, compliance, monetization and pillar-by-pillar input design
