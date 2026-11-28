@@ -220,7 +220,7 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 | # | Item | Owner | Status |
 |---|---|---|---|
 | 1 | Company and data controller decided | Founder | Open |
-| 2 | Local counsel review: Azerbaijan (including data localisation), Japan (APPI, PMD Act), EU/UK | Founder | Open |
+| 2 | Local counsel review: Azerbaijan (including data localisation), Japan (APPI, PMD Act), EU/UK. Question lists: [Azerbaijan](lawyer-questions-azerbaijan.md), [Japan](lawyer-questions-japan.md); [intended-purpose memo](intended-purpose.md) to attach | Founder | Open (questions drafted) |
 | 3 | Privacy policy per market, including US consumer health data policy | Founder + counsel | Open |
 | 4 | DPIA, ROPA, DPO and EU/UK representatives as required | Founder | Open |
 | 5 | DPAs signed with hosting, AI vendor and all processors | Tech lead | Open |
