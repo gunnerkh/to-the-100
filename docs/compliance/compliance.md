@@ -186,8 +186,8 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 
 | Instrument | Use in Version 1 | Action |
 |---|---|---|
-| WHO-5 | Monthly wellbeing | Confirm terms of use for commercial apps **(verify)** |
-| AUDIT-C | Onboarding for drinkers | Confirm WHO terms; keep wording exact **(verify)** |
+| WHO-5 | Monthly wellbeing | WHO's 2024 version is CC BY-NC-SA 3.0 IGO (non-commercial), so a paid app needs WHO's written permission **(verify)**. Request drafted: [licence requests](licence-requests.md); fallback is to drop the 2 WHO-5 points |
+| AUDIT-C | Onboarding for drinkers | The WHO AUDIT manual bars use "in conjunction with commercial purposes" **(verify)**. Request drafted: [licence requests](licence-requests.md); fallback is app-written drinking questions; keep wording exact if licensed |
 | UCLA-3, LSNS-6 | Not used in v1 | Use only after written commercial permission |
 | MEDAS | Not used as a validated tool | Our food questions are app-written; do not call them MEDAS |
 | Purpose and social questions | App-written | Advisor review of wording |
@@ -211,7 +211,7 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 
 ## 10. Advisors and governance
 
-- **Two paid clinical advisors:** a physician (preventive medicine or cardiology) and a mental-health clinician. They sign off the scoring spec's provisional values, health wording, the crisis flow and safety notes before launch, and review changes after.
+- **Two paid clinical advisors:** a physician (preventive medicine or cardiology) and a mental-health clinician. They sign off the scoring spec's provisional values, health wording, the crisis flow and safety notes before launch, and review changes after. Scope, hours, deliverables, budget and the one-sheet of proposed values: [advisor brief](advisor-brief.md).
 - **Local counsel:** one review per launch market (Azerbaijan, Japan, EU/UK; US if marketing there).
 - **Change control:** any change to scoring, health wording, data use or AI vendor goes through this checklist and is recorded in the [decisions log](../product/decisions-log.md).
 
@@ -231,7 +231,7 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 | 10 | All copy checked against the wording table | Product lead + clinical advisor | Open |
 | 11 | Clinical advisors sign off scoring provisional values and crisis flow | Advisors | Open |
 | 12 | Verified crisis-line lists for each launch country | Mental-health advisor | Open |
-| 13 | Questionnaire licences confirmed (WHO-5, AUDIT-C) | Founder | Open |
+| 13 | Questionnaire licences confirmed (WHO-5, AUDIT-C) | Founder | Open (requests drafted: [licence requests](licence-requests.md)) |
 | 14 | Apple and Google health declarations, privacy labels and data safety forms | Tech lead | Open |
 | 15 | Subscription screens meet EU, Japan and US rules | Product lead + counsel | Open |
 | 16 | Breach response plan written and tested | Founder | Open |
