@@ -25,8 +25,16 @@ Opens as a full-screen sheet. One scrolling screen of cards, in this order. A st
 ### Card C: Drinks (drinkers only)
 - "Drinks today"
 - Answer buttons: None · 1 · 2 · 3 or more ("3 or more" opens a stepper).
-- Helper line with a local picture: "1 drink = a small beer, a glass of wine or one shot" (language-specific). Every picture must equal 10 g of alcohol ([glossary G52](../process/glossary.md#8-food-and-drink)): roughly beer 250 ml, wine 100 ml, sake 80 ml, spirits 30 ml. A 350 ml beer can or a chuhai can is more than 1 drink, so they are not used as the "1 drink" picture. Dr. Fatima to confirm the sizes.
-- Voice alternative: microphone icon inside the card.
+- Helper line with local pictures. **Every picture labelled "1 drink" must contain 10 g of pure alcohol** ([scoring spec 6.8](../scoring/scoring-spec.md), glossary G52). Common containers that hold more are shown with their drink count, so users don't under-count. All sizes **(verify)**; strings go through Seima's workflow:
+
+  | Language | Helper line | "1 drink" pictures (about 10 g) | Common containers shown with their count |
+  |---|---|---|---|
+  | EN | "1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)" | Beer 5% 250 ml · wine 12% 100 ml · spirits 40% 30 ml | 330 ml beer can about 1.3 · 350 ml can about 1.4 · 500 ml beer (pint-ish) about 2 · 150 ml glass of wine about 1.4 |
+  | AZ | "1 içki = kiçik pivə (250 ml), kiçik qədəh şərab (100 ml) və ya bir kiçik rümkə araq (30 ml)" | Pivə 5% 250 ml · şərab 12% 100 ml · araq or konyak 40% 30 ml | 0,5 l pivə təxminən 2 · 150 ml şərab təxminən 1,4 · 50 ml rümkə araq təxminən 1,6 |
+  | JA | 「1ドリンク＝純アルコール10g（ビール250ml・日本酒80ml・焼酎（25%）50ml）」 | ビール 5% 250 ml · 日本酒 15% 80 ml · 焼酎 25% 50 ml · ウイスキー 40% 30 ml（ハイボール1杯） | 350ml缶ビール 約1.4 · 500ml缶ビール 約2 · 日本酒1合（180ml）約2 · チューハイ350ml缶：5%で約1.4、7%で約1.9、9%で約2.5 |
+
+  Formula used: grams = ml × ABV × 0.789. A 350 ml can of 5% beer is 350 × 0.05 × 0.789 ≈ 13.8 g ≈ 1.4 drinks. AZ uses a decimal comma (1,4); JA and EN use a point. Count labels say "about" (AZ "təxminən", JA 「約」) and never imply precision.
+- Voice alternative: microphone icon inside the card. Voice and photo logs are converted with the same strength table ([labelling guide](../ai/labelling-guide.md)).
 
 ### Card D: Food (always)
 - Question 1: "What did you have today?" Multi-select chips with small icons: Vegetables · Fruit · Whole grains · Beans or soy · Nuts or seeds · Fish · Healthy oils · None of these.

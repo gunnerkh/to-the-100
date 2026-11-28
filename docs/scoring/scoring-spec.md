@@ -374,6 +374,8 @@ The engine must pass these before release (more to add with the advisors).
 
 ## 13. Open items for advisor sign-off
 
+Proposed answers, evidence and an accept/change box for each item are in the [advisor brief one-sheet](../compliance/advisor-brief.md#7-one-sheet-the-10-provisional-scoring-values). Items 2 and 8 propose spec changes (no push targets; "Skip blood sugar scoring" instead of a diabetes question), which wait for advisor sign-off. If the WHO-5 licence is refused, the recommended fallback is to drop the Mood wellbeing component ([licence requests 6.1](../compliance/licence-requests.md)).
+
 1. VO2 max reference table and percentile bands.
 2. Wheelchair push targets.
 3. BMI bands, especially for adults over 65.
