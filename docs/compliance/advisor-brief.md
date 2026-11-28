@@ -1,0 +1,137 @@
+# To-the-100: clinical advisor brief (scope of work)
+
+| | |
+|---|---|
+| Status | Draft 0.1 for founder approval (scope and budget), then sent to candidates |
+| Owner | Dr. Fatima (clinical and compliance); approval: founder |
+| Last updated | 28 November 2026 |
+| Related | [compliance 10](compliance.md#10-advisors-and-governance), [scoring spec 13](../scoring/scoring-spec.md#13-open-items-for-advisor-sign-off), [intended-purpose memo](intended-purpose.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md), [decisions log](../product/decisions-log.md) |
+
+**This is not legal or medical advice.** It is a working brief. The contract wording (confidentiality, liability, IP, tax status) must be drafted or checked by a qualified lawyer. The budget figures are indicative and marked **(verify)**.
+
+## 1. Why we need advisors
+
+To-the-100 is a habits score (0-100) for adults aged 18+, launching in English (global), Azerbaijani and Japanese. It is positioned as a **wellness app, not a medical device** (compliance 2). The founder has fixed the legal-safety rules (decisions 5 and 15): health numbers are scored on "measured recently" plus the user's own answer about their doctor's target range; lab reports are import and confirm only; WHO-5 has no cut-offs and never triggers alerts; crisis content appears only on explicit self-harm language; no emotion recognition; two paid clinical advisors.
+
+The advisors do **not** change those rules. They check that the numbers, wording and safety flows inside them are clinically sound and safe, and they sign off before beta and before launch.
+
+## 2. The two roles
+
+| | Physician advisor | Mental-health advisor |
+|---|---|---|
+| Profile | Licensed physician in preventive medicine, cardiology, family medicine or public health; comfortable reading cohort evidence (Life's Essential 8, BMI and fitness meta-analyses) | Licensed clinical psychologist, psychiatrist or psychiatric nurse with crisis-intervention experience; familiar with safe-messaging guidelines |
+| Nice to have | Experience with Japanese or Azerbaijani clinical practice, or with digital-health products | Knowledge of crisis services in Japan, Azerbaijan or English-speaking countries; experience with alcohol or eating-disorder risk |
+| Not required | Regulatory expertise (that is local counsel's job) | Experience with AI |
+| Conflicts to declare | Ties to supplement, lab-test, wearable or insurance companies | Ties to mental-health apps or teletherapy companies |
+
+One person cannot fill both roles. If we can find only one in the first month, the physician comes first (scoring sign-off), and the crisis flow stays blocked for beta until the mental-health advisor signs.
+
+## 3. What they review
+
+### 3.1 Physician advisor
+1. **Scoring spec provisional values:** the 10 open items in [section 7](#7-one-sheet-the-10-provisional-scoring-values) below, plus every other number marked (provisional) in the [scoring spec](../scoring/scoring-spec.md).
+2. **Health wording:** all copy about health numbers, alcohol, smoking, weight, fitness and sleep, checked against the [wording table](compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) in EN, plus back-translations of AZ and JA from Seima.
+3. **Safety notes:**
+   - alcohol withdrawal note for heavy drinkers before sober challenges (compliance 6.4);
+   - "don't change medication without your doctor" line;
+   - optional heart-rate-lowering-medication question (suppresses watch VO2 max scoring);
+   - pregnancy note in Body and Activity (compliance 6.2);
+   - low-BMI rule (no weight-loss suggestions) and "hide weight numbers" (compliance 6.3);
+   - lab-import confirm screen: units (mmol/L vs mg/dL) and dates shown clearly, no interpretation.
+4. **Methodology page:** checks that every claim says "linked to research", never "predicts" (compliance 2.2 rule 3).
+5. **Standard drink and drink pictures:** 10 g sizes per language (glossary G52).
+
+### 3.2 Mental-health advisor
+1. **Crisis flow:** "Need help?" placement, the screen content, the explicit-self-harm trigger list (voice and text), and the documented test cases (compliance 6.1). Confirms that WHO-5 and mood taps never open it.
+2. **Crisis lines:** verifies the line list for Azerbaijan, Japan and the main English-speaking countries (number, hours, language, source, date checked, emergency fallback 112 / 119 / 911 etc.). Re-checks every 3 months.
+3. **Mood and wellbeing wording:** mood faces, "Lower mood this week", the supportive message for a sustained low WHO-5 trend ("a doctor can help" style, no crisis lines), Purpose and Family-and-friends questions.
+4. **Sensitive-topic tone:** quit plan ("I slipped"), alcohol, weight, eating-disorder triggers in meal photos, buddy sharing (never notify buddies about mood).
+5. **WHO-5 and AUDIT-C presentation** if the licences are granted, or the app-written fallback questions if not ([licence requests](licence-requests.md)).
+
+### 3.3 Out of scope
+- Legal opinions (local counsel), regulatory classification (counsel, using the [intended-purpose memo](intended-purpose.md)).
+- Individual users' questions. Advisors never give advice to users and are never named in the app as "your doctor".
+- Clinical studies. The 6-8 week reliability pilot (about 100 users) is a later, separately scoped piece of work.
+
+## 4. Hours per month
+
+| Phase | Physician | Mental-health | What happens |
+|---|---|---|---|
+| A. Onboarding and sign-off (weeks 1-6 after signing) | 20-25 h in total | 15-20 h in total | Read the brief, the spec and the wording table; two 60-minute workshops with the team; written answers |
+| B. Pre-launch (beta until launch) | 4-6 h a month | 3-5 h a month | Review new copy and changes; beta feedback on safety issues |
+| C. After launch | 3-4 h a month | 3-4 h a month (includes the quarterly crisis-line check) | Change control: any change to scoring, health wording or safety flows (compliance 10) |
+| On call | Up to 2 h a month, within 2 working days | Up to 2 h a month, within **1 working day** for a safety issue | A user complaint, store reviewer question or safety incident |
+
+Unused hours do not roll over. Extra hours need written approval from the founder first.
+
+## 5. Deliverables
+
+| # | Deliverable | Who | Due |
+|---|---|---|---|
+| D1 | Signed one-sheet (section 7): accept or change for each of the 10 items, with a short reason | Physician (items 1-6, 8-10); Mental-health (item 7) | Week 4 |
+| D2 | Written review of all (provisional) values in the scoring spec, plus extra test cases for spec section 12 | Physician | Week 6 |
+| D3 | Health-wording review: EN strings and AZ/JA back-translations, marked pass / change / remove | Both, split by topic | Week 5, then each release |
+| D4 | Safety-note wording (withdrawal, medication, pregnancy, low BMI) approved | Physician | Week 4 |
+| D5 | Crisis-flow sign-off: trigger list, screen copy, test cases passed in a build | Mental-health | Week 6, before beta |
+| D6 | Verified crisis-line table per launch country | Mental-health | Week 6, then every 3 months |
+| D7 | Short sign-off letter for launch: "reviewed the items listed; no open safety objections" (wording checked by counsel) | Both | Before launch |
+| D8 | Change reviews after launch (written, within 5 working days) | Both | Ongoing |
+
+Every sign-off is recorded in the [decisions log](../product/decisions-log.md) with the date, the config version and the advisor's name.
+
+## 6. Timeline, confidentiality and budget
+
+### 6.1 Timeline (proposed)
+| When | Step |
+|---|---|
+| Week 2-3 (now) | Founder approves this brief and budget; Kataoka and Dr. Fatima shortlist 3 candidates per role |
+| Week 4-5 | 30-minute calls; reference check; licence check in the country where the advisor practises (verify the register) |
+| Week 6 | Contracts and NDA signed (Phase A starts) |
+| Phase A weeks 1-6 | D1-D6 |
+| Before beta | D1, D4, D5, D6 done; beta is blocked without D5 and D6 |
+| Before launch | D2, D3, D7 done; launch checklist items 10-12 closed ([compliance 11](compliance.md#11-launch-checklist)) |
+
+### 6.2 Confidentiality and independence
+- Mutual NDA before any documents are shared; covers the spec, roadmap, pricing and unreleased copy.
+- Advisors receive **no user data**. Any example is synthetic or fully anonymised. If this ever changes, a processor agreement and a DPIA update come first (compliance 3).
+- Advisors may decline to sign an item; the item then stays open. We never publish an advisor's name or say "doctor approved" in marketing without their written consent and a counsel check (compliance 2.3: no "clinically proven").
+- Conflicts of interest declared in writing and updated yearly.
+- IP: written reviews belong to To-the-100; advisors keep their general know-how. Liability, indemnity and insurance terms: **counsel to draft (verify)**. Ask whether the advisor's professional indemnity covers advisory work.
+
+### 6.3 Budget range (verify)
+Public data on advisory rates is thin. Indicative points found in November 2026 job listings: about USD 110-150 an hour for part-time clinical advisory roles in US digital health, and one fixed initial engagement of USD 900-2,000; guides quote 5-10 hours a month as typical, often with equity at seed stage. Rates in Azerbaijan and Japan may differ widely. **(verify with 2-3 real quotes per role before approval.)**
+
+| Item | Low (USD 120/h) | High (USD 250/h) |
+|---|---|---|
+| Phase A, both advisors (35-45 h) | 4,200 | 11,250 |
+| Monthly retainer, both (6-10 h) | 720 / month | 2,500 / month |
+| **First 12 months** (Phase A + about 10.5 months of retainer) | **about 12,000** | **about 38,000** |
+| On-call, if used (up to 4 h a month for both) | up to 480 / month | up to 1,000 / month |
+
+Options to lower cost: a fixed fee for Phase A instead of hourly; a smaller post-launch retainer; small equity instead of part of the cash (counsel and tax check needed). Translation of documents for a Japanese or Azerbaijani advisor is not included.
+
+## 7. One-sheet: the 10 provisional scoring values
+
+For each item: the current spec value, my proposed answer, the evidence, the main risk, and a box for the advisor. All values live in the config, so a change needs no code change, only a new config version and recalculation (spec 10, 11). Evidence marked (verify) has not been checked against the primary text.
+
+**Advisor:** ______________________ **Role:** ______________ **Date:** ____________ **Config version reviewed:** v1
+
+| # | Item (spec section) | Current value | Proposed answer | Evidence | Main risk | Advisor decision |
+|---|---|---|---|---|---|---|
+| 1 | VO2 max reference table (6.4) | Table to be chosen; full points at the 75th percentile, zero at the 10th | Use the **FRIEND registry** age- and sex-specific percentiles (Kaminsky et al., Mayo Clin Proc 2015; updated 2022) for all users; keep 10th-75th. Only score **watch or ring VO2 max**; suppress it when the user reports heart-rate-lowering medication | Fitness strongly linked to mortality with no upper limit seen (Mandsager, JAMA Netw Open 2018); FRIEND is a large, published treadmill reference. Wearable VO2 max error is about ±5 mL/kg/min (verify) | FRIEND is a US cohort; it may not suit Japanese or Azerbaijani users (verify; consider MHLW reference values for Japan). Beta-blockers distort watch estimates | ☐ Accept ☐ Change: ____________ |
+| 2 | Wheelchair push targets (6.1) | 1,000-3,000 pushes a day | **No push targets in v1.** For wheelchair users the steps component is unmeasured and Activity is scored on active minutes and sitting (requires a spec change: active minutes becomes the required component for them) | No validated push-count targets found. Apple's push counting exists, but no outcome evidence links push counts to health (verify) | A number with no evidence looks arbitrary and may feel unfair; leaving it out lowers the Activity maximum for these users | ☐ Accept ☐ Change: ____________ |
+| 3 | BMI bands, especially 65+ (6.9) | Table in 6.9 (full points 18.5-25 under 65; 22-30 at 65+) | **Keep the table.** Never reward a BMI under 18.5. Ask the advisor whether Japan needs lower bands for under-65s (WHO Asian BMI consultation, Lancet 2004, verify) | Lowest mortality at BMI 20-25 in never-smokers (Global BMI Mortality Collaboration, Lancet 2016); in older adults lowest at about 24-30 (Winter, AJCN 2014) | BMI rewards can trigger eating-disorder behaviour; "hide weight numbers" and no weight-loss suggestions at low BMI stay in place (compliance 6.3) | ☐ Accept ☐ Change: ____________ |
+| 4 | Alcohol limits for Japan and Azerbaijan (6.8) | Every country: 14 a week men / 7 women; heavy day 6+ / 4+ (10 g drink) | **Keep the stricter defaults in every market.** Do not adopt Japan's MHLW 2024 levels (40 g a day men / 20 g women), which describe where risk rises, not a safe limit (verify primary text). Drink pictures show 10 g sizes (glossary G52) | Zhao 2023 meta-analysis: risk rises from about 25 g a day in women and 45 g in men; AUDIT uses a 10 g drink and asks about 6+ drinks | Users may see the limits as stricter than their national advice; the methodology page must explain why | ☐ Accept ☐ Change: ____________ |
+| 5 | Vaping points (6.3) | 3 of 13 | **Keep 3 of 13** (13 × 25% = 3.25, rounded down). State on the methodology page that this follows Life's Essential 8 | Life's Essential 8 scores e-cigarette use at 25 of 100 (Lloyd-Jones, Circulation 2022) | Some clinicians would give 0; others say switching from smoking deserves more. 3 is a published middle point | ☐ Accept ☐ Change: ____________ |
+| 6 | Food groups and the salt rule with local examples (6.2) | 7 good, 5 limit groups; "very salty foods" as a limit group | **Keep the groups.** Local calls for advisor check: miso soup = soy **and** very salty; dovğa = vegetables (greens and yoghurt); qutab with greens = vegetables, with meat = neutral; sweet tea with added sugar = sugary drink (counted once a day, like every group) | Groups follow broad dietary-pattern evidence (Mediterranean and Japanese diets); Japan's high salt intake is a known issue (verify MHLW salt target) | Counting sweet tea could feel harsh in Azerbaijan, where it is drunk all day; miso double-count could confuse Japanese users | ☐ Accept ☐ Change: ____________ |
+| 7 | Purpose statements and social questions (6.7, 6.11) | App-written: two purpose statements (1-4), social days, close people, group belonging | **Keep the app-written items**, never called "validated" and not derived from UCLA-3 or LSNS-6 wording. Mental-health advisor checks the tone (for example "people you could call in a crisis" may upset someone with nobody) | Purpose linked to mortality in one cohort (Alimujiang, JAMA Netw Open 2019; likely inflated). Licensed scales need written commercial permission | Unvalidated items; wording may feel intrusive or sad for isolated users | ☐ Accept ☐ Change: ____________ |
+| 8 | People with diabetes and blood sugar (6.5) | Users who say they have diabetes are unmeasured on blood sugar | **Do not ask about diabetes.** Offer "Skip blood sugar scoring" with an optional reason "My doctor manages this"; store only the skip flag, never a diagnosis | Avoids collecting a diagnosis and diagnosis-based personalisation (compliance 2.2 rule 7); keeps the user's own target-range answer as the only basis | People who skip lose 3 possible points from the measured total (it is unmeasured, not zero, so the score is not lowered) | ☐ Accept ☐ Change: ____________ |
+| 9 | Sleep regularity for phone-only users (6.6) | Scored only when nights were confirmed in the morning tap | **Score regularity from wearable sleep, or from at least 4 nights confirmed in the morning tap in the last 7.** Never from an unconfirmed alarm schedule | Sleep regularity linked to mortality (Windred, SLEEP 2024, verify); our review says phone schedules measure alarms, not sleep. A confirmed night is close to a sleep diary | Morning confirm may still be approximate; the advisor may prefer wearables only | ☐ Accept ☐ Change: ____________ |
+| 10 | Level thresholds (7) | Getting started under 0.45; Good 0.45-0.80; Great 0.80+ | **Keep for beta**; review with the pilot's real distribution (target: no more than about a third of users in "Getting started") | No published evidence; this is a design choice. Levels must stay neutral and never use clinical labels | Too many users in "Getting started" may discourage them | ☐ Accept ☐ Change: ____________ |
+
+**Signature:** ______________________ (sign-off covers only the items marked Accept)
+
+## 8. Open questions for the founder
+1. Approve the scope and the budget range (after real quotes).
+2. Cash only, or cash plus equity?
+3. Do we look for advisors in Japan and Azerbaijan first (local practice knowledge) or wherever we find the best fit, with Seima's back-translations?

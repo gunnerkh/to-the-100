@@ -11,6 +11,7 @@
     "android": "expo run:android",
     "prebuild": "expo prebuild --clean",
     "test": "jest",
+    "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
