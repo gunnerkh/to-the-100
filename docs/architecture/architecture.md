@@ -243,7 +243,11 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 | AI evaluation | Script with the evaluation set | Accuracy, latency, cost per log |
 | Accessibility | Manual and automated checks | 200% text, screen readers, contrast |
 
-CI (GitHub Actions, `.github/workflows/ci.yml`): one job, "Typecheck and test", runs install, typecheck, lint and unit tests (with `core-scoring` coverage thresholds) on every pull request and on pushes to `main`; it must pass before a PR merges. EAS preview builds on main are planned, not set up yet.
+CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in two jobs:
+- **"Typecheck and test":** install, typecheck, lint (ESLint, including the dependency-direction rules in 3.1) and unit tests (with `core-scoring` coverage thresholds). It must pass before a PR merges.
+- **"Database tests":** starts a local Supabase database with the pinned Supabase CLI (`supabase db start`, which applies every migration), runs the pgTAP tests (`supabase test db`: row-level security, buddy sharing, export and deletion, schema guards), then checks that the applied migrations match the folder and that every rollback script undoes its migration. It uses no secrets and no hosted project.
+
+EAS preview builds on main are planned, not set up yet.
 
 ## 13. Environments and release
 - Environments: local (Supabase CLI), staging (EU), production (EU, plus any regional project).
