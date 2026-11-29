@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.1, for review by local counsel and the clinical advisors |
-| Last updated | 28 November 2026 |
+| Last updated | 29 November 2026 (sections 4, 6.1 and 8: see [crisis and paywall review](crisis-and-paywall-review.md)) |
 | Related | [PRD section 12](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [design foundations](../design/README.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md) |
 
 **This is not legal advice.** It turns the research and expert reviews into concrete requirements for the team. Items marked **(verify)** must be confirmed by a qualified lawyer in that market before launch. Laws change; review this document every 6 months.
@@ -143,7 +143,8 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 
 ### Google Play
 - Health apps declaration and Health Connect data-type declaration, updated whenever data types change.
-- Request only the Health Connect permissions used; background and history permissions only if needed.
+- Request only the Health Connect permissions used; background and history permissions only if needed. Never request calorie permissions (6.3).
+- The Health Connect rationale screen must show the same privacy policy as the Play Console listing (Health Connect "Get started" guide): bundle the full policy, with the Health Connect section first ([review 4](crisis-and-paywall-review.md#4-health-connect-rationale-screen-permissions-33)).
 - Data safety form accurate and consistent with the privacy policy.
 - Account deletion in app and on a web link.
 - Grace period and account hold on for subscriptions.
@@ -164,6 +165,9 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 - Verified crisis lines per launch country (Azerbaijan, Japan, and major English-speaking countries), with the local emergency number as fallback. Reviewed every 3 months by the mental-health advisor.
 - Crisis screen opens automatically only on explicit self-harm language in voice or text, never from a questionnaire score.
 - Documented crisis-flow test cases, reviewed by the advisor before launch.
+- Self-harm phrase matching runs **on the phone only**; no record of a match is kept anywhere. Miss and false-trigger rates are measured on a labelled test set, never on users' data ([need help 4](../design/need-help.md#4-automatic-opening-on-explicit-self-harm-language)).
+- Countries without a verified list fall back to 112 and [Find A Helpline](https://findahelpline.com/). **Azerbaijan has no verified adult crisis line yet (desk check 29 Nov 2026)**; v1 shows 112 plus "someone you trust" until the advisor verifies one ([review 2](crisis-and-paywall-review.md#2-crisis-lines-desk-check-29-nov-2026)).
+- No breathing exercises, tips or questionnaires on the Need help screen.
 - If an AI chat feature is added later (coming soon), it needs its own safety review and AI disclosure.
 
 ### 6.2 Physical safety
@@ -202,6 +206,8 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 - **Japan:** Specified Commercial Transactions Act display requirements for subscriptions (price, period, cancellation on the final confirmation screen) **(verify)**.
 - **US:** state automatic-renewal laws (for example California) require clear disclosure and easy online cancellation **(verify)**.
 - **Family plan:** each member keeps their own data private; the payer sees billing only. Up to 5 people including the payer; Apple Family Sharing off; a member who leaves keeps their data and returns to Free (founder decision 27).
+- **Store rules:** the billed amount is the most prominent price (Apple 3.1.2 review practice); the yearly price isn't shown mainly as a monthly figure, and pricing terms are fully translated (Google Play subscriptions policy).
+- **Who is the trader** for EU, UK and Japanese buyers (the store as seller or commissionaire, or us) decides who owes withdrawal information and the EU withdrawal function **(verify with counsel)**. Paywall checks and open questions: [review 3 and 5](crisis-and-paywall-review.md#3-paywall-price-display-rules).
 
 ## 9. Accessibility
 
