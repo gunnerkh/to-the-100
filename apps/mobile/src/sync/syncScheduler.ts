@@ -1,0 +1,130 @@
+import { backoffDelay, isRetryableSyncError, type SyncRunResult } from '@tothe100/platform-sync'
+
+export type SyncTrigger = 'appStart' | 'foreground' | 'checkInSaved' | 'signedIn'
+
+type TimerHandle = ReturnType<typeof setTimeout>
+
+export type SyncTimers = {
+  setTimeout: (callback: () => void, milliseconds: number) => TimerHandle
+  clearTimeout: (handle: TimerHandle) => void
+}
+
+export type SyncSchedulerOptions = {
+  /** One sync pass (platform-sync `SyncClient.sync`). */
+  run: () => Promise<SyncRunResult>
+  /** Signed in and health-data consent granted. Checked before every pass; false means "do nothing". */
+  canSync: () => Promise<boolean>
+  onResult?: (result: SyncRunResult) => Promise<void> | void
+  /** Wait after a check-in save, so a run of taps becomes one pass. */
+  saveDebounceMs?: number
+  /** Retry after a failed pass: exponential from this delay, capped, with jitter. */
+  retryBaseDelayMs?: number
+  retryMaxDelayMs?: number
+  timers?: SyncTimers
+  random?: () => number
+}
+
+export type SyncScheduler = {
+  /** Never blocks and never throws: the pass runs in the background. */
+  request: (trigger: SyncTrigger) => void
+  stop: () => void
+  /** Resolves when no pass is running (tests). */
+  settled: () => Promise<void>
+}
+
+const defaultTimers: SyncTimers = {
+  setTimeout: (callback, milliseconds) => setTimeout(callback, milliseconds),
+  clearTimeout: (handle) => clearTimeout(handle),
+}
+
+const failedError = (result: SyncRunResult): unknown => (result.status === 'failed' ? result.error : undefined)
+
+/**
+ * When sync runs (architecture 5.3): on app start and foreground, a moment after a check-in save, and
+ * after sign-in. One pass at a time; a request during a pass runs one more pass after it. A failed pass
+ * is retried with back-off (30 s doubling up to 15 min) unless the error cannot be helped by waiting
+ * (signed out); the next trigger also tries again. The UI never waits for any of this.
+ */
+export const createSyncScheduler = ({
+  run,
+  canSync,
+  onResult,
+  saveDebounceMs = 2000,
+  retryBaseDelayMs = 30_000,
+  retryMaxDelayMs = 15 * 60_000,
+  timers = defaultTimers,
+  random = Math.random,
+}: SyncSchedulerOptions): SyncScheduler => {
+  let stopped = false
+  let running: Promise<void> | null = null
+  let again = false
+  let failures = 0
+  let pending: TimerHandle | null = null
+
+  const clearPending = () => {
+    if (pending !== null) timers.clearTimeout(pending)
+    pending = null
+  }
+
+  const schedule = (milliseconds: number) => {
+    clearPending()
+    pending = timers.setTimeout(() => {
+      pending = null
+      start()
+    }, milliseconds)
+  }
+
+  const scheduleRetry = () => {
+    failures += 1
+    schedule(backoffDelay(failures - 1, { baseDelayMs: retryBaseDelayMs, maxDelayMs: retryMaxDelayMs, random }))
+  }
+
+  const pass = async () => {
+    try {
+      if (!(await canSync())) return
+      const result = await run()
+      await onResult?.(result)
+      if (result.status === 'complete') {
+        failures = 0
+      } else if (isRetryableSyncError(failedError(result))) {
+        scheduleRetry()
+      }
+    } catch {
+      // A bug or a storage error. Errors are not logged: they can carry stored values.
+      scheduleRetry()
+    }
+  }
+
+  const start = () => {
+    if (stopped) return
+    if (running) {
+      again = true
+      return
+    }
+    running = pass().finally(() => {
+      running = null
+      if (again) {
+        again = false
+        start()
+      }
+    })
+  }
+
+  return {
+    request: (trigger) => {
+      if (stopped) return
+      if (trigger === 'checkInSaved') schedule(saveDebounceMs)
+      else {
+        clearPending()
+        start()
+      }
+    },
+    stop: () => {
+      stopped = true
+      clearPending()
+    },
+    settled: async () => {
+      while (running) await running
+    },
+  }
+}
