@@ -2,7 +2,7 @@
 -- rules hold for tables added later too, not only the ones in this PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(14);
 
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -23,9 +23,10 @@ select is_empty(
      join pg_class cl on cl.oid = con.conrelid
      join pg_namespace n on n.oid = cl.relnamespace
      join pg_attribute a on a.attrelid = con.conrelid and a.attnum = any (con.conkey)
-     where con.contype = 'f' and con.confrelid = 'auth.users'::regclass and n.nspname = 'public'
-       and (cl.relname::text, a.attname::text) not in
-           (select table_name, user_column from private.user_data_tables) $$,
+     where con.contype = 'f' and con.confrelid = 'auth.users'::regclass
+       and n.nspname in ('public', 'private')
+       and (n.nspname::text, cl.relname::text, a.attname::text) not in
+           (select table_schema, table_name, user_column from private.user_data_tables) $$,
   'every column that points at auth.users is registered for deletion'
 );
 
@@ -33,7 +34,7 @@ select is_empty(
   $$ select r.table_name, r.user_column from private.user_data_tables r
      where not exists (
        select 1 from information_schema.columns c
-       where c.table_schema = 'public' and c.table_name = r.table_name
+       where c.table_schema = r.table_schema and c.table_name = r.table_name
          and c.column_name = r.user_column) $$,
   'every registry entry names an existing table and column'
 );
@@ -73,6 +74,17 @@ select is_empty(
      where table_schema in ('public', 'private') and grantee in ('anon', 'PUBLIC') $$,
   'anonymous callers have no table or view privileges'
 );
+
+-- Server-only tables (private: entitlements, AI log attempts) are reached only by the service
+-- role, through functions. App users get no table, schema or function access there.
+select is_empty(
+  $$ select table_name, privilege_type from information_schema.role_table_grants
+     where table_schema = 'private' and grantee = 'authenticated' $$,
+  'signed-in users have no privileges on private tables');
+select ok(
+  not has_schema_privilege('authenticated', 'private', 'usage')
+  and not has_schema_privilege('anon', 'private', 'usage'),
+  'signed-in and anonymous users cannot use the private schema');
 
 select ok(
   (select 'security_invoker=true' = any (c.reloptions)

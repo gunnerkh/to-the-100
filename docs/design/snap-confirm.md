@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1, 29 Nov 2026 (Halimat). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
+| Status | Draft 0.2, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
 | Goal | The user checks what the AI read, fixes it in a tap or two, and saves. Nothing is saved until they say it looks right |
 | Related | [PRD F3, F4, F14](../product/prd.md), [scoring spec 6.2 and 6.8](../scoring/scoring-spec.md), [AI labelling guide](../ai/labelling-guide.md), [glossary 7 and 8](../process/glossary.md#7-logging-and-ai), [paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), [permissions](permissions.md), [Need help](need-help.md), [wireframes](wireframes/snap-confirm.html) |
 | Sign-off needed | Kataoka (scope, open questions 1-4), Seima (all new strings), Dr. Fatima (drinks, section 5; open question 5), Gunduz (AI output fields, section 9), Sulaman (build), Malik (test cases, section 11) |
@@ -32,7 +32,7 @@ Drinks card microphone     ─┘                                               
 |---|---|---|
 | 1 | AI consent given ([compliance 3.3](../compliance/compliance.md#33-consent-matrix)) | AI consent screen first; "Agree and continue" goes straight to the system camera or microphone prompt ([permissions 4.1 and 5](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
 | 2 | Online | Offline state (7.1). "Choose foods" becomes the primary button |
-| 3 | Free plan and already 3 saved AI logs today (section 6) | Limit sheet ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), wireframe W1) **before** the camera opens, so the user never takes a photo for nothing |
+| 3 | Free plan and already 3 AI logs today (section 6: every read that returned a result, saved or not) | Limit sheet ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), wireframe W1) **before** the camera opens, so the user never takes a photo for nothing |
 | 4 | Camera or microphone allowed | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) pattern (wireframe R2): gallery or "Choose foods" |
 
 ### 2.2 Snap or say screen
@@ -45,7 +45,7 @@ Unchanged from [daily check-in](daily-check-in.md#snap-or-say): two large button
 - After 5 seconds: the line changes to "Still reading. This can take a few more seconds." (no spinner without text, design foundations 7).
 - After 15 seconds: the "Couldn't read" state (7.2).
 - Reduced motion: no shimmer or pulsing; the text alone shows progress.
-- Cancel discards everything and returns to the Snap or say screen. It doesn't count as an AI log.
+- Cancel discards everything and returns to the Snap or say screen. Cancel while "Reading" (before a result is shown) doesn't count as an AI log (section 6).
 
 ## 3. Confirm screen layout
 
@@ -183,14 +183,16 @@ On save, the drinks are added to today's drink total. The check-in Drinks card t
 
 ## 6. Free plan counter (3 AI logs a day)
 
-What counts is decided by the app on the phone (and checked on the server). **The user never sees a running counter**: the limit is mentioned only when it is reached ([PRD F4](../product/prd.md), [paywall 1](paywall.md#1-what-is-paid-and-what-is-free)).
+**Rule (team decision, Kataoka, 29 Nov 2026; section 14): a read counts when the AI returns a result, whatever the user does with it. A read that fails because of an error doesn't count.** This replaces the earlier rule "only the final save counts" (team decision 5, 28 Nov), which let a Free user read unlimited photos by discarding each result. The founder has been told.
+
+The **server** counts, at the moment it returns a result to the phone; the phone only mirrors the count to show the limit sheet early. **The user never sees a running counter**: the limit is mentioned only when it is reached ([PRD F4](../product/prd.md), [paywall 1](paywall.md#1-what-is-paid-and-what-is-free)).
 
 | Counts as 1 AI log | Doesn't count |
 |---|---|
-| Tapping "Looks right" on a photo or voice result (meal, drink or activity) | Lab report photos and PDFs ([F7](../product/prd.md)): never counted, on any plan |
-| | Failed reads, time-outs, "no food found", Cancel (team decision 5, 28 Nov) |
-| | Closing or discarding the confirm screen |
-| | "Retake photo" or "Say it again" before saving (only the final save counts, once) |
+| A photo or voice read that returns a result (meal, drink or activity), whether the user then taps "Looks right", edits, removes every item, closes or discards | Lab report photos and PDFs ([F7](../product/prd.md)): never counted, on any plan |
+| Each new read after "Retake photo" or "Say it again" (the replaced result has already counted) | Reads that fail because of an error: vendor error, 15-second time-out, connection dropped, photo unreadable, voice not understood (7.1, 7.2) |
+| | "No food or drinks found" (`notFood`): there is nothing to confirm, so it is treated like a failed read |
+| | Cancel while "Reading", before the result arrives. If the server had already finished the read, it counts (rare; the server can't tell) |
 | | Items added by typing or from the dish list (no AI call) |
 | | Choosing foods by tap |
 | | Changing a log that was already saved |
@@ -199,7 +201,8 @@ What counts is decided by the app on the phone (and checked on the server). **Th
 - **When the limit shows:** at check 3 in section 2.1, on the 4th attempt, before the camera or microphone opens. Never on the confirm screen, never after the user has already done the work, never during the check-in's other cards.
 - **Plus, the free month (store trial, founder decision 29 Nov) and family plan members** (up to 5 people including the payer, founder decision 29 Nov): no limit, no change on this screen.
 - **Limit sheet copy:** unchanged ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached)). "Plus is free for your first month." shows only if the store says the user is trial-eligible.
-- **Server check:** the vendor call is refused after 3 saves for Free users even if the phone's clock is changed. If the server refuses, the user sees the limit sheet, not an error.
+- **Server check:** the vendor call is refused after 3 counted reads for Free users even if the phone's clock is changed. If the server refuses, the user sees the limit sheet, not an error. Because discards now count, no separate safety cap on vendor calls is needed (open question 2 closed).
+- **Discard dialog:** "Discard this log?" (7.3) doesn't mention the limit. The limit is mentioned only when reached.
 
 ## 7. States
 
@@ -277,10 +280,12 @@ The day's food groups are the union of the confirmed items' groups. The evaluati
 
 ## 11. Test cases (for Malik)
 
-1. Close without edits: nothing saved, no dialog, counter unchanged.
+1. Close without edits: nothing saved, no dialog; on Free the read still counts as 1 AI log.
 2. Close after an edit: "Discard this log?"; "Keep checking" keeps the edit.
 3. Three saves on Free, then a 4th attempt: limit sheet before the camera opens.
-4. Two saves, one failed read, one cancel, one discard: the next attempt is allowed (only 2 count).
+4. Two saves and one discarded result on Free, then a 4th attempt: limit sheet (3 count).
+4a. Two saves, one vendor error, one time-out, one "no food found", one Cancel before the result: the next attempt is allowed (only 2 count).
+4b. One read, "Retake photo", then "Looks right": 2 count.
 5. Lab report photo after 3 meal logs on Free: allowed, no limit sheet.
 6. Midnight between "Reading" and "Looks right": the save counts for the new day.
 7. Airplane mode on the confirm screen: "Looks right" saves; Home shows the offline note; sync later.
@@ -302,11 +307,17 @@ English source; AZ and JA through the [translation workflow](../process/glossary
 
 | # | Question | For |
 |---|---|---|
-| 1 | Lab report photos don't count toward the 3 AI logs. This came in the 29 Nov brief; please record it in the decisions log and close paywall F4 | Kataoka |
-| 2 | A Free user can read unlimited photos if they discard each result (only saves count). Do we need a silent safety cap on vendor calls (for example 15 reads a day) to control cost? If yes, what does the user see when it's hit? | Kataoka, Gunduz |
-| 3 | Food items show no amount ("with amount" was in the brief). Portions don't change the Food score and the spec bans portion sizes (eating-disorder risk). OK to keep amounts for drinks and activity only? | Kataoka, Dr. Fatima |
+| 1 | ~~Lab report photos don't count toward the 3 AI logs.~~ **Decided:** team decision, recorded in [paywall 11](paywall.md#11-team-decisions) and PRD F4/F7; paywall F4 closed | — |
+| 2 | ~~Safety cap on vendor calls when discards don't count?~~ **Decided:** not needed. A discarded result now counts (section 14), so the 3-a-day limit caps vendor calls | — |
+| 3 | ~~Food amounts?~~ **Decided:** food is yes/no per food group only; no amounts in v1, portion sizes go to "Coming soon". Drinks keep size and count; activity keeps minutes (section 14) | — |
 | 4 | Is text typed in "Type it" after a failed voice read sent to the AI (and counted), or matched only against the on-phone dish list? This spec says the dish list only | Kataoka, Gunduz |
 | 5 | "Hide weight numbers" switches meal photos off (intended purpose). Should it, or should the user choose separately ("Don't track food")? Removing photos could feel like a penalty | Dr. Fatima |
 | 6 | Drinks logged by photo or voice and the check-in Drinks answer for the same day: which wins if they differ, and does a confirmed drink change an onboarding non-drinker's Alcohol status? | Dr. Fatima, Hirao |
 | 7 | Default container sizes and strengths in 5.2 | Dr. Fatima (verify) |
 | 8 | Per-item AI output (section 9) and the "unsure" and "drop" thresholds | Gunduz |
+
+## 14. Team decisions
+
+> **Kataoka, 29 Nov 2026**
+> - **Food is yes/no per food group only.** A food item shows the groups it counts as, never an amount. Portion sizes are not in v1; they are listed under "Coming soon" in the [PRD](../product/prd.md#8-coming-soon-not-in-version-1). Portions don't change the Food score ([scoring spec 6.2](../scoring/scoring-spec.md#62-food-15)), and amounts invite the calorie-style tracking we chose not to build (PRD non-goals). Drinks keep size and drink count (the Alcohol area needs grams); activity keeps minutes. Closes open question 3.
+> - **A free AI read the user discards still counts toward the 3 a day; a read that fails because of an error doesn't.** This **reverses** the earlier rule in this section and in [paywall 1](paywall.md#1-what-is-paid-and-what-is-free) (team decision 5, 28 Nov: "only saves count"). Reason: every result costs a vendor call, and "only saves count" let a Free user read without limit by discarding; the user also got the value of the read (they saw it). An error gives the user nothing, so it stays free. "No food found" and Cancel before the result count as errors. The founder has been told. Gunduz: the `quota` function counts on a successful server response, not on save; Malik: test cases 1, 4, 4a and 4b in section 11. Closes open question 2.

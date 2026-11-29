@@ -1,0 +1,122 @@
+# Setup for the check-in flows: a fresh install, onboarding finished with consent, ending on Home with today's
+# check-in not done yet. Uses the real onboarding test IDs (docs/qa/e2e.md section 4).
+# Inputs (env): LANGUAGE, LOCALE; DRINKER "true" or "false" (answer on screen 6, decides Card C); SMOKER "true" or
+# "false" (answer on screen 5; quit mode itself is started from Home with start-quit-plan.yaml).
+# Health is denied, so no sleep data arrives and Card A (sleep confirm) is shown, the same on every simulator.
+# The first check-in on onboarding screen 8a is skipped, so today's daily check-in starts empty.
+# OPEN (Kataoka, Halimat): does the 8a check-in count as the first day's daily check-in? If it does, Home shows
+# "done" after onboarding and the flows that start with home.today.startCheckIn need another first step.
+appId: com.tothe100.app
+---
+- runFlow:
+    file: launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: onboarding.welcome.continue
+- tapOn:
+    id: onboarding.welcome.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.skip
+- runFlow:
+    file: consent-give.yaml
+    env:
+      HEALTH: deny
+- tapOn:
+    id: onboarding.profile.skip
+
+# Screen 5: tobacco.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.tobacco
+    timeout: 5000
+- runFlow:
+    when:
+      true: ${SMOKER == 'true'}
+    commands:
+      - tapOn:
+          id: onboarding.tobacco.answer.yes
+      - scrollUntilVisible:
+          element:
+            id: onboarding.tobacco.type.cigarettes
+      - tapOn:
+          id: onboarding.tobacco.type.cigarettes
+      - scrollUntilVisible:
+          element:
+            id: onboarding.tobacco.quitPlan.no
+      - tapOn:
+          id: onboarding.tobacco.quitPlan.no
+- runFlow:
+    when:
+      true: ${SMOKER != 'true'}
+    commands:
+      - tapOn:
+          id: onboarding.tobacco.answer.never
+- scrollUntilVisible:
+    element:
+      id: onboarding.tobacco.smokeAtHome.no
+- tapOn:
+    id: onboarding.tobacco.smokeAtHome.no
+- tapOn:
+    id: onboarding.tobacco.continue
+
+# Screen 6: alcohol. AUDIT-C is not built yet, so "Yes" goes straight on.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol
+    timeout: 5000
+- runFlow:
+    when:
+      true: ${DRINKER == 'true'}
+    commands:
+      - tapOn:
+          id: onboarding.alcohol.answer.yes
+- runFlow:
+    when:
+      true: ${DRINKER != 'true'}
+    commands:
+      - tapOn:
+          id: onboarding.alcohol.answer.noOrRarely
+- tapOn:
+    id: onboarding.alcohol.continue
+
+- extendedWaitUntil:
+    visible:
+      id: onboarding.baseline
+    timeout: 5000
+- tapOn:
+    id: onboarding.baseline.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.checkIn
+    timeout: 5000
+- tapOn:
+    id: onboarding.checkIn.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.firstScore\.(score|building)
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: onboarding\.firstScore\.(chooseLater|continue)
+- tapOn:
+    id: onboarding\.firstScore\.(chooseLater|continue)
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- tapOn:
+    id: onboarding.rhythm.skip
+- runFlow:
+    file: finish-onboarding.yaml

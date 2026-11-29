@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1 |
+| Status | Draft 0.2, 29 Nov 2026: Health Connect rationale screen now shows the privacy policy itself (3.3) and the real permission names (3.2), per Dr. Fatima's review |
 | Owner | Halimat (screens), Sulaman (platform behaviour) |
 | Related | [PRD F6](../product/prd.md), [onboarding screens 3 and 9](onboarding.md), [daily check-in snap/say](daily-check-in.md), [notifications](notifications.md), [compliance 3.3 and 4](../compliance/compliance.md#33-consent-matrix), `packages/platform-health`, [wireframes](wireframes/paywall-help-permissions.html) |
 
@@ -66,6 +66,12 @@ Checked with the SDK status before showing the Connect button:
 ### 3.2 Primer and system screen
 - Onboarding 3 or later entry points, same primer as 2.2 with "Health Connect" in place of "Apple Health".
 - "Continue" opens the Health Connect permission screen. We request only the types listed in onboarding 3 that exist on Android: no background read, no history beyond 30 days in v1 (team decision 2, 28 Nov).
+- **The real permissions** (read only; full table with record types and what is kept: [privacy policy, Health Connect section 2](../compliance/privacy-policy-health-connect.md#2-permissions-we-request-for-hirao-sulaman-gunduz-and-the-play-declaration)):
+  - In the build today (`apps/mobile/app.config.ts`): `android.permission.health.READ_STEPS`, `android.permission.health.READ_SLEEP`.
+  - v1 target, added as each area is built: `READ_EXERCISE`, `READ_WEIGHT`, `READ_HEIGHT`, `READ_BLOOD_PRESSURE`, `READ_VO2_MAX`, `READ_MINDFULNESS` (only where `FEATURE_MINDFULNESS_SESSION` is available **(verify)**).
+  - **Never:** any `WRITE_*` permission; calorie and nutrition permissions (`READ_ACTIVE_CALORIES_BURNED`, `READ_TOTAL_CALORIES_BURNED`, `READ_BASAL_METABOLIC_RATE`, `READ_NUTRITION`; compliance 6.3); `READ_HEALTH_DATA_IN_BACKGROUND`; `READ_HEALTH_DATA_HISTORY`. Malik's CI manifest check fails the build if any of these appear (review HC7).
+  - Health Connect has no "active minutes" type. Active minutes are worked out from exercise sessions, and the rationale screen says so.
+  - Adding a permission means updating, in the same PR: the manifest, the privacy policy section, the rationale screen (same text), the Play Data safety form and the Health apps declaration.
 - The Health Connect screen has a **"Read privacy policy"** link (wording is Google's). It opens **our rationale screen (3.3)**. If our app doesn't provide that screen, Health Connect won't show the permission screen at all, so this is a launch blocker.
 
 ### 3.3 Health Connect rationale screen ("How To-the-100 uses your health data")
@@ -80,23 +86,24 @@ Required by Health Connect. Sulaman: one Activity, reached two ways (the same sc
 - uses the app language if one has been chosen, otherwise the phone's language, falling back to English;
 - has no tab bar and no links into the app; its only way out is back to Health Connect.
 
+**Why the screen shows the policy itself, not a summary.** The Health Connect guide says the rationale activity "must display the same privacy policy you provide for your app in the Google Play Console" ([Get started](https://developer.android.com/health-and-fitness/guides/health-connect/develop/get-started); review HC1). A short summary with a link may not pass. So the screen shows the privacy policy's own "Health Connect data" section first, then the whole policy, both bundled in the app.
+
+**Source text:** [privacy-policy-health-connect.md, section 3](../compliance/privacy-policy-health-connect.md#3-the-policy-text-english-source). The screen copies it **word for word**; this spec doesn't restate it, so the two can't drift apart. Halimat and Seima: don't edit the wording here; change the policy file through a PR, and the screen follows.
+
 **Layout** (scrolling text screen, 17-18 pt, headings 20 pt):
 1. Top bar: back arrow (label "Back to Health Connect"). Title: "How To-the-100 uses your health data".
-2. **What we read and why** (one row per Health Connect permission we request; must match the manifest and the Play health declaration word for word):
-   - Steps, exercise and active minutes: "for your Activity and Fitness and strength areas"
-   - Sleep: "for your Sleep area"
-   - Weight and height: "for your Body area"
-   - Blood pressure: "to show that you've measured it recently. We never say whether a reading is high or low."
-   - Mindfulness sessions: "for your Mood area" (only if requested; **verify against the final type list**)
-   - VO2 max: "for your Fitness and strength area, where your phone records it"
-3. **What we never do:** "We never sell your health data. We never use it for ads. We never write anything to Health Connect." (If writing is added later, this line and the declaration change together.)
-4. **Where it's kept:** "The detailed records stay on your phone. Only daily totals are saved to your account, encrypted." The storage region sentence follows the hosting decision, which the Azerbaijani lawyer's advice decides (founder decision 30, lawyer hired by 12 Dec 2026); until then, no region is named.
-5. **How long:** "We keep daily totals while you have an account. Delete your account in Me and everything is deleted within 30 days." (compliance 3.4)
-6. **How to stop:** "You can turn off any item here in Health Connect at any time, or in To-the-100 under Me → Connected data."
-7. **Full privacy policy:** link (opens the web page in the browser; the only network action, and it's optional).
-8. Small text: "A habits score, not a medical test." (G62)
+2. **The "Health Connect data" section of the privacy policy**, word for word, with its headings: What we read and why (one row per permission we request, named after the real Health Connect permission and matching the manifest), Where it's kept and how long, Who can see it, What we never do, How to stop and delete, How we protect it, Contact. Version and date line at the top of the section.
+3. Divider, then the heading "Full privacy policy" and the **full privacy policy text**, bundled in the app at the same version as the published web page. It's plain text with headings that screen readers can jump between (section 9). It ships in EN, AZ and JA; the language follows the rule above.
+4. Text link at the end: "Read the privacy policy on our website" (opens the web page in the browser; the only network action, and it's optional). The web page must show the same version number.
+5. Small text: "A habits score, not a medical test." (G62)
 
-Legal and Dr. Fatima check this text against the privacy policy, the Play Data safety form and the Health apps declaration (compliance 4, Google Play).
+**Rules:**
+- **The storage region** is a placeholder (`{STORAGE_REGION}`) until the hosting decision, which the Azerbaijani lawyer's advice decides (founder decision 30, lawyer hired by 12 Dec 2026). Until then, the sentence ends after "encrypted" and no region is named.
+- **Same version everywhere:** the bundled policy, the web page and the Play Console listing carry one version number. Release checklist item (Hirao): the bundled text equals the published text **(verify against current Play review practice)**. A policy change that isn't yet live on the web must not ship in the app, and the other way round.
+- **No personal data, no network call, no sign-in** (as above). The bundled policy is a static file, not fetched.
+- **Lines that depend on answers** (blood pressure date only, HC4; staff access, HC9; no Health Connect data in AI requests; deleting imported data): see the placeholder table in [the policy file, 3.1](../compliance/privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone). The screen shows whatever the published policy says.
+
+Counsel and Dr. Fatima check the policy text against the Play Data safety form and the Health apps declaration (compliance 4, Google Play). Seima translates the policy file, not this screen.
 
 ### 3.4 After the system screen
 
@@ -202,6 +209,8 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health) and no phot
 | P1 | Fresh install, Android 13, Health Connect not installed | Install state; after installing and returning, the Connect flow continues |
 | P2 | Health Connect screen → "Read privacy policy" while the app is not running and not signed in | Rationale screen opens, offline, in the app or phone language, back returns to Health Connect |
 | P3 | Same on Android 14+ (system Health Connect) | Same screen via the activity alias |
+| P2b | Rationale screen content, offline, each language | Starts with the "Health Connect data" section word for word from the policy file, then the full bundled policy; version number equals the published policy |
+| P2c | Merged release manifest | Only the read permissions in 3.2; no `WRITE_*`, no calorie or nutrition permission, no background or history permission; each permission has a row in the policy section |
 | P4 | Cancel Health Connect twice | "Turn on access in Health Connect" screen; "Open Health Connect" lands on our app's permissions |
 | P5 | iOS: deny all Health reads | No error; areas show "—"; after 24 hours the Activity item suggests checking access |
 | P6 | Camera denied, tap "Take a photo" | Off sheet; "Choose from gallery" works with no permission prompt |
@@ -221,3 +230,6 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health) and no phot
 | R4 | Final Health type list (mindful minutes, State of Mind, alcohol on iOS) so the rationale screen and the declarations match | Sulaman, Dr. Fatima |
 | R5 | Storage-region sentence on the rationale screen waits for the hosting decision (founder decision 30: the Azerbaijani lawyer's advice decides) | Founder, Dr. Fatima |
 | R6 | ~~Huawei wording (3.1)~~ **Decided:** not supported in v1, wording as in 3.1 (founder decision 28) | — |
+| R7 | Bundling the full privacy policy: file format, how the release check compares it with the published page, and the version number shown | Hirao, Sulaman |
+| R8 | Blood pressure: date of the latest reading only, or values too (review HC4)? Changes one line of the policy | Gunduz, Hirao; Dr. Fatima approves |
+| R9 | Can users delete their imported Health Connect totals without deleting the account (policy placeholder `{DELETE_IMPORTED_PATH}`)? | Hirao, Halimat |

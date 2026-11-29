@@ -1,0 +1,21 @@
+# Taps Done on the check-in sheet and checks Home afterwards. PROPOSED IDs (apps/e2e/src/checkInTestIds.ts).
+# Expected (docs/design/daily-check-in.md, "After Done"): the sheet closes, Home's Today shows the check-in as done
+# and "Start check-in" is gone. The toast is checked in checkin-happy-path.yaml, right after Done, because it
+# disappears on its own.
+appId: com.tothe100.app
+---
+- assertVisible:
+    id: checkIn.footer.done
+    enabled: true
+- tapOn:
+    id: checkIn.footer.done
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.sheet
+    timeout: 5000
+- assertVisible:
+    id: tabs.home
+- assertNotVisible:
+    id: home.today.startCheckIn
+- assertVisible:
+    id: home.today.checkInDone

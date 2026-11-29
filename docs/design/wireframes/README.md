@@ -4,7 +4,7 @@
 |---|---|
 | Owner | Halimat (UX/UI) |
 | Date | 28 Nov 2026 (week 1 task from the team review) |
-| File | [index.html](index.html) (Home and onboarding, week 1), [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2) [paywall-help-permissions.html](paywall-help-permissions.html) (paywall, Need help, permission screens, week 3) and [snap-confirm.html](snap-confirm.html) (snap or say confirm screen, 29 Nov). Each is one self-contained page with no external scripts or fonts |
+| File | [index.html](index.html) (Home and onboarding, week 1), [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2) [paywall-help-permissions.html](paywall-help-permissions.html) (paywall, Need help, permission screens, week 3), [snap-confirm.html](snap-confirm.html) (snap or say confirm screen, 29 Nov) and [home-score.html](home-score.html) (Home with a score, build frames HS1-HS15 and a component board, 29 Nov). Each is one self-contained page with no external scripts or fonts |
 | Specs | [Home](../home-and-pillars.md), [onboarding](../onboarding.md), [score display rules](../score-display-rules.md), [paywall](../paywall.md), [Need help](../need-help.md), [permissions](../permissions.md), [design foundations](../README.md) |
 
 ## How to open
@@ -123,6 +123,20 @@ Things to check on a device: the paywall footer at 200% on 360 x 800 with an AZN
 | 5. Languages | Azerbaijani on Android 360 (K16), Japanese on iPhone (K17) |
 
 Things to check on a device: K10 at 200% on 360 x 800 and with 3-button navigation (the first chip's controls sit on the fold). Usability tasks are in [snap-confirm 10](../snap-confirm.md#10-usability-test-tasks-same-5-people-per-language).
+
+## 29 Nov: Home with a score (build frames)
+
+[home-score.html](home-score.html). Spec: [Home with a score: build spec](../home-and-pillars.md#home-with-a-score-build-spec). It has the same live measurement script as index.html, plus a "Focus title" line, so the title-visible rule can be checked in the browser.
+
+| Section | Frames |
+|---|---|
+| 1. Default text | Normal (HS1 iPhone, HS2 Android), review day (HS3), review day in the baseline week (HS4), check-in done on review day (HS5), day 1 with "Finish check-in" (HS6), building your score (HS7), welcome back + offline + review + baseline (HS8), consent off (HS9) |
+| 2. 200% text | Normal (HS10), review day in the baseline week (HS11), done and offline (HS12) |
+| 3. Languages | Azerbaijani on Android 360 with current glossary terms (HS13, replaces L1), Japanese on iPhone (HS14) |
+| 4. Below the fold | Full scroll with pillar rows, Health numbers, Areas to add, Family (buddy score as a number only), Extras (HS15) |
+| 5. Component board | Score ring variants, Today rows, Today button area, focus card, pillar rows, at default and 200% (P1, P2) |
+
+**Change in this round:** at default text, "Start check-in" and "Snap or say a meal" sit side by side (half width each); the done message takes the primary button's half. This saves about 50 pt and keeps the focus title on the first screen in the cases that failed or were borderline before (H4 review day on Android, review day in the baseline week). Re-check of H3, H4, H6 and L1: [Home build spec 8](../home-and-pillars.md#8-fit-check-at-default-text-re-check-of-h3-h4-h6-and-l1-against-the-title-visible-rule). Still to check on a device: HS8 (about 2 dp spare, estimate), and Azerbaijani with offline or with 3-button navigation.
 
 ## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
 

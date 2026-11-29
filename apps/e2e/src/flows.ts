@@ -8,7 +8,7 @@ export const appId = 'com.tothe100.app'
  * Tags a top-level flow may carry. `pending` flows are written ahead of the screens and skipped by default.
  * `largeText` flows run at 200% text: the runner sets the size before the flow and restores it after.
  */
-export const knownTags = ['smoke', 'language', 'onboarding', 'largeText', 'pending'] as const
+export const knownTags = ['smoke', 'language', 'onboarding', 'checkIn', 'largeText', 'pending'] as const
 
 export type FlowFile = {
   /** File name, for example `language-az.yaml`. */

@@ -1,0 +1,89 @@
+# Daily check-in in quit mode (docs/design/daily-check-in.md Card E, other-screens.md "Quit mode", compliance 6.4).
+# A smoker who doesn't drink. Expected: no smoke-free card before the quit plan starts; after it starts, the
+# check-in ends with "Smoke-free today?"; "I slipped" shows the supportive line and nothing else changes; the
+# answer is saved and can be changed to Yes, which hides the line; no drinks card for a non-drinker.
+# "No drinks card" is checked at the top and after scrolling to the food card; the strict check (the card is not
+# rendered at all) belongs in Sulaman's component tests.
+# PENDING: the check-in and quit mode are not built yet. IDs are proposals (apps/e2e/src/checkInTestIds.ts). The slip
+# line is the spec's English; switch to the core-i18n key once it exists (Seima and Dr. Fatima to review).
+appId: com.tothe100.app
+name: Check-in - quit mode card
+tags:
+  - checkIn
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "true"
+
+# Before quit mode: no smoke-free card.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- assertNotVisible:
+    id: checkIn.drinks
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.snapOrSay
+- assertNotVisible:
+    id: checkIn.drinks
+- assertNotVisible:
+    id: checkIn.smokeFree
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.sheet
+    timeout: 5000
+
+- runFlow:
+    file: subflows/start-quit-plan.yaml
+
+# In quit mode: Card E is the last card.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- assertNotVisible:
+    id: checkIn.drinks
+- scrollUntilVisible:
+    element:
+      id: checkIn.smokeFree.answer.slipped
+- assertNotVisible:
+    id: checkIn.drinks
+- assertNotVisible:
+    id: checkIn.smokeFree.slipMessage
+- tapOn:
+    id: checkIn.smokeFree.answer.slipped
+- assertVisible:
+    id: checkIn.smokeFree.answer.slipped
+    selected: true
+- assertVisible:
+    id: checkIn.smokeFree.slipMessage
+    text: "That's okay. Every smoke-free day still counts."
+- takeScreenshot: checkin-quit-slipped-${LANGUAGE}
+- runFlow:
+    file: subflows/check-in-done.yaml
+
+# Reopen: the slip is kept and can be changed to Yes, which hides the line.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.smokeFree.answer.slipped
+- assertVisible:
+    id: checkIn.smokeFree.answer.slipped
+    selected: true
+- tapOn:
+    id: checkIn.smokeFree.answer.yes
+- assertVisible:
+    id: checkIn.smokeFree.answer.yes
+    selected: true
+- assertNotVisible:
+    id: checkIn.smokeFree.slipMessage
+- runFlow:
+    file: subflows/check-in-done.yaml

@@ -1,0 +1,118 @@
+# Daily check-in, main path (docs/design/daily-check-in.md, PRD F3): a drinker answers three cards (mood, drinks,
+# food) and taps Done. Expected: Done is shown but inactive until the first answer; "Need help?" is on the mood card
+# before any face is chosen; no smoke-free card outside quit mode; the whole check-in, from "Start check-in" to
+# Done, takes under 30 seconds; the sheet closes, the toast shows once and Home shows the check-in as done.
+# Card A (sleep confirm) shows because the simulator has no sleep data; it is left blank on purpose, so this is
+# also the spec's "three cards" case.
+# The 30-second check measures the app plus Maestro's own time per command (about 0.5-1.5 s), so it is a ceiling for
+# slow screens, not the user test. The user test (tester aged 60+, first try) is in the usability plan.
+# PENDING: the check-in is not built yet. IDs are proposals (apps/e2e/src/checkInTestIds.ts) for Sulaman's
+# `checkIn.<card>.<element>` IDs; match them, run on iOS and Android, then remove `pending`.
+appId: com.tothe100.app
+name: Check-in - main path under 30 seconds
+tags:
+  - checkIn
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "true"
+      SMOKER: "false"
+- extendedWaitUntil:
+    visible:
+      id: home.today.startCheckIn
+    timeout: 10000
+
+- evalScript: ${output.checkInStartedAt = Date.now()}
+- tapOn:
+    id: home.today.startCheckIn
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- assertVisible:
+    id: checkIn.footer.done
+    enabled: false
+- assertVisible:
+    id: checkIn.sleep
+
+# Card B: mood. "Need help?" never depends on the face chosen, so it is there before any answer.
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.4
+- assertVisible:
+    id: checkIn.mood
+- assertVisible:
+    id: checkIn.mood.needHelp
+- tapOn:
+    id: checkIn.mood.answer.4
+- assertVisible:
+    id: checkIn.mood.answer.4
+    selected: true
+# Done works after one answer.
+- assertVisible:
+    id: checkIn.footer.done
+    enabled: true
+
+# Card C: drinks.
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.answer.none
+- tapOn:
+    id: checkIn.drinks.answer.none
+- assertVisible:
+    id: checkIn.drinks.answer.none
+    selected: true
+
+# Card D: food. Question 1 chips, then question 2 "Any of these today?" answered No.
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.option.vegetables
+- assertVisible:
+    id: checkIn.food
+- tapOn:
+    id: checkIn.food.option.vegetables
+- assertVisible:
+    id: checkIn.food.option.vegetables
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.limit.answer.no
+- tapOn:
+    id: checkIn.food.limit.answer.no
+- assertVisible:
+    id: checkIn.food.limit.answer.no
+    selected: true
+# Only "Yes" reveals the limit-food chips.
+- assertNotVisible:
+    id: checkIn.food.limit.option.sweets
+# The food card is the last card outside quit mode.
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.snapOrSay
+- assertNotVisible:
+    id: checkIn.smokeFree
+
+- tapOn:
+    id: checkIn.footer.done
+- assertTrue: ${Date.now() - output.checkInStartedAt < 30000}
+- extendedWaitUntil:
+    visible:
+      id: home.toast.checkInDone
+    timeout: 3000
+- assertVisible:
+    id: home.toast.checkInDone
+    text: "Check-in done. See you tomorrow."
+- assertNotVisible:
+    id: checkIn.sheet
+- assertNotVisible:
+    id: home.today.startCheckIn
+- assertVisible:
+    id: home.today.checkInDone
+- takeScreenshot: checkin-done-${LANGUAGE}
