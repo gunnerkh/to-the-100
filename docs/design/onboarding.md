@@ -14,6 +14,7 @@
 - No account until screen 9. Data stays on the device until sign-in.
 
 ## Screen 1: Welcome and your why
+- **Language (team decision T7):** a language button at the top, end side, showing the current language in its own name ("English", "Azərbaycanca", 「日本語」). Tapping it opens a short list of the three languages; the choice applies at once, without restarting the app, and is kept in Me → Language and units. Default before any choice: the phone's language if it is English, Azerbaijani or Japanese, otherwise English. **The in-app choice always wins over the phone's language**, because iOS offers no Azerbaijani system language, so many Azerbaijani users run their phone in Russian, English or Turkish. Button at least 48 x 48 pt, screen reader label "Language: English".
 - **Top:** app name and a calm illustration.
 - **Title:** "Habits for a longer, healthier life"
 - **Body:** "One score out of 100 for the habits research links to living well for longer, and one small step each week."
@@ -39,7 +40,7 @@
 - **States:**
   - Health Connect not installed (Android 13 and lower): "Install Health Connect to bring in your steps" with a Play Store button and "Skip".
   - Permission denied: "No problem. You can add things by hand, and connect later in Me."
-  - No consent: the app still works for check-ins, but nothing from Health is read; show "You can turn this on later in Me". Screens 5 (tobacco), 6 (alcohol) and 7 (quick baseline) are **not shown**; the flow goes from screen 4 to screen 8 (team decision T3). They are asked once, straight after the user gives consent later (Me → Privacy and data), each with its usual Skip.
+  - No consent: the app still works for check-ins, but nothing from Health is read; show "You can turn this on later in Me". Screens 5 (tobacco), 6 (alcohol) and 7 (quick baseline) are **not shown**; the flow goes from screen 4 to screen 8 (team decision T3), which then shows its no-consent version (T8). They are asked once, straight after the user gives consent later (Me → Privacy and data), each with its usual Skip.
   - Not supported on this phone (Android without Health Connect, for example Huawei without Google services): founder decision 28, not supported in v1. Wording in [permissions 3.1](permissions.md#31-before-asking-is-health-connect-there); the user continues and adds steps and sleep by hand.
   - Every other permission state (Health Connect needs an update, cancelled twice, the Health Connect rationale screen, iOS read permissions that can't be checked): [permissions.md](permissions.md#3-health-connect-android).
 
@@ -80,6 +81,12 @@
   - "What we know so far": 2-3 lines ("Smoke-free: Great · Sleep: Good · Activity: from your steps").
   - "Your first step this week": one action from the weakest measured area, with "Make it my focus".
 - Reduced motion: no counting animation.
+- **Without health-data consent (team decision T8):** Part 1 is skipped: **no mood question** and no drinks question (both are health data). Part 2 shows no ring, no number and no "X of 11":
+  - Title: "Add your data to see your score"
+  - Body: "Your score needs your OK to use your health information. You can turn it on now, or later in Me."
+  - Primary: "Turn on health data" (opens the screen 3 consent block; consent needs the agree action, T4). After consent the user goes through screens 5-7, then the normal screen 8.
+  - Secondary: "Not now" goes to screen 9.
+  - No "What we know so far" and no first step (nothing is measured). Strings for Seima; health wording check by Dr. Fatima.
 
 ## Screen 9: Your rhythm and save your score
 - "When should we check in?" Morning (8:00) · Evening (20:00) · Pick a time.
@@ -105,4 +112,8 @@ Drop-off per screen; time to first score; share completing screen 3 consent; sha
 > - **T4. Consent needs the agree action:** ticked box + primary button = consent. Ticked box + "Not now" = declined. One clear action for one clear consent (GDPR Art. 9, APPI).
 > - **T5. Skipped birth year:** no guessed age; general adult ranges until the user adds it.
 > - **T6. "I already have an account":** goes straight to sign-in.
-> - Still open: what screen 8 shows without consent (no score can be calculated), and whether the mood question there is asked without consent. Halimat and Dr. Fatima, see status.
+> - ~~Still open: what screen 8 shows without consent, and whether the mood question is asked.~~ Decided in T8 below.
+
+> **Kataoka, 29 Nov 2026: second round**
+> - **T7. In-app language first:** the language the user picks in the app wins over the phone's language; the choice is offered on screen 1 and kept in Me → Language and units. iOS has no Azerbaijani system language, so following the phone alone would lock many Azerbaijani users out of Azerbaijani. Sulaman: `apps/mobile/src/i18n.ts` reads the saved choice before the device language; Malik: the language flows in `docs/qa/e2e.md` switch language in the app.
+> - **T8. Screen 8 without consent:** no mood or drinks question, and "Add your data to see your score" with "Turn on health data" and "Not now" instead of the reveal. Mood and drinks are health data, and without consent there is no score to show them in. Closes the open point from the first round (Halimat, Dr. Fatima).

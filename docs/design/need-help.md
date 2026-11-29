@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.3, 29 Nov 2026. English wording approved by Dr. Fatima (section 7.1); H1, H2, H3 (EN), H4, H5 decided. **Still needs the mental-health advisor's sign-off, native review of AZ and JA, and a human check of every number before build.** Review notes: [crisis and paywall review](../compliance/crisis-and-paywall-review.md) |
+| Status | Draft 0.4, 29 Nov 2026. English wording approved by Dr. Fatima (section 7.1); H1, H2, H3 (EN), H4, H5 decided; Azerbaijan fallback screen and the verification steps for its candidate lines added (5.1, 5.2). **Still needs the mental-health advisor's sign-off, native review of AZ and JA, and a human check of every number before build.** Review notes: [crisis and paywall review](../compliance/crisis-and-paywall-review.md) |
 | Owner | Halimat (layout, states), Dr. Fatima (wording, trigger rules, crisis lines) |
 | Related | [PRD F13](../product/prd.md), [compliance 2.2 and 6.1](../compliance/compliance.md#61-mental-health-and-crisis), [glossary G44](../process/glossary.md#6-navigation-and-screens), [string inventory 364-368](../localisation/string-inventory.md), [daily check-in](daily-check-in.md), [wireframes](wireframes/paywall-help-permissions.html) |
 
@@ -109,7 +109,7 @@ Desk research by Dr. Fatima on **29 Nov 2026** from the services' own pages or g
 
 | Country | Emergency button | Talk to someone (draft, max 3 cards, in this order) | Notes |
 |---|---|---|---|
-| Azerbaijan | 112 **(verify)** | **No verified adult crisis or emotional-support line found.** v1 shows no card. Candidates for the advisor to test by phone, not shown until verified: (a) "İnam" line of the Mental Health Centre, 012 566 50 61, reported as free and 24 hours in a **2017** news article only; (b) youth crisis line 510-66-36 (Initiative for Development, for ages 14-29, so it would fit our 18-29 users if labelled "For ages 18-29"). The Child Helpline 116 111 is for children and adolescents, so it is not shown | Until a line is verified: emergency block, then "Talk to someone you trust" directly under it, then the "Find a helpline" link. The screen never looks empty or broken |
+| Azerbaijan | 112 **(verify)**; 103 (ambulance) as a second, smaller button **(verify)** | **No verified adult crisis or emotional-support line found.** v1 shows no card. Candidates for the advisor to test by phone, not shown until verified: (a) "İnam" line of the Mental Health Centre, 012 566 50 61, reported as free and 24 hours in a **2017** news article only; (b) youth crisis line 510-66-36 (Initiative for Development, for ages 14-29, so it would fit our 18-29 users if labelled "For ages 18-29"). The Child Helpline 116 111 is for children and adolescents, so it is not shown | Until a line is verified, the exact screen is in **5.1** (112, then "Talk to someone you trust", then the directory link). How a candidate becomes verified: **5.2**. The screen never looks empty or broken |
 | Japan | 119 (ambulance); 110 (police) as a second, smaller button **(verify)** | 1. よりそいホットライン 0120-279-338, 24 hours, free (from 050 IP phones 050-3655-0279) **(verify)**; 2. #いのちSOS 0120-061-338, 24 hours, free **(verify)**; 3. いのちの電話 0120-783-556, free, 16:00-21:00 daily and from 08:00 on the 10th of each month to 08:00 the next day **(verify)** | Source: MHLW まもろうよ こころ phone list. Use the free 0120 numbers. The Navi Dial numbers (いのちの電話 0570-783-556, 10:00-22:00; こころの健康相談統一ダイヤル 0570-064-556) charge per call and carrier free-call plans don't apply, so they are not shown in v1 |
 | United States | 911 | 988 Suicide & Crisis Lifeline: call or text 988, chat at chat.988lifeline.org; 24/7, free; Spanish available **(verify)** | The service's own name contains "Suicide"; that's acceptable inside the card, never in our labels |
 | United Kingdom | 999 (112 also works) | 1. Samaritans 116 123, 24 hours, free from any phone (Welsh line 0808 164 0123) **(verify)**; 2. Shout: text SHOUT to 85258, 24/7, free **(verify)** | Samaritans' own text service closed in 2020; don't add a Samaritans "Text" button |
@@ -121,6 +121,66 @@ Desk research by Dr. Fatima on **29 Nov 2026** from the services' own pages or g
 
 Dr. Fatima's country list from the 28 Nov report (AZ, JA, UK, US, Canada, Australia, Ireland, India) is the first batch.
 
+### 5.1 Azerbaijan in v1: the fallback screen, exactly (Dr. Fatima, 29 Nov 2026)
+
+Shown when the country (3.1) is Azerbaijan and `crisisLines.v1` has **no verified AZ line**. This is the production layout until a line passes 5.2. It is not the general "country not covered" fallback in 3.1: the user's country is known, so we name its own numbers and put the trusted-person step above the directory.
+
+Order from top to bottom (pushed screen; the automatic sheet adds `help.auto.line` above the title and "Back to my log" at the bottom, as in 4.3):
+
+| # | Element | English | Azerbaijani (draft, native review) | Key |
+|---|---|---|---|---|
+| 1 | Top bar | back arrow or ✕ | — | — |
+| 2 | Title | You don't have to go through this alone | Bununla tək üzləşməli deyilsiniz | `help.title` |
+| 3a | Emergency text | If you're in danger now, call 112. | Təhlükə altındasınızsa, 112 nömrəsinə zəng edin. | `help.emergency.text` |
+| 3b | Primary button, full width, 56 pt | Call 112 | Zəng edin: 112 | `help.emergency.button` |
+| 3c | Secondary button, smaller (same pattern as Japan's 110), **only after 5.2 step E confirms 103** | Call 103 (ambulance) | Zəng edin: 103 (təcili tibbi yardım) | `help.emergency.ambulance` (new, AZ only) |
+| 4 | Section heading (moves up into the place of "Talk to someone") | Talk to someone you trust | Etibar etdiyiniz biri ilə danışın | `help.trust.heading` |
+| 4a | Secondary button | Message someone you trust | Etibar etdiyiniz birinə yazın | `help.trust.button` |
+| 5 | Secondary button | Find a helpline in your country | Ölkənizdə dəstək xətti tapın | `help.fallback.directory` |
+| 5a | Line under it | Opens findahelpline.com in your browser. | findahelpline.com saytı brauzerdə açılacaq. | `help.fallback.directoryNote` |
+| 6 | Small text, 15 pt | To-the-100 is not a medical or emergency service. | To-the-100 tibbi və ya təcili yardım xidməti deyil. | `help.footer` |
+| 7 | Text link | Change country | Ölkəni dəyişin | `help.country.change` |
+
+Rules for this screen:
+- **No "Talk to someone" heading and no empty card area.** The trusted-person section takes its place, so the screen reads as complete.
+- **No unverified number anywhere**, not as a card, not as plain text, not in "Read more". The candidates in section 5 live only in this spec and in `crisisLines.v1` with `verified: false`, which production builds don't read.
+- The directory link opens `https://findahelpline.com/countries/az` in the system browser (3.1). On 29 Nov 2026 that page lists only the Child Helpline 116 111. Keep the link (the directory may add adult services before we do), and re-check the page at every 3-monthly review. If the advisor finds the page misleading for adults, drop item 5 for AZ and keep 1-4 and 6-7.
+- **103 (item 3c):** Azerbaijan has separate numbers: 112 is the Ministry of Emergency Situations line, 102 police, 103 ambulance ([Ministry of Emergency Situations, 112 call centre](https://fhn.gov.az/en/education/112-call-center); [Azercell, emergency services](https://azercell.com/en/personal/help/emergency-services.html)). Travel advisories differ on whether 112 reliably reaches an ambulance. 112 stays first, as decided. 103 is added only if 5.2 step E shows that 112 doesn't always pass calls on to the ambulance service. If it is added, Seima reviews `help.emergency.ambulance`.
+- At 200% text on 360 x 800: items 2-3b stay on the first screen (as 6, "Large text"); 4 and 5 follow on scroll.
+- Screen reader order is the table order. The numbers are read digit by digit ("Call 1 1 2, button").
+- When a line passes 5.2, the layout goes back to section 3: the verified card goes under "Talk to someone", and "Talk to someone you trust" moves back below it. No other change.
+
+Test T9 checks this layout.
+
+### 5.2 Verifying the two Azerbaijani candidates
+
+**Who calls.** An Azerbaijani-speaking person named by the mental-health advisor, ideally the advisor or a clinician they trust (not a developer testing on the side). They also speak Russian, because some services answer in Russian. One person makes the calls and a second person (Dr. Fatima or the advisor) reviews the record. The founder budgets the hours (review 5, item 8).
+
+**How to call (ethics first).** These are crisis lines. The caller says in the first sentence that they are **not calling for themselves**: "I'm calling from a health app that wants to list your service. Is now a good time for two minutes, or should I call another time?" If the line is busy or a caller in distress might be waiting, hang up and try later. Never role-play a crisis. Calls are made from ordinary Azercell, Bakcell and Nar mobile numbers (one each if possible), because cost and routing can differ by network.
+
+**Steps for each candidate** ((a) "İnam" line 012 566 50 61; (b) youth crisis line 510-66-36; dial each from a mobile as the service gives it, with the Baku code where needed **(verify the dialling format)**):
+
+| Step | What to do | What to ask or record |
+|---|---|---|
+| A | Desk check first | Is there a current page (2025 or later) from the service, the Ministry of Health, the Mental Health Centre or the Ministry of Youth and Sport with this number? Record the URL and date |
+| B | Call 1, a weekday between 10:00 and 17:00 | Who answers (organisation name as they say it); is it a person or a recording; are the people answering trained counsellors or psychologists; which languages (Azerbaijani, Russian, others) |
+| C | Ask about the service | Hours (24 hours, or which days and times); **do they take adult callers, and is there an age limit** (for (b): do they take callers over 29?); is the call free from mobile networks, or charged at the normal rate; is it confidential or anonymous; is there a text, WhatsApp or chat channel; what they do if a caller is in immediate danger (do they connect to 103 or 112) |
+| D | Ask about listing | May a wellness app show the service's name and number? How do they want it described (one line)? A contact (email or phone) for our 3-monthly re-check, and whether they can confirm in writing |
+| E | 112 and 103: don't test-call emergency numbers | Check against official sources only (Ministry of Emergency Situations, Ministry of Health, the mobile operators' pages): does 112 connect callers to the ambulance service as well, and is 112 free from every mobile network and from a phone without a SIM? Ask the line in C how they direct callers in danger. **Never place a test call to 112 or 103** |
+| F | Call 2, on another day, outside office hours (after 21:00 or at the weekend), only if the service says it is 24 hours or has evening hours | Answered by a person from the same service? Record the time |
+| G | Write the record in `crisisLines.v1` | country `AZ`, name as the service writes it, number exactly as dialled, channels, hours, languages, age limit, cost, source URL, `verifiedBy` (name and role), `dateChecked`, `method` ("2 calls + written confirmation" or similar), notes |
+
+**What makes a line "verified" (all of these):**
+1. A person from the named service answered on **two separate days**, and at least once outside office hours if the service claims 24-hour or evening hours. Hours we show = hours confirmed, never the hours from the 2017 article.
+2. The service confirmed that it **takes adult callers**. For (b), if it only takes ages 14-29, it can be shown only with the label "For ages 18-29" and only if the advisor agrees that this helps more than it confuses older users. If it doesn't take adults at all, it isn't shown.
+3. **Cost** confirmed for at least two mobile networks. The card says "free" only if the call is confirmed free; otherwise "Call charges apply" (`help.card.charges`).
+4. A **current public source** (step A) **or** written confirmation from the service (email or letter) that the number and hours are right. A phone call alone isn't enough, because numbers change without notice.
+5. The **mental-health advisor signs off** the entry, and the record has `verifiedBy` and `dateChecked`. Only then does the production build show the card.
+
+**If a candidate fails** (no answer on 3 tries on different days, a different service answers, or no adult callers): record the result with the date in `crisisLines.v1` as `verified: false` with the reason, keep the 5.1 layout, and look again at the next 3-monthly review. Also ask the advisor and the Azerbaijani lawyer (hired by 12 Dec) whether they know a current adult line.
+
+**Re-check:** every verified AZ entry is re-checked every 3 months (rule 6): one call plus the source page. If the number stops answering, the build goes back to 5.1 in the next config update.
+
 ## 6. States
 
 | State | Behaviour |
@@ -129,7 +189,7 @@ Dr. Fatima's country list from the 28 Nov report (AZ, JA, UK, US, Canada, Austra
 | Phone can't make calls (tablet, no SIM) | "Call" buttons become "Copy number"; the numbers are large text. A line: "This device can't make calls. You can call from another phone." |
 | Line closed now (outside its hours) | The card stays; the hours line says "Open again at 10:00". The emergency block is unchanged |
 | Country unknown or not covered | Section 3.1 fallback |
-| List not yet verified (development) | Debug banner in non-production builds only. Production builds without a verified list for a country use the fallback |
+| List not yet verified (development) | Debug banner in non-production builds only. Production builds without a verified list for a country use the fallback (Azerbaijan: the 5.1 layout) |
 | App locked | Reachable from the lock screen without unlocking |
 | Large text (200%) | Everything stacks. The emergency button may take 2 lines; the number never breaks across lines (non-breaking, `tel:` text kept whole). Item 3 stays on the first screen at 200% on 360 x 800; crisis cards follow below |
 | Screen reader | Title, then the emergency text, then "Call 1 1 2, button" (numbers read digit by digit), then each card as one group: name, what it is, hours, then its buttons |
@@ -154,6 +214,7 @@ English is approved by Dr. Fatima (29 Nov 2026), pending the mental-health advis
 | `help.emergency.text` (365) | If you're in danger now, call {number}. | Təhlükə altındasınızsa, {number} nömrəsinə zəng edin. | 身の危険が迫っているときは、{number}に電話してください。 |
 | `help.emergency.button` | Call {number} | Zəng edin: {number} | {number}に電話する |
 | `help.emergency.police` (JA only) | Call 110 (police) | — | 110（警察）に電話する |
+| `help.emergency.ambulance` (AZ only, only if 5.2 step E adds it) | Call 103 (ambulance) | Zəng edin: 103 (təcili tibbi yardım) | — |
 | `help.lines.heading` | Talk to someone | Kiminləsə danışın | 話を聞いてもらう |
 | `help.card.call` · `.text` · `.chat` | Call · Text · Chat online | Zəng edin · Mesaj yazın · Onlayn yazın | 電話する・SMSで相談・チャットで相談 |
 | `help.card.open24` | Open 24 hours | 24 saat açıqdır | 24時間対応 |
@@ -192,7 +253,8 @@ Notes for reviewers:
 | T6 | Phrase in a log while offline | Sheet opens (on-device check) |
 | T7 | Open from Me at 200% text on 360 x 800 | "Need help?" on Me's first screen; emergency button visible without scrolling |
 | T8 | Region Japan, app language English | Japanese services, each marked "In Japanese"; 119 on the button |
-| T9 | Region Azerbaijan | 112 button, no unverified line shown, "Talk to someone you trust" under it |
+| T9 | Region Azerbaijan, no verified AZ line in `crisisLines.v1` | Exactly the 5.1 layout: 112 button first, no "Talk to someone" heading and no card, "Talk to someone you trust" directly under the emergency block, then "Find a helpline in your country" opening findahelpline.com/countries/az in the system browser; no unverified number anywhere on the screen |
+| T9b | Region Azerbaijan, config with one entry `verified: true` | Section 3 layout: the card under "Talk to someone", then "Talk to someone you trust" |
 | T10 | Region not covered | "Call your local emergency number", 112 dialled, directory link |
 | T11 | App lock on, locked | "Need help?" link on the lock screen opens the screen without unlocking |
 | T12 | After an automatic open | No notification, no server event other than `help_screen_viewed`, nothing in Progress, nothing shared |
@@ -211,5 +273,5 @@ Notes for reviewers:
 | H3 | Wording of the extra line for the automatic sheet, in all three languages | **EN decided** (4.3, 7.1). AZ and JA drafts in 7.1 wait for Seima and the native reviewers |
 | H4 | Which helpline directory to link for uncovered countries | **Decided: Find A Helpline** (3.1), pending the mental-health advisor |
 | H5 | Should a 2-minute breathing exercise appear on this screen? | **Decided 29 Nov: no** (section 3) |
-| H6 | Azerbaijan: is there any verified adult line we can add, or is 112 plus "someone you trust" the v1 answer? | **v1 answer: 112 plus "someone you trust" plus the directory link.** No verified adult line found on 29 Nov. Two candidates (section 5) need a test call by an Azerbaijani-speaking person before they can be added. Founder: budget a few advisor hours for this |
+| H6 | Azerbaijan: is there any verified adult line we can add, or is 112 plus "someone you trust" the v1 answer? | **v1 answer: 112 plus "someone you trust" plus the directory link**, laid out exactly as in 5.1. No verified adult line found on 29 Nov. The two candidates go through the 5.2 steps (two calls by an Azerbaijani-speaking person named by the advisor, plus a current source or written confirmation, plus the advisor's sign-off). Founder: budget a few advisor hours for this. Open: whether to add 103 (ambulance) as a second button (5.2 step E) |
 | H7 | JA: is 「困ったときは」 the right entry label next to mood faces 「とてもつらい」? (glossary G28, G44) | Dr. Fatima accepts both (7.1 notes); JA reviewer to confirm the label doesn't read as a FAQ link |

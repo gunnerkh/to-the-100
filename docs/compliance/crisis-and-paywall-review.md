@@ -125,11 +125,13 @@ Checked against compliance 2-4, the [Health Connect "Get started" guide](https:/
 
 The rest of the screen fits compliance.md: no health judgements, "A habits score, not a medical test" (G62), only 30 days of history, no background read, plain offline text, and no sign-in needed.
 
-**These changes aren't in permissions.md yet**, because some depend on Gunduz's and Hirao's answers (HC3, HC4, HC9). Halimat: please update section 3.3 once those come back.
+**Update, 29 Nov (section 6.2):** HC1, HC2, HC3, HC5, HC6 and HC8 are now in permissions.md 3.2-3.3 and in the draft policy section [privacy-policy-health-connect.md](privacy-policy-health-connect.md). HC4 and HC9 are written as placeholders in the policy file until Gunduz and Hirao answer.
 
 ---
 
 ## 5. Open items for the founder and counsel
+
+The questions below are now full lists for counsel: [Japan, questions 13-22](lawyer-questions-japan.md) and [EU, UK and US](lawyer-questions-eu-uk-us.md).
 
 **For the lawyer (hire by 12 Dec), Japan**
 1. When the App Store or Google Play is the seller of record (commissionaire or agent), is the store's sheet the SCTA "final confirmation screen", and is our paywall enough for the Art. 12-6 items?
@@ -155,4 +157,57 @@ The rest of the screen fits compliance.md: no health judgements, "A habits score
 **Founder**
 
 11. Hosting region (decides the rationale-screen sentence and the Azerbaijani localisation question in compliance 3.1).
-12. Privacy policy: draft it with a "Health Connect data" section that exactly matches the rationale screen (HC1).
+12. Privacy policy: draft it with a "Health Connect data" section that exactly matches the rationale screen (HC1). **Drafted 29 Nov** ([privacy-policy-health-connect.md](privacy-policy-health-connect.md)); the founder still has to fill in the controller, address, contact email and storage region.
+
+---
+
+## 6. Follow-up, 29 Nov 2026
+
+### 6.1 Azerbaijan fallback (need-help 5.1 and 5.2)
+
+- **Screen:** need-help 5.1 now lists every element of the AZ screen in order, in EN and AZ: 112 first, then "Talk to someone you trust" moved up into the place of the empty "Talk to someone" section, then "Find a helpline in your country". No unverified number appears anywhere.
+- **New finding, 103:** Azerbaijan has separate numbers: 112 (Ministry of Emergency Situations), 102 (police) and 103 (ambulance) ([MES 112 call centre](https://fhn.gov.az/en/education/112-call-center), [Azercell emergency services](https://azercell.com/en/personal/help/emergency-services.html)). Travel advisories differ on whether 112 always reaches an ambulance. 112 stays first. A smaller "Call 103 (ambulance)" button is specified but added only if the official-source check (5.2 step E) shows it's needed. **Nobody test-calls 112 or 103.**
+- **Find A Helpline for AZ** currently lists only the Child Helpline. The link stays, with a quarterly re-check; the advisor may drop it for AZ if it misleads adults.
+- **Verification:** need-help 5.2 sets out who calls (an Azerbaijani- and Russian-speaking person named by the mental-health advisor), how to call ethically (say at once that it's not a personal call, never role-play a crisis), what to ask (service, who answers, hours, adults and age limits, cost per mobile network, confidentiality, other channels, what happens in danger, permission to list), and what "verified" means: two answered calls on different days (one out of hours if they claim 24 hours), adults confirmed, cost confirmed, a current source or written confirmation, and the advisor's sign-off.
+
+### 6.2 Health Connect privacy text
+
+- New draft: [privacy-policy-health-connect.md](privacy-policy-health-connect.md). It covers the data types and why, phone and server retention, sharing with buddies only for items turned on in "What I share", no selling, no ads, no credit, insurance or employment use, deletion, security and contact. Storage region, controller, address and email are placeholders.
+- **Permissions:** the build today requests only `READ_STEPS` and `READ_SLEEP`. The v1 target adds `READ_EXERCISE`, `READ_WEIGHT`, `READ_HEIGHT`, `READ_BLOOD_PRESSURE`, `READ_VO2_MAX` and `READ_MINDFULNESS` (where supported). We never request `WRITE_*`, calorie or nutrition permissions, or background and history reads. The policy lists only what the release manifest requests.
+- permissions.md 3.3: the rationale screen shows the policy section word for word first, then the full bundled policy, then the web link, all with one version number.
+- **Approved exception:** "We never say whether a reading is high or low" (batch 2 row 261) may use "high" and "low", because it denies a judgement rather than making one. It may not be reused anywhere else.
+
+### 6.3 Tobacco and alcohol "Why we ask" (with Seima; batch 2 rows 90 and 110)
+
+Seima was right to flag the old text: "tobacco is one of the habits linked to a longer life" reads as if tobacco helps. Her rewrite fixes that, but two problems are left:
+- **"How much you drink is one of the habits linked to…"** doesn't say which way. A reader can take it as "the right amount of drinking is healthy", which is the J-curve idea our scoring deliberately rejects (longevity notes: no benefit at low intake, Zhao 2023; scoring rewards 0 drinks).
+- **"Being smoke-free"** is narrower than the question ("tobacco or nicotine"). Many vape and heated-tobacco users describe those products as "smoke-free", but we score them.
+
+Also, "stays private" is vague. Alcohol and smoking are never shareable (Family "What I share"), so we can say exactly that.
+
+**Final English proposed by Dr. Fatima** (for Halimat and Kataoka; not yet in onboarding.md, because Kataoka may be editing it this week):
+
+| Key | Proposed English |
+|---|---|
+| `onboarding.tobacco.whyWeAskBody` | Not using tobacco or nicotine is one of the habits linked to a longer, healthier life. Your answer sets your Smoke-free area and is never shared with your buddies or family. |
+| `onboarding.alcohol.whyWeAskBody` | Drinking little or no alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and is never shared with your buddies or family. |
+
+Notes:
+- I dropped "most strongly" from the tobacco line. It is well supported for smoking, but the line now covers nicotine products too, where the long-term evidence is weaker. The advisor may put it back as "Not smoking is one of the habits most strongly linked…" only if the question is split.
+- "Drinking little or no alcohol" describes a habit, not an instruction. It doesn't shame drinkers or ask non-drinkers why (compliance 6.4), and it fits the scoring (0 drinks gets full points, low intake gets partial points).
+- Both follow compliance 2.3 ("habits linked to a longer, healthier life"): no lifespan claim, no disease names.
+
+**Drafts for Seima and the native reviewers** (back-translations needed; "buddies" uses glossary G64, AZ "sağlamlıq yoldaşı", JA 「仲間」; "family" covers family-plan members, who see billing only):
+- AZ tobacco: "Tütün və nikotin məhsullarından istifadə etməmək uzun və sağlam həyatla əlaqəli vərdişlərdəndir. Cavabınız Tütünsüz sahəsini müəyyən edir və sağlamlıq yoldaşlarınız və ailənizlə heç vaxt paylaşılmır."
+- AZ alcohol: "Spirtli içkini az içmək və ya heç içməmək uzun və sağlam həyatla əlaqəli vərdişlərdəndir. Cavabınız Spirtli içkilər sahəsini müəyyən edir və sağlamlıq yoldaşlarınız və ailənizlə heç vaxt paylaşılmır." (Seima: the double "və" may read heavily; "nə sağlamlıq yoldaşlarınıza, nə də ailənizə göstərilmir" is an option.)
+- JA tobacco: 「たばこやニコチン製品を使わないことは、健康で長生きにつながるとされる習慣のひとつです。回答は「たばこなし」の項目に使われ、家族や仲間に共有されることはありません。」
+- JA alcohol: 「お酒を飲む量が少ない、または飲まないことは、健康で長生きにつながるとされる習慣のひとつです。回答は「お酒」の項目に使われ、家族や仲間に共有されることはありません。」
+
+### 6.4 Still open after this follow-up
+
+1. Founder: controller, address, privacy email and storage region for the policy; budget for the advisor's AZ calls.
+2. Mental-health advisor: name the AZ caller, run 5.2, decide on 103 and on keeping the directory link for AZ.
+3. Gunduz and Hirao: blood pressure date only (R8, HC4); staff access (HC9); confirm that no Health Connect value goes into AI requests; deletion of imported data without deleting the account (R9).
+4. Hirao and Sulaman: bundling the full policy and the version check at release (R7).
+5. Counsel: the Japan list (13-22) and the EU, UK and US list, with priority on who the trader is, the order button and the withdrawal function.
+6. Kataoka and Halimat: accept the "Why we ask" English in 6.3 and put it into onboarding.md and `en.ts`; Seima then updates rows 90 and 110 in AZ and JA.
