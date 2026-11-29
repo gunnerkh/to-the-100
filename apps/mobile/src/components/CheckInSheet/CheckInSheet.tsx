@@ -1,0 +1,211 @@
+import { createRef, useMemo, useRef, useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
+import { AccessibilityInfo, ActivityIndicator, findNodeHandle, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { answeredCount, dateOf, defaultDayRules, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
+import { spacing } from '../../consts'
+import { useCheckIn, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
+import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
+import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+
+export type CheckInSheetProps = {
+  // Answers are already saved on tap, so closing never loses anything.
+  onClose: () => void
+  onNeedHelp: () => void
+}
+
+const formatDay = (language: string, day: string) =>
+  new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+
+const formatClock = (language: string, minutes: number) =>
+  new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60))
+
+const focusOn = (ref: RefObject<ViewInstance | null>) => {
+  const node = ref.current ? findNodeHandle(ref.current) : null
+  if (node) AccessibilityInfo.setAccessibilityFocus(node)
+}
+
+// The daily check-in (docs/design/daily-check-in.md 1.0) as a full-screen sheet opened from Home.
+export const CheckInSheet = (props: CheckInSheetProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const { status, retry } = useCheckIn()
+
+  if (status === 'ready') return <CheckInSheetContent {...props} />
+  return (
+    <View testID="checkIn.sheet" style={[styles.centered, { backgroundColor: themeColors.background }]} accessibilityLiveRegion="polite">
+      {status === 'loading' ? (
+        <>
+          <ActivityIndicator color={themeColors.accent} />
+          <AppText>{t('common.loading')}</AppText>
+        </>
+      ) : (
+        <>
+          <StatusMessage text={t('checkIn.loadError')} testID="checkIn.sheet.state.error" />
+          <PrimaryButton label={t('common.tryAgain')} onPress={retry} testID="checkIn.sheet.tryAgain" />
+          <TextLink label={t('common.close')} onPress={props.onClose} testID="checkIn.sheet.close" />
+        </>
+      )}
+    </View>
+  )
+}
+
+const CheckInSheetContent = ({ onClose, onNeedHelp }: CheckInSheetProps) => {
+  const { t, i18n } = useTranslation()
+  const themeColors = useThemeColors()
+  const insets = useSafeAreaInsets()
+  const checkIn = useCheckIn()
+  const isScreenReaderOn = useScreenReaderEnabled()
+  const isReducedMotion = useReducedMotion()
+  // Made once when the sheet opens: answers go to the day each card showed, even across 04:00 or 12:00.
+  const [plan] = useState<CheckInPlan>(() => checkIn.planNow())
+  const [wasDoneAtOpen] = useState(checkIn.isDone)
+  const [showsNothingAnswered, setShowsNothingAnswered] = useState(false)
+  const scrollRef = useRef<ScrollViewInstance | null>(null)
+  const cardTops = useRef<number[]>([])
+  const headerRefs = useMemo(() => plan.cards.map(() => createRef<ViewInstance>()), [plan])
+  const footerLineRef = useRef<ViewInstance | null>(null)
+
+  const answered = answeredCount(plan, checkIn.answersFor)
+  const total = plan.cards.length
+  const answersFor = (day: string) => checkIn.answersFor(day) ?? emptyAnswers
+
+  // After a single-answer card, the next card's title comes to the top. A jump with reduced motion; with a screen
+  // reader on the list never scrolls by itself and focus moves to the next title instead.
+  const moveOn = (index: number) => {
+    const next = index + 1
+    if (next >= plan.cards.length) return
+    if (isScreenReaderOn) {
+      const ref = headerRefs[next]
+      if (ref) focusOn(ref)
+      return
+    }
+    const top = cardTops.current[next]
+    if (top !== undefined) scrollRef.current?.scrollTo({ y: top, animated: !isReducedMotion })
+  }
+
+  const onDone = async () => {
+    try {
+      if (await checkIn.finish(plan)) {
+        onClose()
+        return
+      }
+      // Done is never disabled: with nothing answered it says what to do and moves focus to that line.
+      setShowsNothingAnswered(true)
+      requestAnimationFrame(() => focusOn(footerLineRef))
+    } catch {
+      // The save error line is shown from checkIn.saveError; the sheet stays open.
+    }
+  }
+
+  const renderCard = (planned: PlannedCard, index: number) => {
+    const cardProps: CardProps = {
+      answers: answersFor(planned.day),
+      day: planned.day,
+      onAnswer: (patch) => {
+        setShowsNothingAnswered(false)
+        checkIn.answer(planned.day, patch)
+      },
+      onFinished: () => moveOn(index),
+      dayTag: planned.isYesterday ? t('checkIn.dayTag.yesterday', { date: formatDay(i18n.language, planned.day) }) : undefined,
+      onLayout: (event) => {
+        cardTops.current[index] = event.nativeEvent.layout.y
+      },
+      headerRef: headerRefs[index],
+    }
+    switch (planned.card) {
+      case 'sleep':
+        return <SleepCard key="sleep" {...cardProps} />
+      case 'mood':
+        return <MoodCard key="mood" {...cardProps} onNeedHelp={onNeedHelp} />
+      case 'drinks':
+        return <DrinksCard key="drinks" {...cardProps} />
+      case 'food':
+        return <FoodCard key="food" {...cardProps} />
+      case 'smokeFree':
+        return <SmokeFreeCard key="smokeFree" {...cardProps} />
+    }
+  }
+
+  const editHint = !wasDoneAtOpen
+    ? null
+    : plan.isMorning
+      ? t('checkIn.editHintMorning', { time: formatClock(i18n.language, defaultDayRules.morningUntilMinutes) })
+      : t('checkIn.editHint')
+
+  return (
+    <View testID="checkIn.sheet" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <View style={[styles.header, { borderColor: themeColors.surface }]}>
+        <TextLink
+          label={t('common.close')}
+          accessibilityLabel={t('checkIn.sheet.closeA11yLabel')}
+          onPress={onClose}
+          testID="checkIn.sheet.close"
+        />
+        <View style={styles.titles}>
+          <AppText variant="title">{t('checkIn.sheet.title')}</AppText>
+          <AppText variant="secondary">{formatDay(i18n.language, plan.checkInDay)}</AppText>
+          {editHint ? <AppText variant="secondary">{editHint}</AppText> : null}
+        </View>
+      </View>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        {plan.cards.map(renderCard)}
+        {plan.showsExtras ? (
+          <ExtrasRow
+            answers={answersFor(plan.checkInDay)}
+            onAnswer={(patch) => checkIn.answer(plan.checkInDay, patch)}
+          />
+        ) : null}
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}>
+        {checkIn.saveError ? <StatusMessage text={t('checkIn.saveError')} testID="checkIn.footer.saveError" /> : null}
+        <PrimaryButton label={t('checkIn.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
+        <View ref={footerLineRef} accessible accessibilityLiveRegion="polite" testID="checkIn.footer.answeredCount">
+          {showsNothingAnswered && answered === 0 ? (
+            <AppText variant="secondary">{t('checkIn.nothingAnswered')}</AppText>
+          ) : (
+            <AppText variant="secondary" accessibilityLabel={t('checkIn.progressA11yLabel', { answered, total })}>
+              {t('checkIn.progress', { answered, total })}
+            </AppText>
+          )}
+        </View>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.screenPadding,
+    gap: spacing.card,
+  },
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: spacing.item,
+    paddingHorizontal: spacing.item,
+    paddingBottom: spacing.item,
+    borderBottomWidth: 1,
+  },
+  titles: {
+    flex: 1,
+    minWidth: 200,
+    gap: 2,
+  },
+  content: {
+    padding: spacing.screenPadding,
+    gap: spacing.card,
+  },
+  footer: {
+    paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.card,
+    gap: spacing.item,
+    borderTopWidth: 1,
+  },
+})

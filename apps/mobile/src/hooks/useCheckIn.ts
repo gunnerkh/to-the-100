@@ -1,0 +1,229 @@
+import type { ScoreResult } from '@tothe100/core-scoring'
+import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
+import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  addDays,
+  answeredCount,
+  checkInDayFor,
+  emptyAnswers,
+  isCheckInDone,
+  planCheckIn,
+  type AnswersPatch,
+  type CheckInPlan,
+} from '../checkInAnswers'
+import { calculateCheckInScore, hasSleepForLastNight } from '../checkInScore'
+import type { CheckInStore } from '../checkInStore'
+import { canCalculateScore, canReadHealth } from '../onboardingFlow'
+import { useOnboarding } from './useOnboarding'
+
+// The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
+export const historyDayCount = 30
+
+export type CheckInStatus = 'loading' | 'error' | 'ready'
+
+// Without the score consent nothing is scored (compliance 3.3); the answers stay on the phone only.
+export type CheckInScoreState = { status: 'loading' } | { status: 'noConsent' } | { status: 'ready'; result: ScoreResult }
+
+export type CheckInToast = 'checkInDone' | 'changesSaved'
+
+// Settings the check-in depends on that have no screen yet.
+export type CheckInSettings = {
+  // Quit mode's quit date, "YYYY-MM-DD"; null when quit mode is off.
+  quitDate: string | null
+  extrasTurnedOn: boolean
+}
+
+// TODO(Sulaman): read quit mode and the Extras setting once quit mode and Me → Extras are built.
+export const defaultCheckInSettings: CheckInSettings = { quitDate: null, extrasTurnedOn: false }
+
+export type CheckInContextValue = {
+  status: CheckInStatus
+  // Today's check-in day ("YYYY-MM-DD"); the day starts at 04:00.
+  checkInDay: string
+  answersFor: (day: string) => CheckInAnswers | null
+  // The cards that apply right now. The sheet keeps the plan it opened with.
+  planNow: () => CheckInPlan
+  isDone: boolean
+  // Saves one tap at once, for the day the card records. Writes run in order.
+  answer: (day: string, patch: AnswersPatch) => void
+  // True after a write failed, until the next one succeeds.
+  saveError: boolean
+  // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered.
+  finish: (plan: CheckInPlan) => Promise<boolean>
+  score: CheckInScoreState
+  toast: CheckInToast | null
+  dismissToast: () => void
+  retry: () => void
+}
+
+export const CheckInContext = createContext<CheckInContextValue | null>(null)
+
+export const useCheckIn = (): CheckInContextValue => {
+  const value = useContext(CheckInContext)
+  if (!value) throw new Error('useCheckIn must be used inside CheckInProvider')
+  return value
+}
+
+const historyFor = (checkInDay: string): string[] =>
+  Array.from({ length: historyDayCount }, (_, index) => addDays(checkInDay, index - historyDayCount + 1))
+
+const answerKeys = Object.keys(emptyAnswers) as (keyof CheckInAnswers)[]
+
+// Same rule as the repository: clearing every answer makes the day not done again.
+const applyPatch = (record: CheckInRecord | undefined, day: string, patch: AnswersPatch, now: string): CheckInRecord => {
+  const next: CheckInRecord = { ...emptyAnswers, id: '', doneAt: null, ...record, ...patch, day, updatedAt: now }
+  return answerKeys.every((key) => next[key] === null) ? { ...next, doneAt: null } : next
+}
+
+// Loads the last 30 days of check-ins once onboarding is finished, saves every tap and keeps today's score current.
+export const useCheckInState = (
+  openStore: () => Promise<CheckInStore>,
+  { quitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
+): CheckInContextValue => {
+  const { status: onboardingStatus, completed, answers, healthConsent, services } = useOnboarding()
+  const [status, setStatus] = useState<CheckInStatus>('loading')
+  const [records, setRecords] = useState<CheckInRecord[]>([])
+  const [dateKeys, setDateKeys] = useState<readonly string[]>([])
+  const [health, setHealth] = useState<HealthCoverageReport | null>(null)
+  const [saveError, setSaveError] = useState(false)
+  const [toast, setToast] = useState<CheckInToast | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const storeRef = useRef<CheckInStore | null>(null)
+  const recordsRef = useRef<CheckInRecord[]>([])
+  const writeQueue = useRef<Promise<void>>(Promise.resolve())
+  const isReadyToLoad = onboardingStatus === 'ready' && completed
+  const mayReadHealth = canReadHealth(healthConsent, answers)
+  const hasScoreConsent = canCalculateScore(healthConsent)
+
+  const setAll = useCallback((next: CheckInRecord[]) => {
+    recordsRef.current = next
+    setRecords(next)
+  }, [])
+
+  useEffect(() => {
+    if (!isReadyToLoad) return undefined
+    let isActive = true
+    setStatus('loading')
+    const load = async () => {
+      try {
+        const store = await openStore()
+        const now = services.now()
+        const keys = historyFor(checkInDayFor(now))
+        const loaded = await store.loadDays(keys)
+        let report: HealthCoverageReport | null = null
+        if (mayReadHealth) {
+          try {
+            report = await readHealthCoverageReport(services.healthAdapter, { timeZone: services.timeZone, now })
+          } catch {
+            // Without health data the check-in asks for sleep and the score uses the answers alone.
+            report = null
+          }
+        }
+        if (!isActive) return
+        storeRef.current = store
+        setAll(loaded)
+        setDateKeys(keys)
+        setHealth(report)
+        setStatus('ready')
+      } catch {
+        // Storage errors are not logged: they can carry details of the stored answers.
+        if (isActive) setStatus('error')
+      }
+    }
+    void load()
+    return () => {
+      isActive = false
+    }
+  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll])
+
+  const checkInDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
+  const answersFor = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])
+
+  // Each write waits for the one before. After a failure the screen shows what is really stored.
+  const enqueue = useCallback(
+    (write: (store: CheckInStore) => Promise<void>): Promise<void> => {
+      const store = storeRef.current
+      if (!store) return Promise.reject(new Error('Check-in store is not open'))
+      const next = writeQueue.current.then(() => write(store))
+      writeQueue.current = next.then(
+        () => setSaveError(false),
+        async () => {
+          setSaveError(true)
+          try {
+            setAll(await store.loadDays(dateKeys))
+          } catch {
+            // Keep what is on screen; the error line already says the last answer wasn't saved.
+          }
+        },
+      )
+      return next
+    },
+    [dateKeys, setAll],
+  )
+
+  const answer = useCallback(
+    (day: string, patch: AnswersPatch) => {
+      const now = services.now().toISOString()
+      const current = recordsRef.current
+      const next = applyPatch(current.find((record) => record.day === day), day, patch, now)
+      setAll([...current.filter((record) => record.day !== day), next].sort((a, b) => a.day.localeCompare(b.day)))
+      void enqueue((store) => store.saveAnswers(day, patch)).catch(() => undefined)
+    },
+    [enqueue, services, setAll],
+  )
+
+  const planNow = useCallback(
+    () =>
+      planCheckIn({
+        now: services.now(),
+        answersFor,
+        asksSleep: !hasSleepForLastNight(health, checkInDay) || Boolean(answersFor(checkInDay)?.sleepStart),
+        isDrinker: answers.alcohol === 'yes',
+        hasScoreConsent,
+        quitDate,
+        extrasTurnedOn,
+      }),
+    [answers.alcohol, answersFor, checkInDay, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
+  )
+
+  const doneAt = answersFor(checkInDay)?.doneAt ?? null
+  const isDone = status === 'ready' && isCheckInDone(planNow(), answersFor, doneAt)
+
+  const finish = useCallback(
+    async (plan: CheckInPlan) => {
+      const lookup = (day: string) => recordsRef.current.find((record) => record.day === day) ?? null
+      if (answeredCount(plan, lookup) === 0) return false
+      const wasDone = isCheckInDone(plan, lookup, lookup(plan.checkInDay)?.doneAt ?? null)
+      const doneTime = services.now().toISOString()
+      await enqueue((store) => store.setDoneAt(plan.checkInDay, doneTime))
+      setAll(recordsRef.current.map((record) => (record.day === plan.checkInDay ? { ...record, doneAt: doneTime } : record)))
+      setToast(wasDone ? 'changesSaved' : 'checkInDone')
+      return true
+    },
+    [enqueue, services, setAll],
+  )
+
+  // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).
+  const score = useMemo((): CheckInScoreState => {
+    if (!hasScoreConsent) return { status: 'noConsent' }
+    if (status !== 'ready') return { status: 'loading' }
+    return {
+      status: 'ready',
+      result: calculateCheckInScore(answers, records, {
+        now: services.now(),
+        country: services.region ?? '',
+        dateKeys,
+        health,
+      }),
+    }
+  }, [answers, dateKeys, hasScoreConsent, health, records, services, status])
+
+  const dismissToast = useCallback(() => setToast(null), [])
+  const retry = useCallback(() => setAttempt((value) => value + 1), [])
+
+  return useMemo(
+    () => ({ status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, toast, dismissToast, retry }),
+    [status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, toast, dismissToast, retry],
+  )
+}

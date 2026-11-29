@@ -1,0 +1,226 @@
+import type { CheckInAnswers } from '@tothe100/platform-storage'
+
+// The daily check-in (docs/design/daily-check-in.md, 1.0 for build). Answers are saved on every tap, each
+// with the local day it is for, in the backend wire format. Chip IDs follow tools/ai-eval/src/taxonomy.ts.
+//
+// **A question nobody answered is null, never "no".** Every helper below keeps that rule:
+// - goodGroups: null = question 1 not answered, [] = "None of these"
+// - limitAnswer: null = question 2 not answered, false = "No"; true with no chip is not an answer yet
+// - drinks: null = not answered, 0 = "None"; smokeFree: null = not answered, false = "I slipped"
+// - sleepStart/sleepEnd: null until the user confirms; the usual times are only a suggestion
+// - moodTags, extras: null unless a chip is on
+
+export type GoodGroup = 'vegetables' | 'fruit' | 'wholeGrains' | 'beansLentilsSoy' | 'nutsSeeds' | 'fishSeafood' | 'healthyOils'
+
+export type LimitGroup = 'processedMeat' | 'sugaryDrinks' | 'friedOrFastFood' | 'sweetsPastries' | 'verySalty'
+
+export type MoodTag = 'work' | 'sleep' | 'family' | 'health' | 'money' | 'other'
+
+export type ExtraType = 'waterGoal' | 'sunscreen' | 'timeOutdoors' | 'sauna' | 'mindfulMinutes' | 'hobby'
+
+// Minutes after local midnight.
+export type SleepTimes = { fellAsleep: number; wokeUp: number }
+
+export type CheckInCardId = 'sleep' | 'mood' | 'drinks' | 'food' | 'smokeFree'
+
+export type AnswersPatch = Partial<CheckInAnswers>
+
+export const emptyAnswers: CheckInAnswers = {
+  mood: null,
+  moodTags: null,
+  rested: null,
+  drinks: null,
+  smokeFree: null,
+  goodGroups: null,
+  limitAnswer: null,
+  limitGroups: null,
+  extras: null,
+  sleepStart: null,
+  sleepEnd: null,
+}
+
+// Question 2 is answered by "No", or by "Yes" plus at least one chip.
+export const isLimitAnswered = ({ limitAnswer, limitGroups }: CheckInAnswers): boolean =>
+  limitAnswer === false || (limitAnswer === true && (limitGroups?.length ?? 0) > 0)
+
+// One answered question makes a card answered (footer line and Home's count).
+export const isCardAnswered = (card: CheckInCardId, answers: CheckInAnswers | null): boolean => {
+  if (!answers) return false
+  switch (card) {
+    case 'sleep':
+      // A rested face alone does not confirm the times, but it does answer the card.
+      return answers.sleepStart !== null || answers.rested !== null
+    case 'mood':
+      return answers.mood !== null
+    case 'drinks':
+      return answers.drinks !== null
+    case 'food':
+      return answers.goodGroups !== null || isLimitAnswered(answers)
+    case 'smokeFree':
+      return answers.smokeFree !== null
+  }
+}
+
+// "Clear" sets every question in the card back to "not answered".
+export const clearPatch: Record<CheckInCardId, AnswersPatch> = {
+  sleep: { sleepStart: null, sleepEnd: null, rested: null },
+  mood: { mood: null, moodTags: null },
+  drinks: { drinks: null },
+  food: { goodGroups: null, limitAnswer: null, limitGroups: null },
+  smokeFree: { smokeFree: null },
+}
+
+const nullIfEmpty = <Item>(items: readonly Item[]): Item[] | null => (items.length === 0 ? null : [...items])
+
+export const toggleItem = <Item>(items: readonly Item[] | null, item: Item): Item[] | null => {
+  const current = items ?? []
+  return nullIfEmpty(current.includes(item) ? current.filter((existing) => existing !== item) : [...current, item])
+}
+
+// "None of these" turns the other chips off and the other way round. Turning every chip off leaves question 1
+// unanswered again, not "None of these".
+export const toggleGoodGroup = (current: readonly string[] | null, chip: GoodGroup | 'none'): string[] | null => {
+  if (chip === 'none') return current !== null && current.length === 0 ? null : []
+  return toggleItem(current ?? [], chip)
+}
+
+// "No" hides the chips and clears any that were on. "Yes" keeps chips already chosen.
+export const limitAnswerPatch = (answers: CheckInAnswers, isYes: boolean): AnswersPatch =>
+  isYes ? { limitAnswer: true, limitGroups: answers.limitGroups ?? [] } : { limitAnswer: false, limitGroups: null }
+
+// After "Yes", [] is stored as "Yes, no chip yet" (wire format), which is still not an answer.
+export const toggleLimitGroup = (answers: CheckInAnswers, chip: LimitGroup): AnswersPatch => ({
+  limitGroups: toggleItem(answers.limitGroups, chip) ?? [],
+})
+
+// ---- Days ----------------------------------------------------------------------------------------------
+
+export type CheckInDayRules = {
+  // The check-in day runs from 04:00 to 03:59 (config `checkIn.dayStartsAt`).
+  dayStartsAtMinutes: number
+  // The morning window ends at 12:00 (config `checkIn.morningUntil`).
+  morningUntilMinutes: number
+}
+
+export const defaultDayRules: CheckInDayRules = { dayStartsAtMinutes: 4 * 60, morningUntilMinutes: 12 * 60 }
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+const dateKey = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+
+const minutesOf = (date: Date) => date.getHours() * 60 + date.getMinutes()
+
+const dayParts = (day: string) => {
+  const [year = 1970, month = 1, date = 1] = day.split('-').map(Number)
+  return { year, month, date }
+}
+
+export const dateOf = (day: string): Date => {
+  const { year, month, date } = dayParts(day)
+  return new Date(year, month - 1, date, 12)
+}
+
+export const addDays = (day: string, days: number): string => {
+  const date = dateOf(day)
+  date.setDate(date.getDate() + days)
+  return dateKey(date)
+}
+
+// At 00:30 the check-in is still the evening before.
+export const checkInDayFor = (now: Date, rules: CheckInDayRules = defaultDayRules): string =>
+  minutesOf(now) < rules.dayStartsAtMinutes ? addDays(dateKey(now), -1) : dateKey(now)
+
+export const isMorningWindow = (now: Date, rules: CheckInDayRules = defaultDayRules): boolean => {
+  const minutes = minutesOf(now)
+  return minutes >= rules.dayStartsAtMinutes && minutes < rules.morningUntilMinutes
+}
+
+// ---- Which cards, for which day ---------------------------------------------------------------------------
+
+export type PlannedCard = { card: CheckInCardId; day: string; isYesterday: boolean }
+
+export type CheckInPlan = {
+  // Today's check-in day: mood, sleep and Extras record here, and Done marks it.
+  checkInDay: string
+  isMorning: boolean
+  cards: PlannedCard[]
+  showsExtras: boolean
+}
+
+export type CheckInPlanInput = {
+  now: Date
+  answersFor: (day: string) => CheckInAnswers | null
+  // No sleep arrived from Apple Health or Health Connect for last night (or it was confirmed in the check-in).
+  asksSleep: boolean
+  // Drinker from onboarding screen 6.
+  isDrinker: boolean
+  // Score consent (compliance 3.3). Without it Alcohol and Smoke-free are hidden.
+  hasScoreConsent: boolean
+  // Quit mode's quit date, "YYYY-MM-DD", or null when quit mode is off.
+  quitDate: string | null
+  extrasTurnedOn: boolean
+  rules?: CheckInDayRules
+}
+
+// Daily check-in 4.3. Now cards (sleep, mood) always record today. Day cards (food, alcohol, smoke-free) record
+// today from 12:00; in the morning they ask about yesterday if yesterday's card is unanswered, and are left out
+// if it is answered. The plan is made when the sheet opens and stays the same while it is open.
+export const planCheckIn = ({
+  now,
+  answersFor,
+  asksSleep,
+  isDrinker,
+  hasScoreConsent,
+  quitDate,
+  extrasTurnedOn,
+  rules = defaultDayRules,
+}: CheckInPlanInput): CheckInPlan => {
+  const checkInDay = checkInDayFor(now, rules)
+  const yesterday = addDays(checkInDay, -1)
+  const isMorning = isMorningWindow(now, rules)
+
+  const dayCard = (card: CheckInCardId, appliesOn: (day: string) => boolean): PlannedCard[] => {
+    if (!isMorning) return appliesOn(checkInDay) ? [{ card, day: checkInDay, isYesterday: false }] : []
+    if (!appliesOn(yesterday) || isCardAnswered(card, answersFor(yesterday))) return []
+    return [{ card, day: yesterday, isYesterday: true }]
+  }
+
+  const always = () => true
+  const inQuitMode = (day: string) => hasScoreConsent && quitDate !== null && day >= quitDate
+
+  return {
+    checkInDay,
+    isMorning,
+    cards: [
+      ...(asksSleep ? [{ card: 'sleep' as const, day: checkInDay, isYesterday: false }] : []),
+      { card: 'mood', day: checkInDay, isYesterday: false },
+      ...(isDrinker && hasScoreConsent ? dayCard('drinks', always) : []),
+      ...dayCard('food', always),
+      ...dayCard('smokeFree', inQuitMode),
+    ],
+    showsExtras: extrasTurnedOn || dateOf(checkInDay).getDay() === 0,
+  }
+}
+
+export const answeredCount = (plan: CheckInPlan, answersFor: (day: string) => CheckInAnswers | null): number =>
+  plan.cards.filter(({ card, day }) => isCardAnswered(card, answersFor(day))).length
+
+// Daily check-in 4.2: done when Done was tapped with an answer, or when every card shown is answered.
+export const isCheckInDone = (
+  plan: CheckInPlan,
+  answersFor: (day: string) => CheckInAnswers | null,
+  doneAt: string | null,
+): boolean => doneAt !== null || (plan.cards.length > 0 && answeredCount(plan, answersFor) === plan.cards.length)
+
+// ---- Sleep -------------------------------------------------------------------------------------------------
+
+// The night ends on `day`. A bedtime later on the clock than the wake-up time was the evening before.
+export const sleepWindowFor = (day: string, { fellAsleep, wokeUp }: SleepTimes): { sleepStart: string; sleepEnd: string } => {
+  const { year, month, date } = dayParts(day)
+  const end = new Date(year, month - 1, date, Math.floor(wokeUp / 60), wokeUp % 60)
+  const start = new Date(year, month - 1, fellAsleep > wokeUp ? date - 1 : date, Math.floor(fellAsleep / 60), fellAsleep % 60)
+  return { sleepStart: start.toISOString(), sleepEnd: end.toISOString() }
+}
+
+export const sleepTimesOf = ({ sleepStart, sleepEnd }: CheckInAnswers): SleepTimes | null =>
+  sleepStart && sleepEnd ? { fellAsleep: minutesOf(new Date(sleepStart)), wokeUp: minutesOf(new Date(sleepEnd)) } : null

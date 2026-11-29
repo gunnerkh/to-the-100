@@ -75,6 +75,34 @@ export type OnboardingState = {
   updatedAt: string
 }
 
+// Daily check-in answers for one local day, in the backend wire format (apps/backend README, "Check-in wire
+// format") in camelCase. **null means "not answered", never "no".** [], 0 and false are real answers:
+// goodGroups [] = "None of these", limitAnswer false = "No", drinks 0 = "None", smokeFree false = "I slipped".
+export type CheckInAnswers = {
+  mood: number | null
+  moodTags: readonly string[] | null
+  rested: number | null
+  drinks: number | null
+  smokeFree: boolean | null
+  goodGroups: readonly string[] | null
+  limitAnswer: boolean | null
+  // Only with limitAnswer true; [] = "Yes" with no chip yet (not a count).
+  limitGroups: readonly string[] | null
+  extras: readonly string[] | null
+  // Local only: the confirmed night ending on this day (ISO 8601), card A.
+  sleepStart: string | null
+  sleepEnd: string | null
+}
+
+export type CheckInRecord = CheckInAnswers & {
+  id: string
+  // Local calendar day, "YYYY-MM-DD".
+  day: string
+  // Local only: when Done was tapped with at least one answer. Cleared when every answer is cleared.
+  doneAt: string | null
+  updatedAt: string
+}
+
 export type ProfileInput = {
   id: string
   birthYear: number | null

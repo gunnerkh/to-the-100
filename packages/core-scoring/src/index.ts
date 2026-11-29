@@ -1,4 +1,12 @@
 export { calculateScore, combinePillars, levelFor, pickFocus } from './calculateScore'
+export {
+  alcoholFromCheckIns,
+  foodFromCheckIns,
+  moodFromCheckIns,
+  restedFromCheckIns,
+  smokingDaysFromCheckIns,
+} from './checkInInputs'
+export type { AlcoholFromCheckInsOptions, CheckInDay, RestedInput } from './checkInInputs'
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
 export { scoringConfigV1 } from './consts/scoringConfig'

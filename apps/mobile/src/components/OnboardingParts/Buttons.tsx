@@ -6,6 +6,8 @@ export type ButtonProps = {
   label: string
   onPress: () => void
   accessibilityHint?: string
+  // Spoken instead of the label when the label alone is unclear ("Clear mood answer").
+  accessibilityLabel?: string
   testID?: string
 }
 
@@ -56,12 +58,13 @@ export const SecondaryButton = ({ label, onPress, accessibilityHint, testID }: B
 export type TextLinkProps = ButtonProps & { role?: 'button' | 'link' }
 
 // Text-only action with a 48 pt target ("I already have an account", "Choose later", Back, Skip).
-export const TextLink = ({ label, onPress, accessibilityHint, role = 'button', testID }: TextLinkProps) => {
+export const TextLink = ({ label, onPress, accessibilityHint, accessibilityLabel, role = 'button', testID }: TextLinkProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
       accessibilityRole={role}
       accessibilityHint={accessibilityHint}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       testID={testID}
       hitSlop={spacing.item}
