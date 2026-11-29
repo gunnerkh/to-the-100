@@ -146,6 +146,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 | Partly answered, day 1 | **"Finish check-in"** (primary) beside "Snap or say a meal" | Stacked under the title |
 | Done | **"All done for today. See you tomorrow."** as text in the primary button's place (start half), "Snap or say a meal" beside it. No primary button on Home | The message takes the buttons' place under the title; "Snap or say a meal" follows, full width |
 
+- **Decided (founder decision 34, 29 Nov 2026):** side by side at default text, as in this table.
 - **Why side by side:** stacked, the two buttons take 112 pt. Side by side they take about 62 pt (one row; "Snap or say a meal" wraps to 2 lines). The 50 pt saved is what keeps the focus card's title on the first screen on 360 dp phones on review day in the baseline week, which every new user meets (fit check in 8). It is a narrow-screen fix, but I apply it on every phone at default text so Home looks the same everywhere.
 - Rules: each button at least 140 pt wide and 52 pt tall, 8 pt apart, 12 pt side padding; labels wrap to 2 lines (3 in Azerbaijani), never truncate, never shrink. If the card is narrower than 288 pt (very small phones, split screen), they stack.
 - One primary button on Home at most. "Snap or say a meal" is always secondary and is never hidden (offline included; the Snap or say screen explains, [snap-confirm 7.1](snap-confirm.md#71-offline)).
@@ -217,7 +218,7 @@ At 200% text nothing changes from the accepted large-text layout: "Start check-i
 
 | # | Question | For |
 |---|---|---|
-| 1 | **Side-by-side buttons at default text** (4.2) replace "Secondary full-width button". It's the layout fix rule 6 for ties asks me to make, and it doesn't change the order from founder decision 22, but it changes the look of an accepted layout | Kataoka |
+| 1 | ~~**Side-by-side buttons at default text** (4.2) replace "Secondary full-width button".~~ **Decided:** side by side (founder decision 34, 29 Nov 2026) | — |
 | 2 | **Focus detail and how focus days are counted.** The card shows "3 of 5 days", but no spec says where a day is counted (automatically from steps for walking actions, or a "Done today" tap in focus detail?). Focus detail is still a spec gap; I'll draw it next if you agree it's in v1 | Kataoka, Hirao |
 | 3 | **Worst cases that still cut the focus title:** Azerbaijani + review day + baseline + offline on 360 dp, and review day in the baseline week with 3-button navigation (648 dp). Accept (offline and the baseline week are temporary), or shorten the review card to one line ("Weekly review ready · 1 minute") in those cases? I recommend accepting and checking on devices first | Kataoka, Seima |
 | 4 | **Step goal** shown in the Steps row: the full-points value from scoring 6.1 (8,000 for 60+, 10,000 under 60) unless the user sets their own? Where does the user change it? | Kataoka |
@@ -281,5 +282,11 @@ Each missing item opens the shortest possible input:
 > - Decision 22 is met when the focus card **starts** on the first screen with its title visible. The progress bar and "3 of 5 days" may continue below the fold. This takes Halimat's recommendations 1 and 2 and adds the 360 x 800 dp Android phone to the default-text rule.
 > - Why: on review day the review card is the day's one new thing, and the peeking focus card shows there is more to scroll. Her frames H3, H4 and H6 show that requiring the whole card would push the review card or Today off the first screen.
 > - Halimat: re-check H3, H4, H6 and L1 (Azerbaijani, where the focus card falls mostly below the fold) against the title-visible rule and give the score-display priority table this week.
+
+> **Founder decision 34, 29 Nov 2026: "Start check-in" and "Snap or say a meal" side by side.** Halimat's 4.2 is accepted as written: half width each at default text, primary at the start side; stacked at 150% and up and when the card is narrower than 288 pt. Closes open question 1. Sulaman builds it with the Home score card this week; Malik's Maestro flows check both buttons on 390 x 844 and 360 x 800.
+
+> **Kataoka, 29 Nov 2026: third round (Home)**
+> - **Day 1 from onboarding:** mood and drinks answered on onboarding screen 8 are day 1's check-in answers, so the Today card on day 1 counts only the cards still unanswered ("1 question left", "Finish check-in") ([onboarding T9](onboarding.md#team-decisions)).
+> - **Morning rule per card:** the Check-in row's count follows the cards shown right now, and in the morning each day card is checked on its own ([daily check-in 4.3](daily-check-in.md#43-which-day-each-card-records)): if yesterday's Food is answered but yesterday's Alcohol isn't, the count includes "Alcohol yesterday" and not Food.
 
 > **Kataoka, 29 Nov 2026: Family tab name.** AZ "Yaxınlar", JA 「家族」. AZ "Yaxınlar" covers friends as well as family; JA 「つながり」 is dropped because it clashes with the group name 「こころとつながり」 (G22). Glossary G37 is updated; Sulaman updates `ja.ts` (today 「つながり」), the pinned value in `PlaceholderScreen.test.tsx` and the Maestro language flow, and Seima confirms it in native review batch 2.
