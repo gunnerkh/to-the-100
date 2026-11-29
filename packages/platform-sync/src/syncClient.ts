@@ -1,3 +1,4 @@
+import { maxRejections, maxUnanswered } from './consts/rejectionLimits'
 import { defaultPullTables } from './consts/syncTables'
 import { mergePulledRecords, mergePushedRecords } from './mergeRecord'
 import { defaultRetryOptions, withRetry } from './retry'
@@ -23,6 +24,7 @@ type RunTotals = {
   pushed: number
   written: number
   rejected: PushRejection[]
+  parked: PushRejection[]
   dropped: OutboxKey[]
   discarded: OutboxKey[]
 }
@@ -46,6 +48,9 @@ const groupByTable = (entries: readonly OutboxEntry[]): Map<SyncTable, OutboxEnt
   return groups
 }
 
+const rejectionLimit = (reason: PushRejection['reason']): number =>
+  reason === 'unanswered' ? maxUnanswered : maxRejections
+
 const chunk = <T>(items: readonly T[], size: number): T[][] => {
   const chunks: T[][] = []
   for (let start = 0; start < items.length; start += size) chunks.push(items.slice(start, start + size))
@@ -66,6 +71,36 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const retry: RetryOptions = { ...defaultRetryOptions, ...options.retry }
   checkSize('retry.maxAttempts', retry.maxAttempts, 100)
 
+  /**
+   * Counts server refusals and parks entries that reached their limit (architecture 5.3.2,
+   * decision 5). Rejected events are removed at once: they have no value to the user, and
+   * `forbidden` there means no consent.
+   */
+  const handleRejections = async (
+    table: SyncTable,
+    byId: ReadonlyMap<string, OutboxEntry>,
+    rejected: readonly PushRejection[],
+    totals: RunTotals,
+  ) => {
+    totals.rejected.push(...rejected)
+    if (table === 'events') {
+      await outbox.discard(rejected)
+      return
+    }
+    const counted = await outbox.recordRejection(rejected.flatMap(({ id }) => byId.get(id) ?? []))
+    const rejectionsById = new Map(counted.map((entry) => [entry.id, entry.rejections]))
+    const parked = rejected.filter(({ id, reason }) => (rejectionsById.get(id) ?? 0) >= rejectionLimit(reason))
+    await outbox.park(parked)
+    totals.parked.push(...parked)
+  }
+
+  /** The server has no row for a dropped update (deleted and purged): tombstone the local copy (decision 3). */
+  const handleDropped = async (table: SyncTable, dropped: readonly OutboxKey[], totals: RunTotals) => {
+    await outbox.discard(dropped)
+    if (dropped.length > 0) await store.markDeleted(table, dropped.map(({ id }) => id))
+    totals.dropped.push(...dropped)
+  }
+
   const applyPushResult = async (table: SyncTable, batch: readonly OutboxEntry[], result: PushResult, totals: RunTotals) => {
     const byId = new Map(batch.map((entry) => [entry.id, entry]))
     const answered = new Set<string>()
@@ -76,9 +111,8 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     totals.pushed += accepted.length
 
     const dropped = result.dropped.filter((id) => byId.has(id)).map((id) => ({ table, id }))
-    await outbox.discard(dropped)
     for (const { id } of dropped) answered.add(id)
-    totals.dropped.push(...dropped)
+    await handleDropped(table, dropped, totals)
 
     const rejected: PushRejection[] = []
     for (const { id, reason } of result.rejected) {
@@ -90,8 +124,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     for (const entry of batch) {
       if (!answered.has(entry.id)) rejected.push({ table, id: entry.id, reason: 'unanswered' })
     }
-    await outbox.recordFailure(rejected)
-    totals.rejected.push(...rejected)
+    await handleRejections(table, byId, rejected, totals)
 
     const { writes, discardPendingIds } = mergePushedRecords(accepted, await outbox.pendingIds(table))
     if (writes.length > 0) await store.putRecords(table, writes)
@@ -113,7 +146,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         try {
           result = await withRetry(() => transport.push(table, changes), retry)
         } catch (error) {
-          await outbox.recordFailure(batch)
+          // A network failure says nothing about the change, so it is not counted (decision 5).
           return { phase: 'push', table, error }
         }
         await applyPushResult(table, batch, result, totals)
@@ -158,7 +191,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   const run = async (): Promise<SyncRunResult> => {
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], dropped: [], discarded: [] }
+    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], dropped: [], discarded: [] }
     // Push before pull: a pulled page then never overwrites a change that is still waiting.
     const failure =
       (await pushAll(totals)) ??

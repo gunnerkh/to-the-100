@@ -15,6 +15,7 @@ The sync layer between the phone and the backend (architecture 5.3 and 5.3.1): r
 | `createMemoryOutbox()` | In-memory reference implementation, for tests. |
 | `createSyncClient({ transport, outbox, store })` | Pushes the outbox, then pulls each table, with retries and back-off. |
 | `SyncTransport`, `SyncStore` | What the app supplies: the network calls, and the local copies plus pull cursors. |
+| `maxRejections`, `maxUnanswered` | When a refused change is parked (3 server refusals; 10 for `unanswered`). |
 
 All merge policy is in `src/mergeRecord.ts`; the client only calls it.
 
@@ -38,13 +39,15 @@ One entry per record, with an operation: `insert` for a record created on this d
 - A new edit replaces the waiting entry; a waiting `insert` stays an `insert`.
 - `acknowledge` removes an entry only if its `sequence` still matches, so an edit made during an in-flight push is kept; if the pushed entry was an `insert`, the kept edit becomes an `update`.
 - `discard` removes entries whatever their sequence: dropped updates and edits that lost to a tombstone.
-- `pendingIds(table)` feeds the merge functions.
+- `recordRejection` counts a server refusal of the pushed version only (same `sequence`); a newer edit starts at 0. Network failures are never counted.
+- `park` keeps an entry but hides it from `peek` and `size`; `unparkAll` (called by the app once after an app update) brings every parked entry back with a fresh count. A new edit of a parked record unparks it.
+- `pendingIds(table)` feeds the merge functions; parked entries count as pending, so a pull never overwrites the user's value.
 
 ## Sync client
 
-`sync()` runs one pass and returns a summary (`pushed`, `written`, `rejected`, `dropped`, `discarded`) with `status: 'complete'`, or `status: 'failed'` with the phase, table and error. A second call while a pass runs gets the same pass.
+`sync()` runs one pass and returns a summary (`pushed`, `written`, `rejected`, `parked`, `dropped`, `discarded`) with `status: 'complete'`, or `status: 'failed'` with the phase, table and error. A second call while a pass runs gets the same pass.
 
-- **Push:** takes a snapshot of the outbox, groups it by table and sends batches (default 200, server maximum 500). Accepted changes are acknowledged and the server copies stored, except for records edited again meanwhile (still pending), unless the server copy is a tombstone. Rejected changes stay queued with `attempts` counted; dropped ones are discarded.
+- **Push:** takes a snapshot of the outbox, groups it by table and sends batches (default 200, server maximum 500). Accepted changes are acknowledged and the server copies stored, except for records edited again meanwhile (still pending), unless the server copy is a tombstone. Rejected changes stay queued with `rejections` counted; after 3 (10 for `unanswered`) they are parked and listed in `parked`, which the app turns into the neutral event `sync_change_parked` (table and reason only). Rejected `events` are removed at once. A dropped update is discarded and the local copy becomes a tombstone (`SyncStore.markDeleted`), keeping its last server `updatedAt`; it is not pushed.
 - **Pull:** for each table, from the saved cursor, pages (default 500, server maximum 1000) are merged and written, and the cursor is saved after each page. A server that says more pages follow without moving the cursor stops the pass (`stalledCursor`).
 - **Retries:** each call is tried up to 4 times with exponential back-off (500 ms doubling, capped at 30 s, jitter between half and the full delay). `retry.isRetryable` lets the app stop retrying errors such as a signed-out session. The pass stops at the first call that still fails; work done before it is kept.
 

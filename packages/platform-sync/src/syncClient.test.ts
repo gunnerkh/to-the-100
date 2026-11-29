@@ -130,6 +130,13 @@ const createFakeStore = () => {
     setCursor: async (table, cursor) => {
       cursors.set(table, cursor)
     },
+    markDeleted: async (table, ids) => {
+      const rows = rowsOf(table)
+      for (const id of ids) {
+        const row = rows.get(id)
+        if (row) rows.set(id, { ...row, deleted: true })
+      }
+    },
   }
   return { store, rows: rowsOf, cursors }
 }
@@ -216,7 +223,7 @@ describe('createSyncClient: push', () => {
 
     expect(result).toMatchObject({ status: 'failed', phase: 'push', table: 'checkins', pushed: 2 })
     const waiting = await outbox.peek(10)
-    expect(waiting.map((entry) => [entry.id, entry.attempts])).toEqual([['c3', 1]])
+    expect(waiting.map((entry) => [entry.id, entry.rejections])).toEqual([['c3', 0]])
     expect(server.calls.pull).toEqual([])
   })
 
@@ -241,7 +248,7 @@ describe('createSyncClient: push', () => {
 
     expect(result).toMatchObject({ status: 'failed', phase: 'push' })
     expect(server.calls.push).toHaveLength(3)
-    expect((await outbox.peek(1))[0]?.attempts).toBe(1)
+    expect(await outbox.peek(1)).toMatchObject([{ id: 'c1', rejections: 0, parked: false }])
   })
 
   it('does not retry an error the app marks as not retryable', async () => {
@@ -289,14 +296,103 @@ describe('createSyncClient: push', () => {
     expect(await outbox.size()).toBe(0)
   })
 
-  it('drops an update of a record the server no longer has', async () => {
+  it('drops an update of a record the server no longer has and tombstones the local copy', async () => {
     const { local, outbox, client } = setup()
-    await saveLocally(local, outbox, record('gone'), 'update')
+    await saveLocally(local, outbox, record('gone', { updatedAt: '2026-11-20T08:00:00Z', drinks: 2 }), 'update')
 
     const result = await client.sync()
 
     expect(result).toMatchObject({ status: 'complete', dropped: [{ table: 'checkins', id: 'gone' }] })
     expect(await outbox.size()).toBe(0)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set())
+    expect(local.rows('checkins').get('gone')).toEqual(
+      record('gone', { updatedAt: '2026-11-20T08:00:00Z', drinks: 2, deleted: true }),
+    )
+  })
+
+  it('parks a change after 3 rejections and stops pushing it', async () => {
+    const { server, local, outbox, client } = setup()
+    server.control.rejectIds.add('bad')
+    await saveLocally(local, outbox, record('bad', { drinks: 7 }), 'insert')
+
+    const runs = [await client.sync(), await client.sync(), await client.sync()]
+
+    expect(runs.map((run) => run.parked.length)).toEqual([0, 0, 1])
+    expect(runs[2]?.parked).toEqual([{ table: 'checkins', id: 'bad', reason: 'invalid' }])
+    expect(await outbox.size()).toBe(0)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set(['bad']))
+    expect(local.rows('checkins').get('bad')?.drinks).toBe(7)
+
+    await client.sync()
+    expect(server.calls.push).toHaveLength(3)
+  })
+
+  it('pushes a parked change again after unparkAll (an app update)', async () => {
+    const { server, local, outbox, client } = setup()
+    server.control.rejectIds.add('bad')
+    await saveLocally(local, outbox, record('bad'), 'insert')
+    for (let run = 0; run < 3; run += 1) await client.sync()
+    server.control.rejectIds.delete('bad')
+
+    await outbox.unparkAll()
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ pushed: 1, parked: [] })
+    expect(server.rows('checkins').has('bad')).toBe(true)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set())
+  })
+
+  it('does not count network failures towards parking', async () => {
+    const { server, local, outbox, client } = setup({ retry: { maxAttempts: 1 } })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    server.control.failPushes = 5
+    for (let run = 0; run < 5; run += 1) await client.sync()
+
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', rejections: 0, parked: false }])
+  })
+
+  it('gives an unanswered change 10 tries before parking it', async () => {
+    const { local, outbox } = setup()
+    const silent: SyncTransport = {
+      push: async () => ({ accepted: [], rejected: [], dropped: [] }),
+      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false }),
+    }
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
+
+    const parkedPerRun: number[] = []
+    for (let run = 0; run < 10; run += 1) parkedPerRun.push((await client.sync()).parked.length)
+
+    expect(parkedPerRun).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('does not park a newer edit made while the rejected version was being pushed', async () => {
+    const { server, local, outbox, client } = setup()
+    server.control.rejectIds.add('c1')
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    await client.sync()
+    await client.sync()
+    server.control.beforePush = async () => {
+      server.control.beforePush = undefined
+      await saveLocally(local, outbox, record('c1', { drinks: 4 }), 'insert')
+    }
+
+    const result = await client.sync()
+
+    expect(result.parked).toEqual([])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', rejections: 0, parked: false, record: { drinks: 4 } }])
+  })
+
+  it('removes a rejected event at once instead of parking it', async () => {
+    const { server, outbox, client } = setup()
+    server.control.rejectIds.add('e1')
+    await outbox.enqueue('events', record('e1'), 'insert')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ rejected: [{ table: 'events', id: 'e1', reason: 'invalid' }], parked: [] })
+    expect(await outbox.pendingIds('events')).toEqual(new Set())
   })
 
   it('keeps rejected changes queued and reports them, while the rest of the batch goes through', async () => {
@@ -308,7 +404,7 @@ describe('createSyncClient: push', () => {
     const result = await client.sync()
 
     expect(result).toMatchObject({ status: 'complete', pushed: 1, rejected: [{ table: 'checkins', id: 'bad', reason: 'invalid' }] })
-    expect(await outbox.peek(10)).toMatchObject([{ id: 'bad', attempts: 1 }])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'bad', rejections: 1, parked: false }])
   })
 
   it('treats a change the response does not mention as not pushed', async () => {

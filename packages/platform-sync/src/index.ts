@@ -1,3 +1,4 @@
+export { maxRejections, maxUnanswered } from './consts/rejectionLimits'
 export { defaultPullTables, syncTables } from './consts/syncTables'
 export { createMemoryOutbox } from './memoryOutbox'
 export { mergePulledRecords, mergePushedRecords, mergeRecord } from './mergeRecord'
@@ -12,6 +13,7 @@ export type {
   OutboxAcknowledgement,
   OutboxEntry,
   OutboxKey,
+  OutboxVersion,
   PullPage,
   PushChange,
   PushRejection,

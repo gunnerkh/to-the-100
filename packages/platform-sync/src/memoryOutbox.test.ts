@@ -88,21 +88,60 @@ describe('createMemoryOutbox', () => {
     expect((await outbox.peek(10)).map((entry) => entry.id)).toEqual(['c2'])
   })
 
-  it('counts failed attempts and keeps the entries', async () => {
+  it('counts rejections of the pushed version and keeps the entries', async () => {
     const outbox = createMemoryOutbox()
     await outbox.enqueue('checkins', record('c1'), 'insert')
-    await outbox.recordFailure([{ table: 'checkins', id: 'c1' }])
-    await outbox.recordFailure([{ table: 'checkins', id: 'c1' }, { table: 'checkins', id: 'missing' }])
-    expect((await outbox.peek(1))[0]?.attempts).toBe(2)
+    const [entry] = await outbox.peek(1)
+    const version = { table: 'checkins' as const, id: 'c1', sequence: entry?.sequence ?? 0 }
+    await outbox.recordRejection([version])
+    const counted = await outbox.recordRejection([version, { table: 'checkins', id: 'missing', sequence: 1 }])
+    expect(counted.map((e) => [e.id, e.rejections])).toEqual([['c1', 2]])
+    expect((await outbox.peek(1))[0]?.rejections).toBe(2)
     expect(await outbox.size()).toBe(1)
   })
 
-  it('resets the attempt count when the record is edited again', async () => {
+  it('does not count a rejection against a newer edit', async () => {
     const outbox = createMemoryOutbox()
     await outbox.enqueue('checkins', record('c1'), 'insert')
-    await outbox.recordFailure([{ table: 'checkins', id: 'c1' }])
+    const [pushed] = await outbox.peek(1)
     await outbox.enqueue('checkins', record('c1', 2), 'update')
-    expect((await outbox.peek(1))[0]?.attempts).toBe(0)
+    expect(await outbox.recordRejection([{ table: 'checkins', id: 'c1', sequence: pushed?.sequence ?? 0 }])).toEqual([])
+    expect((await outbox.peek(1))[0]?.rejections).toBe(0)
+  })
+
+  it('resets the rejection count when the record is edited again', async () => {
+    const outbox = createMemoryOutbox()
+    await outbox.enqueue('checkins', record('c1'), 'insert')
+    await outbox.recordRejection(await outbox.peek(1))
+    await outbox.enqueue('checkins', record('c1', 2), 'update')
+    expect((await outbox.peek(1))[0]?.rejections).toBe(0)
+  })
+
+  it('skips parked entries in peek and size but keeps them pending', async () => {
+    const outbox = createMemoryOutbox()
+    await outbox.enqueue('checkins', record('c1'), 'insert')
+    await outbox.enqueue('checkins', record('c2'), 'insert')
+    await outbox.park([{ table: 'checkins', id: 'c1' }, { table: 'checkins', id: 'missing' }])
+    expect((await outbox.peek(10)).map((entry) => entry.id)).toEqual(['c2'])
+    expect(await outbox.size()).toBe(1)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set(['c1', 'c2']))
+  })
+
+  it('unparks every entry with a fresh count', async () => {
+    const outbox = createMemoryOutbox()
+    await outbox.enqueue('checkins', record('c1'), 'insert')
+    await outbox.recordRejection(await outbox.peek(1))
+    await outbox.park([{ table: 'checkins', id: 'c1' }])
+    await outbox.unparkAll()
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', parked: false, rejections: 0, operation: 'insert' }])
+  })
+
+  it('unparks a parked record when it is edited again', async () => {
+    const outbox = createMemoryOutbox()
+    await outbox.enqueue('checkins', record('c1'), 'insert')
+    await outbox.park([{ table: 'checkins', id: 'c1' }])
+    await outbox.enqueue('checkins', record('c1', 2), 'update')
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', parked: false, operation: 'insert' }])
   })
 
   it('lists pending ids per table', async () => {
