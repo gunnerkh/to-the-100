@@ -66,8 +66,18 @@ The founder agreed to all five recommendations from the 28 Nov team review ([min
 | 26 | Free month | **The free month is the app store's own 1-month free trial** (App Store / Google Play introductory offer). It also applies to the family plan. **No extra free-month offer after sign-in.** | Replaces the "app-granted free month" option. The user starts it from the paywall and confirms in the store sheet; the store decides eligibility. See [paywall 2](../design/paywall.md#2-free-month-the-stores-1-month-trial). |
 | 27 | Family plan rules | **"Up to 5 people" includes the payer. Apple Family Sharing is off. A member who leaves (or is removed) keeps all their data and returns to Free.** | The payer manages the plan and sees billing only. Membership is handled in our backend ([architecture 9](../architecture/architecture.md#9-subscriptions)). Closes PRD open question 7. |
 | 28 | Huawei phones | **Not supported in v1.** Phones without Health Connect (for example Huawei without Google services) get a clear message and can add steps and sleep by hand. A Huawei adapter is listed under "Coming soon". | See [permissions 3.1](../design/permissions.md#31-before-asking-is-health-connect-there) and device test sheet D9. |
-| 29 | AI accuracy bar | **Food-group micro-F1 of at least 0.85 per cuisine** (Azerbaijani, Japanese, international), measured before launch. | Replaces "85% food-group accuracy" in PRD F4. Recall per group and exact-set match are reported too. Point estimate vs lower end of the 95% interval is still open ([labelling guide 12](../ai/labelling-guide.md#12-open-questions)). |
+| 29 | AI accuracy bar | **Food-group micro-F1 of at least 0.85 per cuisine** (Azerbaijani, Japanese, international), measured before launch. | Replaces "85% food-group accuracy" in PRD F4. Recall per group and exact-set match are reported too. The bar is judged on the **point estimate**; the 95% interval is reported next to it (team decision, Kataoka, 29 Nov 2026; [labelling guide 1](../ai/labelling-guide.md#1-why-this-exists)). |
 | 30 | Azerbaijani lawyer and hosting | **Send Dr. Fatima's question list to 2-3 Azerbaijani lawyers this week; hire one by 12 Dec 2026. That lawyer's advice decides where the production backend is hosted.** | [Question list](../compliance/lawyer-questions-azerbaijan.md). Until the answer, only a local Supabase is used and no storage region is named in the app. |
+
+## Round 8: alcohol limits, AI vendors and native reviewers (29 Nov 2026)
+
+The founder agreed to all three recommendations ("agree with all 3"), from the 28 Nov team review ([minutes](../meetings/2026-11-28-team-review.md), founder items 6 and 9) and the status list.
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 31 | Japan alcohol limits | **Keep our stricter default limits in every market, Japan included:** 1 standard drink = 10 g of pure alcohol; low-risk weekly limit 14 drinks (140 g) for men, 7 drinks (70 g) for women and "prefer not to say"; heavy day 6 or more (men) and 4 or more (women). **We do not copy MHLW's 40 g / 20 g a day.** Japan gets Japanese drink pictures (beer cans, sake, chuhai, shochu) with grams shown. | MHLW's figures would loosen the men's limit from 140 g to 280 g a week. Values stay marked for clinical-advisor review ([scoring spec 6.8 and 13](../scoring/scoring-spec.md#68-alcohol-6)); a change after review comes back to the founder. Japanese counsel still answers whether the app may cite the MHLW guideline ([Japan question 9](../compliance/lawyer-questions-japan.md)). |
+| 32 | AI vendor accounts | **Approved now: AI vendor accounts with a budget of about $50**, so meal photo and voice logging can be tested before launch. | 2-3 vendors from Hirao's shortlist, EU or Japan regions, no data retention. Only consented evaluation photos (no faces) and test voice clips are sent; never real user data. Gunduz runs the spike on the first 50 photos ([labelling guide](../ai/labelling-guide.md)); the vendor choice (PRD open question 6) follows from the spike. |
+| 33 | Native reviewers | **Budget approved for two paid native reviewers: one Azerbaijani, one Japanese** (about 4 hours a week each; ideally one aged 50+). | They review the batches in `docs/localisation/` and approve glossary terms (status `native-approved`). Seima writes the brief and checks their work. The budget for usability test incentives is **not** part of this decision and is still open. |
 
 ## Version 1 scope
 
@@ -75,7 +85,7 @@ The founder agreed to all five recommendations from the 28 Nov team review ([min
 - iOS and Android together (React Native / Expo); English (global), Azerbaijani, Japanese
 - About 9 onboarding screens
 - One score out of 100; 11 pillars with plain names, grouped into 4-5 areas; current evidence-based weights, locked and versioned
-- Daily check-in: mood, drinks (drinkers only), food groups; AI photo and voice logging (3 a day free, unlimited paid)
+- Daily check-in: mood, drinks (drinkers only), food groups (yes/no per group, no portion sizes; team decision); AI photo and voice logging (3 a day free, unlimited paid)
 - Weekly review with one action; monthly WHO-5 and quarterly purpose questions inside it
 - Health import: steps, workouts, sleep, weight, blood pressure (where available)
 - Health numbers: manual or voice entry, plus lab report photo import (import and confirm only)
@@ -97,6 +107,7 @@ The founder agreed to all five recommendations from the 28 Nov team review ([min
 - Prayer as a Calm practice (needs separate consent)
 - Ramadan / fasting mode
 - Huawei support (an adapter for phones without Health Connect; decision 28)
+- Portion sizes for food (v1 records only yes/no per food group; team decision, 29 Nov 2026)
 
 **Still to decide in design:** how the one score, daily progress and pillar groups look on screen (decision 3).
 
@@ -106,7 +117,7 @@ The founder agreed to all five recommendations from the 28 Nov team review ([min
 - **Medical device rules:** Japan regulates software as a medical device (SaMD) under the PMD Act. The same wellness-only wording and "no app-computed ranges" approach applies. Verify with a local expert.
 - **Platform:** iPhone has a very large share in Japan (roughly half or more of smartphones). An Android-first launch would miss many Japanese users, so iOS likely needs to be in v1.
 - **Diet scoring:** the Fuel pillar is built on a Mediterranean pattern (olive oil, whole grains). A typical Japanese diet (fish, soy, seaweed, vegetables, fermented foods, white rice, miso and soy sauce high in salt) scores oddly on it. Fuel needs food groups and examples that work across cuisines, plus a salt check that suits Japan.
-- **Alcohol:** Japan's national drinking guideline uses grams of pure alcohol and its own limits; standard-drink pictures must match local drinks (beer cans, sake, chuhai, shochu).
+- **Alcohol:** Japan's national drinking guideline uses grams of pure alcohol and its own limits; standard-drink pictures must match local drinks (beer cans, sake, chuhai, shochu). Decided (31): we keep our stricter default limits in Japan too and show grams with Japanese drink pictures.
 - **Crisis lines:** a verified Japanese crisis-line list is needed for the "Need help?" button.
 - **Culture:** Ikigai and Moai are Japanese ideas, which may feel natural in Japan, but check they don't come across as clichéd to Japanese users.
 - **English:** decide which countries the English version targets, since pricing, food and legal checks depend on it.

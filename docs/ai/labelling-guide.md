@@ -1,6 +1,6 @@
 # AI evaluation: labelling guide for meal photos
 
-**Owner:** Gunduz (backend and AI). **Reviewers:** Dr. Fatima (food-group rules, consent), Hirao (format), Malik (process). **Status:** draft for week 1, 28 Nov 2026.
+**Owner:** Gunduz (backend and AI). **Reviewers:** Dr. Fatima (food-group rules, consent), Hirao (format), Malik (process). **Status:** draft for week 1, 28 Nov 2026; updated 29 Nov 2026 (founder decision 32, team decision on the metric rule).
 
 This guide tells native labellers how to label meal photos for the AI evaluation set, and tells engineers what format the gold set must have. The runner that uses it is `tools/ai-eval` ([README](../../tools/ai-eval/README.md)).
 
@@ -11,6 +11,10 @@ The food groups come from [scoring spec section 6.2](../scoring/scoring-spec.md)
 PRD F4 requires a food-group micro-F1 of at least 0.85 for each of Azerbaijani, Japanese and international dishes before launch. Architecture section 7 asks for at least 200 local meal photos per language, re-run on every model or prompt change. The number is only as good as the labels, so the labels must be consistent across labellers and cuisines.
 
 **Launch metric (founder decision 29, 29 Nov 2026):** food-group micro-F1 of at least 0.85 **per cuisine**, not just overall. The runner uses this as its default bar; the bar and the rule (point estimate or lower end of the 95% interval) are settings, so the decision can change without code changes.
+
+**Team decision (Kataoka, 29 Nov 2026): the bar is judged on the point estimate.** A cuisine passes when its micro-F1 point estimate is 0.85 or more. The 95% interval is always reported next to it, with recall per group and exact-set match, so a wide interval (a small slice) is visible. This keeps the runner's default (`point estimate`) and closes open question 6. Reason: with 100-200 photos per cuisine the interval is wide, and judging on its lower end would in practice raise the bar above what the founder set; the founder can still choose the stricter rule later as a config change.
+
+**Vendor accounts (founder decision 32, 29 Nov 2026):** approved, with a budget of about $50, for 2-3 vendors from Hirao's shortlist (EU or Japan region, no data retention). Only photos with signed evaluation consent (section 7) and test voice clips go to them; never real user data. The first comparison uses the first batch of 50 photos.
 
 ## 2. Roles
 
@@ -272,5 +276,5 @@ These need a decision before the main labelling round. Until then, labellers fol
 3. **100% fruit juice:** no group, or `fruit`, or `sugaryDrinks`? Provisional: no group. (Dr. Fatima)
 4. **Restaurant ramen broth:** `verySalty` like instant noodles? Provisional: yes. (Dr. Fatima)
 5. **Brined white cheese** (motal, feta): `verySalty` always, or only in large amounts? Provisional: only when it is a main part of the meal. (Dr. Fatima)
-6. **Launch metric rule:** the bar itself is decided (micro-F1 ≥ 0.85 per cuisine, founder decision 29). Still open: judge it on the point estimate or on the lower end of the 95% interval? The runner supports both; default is the point estimate. (Kataoka, Gunduz; founder if it changes the launch bar)
+6. ~~**Launch metric rule:** point estimate or lower end of the 95% interval?~~ **Decided (team decision, Kataoka, 29 Nov 2026):** judged on the point estimate; the 95% interval is reported too (section 1). The runner's default already matches; Gunduz updates the "founder-pending" comments in `tools/ai-eval/src/config.ts` with the next ai-eval change.
 7. **Consent text** for photographers in Azerbaijani, Japanese and English. (Dr. Fatima, local counsel)
