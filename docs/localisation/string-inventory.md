@@ -434,7 +434,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 285 | `weeklyReview.q.conversationDays` | On how many days did you have a real conversation with someone you care about? | Question, everyone | wrap | Stepper 0-7 | — | NR (translator note: "real" means a meaningful talk, not small talk) |
 | 286 | `weeklyReview.q.inPersonOrPhone` | Mostly in person or by phone? | Follow-up, two buttons | 40 | Buttons `inPerson`, `byPhone` (new) | Mostly in person, or by phone or video? | new (buttons), PZ |
 | 287 | `weeklyReview.q.strengthDays` | On how many days did you do strength exercise? | Question | wrap | Stepper 0-7 | — | — |
-| 288 | `weeklyReview.q.sittingHours` | On a typical day, how many hours did you sit outside work? | Phone-only users | wrap | Half-hour stepper; decimals from `Intl` | On a typical day, how many hours did you sit, not counting work? | PZ ("outside work" reads as "outdoors"), NR |
+| 288 | `weeklyReview.q.sittingHours` | On a typical day, how many hours did you sit outside work? | Question, everyone | wrap | Half-hour stepper; decimals from `Intl` | On a typical day, how many hours did you sit, not counting work? | PZ ("outside work" reads as "outdoors"), NR |
 | 289 | `weeklyReview.q.screenHours` | How many hours of TV or videos? | Follow-up | wrap | As above | And how many hours of TV or videos? | — |
 | 290 | `weeklyReview.q.cigarettes` | Roughly how many cigarettes a day this week? | Smokers not in quit mode | wrap | JA counter 本 | About how many cigarettes a day this week? | HW |
 | 291 | `weeklyReview.q.quitOffer` | You're smoking less. Want a quit plan? | Soft offer | wrap | — | You're smoking less than last time. Would a quit plan help? | GL G53, HW |

@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft for founder review |
 | Version | 0.1 |
-| Last updated | 28 November 2026 |
+| Last updated | 29 November 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
 This document says **what** Version 1 must do and **why**. The exact score formula belongs in the scoring spec (`../scoring/`, to be written), and screen-level detail belongs in the design docs (`../design/`). Where this PRD and the research report disagree, this PRD and the decisions log win.
@@ -96,7 +96,7 @@ Hydration, Skin care, Nature time, Sauna and spa, Mindful minutes, Hobbies and A
 | Cadence | What |
 |---|---|
 | Daily (~20 s) | Mood, drinks (drinkers only), food groups or snap/say; sleep confirm and smoke-free card only when needed |
-| Weekly review (~1 min) | "Your week" summary, social days, strength days, sitting/TV (phone-only users), catch-up for missed days, cigarettes for smokers not in quit mode, one goal for next week |
+| Weekly review (~1 min) | "Your week" summary, social days, strength days, sitting and TV time (everyone, self-reported), catch-up for missed days, cigarettes for smokers not in quit mode, one focus for next week |
 | Monthly (inside the review) | WHO-5 wellbeing, weight without a smart scale |
 | Quarterly (inside the review) | Purpose questions, loneliness and network questions (subject to licensing, see section 12) |
 | Yearly | Blood pressure and lab reminders, smoking and alcohol status re-check |
@@ -216,7 +216,7 @@ Calendar integration; quarterly fitness tests (chair stand, walk test, fitness e
 
 | Pillar | Automatic | Quick input |
 |---|---|---|
-| Activity | Steps, workouts | Activity chips or voice for missed activity; weekly sitting/TV (phone-only) |
+| Activity | Steps, workouts | Activity chips or voice for missed activity; weekly sitting and TV time (everyone) |
 | Fitness and strength | VO2 max and workouts where available | Weekly strength days |
 | Sleep | Wearable or phone sleep schedule | Pre-filled morning confirm |
 | Body | Weight from smart scale | Monthly weight; waist (later quarterly) |
@@ -227,6 +227,8 @@ Calendar integration; quarterly fitness tests (chair stand, walk test, fitness e
 | Family and friends | Buddy activity | Weekly social days; quarterly questions |
 | Purpose | — | Quarterly questions |
 | Health numbers | Blood pressure from connected cuffs | Number pad, voice, lab photo |
+
+"Automatic" means a phone or watch measures it and Apple Health or Health Connect shares it. Sitting and TV time are not measured by any device in Version 1: everyone answers them in the weekly review. Watch stand hours are not used (see the team decision in [scoring spec 6.1](../scoring/scoring-spec.md#61-activity-15)).
 
 ## 11. Non-functional requirements
 - **Performance:** Home opens in under 2 seconds on a mid-range Android phone; score recalculates locally.
