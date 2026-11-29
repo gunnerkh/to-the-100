@@ -134,7 +134,7 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 |---|---|
 | `profile` | Birth year, sex, height, wheelchair, typical day, region, language, hide-weight flag |
 | `consents` | Purpose, version, granted/withdrawn, timestamp |
-| `health_daily` | Per day: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes, stand data |
+| `health_daily` | Per day: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
 | `checkins` | Per day: mood, mood tags, drinks, smoke-free answer, rested face |
 | `food_days` | Per day: good groups, limit groups, source (tap, photo, voice) |
 | `activities` | Logged activities with MET and minutes |
