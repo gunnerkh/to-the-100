@@ -52,5 +52,13 @@ One entry per record, with an operation: `insert` for a record created on this d
 
 - The Supabase transport (in the app): calls the RPCs, maps camelCase to snake_case, and should mark auth errors as not retryable.
 - A persistent outbox and store in the encrypted database (`platform-storage`). The real store should check pending ids and write in one transaction; the memory versions can interleave an edit between the two steps (the next pass corrects it).
-- What to do with changes the server keeps rejecting (they stay queued and are pushed again every pass).
-- Local handling of a dropped update: the change is removed, but the local record is not marked deleted.
+
+## Decided, not coded yet (architecture 5.3.2)
+
+1. **Same day on two phones:** an insert that hits a live natural-key conflict is applied by the server as an update of the existing live row and comes back in `rekeyed` (`fromId` plus the stored row). The client removes its local row `fromId`, stores the server row and moves any newer pending edit onto the server's id.
+2. **Live-only unique keys** on every table (`where not deleted`), including `profile`, `tobacco`, `weekly_answers`, `focus`, `score_snapshots` and `buddies`.
+3. **Dropped update:** the client writes a local tombstone (`SyncStore.markDeleted`), keeping the last server `updatedAt`.
+4. **Old cursor:** `sync_pull` answers `cursorExpired` for a cursor more than 29 days old. The client pulls the table from `null`, then tombstones local records the full pull did not return (pending inserts excepted).
+5. **Rejected changes:** only server answers count (`rejections`, not network failures). After 3 rejections (10 for `unanswered`) the entry is parked: kept, skipped by `peek`, unparked once after an app update. Rejected `events` are discarded at once. The app records the neutral event `sync_change_parked` with table and reason only.
+6. **Buddy links** are pulled only by their owner. This is deliberate: the buddy reads what is shared live through `buddy_shared_status()` and never stores another person's sharing switches.
+7. **Settle window:** `sync_pull` waits 10 seconds before it returns a row. That relies on the `authenticated` statement timeout of 8 seconds, which a migration pins and a pgTAP test guards. Service-role writers to synced tables keep each transaction under 5 seconds.
