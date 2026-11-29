@@ -1,5 +1,7 @@
 export { migrations } from './consts/migrations'
 export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
+export { createCheckInRepository } from './checkInRepository'
+export type { CheckInRepository, SaveCheckInOptions } from './checkInRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
 export { createOnboardingRepository } from './onboardingRepository'
 export type { OnboardingRepository } from './onboardingRepository'
@@ -8,6 +10,8 @@ export type { OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncrypt
 export { runMigrations } from './runMigrations'
 export { StorageError } from './StorageError'
 export type {
+  CheckInAnswers,
+  CheckInRecord,
   ConsentRecord,
   Migration,
   MigrationResult,

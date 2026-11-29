@@ -48,4 +48,37 @@ export const migrations: readonly Migration[] = [
       ) STRICT`,
     ],
   },
+  {
+    version: 3,
+    name: 'create_checkins',
+    // One daily check-in record per local day, in the backend wire format (apps/backend README, "Check-in wire
+    // format") so platform-sync can push it as it is. Every answer column is nullable: NULL means "not answered",
+    // never "no". [], 0 and 0/false are real answers. JSON array columns hold chip IDs.
+    statements: [
+      `CREATE TABLE checkins (
+        id TEXT PRIMARY KEY NOT NULL,
+        day TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        mood INTEGER CHECK (mood BETWEEN 1 AND 5),
+        mood_tags TEXT CHECK (mood_tags IS NULL OR (json_valid(mood_tags) AND json_type(mood_tags) = 'array')),
+        rested INTEGER CHECK (rested BETWEEN 1 AND 5),
+        drinks INTEGER CHECK (drinks BETWEEN 0 AND 50),
+        smoke_free INTEGER CHECK (smoke_free IN (0, 1)),
+        good_groups TEXT CHECK (good_groups IS NULL OR (json_valid(good_groups) AND json_type(good_groups) = 'array')),
+        limit_answer INTEGER CHECK (limit_answer IN (0, 1)),
+        limit_groups TEXT CHECK (
+          limit_groups IS NULL OR (limit_answer = 1 AND json_valid(limit_groups) AND json_type(limit_groups) = 'array')
+        ),
+        extras TEXT CHECK (extras IS NULL OR (json_valid(extras) AND json_type(extras) = 'array')),
+        -- Local only, not in the wire format: the confirmed night ending on this day (card A) and when Done was tapped.
+        sleep_start TEXT,
+        sleep_end TEXT,
+        done_at TEXT,
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT
+      ) STRICT`,
+      // One live row per day; deleted rows stay as tombstones for sync (delete wins, PR #30).
+      'CREATE UNIQUE INDEX checkins_day_live ON checkins (day) WHERE deleted = 0',
+    ],
+  },
 ]

@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { openMemoryDatabase } from '../testing/testDatabase'
+import { createCheckInRepository, type CheckInRepository } from './checkInRepository'
+import { migrations } from './consts/migrations'
+import { runMigrations } from './runMigrations'
+import type { SqlDatabase } from './types'
+
+let db: SqlDatabase
+let repository: CheckInRepository
+let ids = 0
+const options = (updatedAt = '2026-11-29T20:00:00.000Z') => ({ updatedAt, newId: () => `id-${(ids += 1)}` })
+const day = '2026-11-29'
+
+beforeEach(async () => {
+  ids = 0
+  db = await openMemoryDatabase()
+  await runMigrations(db, migrations)
+  repository = createCheckInRepository(db)
+})
+
+describe('check-in repository', () => {
+  it('returns null for a day with nothing saved', async () => {
+    expect(await repository.loadDay(day)).toBeNull()
+  })
+
+  it('stores only what was tapped: every other answer stays NULL, never 0, false or []', async () => {
+    await repository.saveAnswers(day, { mood: 4 }, options())
+
+    expect(
+      await db.getFirst(
+        'SELECT mood, mood_tags, rested, drinks, smoke_free, good_groups, limit_answer, limit_groups, extras, done_at FROM checkins',
+      ),
+    ).toEqual({
+      mood: 4,
+      mood_tags: null,
+      rested: null,
+      drinks: null,
+      smoke_free: null,
+      good_groups: null,
+      limit_answer: null,
+      limit_groups: null,
+      extras: null,
+      done_at: null,
+    })
+    expect(await repository.loadDay(day)).toMatchObject({ mood: 4, drinks: null, smokeFree: null, goodGroups: null, limitAnswer: null })
+  })
+
+  it('keeps 0 drinks, "None of these", "No" and "I slipped" as real answers', async () => {
+    await repository.saveAnswers(day, { drinks: 0, goodGroups: [], limitAnswer: false, smokeFree: false }, options())
+
+    expect(await repository.loadDay(day)).toMatchObject({ drinks: 0, goodGroups: [], limitAnswer: false, limitGroups: null, smokeFree: false })
+  })
+
+  it('keeps the two food questions apart', async () => {
+    await repository.saveAnswers(day, { goodGroups: ['vegetables', 'fishSeafood'] }, options())
+
+    expect(await repository.loadDay(day)).toMatchObject({ goodGroups: ['vegetables', 'fishSeafood'], limitAnswer: null, limitGroups: null })
+  })
+
+  it('saves each tap into the same record and keeps earlier answers', async () => {
+    await repository.saveAnswers(day, { mood: 2 }, options('t1'))
+    await repository.saveAnswers(day, { limitAnswer: true, limitGroups: ['sweetsPastries'] }, options('t2'))
+    await repository.saveAnswers(day, { mood: 5, moodTags: ['work'] }, options('t3'))
+
+    expect(await repository.loadDay(day)).toMatchObject({
+      id: 'id-1',
+      mood: 5,
+      moodTags: ['work'],
+      limitAnswer: true,
+      limitGroups: ['sweetsPastries'],
+      updatedAt: 't3',
+    })
+    expect(await db.getFirst('SELECT count(*) AS rows FROM checkins')).toEqual({ rows: 1 })
+  })
+
+  it('rejects limit chips without "Yes"', async () => {
+    await expect(repository.saveAnswers(day, { limitAnswer: false, limitGroups: ['verySalty'] }, options())).rejects.toThrow()
+    expect(await repository.loadDay(day)).toBeNull()
+  })
+
+  it('marks a day done, and clearing every answer makes it not done again', async () => {
+    await repository.saveAnswers(day, { mood: 3, drinks: 1 }, options())
+    await repository.setDoneAt(day, '2026-11-29T20:01:00.000Z', options())
+    expect((await repository.loadDay(day))?.doneAt).toBe('2026-11-29T20:01:00.000Z')
+
+    await repository.saveAnswers(day, { mood: null }, options())
+    expect((await repository.loadDay(day))?.doneAt).toBe('2026-11-29T20:01:00.000Z')
+
+    await repository.saveAnswers(day, { drinks: null }, options())
+    expect((await repository.loadDay(day))?.doneAt).toBeNull()
+  })
+
+  it('lists saved days in a range, oldest first', async () => {
+    await repository.saveAnswers('2026-11-29', { drinks: 2 }, options())
+    await repository.saveAnswers('2026-11-27', { mood: 3 }, options())
+    await repository.saveAnswers('2026-11-20', { mood: 1 }, options())
+
+    expect((await repository.listDays('2026-11-23', '2026-11-29')).map((record) => record.day)).toEqual(['2026-11-27', '2026-11-29'])
+  })
+
+  it('keeps the confirmed sleep times and Extras', async () => {
+    const sleep = { sleepStart: '2026-11-28T23:30:00.000Z', sleepEnd: '2026-11-29T07:00:00.000Z' }
+    await repository.saveAnswers(day, { ...sleep, rested: 4, extras: ['sauna'] }, options())
+
+    expect(await repository.loadDay(day)).toMatchObject({ ...sleep, rested: 4, extras: ['sauna'] })
+  })
+
+  it('rejects answers outside their range', async () => {
+    await expect(repository.saveAnswers(day, { mood: 6 }, options())).rejects.toThrow()
+    await expect(repository.saveAnswers(day, { drinks: 51 }, options())).rejects.toThrow()
+    await expect(repository.saveAnswers('29.11.2026', { mood: 3 }, options())).rejects.toThrow()
+  })
+})

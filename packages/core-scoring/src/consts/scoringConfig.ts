@@ -36,8 +36,16 @@ export type ScoringConfig = {
   weights: Record<PillarId, number>
   /** Maximum points per component. Each pillar's maxima add up to its weight. */
   components: ComponentMaxima
-  /** Rolling windows for device data (scoring spec section 5). */
-  windows: { activityDays: number; sleepNights: number }
+  /** Rolling windows (scoring spec section 5). Check-in windows end with today, so a check-in counts the same day. */
+  windows: {
+    activityDays: number
+    sleepNights: number
+    foodDays: number
+    drinkDays: number
+    moodDays: number
+    restedNights: number
+    smokingDays: number
+  }
   minimumData: {
     stepDays: number
     foodLoggedDays: number
@@ -128,7 +136,7 @@ export const scoringConfigV1: ScoringConfig = {
     mood: { trend: 3, who5: 2, practice: 1 },
     purpose: { purpose: 3 },
   },
-  windows: { activityDays: 7, sleepNights: 7 },
+  windows: { activityDays: 7, sleepNights: 7, foodDays: 7, drinkDays: 7, moodDays: 30, restedNights: 7, smokingDays: 7 },
   minimumData: {
     stepDays: 4,
     foodLoggedDays: 3,

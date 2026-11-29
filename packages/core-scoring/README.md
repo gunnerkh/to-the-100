@@ -31,6 +31,8 @@ The engine expects **pre-aggregated** input for one day. The input builder in th
 - drop values that are past their validity period (weight 90 days, waist 180 days, WHO-5 60 days, and so on) before passing them in;
 - pass the counts (step days, logged food days, nights, mood taps, weeks answered) so the engine can apply the minimum-data rules.
 
+For daily check-ins the windows are applied here, not in the app: `foodFromCheckIns`, `alcoholFromCheckIns`, `moodFromCheckIns`, `restedFromCheckIns` and `smokingDaysFromCheckIns` take one `CheckInDay` per local day (oldest first, ending today) and use `config.windows`. A `null` answer is "not answered" and is never read as 0 or "no"; a food day counts only when both food questions were answered.
+
 The engine applies everything else: component rules, the 12-month rule for health numbers, missing-data handling, levels, the overall score and focus selection.
 
 ## Config
