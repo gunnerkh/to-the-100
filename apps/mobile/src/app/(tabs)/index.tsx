@@ -1,5 +1,9 @@
-import { PlaceholderScreen } from '../../components'
+import { useRouter } from 'expo-router'
+import { HomeScreen } from '../../components'
 
-const HomeScreen = () => <PlaceholderScreen titleKey="tabs.home" testID="tabs.home" />
+const HomeRoute = () => {
+  const router = useRouter()
+  return <HomeScreen onOpenCheckIn={() => router.push('/check-in')} />
+}
 
-export default HomeScreen
+export default HomeRoute

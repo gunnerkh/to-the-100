@@ -1,0 +1,55 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useEffect } from 'react'
+import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native'
+import { maxFontSizeMultiplier, radius, spacing, toastDurationMs, typography } from '../../consts'
+import { useThemeColors } from '../../hooks'
+
+export type ToastProps = {
+  text: string
+  onHide: () => void
+  testID: string
+}
+
+// A small message at the bottom that goes by itself. Read out once; no animation, so nothing to reduce.
+export const Toast = ({ text, onHide, testID }: ToastProps) => {
+  const themeColors = useThemeColors()
+
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(text)
+    const timer = setTimeout(onHide, toastDurationMs)
+    return () => clearTimeout(timer)
+  }, [text, onHide])
+
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      testID={testID}
+      style={[styles.toast, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}
+    >
+      <Ionicons name="checkmark-circle" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.text, { color: themeColors.text }]}>
+        {text}
+      </Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    start: spacing.screenPadding,
+    end: spacing.screenPadding,
+    bottom: spacing.section,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.item,
+    padding: spacing.card,
+    borderRadius: radius.card,
+    borderWidth: 1,
+  },
+  text: {
+    flex: 1,
+    fontSize: typography.body,
+    lineHeight: typography.body * 1.4,
+  },
+})

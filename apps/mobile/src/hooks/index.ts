@@ -1,3 +1,5 @@
+export { CheckInContext, defaultCheckInSettings, historyDayCount, useCheckIn, useCheckInState } from './useCheckIn'
+export type { CheckInContextValue, CheckInScoreState, CheckInSettings, CheckInStatus, CheckInToast } from './useCheckIn'
 export { useFirstScore } from './useFirstScore'
 export type { FirstScoreState } from './useFirstScore'
 export { useHealthConnection } from './useHealthConnection'
@@ -14,4 +16,5 @@ export type {
 } from './useOnboarding'
 export { useOnboardingNavigation } from './useOnboardingNavigation'
 export { useReducedMotion } from './useReducedMotion'
+export { useScreenReaderEnabled } from './useScreenReaderEnabled'
 export { useThemeColors } from './useThemeColors'

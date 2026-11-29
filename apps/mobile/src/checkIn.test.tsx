@@ -1,0 +1,251 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { Text } from 'react-native'
+import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
+import { CheckInSheet, HomeScreen } from './components'
+import { useCheckIn } from './hooks'
+
+const today = '2026-11-30'
+const yesterday = '2026-11-29'
+
+// Shows the Food pillar state so a test can see the score move after a tap.
+const ScoreProbe = () => {
+  const { score } = useCheckIn()
+  if (score.status !== 'ready') return <Text testID="probe.score">{score.status}</Text>
+  const food = score.result.pillars.find((pillar) => pillar.id === 'food')
+  return <Text testID="probe.score">{food?.measured ? 'foodMeasured' : 'foodUnmeasured'}</Text>
+}
+
+const openSheet = async (setup: CheckInSetup = {}) => {
+  const { store, Providers } = setUpCheckIn(setup)
+  const onClose = jest.fn()
+  const onNeedHelp = jest.fn()
+  await render(
+    <Providers>
+      <CheckInSheet onClose={onClose} onNeedHelp={onNeedHelp} />
+      <ScoreProbe />
+    </Providers>,
+  )
+  await screen.findByTestId('checkIn.footer.done')
+  return { store, onClose, onNeedHelp }
+}
+
+const record = (store: MemoryCheckInStore, day: string) => store.records.find((entry) => entry.day === day)
+
+describe('check-in sheet', () => {
+  it('shows sleep, mood, alcohol and food for a drinker with no sleep data, in that order', async () => {
+    await openSheet()
+    expect(screen.getByTestId('checkIn.sleep')).toBeTruthy()
+    expect(screen.getByText('Alcohol today')).toBeTruthy()
+    expect(screen.getByText('What did you eat today?')).toBeTruthy()
+    expect(screen.getByText('0 of 4 answered')).toBeTruthy()
+    expect(screen.queryByTestId('checkIn.smokeFree')).toBeNull()
+  })
+
+  it('saves each answer the moment it is tapped, and nothing else', async () => {
+    const { store } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
+
+    await waitFor(() => expect(record(store, today)).toMatchObject({ mood: 4 }))
+    expect(record(store, today)).toMatchObject({ drinks: null, goodGroups: null, limitAnswer: null, smokeFree: null, sleepStart: null })
+    expect(screen.getByText('1 of 4 answered')).toBeTruthy()
+  })
+
+  it('never stores the suggested sleep times until "Yes"', async () => {
+    const { store } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.rested.answer.4'))
+    await waitFor(() => expect(record(store, today)).toMatchObject({ rested: 4, sleepStart: null, sleepEnd: null }))
+
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.yes'))
+    await waitFor(() => expect(record(store, today)?.sleepStart).not.toBeNull())
+  })
+
+  it('keeps the two food questions apart and needs a chip after "Yes"', async () => {
+    const { store } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.food.option.vegetables'))
+    await fireEvent.press(screen.getByTestId('checkIn.food.limit.answer.yes'))
+
+    await waitFor(() => expect(record(store, today)).toMatchObject({ goodGroups: ['vegetables'], limitAnswer: true, limitGroups: [] }))
+    expect(screen.getByText('Tap the ones you had.')).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('checkIn.food.limit.option.sweets'))
+    await waitFor(() => expect(record(store, today)).toMatchObject({ limitGroups: ['sweetsPastries'] }))
+    expect(screen.queryByText('Tap the ones you had.')).toBeNull()
+  })
+
+  it('makes "None of these" its own answer', async () => {
+    const { store } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.food.option.noneOfThese'))
+    await waitFor(() => expect(record(store, today)?.goodGroups).toEqual([]))
+    expect(screen.getByTestId('checkIn.food.option.noneOfThese').props.accessibilityState).toMatchObject({ selected: true })
+  })
+
+  it('clears a card back to "not answered"', async () => {
+    const { store } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.drinks.answer.none'))
+    await waitFor(() => expect(record(store, today)?.drinks).toBe(0))
+
+    await fireEvent.press(screen.getByTestId('checkIn.drinks.clear'))
+    await waitFor(() => expect(record(store, today)?.drinks).toBeNull())
+    expect(screen.queryByTestId('checkIn.drinks.clear')).toBeNull()
+  })
+
+  it('opens the drinks stepper at 3 for "3 or more"', async () => {
+    const { store } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.drinks.answer.3plus'))
+    await waitFor(() => expect(record(store, today)?.drinks).toBe(3))
+    await fireEvent.press(screen.getByTestId('checkIn.drinks.count.increase'))
+    await waitFor(() => expect(record(store, today)?.drinks).toBe(4))
+  })
+
+  it('never disables Done: with nothing answered it says what to do and stays open', async () => {
+    const { store, onClose } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+
+    expect(await screen.findByText('Answer any question to save it, or close to come back later.')).toBeTruthy()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(store.records).toEqual([])
+  })
+
+  it('marks the day done after Done with one answer and closes', async () => {
+    const { store, onClose } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.3'))
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(record(store, today)?.doneAt).not.toBeNull()
+  })
+
+  it('recalculates the score after each saved answer', async () => {
+    const foodDay = { goodGroups: ['vegetables', 'fruit'], limitAnswer: false }
+    await openSheet({ records: [checkInRecord('2026-11-28', foodDay), checkInRecord(yesterday, foodDay)] })
+    await waitFor(() => expect(screen.getByTestId('probe.score').props.children).toBe('foodUnmeasured'))
+
+    await fireEvent.press(screen.getByTestId('checkIn.food.option.fish'))
+    await fireEvent.press(screen.getByTestId('checkIn.food.limit.answer.no'))
+    await waitFor(() => expect(screen.getByTestId('probe.score').props.children).toBe('foodMeasured'))
+  })
+
+  it('calculates no score without score consent and hides alcohol', async () => {
+    const { store } = await openSheet({ consent: false })
+    expect(screen.queryByTestId('checkIn.drinks')).toBeNull()
+    expect(screen.getByTestId('probe.score').props.children).toBe('noConsent')
+
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.2'))
+    // Answers are still kept on the phone.
+    await waitFor(() => expect(record(store, today)?.mood).toBe(2))
+  })
+
+  it('asks the day cards about yesterday in the morning and saves them there', async () => {
+    const { store } = await openSheet({ now: new Date(2026, 10, 30, 8, 0) })
+    expect(screen.getByText('What did you eat yesterday?')).toBeTruthy()
+    expect(screen.getByText('Alcohol yesterday')).toBeTruthy()
+    expect(screen.getAllByText('Yesterday · Sunday, November 29').length).toBe(2)
+
+    await fireEvent.press(screen.getByTestId('checkIn.drinks.answer.2'))
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.5'))
+    await waitFor(() => expect(record(store, yesterday)?.drinks).toBe(2))
+    expect(record(store, today)).toMatchObject({ mood: 5, drinks: null })
+  })
+
+  it('shows smoke-free in quit mode with a kind reply to a slip', async () => {
+    const { store } = await openSheet({ settings: { quitDate: '2026-11-01', extrasTurnedOn: false } })
+    await fireEvent.press(screen.getByTestId('checkIn.smokeFree.answer.slipped'))
+
+    expect(await screen.findByText("That's okay. Every smoke-free day still counts.")).toBeTruthy()
+    await waitFor(() => expect(record(store, today)?.smokeFree).toBe(false))
+  })
+
+  it('keeps "Need help?" on the mood card before any answer', async () => {
+    const { onNeedHelp } = await openSheet()
+    await fireEvent.press(screen.getByTestId('checkIn.mood.needHelp'))
+    expect(onNeedHelp).toHaveBeenCalled()
+  })
+
+  it('shows Extras on a Sunday and stores only the ticked ones', async () => {
+    const { store } = await openSheet({ now: new Date(2026, 10, 29, 15, 0) })
+    await fireEvent.press(screen.getByTestId('checkIn.extras.option.sauna'))
+    await waitFor(() => expect(record(store, yesterday)?.extras).toEqual(['sauna']))
+  })
+
+  it('says so when an answer could not be saved and shows what is stored', async () => {
+    const { store } = await openSheet()
+    store.failNextWrite = true
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.1'))
+
+    expect(await screen.findByTestId('checkIn.footer.saveError')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('0 of 4 answered')).toBeTruthy())
+  })
+
+  it('shows the edit hint when reopened after Done', async () => {
+    await openSheet({ records: [checkInRecord(today, { mood: 3, doneAt: 'done' })] })
+    expect(screen.getByText('You can change these until tomorrow morning.')).toBeTruthy()
+  })
+})
+
+describe('Home Today card', () => {
+  const renderHome = async (setup: CheckInSetup = {}) => {
+    const { store, Providers } = setUpCheckIn(setup)
+    const onOpenCheckIn = jest.fn()
+    await render(
+      <Providers>
+        <HomeScreen onOpenCheckIn={onOpenCheckIn} />
+      </Providers>,
+    )
+    await screen.findByTestId('home.today')
+    return { store, onOpenCheckIn }
+  }
+
+  it('offers "Start check-in" with the number of questions', async () => {
+    const { onOpenCheckIn } = await renderHome()
+    expect(screen.getByText('4 questions')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('home.today.startCheckIn'))
+    expect(onOpenCheckIn).toHaveBeenCalled()
+  })
+
+  it('offers "Finish check-in" after some answers', async () => {
+    await renderHome({ records: [checkInRecord(today, { mood: 4 })] })
+    expect(screen.getByText('3 questions left')).toBeTruthy()
+    expect(screen.getByTestId('home.today.finishCheckIn')).toBeTruthy()
+  })
+
+  it('shows "Done ›" and the done message after Done', async () => {
+    await renderHome({ records: [checkInRecord(today, { mood: 4, doneAt: 'done' })] })
+    expect(screen.getByTestId('home.today.checkInDone').props.children).toBe('Done ›')
+    expect(screen.getByText('All done for today. See you tomorrow.')).toBeTruthy()
+    expect(screen.queryByTestId('home.today.startCheckIn')).toBeNull()
+  })
+
+  it('counts every card answered as done, even without Done', async () => {
+    const all = { mood: 4, rested: 3, drinks: 0, goodGroups: ['fruit'] }
+    await renderHome({ records: [checkInRecord(today, all)] })
+    expect(screen.getByTestId('home.today.checkInDone')).toBeTruthy()
+  })
+})
+
+describe('toast after Done', () => {
+  const renderBoth = async (setup: CheckInSetup = {}) => {
+    const { Providers } = setUpCheckIn(setup)
+    await render(
+      <Providers>
+        <HomeScreen onOpenCheckIn={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+      </Providers>,
+    )
+    await screen.findByTestId('checkIn.footer.done')
+  }
+
+  it('says "Check-in done" the first time', async () => {
+    await renderBoth()
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+    expect(await screen.findByTestId('home.toast.checkInDone')).toBeTruthy()
+    expect(screen.getByText('Check-in done. See you tomorrow.')).toBeTruthy()
+  })
+
+  it('says "Changes saved." after an edit', async () => {
+    await renderBoth({ records: [checkInRecord(today, { mood: 3, doneAt: 'done' })] })
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+    expect(await screen.findByTestId('home.toast.changesSaved')).toBeTruthy()
+  })
+})

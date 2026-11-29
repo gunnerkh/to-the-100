@@ -10,10 +10,11 @@ export type AppTextProps = {
   variant?: AppTextVariant
   accessibilityRole?: AccessibilityRole
   accessibilityLabel?: string
+  testID?: string
 }
 
 // Text that scales up to 200% and never truncates (design README 5).
-export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel }: AppTextProps) => {
+export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, testID }: AppTextProps) => {
   const themeColors = useThemeColors()
   const color = variant === 'secondary' ? themeColors.secondaryText : themeColors.text
   const isHeading = variant === 'title' || variant === 'question'
@@ -22,6 +23,7 @@ export const AppText = ({ children, variant = 'body', accessibilityRole, accessi
     <Text
       accessibilityRole={accessibilityRole ?? (isHeading ? 'header' : undefined)}
       accessibilityLabel={accessibilityLabel}
+      testID={testID}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[styles[variant], { color }]}
     >
