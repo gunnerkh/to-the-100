@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.2, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
+| Status | Draft 0.3, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts; Free ceiling of 6 in 24 hours, midnight rule, 35-day retention; founder decision 36 adds the Plus fair-use cap of 30 a day). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
 | Goal | The user checks what the AI read, fixes it in a tap or two, and saves. Nothing is saved until they say it looks right |
 | Related | [PRD F3, F4, F14](../product/prd.md), [scoring spec 6.2 and 6.8](../scoring/scoring-spec.md), [AI labelling guide](../ai/labelling-guide.md), [glossary 7 and 8](../process/glossary.md#7-logging-and-ai), [paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), [permissions](permissions.md), [Need help](need-help.md), [wireframes](wireframes/snap-confirm.html) |
 | Sign-off needed | Kataoka (scope, open questions 1-4), Seima (all new strings), Dr. Fatima (drinks, section 5; open question 5), Gunduz (AI output fields, section 9), Sulaman (build), Malik (test cases, section 11) |
@@ -181,6 +181,8 @@ When the photo or voice gives the kind but not the size ("two beers"), the chip 
 
 On save, the drinks are added to today's drink total. The check-in Drinks card then shows "From your logs: about 2.6 drinks" with the nearest answer pre-selected (None · 1 · 2 · 3 or more; rounded half up). The user can still change the check-in answer, and the card answer wins for the day (open question 6).
 
+**Only after the user confirms (team decision, section 14):** a drink found by the AI fills that day's Alcohol answer only when the user taps "Looks right". A result that is closed, discarded or still on the confirm screen fills nothing, even though it already counted toward the AI limit.
+
 ## 6. Free plan counter (3 AI logs a day)
 
 **Rule (team decision, Kataoka, 29 Nov 2026; section 14): a read counts when the AI returns a result, whatever the user does with it. A read that fails because of an error doesn't count.** This replaces the earlier rule "only the final save counts" (team decision 5, 28 Nov), which let a Free user read unlimited photos by discarding each result. The founder has been told.
@@ -197,9 +199,13 @@ The **server** counts, at the moment it returns a result to the phone; the phone
 | | Choosing foods by tap |
 | | Changing a log that was already saved |
 
-- **Reset:** at local midnight, same as the check-in day. Travelling uses the local date ([scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history)).
+- **Reset:** at local midnight. Travelling uses the local date ([scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history)).
+- **A read across midnight counts on the day it started** (team decision, section 14): the server counts it on the local day of the reservation, so a read started at 23:59 uses one of that day's 3, not the next day's.
+- **Ceiling of 6 in any 24 hours (Free; team decision, section 14):** on top of the 3 a local day, the server refuses a Free user's 7th counted read in any 24 hours. Someone who stays in one time zone can never reach it; it only stops extra reads by switching time zones. The user sees the normal limit sheet.
+- **Plus fair use (founder decision 36):** Plus, the free month and family members have a cap of **30 counted reads a local day**, counted with the same rules as above. On the 31st attempt, before the camera or microphone opens, a short kind sheet shows instead of the limit sheet (no "See Plus", no upsell): proposed text "You've logged a lot today. Photo and voice logging is back tomorrow. You can still choose the foods." with "Choose foods" (primary) and close. Text to Seima; Dr. Fatima checks it. The cap is reviewed after launch.
+- **Kept 35 days (team decision, section 14):** `private.ai_log_attempts` rows (date, kind, plan, counted or not, failure reason; never content) are deleted after 35 days. Only today and the last 24 hours are needed for the limits; the rest covers a monthly support or billing question. Dr. Fatima adds it to the privacy policy.
 - **When the limit shows:** at check 3 in section 2.1, on the 4th attempt, before the camera or microphone opens. Never on the confirm screen, never after the user has already done the work, never during the check-in's other cards.
-- **Plus, the free month (store trial, founder decision 29 Nov) and family plan members** (up to 5 people including the payer, founder decision 29 Nov): no limit, no change on this screen.
+- **Plus, the free month (store trial, founder decision 26) and family plan members** (up to 5 people including the payer, founder decision 27): no 3-a-day limit and no change on this screen; only the fair-use cap of 30 a day above (founder decision 36).
 - **Limit sheet copy:** unchanged ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached)). "Plus is free for your first month." shows only if the store says the user is trial-eligible.
 - **Server check:** the vendor call is refused after 3 counted reads for Free users even if the phone's clock is changed. If the server refuses, the user sees the limit sheet, not an error. Because discards now count, no separate safety cap on vendor calls is needed (open question 2 closed).
 - **Discard dialog:** "Discard this log?" (7.3) doesn't mention the limit. The limit is mentioned only when reached.
@@ -287,7 +293,10 @@ The day's food groups are the union of the confirmed items' groups. The evaluati
 4a. Two saves, one vendor error, one time-out, one "no food found", one Cancel before the result: the next attempt is allowed (only 2 count).
 4b. One read, "Retake photo", then "Looks right": 2 count.
 5. Lab report photo after 3 meal logs on Free: allowed, no limit sheet.
-6. Midnight between "Reading" and "Looks right": the save counts for the new day.
+6. Read started at 23:59, result after midnight: the read counts toward the day it started (that day's 3), not the new day's. The saved meal goes to the check-in day ([daily check-in 4.3](daily-check-in.md#43-which-day-each-card-records): the day runs 04:00-03:59).
+6a. Free, 3 counted reads at 22:00 in one time zone, then the phone switches to a time zone where it is already the next day: 3 more go through, the 7th within 24 hours gets the limit sheet.
+6b. Plus: 30 counted reads in a day, then a 31st attempt: the fair-use sheet (no "See Plus"); a lab report photo after that still goes through.
+6c. A drink in a photo log, then close without "Looks right": the check-in Alcohol card has no answer and no "From your logs" line.
 7. Airplane mode on the confirm screen: "Looks right" saves; Home shows the offline note; sync later.
 8. "Two beers" (EN): Beer × 2, 330 ml, about 2.6, marked Not sure. Change size to 500 ml: about 4 (39.5 g). Spirits 30 ml at 40% (9.5 g): "about 1", never "0.9".
 9. Chuhai 350 ml at 9% (JA): about 2.5.
@@ -312,7 +321,7 @@ English source; AZ and JA through the [translation workflow](../process/glossary
 | 3 | ~~Food amounts?~~ **Decided:** food is yes/no per food group only; no amounts in v1, portion sizes go to "Coming soon". Drinks keep size and count; activity keeps minutes (section 14) | — |
 | 4 | Is text typed in "Type it" after a failed voice read sent to the AI (and counted), or matched only against the on-phone dish list? This spec says the dish list only | Kataoka, Gunduz |
 | 5 | "Hide weight numbers" switches meal photos off (intended purpose). Should it, or should the user choose separately ("Don't track food")? Removing photos could feel like a penalty | Dr. Fatima |
-| 6 | Drinks logged by photo or voice and the check-in Drinks answer for the same day: which wins if they differ, and does a confirmed drink change an onboarding non-drinker's Alcohol status? | Dr. Fatima, Hirao |
+| 6 | Drinks logged by photo or voice and the check-in Drinks answer for the same day. **Decided:** a logged drink fills the day's answer only after the user confirms the log, and the card answer wins if they differ (section 14). **Still open:** does a confirmed drink change an onboarding non-drinker's Alcohol status? | Dr. Fatima, Hirao |
 | 7 | Default container sizes and strengths in 5.2 | Dr. Fatima (verify) |
 | 8 | Per-item AI output (section 9) and the "unsure" and "drop" thresholds | Gunduz |
 
@@ -321,3 +330,12 @@ English source; AZ and JA through the [translation workflow](../process/glossary
 > **Kataoka, 29 Nov 2026**
 > - **Food is yes/no per food group only.** A food item shows the groups it counts as, never an amount. Portion sizes are not in v1; they are listed under "Coming soon" in the [PRD](../product/prd.md#8-coming-soon-not-in-version-1). Portions don't change the Food score ([scoring spec 6.2](../scoring/scoring-spec.md#62-food-15)), and amounts invite the calorie-style tracking we chose not to build (PRD non-goals). Drinks keep size and drink count (the Alcohol area needs grams); activity keeps minutes. Closes open question 3.
 > - **A free AI read the user discards still counts toward the 3 a day; a read that fails because of an error doesn't.** This **reverses** the earlier rule in this section and in [paywall 1](paywall.md#1-what-is-paid-and-what-is-free) (team decision 5, 28 Nov: "only saves count"). Reason: every result costs a vendor call, and "only saves count" let a Free user read without limit by discarding; the user also got the value of the read (they saw it). An error gives the user nothing, so it stays free. "No food found" and Cancel before the result count as errors. The founder has been told. Gunduz: the `quota` function counts on a successful server response, not on save; Malik: test cases 1, 4, 4a and 4b in section 11. Closes open question 2.
+
+> **Founder decision 36, 29 Nov 2026: Plus fair use.** Paid users (Plus, the free month, family members) have a cap of 30 counted AI reads a local day, with a kind message and no upsell when it is reached (section 6). Reviewed after launch with real usage. Gunduz: `ai_log_reserve` refuses the 31st for paid plans with a distinct reason (for example `fair_use`) so the phone shows the fair-use sheet, not the limit sheet; Malik: test case 6b.
+
+> **Kataoka, 29 Nov 2026: third round**
+> - **Free ceiling of 6 counted reads in any 24 hours,** on top of the 3 a local day. Gunduz's quota migration already does this; it is now the spec. It only bites when the time zone changes.
+> - **A read across midnight counts on the day it started** (the server's reservation day). The user can't gain a read by waiting for midnight on the "Reading" screen, and the server never has to move a count between days.
+> - **A drink found in a photo or voice log fills that day's Alcohol answer only after the user confirms** ("Looks right"). A read the user didn't confirm is not their answer, so it never sets a score input (rule 1 of this page). Answers part of open question 6.
+> - **`ai_log_attempts` is kept 35 days, then deleted.** Long enough for a monthly support or billing question; the limits only need 24 hours. Dr. Fatima adds it to the privacy policy (status.md).
+> - **Where food answers are stored (Gunduz's model, recorded as built):** `checkins` holds the user's own answers, including the food answers (`good_groups`, `limit_answer`, `limit_groups`, as merged in PRs #44 and #47); `food_days` holds the AI meal results; when both exist for a day, **scoring uses the check-in answer**; with only a confirmed AI result, scoring uses that (a confirmed log counts as an answer, [daily check-in card D](daily-check-in.md#card-d-food-always)); the `extras` table is only for non-food Extras. This replaces my earlier note that food groups are saved only in `food_days`. I see no product reason to change merged code: the user-answer-wins rule is the same either way, and keeping the AI results apart makes "From the meals you logged" and the evaluation easier. The table list in [architecture](../architecture/architecture.md) is updated to match.
