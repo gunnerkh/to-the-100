@@ -1,0 +1,114 @@
+# Daily check-in: change answers after Done (docs/design/daily-check-in.md "Rules": the check-in can be reopened
+# and changed until midnight). Expected: reopening shows the saved answers; a mood face is a single answer (choosing
+# another clears the first); "3 or more" opens the drinks stepper; the changed answers are saved, Home still shows
+# the check-in as done, and reopening again shows the new answers.
+# Not covered here: reopening after midnight starts a new day. Maestro can't change the device clock; that case is
+# on the device test sheet (time zones and midnight crossing).
+# PENDING: the check-in is not built yet. IDs are proposals (apps/e2e/src/checkInTestIds.ts).
+appId: com.tothe100.app
+name: Check-in - edit after Done
+tags:
+  - checkIn
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "true"
+      SMOKER: "false"
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.2
+- tapOn:
+    id: checkIn.mood.answer.2
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.answer.1
+- tapOn:
+    id: checkIn.drinks.answer.1
+- runFlow:
+    file: subflows/check-in-done.yaml
+
+# Reopen: the saved answers are shown.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.2
+- assertVisible:
+    id: checkIn.mood.answer.2
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.answer.1
+- assertVisible:
+    id: checkIn.drinks.answer.1
+    selected: true
+
+# Change both answers.
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.5
+- tapOn:
+    id: checkIn.mood.answer.5
+- assertVisible:
+    id: checkIn.mood.answer.5
+    selected: true
+- assertVisible:
+    id: checkIn.mood.answer.2
+    selected: false
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.answer.3plus
+- tapOn:
+    id: checkIn.drinks.answer.3plus
+- assertVisible:
+    id: checkIn.drinks.answer.1
+    selected: false
+# Assumption to confirm with Sulaman: the stepper starts at 3, so one tap on More gives 4.
+- extendedWaitUntil:
+    visible:
+      id: checkIn.drinks.count.increase
+    timeout: 3000
+- tapOn:
+    id: checkIn.drinks.count.increase
+- assertVisible:
+    id: checkIn.drinks.count.value
+    text: "4"
+- runFlow:
+    file: subflows/check-in-done.yaml
+
+# Reopen again: the changed answers were saved.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.5
+- assertVisible:
+    id: checkIn.mood.answer.5
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.count.value
+- assertVisible:
+    id: checkIn.drinks.answer.3plus
+    selected: true
+- assertVisible:
+    id: checkIn.drinks.count.value
+    text: "4"
+- takeScreenshot: checkin-edited-${LANGUAGE}
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.sheet
+    timeout: 5000
+- assertVisible:
+    id: home.today.checkInDone

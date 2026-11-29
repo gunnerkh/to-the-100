@@ -1,0 +1,133 @@
+# Daily check-in: a card left blank is "not answered", never "no" (docs/design/daily-check-in.md "Rules",
+# PRD F3 "an untapped chip is never read as no", scoring spec: missing data never lowers the score).
+# Expected: with only the mood answered, Done works; after reopening, drinks and the limit-foods question are still
+# blank (not "None", not "No") and "None of these" is not ticked; the answered count counts only answered cards.
+# Then drinks "None" and limit foods "No" are chosen on purpose, and after reopening they are kept as answers.
+# The score effect (blank vs "no") is covered by the core-scoring tests; this flow checks what is stored and shown.
+# PENDING: the check-in is not built yet. IDs are proposals (apps/e2e/src/checkInTestIds.ts). The answered-count
+# text is the spec's English ("2 of 3 answered"); switch to the core-i18n key once it exists.
+appId: com.tothe100.app
+name: Check-in - unanswered is not no
+tags:
+  - checkIn
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "true"
+      SMOKER: "false"
+- runFlow:
+    file: subflows/open-check-in.yaml
+
+# Only the mood card is answered.
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.3
+- tapOn:
+    id: checkIn.mood.answer.3
+- assertVisible:
+    id: checkIn.footer.answeredCount
+    text: "1 of [0-9]+ answered"
+- runFlow:
+    file: subflows/check-in-done.yaml
+
+# Reopen: the blank cards are still blank.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.3
+- assertVisible:
+    id: checkIn.mood.answer.3
+    selected: true
+- assertVisible:
+    id: checkIn.footer.answeredCount
+    text: "1 of [0-9]+ answered"
+- assertVisible:
+    id: checkIn.sleep.answer.yes
+    selected: false
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.answer.3plus
+- assertVisible:
+    id: checkIn.drinks.answer.none
+    selected: false
+- assertVisible:
+    id: checkIn.drinks.answer.1
+    selected: false
+- assertVisible:
+    id: checkIn.drinks.answer.2
+    selected: false
+- assertVisible:
+    id: checkIn.drinks.answer.3plus
+    selected: false
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.option.noneOfThese
+- assertVisible:
+    id: checkIn.food.option.noneOfThese
+    selected: false
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.limit.answer.no
+- assertVisible:
+    id: checkIn.food.limit.answer.yes
+    selected: false
+- assertVisible:
+    id: checkIn.food.limit.answer.no
+    selected: false
+- takeScreenshot: checkin-blank-cards-${LANGUAGE}
+
+# Now "None" and "No" on purpose: these are answers and count as answered (mood, drinks, food = 3; assumption to
+# confirm with Sulaman: one answered question makes a card answered).
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.answer.none
+- tapOn:
+    id: checkIn.drinks.answer.none
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.limit.answer.no
+- tapOn:
+    id: checkIn.food.limit.answer.no
+- assertVisible:
+    id: checkIn.footer.answeredCount
+    text: "3 of [0-9]+ answered"
+- runFlow:
+    file: subflows/check-in-done.yaml
+
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.answer.none
+- assertVisible:
+    id: checkIn.drinks.answer.none
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.limit.answer.no
+- assertVisible:
+    id: checkIn.food.limit.answer.no
+    selected: true
+# "No" to limit foods is not "None of these" for question 1.
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.option.noneOfThese
+- assertVisible:
+    id: checkIn.food.option.noneOfThese
+    selected: false
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.sheet
+    timeout: 5000
+- assertVisible:
+    id: home.today.checkInDone

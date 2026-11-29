@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder and clinical-advisor review |
-| Spec version | 0.1 (scoring config `v1`) |
+| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13 |
 | Last updated | 29 November 2026 |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
@@ -127,7 +127,7 @@ Food groups are designed to work across Azerbaijani, Japanese and international 
 - **Good groups (7):** vegetables (including seaweed); fruit; whole grains (including brown rice, buckwheat, whole-grain bread); beans, lentils and soy foods (including tofu, natto, edamame); nuts and seeds; fish and seafood; healthy oils (olive, rapeseed, sesame).
 - **Limit groups (5):** processed meat; sugary drinks; fried or fast food; sweets and pastries; very salty foods (instant noodles, salty pickles, large amounts of soy sauce or salted fish).
 
-Each logged day records which groups were eaten (from taps, photo or voice).
+Each logged day records which groups were eaten (from taps, photo or voice): yes or no per group, never an amount. Portion sizes are not recorded in v1 (team decision, Kataoka, 29 Nov 2026; "Coming soon" in the [PRD](../product/prd.md#8-coming-soon-not-in-version-1)).
 
 - **Good groups (10):** average number of good groups per logged day over 7 days. `lerp(avg_good, 1, 4) × 10`
 - **Limit foods (5):** average number of limit groups per logged day. `(1 − lerp(avg_limit, 0, 2)) × 5`
@@ -211,7 +211,7 @@ Version 1 uses these app-written questions, not the UCLA-3 or LSNS-6 scales, unt
 
 A standard drink is **10 g of pure alcohol**; the drink pictures in each language show local examples of one standard drink. Weekly totals use the last 7 days.
 
-Thresholds come from the country config (section 11). Defaults **(provisional)**:
+Thresholds come from the country config (section 11). **Founder decision 31 (29 Nov 2026): these stricter defaults apply in every market, Japan included.** We do not use MHLW's 2024 figures (40 g a day for men, 20 g for women), which would double the men's weekly limit. Japan uses Japanese drink pictures (beer cans, sake, chuhai, shochu) with grams shown. The values are still **(provisional)** for clinical-advisor review (section 13); a change after review goes back to the founder.
 
 | | Men | Women and "prefer not to say" |
 |---|---|---|
@@ -358,7 +358,7 @@ The full config also holds every rule and table in section 6, under these keys:
 | BMI bands, age 65 cut-off, waist-to-height 0.5 to 0.6 (6.9) | `body` |
 | Practice bands (6.10) | `mood.practiceDays` |
 
-It is implemented in `packages/core-scoring/src/consts/scoringConfig.ts`. Japan and Azerbaijan currently use the defaults; check national guidance and adjust before launch.
+It is implemented in `packages/core-scoring/src/consts/scoringConfig.ts`. Japan and Azerbaijan use the defaults for alcohol by founder decision 31 (stricter limits in every market); the `JP` and `AZ` entries stay in the config so an advisor change is a config edit, not a code change.
 
 ## 12. Test cases
 
@@ -386,7 +386,7 @@ Proposed answers, evidence and an accept/change box for each item are in the [ad
 1. VO2 max reference table and percentile bands.
 2. Wheelchair push targets.
 3. BMI bands, especially for adults over 65.
-4. Alcohol limits and heavy-day thresholds for Japan and Azerbaijan.
+4. Alcohol limits and heavy-day thresholds. The founder chose the stricter defaults for every market, Japan included (decision 31); advisors confirm the values, and any change goes back to the founder.
 5. Vaping points (currently 3 of 13).
 6. Food groups and the salt rule with local food examples (Azerbaijani and Japanese).
 7. Purpose statements and social questions (wording and validation).
