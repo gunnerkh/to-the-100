@@ -7,7 +7,7 @@ import { cuisines, type Cuisine } from './taxonomy'
 export type PassRule = 'pointEstimate' | 'ciLowerBound'
 
 export type EvaluationConfig = {
-  /** Founder-pending launch metric: micro-F1 of food groups per cuisine. */
+  /** Launch metric (founder decision 29): micro-F1 of food groups per cuisine. */
   passBar: number
   passRule: PassRule
   /** Cuisines that must be present and pass; a missing cuisine fails the run. */

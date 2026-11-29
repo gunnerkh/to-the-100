@@ -31,6 +31,20 @@ export type MergeResult<TFields extends object = object> = {
   record: SyncRecord<TFields>
 }
 
+/** Result of merging a pulled page or a push response into the local copies of one table. */
+export type MergeOutcome<TFields extends object = object> = {
+  /** Records to write locally, one per id. */
+  writes: readonly SyncRecord<TFields>[]
+  /** Ids with an unpushed local change that lost to a tombstone (delete wins); drop them from the outbox. */
+  discardPendingIds: readonly string[]
+}
+
+/**
+ * `insert` for a record created on this device and never pushed; `update` for any change to a
+ * record the server already has. The server never creates a row from an update (architecture 5.3.1).
+ */
+export type SyncOperation = 'insert' | 'update'
+
 export type OutboxKey = {
   table: SyncTable
   id: string
@@ -39,12 +53,13 @@ export type OutboxKey = {
 export type OutboxEntry<TFields extends object = object> = OutboxKey & {
   /** The full record as it should be on the server: daily totals and answers only, never raw samples. */
   record: SyncRecord<TFields>
+  operation: SyncOperation
   /** Increases on every enqueue; lets `acknowledge` tell a pushed entry from a newer edit. */
   sequence: number
   attempts: number
 }
 
-export type OutboxAcknowledgement = OutboxKey & Pick<OutboxEntry, 'sequence'>
+export type OutboxAcknowledgement = OutboxKey & Pick<OutboxEntry, 'sequence' | 'operation'>
 
 /**
  * Local changes waiting to be pushed. One entry per record: enqueueing a record that is already
@@ -53,14 +68,28 @@ export type OutboxAcknowledgement = OutboxKey & Pick<OutboxEntry, 'sequence'>
  * implementation of this contract.
  */
 export type Outbox = {
-  enqueue: <TFields extends object>(table: SyncTable, record: SyncRecord<TFields>) => Promise<void>
+  /**
+   * Queues the latest state of a record. A waiting `insert` stays an `insert` when the record is
+   * edited again before it is pushed.
+   */
+  enqueue: <TFields extends object>(
+    table: SyncTable,
+    record: SyncRecord<TFields>,
+    operation: SyncOperation,
+  ) => Promise<void>
   /** Oldest first, at most `limit` entries. Does not remove them. */
   peek: (limit: number) => Promise<readonly OutboxEntry[]>
   /**
    * Removes pushed entries. An entry is removed only if its sequence still matches, so an edit
-   * made while the push was in flight stays queued.
+   * made while the push was in flight stays queued; if the pushed entry was an `insert`, the
+   * waiting edit becomes an `update`, because the server now has the record.
    */
   acknowledge: (entries: readonly OutboxAcknowledgement[]) => Promise<void>
+  /**
+   * Removes entries whatever their sequence: changes the server dropped (the record is gone) or
+   * that lost to a tombstone. A later edit of a deleted record loses too (delete wins).
+   */
+  discard: (keys: readonly OutboxKey[]) => Promise<void>
   /** Counts a failed push attempt; the entries stay queued. */
   recordFailure: (keys: readonly OutboxKey[]) => Promise<void>
   /** Ids in `table` with an unpushed local change; input to `mergePulledRecords`. */
@@ -68,4 +97,102 @@ export type Outbox = {
   size: () => Promise<number>
 }
 
-export type SyncErrorCode = 'idMismatch' | 'invalidTimestamp' | 'invalidLimit'
+export type SyncErrorCode = 'idMismatch' | 'invalidTimestamp' | 'invalidLimit' | 'invalidOption' | 'stalledCursor'
+
+/** Opaque pull position from the server. `null` means "from the beginning". */
+export type SyncCursor = string
+
+export type PushChange = {
+  operation: SyncOperation
+  record: SyncRecord
+}
+
+/** Why the server refused one record (apps/backend sync_push). Never carries a database message. */
+export type PushRejectionReason = 'conflict' | 'invalid' | 'forbidden'
+
+export type PushResult = {
+  /** Records as stored, with the server's `updatedAt`. An edit of a tombstone comes back as the tombstone. */
+  accepted: readonly SyncRecord[]
+  /** `id` is `null` when the server could not read one from the change. */
+  rejected: readonly { id: string | null; reason: PushRejectionReason }[]
+  /** Ids of updates that matched no record (deleted and purged): nothing was stored. */
+  dropped: readonly string[]
+}
+
+export type PullPage = {
+  /** Oldest change first, tombstones included. */
+  records: readonly SyncRecord[]
+  /** Cursor after the last record; unchanged when the page is empty. */
+  nextCursor: SyncCursor | null
+  hasMore: boolean
+}
+
+/**
+ * The network side of sync, one table per call. The Supabase implementation (RPCs `sync_push`
+ * and `sync_pull`, camelCase to snake_case mapping) lives in the app. Throwing means the call
+ * did not reach a result (offline, timeout, server error); the client retries it.
+ */
+export type SyncTransport = {
+  /** At most 500 changes per call. */
+  push: (table: SyncTable, changes: readonly PushChange[]) => Promise<PushResult>
+  /** `limit` is 1 to 1000. */
+  pull: (table: SyncTable, cursor: SyncCursor | null, limit: number) => Promise<PullPage>
+}
+
+/** The device's copies of synced records and the pull cursors (encrypted database in the app). */
+export type SyncStore = {
+  /** Local copies of the given ids; missing ids are left out. */
+  getRecords: (table: SyncTable, ids: readonly string[]) => Promise<ReadonlyMap<string, SyncRecord>>
+  /** Writes records as given, tombstones included. */
+  putRecords: (table: SyncTable, records: readonly SyncRecord[]) => Promise<void>
+  getCursor: (table: SyncTable) => Promise<SyncCursor | null>
+  setCursor: (table: SyncTable, cursor: SyncCursor) => Promise<void>
+}
+
+export type RetryOptions = {
+  /** Total tries per call, including the first. */
+  maxAttempts: number
+  baseDelayMs: number
+  maxDelayMs: number
+  /** Whether a thrown error is worth another try. Default: always. */
+  isRetryable: (error: unknown) => boolean
+  sleep: (milliseconds: number) => Promise<void>
+  /** Returns a number in [0, 1); used for jitter. */
+  random: () => number
+}
+
+export type SyncClientOptions = {
+  transport: SyncTransport
+  outbox: Outbox
+  store: SyncStore
+  /** Tables to pull, in order. Default `defaultPullTables`. */
+  pullTables?: readonly SyncTable[]
+  /** Changes per push call, 1 to 500. Default 200. */
+  pushBatchSize?: number
+  /** Records per pull call, 1 to 1000. Default 500. */
+  pullPageSize?: number
+  retry?: Partial<RetryOptions>
+}
+
+export type PushRejection = OutboxKey & { reason: PushRejectionReason | 'unanswered' }
+
+export type SyncRunSummary = {
+  /** Changes the server accepted. */
+  pushed: number
+  /** Records written to the local store (push responses and pulled pages). */
+  written: number
+  /** Changes the server refused; they stay in the outbox. */
+  rejected: readonly PushRejection[]
+  /** Updates the server dropped (record purged); removed from the outbox. */
+  dropped: readonly OutboxKey[]
+  /** Unpushed changes that lost to a tombstone; removed from the outbox. */
+  discarded: readonly OutboxKey[]
+}
+
+export type SyncRunResult = SyncRunSummary &
+  ({ status: 'complete' } | { status: 'failed'; phase: 'push' | 'pull'; table: SyncTable; error: unknown })
+
+export type SyncClient = {
+  /** Push the outbox, then pull every table. A call while a run is going returns that run. */
+  sync: () => Promise<SyncRunResult>
+}

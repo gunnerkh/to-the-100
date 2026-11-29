@@ -17,3 +17,7 @@ export const syncTables = [
   'score_snapshots',
   'events',
 ] as const
+
+// Tables pulled by default: all but `events`, which are write-only product events (another
+// device has no use for them).
+export const defaultPullTables = syncTables.filter((table) => table !== 'events')

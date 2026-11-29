@@ -16,7 +16,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Design
 - [Design foundations](design/README.md): principles, navigation, components, tone, accessibility, localisation, standard states
-- [Onboarding](design/onboarding.md) · [Daily check-in and snap/say](design/daily-check-in.md) · [Home, pillars and Progress](design/home-and-pillars.md) · [Weekly review](design/weekly-review.md) · [Family, quit mode and Me](design/other-screens.md) · [Paywall and plans](design/paywall.md) · [Need help?](design/need-help.md) · [Permission screens](design/permissions.md) · [Notifications](design/notifications.md)
+- [Onboarding](design/onboarding.md) · [Daily check-in and snap/say](design/daily-check-in.md) · [Snap or say confirm screen](design/snap-confirm.md) · [Score display rules](design/score-display-rules.md) · [Home, pillars and Progress](design/home-and-pillars.md) · [Weekly review](design/weekly-review.md) · [Family, quit mode and Me](design/other-screens.md) · [Paywall and plans](design/paywall.md) · [Need help?](design/need-help.md) · [Permission screens](design/permissions.md) · [Notifications](design/notifications.md)
 
 ## Architecture
 - [Technical architecture](architecture/architecture.md): stack, monorepo layout, data on the phone vs server, sync, AI pipeline, backend, security, testing, effort estimate and spikes
@@ -24,6 +24,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Compliance
 - [Privacy, legal and safety requirements](compliance/compliance.md): wellness vs medical-device rules, data protection per market, consent matrix, data inventory, app store, AI and safety rules, licensing, launch checklist (draft, needs local counsel review)
+- [Crisis lines, paywall and Health Connect review](compliance/crisis-and-paywall-review.md): crisis-line desk check per country (29 Nov 2026), Need help decisions, paywall price-display rules (Japan, EU, Apple, Google) and the Health Connect rationale screen check
 
 ## Process
 - [Team](process/team.md): the eight named Claude Code agents (PM, tech lead, mobile, backend and AI, design, QA, clinical and compliance, localisation) and how to talk to them
@@ -34,6 +35,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [Glossary](process/glossary.md): the approved word for each key term in English, Azerbaijani and Japanese
 - [String inventory](localisation/string-inventory.md): every user-facing string with its key, context and English fixes
 - [Native review, batch 1](localisation/native-review-batch-1.md): the first 158 strings for the Azerbaijani and Japanese native reviewers, with the reviewer brief
+- [Native review, batch 2](localisation/native-review-batch-2.md): 311 strings (onboarding as built, paywall and plans, permission screens, glossary G78-G83), plus the locale-file fixes for Sulaman
 
 ## Research
 - [Research report](research/research-report.md): evidence, competitors, retention, compliance, monetization and pillar-by-pillar input design

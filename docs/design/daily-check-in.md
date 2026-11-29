@@ -64,37 +64,39 @@ Opens as a full-screen sheet. One scrolling screen of cards, in this order. A st
 
 ## Snap or say
 
-Opens from Home or from the Food card. One screen with two large buttons: "Take a photo" and "Say it". Below, a short line: "We'll pick out the foods. You check them."
+Opens from Home or from the Food card. One screen with two large buttons: "Take a photo" and "Say it", and a text button "Choose foods instead". Below, a short line: "We'll pick out the foods. You check them."
+
+> **The confirm screen now has its own spec: [snap-confirm.md](snap-confirm.md)** (item chips with "Change" and "Remove", "Not sure" items, add an item, drinks with the 10 g count, the free-plan counter, offline and error states, 200% text). Where this page and snap-confirm.md disagree, snap-confirm.md wins. Wireframes: [snap-confirm.html](wireframes/snap-confirm.html).
 
 ### Photo
 1. Camera opens (or "Choose from gallery").
-2. "Reading your meal…" for up to 5 seconds.
-3. **Confirm sheet:** the photo thumbnail and the detected food groups as selected chips ("Beans or soy · Whole grains · Vegetables"), plus "Limit" chips if found. The user can tap to remove or add chips.
-4. Buttons: "Looks right" (primary) · "Change foods".
-5. Photo deleted after the result is saved. Small text: "Photo deleted after reading."
+2. "Reading your meal…" for up to 5 seconds, then "Still reading…"; time-out at 15 seconds.
+3. **Confirm screen:** see [snap-confirm 3-5](snap-confirm.md#3-confirm-screen-layout).
+4. Buttons: "Looks right" (primary) · "Retake photo".
+5. The photo is deleted on the server right after reading. Small text: "Photo deleted after reading."
 
 ### Voice
 1. Large microphone button; "Tell us what you ate, drank or did" with examples: "Lentil soup, bread and a salad" · "Two beers with friends" · "Walked for 40 minutes".
 2. Live transcript shown while speaking.
-3. **Confirm sheet:** grouped results: Food groups · Drinks · Activity · Time with people. Each item editable.
-4. Audio deleted after the result is saved.
+3. **Confirm screen:** sections Food · Drinks · Activity · Time with people, only those with items ([snap-confirm 3](snap-confirm.md#3-confirm-screen-layout)).
+4. Audio deleted after reading.
 
 ### AI rules (shown or enforced)
 - Label on the sheet: "AI read this. Check it looks right." ([glossary G48](../process/glossary.md#7-logging-and-ai)). It sits at the top of the sheet, under the title, and wraps to 2-3 lines in Azerbaijani; never truncated.
-- The sheet has one primary button, "Looks right". Secondary: "Change foods" for photos, "Say it again" for voice. Voice results show only the groups that were found.
+- The sheet has one primary button, "Looks right". Secondary: "Retake photo" for photos, "Say it again" for voice. Results show only the sections that were found.
 - At large text (150% and up) the sheet opens at full height. The AI label stays first, the photo thumbnail moves to the end at 56 pt, and both buttons stay in the footer while the chips scroll.
-- Never shows calories, portion sizes or nutrition advice.
+- Never shows calories, portion sizes or nutrition advice. Drinks show their size and drink count only ([snap-confirm 5](snap-confirm.md#5-drinks)).
 - Never suggests or records a mood from the voice.
-- Free plan: after the third AI log of the day, the sheet says "You've used today's 3 AI logs. Choose the foods instead, or get unlimited logs with Plus." with "Choose foods" (primary) and "See Plus" (secondary).
-- Errors: "Couldn't read this photo. Try again in better light, or choose the foods instead." / "Didn't catch that. Try again or type it."
-- Offline: buttons disabled with "Needs internet. You can still choose the foods."
+- Free plan: on the 4th attempt of the day, **before** the camera or microphone opens, the limit sheet says "You've used today's 3 AI logs. Choose the foods instead, or get unlimited logs with Plus." with "Choose foods" (primary) and "See Plus" (secondary). Only saved photo and voice logs count; lab report photos never count ([snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day)).
+- Errors: "Couldn't read this photo. Try again in better light, or choose the foods instead." / "Didn't catch that. Try again or type it." ([snap-confirm 7](snap-confirm.md#7-states)).
+- Offline: the two AI buttons stay visible with the words "Needs internet" and "Choose foods instead" becomes primary ([snap-confirm 7.1](snap-confirm.md#71-offline)).
 
 ## Localisation
 - Food chip icons and examples per language (for example Azerbaijani: dolma counts as vegetables, and plov made with white rice is neutral; Japanese: miso soup counts as soy and as very salty food, natto as soy).
 - The AI test set must include the top 50 everyday dishes for each launch language (see PRD F4 accuracy target).
 
 ## Wireframes
-[check-in-and-review.html](wireframes/check-in-and-review.html), sections 1-2: check-in and the snap/say confirm sheet at 390 x 844 and 360 x 800, default and 200% text.
+[check-in-and-review.html](wireframes/check-in-and-review.html), sections 1-2: check-in and the first snap/say confirm sheet at 390 x 844 and 360 x 800, default and 200% text. The confirm screen in section 2 is replaced by [snap-confirm.html](wireframes/snap-confirm.html) (K1-K17).
 
 ## Acceptance
 - A tester aged 60+ completes a three-card check-in in under 30 seconds on first try.
