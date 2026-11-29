@@ -1,0 +1,46 @@
+# From Home, starts a quit plan for today and comes back to Home, so the check-in shows Card E (smoke-free).
+# PROPOSED IDs (apps/e2e/src/checkInTestIds.ts); quit mode setup is docs/design/other-screens.md, "Quit mode":
+# 1 "When do you want to stop?" (Today), 2 triggers (optional), 3 price of a pack (optional).
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- tapOn:
+    id: home.area.smokeFree
+- extendedWaitUntil:
+    visible:
+      id: home.smokeFree
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home.smokeFree.startQuitPlan
+- tapOn:
+    id: home.smokeFree.startQuitPlan
+- extendedWaitUntil:
+    visible:
+      id: quit.setup
+    timeout: 5000
+- tapOn:
+    id: quit.setup.stopDate.today
+- tapOn:
+    id: quit.setup.continue
+# Steps 2 and 3 are optional.
+- tapOn:
+    id: quit.setup.skip
+- tapOn:
+    id: quit.setup.skip
+- extendedWaitUntil:
+    visible:
+      id: quit.plan
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

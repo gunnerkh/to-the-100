@@ -141,8 +141,8 @@ A shared terminology list in `docs/process/glossary.md` with the approved Englis
 | Branch protection | Rules listed in [What branch protection on `main` enforces now](#what-branch-protection-on-main-enforces-now) | Done (0 approvals while solo; raise to 1 later) |
 | Dependency updates | Dependabot: npm weekly (dev dependencies grouped), GitHub Actions monthly (`.github/dependabot.yml`) | Done |
 | Lint | ESLint added to CI as a required step | To add |
-| Missing translations | Script that fails if any key is missing in a launch language | To add |
-| Forbidden health words | Script that scans string files for words like "abnormal", "diagnosis", "predicts", "cure" in all languages | To add |
+| Missing translations | Vitest in `pnpm test` (`packages/core-i18n/src/checks/strings.test.ts`): every key in every launch language, no stale keys, no empty strings or plural branches, same placeholders as English | Done |
+| Forbidden health words | Same test file: banned words per language (EN, AZ, JA) from the glossary and compliance 2.3, plus the Azerbaijani rule "no ending glued on a placeholder or brand name"; reviewed exceptions with a reason in `packages/core-i18n/src/checks/allowList.ts` | Done |
 | Neutral notification text | Same scan over notification strings | To add |
 | Secrets | Secret scanning in GitHub | To add |
 | Dependency licences and vulnerabilities | Licence check and vulnerability alerts (Dependabot covers version updates only) | To add |

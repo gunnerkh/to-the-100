@@ -1,0 +1,30 @@
+# From Home, opens today's check-in sheet. PROPOSED IDs (apps/e2e/src/checkInTestIds.ts).
+# Before the check-in is done Home shows "Start check-in"; after Done that button is replaced by the done message,
+# and the check-in is reopened from the Check-in row in Today (it can be changed until midnight).
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: home.today.startCheckIn
+    commands:
+      - tapOn:
+          id: home.today.startCheckIn
+- runFlow:
+    when:
+      notVisible:
+        id: home.today.startCheckIn
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: home.today.checkInRow
+      - tapOn:
+          id: home.today.checkInRow
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
