@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.1 |
+| Version | 0.2 (founder decisions 26-30 added, 29 Nov 2026) |
 | Last updated | 29 November 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
@@ -58,7 +58,7 @@ What makes it different:
 
 - **Platforms:** iOS and Android at launch, one React Native / Expo codebase.
 - **Languages:** English (worldwide, no specific country at first), Azerbaijani, Japanese. Layouts must align to start and end so right-to-left languages can be added later.
-- **Devices:** phones or wearables that record steps. Phones that record nothing are out of scope; the app shows a clear message if no step data arrives.
+- **Devices:** phones or wearables that record steps. Phones that record nothing are out of scope; the app shows a clear message if no step data arrives. Android phones that can't run Health Connect (for example Huawei without Google services) are **not supported in v1** (decision 28): they get a clear message and can add steps and sleep by hand; a Huawei adapter is in "Coming soon".
 - **Age:** 18+ only.
 
 ## 6. Core concepts
@@ -113,12 +113,17 @@ Acceptance criteria:
 - Every question can be skipped except consent; skipped items become "Areas to add", never zeros.
 - Sign-in comes after the first score; data stays on the device until then.
 - Separate, plain-language consent for health data (GDPR Art. 9 and Japan's APPI). No consent bundled into terms.
+- Consent is given only by ticking the box **and** tapping the primary (agree and connect) button on screen 3. A ticked box followed by "Not now" is not consent.
+- Without health-data consent, the tobacco, alcohol and quick-baseline screens are not shown; they are asked once the user gives consent later.
+- "I already have an account" on screen 1 goes straight to sign-in.
+
+Details and team decisions: [onboarding](../design/onboarding.md).
 
 ### F2. Home screen (P0)
 As specified in the research report's "Home screen design" section. First screen: header, score card, weekly review card (review day), Today checklist with "Start check-in" and "Snap or say a meal", this week's focus. Below: areas with levels, health numbers row, Areas to add, family, Extras.
 
 Acceptance criteria:
-- At default text size, the score, Today and "Start check-in" are visible without scrolling on a 390 x 844 pt phone.
+- At default text size, the score, Today and "Start check-in" are visible without scrolling on a 390 x 844 pt phone and a 360 x 800 dp Android phone. This week's focus card starts on the first screen with at least its title visible; the rest of the card may continue below the fold (team decision, reading of decision 22, see [Home](../design/home-and-pillars.md#team-decisions)).
 - At 200% text size, "Start check-in" is still on the first screen.
 - No red colour is used for scores or trends; every colour has a word next to it.
 
@@ -134,12 +139,12 @@ Acceptance criteria:
 Users can snap a meal or say what they ate, drank or did. AI turns it into food groups, drinks, activities or social moments; the user confirms in one tap.
 
 Acceptance criteria:
-- Food-group accuracy of at least 85% on a test set of Azerbaijani, Japanese and common international dishes, measured before launch.
+- Food-group **micro-F1 of at least 0.85 for each cuisine** (Azerbaijani, Japanese and common international dishes) on the test set, measured before launch (decision 29). Recall per group and exact-set match are reported alongside. Method: [AI labelling guide](../ai/labelling-guide.md) and `tools/ai-eval`.
 - Typical response under 5 seconds on a mobile connection.
 - Photos and audio are deleted after extraction; only the confirmed result is stored.
 - Voice processing extracts content only and never infers mood or emotion from tone.
 - Labelled as AI-powered in the interface (EU AI Act Art. 50).
-- Free users: 3 AI logs a day; paid: unlimited. The limit is mentioned only when reached.
+- Free users: 3 AI logs a day; paid: unlimited. The limit is mentioned only when reached. Failed or rejected logs and lab report photos (F7) do not count toward the 3.
 
 ### F5. Weekly review and focus (P0)
 Opens with "Your week" (score change, one insight), then 2-4 questions, monthly or quarterly items when due, and ends with choosing one goal for next week. The weekly focus is suggested from the weakest measured pillar; the user can change it.
@@ -153,7 +158,7 @@ Read from Apple Health and Health Connect: steps, workouts, sleep, weight, blood
 
 Acceptance criteria:
 - 30 days of history imported at onboarding where permitted.
-- Clear handling of "permission denied", "no data" and "Health Connect not installed" states.
+- Clear handling of "permission denied", "no data", "Health Connect not installed" and "not supported on this phone" (decision 28) states.
 - Raw samples stay on the device; only daily totals sync.
 
 ### F7. Health numbers and lab report import (P0)
@@ -163,6 +168,7 @@ Acceptance criteria:
 - Points for a value measured in the last 12 months plus the user's own answer to "Is this in the target range your doctor gave you?". The app never computes or labels a range.
 - Lab import extracts values, units and date; the user confirms every value; the file is deleted after extraction unless the user chooses to keep it encrypted.
 - No interpretation text ("high", "abnormal") anywhere.
+- A lab report photo never counts toward the 3 free AI logs a day (team decision, [paywall 1](../design/paywall.md#1-what-is-paid-and-what-is-free)).
 
 ### F8. Pillar detail and "How your score works" (P0)
 Each pillar shows the next step first, then level, points, data source and "Why this matters · sources". The method page lists every weight and its citations, and states "A habits score, not a medical test".
@@ -187,12 +193,19 @@ Score history, "why my score moved" and past weekly reviews.
 Always visible in Mood and Me. Crisis lines from a verified list per launch country, with the local emergency number as fallback. Crisis content appears only on explicit self-harm language, never because of a questionnaire score. PAR-Q+-style safety questions before any future fitness test.
 
 ### F14. Subscriptions (P0)
-Individual $5/month or $39/year; family (up to 5 people) $8/month or $59/year; first month free. After the free month, everything stays free except AI logging above 3 a day and paid insights. Regional pricing allowed.
+Individual $5/month or $39/year; family (up to 5 people, including the payer) $8/month or $59/year. Regional pricing allowed. Everything is free except AI logging above 3 a day and paid insights.
+
+**Free month (decision 26):** the App Store / Google Play 1-month free trial (introductory offer) on every plan, individual and family. The user starts it from the paywall and confirms in the store's sheet; the store decides eligibility and renews into the chosen plan unless the user cancels. There is no app-granted free month and no extra free-month offer after sign-in.
+
+**Family plan (decision 27):** the payer manages the plan; Apple Family Sharing is off; a member who leaves or is removed keeps all their data and returns to Free.
 
 Acceptance criteria:
 - No score input is ever behind the paywall.
 - Google Play grace period and account hold turned on.
-- Family plan members join by invite and keep their own data private by default.
+- Family plan members join by invite and keep their own data private by default; the payer sees billing and names only.
+- The free month is offered only where the paywall opens (see [paywall 3](../design/paywall.md#3-when-the-paywall-appears)); never as a pop-up after sign-in.
+- We remind trial users 3 days before the first charge, in addition to the store's own notices.
+- Details: [paywall spec](../design/paywall.md).
 
 ### F15. Privacy and account (P0)
 Neutral notification text by default (no "drinks" or "cigarettes" on the lock screen), optional app lock, in-app data export and account deletion, no third-party analytics or ad SDKs receiving health data.
@@ -201,7 +214,7 @@ Neutral notification text by default (no "drinks" or "cigarettes" on the lock sc
 At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
 
 ## 8. Coming soon (not in Version 1)
-Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages.
+Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages; Huawei support for phones without Health Connect (decision 28).
 
 ## 9. Key user flows
 1. **First run:** install → onboarding (F1) → first score → choose check-in time → sign in.
@@ -210,7 +223,7 @@ Calendar integration; quarterly fitness tests (chair stand, walk test, fitness e
 4. **Add an area:** Areas to add → for example "Add a blood pressure reading" → number pad, voice or lab photo → confirm → area appears with a level.
 5. **Quit smoking:** Smoke-free → Quit plan → set date → daily smoke-free tap.
 6. **Family:** Family tab → invite → buddy accepts → choose what to share → cheers.
-7. **Upgrade:** fourth AI log of the day, or end of free month → paywall → individual or family plan.
+7. **Upgrade:** fourth AI log of the day → limit sheet → "See Plus", or Me → Plan and family, or Family tab → paywall → individual or family plan → store sheet (with the 1-month free trial if eligible).
 
 ## 10. Data sources in Version 1
 
@@ -288,8 +301,8 @@ Questions 1-5 now have proposed answers in the [scoring spec](../scoring/scoring
 4. **Alcohol scoring:** reconcile the two tables in the research report, use a 10 g standard drink, and set limits per country (including the lower threshold for women).
 5. **BMI bands for older adults** and the vaping score (Life's Essential 8 gives 25/100, not 0).
 6. **AI vendor:** choose after the accuracy and cost test; must offer EU or Japan regions and no data retention.
-7. **Family plan mechanics:** who manages the subscription, and what happens when a member leaves.
-8. **Japanese market legal check** (APPI, medical-device rules) and **Azerbaijan data-localisation rules.**
+7. ~~**Family plan mechanics.**~~ Decided (decision 27): the payer manages the plan, up to 5 people including the payer, Apple Family Sharing off, a member who leaves keeps their data and returns to Free.
+8. **Japanese market legal check** (APPI, medical-device rules) and **Azerbaijan data-localisation rules.** Azerbaijan: lawyer hired by 12 Dec 2026; their advice decides hosting (decision 30). Japan: still open.
 
 ## 16. Next steps
 1. Founder review of this PRD.
