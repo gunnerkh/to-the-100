@@ -41,6 +41,18 @@ export {
   vegDayOptions,
 } from './onboarding'
 export type { ConsentMarket, LabelledOption, RangeOption } from './onboarding'
+export {
+  areaGroups,
+  firstReviewOnboardingDay,
+  focusTargetDays,
+  greetingHours,
+  noStepDataAfterDays,
+  scoreRing,
+  sideBySideMinWidth,
+  todayButtonMinWidth,
+  welcomeBackAfterDays,
+} from './home'
+export type { AreaGroup, AreaGroupId } from './home'
 export { tabs } from './tabs'
 export type { TabDefinition } from './tabs'
 export {

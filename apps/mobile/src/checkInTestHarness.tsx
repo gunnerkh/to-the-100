@@ -60,18 +60,29 @@ export type CheckInSetup = {
   now?: Date
   records?: CheckInRecord[]
   settings?: CheckInSettings
+  // When onboarding finished (ISO time); Home counts the baseline and review days from it.
+  completedAt?: string
+  services?: Partial<OnboardingServices>
 }
 
 // A user who finished onboarding (a drinker by default, with score consent).
-export const setUpCheckIn = ({ onboarding = {}, consent = true, now = new Date(2026, 10, 30, 15, 0), records = [], settings }: CheckInSetup = {}) => {
+export const setUpCheckIn = ({
+  onboarding = {},
+  consent = true,
+  now = new Date(2026, 10, 30, 15, 0),
+  records = [],
+  settings,
+  completedAt = '2026-11-20T10:00:00.000Z',
+  services: serviceOverrides = {},
+}: CheckInSetup = {}) => {
   const repository: MemoryRepository = createMemoryRepository({
     currentStep: 'save',
     answers: serializeAnswers({ ...emptyAnswers, alcohol: 'yes', ...onboarding }),
-    completedAt: '2026-11-20T10:00:00.000Z',
+    completedAt,
     updatedAt: 't',
   })
   repository.consents.push({ id: 'consent', purpose: healthConsentPurpose, version: 'v', granted: consent, recordedAt: 't' })
-  const services: OnboardingServices = createFakeServices({ now: () => now })
+  const services: OnboardingServices = createFakeServices({ now: () => now, ...serviceOverrides })
   const store = createMemoryCheckInStore(records)
   const Providers = ({ children }: { children: ReactNode }) => (
     <OnboardingTestProviders repository={repository} services={services}>

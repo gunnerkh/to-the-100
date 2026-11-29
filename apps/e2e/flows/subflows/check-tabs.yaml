@@ -1,4 +1,4 @@
-# Checks the four tab labels and screen titles in one language, then returns to Home.
+# Checks the four tab labels and screen titles (Home: the greeting) in one language, then returns to Home.
 # Inputs (env): LANGUAGE, and HOME_LABEL, PROGRESS_LABEL, FAMILY_LABEL, ME_LABEL (the expected translated text).
 appId: com.tothe100.app
 ---
@@ -47,9 +47,9 @@ appId: com.tothe100.app
             id: tabs.bar.me
 
 # Screen titles, one tab at a time.
+# Home has no screen title: its header is the greeting (home build spec 2), so only its presence is checked.
 - assertVisible:
-    id: tabs.home.title
-    text: ${HOME_LABEL}
+    id: home.header.greeting
 - tapOn:
     id: tabs.bar.progress
 - assertVisible:

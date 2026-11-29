@@ -1,0 +1,136 @@
+import type { ScoreResult } from '@tothe100/core-scoring'
+import { dateOf } from './checkInAnswers'
+import { baselineDays, firstReviewOnboardingDay, greetingHours, largeTextFontScale, reviewDayOptions, welcomeBackAfterDays } from './consts'
+import { missingAreasForNumber } from './firstScore'
+import type { CheckInScoreState } from './hooks'
+import type { ReviewDay } from './onboardingAnswers'
+
+// Which state each Home slot shows (docs/design/score-display-rules.md, decision table and H1-H17).
+// Display rules only: the score itself, the areas measured and the levels all come from core-scoring.
+
+export type Greeting = 'morning' | 'afternoon' | 'evening' | 'welcomeBack'
+
+export type ScoreStatus =
+  // Rows 3 and 4 (H4): baseline days 1-7.
+  | { kind: 'baseline'; day: number; total: number }
+  // Row 4b (H5): day 8 or later, no earlier weekly score with a number.
+  | { kind: 'waiting'; reviewDay: ReviewDay }
+  // Row 6 (H6): a scoring config update changed this user's score, within 7 days.
+  | { kind: 'updated' }
+  // Rows 7 and 8 (H7). "See why" shows when the score went down, or in both directions when an area changed.
+  | { kind: 'trend'; change: number; seeWhy: boolean }
+
+export type ScoreCardView =
+  // Build spec 3.4: only the very first time, before any score exists. Never a 0.
+  | { kind: 'loading' }
+  // H1: score consent off.
+  | { kind: 'off' }
+  // H3 (rows 2 and 2b): fewer than 6 areas measured. No number anywhere.
+  | { kind: 'building'; measured: number; total: number; missing: number }
+  | { kind: 'number'; score: number; measured: number; total: number; status: ScoreStatus }
+
+export type HomeLayout = 'default' | 'large'
+
+export type HomeView = {
+  layout: HomeLayout
+  greeting: Greeting
+  // H14: the date is hidden at 150% and up.
+  showDate: boolean
+  // H13: one note line under the header, at every size.
+  showOffline: boolean
+  scoreCard: ScoreCardView
+  // H8. Default text: under the score card. Large text: after the Today card.
+  showReviewCard: boolean
+  // H1 hides the focus card and Your areas.
+  showFocusCard: boolean
+  showAreas: boolean
+}
+
+export type LastWeeklyScore = {
+  score: number
+  // Row 8: an area was added or dropped since that week.
+  areasChanged: boolean
+}
+
+export type HomeInput = {
+  now: Date
+  score: CheckInScoreState
+  // Local date ("YYYY-MM-DD") the score first showed a number: baseline day 1. Null if it never has.
+  baselineStart: string | null
+  // Local date onboarding finished (onboarding day 1).
+  onboardingDay: string | null
+  // The last completed weekly score with a number, under the current scoring version.
+  lastWeeklyScore: LastWeeklyScore | null
+  // Row 6: the scoring config changed this user's score by 1 or more in the last 7 days.
+  scoringUpdated: boolean
+  reviewDay: ReviewDay
+  reviewOpenedToday: boolean
+  // The last local date the user was active before today (opened Home or saved something).
+  lastActiveDay: string | null
+  isOffline: boolean
+  fontScale: number
+}
+
+const millisecondsPerDay = 86_400_000
+
+// Whole local days from `from` to `to` (both "YYYY-MM-DD"). Rounded, so a daylight saving change doesn't matter.
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((dateOf(to).getTime() - dateOf(from).getTime()) / millisecondsPerDay)
+
+// Day 1 is the start day itself.
+export const dayNumber = (start: string, today: string): number => daysBetween(start, today) + 1
+
+export const greetingFor = (now: Date, today: string, lastActiveDay: string | null): Greeting => {
+  if (lastActiveDay !== null && daysBetween(lastActiveDay, today) >= welcomeBackAfterDays) return 'welcomeBack'
+  const hour = now.getHours()
+  if (hour >= greetingHours.morningFrom && hour < greetingHours.afternoonFrom) return 'morning'
+  if (hour >= greetingHours.afternoonFrom && hour < greetingHours.eveningFrom) return 'afternoon'
+  return 'evening'
+}
+
+const statusFor = (score: number, today: string, input: HomeInput): ScoreStatus => {
+  const baselineDay = input.baselineStart === null ? 1 : dayNumber(input.baselineStart, today)
+  if (baselineDay <= baselineDays) return { kind: 'baseline', day: Math.max(1, baselineDay), total: baselineDays }
+  if (input.lastWeeklyScore === null) return { kind: 'waiting', reviewDay: input.reviewDay }
+  if (input.scoringUpdated) return { kind: 'updated' }
+  const change = score - input.lastWeeklyScore.score
+  return { kind: 'trend', change, seeWhy: input.lastWeeklyScore.areasChanged || change < 0 }
+}
+
+export const scoreCardFor = (result: ScoreResult, today: string, input: HomeInput): ScoreCardView => {
+  const counts = { measured: result.measuredCount, total: result.totalPillars }
+  if (result.score === null) return { kind: 'building', ...counts, missing: missingAreasForNumber(result) }
+  return { kind: 'number', score: result.score, ...counts, status: statusFor(result.score, today, input) }
+}
+
+const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
+
+// H8 and open point 1: from onboarding day 3, until the review is opened.
+export const isReviewDayFor = (now: Date, today: string, input: Pick<HomeInput, 'onboardingDay' | 'reviewDay' | 'reviewOpenedToday'>): boolean => {
+  if (input.onboardingDay === null || input.reviewOpenedToday) return false
+  if (dayNumber(input.onboardingDay, today) < firstReviewOnboardingDay) return false
+  return now.getDay() === weekdayOf(input.reviewDay)
+}
+
+export const homeViewFor = (input: HomeInput, today: string): HomeView => {
+  const layout: HomeLayout = input.fontScale >= largeTextFontScale ? 'large' : 'default'
+  const base = {
+    layout,
+    greeting: greetingFor(input.now, today, input.lastActiveDay),
+    showDate: layout === 'default',
+    showOffline: input.isOffline,
+  }
+
+  // H1 beats every row of the decision table and owns the review, focus and area slots.
+  if (input.score.status === 'noConsent') {
+    return { ...base, scoreCard: { kind: 'off' }, showReviewCard: false, showFocusCard: false, showAreas: false }
+  }
+
+  return {
+    ...base,
+    scoreCard: input.score.status === 'ready' ? scoreCardFor(input.score.result, today, input) : { kind: 'loading' },
+    showReviewCard: isReviewDayFor(input.now, today, input),
+    showFocusCard: true,
+    showAreas: true,
+  }
+}

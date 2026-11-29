@@ -1,0 +1,188 @@
+import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { addDays } from './checkInAnswers'
+import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
+import { CheckInSheet, HomeScreen } from './components'
+
+// Monday 30 November 2026, 15:00. Onboarding was on 20 November unless a test says otherwise.
+const today = '2026-11-30'
+
+// Tobacco, alcohol, body and family and friends from onboarding: 4 areas.
+const fourAreas: CheckInSetup['onboarding'] = {
+  tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+  alcohol: 'noOrRarely',
+  profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
+  baseline: { ...emptyBaseline, closePeople: '3-5' },
+}
+
+const sleepNight = (offset: number) => ({
+  sleepStart: new Date(2026, 10, 29 + offset, 23, 0).toISOString(),
+  sleepEnd: new Date(2026, 10, 30 + offset, 7, 0).toISOString(),
+})
+const foodAnswers = { goodGroups: ['vegetables', 'fruit', 'fishSeafood'], limitAnswer: false }
+
+// Sleep confirmed on 4 mornings (5 areas), and Food on 3 days (6 areas).
+const sleepRecords = [-3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), sleepNight(offset)))
+const sixAreaRecords = [-3, -2, -1, 0].map((offset) =>
+  checkInRecord(addDays(today, offset), { ...sleepNight(offset), ...(offset >= -2 ? foodAnswers : {}) }),
+)
+
+const renderHome = async (setup: CheckInSetup = {}) => {
+  const { Providers, store } = setUpCheckIn({ onboarding: fourAreas, ...setup })
+  const onOpen = jest.fn()
+  await render(
+    <Providers>
+      <HomeScreen onOpen={onOpen} />
+    </Providers>,
+  )
+  await screen.findByTestId('home.today')
+  return { onOpen, store }
+}
+
+// React Native's Jest setup reports a font scale of 2; most tests here check the default text size.
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}))
+const setFontScale = (fontScale: number) => {
+  mockFontScale = fontScale
+}
+beforeEach(() => setFontScale(1))
+
+describe('Home score card', () => {
+  it('shows the number, the one status line and the areas line; the label reads them in order', async () => {
+    const { onOpen } = await renderHome({ records: sixAreaRecords })
+    const card = screen.getByTestId('home.score.state.number')
+    const score = screen.getByTestId('home.score.number', { includeHiddenElements: true }).props.children as number
+
+    expect(screen.getByTestId('home.score.status')).toHaveTextContent('First comparison after your review on Sunday')
+    expect(screen.getByTestId('home.score.areas')).toHaveTextContent('6 of 11 areas · How it works')
+    expect(card.props.accessibilityLabel).toBe(
+      `To-the-100 score ${score} out of 100. First comparison after your review on Sunday. 6 of 11 areas measured.`,
+    )
+    await fireEvent.press(card)
+    expect(onOpen).toHaveBeenCalledWith({ to: 'howScoreWorks' })
+  })
+
+  it('shows the baseline line in the first 7 days', async () => {
+    await renderHome({ records: sixAreaRecords, completedAt: new Date(2026, 10, 28, 10, 0).toISOString() })
+    expect(screen.getByText('Building your baseline · day 3 of 7')).toBeTruthy()
+  })
+
+  it('shows "X of 11" and no number anywhere with fewer than 6 areas; the card opens Areas to add', async () => {
+    const { onOpen } = await renderHome({ records: sleepRecords })
+    const card = screen.getByTestId('home.score.state.building')
+
+    expect(screen.queryByTestId('home.score.number', { includeHiddenElements: true })).toBeNull()
+    expect(screen.getByText('Building your score · add 1 more area')).toBeTruthy()
+    expect(screen.getByText('of 11', { includeHiddenElements: true })).toBeTruthy()
+    expect(card.props.accessibilityLabel).toBe(
+      'To-the-100 score not shown yet. 5 of 11 areas measured. Add 1 more area to see your score.',
+    )
+    await fireEvent.press(card)
+    expect(onOpen).toHaveBeenCalledWith({ to: 'areasToAdd' })
+    await fireEvent.press(screen.getByTestId('home.score.howItWorks'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'howScoreWorks' })
+  })
+
+  it('H1: consent off shows the off ring, hides focus and areas, and keeps Today', async () => {
+    const { onOpen } = await renderHome({ consent: false })
+    expect(screen.getByText('Your score is off · Turn it on')).toBeTruthy()
+    expect(screen.queryByTestId('home.score.number', { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByTestId('home.focus')).toBeNull()
+    expect(screen.queryByTestId('home.areas')).toBeNull()
+    expect(screen.getByTestId('home.today.startCheckIn')).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('home.score.state.off'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'scoreConsent' })
+  })
+
+  it('updates the score right after a check-in answer, without leaving Home', async () => {
+    const twoFoodDays = [-3, -2, -1, 0].map((offset) =>
+      checkInRecord(addDays(today, offset), { ...sleepNight(offset), ...(offset === -2 || offset === -1 ? foodAnswers : {}) }),
+    )
+    const { Providers } = setUpCheckIn({ onboarding: fourAreas, records: twoFoodDays })
+    await render(
+      <Providers>
+        <HomeScreen onOpen={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+      </Providers>,
+    )
+    await screen.findByTestId('home.score.state.building')
+
+    await fireEvent.press(screen.getByTestId('checkIn.food.option.vegetables'))
+    await fireEvent.press(screen.getByTestId('checkIn.food.limit.answer.no'))
+
+    expect(await screen.findByTestId('home.score.state.number')).toBeTruthy()
+    expect(screen.getByTestId('home.score.areas')).toHaveTextContent('6 of 11 areas · How it works')
+  })
+})
+
+describe('Home header, Today and below', () => {
+  it('greets by time of day and shows the date at default text', async () => {
+    await renderHome({ records: [checkInRecord('2026-11-29', { mood: 3 })] })
+    expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Good afternoon')
+    expect(screen.getByTestId('home.header.date')).toHaveTextContent('Monday 30 November')
+    expect(screen.queryByTestId('home.header.offline')).toBeNull()
+  })
+
+  it('says "Welcome back" after 3 days away', async () => {
+    await renderHome({ completedAt: new Date(2026, 10, 25, 10, 0).toISOString(), records: [checkInRecord('2026-11-26', { mood: 3 })] })
+    expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Welcome back')
+  })
+
+  it('puts "Start check-in" and "Snap or say a meal" side by side; Snap or say is a stub', async () => {
+    await renderHome()
+    expect(screen.getByTestId('home.today.startCheckIn')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('home.today.snapOrSay'))
+    expect(screen.getByTestId('home.today.snapPlaceholder')).toBeTruthy()
+  })
+
+  it('asks to confirm sleep and points to settings without step data', async () => {
+    const { onOpen } = await renderHome()
+    expect(screen.getByText('Confirm in check-in')).toBeTruthy()
+    expect(screen.getByText('No step data')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('home.today.checkSettings'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'connectedData' })
+  })
+
+  it('shows confirmed sleep in hours and minutes', async () => {
+    await renderHome({ records: sleepRecords })
+    expect(screen.getByText('8 h 0 min')).toBeTruthy()
+  })
+
+  it('offers "Choose a focus" as a link when no focus was chosen', async () => {
+    const { onOpen } = await renderHome()
+    await fireEvent.press(screen.getByTestId('home.focus.choose'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'focusPicker' })
+  })
+
+  it('shows the focus area and its days when a focus was chosen', async () => {
+    await renderHome({ onboarding: { ...fourAreas, focusPillar: 'activity' } })
+    expect(screen.getByTestId('home.focus.title')).toHaveTextContent("This week's focus · Activity")
+    expect(screen.getByTestId('home.focus.progress')).toHaveTextContent('0 of 5 days')
+  })
+
+  it('lists every area in fixed groups, with the level word or "—", and opens the area', async () => {
+    const { onOpen } = await renderHome({ records: sixAreaRecords })
+    expect(screen.getByTestId('home.area.purpose').props.accessibilityLabel).toBe('Purpose, not added yet')
+    expect(screen.getByTestId('home.area.smokeFree').props.accessibilityLabel).toMatch(/^Smoke-free, (Getting started|Good|Great)$/)
+    await fireEvent.press(screen.getByTestId('home.area.purpose'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'area', pillar: 'purpose' })
+  })
+})
+
+describe('Home at 200% text', () => {
+  it('hides the date, shortens the third line, and puts the buttons above the rows', async () => {
+    setFontScale(2)
+    await renderHome({ records: sixAreaRecords })
+
+    expect(screen.queryByTestId('home.header.date')).toBeNull()
+    expect(screen.getByTestId('home.score.areas')).toHaveTextContent('How it works')
+    // The label keeps the area count.
+    expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toContain('6 of 11 areas measured.')
+    const inOrder = screen.getAllByTestId(/^home\.today\.(finishCheckIn|checkInRow)$/).map((node) => node.props.testID as string)
+    expect(inOrder).toEqual(['home.today.finishCheckIn', 'home.today.checkInRow'])
+  })
+})
