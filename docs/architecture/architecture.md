@@ -48,7 +48,7 @@ flowchart LR
 
 A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `apps → feature → platform → core`. Every package is reached through its `index.ts`; named exports only.
 
-Built so far: `apps/mobile`, `apps/backend`, `packages/core-scoring`, `packages/core-i18n`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge and outbox only) and `tools/ai-eval`. Everything else in the tree below is planned.
+Built so far: `apps/mobile`, `apps/backend`, `apps/e2e` (first Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge and outbox only) and `tools/ai-eval`. Everything else in the tree below is planned.
 
 ```
 apps/
@@ -241,7 +241,7 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 | Unit | Vitest | `core-*` packages, especially `core-scoring` (spec cases, property tests) |
 | Component | React Native Testing Library | Check-in cards, confirm sheet, home states |
 | Integration | Vitest against local Supabase | RLS policies, sync, quota, deletion |
-| End-to-end | Maestro | Onboarding, check-in, snap/say (mocked AI), weekly review, paywall |
+| End-to-end | Maestro (`apps/e2e`, see [docs/qa/e2e.md](../qa/e2e.md)) | Onboarding, check-in, snap/say (mocked AI), weekly review, paywall |
 | AI evaluation | Script with the evaluation set | Accuracy, latency, cost per log |
 | Accessibility | Manual and automated checks | 200% text, screen readers, contrast |
 

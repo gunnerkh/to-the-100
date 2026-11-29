@@ -1,0 +1,41 @@
+# Starts the app in a known language. Used by every top-level flow.
+# Inputs (env): LANGUAGE (en, az, ja), LOCALE (en_GB, az_AZ, ja_JP), CLEAR_STATE ("true" or "false").
+# Optional, from the command line: DEV_SERVER_URL, for a development build that loads JavaScript from Metro.
+appId: com.tothe100.app
+---
+# Launch arguments, iOS: passed to the app as `-AppleLanguages (az) -AppleLocale az_AZ`, which sets the app's
+# language. Android ignores them; the runner sets the per-app language with adb before the flow (docs/qa/e2e.md).
+# `clearState` only takes a literal true or false, hence the two branches.
+- runFlow:
+    when:
+      true: ${CLEAR_STATE == 'true'}
+    commands:
+      - launchApp:
+          stopApp: true
+          clearState: true
+          arguments:
+            AppleLanguages: "(${LANGUAGE})"
+            AppleLocale: ${LOCALE}
+- runFlow:
+    when:
+      true: ${CLEAR_STATE != 'true'}
+    commands:
+      - launchApp:
+          stopApp: true
+          clearState: false
+          arguments:
+            AppleLanguages: "(${LANGUAGE})"
+            AppleLocale: ${LOCALE}
+# Development builds open the Expo dev launcher first; point it at Metro.
+- runFlow:
+    when:
+      true: ${typeof DEV_SERVER_URL !== 'undefined' && DEV_SERVER_URL !== ''}
+    commands:
+      - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}
+      # The first launch of a development build shows the dev menu introduction. That is the dev client's own
+      # English text, so it is matched by text here and nowhere else.
+      - runFlow:
+          when:
+            visible: "This is the developer menu.*"
+          commands:
+            - tapOn: "Continue"

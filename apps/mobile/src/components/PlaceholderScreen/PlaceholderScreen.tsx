@@ -8,22 +8,26 @@ import { useThemeColors } from '../../hooks'
 
 export type PlaceholderScreenProps = {
   titleKey: TranslationKey
+  // Screen test ID, `<feature>.<screen>` (docs/qa/e2e.md). The title gets `<feature>.<screen>.title`.
+  testID: `${string}.${string}`
   children?: ReactNode
 }
 
 // Temporary tab content: only the translated screen title, until each feature package ships its screen.
-export const PlaceholderScreen = ({ titleKey, children }: PlaceholderScreenProps) => {
+export const PlaceholderScreen = ({ titleKey, testID, children }: PlaceholderScreenProps) => {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
 
   return (
     <ScrollView
+      testID={testID}
       style={{ backgroundColor: themeColors.background }}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.screenPadding }]}
     >
       <Text
         accessibilityRole="header"
+        testID={`${testID}.title`}
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         style={[styles.title, { color: themeColors.text }]}
       >

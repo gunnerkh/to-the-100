@@ -1,0 +1,21 @@
+{
+  "name": "@tothe100/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "node --import tsx src/cli.ts test",
+    "e2e:check": "node --import tsx src/cli.ts check",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tothe100/core-i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,25 @@
+# Smoke test: a fresh install opens without crashing and shows its first screen.
+appId: com.tothe100.app
+name: Smoke - app launches
+tags:
+  - smoke
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+# A fresh install opens on Home today. Once onboarding ships it opens on the welcome screen. Both are accepted,
+# so this flow keeps meaning "the app starts".
+- extendedWaitUntil:
+    visible:
+      id: tabs\.home|onboarding\.welcome
+    timeout: 60000
+# React Native's red error screen in development builds.
+- assertNotVisible:
+    text: ".*(Render Error|Unhandled JS Exception).*"
+- takeScreenshot: smoke-launch

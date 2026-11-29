@@ -1,0 +1,152 @@
+# Onboarding, main path without Health (docs/design/onboarding.md, PRD F1).
+# PENDING: written before the screens exist, against the test IDs in docs/qa/e2e.md, section 4.
+# Remove the `pending` tag when Sulaman's onboarding PR lands and this flow passes on both platforms.
+#
+# Covers: answers on every screen, "Not now" on Health, Back keeps answers, first score shown, rhythm screen.
+# Stops before sign-in: Apple and Google sign-in cannot be automated; email sign-in needs a local Supabase test
+# account (to add with the sync work).
+appId: com.tothe100.app
+name: Onboarding - main path without Health
+tags:
+  - onboarding
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+
+# Screen 1: Welcome and your why
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- assertVisible:
+    id: onboarding.progress
+- tapOn:
+    id: onboarding.welcome.why.travel
+- assertVisible:
+    id: onboarding.welcome.why.travel
+    selected: true
+- tapOn:
+    id: onboarding.welcome.continue
+
+# Screen 2: Main focus. Then Back: the answer on screen 1 must be kept.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.back
+- assertVisible:
+    id: onboarding.welcome.why.travel
+    selected: true
+- tapOn:
+    id: onboarding.welcome.continue
+- tapOn:
+    id: onboarding.focus.option.sleep
+- tapOn:
+    id: onboarding.focus.continue
+
+# Screen 3: Your data, your choice. "Not now": no Health connection and no system dialog.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 5000
+- assertVisible:
+    id: onboarding.consent.healthDataCheckbox
+- assertVisible:
+    id: onboarding.consent.connectHealth
+- tapOn:
+    id: onboarding.consent.notNow
+
+# Screen 4: Confirm your profile (nothing pre-filled without Health)
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 5000
+- tapOn:
+    id: onboarding.profile.sex.preferNotToSay
+- tapOn:
+    id: onboarding.profile.continue
+
+# Screen 5: Tobacco
+- extendedWaitUntil:
+    visible:
+      id: onboarding.tobacco
+    timeout: 5000
+- tapOn:
+    id: onboarding.tobacco.answer.never
+- tapOn:
+    id: onboarding.tobacco.smokeAtHome.no
+- tapOn:
+    id: onboarding.tobacco.continue
+
+# Screen 6: Alcohol. "No or rarely" has no follow-up questions.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.answer.noOrRarely
+- assertNotVisible:
+    id: onboarding.alcohol.auditC
+- tapOn:
+    id: onboarding.alcohol.continue
+
+# Screen 7: Quick baseline, four questions
+- extendedWaitUntil:
+    visible:
+      id: onboarding.baseline
+    timeout: 5000
+- tapOn:
+    id: onboarding.baseline.vegetables.6to7
+- tapOn:
+    id: onboarding.baseline.crisisContacts.3to5
+- tapOn:
+    id: onboarding.baseline.strength.notSure
+- tapOn:
+    id: onboarding.baseline.bloodPressure.no
+- tapOn:
+    id: onboarding.baseline.continue
+
+# Screen 8: First check-in, then the first score (or "Building your score")
+- extendedWaitUntil:
+    visible:
+      id: onboarding.firstScore
+    timeout: 5000
+- tapOn:
+    id: onboarding.firstScore.mood.4
+- tapOn:
+    id: onboarding.firstScore.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.firstScore\.(score|building)
+    timeout: 10000
+- assertVisible:
+    id: onboarding.firstScore.firstStep
+- takeScreenshot: onboarding-first-score-${LANGUAGE}
+- tapOn:
+    id: onboarding.firstScore.continue
+
+# Screen 9: Your rhythm and save your score
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- tapOn:
+    id: onboarding.rhythm.checkInTime.evening
+- tapOn:
+    id: onboarding.rhythm.reviewDay.sun
+- assertVisible:
+    id: onboarding.rhythm.signIn.apple
+- assertVisible:
+    id: onboarding.rhythm.signIn.google
+- assertVisible:
+    id: onboarding.rhythm.signIn.email
+- takeScreenshot: onboarding-rhythm-${LANGUAGE}

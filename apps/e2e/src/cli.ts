@@ -1,0 +1,128 @@
+// Runs or syntax-checks the Maestro flows in apps/e2e/flows. How to use it: docs/qa/e2e.md.
+//   pnpm e2e --platform ios|android [--device <id>] [--dev-server <url>] [--flow <part of name>] [--include-pending]
+//   pnpm e2e:check
+// Without Maestro installed it prints "skipped" and exits 0, unless E2E_REQUIRE_MAESTRO=1 is set.
+import { spawnSync } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { appId, isRunnableByDefault, listFlows, listSubflows } from './flows'
+import type { FlowFile } from './flows'
+import { appLocaleAdbArgs, findAdb, findMaestro, maestroTestArgs } from './maestro'
+
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const flowsDirectory = join(packageRoot, 'flows')
+const outputRoot = join(packageRoot, 'output')
+
+const usage = `Usage:
+  pnpm e2e --platform ios|android [--device <id>] [--dev-server <url>] [--flow <name>] [--include-pending]
+  pnpm e2e:check`
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    platform: { type: 'string' },
+    device: { type: 'string' },
+    'dev-server': { type: 'string' },
+    flow: { type: 'string' },
+    'include-pending': { type: 'boolean', default: false },
+  },
+})
+
+const mode = positionals[0]
+const lookup = { env: process.env, home: homedir() }
+
+const run = (command: string, args: string[]): number => {
+  const result = spawnSync(command, args, { stdio: 'inherit' })
+  if (result.error) {
+    console.error(`Could not run ${command}: ${result.error.message}`)
+    return 1
+  }
+  return result.status ?? 1
+}
+
+const checkSyntax = (maestro: string): number => {
+  const files = [...listFlows(flowsDirectory), ...listSubflows(flowsDirectory)]
+  const failed = files.filter((flow) => {
+    console.log(`check-syntax ${relative(packageRoot, flow.path)}`)
+    return run(maestro, ['--no-ansi', 'check-syntax', flow.path]) !== 0
+  })
+  console.log(`${files.length - failed.length} of ${files.length} flow files have valid syntax.`)
+  return failed.length === 0 ? 0 : 1
+}
+
+/** On Android the app's language is set with adb before a language flow; iOS uses launch arguments instead. */
+const setAndroidAppLocale = (locale: string | undefined): number => {
+  const adb = findAdb(lookup)
+  if (!adb) {
+    console.error('adb not found. Set ANDROID_HOME or add platform-tools to PATH.')
+    return 1
+  }
+  return run(adb, appLocaleAdbArgs(appId, locale, values.device))
+}
+
+const runFlow = (maestro: string, flow: FlowFile): number => {
+  const isAndroidLanguageFlow = values.platform === 'android' && flow.tags.includes('language')
+  if (isAndroidLanguageFlow && setAndroidAppLocale(flow.env.LOCALE) !== 0) return 1
+
+  const outputDir = join(outputRoot, flow.name.replace(/\.yaml$/, ''))
+  mkdirSync(outputDir, { recursive: true })
+  const status = run(
+    maestro,
+    maestroTestArgs({
+      flowPath: flow.path,
+      platform: values.platform,
+      device: values.device,
+      devServerUrl: values['dev-server'],
+      outputDir,
+    }),
+  )
+
+  if (isAndroidLanguageFlow) setAndroidAppLocale(undefined)
+  return status
+}
+
+const runFlows = (maestro: string): number => {
+  const platform = values.platform
+  if (platform !== 'ios' && platform !== 'android') {
+    console.error(`--platform ios or --platform android is required.\n${usage}`)
+    return 2
+  }
+  const nameFilter = values.flow
+  const flows = listFlows(flowsDirectory)
+    .filter((flow) => values['include-pending'] || isRunnableByDefault(flow))
+    .filter((flow) => !nameFilter || flow.name.includes(nameFilter))
+  if (flows.length === 0) {
+    console.error('No flows match.')
+    return 1
+  }
+
+  const results = flows.map((flow) => ({ flow, status: runFlow(maestro, flow) }))
+  console.log('\nResults:')
+  for (const { flow, status } of results) console.log(`  ${status === 0 ? 'PASS' : 'FAIL'}  ${flow.name}`)
+  console.log(`Screenshots and logs: ${relative(process.cwd(), outputRoot)}`)
+  return results.every(({ status }) => status === 0) ? 0 : 1
+}
+
+const main = (): number => {
+  if (mode !== 'test' && mode !== 'check') {
+    console.error(usage)
+    return 2
+  }
+  const maestro = findMaestro(lookup)
+  if (!maestro) {
+    const message =
+      'Maestro is not installed, so the end-to-end flows were SKIPPED (not passed). Install it: docs/qa/e2e.md, section 2.'
+    if (process.env.E2E_REQUIRE_MAESTRO === '1') {
+      console.error(message)
+      return 1
+    }
+    console.warn(message)
+    return 0
+  }
+  return mode === 'check' ? checkSyntax(maestro) : runFlows(maestro)
+}
+
+process.exitCode = main()

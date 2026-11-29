@@ -1,0 +1,90 @@
+# Onboarding edge case: the user skips every question (docs/design/onboarding.md, rule "every question has a
+# visible Skip"). Expected: no crash, no score number, "Building your score" instead, and the app still works.
+# PENDING: written before the screens exist, against the test IDs in docs/qa/e2e.md, section 4.
+appId: com.tothe100.app
+name: Onboarding - skip everything
+tags:
+  - onboarding
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- tapOn:
+    id: onboarding.welcome.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.skip
+
+# Consent cannot be skipped, but "Not now" moves on without health data.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 5000
+- assertNotVisible:
+    id: onboarding.consent.skip
+- tapOn:
+    id: onboarding.consent.notNow
+
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 5000
+- tapOn:
+    id: onboarding.profile.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.tobacco
+    timeout: 5000
+- tapOn:
+    id: onboarding.tobacco.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.baseline
+    timeout: 5000
+- tapOn:
+    id: onboarding.baseline.skip
+
+# Fewer than 6 areas measured: "Building your score", never a number.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.firstScore
+    timeout: 5000
+- tapOn:
+    id: onboarding.firstScore.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.firstScore.building
+    timeout: 10000
+- assertNotVisible:
+    id: onboarding.firstScore.score
+- takeScreenshot: onboarding-skip-all-building-${LANGUAGE}
+- tapOn:
+    id: onboarding.firstScore.continue
+
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- assertVisible:
+    id: onboarding.rhythm.signIn.email
