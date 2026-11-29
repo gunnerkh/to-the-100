@@ -52,3 +52,11 @@ describe('tobaccoStatusFor', () => {
     expect(tobaccoStatusFor('former', [])).toBe('formerSmoker')
   })
 })
+
+describe('stepGoalFor', () => {
+  it('uses the older full-points value from 60, and the general adult value without an age', () => {
+    expect(stepGoalFor(60)).toBe(8000)
+    expect(stepGoalFor(59)).toBe(10000)
+    expect(stepGoalFor(null)).toBe(10000)
+  })
+})
