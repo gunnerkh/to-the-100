@@ -1,0 +1,427 @@
+import { describe, expect, it } from 'vitest'
+
+import { createMemoryOutbox } from './memoryOutbox'
+import { backoffDelay } from './retry'
+import { createSyncClient } from './syncClient'
+import type {
+  Outbox,
+  PullPage,
+  PushChange,
+  PushResult,
+  SyncClientOptions,
+  SyncCursor,
+  SyncRecord,
+  SyncStore,
+  SyncTable,
+  SyncTransport,
+} from './types'
+
+type Row = SyncRecord<{ drinks?: number }>
+
+const record = (id: string, overrides: Partial<Row> = {}): Row => ({
+  id,
+  updatedAt: '2026-11-28T09:00:00Z',
+  deleted: false,
+  deviceId: 'phone-a',
+  drinks: 1,
+  ...overrides,
+})
+
+/**
+ * Stands in for the backend RPCs with the same rules: inserts create, updates never create (a
+ * missing record is dropped), an update of a tombstone returns the tombstone (delete wins), the
+ * server stamps updatedAt, and pulls page by (updatedAt, id) after a cursor.
+ */
+const createFakeServer = () => {
+  const tables = new Map<SyncTable, Map<string, Row>>()
+  let tick = 0
+  const stamp = () => {
+    tick += 1
+    return new Date(Date.UTC(2026, 10, 28, 10, 0, tick)).toISOString()
+  }
+  const rowsOf = (table: SyncTable) => {
+    const rows = tables.get(table) ?? new Map<string, Row>()
+    tables.set(table, rows)
+    return rows
+  }
+  const calls = { push: [] as { table: SyncTable; changes: readonly PushChange[] }[], pull: [] as { table: SyncTable; cursor: SyncCursor | null }[] }
+  const control = {
+    failPushes: 0,
+    failPulls: 0,
+    pushError: new Error('offline') as unknown,
+    rejectIds: new Set<string>(),
+    beforePush: undefined as undefined | ((table: SyncTable) => Promise<void>),
+    beforePull: undefined as undefined | ((table: SyncTable) => Promise<void>),
+    stallCursor: false,
+  }
+
+  const seed = (table: SyncTable, row: Row) => rowsOf(table).set(row.id, { ...row, updatedAt: stamp() })
+
+  const push: SyncTransport['push'] = async (table, changes) => {
+    calls.push.push({ table, changes })
+    await control.beforePush?.(table)
+    if (control.failPushes > 0) {
+      control.failPushes -= 1
+      throw control.pushError
+    }
+    const rows = rowsOf(table)
+    const result: { accepted: Row[]; rejected: PushResult['rejected'][number][]; dropped: string[] } = {
+      accepted: [],
+      rejected: [],
+      dropped: [],
+    }
+    for (const { operation, record: change } of changes) {
+      const existing = rows.get(change.id)
+      if (control.rejectIds.has(change.id)) {
+        result.rejected.push({ id: change.id, reason: 'invalid' })
+      } else if (existing?.deleted) {
+        result.accepted.push(existing)
+      } else if (existing || operation === 'insert') {
+        const stored = { ...(change as Row), updatedAt: stamp() }
+        rows.set(change.id, stored)
+        result.accepted.push(stored)
+      } else {
+        result.dropped.push(change.id)
+      }
+    }
+    return result
+  }
+
+  const pull: SyncTransport['pull'] = async (table, cursor, limit): Promise<PullPage> => {
+    calls.pull.push({ table, cursor })
+    await control.beforePull?.(table)
+    if (control.failPulls > 0) {
+      control.failPulls -= 1
+      throw new Error('offline')
+    }
+    const keyOf = (row: Row) => `${row.updatedAt},${row.id}`
+    const after = [...rowsOf(table).values()]
+      .filter((row) => cursor === null || keyOf(row) > cursor)
+      .sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
+    const records = after.slice(0, limit)
+    const last = records.at(-1)
+    return {
+      records,
+      nextCursor: control.stallCursor ? cursor : last ? keyOf(last) : cursor,
+      hasMore: after.length > limit,
+    }
+  }
+
+  return { transport: { push, pull }, rows: rowsOf, seed, calls, control }
+}
+
+const createFakeStore = () => {
+  const tables = new Map<SyncTable, Map<string, Row>>()
+  const cursors = new Map<SyncTable, SyncCursor>()
+  const rowsOf = (table: SyncTable) => {
+    const rows = tables.get(table) ?? new Map<string, Row>()
+    tables.set(table, rows)
+    return rows
+  }
+  const store: SyncStore = {
+    getRecords: async (table, ids) => {
+      const rows = rowsOf(table)
+      return new Map(ids.flatMap((id) => (rows.has(id) ? [[id, rows.get(id) as Row] as const] : [])))
+    },
+    putRecords: async (table, records) => {
+      for (const row of records) rowsOf(table).set(row.id, row as Row)
+    },
+    getCursor: async (table) => cursors.get(table) ?? null,
+    setCursor: async (table, cursor) => {
+      cursors.set(table, cursor)
+    },
+  }
+  return { store, rows: rowsOf, cursors }
+}
+
+/** A local write: the app saves the record and queues it, as the repositories will. */
+const saveLocally = async (
+  local: ReturnType<typeof createFakeStore>,
+  outbox: Outbox,
+  row: Row,
+  operation: 'insert' | 'update',
+) => {
+  local.rows('checkins').set(row.id, row)
+  await outbox.enqueue('checkins', row, operation)
+}
+
+const setup = (options: Partial<SyncClientOptions> = {}) => {
+  const server = createFakeServer()
+  const local = createFakeStore()
+  const outbox = createMemoryOutbox()
+  const delays: number[] = []
+  const client = createSyncClient({
+    transport: server.transport,
+    outbox,
+    store: local.store,
+    pullTables: ['checkins'],
+    ...options,
+    retry: {
+      sleep: async (ms) => void delays.push(ms),
+      random: () => 0.5,
+      baseDelayMs: 100,
+      maxDelayMs: 1000,
+      ...options.retry,
+    },
+  })
+  return { server, local, outbox, client, delays }
+}
+
+describe('createSyncClient: push', () => {
+  it('pushes the outbox, stores the server copies with server time and empties the outbox', async () => {
+    const { server, local, outbox, client } = setup()
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    await saveLocally(local, outbox, record('c2', { drinks: 2 }), 'insert')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'complete', pushed: 2, rejected: [], dropped: [], discarded: [] })
+    expect(await outbox.size()).toBe(0)
+    expect(local.rows('checkins').get('c1')?.updatedAt).toBe(server.rows('checkins').get('c1')?.updatedAt)
+    expect(local.rows('checkins').get('c1')?.updatedAt).not.toBe('2026-11-28T09:00:00Z')
+  })
+
+  it('sends inserts for new records and updates for records the server has', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('old'))
+    await saveLocally(local, outbox, record('new'), 'insert')
+    await saveLocally(local, outbox, record('old', { drinks: 3 }), 'update')
+    await client.sync()
+    expect(server.calls.push[0]?.changes.map(({ operation, record: r }) => `${operation}:${r.id}`)).toEqual([
+      'insert:new',
+      'update:old',
+    ])
+  })
+
+  it('pushes in batches, one table per call', async () => {
+    const { server, local, outbox, client } = setup({ pushBatchSize: 2 })
+    for (const id of ['c1', 'c2', 'c3']) await saveLocally(local, outbox, record(id), 'insert')
+    await outbox.enqueue('food_days', record('f1'), 'insert')
+    await client.sync()
+    expect(server.calls.push.map(({ table, changes }) => `${table}:${changes.length}`)).toEqual([
+      'checkins:2',
+      'checkins:1',
+      'food_days:1',
+    ])
+  })
+
+  it('keeps what reached the server when a later batch fails (partial failure)', async () => {
+    const { server, local, outbox, client } = setup({ pushBatchSize: 2, retry: { maxAttempts: 1 } })
+    for (const id of ['c1', 'c2', 'c3']) await saveLocally(local, outbox, record(id), 'insert')
+    server.control.beforePush = async () => {
+      if (server.calls.push.length === 2) server.control.failPushes = 1
+    }
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'failed', phase: 'push', table: 'checkins', pushed: 2 })
+    const waiting = await outbox.peek(10)
+    expect(waiting.map((entry) => [entry.id, entry.attempts])).toEqual([['c3', 1]])
+    expect(server.calls.pull).toEqual([])
+  })
+
+  it('retries a failed call with back-off and then succeeds', async () => {
+    const { server, local, outbox, client, delays } = setup()
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    server.control.failPushes = 2
+
+    const result = await client.sync()
+
+    expect(result.status).toBe('complete')
+    expect(server.calls.push).toHaveLength(3)
+    expect(delays).toEqual([75, 150])
+  })
+
+  it('gives up after the last attempt and keeps the changes queued', async () => {
+    const { server, local, outbox, client } = setup({ retry: { maxAttempts: 3 } })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    server.control.failPushes = 10
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'failed', phase: 'push' })
+    expect(server.calls.push).toHaveLength(3)
+    expect((await outbox.peek(1))[0]?.attempts).toBe(1)
+  })
+
+  it('does not retry an error the app marks as not retryable', async () => {
+    const authError = new Error('signed out')
+    const { server, local, outbox, client } = setup({ retry: { isRetryable: (error) => error !== authError } })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    server.control.failPushes = 1
+    server.control.pushError = authError
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'failed', error: authError })
+    expect(server.calls.push).toHaveLength(1)
+  })
+
+  it('keeps an edit made during the push, and pushes it next time as an update', async () => {
+    const { server, local, outbox, client } = setup()
+    await saveLocally(local, outbox, record('c1', { drinks: 1 }), 'insert')
+    server.control.beforePush = async () => {
+      server.control.beforePush = undefined
+      await saveLocally(local, outbox, record('c1', { drinks: 2 }), 'update')
+    }
+
+    await client.sync()
+
+    expect(local.rows('checkins').get('c1')?.drinks).toBe(2)
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', operation: 'update', record: { drinks: 2 } }])
+
+    await client.sync()
+    expect(server.calls.push[1]?.changes).toMatchObject([{ operation: 'update', record: { drinks: 2 } }])
+    expect(server.rows('checkins').get('c1')?.drinks).toBe(2)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('takes the tombstone back when an edit reaches a record deleted on another phone', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('c1', { deleted: true }))
+    await saveLocally(local, outbox, record('c1', { drinks: 3 }), 'update')
+
+    const result = await client.sync()
+
+    expect(local.rows('checkins').get('c1')?.deleted).toBe(true)
+    expect(server.rows('checkins').get('c1')?.deleted).toBe(true)
+    expect(result.pushed).toBe(1)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('drops an update of a record the server no longer has', async () => {
+    const { local, outbox, client } = setup()
+    await saveLocally(local, outbox, record('gone'), 'update')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'complete', dropped: [{ table: 'checkins', id: 'gone' }] })
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('keeps rejected changes queued and reports them, while the rest of the batch goes through', async () => {
+    const { server, local, outbox, client } = setup()
+    server.control.rejectIds.add('bad')
+    await saveLocally(local, outbox, record('bad'), 'insert')
+    await saveLocally(local, outbox, record('good'), 'insert')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'complete', pushed: 1, rejected: [{ table: 'checkins', id: 'bad', reason: 'invalid' }] })
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'bad', attempts: 1 }])
+  })
+
+  it('treats a change the response does not mention as not pushed', async () => {
+    const { local, outbox } = setup()
+    const silent: SyncTransport = {
+      push: async () => ({ accepted: [], rejected: [], dropped: [] }),
+      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false }),
+    }
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
+
+    const result = await client.sync()
+
+    expect(result.rejected).toEqual([{ table: 'checkins', id: 'c1', reason: 'unanswered' }])
+    expect(await outbox.size()).toBe(1)
+  })
+})
+
+describe('createSyncClient: pull', () => {
+  it('pulls every page, writes the records and saves the cursor', async () => {
+    const { server, local, client } = setup({ pullPageSize: 2 })
+    for (const id of ['a', 'b', 'c', 'd', 'e']) server.seed('checkins', record(id))
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'complete', written: 5 })
+    expect(server.calls.pull).toHaveLength(3)
+    expect([...local.rows('checkins').keys()].sort()).toEqual(['a', 'b', 'c', 'd', 'e'])
+    expect(local.cursors.get('checkins')).toBe(`${server.rows('checkins').get('e')?.updatedAt},e`)
+  })
+
+  it('starts the next run from the saved cursor', async () => {
+    const { server, client } = setup({ pullPageSize: 2 })
+    for (const id of ['a', 'b', 'c']) server.seed('checkins', record(id))
+    await client.sync()
+    server.seed('checkins', record('d'))
+
+    const result = await client.sync()
+
+    expect(result.written).toBe(1)
+    expect(server.calls.pull.at(-1)?.cursor).toBe(`${server.rows('checkins').get('c')?.updatedAt},c`)
+  })
+
+  it('keeps the pages it already stored when a later page fails', async () => {
+    const { server, local, client } = setup({ pullPageSize: 2, retry: { maxAttempts: 1 } })
+    for (const id of ['a', 'b', 'c']) server.seed('checkins', record(id))
+    server.control.beforePull = async () => {
+      if (server.calls.pull.length === 2) server.control.failPulls = 1
+    }
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'failed', phase: 'pull', table: 'checkins', written: 2 })
+    expect(local.cursors.get('checkins')).toBe(`${server.rows('checkins').get('b')?.updatedAt},b`)
+  })
+
+  it('lets a pulled tombstone beat a local edit that is still waiting, and drops that edit', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('c1', { deleted: true }))
+    // The edit is made after the push phase, while the pull is on its way.
+    server.control.beforePull = async () => {
+      server.control.beforePull = undefined
+      await saveLocally(local, outbox, record('c1', { drinks: 3 }), 'update')
+    }
+
+    const result = await client.sync()
+
+    expect(result.discarded).toEqual([{ table: 'checkins', id: 'c1' }])
+    expect(local.rows('checkins').get('c1')?.deleted).toBe(true)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('stops on a server that says more pages follow but does not move the cursor', async () => {
+    const { server, client } = setup({ pullPageSize: 1 })
+    server.seed('checkins', record('a'))
+    server.seed('checkins', record('b'))
+    server.control.stallCursor = true
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'failed', phase: 'pull', error: { code: 'stalledCursor' } })
+  })
+})
+
+describe('createSyncClient: runs', () => {
+  it('returns the running sync to a second caller instead of starting another', async () => {
+    const { server, local, outbox, client } = setup()
+    await saveLocally(local, outbox, record('c1'), 'insert')
+
+    const [first, second] = await Promise.all([client.sync(), client.sync()])
+
+    expect(first).toBe(second)
+    expect(server.calls.push).toHaveLength(1)
+    await client.sync()
+    expect(server.calls.pull).toHaveLength(2)
+  })
+
+  it.each([
+    ['pushBatchSize', { pushBatchSize: 0 }],
+    ['pushBatchSize', { pushBatchSize: 501 }],
+    ['pullPageSize', { pullPageSize: 1001 }],
+    ['pullPageSize', { pullPageSize: 1.5 }],
+  ])('refuses an invalid %s', (_name, options) => {
+    expect(() => setup(options)).toThrow(expect.objectContaining({ code: 'invalidOption' }))
+  })
+})
+
+describe('backoffDelay', () => {
+  it('doubles per retry, caps at the maximum and adds jitter between half and the full delay', () => {
+    const options = { baseDelayMs: 100, maxDelayMs: 1000 }
+    expect([0, 1, 2, 3, 4].map((retry) => backoffDelay(retry, { ...options, random: () => 0.999999 }))).toEqual([
+      100, 200, 400, 800, 1000,
+    ])
+    expect(backoffDelay(2, { ...options, random: () => 0 })).toBe(200)
+  })
+})

@@ -86,7 +86,8 @@ begin
   end if;
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in (
-               'has_consent', 'buddy_shared_status', 'export_user_data', 'delete_user_data')) then
+               'has_consent', 'buddy_shared_status', 'export_user_data', 'delete_user_data',
+               'sync_table_mode', 'sync_push', 'sync_pull')) then
     raise exception 'rollback left functions behind';
   end if;
 end
