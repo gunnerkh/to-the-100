@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-the-100 · Snap or say confirm screen wireframes · v0.1</title>
+<style>
+/* ---------- Page (annotation layer, not app UI) ---------- */
+:root{--ink:#1f2328;--muted:#545a61;--box:#eceef1;--line:#c4c9cf;--fill:#5f6670;--track:#d3d7dc;--good:#dbe5f4;--great:#dbeee0;--start:#e4e6e9;--annot:#a3128f}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#f5f5f2;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP","Noto Sans",sans-serif;font-size:16px;line-height:1.45}
+.doc{max-width:1000px}
+h1.page{font-size:28px;margin:0 0 8px}
+h2.sec{font-size:22px;margin:56px 0 8px;border-top:1px solid #bbb;padding-top:24px}
+.lead{max-width:860px;margin:0 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;margin:12px 0}
+.frames{display:flex;flex-wrap:wrap;gap:48px 36px;align-items:flex-start;margin-top:16px}
+figure{margin:0;width:min-content}
+figcaption{font-size:14px;margin-bottom:10px}
+figcaption b{display:block;font-size:15px;margin-bottom:4px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:4px;color:#fff;margin-right:4px}
+.tag.spec{background:#555}.tag.rec{background:#1b5e3a}.tag.fail{background:var(--annot)}.tag.lang{background:#2a4f86}
+.notes{font-size:13px;color:#333;margin:10px 0 0;padding-left:18px}
+.notes li{margin-bottom:4px}
+
+/* ---------- Phone frames (same scale as index.html: 1 CSS px = 1 pt) ---------- */
+.phone{position:relative;overflow:hidden;background:#fff;box-shadow:0 0 0 2px #2b2b2b,0 6px 18px rgba(0,0,0,.12);
+  --title:22px;--h:20px;--body:17px;--sec:15px;--lh:1.3}
+.ios{width:390px;height:844px;border-radius:44px;--st:47px}
+.and{width:360px;height:800px;border-radius:22px;--st:24px}
+.phone.t2{--title:39px;--h:37px;--body:33px;--sec:30px}
+.phone.ja{--lh:1.6}
+.phone.ja *{line-break:strict;word-break:auto-phrase}
+.status{position:absolute;top:0;left:0;right:0;height:var(--st);display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px 8px;font-size:15px;font-weight:600;z-index:3;background:#fff}
+.and .status{align-items:center;padding:0 16px;font-size:13px}
+.sys i{display:inline-block;width:16px;height:10px;background:#9aa0a6;margin-inline-start:4px;border-radius:2px}
+p{margin:0}
+.sa{position:absolute;top:var(--st);left:0;right:0;bottom:0;padding:0 16px 24px;overflow:hidden}
+.ft{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 42px;background:#fff;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;z-index:4}
+.and .ft{padding-bottom:28px}
+
+.tx{font-size:var(--body);line-height:var(--lh)}
+.b{font-size:var(--body);line-height:var(--lh);font-weight:700}
+.small{font-size:var(--sec);color:var(--muted);line-height:1.35}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:52px;padding:10px 16px;border-radius:12px;font-size:var(--body);line-height:1.25;font-weight:600}
+.pri{background:#2f3337;color:#fff}
+.sbtn{background:#fff;color:var(--ink);border:2px solid #2f3337}
+.btn.big{min-height:64px}
+.btn.off{background:#fff;color:var(--muted);border:2px dashed #8a9199;flex-direction:column}
+.btn.off small{font-size:var(--sec);font-weight:600}
+.lk{display:inline-flex;align-items:center;min-height:48px;font-size:var(--body);font-weight:600;text-decoration:underline}
+.shtitle{flex:1;font-size:var(--h);line-height:var(--lh);font-weight:700}
+.x{flex:none;width:48px;height:48px;border-radius:50%;background:var(--box);display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.under{position:absolute;top:var(--st);left:0;right:0;bottom:0;padding:12px 16px}
+.under .big{height:150px;border:2px solid #8a9199;border-radius:16px;margin-top:12px}
+.dim{position:absolute;inset:0;background:rgba(20,22,25,.45);z-index:5}
+.bs{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - var(--st) - 10px);background:#fff;border-radius:16px 16px 0 0;z-index:6;display:flex;flex-direction:column}
+.bs.full{top:calc(var(--st) + 10px)}
+.handle{display:block;width:40px;height:5px;border-radius:3px;background:#9aa0a6;margin:8px auto 0;flex:none}
+.bshead{display:flex;align-items:center;gap:8px;padding:4px 16px 8px;flex:none}
+.bs .sa{position:relative;top:auto;bottom:auto;flex:1 1 auto;min-height:0;padding:0 16px 12px}
+.bs .ft{position:relative;flex:none}
+
+/* AI label (same as check-in-and-review.html) */
+.ailab{display:flex;align-items:flex-start;gap:10px;border:2px solid var(--fill);border-radius:12px;padding:10px 12px;font-size:var(--body);line-height:1.3;font-weight:600}
+.aitag{flex:none;font-size:13px;font-weight:700;line-height:1;padding:5px 6px;border-radius:6px;background:#2f3337;color:#fff;margin-top:2px}
+.chk{font-size:var(--body);line-height:var(--lh);margin-top:10px}
+.thumbrow{display:flex;align-items:center;gap:12px;margin-top:12px}
+.thumb{flex:none;width:72px;height:72px;border-radius:10px;background:repeating-linear-gradient(45deg,#d9dde1 0 8px,#e9ecef 8px 16px)}
+.t2 .thumb{width:56px;height:56px}
+.photo{height:330px;border-radius:16px;background:repeating-linear-gradient(45deg,#d9dde1 0 12px,#e9ecef 12px 24px);margin-top:8px}
+.transcript{font-size:var(--body);line-height:1.35;padding:10px 12px;border-inline-start:4px solid var(--track);margin-top:12px}
+
+/* ---------- New: item chips ---------- */
+.sech{font-size:var(--body);line-height:var(--lh);font-weight:700;margin:18px 0 8px}
+.item{display:flex;align-items:center;gap:4px;min-height:56px;padding:8px 6px 8px 16px;border:2px solid #8a9199;border-radius:16px;background:#fff;margin-bottom:8px}
+.item.unsure{border-style:dashed;border-color:#2f3337}
+.item .it{flex:1 1 0;min-width:0;padding:2px 0}
+.item .acts{display:flex;gap:8px;flex:none;align-items:center}
+.chg{min-height:48px;min-width:48px;display:inline-flex;align-items:center;justify-content:center;font-size:var(--body);font-weight:600;text-decoration:underline;padding:0 6px}
+.rm{width:48px;height:48px;border-radius:50%;background:var(--box);display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
+.qm{display:inline-flex;width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink);margin-inline-end:6px;vertical-align:-3px}
+.uns{color:var(--ink);font-weight:600}
+.t2 .item{flex-direction:column;align-items:stretch;padding:10px 16px}
+.t2 .item .acts{gap:24px}
+.t2 .qm{width:30px;height:30px;font-size:18px}
+.removed{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;min-height:56px;padding:4px 16px;border-radius:16px;background:var(--box);margin-bottom:8px;font-size:var(--body)}
+
+/* ---------- Editors ---------- */
+.edtop{display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 0 4px}
+.q{font-size:var(--body);line-height:1.35;font-weight:700;margin:16px 0 8px}
+.inp{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;border:2px solid #2f3337;border-radius:12px;padding:8px 8px 8px 16px;font-size:var(--body)}
+.inp .ph{color:var(--muted)}
+.mic{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid #2f3337;display:inline-flex;align-items:center;justify-content:center;background:#fff}
+.mic i{width:12px;height:20px;border-radius:6px;background:#2f3337}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;min-height:48px;padding:8px 16px;border:2px solid #8a9199;border-radius:24px;font-size:var(--body);line-height:1.2;background:#fff}
+.chip.on{background:var(--good);border-color:#2f3337;font-weight:600}
+.chip.on::before{content:"\2713";font-weight:700;margin-inline-end:8px}
+.sugg{display:flex;flex-direction:column;justify-content:center;min-height:56px;border-top:1px solid var(--line);padding:6px 0}
+.stepper{display:flex;align-items:center;justify-content:center;gap:16px;font-weight:700;font-size:var(--title);margin:4px 0 4px;flex-wrap:wrap}
+.sb{width:56px;height:56px;border:2px solid #2f3337;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;background:#fff;flex:none}
+.live{font-size:var(--body);text-align:center;font-weight:600;margin-top:4px}
+.dim2{position:absolute;inset:0;background:rgba(20,22,25,.45);z-index:7}
+.dlg{position:absolute;left:24px;right:24px;top:300px;background:#fff;border-radius:16px;padding:20px 16px 16px;z-index:8;display:flex;flex-direction:column;gap:8px}
+.and .dlg{top:280px}
+</style>
+</head>
+<body>
+<div class="doc">
+<h1 class="page">To-the-100 · Snap or say confirm screen</h1>
+<p class="lead">Mid-fidelity grey boxes, v0.1, 29 Nov 2026, Halimat. Spec: <code>docs/design/snap-confirm.md</code>. Copy is the English draft from that spec, with terms from <code>docs/process/glossary.md</code> (AI label G48, "Looks right" G50, limit chip names G51, "1 drink" G52). Same scale as <code>index.html</code>: 1 CSS px = 1 pt; iPhone 390 x 844, Android 360 x 800; 200% text is iOS AX2 / Android font scale 2.0. The top of the sticky footer is the fold. This page has no live measurement script; the notes give my estimates.</p>
+<p class="lead">What changed from the week 2 sheet (P1-P7 in <code>check-in-and-review.html</code>): results are <b>item chips</b> (one per dish or drink, with the food groups inside), each with "Change" and "Remove"; items the AI isn't sure about have a <b>dashed border and the words "Not sure · check this"</b>, never a colour; drinks show size and a 10 g drink count; "Add an item" at the end; secondary button is "Retake photo".</p>
+<div class="legend">
+  <span><span class="tag spec">As specified</span> layout exactly as the new spec says</span>
+  <span><span class="tag fail">Check</span> needs a decision or a device check</span>
+  <span><span class="tag lang">Language test</span> draft translation</span>
+</div>
+<p class="lead"><a href="#confirm">1. Reading and confirm</a> · <a href="#edit">2. Change, remove, add</a> · <a href="#large">3. 200% text</a> · <a href="#states">4. Offline, errors, discard</a> · <a href="#lang">5. Languages</a></p>
+
+<!-- =========================================================
+     1. READING AND CONFIRM
+     ========================================================= -->
+<h2 class="sec" id="confirm">1. Reading and confirm</h2>
+<div class="frames">
+
+<!-- K1 reading -->
+<figure>
+<figcaption><b>K1 · Reading your meal · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa" style="bottom:140px">
+    <div class="edtop"><p class="shtitle">Snap or say</p></div>
+    <div class="photo" aria-label="Your photo"></div>
+    <p class="b" style="margin-top:20px">Reading your meal…</p>
+    <p class="small" style="margin-top:6px">Still reading. This can take a few more seconds.</p>
+  </div>
+  <div class="ft"><span class="btn sbtn">Cancel</span></div>
+</div>
+<ul class="notes">
+<li>The second line appears only after 5 seconds; at 15 seconds the "Couldn't read" state (K13) takes over.</li>
+<li>No spinner on its own; with reduced motion, no shimmer at all. Cancel discards and doesn't count as an AI log.</li>
+</ul>
+</figure>
+
+<!-- K2 photo confirm iPhone -->
+<figure>
+<figcaption><b>K2 · Photo confirm, one item not sure · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="chk">1 item to check</p>
+      <div class="thumbrow"><span class="thumb" aria-label="Your photo"></span><p class="small">Photo deleted after reading.</p></div>
+      <p class="sech">Food</p>
+      <div class="item unsure"><div class="it"><p class="b">Pickles</p><p class="small"><span class="qm">?</span><span class="uns">Not sure · check this</span><br>Counts as: Vegetables · Very salty food</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Pickles">&#10005;</span></div></div>
+      <div class="item"><div class="it"><p class="b">Lentil soup</p><p class="small">Counts as: Beans or soy · Vegetables</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Lentil soup">&#10005;</span></div></div>
+      <div class="item"><div class="it"><p class="b">Whole-grain bread</p><p class="small">Counts as: Whole grains</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Whole-grain bread">&#10005;</span></div></div>
+      <div class="item"><div class="it"><p class="b">White rice</p><p class="small">Not in a food group</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove White rice">&#10005;</span></div></div>
+      <span class="btn sbtn" style="margin-top:4px">Add an item</span>
+    </div>
+    <div class="ft"><span class="btn pri">Looks right</span><span class="btn sbtn">Retake photo</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>"Not sure" items come first. Dashed border + "?" + words: three cues, none of them colour.</li>
+<li>Good and limit groups use the same plain text. No "limit", "healthy" or "bad" anywhere on the sheet.</li>
+<li>Neutral foods stay visible ("Not in a food group"), so the user sees the AI noticed the rice.</li>
+<li>Estimate: "Add an item" sits just above the footer at default; with 5+ items the list scrolls.</li>
+</ul>
+</figure>
+
+<!-- K3 photo with drink Android -->
+<figure>
+<figcaption><b>K3 · Photo confirm with a drink · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <div class="thumbrow"><span class="thumb" aria-label="Your photo"></span><p class="small">Photo deleted after reading.</p></div>
+      <p class="sech">Food</p>
+      <div class="item"><div class="it"><p class="b">Grilled fish</p><p class="small">Counts as: Fish</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Grilled fish">&#10005;</span></div></div>
+      <div class="item"><div class="it"><p class="b">Tomato and cucumber salad</p><p class="small">Counts as: Vegetables</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove salad">&#10005;</span></div></div>
+      <p class="sech">Drinks</p>
+      <div class="item"><div class="it"><p class="b">Beer × 1</p><p class="small">500 ml · about 2 drinks</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Beer">&#10005;</span></div></div>
+      <span class="btn sbtn" style="margin-top:4px">Add an item</span>
+    </div>
+    <div class="ft"><span class="btn pri">Looks right</span><span class="btn sbtn">Retake photo</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>No check line: every item is above the "unsure" threshold.</li>
+<li>Beer size was seen in the photo, so no "Not sure". 500 ml × 5% × 0.789 = 19.7 g, shown as "about 2".</li>
+<li>Long names wrap inside the chip; "Change" and ✕ stay end-aligned (about 110 dp), leaving about 190 dp for text at 360.</li>
+</ul>
+</figure>
+
+<!-- K4 voice -->
+<figure>
+<figcaption><b>K4 · Voice confirm · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">What you told us</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="chk">1 item to check</p>
+      <p class="transcript">"Lentil soup and a salad. Then two beers with friends, and we walked for 40 minutes."</p>
+      <p class="small" style="margin-top:6px">Audio deleted after reading.</p>
+      <p class="sech">Food</p>
+      <div class="item"><div class="it"><p class="b">Lentil soup</p><p class="small">Counts as: Beans or soy</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Lentil soup">&#10005;</span></div></div>
+      <div class="item"><div class="it"><p class="b">Salad</p><p class="small">Counts as: Vegetables</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Salad">&#10005;</span></div></div>
+      <p class="sech">Drinks</p>
+      <div class="item unsure"><div class="it"><p class="b">Beer × 2</p><p class="small"><span class="qm">?</span><span class="uns">Not sure · check this</span><br>330 ml each · about 2.6 drinks</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Beer">&#10005;</span></div></div>
+      <p class="sech">Activity</p>
+      <div class="item"><div class="it"><p class="b">Walk</p><p class="small">40 minutes</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Walk">&#10005;</span></div></div>
+      <p class="sech">Time with people</p>
+      <div class="item"><div class="it"><p class="b">With friends</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove With friends">&#10005;</span></div></div>
+    </div>
+    <div class="ft"><span class="btn pri">Looks right</span><span class="btn sbtn">Say it again</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>"Two beers" has no size, so the local default (EN 330 ml can) is used and marked "Not sure". This replaces P3's "counted as said".</li>
+<li>The transcript stays near the top (the user checks against it). Only sections with items appear. Never a mood.</li>
+<li>Scrolls about half a screen; "Add an item" is below the fold here.</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     2. CHANGE, REMOVE, ADD
+     ========================================================= -->
+<h2 class="sec" id="edit">2. Change, remove, add</h2>
+<p class="lead">Editors open inside the same sheet with a back arrow, never as a second sheet. One primary button each ("Done" or "Add"). Remove is never red.</p>
+<div class="frames">
+
+<!-- K5 removed + undo -->
+<figure>
+<figcaption><b>K5 · Item removed, with Undo · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <div class="thumbrow"><span class="thumb" aria-label="Your photo"></span><p class="small">Photo deleted after reading.</p></div>
+      <p class="sech">Food</p>
+      <div class="removed"><span>Pickles removed</span><span class="lk">Undo</span></div>
+      <div class="item"><div class="it"><p class="b">Lentil soup</p><p class="small">Counts as: Beans or soy · Vegetables</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove Lentil soup">&#10005;</span></div></div>
+      <div class="item"><div class="it"><p class="b">Whole-grain bread</p><p class="small">Counts as: Whole grains</p></div><div class="acts"><span class="chg">Change</span><span class="rm" aria-label="Remove bread">&#10005;</span></div></div>
+      <span class="btn sbtn" style="margin-top:4px">Add an item</span>
+    </div>
+    <div class="ft"><span class="btn pri">Looks right</span><span class="btn sbtn">Retake photo</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>The removed row stays in place until the sheet closes. No timed toast (WCAG 2.2.1).</li>
+<li>The check line ("1 item to check") disappears because the unsure item is gone.</li>
+<li>Screen reader: "Pickles removed. Undo, button." Focus moves to Undo.</li>
+</ul>
+</figure>
+
+<!-- K6 food editor -->
+<figure>
+<figcaption><b>K6 · Change a food item · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle">Change item</p></div>
+    <div class="sa">
+      <p class="q" style="margin-top:4px">Name</p>
+      <div class="inp"><span>Pickles</span><span class="mic" aria-label="Dictate"><i></i></span></div>
+      <p class="q">Counts as</p>
+      <div class="chips"><span class="chip on">Vegetables</span><span class="chip">Fruit</span><span class="chip">Whole grains</span><span class="chip">Beans or soy</span><span class="chip">Nuts or seeds</span><span class="chip">Fish</span><span class="chip">Healthy oils</span></div>
+      <p class="q">Any of these?</p>
+      <div class="chips"><span class="chip">Processed meat</span><span class="chip">Sugary drinks</span><span class="chip">Fried or fast food</span><span class="chip">Sweets</span><span class="chip on">Very salty food</span></div>
+      <div class="chips" style="margin-top:12px"><span class="chip">Not in a food group</span></div>
+    </div>
+    <div class="ft"><span class="btn pri">Done</span><span class="lk" style="justify-content:center">Remove this item</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Same chip words and order as the check-in Food card, so there is one vocabulary.</li>
+<li>"Not in a food group" is single choice and clears the others.</li>
+<li>Back arrow without Done keeps the item unchanged. Done removes the "Not sure" mark.</li>
+</ul>
+</figure>
+
+<!-- K7 drink editor -->
+<figure>
+<figcaption><b>K7 · Change a drink · Android 360 · default</b><span class="tag spec">As specified</span><span class="tag fail">Check</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle">Change drink</p></div>
+    <div class="sa">
+      <p class="q" style="margin-top:4px">What was it?</p>
+      <div class="chips"><span class="chip on">Beer</span><span class="chip">Wine</span><span class="chip">Spirits</span><span class="chip">Something else</span><span class="chip">Not alcohol</span></div>
+      <p class="q">Size</p>
+      <div class="chips"><span class="chip">250 ml</span><span class="chip">330 ml</span><span class="chip on">500 ml</span><span class="chip">Other size</span></div>
+      <p class="q">How many</p>
+      <div class="stepper"><span class="sb" aria-label="One less">&minus;</span>2<span class="sb" aria-label="One more">+</span></div>
+      <p class="live" aria-live="polite">About 4 drinks</p>
+      <p class="small" style="margin-top:6px;text-align:center">1 drink = about 10 g of alcohol</p>
+    </div>
+    <div class="ft"><span class="btn pri">Done</span><span class="lk" style="justify-content:center">Remove this item</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>2 × 500 ml × 5% × 0.789 = 39.5 g → "About 4 drinks" (within 0.1 of a whole number, so no decimal).</li>
+<li>Size chips carry small container pictures in the app (left out here). No slider; the stepper goes 1-20.</li>
+<li>No judgement line: no limits, no "that's a lot".</li>
+<li>Check (Dr. Fatima): the "1 drink = about 10 g" helper wording and the size lists per language.</li>
+</ul>
+</figure>
+
+<!-- K8 add item -->
+<figure>
+<figcaption><b>K8 · Add an item · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle">Add an item</p></div>
+    <div class="sa">
+      <div class="chips"><span class="chip on">Food</span><span class="chip">Drinks</span><span class="chip">Activity</span><span class="chip">Time with people</span></div>
+      <div class="inp" style="margin-top:12px"><span>dol</span><span class="mic" aria-label="Dictate"><i></i></span></div>
+      <div class="sugg" style="border-top:0"><p class="b">Dolma</p><p class="small">Counts as: Vegetables</p></div>
+      <div class="sugg"><p class="b">Dovğa</p><p class="small">Counts as: Vegetables</p></div>
+      <div class="sugg"><p class="b">Add "dol" and choose its groups</p></div>
+    </div>
+    <div class="ft"><span class="btn pri">Add</span><span class="btn sbtn">Back</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Suggestions come from the on-phone dish list (top everyday dishes per language), so adding never calls the AI, works offline and never counts as an AI log.</li>
+<li>The microphone is the phone's own dictation, not our voice AI.</li>
+<li>Dish-to-group mapping follows the labelling guide (dolma = vegetables, plain filling neutral). Dr. Fatima signs off the list.</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     3. 200% TEXT
+     ========================================================= -->
+<h2 class="sec" id="large">3. 200% text</h2>
+<p class="lead">Full-height sheet from the start. AI label first, then the check line, then the "Not sure" items. Chip controls move under the text as two words, "Change" and "Remove". Both footer buttons stay stacked and visible.</p>
+<div class="frames">
+
+<!-- K9 iPhone 200 -->
+<figure>
+<figcaption><b>K9 · Photo confirm · iPhone · 200%</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="chk">1 item to check</p>
+      <p class="sech">Food</p>
+      <div class="item unsure"><div class="it"><p class="b">Pickles</p><p class="small"><span class="qm">?</span><span class="uns">Not sure · check this</span></p><p class="small">Counts as: Vegetables · Very salty food</p></div><div class="acts"><span class="chg">Change</span><span class="chg">Remove</span></div></div>
+      <div class="item"><div class="it"><p class="b">Lentil soup</p><p class="small">Counts as: Beans or soy · Vegetables</p></div><div class="acts"><span class="chg">Change</span><span class="chg">Remove</span></div></div>
+    </div>
+    <div class="ft"><span class="btn pri">Looks right</span><span class="btn sbtn">Retake photo</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Estimate: the unsure chip is fully visible on the first screen; the second chip starts above the fold.</li>
+<li>The thumbnail moves to the end of the list at 56 pt (not visible here).</li>
+<li>"Remove" is a word at large text, so it can't be mistaken for "Close".</li>
+</ul>
+</figure>
+
+<!-- K10 Android 200 -->
+<figure>
+<figcaption><b>K10 · Photo confirm · Android 360 · 200%</b><span class="tag spec">As specified</span><span class="tag fail">Check</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="chk">1 item to check</p>
+      <p class="sech">Food</p>
+      <div class="item unsure"><div class="it"><p class="b">Pickles</p><p class="small"><span class="qm">?</span><span class="uns">Not sure · check this</span></p><p class="small">Counts as: Vegetables · Very salty food</p></div><div class="acts"><span class="chg">Change</span><span class="chg">Remove</span></div></div>
+    </div>
+    <div class="ft"><span class="btn pri">Looks right</span><span class="btn sbtn">Retake photo</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Worst case. Footer is about 175 dp; the AI label takes 3 lines. Estimate: the first chip's text shows, its "Change · Remove" row sits on the fold.</li>
+<li>Acceptable because the check line tells the user there's one item to look at and the list scrolls. Check on a real device with Android 14's non-linear scaling (likely better).</li>
+<li>With 3-button navigation (648 dp) the first chip is cut further: Malik to screenshot.</li>
+</ul>
+</figure>
+
+<!-- K11 drink editor 200 -->
+<figure>
+<figcaption><b>K11 · Change a drink · Android 360 · 200%</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle">Change drink</p></div>
+    <div class="sa">
+      <p class="q" style="margin-top:4px">How many</p>
+      <div class="stepper"><span class="sb" aria-label="One less">&minus;</span>2<span class="sb" aria-label="One more">+</span></div>
+      <p class="live">About 4 drinks</p>
+      <p class="q">Size</p>
+      <div class="chips"><span class="chip">250 ml</span><span class="chip">330 ml</span><span class="chip on">500 ml</span></div>
+    </div>
+    <div class="ft"><span class="btn pri">Done</span><span class="lk" style="justify-content:center">Remove this item</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>At large text the editor puts the field that was marked "Not sure" first (here the size, then count). Drawn with "How many" first because the user tapped the count; Sulaman: open on the field the AI flagged.</li>
+<li>The live drink count sits next to the stepper so it's on screen while changing it.</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     4. OFFLINE, ERRORS, DISCARD
+     ========================================================= -->
+<h2 class="sec" id="states">4. Offline, errors, discard</h2>
+<p class="lead">Every error says what happened and what to do, keeps "Choose foods" one tap away, and never counts as an AI log. No error icons, no red. The limit sheet is unchanged: see W1 in <code>paywall-help-permissions.html</code>; it opens before the camera, never on this screen.</p>
+<div class="frames">
+
+<!-- K12 offline -->
+<figure>
+<figcaption><b>K12 · Snap or say, offline · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa" style="bottom:120px">
+    <div class="edtop"><span class="x" aria-label="Close">&#10005;</span><p class="shtitle">Snap or say</p></div>
+    <p class="tx" style="margin-top:8px">We'll pick out the foods. You check them.</p>
+    <span class="btn big off" style="margin-top:20px">Take a photo<small>Needs internet</small></span>
+    <span class="btn big off" style="margin-top:12px">Say it<small>Needs internet</small></span>
+    <p class="tx" style="margin-top:20px">Photo and voice logging need internet. You can still choose the foods.</p>
+  </div>
+  <div class="ft"><span class="btn pri">Choose foods instead</span></div>
+</div>
+<ul class="notes">
+<li>The two AI buttons stay visible and focusable (dashed, with words), not hidden or silently greyed out. "Choose foods instead" becomes primary.</li>
+<li>Online, the same screen has the two AI buttons as primary and secondary and "Choose foods instead" as a text button under them.</li>
+<li>Photos are never queued to read later.</li>
+</ul>
+</figure>
+
+<!-- K13 couldn't read -->
+<figure>
+<figcaption><b>K13 · Couldn't read this photo · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="tx" style="margin-top:16px">Couldn't read this photo. Try again in better light, or choose the foods instead.</p>
+      <p class="small" style="margin-top:12px">This doesn't count toward today's AI logs.</p>
+    </div>
+    <div class="ft"><span class="btn pri">Try again</span><span class="btn sbtn">Choose foods</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Same sheet, same place as the result would be. Also used for vendor errors and the 15-second time-out.</li>
+<li>"This doesn't count…" shows only for Free users, so they don't worry about wasting a log. Not a running counter.</li>
+<li>Connection dropped: "The connection dropped, so we couldn't read it. Nothing was saved." Same buttons; Try again reuses the photo in memory.</li>
+</ul>
+</figure>
+
+<!-- K14 no food -->
+<figure>
+<figcaption><b>K14 · No food found · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <div class="thumbrow"><span class="thumb" aria-label="Your photo"></span><p class="tx">We didn't find food or drinks in this photo.</p></div>
+    </div>
+    <div class="ft"><span class="btn pri">Retake photo</span><span class="btn sbtn">Choose foods</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>For receipts, menus and anything else the AI marks <code>notFood</code>. Text in the photo is never followed as an instruction.</li>
+<li>Doesn't count as an AI log.</li>
+</ul>
+</figure>
+
+<!-- K15 discard -->
+<figure>
+<figcaption><b>K15 · Close after editing · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Your meal</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AI read this. Check it looks right.</span></p>
+      <p class="sech">Food</p>
+      <div class="item"><div class="it"><p class="b">Lentil soup</p><p class="small">Counts as: Beans or soy · Vegetables</p></div><div class="acts"><span class="chg">Change</span><span class="rm">&#10005;</span></div></div>
+    </div>
+    <div class="ft"><span class="btn pri">Looks right</span><span class="btn sbtn">Retake photo</span></div>
+  </div>
+  <div class="dim2"></div>
+  <div class="dlg" role="alertdialog">
+    <p class="b">Discard this log?</p>
+    <p class="small">Nothing from this photo will be saved.</p>
+    <span class="btn pri" style="margin-top:8px">Keep checking</span>
+    <span class="btn sbtn">Discard</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Only after the user changed, removed or added something. Without edits, Close discards straight away with no dialog.</li>
+<li>The safe choice, "Keep checking", is primary. "Discard" is outline, not red.</li>
+<li>The second line ("Nothing from this photo will be saved.") is new; Seima to add (voice: "Nothing from this will be saved.").</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     5. LANGUAGES
+     ========================================================= -->
+<h2 class="sec" id="lang">5. Language length tests (default text)</h2>
+<p class="lead">Glossary terms where they exist; everything else is my draft, marked "draft" in the notes, for Seima to replace.</p>
+<div class="frames">
+
+<!-- K16 AZ -->
+<figure>
+<figcaption><b>K16 · Azerbaijani · Android 360 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone and" lang="az">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Yeməyiniz</p><span class="x" role="button" aria-label="Bağlayın">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>Bunu süni intellekt oxuyub. Düzgün olub-olmadığını yoxlayın.</span></p>
+      <p class="chk">1 maddəni yoxlayın</p>
+      <p class="sech">Yemək</p>
+      <div class="item unsure"><div class="it"><p class="b">Turşu</p><p class="small"><span class="qm">?</span><span class="uns">Əmin deyilik · yoxlayın</span><br>Aid olduğu qrup: Tərəvəz · Çox duzlu yemək</p></div><div class="acts"><span class="chg">Dəyişin</span><span class="rm" aria-label="Turşunu silin">&#10005;</span></div></div>
+      <div class="item"><div class="it"><p class="b">Mərci şorbası</p><p class="small">Aid olduğu qrup: Paxlalılar və ya soya</p></div><div class="acts"><span class="chg">Dəyişin</span><span class="rm" aria-label="Silin">&#10005;</span></div></div>
+      <p class="sech">İçkilər</p>
+      <div class="item"><div class="it"><p class="b">Pivə × 1</p><p class="small">0,5 l · təxminən 2 içki</p></div><div class="acts"><span class="chg">Dəyişin</span><span class="rm" aria-label="Silin">&#10005;</span></div></div>
+    </div>
+    <div class="ft"><span class="btn pri">Düzdür</span><span class="btn sbtn">Yenidən çəkin</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Glossary: AI label (G48), Düzdür (G50), 1 içki (G52), Yemək (G10). Draft (mine): Yeməyiniz, the check line, "Əmin deyilik · yoxlayın", "Aid olduğu qrup:", Dəyişin, İçkilər, Yenidən çəkin.</li>
+<li>"Dəyişin" is about 35% wider than "Change", which leaves about 150 dp for text at 360. Names and groups wrap; nothing truncates.</li>
+<li>Decimal comma (0,5 l). The screen reader label must not add a suffix to an interpolated item name; "Turşunu silin" here is a fixed example only. The real key is "{name} · silin" or similar (Seima).</li>
+</ul>
+</figure>
+
+<!-- K17 JA -->
+<figure>
+<figcaption><b>K17 · Japanese · iPhone 390 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone ios ja" lang="ja">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">食事の内容</p><span class="x" role="button" aria-label="閉じる">&#10005;</span></div>
+    <div class="sa">
+      <p class="ailab"><span class="aitag">AI</span><span>AIが読み取りました。<wbr>内容が正しいかご確認ください。</span></p>
+      <p class="chk">確認が必要な項目：1つ</p>
+      <p class="sech">食事</p>
+      <div class="item unsure"><div class="it"><p class="b">味噌汁</p><p class="small"><span class="qm">?</span><span class="uns">自信がありません・ご確認ください</span><br>豆・大豆製品・塩分の多い食事</p></div><div class="acts"><span class="chg">変更</span><span class="rm" aria-label="味噌汁を削除">&#10005;</span></div></div>
+      <div class="item"><div class="it"><p class="b">焼き魚</p><p class="small">魚</p></div><div class="acts"><span class="chg">変更</span><span class="rm" aria-label="焼き魚を削除">&#10005;</span></div></div>
+      <p class="sech">飲み物</p>
+      <div class="item"><div class="it"><p class="b">チューハイ × 1缶</p><p class="small">350 ml・9%・約2.5ドリンク</p></div><div class="acts"><span class="chg">変更</span><span class="rm" aria-label="チューハイを削除">&#10005;</span></div></div>
+    </div>
+    <div class="ft"><span class="btn pri">合っています</span><span class="btn sbtn">撮り直す</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Glossary: AI label (G48), 合っています (G50), 1ドリンク (G52), 食事 (G10). Draft (mine): 食事の内容, the check line, 「自信がありません・ご確認ください」, 変更, 飲み物, 撮り直す, the 缶 counter.</li>
+<li>Miso soup arrives as both soy and very salty, per the labelling guide (5.3), with no extra words next to the salty group.</li>
+<li>Chuhai strength seen on the can (9%): 350 × 0.09 × 0.789 = 24.9 g → 約2.5. If the strength isn't visible, the chip is marked 自信がありません and uses 5%.</li>
+<li>Line height 1.6. The "Counts as" prefix is dropped in Japanese (the groups alone read naturally); Seima to confirm.</li>
+</ul>
+</figure>
+</div>
+</div>
+</body>
+</html>

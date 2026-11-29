@@ -42,6 +42,8 @@ Scrollable, about two screens. At default text, on a 390 x 844 pt iPhone and a 3
 | Quit mode | Smoke-free row shows "Quit plan · day 12" |
 | Offline | Small "Offline · will sync" under the header |
 | Large text (150% and up) | Large-text layout below |
+| Score consent off | "Your score is off · Turn it on" on the score card; review, focus and area cards hidden ([score display rules H1](score-display-rules.md#priority-table)) |
+| Several of these at once | [Score display rules: Whole Home](score-display-rules.md#whole-home-which-state-wins) |
 
 ### Large-text layout (150% and up)
 Applies at iOS accessibility sizes AX1 and up and Android font scale 1.5 and up. Below that, the default layout is used.

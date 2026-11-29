@@ -28,6 +28,8 @@ Rules from the PRD that the paywall must never break:
 - Failed or rejected AI logs don't count toward the 3 (team decision 5, 28 Nov).
 - **Lab report photos never count toward the 3** (team decision, section 11). A lab import is rare and fills the Health numbers area, so it must not compete with meal logs.
 
+Lab report photos **don't** count as AI logs (team decision, section 11). Lab imports are rare and they matter for the Health numbers area. The full list of what counts is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
+
 ## 2. Free month: the store's 1-month trial
 
 **Decided (founder decision 26, 29 Nov 2026):** option **S**, the App Store / Google Play introductory free trial. Option G (an app-granted free month with no payment details) is **dropped**: there is no `freeMonthMode` flag, and every "G" state that used to be in this spec has been removed.

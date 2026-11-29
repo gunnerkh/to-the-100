@@ -1,0 +1,312 @@
+# Snap or say: the confirm screen
+
+| | |
+|---|---|
+| Status | Draft 0.1, 29 Nov 2026 (Halimat). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
+| Goal | The user checks what the AI read, fixes it in a tap or two, and saves. Nothing is saved until they say it looks right |
+| Related | [PRD F3, F4, F14](../product/prd.md), [scoring spec 6.2 and 6.8](../scoring/scoring-spec.md), [AI labelling guide](../ai/labelling-guide.md), [glossary 7 and 8](../process/glossary.md#7-logging-and-ai), [paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), [permissions](permissions.md), [Need help](need-help.md), [wireframes](wireframes/snap-confirm.html) |
+| Sign-off needed | Kataoka (scope, open questions 1-4), Seima (all new strings), Dr. Fatima (drinks, section 5; open question 5), Gunduz (AI output fields, section 9), Sulaman (build), Malik (test cases, section 11) |
+
+## 1. Rules this screen never breaks
+
+1. **Nothing is saved until the user taps "Looks right".** Closing, swiping down, Android back, a phone call or the app being closed all discard the result. No partial save.
+2. **The AI label is always first:** "AI read this. Check it looks right." ([glossary G48](../process/glossary.md#7-logging-and-ai)). Never the old "Please check" wording.
+3. **One primary button**, "Looks right" (G50).
+4. **No red, no amber, no warnings.** An item the AI isn't sure about is marked with a dashed border and the words "Not sure", never with colour alone.
+5. **No calories, no portion sizes, no nutrition advice, no praise or blame** for what was eaten. Food items show only which food groups they count as. Drinks show their size and drink count, because the Alcohol area needs it ([scoring spec 6.8](../scoring/scoring-spec.md#68-alcohol-6)).
+6. **Never a mood from the voice**, and nothing about the person in the photo.
+7. **The photo or audio is never kept.** It is deleted on the server right after reading. The phone keeps the photo in memory only for the thumbnail, never in the gallery or the database, and drops it when the screen closes.
+
+## 2. Flow
+
+```
+Home "Snap or say a meal"  ─┐
+Check-in Food card button  ─┼─▶ Snap or say screen ─▶ checks (2.1) ─▶ capture ─▶ Reading… ─▶ Confirm screen ─▶ Looks right ─▶ saved, back to where they came from
+Drinks card microphone     ─┘                                                       │
+                                                                                    └▶ error or "no food found" (7)
+```
+
+### 2.1 Checks before capture, in this order
+
+| # | Check | If it fails |
+|---|---|---|
+| 1 | AI consent given ([compliance 3.3](../compliance/compliance.md#33-consent-matrix)) | AI consent screen first; "Agree and continue" goes straight to the system camera or microphone prompt ([permissions 4.1 and 5](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
+| 2 | Online | Offline state (7.1). "Choose foods" becomes the primary button |
+| 3 | Free plan and already 3 saved AI logs today (section 6) | Limit sheet ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), wireframe W1) **before** the camera opens, so the user never takes a photo for nothing |
+| 4 | Camera or microphone allowed | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) pattern (wireframe R2): gallery or "Choose foods" |
+
+### 2.2 Snap or say screen
+
+Unchanged from [daily check-in](daily-check-in.md#snap-or-say): two large buttons, "Take a photo" and "Say it", and the line "We'll pick out the foods. You check them." Add a third, text-style button under them: "Choose foods instead" (opens the check-in Food card chips). It is always there, so the tap route is never hidden behind the AI.
+
+### 2.3 Reading
+
+- Photo: the photo fills the top half; under it "Reading your meal…" and a "Cancel" button (secondary, full width). Voice: the final transcript, then "Reading what you said…".
+- After 5 seconds: the line changes to "Still reading. This can take a few more seconds." (no spinner without text, design foundations 7).
+- After 15 seconds: the "Couldn't read" state (7.2).
+- Reduced motion: no shimmer or pulsing; the text alone shows progress.
+- Cancel discards everything and returns to the Snap or say screen. It doesn't count as an AI log.
+
+## 3. Confirm screen layout
+
+A bottom sheet ([design foundations 3](README.md#3-components)). At default text it opens at about 85% of the screen height and scrolls. At large text (150% and up) it opens at full height (same as [daily check-in AI rules](daily-check-in.md#ai-rules-shown-or-enforced)).
+
+Top to bottom:
+
+1. **Handle, title and close.** Title: "Your meal" (photo), "Your drink" (photo with drinks only), "What you told us" (voice). Close (✕, 48 x 48 pt, label "Close").
+2. **AI label box:** "AI" tag + "AI read this. Check it looks right." Bordered, never truncated, wraps to 2-3 lines in Azerbaijani, breaks after 「。」 in Japanese.
+3. **Check line** (only when at least one item is "Not sure"): "1 item to check" / "2 items to check". Plain text under the label. Separate singular and plural keys.
+4. **Source:** photo thumbnail (72 pt) with "Photo deleted after reading.", or the transcript in quotes with "Audio deleted after reading." At large text the thumbnail moves to the end of the list at 56 pt; the transcript stays here (the user needs it to check the result).
+5. **Sections**, only those with items, in this order: **Food · Drinks · Activity · Time with people**. Each has a heading and a list of **item chips** (section 4).
+6. **"Add an item"** (secondary button, full width) after the last section.
+7. **Footer** (sticky): primary "Looks right"; secondary "Retake photo" (photo) or "Say it again" (voice). At 200% the two buttons stay stacked, full width, never side by side.
+
+Sorting inside each section: "Not sure" items first, then the rest in the order the AI found them. At 200% this keeps the items that need a look on the first screen.
+
+## 4. Item chips
+
+One item = one wide chip (a full-width rounded row, at least 56 pt tall). It replaces the old per-group chips on this screen; the groups now sit inside each item, so the user checks dishes they recognise ("Lentil soup"), not categories.
+
+### 4.1 What a chip shows
+
+| Section | Line 1 (bold) | Line 2 (secondary text) | Example |
+|---|---|---|---|
+| Food | Item name, as the AI named it, in the app language | "Counts as: " + food groups joined with " · ". Neutral foods: "Not in a food group" | **Lentil soup** · Counts as: Beans or soy · Vegetables |
+| Drinks, alcohol | Kind and amount | Size and drink count, "about" with one decimal; whole numbers without ".0" | **Beer × 1** · 500 ml · about 2 drinks |
+| Drinks, other | Drink name | "Counts as: Sugary drinks", or "Not in a food group" | **Cola** · Counts as: Sugary drinks |
+| Activity | Activity | Minutes | **Walk** · 40 minutes |
+| Time with people | Who | — | **With friends** |
+
+- Good groups and limit groups look the same: plain words, same weight, same colour. The section never says "limit", "bad" or "healthy" next to an item.
+- Group names are exactly the check-in Food card chip labels ([daily check-in card D](daily-check-in.md#card-d-food-always)), so the user learns one set of words.
+
+### 4.2 Actions on a chip
+
+Each chip has two visible controls at the end side, each at least 48 x 48 pt with 8 pt between them:
+
+- **"Change"** (text button). Opens the item editor (section 4.4). Tapping the chip's text does the same.
+- **✕ "Remove"** (icon button, screen reader label "Remove Lentil soup").
+
+At 200% text the two controls move to their own row under the text, as two text buttons "Change" and "Remove", start-aligned.
+
+### 4.3 "Not sure" items (low confidence)
+
+The AI returns a confidence for each item (section 9). Below the "unsure" threshold (config, default 0.6 **(provisional, Gunduz)**):
+
+- The chip has a **dashed** 2 pt border instead of a solid one, and line 2 starts with a "?" icon and the words **"Not sure · check this"**, then the normal line 2.
+- No colour change. Contrast stays 4.5:1.
+- The item is still included. If the user taps "Looks right" without changing it, it is saved as shown. (We don't make them confirm each one: that would break the 20-second budget, and the check line already points them to it.)
+- Screen reader: "Lentil soup. Not sure, check this. Counts as beans or soy. Change, button."
+- Items below the "drop" threshold (default 0.3) are not shown at all. The AI may be wrong about them, and the user can add anything missing.
+- A drink whose size or strength wasn't seen or said is marked "Not sure" for that reason, even when the kind is certain (section 5.2).
+
+### 4.4 Item editor
+
+Opens **inside the same sheet** (the sheet's content slides to the editor, with a back arrow). Never a second sheet on top (design foundations 3: one sheet at a time).
+
+**Food item:**
+1. Back arrow, title "Change item".
+2. **Name** field, pre-filled ("Lentil soup"). Optional to change; the name is a note for the user, not scored.
+3. **"Counts as"**: the 12 food group chips (7 good, then "Any of these?" with the 5 limit chips, same order and words as the check-in Food card). Pre-selected with what the AI found. Multi-select, tick plus tint when on. Plus "Not in a food group" (single choice, clears the others).
+4. Footer: primary **"Done"** (G75). Secondary text button: **"Remove this item"**. No red.
+
+**Drink item:** see section 5.
+
+**Activity item:** activity name chips (local list: Walk · Cycling · Housework · Gardening · Swimming · Strength · Other) and a **minutes stepper** in 5-minute steps (no slider). Strength counts in Fitness and strength, not Activity ([scoring spec 6.1](../scoring/scoring-spec.md#61-activity-15)); the editor doesn't explain this.
+
+**Time with people:** chips: With family · With friends · On a call. One choice.
+
+Back arrow without "Done" keeps the item as it was. "Done" returns to the list with the change; the item loses its "Not sure" mark.
+
+### 4.5 Remove and undo
+
+- Tapping ✕ replaces the chip, in the same place, with a plain row: "Lentil soup removed · **Undo**" (Undo is a 48 pt text button). It stays there until the screen closes. No timed toast: older users may need longer than 5 seconds, and timed undo fails WCAG 2.2.1.
+- Screen reader announces "Lentil soup removed. Undo, button." Focus moves to Undo.
+- Removed items are not saved.
+
+### 4.6 Add an item
+
+"Add an item" opens the add view inside the sheet:
+
+1. Title "Add an item", back arrow.
+2. **Type it** field ("For example: dolma, salad, tea") with a microphone button for dictation (the phone's own dictation, not our AI, so it never counts as an AI log).
+3. As the user types, **suggestions from the on-phone dish list** (top everyday dishes per language, mapped to food groups with the labelling guide rules; [PRD F4](../product/prd.md)). Tapping one adds it with its groups.
+4. No match: the typed name is kept and the user picks the groups with the same "Counts as" chips as the editor.
+5. Section chips at the top: Food · Drinks · Activity · Time with people (Food pre-selected), so a drink or a walk can be added too.
+6. Footer: primary "Add", secondary "Back".
+
+Adding never calls the AI and works offline.
+
+### 4.7 Everything removed
+
+If every item is removed, the list shows "Nothing left to save. Add an item, or close to discard." "Looks right" stays visible (never greyed out); tapping it moves focus to that line and reads it out.
+
+## 5. Drinks
+
+### 5.1 Drink count
+
+- 1 drink = 10 g of pure alcohol ([glossary G52](../process/glossary.md#8-food-and-drink), [daily check-in card C](daily-check-in.md#card-c-drinks-drinkers-only)). The app computes grams = ml × ABV × 0.789 from the **fixed strength table** in code (the AI never converts; [labelling guide 3.3](../ai/labelling-guide.md#33-drinks)).
+- Display: "about" + grams ÷ 10 rounded to one decimal, half up. If that is within 0.1 of a whole number, show the whole number ("about 2 drinks", "about 1.3 drinks"). This keeps the "1 drink" picture sizes, which are 9.5-9.9 g by the formula, showing as "about 1", and matches the check-in table (sake 1 gō 約2). AZ uses a decimal comma ("təxminən 1,3"), JA 「約1.3ドリンク」.
+- The app stores grams, not the rounded count, so rounding never adds up wrongly over a week.
+- The count is information, not a judgement: no "that's a lot", no limit line, no comparison with the weekly limit on this screen.
+
+### 5.2 Default sizes when the size isn't known
+
+When the photo or voice gives the kind but not the size ("two beers"), the chip uses the local default container below and is marked "Not sure · check this". All sizes and strengths **(verify, Dr. Fatima)**; they match the [check-in drinks table](daily-check-in.md#card-c-drinks-drinkers-only).
+
+| Kind | EN default | AZ default | JA default |
+|---|---|---|---|
+| Beer (5%) | 330 ml can, about 1.3 | 0,5 l, təxminən 2 | 350 ml缶, 約1.4 |
+| Wine (12%) | 150 ml glass, about 1.4 | 150 ml qədəh, təxminən 1,4 | 150 ml グラス, 約1.4 |
+| Spirits (40%) | 30 ml single, about 1 | 50 ml rümkə, təxminən 1,6 | 30 ml（シングル）, 約1 |
+| Sake (15%) | — | — | 1合（180 ml）, 約2 |
+| Shochu (25%) | — | — | 50 ml, 約1 |
+| Chuhai or highball | 350 ml can at 5%, about 1.4 | 350 ml at 5%, about 1,4 | 350 ml缶 5%, 約1.4, strength marked "Not sure" |
+
+"Two beers" in English becomes **Beer × 2 · 330 ml each · about 2.6 drinks**, marked "Not sure". This replaces the old rule "drinks are counted as said" (wireframe P3), which came before the 10 g decision.
+
+### 5.3 Drink editor
+
+1. Title "Change drink", back arrow.
+2. **Kind** chips: Beer · Wine · Spirits · (JA: Sake · Shochu · Chuhai or highball) · Something else · Not alcohol.
+3. **Size** chips with local sizes and pictures (EN: 250 ml · 330 ml · 500 ml; AZ: 250 ml · 0,5 l; JA: 250 ml · 350 ml · 500 ml; wine 100 ml · 150 ml; spirits 30 ml · 50 ml), plus "Other size" which opens a number pad in ml.
+4. **Strength** chips, only for chuhai and "Something else": 5% · 7% · 9% · "Not sure" (uses 5%). Other kinds use the fixed table and show no strength choice.
+5. **How many** stepper (1-20, no slider).
+6. A live line under the stepper: "About 2.6 drinks" (screen reader announces it politely after each change).
+7. Footer: primary "Done"; text button "Remove this item".
+
+"Not alcohol" turns it into an "other drink" chip (water, tea, coffee, juice, sugary drink chips; sugary drink adds "Counts as: Sugary drinks", [labelling guide 3.3](../ai/labelling-guide.md#33-drinks)).
+
+### 5.4 Where confirmed drinks go
+
+On save, the drinks are added to today's drink total. The check-in Drinks card then shows "From your logs: about 2.6 drinks" with the nearest answer pre-selected (None · 1 · 2 · 3 or more; rounded half up). The user can still change the check-in answer, and the card answer wins for the day (open question 6).
+
+## 6. Free plan counter (3 AI logs a day)
+
+What counts is decided by the app on the phone (and checked on the server). **The user never sees a running counter**: the limit is mentioned only when it is reached ([PRD F4](../product/prd.md), [paywall 1](paywall.md#1-what-is-paid-and-what-is-free)).
+
+| Counts as 1 AI log | Doesn't count |
+|---|---|
+| Tapping "Looks right" on a photo or voice result (meal, drink or activity) | Lab report photos and PDFs ([F7](../product/prd.md)): never counted, on any plan |
+| | Failed reads, time-outs, "no food found", Cancel (team decision 5, 28 Nov) |
+| | Closing or discarding the confirm screen |
+| | "Retake photo" or "Say it again" before saving (only the final save counts, once) |
+| | Items added by typing or from the dish list (no AI call) |
+| | Choosing foods by tap |
+| | Changing a log that was already saved |
+
+- **Reset:** at local midnight, same as the check-in day. Travelling uses the local date ([scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history)).
+- **When the limit shows:** at check 3 in section 2.1, on the 4th attempt, before the camera or microphone opens. Never on the confirm screen, never after the user has already done the work, never during the check-in's other cards.
+- **Plus, the free month (store trial, founder decision 29 Nov) and family plan members** (up to 5 people including the payer, founder decision 29 Nov): no limit, no change on this screen.
+- **Limit sheet copy:** unchanged ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached)). "Plus is free for your first month." shows only if the store says the user is trial-eligible.
+- **Server check:** the vendor call is refused after 3 saves for Free users even if the phone's clock is changed. If the server refuses, the user sees the limit sheet, not an error.
+
+## 7. States
+
+### 7.1 Offline
+
+- **Before capture:** "Take a photo" and "Say it" stay visible but dimmed, each with the words "Needs internet" on the button. They stay focusable; tapping one shows "Photo and voice logging need internet. You can still choose the foods." "Choose foods instead" becomes the primary button. Screen reader: "Take a photo. Needs internet. Unavailable."
+- **Connection drops while reading:** "The connection dropped, so we couldn't read it. Nothing was saved." Primary "Try again" (reuses the photo still in memory; no new capture), secondary "Choose foods". Doesn't count.
+- **Connection drops on the confirm screen:** nothing changes. "Looks right" saves on the phone and syncs later. The Home header shows "Offline · will sync" (score display rules H13).
+- No photo or voice clip is ever queued for later reading. Holding health photos on the phone to send later would break rule 7.
+
+### 7.2 Couldn't read
+
+| Case | Title and text | Primary | Secondary |
+|---|---|---|---|
+| Photo unreadable, vendor error or 15-second time-out | "Couldn't read this photo. Try again in better light, or choose the foods instead." | "Try again" | "Choose foods" |
+| Voice not understood | "Didn't catch that. Try again or type it." | "Try again" | "Type it" (opens Add an item, 4.6) |
+| No food or drink found (`notFood`) | "We didn't find food or drinks in this photo." | "Retake photo" | "Choose foods" |
+
+None of these count as an AI log. All appear inside the same sheet, in place of the item list, with the AI label still on top. No error icon, no red. Free users also see one small line: "This doesn't count toward today's AI logs." It is reassurance, not a counter: it never says how many are left.
+
+### 7.3 Other states
+
+| State | What happens |
+|---|---|
+| AI consent not given | AI consent screen first ([permissions 4.1](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
+| Camera or microphone off | [Permissions 4.2 and 5](permissions.md#42-if-the-camera-is-off) (wireframe R2): gallery (photo) or "Choose foods" |
+| "Hide weight numbers" on | Open question 5. Until Dr. Fatima decides, build per [intended purpose](../compliance/intended-purpose.md): "Take a photo" is not offered; "Say it" and "Choose foods instead" stay. One line on the Snap or say screen: "Meal photos are off while weight numbers are hidden. You can change this in Me → Privacy." |
+| Explicit self-harm words in a voice transcript | The [Need help](need-help.md) sheet opens (wireframe N2). "Back to my log" returns to this screen unchanged |
+| Text in the photo telling the AI what to answer | Ignored by the pipeline; the screen shows only real food ([labelling guide 4.6](../ai/labelling-guide.md#4-general-rules)) |
+| App goes to the background | The result stays while the app is alive. If the system closes the app, it is gone (nothing was saved) |
+| Close after editing | One small dialog: "Discard this log?", "Nothing from this photo will be saved." (voice: "Nothing from this will be saved."), with "Keep checking" (primary) and "Discard" (outline, not red). Close without edits discards straight away, no dialog |
+| Saved | Sheet closes. Toast: "Saved to today." (no food or drink words, so nothing sensitive shows; design foundations 4). Back to where the user started: Home, or the check-in with the Food chips pre-selected and the note "From your meal photos" |
+
+## 8. Accessibility and languages
+
+- **Text:** item name 17 pt bold, line 2 at 15 pt, nothing under 13 pt. Every chip and button at least 48 pt tall; chips at least 56 pt.
+- **200% text:** sheet opens full height; AI label first (3-4 lines); the check line next; chip controls move under the text; footer keeps both buttons stacked; the thumbnail moves to the end. Nothing truncates; long names wrap. Measured estimate: at 200% on 360 x 800 the first screen shows the label, the check line and the first chip (wireframe K10, K11).
+- **Screen reader order:** title, AI label, check line, source, each section heading then its chips (name, "not sure" if any, line 2, then Change, Remove), Add an item, Looks right, secondary. Close is first and last.
+- **No gestures needed:** swipe-to-delete is not used; every action has a visible button.
+- **Voice and tap:** every voice result can be fixed by tap, and every tap field (name, add) accepts dictation.
+- **Colour:** "Not sure" is dashed border + "?" icon + words; selected group chips use tint + tick.
+- **Azerbaijani:** allow 40% extra. "Counts as:" and group lists wrap under the name; the AI label takes 3 lines (P6). Item names come from the AI in Azerbaijani; numbers use a decimal comma. Never add suffixes to interpolated names ([glossary 1](../process/glossary.md#rules-that-apply-to-every-term)).
+- **Japanese:** line height 1.6; group lists joined with 「・」; break only between phrases (`word-break: auto-phrase` in the wireframes; `lineBreakStrategyIOS="standard"` and Android `LineBreaker` in the app). Drink counts use 「約」 and 「杯」 for the number of glasses ("ビール × 2杯" draft).
+- **Item names from the AI** are shown in the app language. If the AI returns a name in another language (for example a Japanese dish name in an English app), it is shown as returned, not translated by us.
+
+## 9. What the AI must return (for Gunduz)
+
+Today the labelling guide's gold set has groups and drinks per photo, not per item. This screen needs items:
+
+```
+items: [
+  { section: "food" | "drink" | "activity" | "people",
+    name: string,                      // in the app language
+    goodGroups: [...], limitGroups: [...],   // food and sugary drinks
+    drink?: { kind, volumeMl | null, count, abv | null },
+    activity?: { kind, minutes | null },
+    confidence: 0..1,
+    sizeKnown?: boolean }
+]
+imageKind: "meal" | "drinkOnly" | "notFood"
+```
+
+The day's food groups are the union of the confirmed items' groups. The evaluation runner can keep scoring at photo level (union of items), so the F1 metric doesn't change. Thresholds (0.6 "unsure", 0.3 "drop") live in config.
+
+## 10. Usability test tasks (same 5 people per language)
+
+| Task | Pass |
+|---|---|
+| Photo with one wrong item: "Fix this and save it" | 4 of 5 remove or change the wrong item and save, without help, in under 30 seconds |
+| "What does 'Not sure · check this' mean?" | 4 of 5 say the app isn't sure and they should look, not that they did something wrong |
+| Voice "Two beers with friends": "Is the number of drinks right? Make it two large ones." | 4 of 5 change the size to 500 ml |
+| Add a missing item (a local dish) | 4 of 5 add it from the suggestions |
+| "If you close this now, is anything saved?" | 5 of 5 say no |
+| 200% text participants: complete the photo task | Every participant reaches "Looks right" without losing their place |
+
+## 11. Test cases (for Malik)
+
+1. Close without edits: nothing saved, no dialog, counter unchanged.
+2. Close after an edit: "Discard this log?"; "Keep checking" keeps the edit.
+3. Three saves on Free, then a 4th attempt: limit sheet before the camera opens.
+4. Two saves, one failed read, one cancel, one discard: the next attempt is allowed (only 2 count).
+5. Lab report photo after 3 meal logs on Free: allowed, no limit sheet.
+6. Midnight between "Reading" and "Looks right": the save counts for the new day.
+7. Airplane mode on the confirm screen: "Looks right" saves; Home shows the offline note; sync later.
+8. "Two beers" (EN): Beer × 2, 330 ml, about 2.6, marked Not sure. Change size to 500 ml: about 4 (39.5 g). Spirits 30 ml at 40% (9.5 g): "about 1", never "0.9".
+9. Chuhai 350 ml at 9% (JA): about 2.5.
+10. Remove then Undo: item returns in the same place with its "Not sure" mark if it had one.
+11. Every item removed: the "Nothing left to save" line; "Looks right" doesn't save an empty log.
+12. 200% text, AZ, 360 x 800: no truncation; AI label first; both footer buttons visible.
+13. Screen reader: the chip order and labels in section 8.
+14. No red or amber in any state (automated colour check on screenshots).
+
+## 12. Strings to add (for Seima)
+
+English source; AZ and JA through the [translation workflow](../process/glossary.md#17-translation-workflow). New glossary rows proposed: G84 "Not sure · check this", G85 "Counts as".
+
+`snap.chooseFoodsInstead` "Choose foods instead" · `snap.reading.voice` "Reading what you said…" · `snap.reading.slow` "Still reading. This can take a few more seconds." · `snap.title.drink` "Your drink" · `snap.checkLine.one` "1 item to check" · `snap.checkLine.other` "{count} items to check" · `snap.section.food` "Food" · `snap.section.drinks` "Drinks" · `snap.section.activity` "Activity" · `snap.section.people` "Time with people" · `snap.item.countsAs` "Counts as: {groups}" · `snap.item.noGroup` "Not in a food group" · `snap.item.unsure` "Not sure · check this" · `snap.item.change` "Change" · `snap.item.remove` "Remove" · `snap.item.removeA11y` "Remove {name}" · `snap.item.removed` "{name} removed" · `snap.item.undo` "Undo" · `snap.drink.line` "{size} · about {count} drinks" (ICU plural) · `snap.drink.times` "{kind} × {n}" · `snap.add` "Add an item" · `snap.add.placeholder` "For example: dolma, salad, tea" (localised examples) · `snap.add.button` "Add" · `snap.edit.title` "Change item" · `snap.edit.drinkTitle` "Change drink" · `snap.edit.removeItem` "Remove this item" · `snap.edit.howMany` "How many" · `snap.edit.otherSize` "Other size" · `snap.edit.strengthNotSure` "Not sure" · `snap.empty` "Nothing left to save. Add an item, or close to discard." · `snap.retake` "Retake photo" · `snap.offline.button` "Needs internet" · `snap.offline.line` "Photo and voice logging need internet. You can still choose the foods." · `snap.error.dropped` "The connection dropped, so we couldn't read it. Nothing was saved." · `snap.error.notFood` "We didn't find food or drinks in this photo." · `snap.discard.title` "Discard this log?" · `snap.discard.body.photo` "Nothing from this photo will be saved." · `snap.discard.body.voice` "Nothing from this will be saved." · `snap.error.notCounted` "This doesn't count toward today's AI logs." · `snap.discard.yes` "Discard" · `snap.discard.no` "Keep checking" · `snap.saved` "Saved to today." · `snap.photoOffHiddenWeight` (7.3) · `checkIn.drinks.fromLogs` "From your logs: about {count} drinks"
+
+## 13. Open questions
+
+| # | Question | For |
+|---|---|---|
+| 1 | Lab report photos don't count toward the 3 AI logs. This came in the 29 Nov brief; please record it in the decisions log and close paywall F4 | Kataoka |
+| 2 | A Free user can read unlimited photos if they discard each result (only saves count). Do we need a silent safety cap on vendor calls (for example 15 reads a day) to control cost? If yes, what does the user see when it's hit? | Kataoka, Gunduz |
+| 3 | Food items show no amount ("with amount" was in the brief). Portions don't change the Food score and the spec bans portion sizes (eating-disorder risk). OK to keep amounts for drinks and activity only? | Kataoka, Dr. Fatima |
+| 4 | Is text typed in "Type it" after a failed voice read sent to the AI (and counted), or matched only against the on-phone dish list? This spec says the dish list only | Kataoka, Gunduz |
+| 5 | "Hide weight numbers" switches meal photos off (intended purpose). Should it, or should the user choose separately ("Don't track food")? Removing photos could feel like a penalty | Dr. Fatima |
+| 6 | Drinks logged by photo or voice and the check-in Drinks answer for the same day: which wins if they differ, and does a confirmed drink change an onboarding non-drinker's Alcohol status? | Dr. Fatima, Hirao |
+| 7 | Default container sizes and strengths in 5.2 | Dr. Fatima (verify) |
+| 8 | Per-item AI output (section 9) and the "unsure" and "drop" thresholds | Gunduz |
