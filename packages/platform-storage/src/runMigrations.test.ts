@@ -1,53 +1,13 @@
-import initSqlJs from 'sql.js'
-import type { Database } from 'sql.js'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
 import { StorageError } from './StorageError'
-import type { Migration, SqlDatabase, SqlParams } from './types'
+import { openMemoryDatabase } from './testDatabase'
+import type { Migration, SqlDatabase } from './types'
 
-// In-memory SQLite (WASM) behind the same SqlDatabase interface the phone uses. Not encrypted.
-const createSqlJsDatabase = (database: Database): SqlDatabase => {
-  const getAll = async <Row,>(sql: string, params: SqlParams = []): Promise<Row[]> => {
-    const statement = database.prepare(sql, [...params])
-    const rows: Row[] = []
-    while (statement.step()) rows.push(statement.getAsObject() as Row)
-    statement.free()
-    return rows
-  }
-  const db: SqlDatabase = {
-    execute: async (sql) => {
-      database.exec(sql)
-    },
-    run: async (sql, params = []) => {
-      database.run(sql, [...params])
-    },
-    getAll,
-    getFirst: async <Row,>(sql: string, params?: SqlParams) => (await getAll<Row>(sql, params))[0] ?? null,
-    transaction: async (task) => {
-      database.exec('BEGIN EXCLUSIVE')
-      try {
-        await task(db)
-        database.exec('COMMIT')
-      } catch (error) {
-        database.exec('ROLLBACK')
-        throw error
-      }
-    },
-    close: async () => {
-      database.close()
-    },
-  }
-  return db
-}
+const latestVersion = migrations.length
 
-let SQL: Awaited<ReturnType<typeof initSqlJs>>
-
-beforeAll(async () => {
-  SQL = await initSqlJs()
-})
-
-const openMemoryDatabase = (): SqlDatabase => createSqlJsDatabase(new SQL.Database())
+const allTables = ['consents', 'onboarding_state', 'profile']
 
 const schemaVersion = async (db: SqlDatabase): Promise<number> =>
   (await db.getFirst<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0
@@ -63,59 +23,74 @@ const expectStorageError = async (promise: Promise<unknown>, code: StorageError[
 }
 
 describe('runMigrations', () => {
-  it('creates the profile table on a fresh database', async () => {
-    const db = openMemoryDatabase()
+  it('creates every table on a fresh database', async () => {
+    const db = await openMemoryDatabase()
     const result = await runMigrations(db, migrations)
 
-    expect(result).toEqual({ fromVersion: 0, toVersion: 1, applied: ['create_profile'] })
-    expect(await schemaVersion(db)).toBe(1)
-    expect(await tableNames(db)).toEqual(['profile'])
+    expect(result).toEqual({
+      fromVersion: 0,
+      toVersion: latestVersion,
+      applied: ['create_profile', 'create_consents_and_onboarding_state'],
+    })
+    expect(await schemaVersion(db)).toBe(latestVersion)
+    expect(await tableNames(db)).toEqual(allTables)
+  })
+
+  it('upgrades a version 1 database without touching the profile', async () => {
+    const db = await openMemoryDatabase()
+    await runMigrations(db, migrations.slice(0, 1))
+    await db.run("INSERT INTO profile (id, birth_year, updated_at) VALUES ('p', 1960, '2026-11-28')")
+
+    const result = await runMigrations(db, migrations)
+
+    expect(result).toMatchObject({ fromVersion: 1, applied: ['create_consents_and_onboarding_state'] })
+    expect(await db.getFirst('SELECT birth_year FROM profile')).toEqual({ birth_year: 1960 })
   })
 
   it('is a no-op when already up to date', async () => {
-    const db = openMemoryDatabase()
+    const db = await openMemoryDatabase()
     await runMigrations(db, migrations)
     const second = await runMigrations(db, migrations)
 
-    expect(second).toEqual({ fromVersion: 1, toVersion: 1, applied: [] })
+    expect(second).toEqual({ fromVersion: latestVersion, toVersion: latestVersion, applied: [] })
   })
 
   it('applies only the pending migrations, in order', async () => {
-    const db = openMemoryDatabase()
+    const db = await openMemoryDatabase()
     await runMigrations(db, migrations)
     const next: Migration[] = [
       ...migrations,
-      { version: 2, name: 'add_a', statements: ['CREATE TABLE a (id TEXT PRIMARY KEY)'] },
-      { version: 3, name: 'add_b', statements: ['CREATE TABLE b (id TEXT PRIMARY KEY)'] },
+      { version: latestVersion + 1, name: 'add_a', statements: ['CREATE TABLE a (id TEXT PRIMARY KEY)'] },
+      { version: latestVersion + 2, name: 'add_b', statements: ['CREATE TABLE b (id TEXT PRIMARY KEY)'] },
     ]
 
     const result = await runMigrations(db, next)
 
-    expect(result).toEqual({ fromVersion: 1, toVersion: 3, applied: ['add_a', 'add_b'] })
-    expect(await tableNames(db)).toEqual(['a', 'b', 'profile'])
+    expect(result).toEqual({ fromVersion: latestVersion, toVersion: latestVersion + 2, applied: ['add_a', 'add_b'] })
+    expect(await tableNames(db)).toEqual(['a', 'b', ...allTables])
   })
 
   it('rolls back a failing migration and keeps the last good version', async () => {
-    const db = openMemoryDatabase()
+    const db = await openMemoryDatabase()
     const broken: Migration[] = [
       ...migrations,
-      { version: 2, name: 'broken', statements: ['CREATE TABLE half (id TEXT)', 'NOT VALID SQL'] },
+      { version: latestVersion + 1, name: 'broken', statements: ['CREATE TABLE half (id TEXT)', 'NOT VALID SQL'] },
     ]
 
     await expectStorageError(runMigrations(db, broken), 'migrationFailed')
-    expect(await schemaVersion(db)).toBe(1)
-    expect(await tableNames(db)).toEqual(['profile'])
+    expect(await schemaVersion(db)).toBe(latestVersion)
+    expect(await tableNames(db)).toEqual(allTables)
   })
 
   it('refuses to open a database written by a newer app version', async () => {
-    const db = openMemoryDatabase()
-    await db.execute('PRAGMA user_version = 5')
+    const db = await openMemoryDatabase()
+    await db.execute('PRAGMA user_version = 50')
 
     await expectStorageError(runMigrations(db, migrations), 'databaseNewerThanApp')
   })
 
   it('rejects gaps, duplicates and empty migrations', async () => {
-    const db = openMemoryDatabase()
+    const db = await openMemoryDatabase()
     const gap: Migration[] = [{ version: 2, name: 'gap', statements: ['SELECT 1'] }]
     const duplicate: Migration[] = [...migrations, { version: 1, name: 'again', statements: ['SELECT 1'] }]
     const empty: Migration[] = [{ version: 1, name: 'empty', statements: [] }]
@@ -129,7 +104,7 @@ describe('runMigrations', () => {
 
 describe('profile table', () => {
   it('stores a profile with defaults for hide_weight and deleted', async () => {
-    const db = openMemoryDatabase()
+    const db = await openMemoryDatabase()
     await runMigrations(db, migrations)
     await db.run('INSERT INTO profile (id, birth_year, sex, updated_at) VALUES (?, ?, ?, ?)', [
       'profile-1',
@@ -144,7 +119,7 @@ describe('profile table', () => {
   })
 
   it('rejects values outside the allowed set', async () => {
-    const db = openMemoryDatabase()
+    const db = await openMemoryDatabase()
     await runMigrations(db, migrations)
 
     await expect(

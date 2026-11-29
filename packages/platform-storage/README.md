@@ -38,7 +38,9 @@ A stored key in the wrong format throws `invalidStoredKey`. It is never silently
 - A database newer than the app (for example after a downgrade) throws `databaseNewerThanApp`; the app must not touch it.
 - Never edit a migration that has shipped. Add a new one.
 
-Tables so far: `profile` (version 1). Columns follow section 5.1 of the architecture doc, plus the sync fields `updated_at`, `deleted` and `device_id`.
+Tables so far: `profile` (version 1); `consents` and `onboarding_state` (version 2). `consents` is append-only: each decision is a new row with the consent text version and a timestamp (compliance 3.3). `onboarding_state` is one row with the onboarding answers as JSON; it stays on the phone and is not synced.
+
+`createOnboardingRepository(db)` gives typed reads and writes for onboarding: `loadState`, `saveState`, `recordConsent`, `latestConsent`, `saveProfile`. Columns follow section 5.1 of the architecture doc, plus the sync fields `updated_at`, `deleted` and `device_id`.
 
 ## Tests
 

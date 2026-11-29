@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { migrations } from './consts/migrations'
+import { createOnboardingRepository } from './onboardingRepository'
+import type { OnboardingRepository } from './onboardingRepository'
+import { runMigrations } from './runMigrations'
+import { openMemoryDatabase } from './testDatabase'
+import type { SqlDatabase } from './types'
+
+let db: SqlDatabase
+let repository: OnboardingRepository
+
+beforeEach(async () => {
+  db = await openMemoryDatabase()
+  await runMigrations(db, migrations)
+  repository = createOnboardingRepository(db)
+})
+
+describe('onboarding state', () => {
+  it('is empty before the first save', async () => {
+    expect(await repository.loadState()).toBeNull()
+  })
+
+  it('keeps one row and returns the latest save', async () => {
+    await repository.saveState({ currentStep: 'welcome', answers: '{"a":1}', completedAt: null, updatedAt: 't1' })
+    await repository.saveState({ currentStep: 'tobacco', answers: '{"a":2}', completedAt: null, updatedAt: 't2' })
+
+    expect(await repository.loadState()).toEqual({
+      currentStep: 'tobacco',
+      answers: '{"a":2}',
+      completedAt: null,
+      updatedAt: 't2',
+    })
+    expect(await db.getFirst('SELECT count(*) AS rows FROM onboarding_state')).toEqual({ rows: 1 })
+  })
+
+  it('stores the completion time', async () => {
+    await repository.saveState({ currentStep: 'save', answers: '{}', completedAt: 'done-at', updatedAt: 't' })
+
+    expect((await repository.loadState())?.completedAt).toBe('done-at')
+  })
+})
+
+describe('consents', () => {
+  it('returns null when the user was never asked', async () => {
+    expect(await repository.latestConsent('healthProcessing')).toBeNull()
+  })
+
+  it('keeps every decision and returns the latest one', async () => {
+    await repository.recordConsent({ id: 'c1', purpose: 'healthProcessing', version: 'v1-eu', granted: true, recordedAt: '2026-11-29T10:00:00.000Z' })
+    await repository.recordConsent({ id: 'c2', purpose: 'healthProcessing', version: 'v1-eu', granted: false, recordedAt: '2026-11-29T10:05:00.000Z' })
+    await repository.recordConsent({ id: 'c3', purpose: 'other', version: 'v1', granted: true, recordedAt: '2026-11-29T10:06:00.000Z' })
+
+    expect(await repository.latestConsent('healthProcessing')).toEqual({
+      id: 'c2',
+      purpose: 'healthProcessing',
+      version: 'v1-eu',
+      granted: false,
+      recordedAt: '2026-11-29T10:05:00.000Z',
+    })
+    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 3 })
+  })
+
+  it('rejects a consent row without a version', async () => {
+    await expect(
+      db.run("INSERT INTO consents (id, purpose, granted, recorded_at, updated_at) VALUES ('x', 'p', 1, 't', 't')"),
+    ).rejects.toThrow()
+  })
+})
+
+describe('profile', () => {
+  const profile = {
+    id: 'me',
+    birthYear: 1962,
+    sex: 'female' as const,
+    heightCm: 164,
+    wheelchair: false,
+    region: 'AZ',
+    language: 'az',
+    hideWeight: true,
+  }
+
+  it('inserts, then updates the same row', async () => {
+    await repository.saveProfile(profile, 't1')
+    await repository.saveProfile({ ...profile, birthYear: 1963, wheelchair: null }, 't2')
+
+    expect(await db.getAll('SELECT id, birth_year, sex, height_cm, wheelchair, hide_weight, updated_at FROM profile')).toEqual([
+      { id: 'me', birth_year: 1963, sex: 'female', height_cm: 164, wheelchair: null, hide_weight: 1, updated_at: 't2' },
+    ])
+  })
+})

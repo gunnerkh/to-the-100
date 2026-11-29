@@ -56,3 +56,32 @@ export type ProfileRow = {
   deleted: 0 | 1
   device_id: string | null
 }
+
+// A consent decision as stored (architecture doc 5.1). `purpose` names what the user agreed to and
+// `version` the exact consent text shown, so a later change of text can ask again.
+export type ConsentRecord = {
+  id: string
+  purpose: string
+  version: string
+  granted: boolean
+  recordedAt: string
+}
+
+// Onboarding progress, kept on the phone only. `answers` is the app's own JSON; this package does not read it.
+export type OnboardingState = {
+  currentStep: string
+  answers: string
+  completedAt: string | null
+  updatedAt: string
+}
+
+export type ProfileInput = {
+  id: string
+  birthYear: number | null
+  sex: ProfileRow['sex']
+  heightCm: number | null
+  wheelchair: boolean | null
+  region: string | null
+  language: string | null
+  hideWeight: boolean
+}

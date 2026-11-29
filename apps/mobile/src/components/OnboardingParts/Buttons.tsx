@@ -1,0 +1,107 @@
+import { Pressable, StyleSheet, Text } from 'react-native'
+import { maxFontSizeMultiplier, minTapTarget, primaryButtonHeight, radius, spacing, typography } from '../../consts'
+import { useThemeColors } from '../../hooks'
+
+export type ButtonProps = {
+  label: string
+  onPress: () => void
+  accessibilityHint?: string
+  testID?: string
+}
+
+// The one filled button per screen (design README 1 and 3): full width, 52 pt tall.
+export const PrimaryButton = ({ label, onPress, accessibilityHint, testID }: ButtonProps) => {
+  const themeColors = useThemeColors()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.button,
+        styles.primary,
+        { backgroundColor: themeColors.accent, borderColor: themeColors.accent, opacity: pressed ? 0.8 : 1 },
+      ]}
+    >
+      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.onAccent }]}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+// Outline style, same height as the primary button.
+export const SecondaryButton = ({ label, onPress, accessibilityHint, testID }: ButtonProps) => {
+  const themeColors = useThemeColors()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.button,
+        styles.primary,
+        { borderColor: themeColors.accent, opacity: pressed ? 0.7 : 1 },
+      ]}
+    >
+      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.accent }]}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+export type TextLinkProps = ButtonProps & { role?: 'button' | 'link' }
+
+// Text-only action with a 48 pt target ("I already have an account", "Choose later", Back, Skip).
+export const TextLink = ({ label, onPress, accessibilityHint, role = 'button', testID }: TextLinkProps) => {
+  const themeColors = useThemeColors()
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityHint={accessibilityHint}
+      onPress={onPress}
+      testID={testID}
+      hitSlop={spacing.item}
+      style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkLabel, { color: themeColors.accent }]}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: minTapTarget,
+    borderRadius: radius.button,
+    borderWidth: 2,
+    paddingHorizontal: spacing.card,
+    paddingVertical: spacing.item,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+  },
+  primary: {
+    minHeight: primaryButtonHeight,
+  },
+  label: {
+    fontSize: typography.body,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  link: {
+    minHeight: minTapTarget,
+    minWidth: minTapTarget,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.item,
+  },
+  linkLabel: {
+    fontSize: typography.body,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+})

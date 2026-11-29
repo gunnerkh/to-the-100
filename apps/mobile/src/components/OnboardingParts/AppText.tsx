@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react'
+import { StyleSheet, Text, type AccessibilityRole } from 'react-native'
+import { maxFontSizeMultiplier, typography } from '../../consts'
+import { useThemeColors } from '../../hooks'
+
+export type AppTextVariant = 'title' | 'question' | 'body' | 'secondary'
+
+export type AppTextProps = {
+  children: ReactNode
+  variant?: AppTextVariant
+  accessibilityRole?: AccessibilityRole
+  accessibilityLabel?: string
+}
+
+// Text that scales up to 200% and never truncates (design README 5).
+export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel }: AppTextProps) => {
+  const themeColors = useThemeColors()
+  const color = variant === 'secondary' ? themeColors.secondaryText : themeColors.text
+  const isHeading = variant === 'title' || variant === 'question'
+
+  return (
+    <Text
+      accessibilityRole={accessibilityRole ?? (isHeading ? 'header' : undefined)}
+      accessibilityLabel={accessibilityLabel}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      style={[styles[variant], { color }]}
+    >
+      {children}
+    </Text>
+  )
+}
+
+const styles = StyleSheet.create({
+  title: {
+    fontSize: typography.screenTitle,
+    lineHeight: typography.screenTitle * 1.25,
+    fontWeight: '700',
+  },
+  question: {
+    fontSize: typography.sectionTitle,
+    lineHeight: typography.sectionTitle * 1.3,
+    fontWeight: '600',
+  },
+  body: {
+    fontSize: typography.body,
+    lineHeight: typography.body * 1.4,
+  },
+  secondary: {
+    fontSize: typography.secondary,
+    lineHeight: typography.secondary * 1.4,
+  },
+})

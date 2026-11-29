@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  checkInTimeStepMinutes,
+  eveningCheckInTime,
+  morningCheckInTime,
+  reviewDayOptions,
+} from '../../consts'
+import { useOnboarding, useOnboardingNavigation } from '../../hooks'
+import type { RhythmAnswers } from '../../onboardingAnswers'
+import { AppText, OnboardingScreen, PrimaryButton, SingleChoice, Stepper, ToggleRow } from '../OnboardingParts'
+
+type TimeChoice = 'morning' | 'evening' | 'custom'
+
+const minutesPerDay = 24 * 60
+
+export const toMinutes = (time: string): number => {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+export const toTime = (minutes: number): string => {
+  const wrapped = ((minutes % minutesPerDay) + minutesPerDay) % minutesPerDay
+  return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`
+}
+
+const timeChoiceFor = (time: string): TimeChoice => {
+  if (time === morningCheckInTime) return 'morning'
+  if (time === eveningCheckInTime) return 'evening'
+  return 'custom'
+}
+
+// A Sunday, so `weekday` 0-6 maps to a real date for Intl weekday names.
+const referenceSunday = new Date(2026, 0, 4)
+
+const weekdayName = (language: string, weekday: number, style: 'short' | 'long') =>
+  new Intl.DateTimeFormat(language, { weekday: style }).format(
+    new Date(referenceSunday.getFullYear(), referenceSunday.getMonth(), referenceSunday.getDate() + weekday),
+  )
+
+// Screen 9a: check-in time, weekly review day, app lock, then the notification permission.
+// TODO(Sulaman): app lock needs expo-local-authentication and the reminder needs platform-notifications;
+// both are stored as choices only for now.
+export const RhythmStep = () => {
+  const { t, i18n } = useTranslation()
+  const { answers, services, update } = useOnboarding()
+  const { goNext } = useOnboardingNavigation('rhythm')
+  const { rhythm } = answers
+  const [isPickingTime, setIsPickingTime] = useState(timeChoiceFor(rhythm.checkInTime) === 'custom')
+  const timeChoice = isPickingTime ? 'custom' : timeChoiceFor(rhythm.checkInTime)
+  const timeFormat = new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' })
+  const formatTime = (time: string) => {
+    const minutes = toMinutes(time)
+    return timeFormat.format(new Date(2026, 0, 4, Math.floor(minutes / 60), minutes % 60))
+  }
+
+  const set = (change: Partial<RhythmAnswers>) =>
+    update((current) => ({ ...current, rhythm: { ...current.rhythm, ...change } }))
+
+  const chooseTime = (choice: TimeChoice) => {
+    setIsPickingTime(choice === 'custom')
+    if (choice === 'morning') set({ checkInTime: morningCheckInTime })
+    if (choice === 'evening') set({ checkInTime: eveningCheckInTime })
+  }
+
+  const onContinue = async () => {
+    // The system dialog appears right after the primer line, which stays on screen above the button.
+    await services.requestNotificationPermission()
+    goNext()
+  }
+
+  return (
+    <OnboardingScreen
+      step="rhythm"
+      testID="onboarding.rhythm"
+      title={t('onboarding.rhythm.title')}
+      footer={<PrimaryButton label={t('common.continue')} onPress={() => void onContinue()} testID="onboarding.rhythm.continue" />}
+    >
+      <SingleChoice
+        question={t('onboarding.rhythm.checkInTime')}
+        options={[
+          {
+            value: 'morning',
+            label: t('onboarding.rhythm.morning', { time: formatTime(morningCheckInTime) }),
+            testID: 'onboarding.rhythm.checkInTime.morning',
+          },
+          {
+            value: 'evening',
+            label: t('onboarding.rhythm.evening', { time: formatTime(eveningCheckInTime) }),
+            testID: 'onboarding.rhythm.checkInTime.evening',
+          },
+          { value: 'custom', label: t('common.pickTime'), testID: 'onboarding.rhythm.checkInTime.custom' },
+        ]}
+        selected={timeChoice}
+        onSelect={chooseTime}
+      />
+      {timeChoice === 'custom' ? (
+        <Stepper
+          label={t('onboarding.rhythm.pickedTimeLabel')}
+          testID="onboarding.rhythm.checkInTime.picker"
+          value={toMinutes(rhythm.checkInTime)}
+          onChange={(minutes) => set({ checkInTime: toTime(minutes) })}
+          min={0}
+          max={minutesPerDay - checkInTimeStepMinutes}
+          step={checkInTimeStepMinutes}
+          start={toMinutes(rhythm.checkInTime)}
+          format={(minutes) => formatTime(toTime(minutes))}
+        />
+      ) : null}
+      <SingleChoice
+        question={t('onboarding.rhythm.reviewDay')}
+        options={reviewDayOptions.map((option) => ({
+          value: option.value,
+          label: weekdayName(i18n.language, option.weekday, 'short'),
+          testID: `onboarding.rhythm.reviewDay.${option.value}`,
+          // Screen readers hear the full day name ("Sunday"), wireframe O9a.
+          accessibilityLabel: weekdayName(i18n.language, option.weekday, 'long'),
+        }))}
+        selected={rhythm.reviewDay}
+        onSelect={(reviewDay) => set({ reviewDay })}
+        layout="chip"
+      />
+      <ToggleRow label={t('onboarding.rhythm.lockApp')} value={rhythm.appLock} onChange={(appLock) => set({ appLock })}
+        testID="onboarding.rhythm.appLock"
+      />
+      <AppText>{t('onboarding.rhythm.notificationsPrimer')}</AppText>
+    </OnboardingScreen>
+  )
+}

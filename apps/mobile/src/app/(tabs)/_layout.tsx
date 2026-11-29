@@ -1,12 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Tabs } from 'expo-router'
+import { Redirect, Tabs } from 'expo-router'
 import { useTranslation } from 'react-i18next'
+import { OnboardingLoadingView, OnboardingStorageErrorView } from '../../components'
 import { tabs, typography } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useOnboarding, useThemeColors } from '../../hooks'
+import { stepPaths } from '../../onboardingFlow'
 
 const TabLayout = () => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const { status, completed, currentStep } = useOnboarding()
+
+  if (status === 'loading') return <OnboardingLoadingView />
+  if (status === 'error') return <OnboardingStorageErrorView />
+  // First run, or onboarding not finished: resume on the screen the user left.
+  if (!completed) return <Redirect href={stepPaths[currentStep]} />
 
   return (
     <Tabs
