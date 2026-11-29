@@ -268,6 +268,86 @@ With Dr. Fatima. These are the texts behind the "Why we ask" link on onboarding 
 
 **For Sulaman, once Dr. Fatima picks:** change both keys in all three locale files in one PR; the English in `en.ts` changes too.
 
+**Superseded:** the founder picked Dr. Fatima's English (decision 35). W1 and W2 above are kept only for history; use section 10.3.
+
+### 10.3 Decision 35: Why we ask, final
+
+The founder chose Dr. Fatima's English from [compliance follow-up 6.3](../compliance/crisis-and-paywall-review.md#63-tobacco-and-alcohol-why-we-ask-with-seima-batch-2-rows-90-and-110). The AZ and JA below follow it and start from her drafts. Status: `seima-reviewed`, **NEEDS NATIVE REVIEW**. Neither text has a placeholder, so the AZ suffix rule doesn't apply.
+
+| # | Key | EN (final) | AZ (final) | JA (final) |
+|---|---|---|---|---|
+| W1 | `onboarding.tobacco.whyWeAskBody` | Not using tobacco or nicotine is one of the habits linked to a longer, healthier life. Your answer sets your Smoke-free area and is never shared with your buddies or family. | Tütün və nikotinli məhsullardan istifadə etməmək uzun və sağlam həyatla əlaqəli vərdişlərdən biridir. Cavabınız "Tütünsüz" sahənizi müəyyən edir. Onu heç vaxt sağlamlıq yoldaşlarınızla və ya ailənizlə paylaşmırıq. | たばこやニコチン製品を使わないことは、健康で長生きにつながるとされる習慣のひとつです。回答は「たばこなし」の項目に使われ、家族や仲間に共有されることはありません。 |
+| | Back-translation | | Not using tobacco and nicotine products is one of the habits linked to a long and healthy life. Your answer sets your "Smoke-free" area. We never share it with your health companions or your family. | Not using tobacco or nicotine products is one of the habits said to lead to living long in good health. Your answer is used for the "Smoke-free" item, and it is never shared with your family or companions. |
+| W2 | `onboarding.alcohol.whyWeAskBody` | Drinking little or no alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and is never shared with your buddies or family. | Spirtli içkini az içmək və ya heç içməmək uzun və sağlam həyatla əlaqəli vərdişlərdən biridir. Cavabınız "Spirtli içkilər" sahənizi müəyyən edir. Onu heç vaxt sağlamlıq yoldaşlarınızla və ya ailənizlə paylaşmırıq. | お酒を飲まない、または少量にとどめることは、健康で長生きにつながるとされる習慣のひとつです。回答は「お酒」の項目に使われ、家族や仲間に共有されることはありません。 |
+| | Back-translation | | Drinking alcohol a little, or not at all, is one of the habits linked to a long and healthy life. Your answer sets your "Alcohol" area. We never share it with your health companions or your family. | Not drinking alcohol, or keeping it to a small amount, is one of the habits said to lead to living long in good health. Your answer is used for the "Alcohol" item, and it is never shared with your family or companions. |
+
+**What I changed from Dr. Fatima's drafts, and why**
+1. **AZ, both: the last part is now its own sentence, in the active voice.** Her draft "…və sağlamlıq yoldaşlarınız və ailənizlə heç vaxt paylaşılmır" has three "və" in one sentence and reads like a form. "Onu heç vaxt … paylaşmırıq" ("we never share it") is warmer, and it's how a person would say it. I didn't use her "nə …, nə də … göstərilmir" option: with "nə … nə" the verb is normally positive in Azerbaijani, so the negative "göstərilmir" is a double negative that editors would flag, and "göstərilmir" (isn't shown) is a different promise from "isn't shared". "paylaşmaq" also matches G69 "Paylaşdıqlarım".
+2. **AZ tobacco: "Tütün və nikotinli məhsullardan"** instead of "Tütün və nikotin məhsullarından". This matches the onboarding question already in the app ("Tütün və ya nikotinli məhsullardan istifadə edirsiniz?"). "və" rather than "və ya" because the verb is negative: "using neither".
+3. **AZ, both: "vərdişlərdən biridir"** instead of "vərdişlərdəndir". It means the same thing, sounds more like everyday speech and matches the W1/W2 drafts and G63.
+4. **AZ, both: the area name is in quotes and uses "sahənizi" ("your area")**, so "Tütünsüz sahə" can't be read as a tobacco-free place. Straight quotes, as in the one AZ string in the app that quotes a label (`auth` "Davam edin").
+5. **JA tobacco: no change.** 「使わない」 now fits better than my old 「吸わない」, because the English covers nicotine products that aren't smoked, and it matches the question 「たばこやニコチン製品を使っていますか？」.
+6. **JA alcohol: 「お酒を飲まない、または少量にとどめること」** instead of 「お酒を飲む量が少ない、または飲まないこと」. Her version joins an adjective phrase and a verb phrase with 「または」, which sounds a bit stiff. Mine puts not drinking first, so non-drinkers see themselves first. 「少量にとどめる」 means keeping it small, which is not the same as 「控えめ」 ("moderate"). **The order is the other way round from the English.** Dr. Fatima to confirm.
+7. **Glossary:** buddies = G64 (AZ "sağlamlıq yoldaşları", JA 「仲間」). Family = AZ "ailə" (as in G71, family plan; not the tab name "Yaxınlar", G37), JA 「家族」 (G37). Areas = G11 and G16. The first sentence is G63, with JA 「とされる」 as before.
+
+**Length at 200% text** (about, counted by hand)
+
+| Key | EN | AZ | JA | 200% |
+|---|---|---|---|---|
+| W1 tobacco | ~174 | ~216 (+24%) | ~82 | **Med**: AZ is about 11-12 lines on a 360 dp phone at 200%, EN about 9-10 |
+| W2 alcohol | ~171 | ~215 (+26%) | ~82 | **Med**: same as W1 |
+
+The onboarding spec doesn't say what "Why we ask" opens (inline text, tooltip or bottom sheet). **Halimat and Sulaman:** it has to be a container that scrolls and never cuts text off. A fixed-height tooltip would make both rows **High**. **Malik:** screenshot both in AZ at 200%, and in JA check that 「たばこなし」 and 「お酒」 don't break inside the brackets and that no line starts with 「、」 or 「。」.
+
+**For Sulaman (paste later; I haven't edited the `.ts` files).** Replace the value only, in the existing `onboarding.tobacco` and `onboarding.alcohol` blocks. All other keys stay as they are.
+
+`packages/core-i18n/src/consts/en.ts`
+```ts
+    tobacco: {
+      // HW: "Why we ask" text, decision 35
+      whyWeAskBody: 'Not using tobacco or nicotine is one of the habits linked to a longer, healthier life. Your answer sets your Smoke-free area and is never shared with your buddies or family.',
+    },
+    alcohol: {
+      // HW: "Why we ask" text, decision 35
+      whyWeAskBody: 'Drinking little or no alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and is never shared with your buddies or family.',
+    },
+```
+
+`packages/core-i18n/src/consts/az.ts`
+```ts
+    tobacco: {
+      // NEEDS NATIVE REVIEW. HW, decision 35
+      whyWeAskBody: 'Tütün və nikotinli məhsullardan istifadə etməmək uzun və sağlam həyatla əlaqəli vərdişlərdən biridir. Cavabınız "Tütünsüz" sahənizi müəyyən edir. Onu heç vaxt sağlamlıq yoldaşlarınızla və ya ailənizlə paylaşmırıq.',
+    },
+    alcohol: {
+      // NEEDS NATIVE REVIEW. HW, decision 35
+      whyWeAskBody: 'Spirtli içkini az içmək və ya heç içməmək uzun və sağlam həyatla əlaqəli vərdişlərdən biridir. Cavabınız "Spirtli içkilər" sahənizi müəyyən edir. Onu heç vaxt sağlamlıq yoldaşlarınızla və ya ailənizlə paylaşmırıq.',
+    },
+```
+
+`packages/core-i18n/src/consts/ja.ts`
+```ts
+    tobacco: {
+      // NEEDS NATIVE REVIEW. HW, decision 35
+      whyWeAskBody: 'たばこやニコチン製品を使わないことは、健康で長生きにつながるとされる習慣のひとつです。回答は「たばこなし」の項目に使われ、家族や仲間に共有されることはありません。',
+    },
+    alcohol: {
+      // NEEDS NATIVE REVIEW. HW, decision 35
+      whyWeAskBody: 'お酒を飲まない、または少量にとどめることは、健康で長生きにつながるとされる習慣のひとつです。回答は「お酒」の項目に使われ、家族や仲間に共有されることはありません。',
+    },
+```
+
+Malik's health-word check should pass. None of the strings use "most strongly", a lifespan claim or a disease name. Run it after pasting anyway.
+
+**For Dr. Fatima to check again**
+1. JA alcohol: the order is reversed (「飲まない」 first) and it uses 「少量にとどめる」 instead of her 「飲む量が少ない」 (point 6).
+2. AZ, both: "we never share it" (active) instead of "is never shared". The promise is the same, but now it comes from "we".
+3. **"Never shared" has to be true in the product.** My old W1/W2 said "unless you choose to", because "What I share" (G69) might list these areas. Her 6.3 says Alcohol and Smoke-free can never be shared. Halimat and Sulaman need to confirm that the "What I share" toggles leave out both areas, in every build, before this text ships.
+4. AZ "nikotinli məhsullar" and JA 「ニコチン製品」 should be read as covering vapes, heated tobacco, hookah and nicotine pouches. That's how I read them, but she should confirm the scoring scope matches.
+5. JA 「とされる」 ("is said to") is still a hedge that isn't in the English. I think it's right for this text.
+
+**Strings that most need the native reviewer:** AZ W2 "Spirtli içkini az içmək" (the object form of a general statement; "Spirtli içkidən az içmək" is the other option), the AZ quote style (straight quotes or «»), and JA W2 「少量にとどめる」 (it should read as a habit, not an instruction).
+
 ---
 
 ## 11. Proposed glossary entries
@@ -296,7 +376,7 @@ I'll add these to the [glossary](../process/glossary.md) as `proposed` in the ne
 
 ## 13. Strings that most need the native reviewer
 
-1. **Health wording, with Dr. Fatima:** W1 and W2 (section 10), rows 28-42 (drink pictures and counts), 51, 56, 66-70.
+1. **Health wording, with Dr. Fatima:** W1 and W2 (final in section 10.3), rows 28-42 (drink pictures and counts), 51, 56, 66-70.
 2. **Words people really use for food in each country:** rows 47-49, 55-59 (AZ "Kolbasa, sosiska", "Qoz-fındıq, tum", "fast-fud"; JA 「玄米・雑穀など」「塩分の多いもの」).
 3. **Replacing "goal" without hədəf / 目標:** row 74 (AZ "Gündəlik su", JA 「水分補給」).
 4. **AZ placeholder grammar:** rows 4, 83, 84, 93 (no suffix on times and counts).
