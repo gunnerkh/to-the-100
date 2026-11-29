@@ -4,6 +4,7 @@ import { createMemoryOutbox } from './memoryOutbox'
 import { backoffDelay } from './retry'
 import { createSyncClient } from './syncClient'
 import type {
+  FullPullState,
   Outbox,
   PullPage,
   PushChange,
@@ -16,7 +17,7 @@ import type {
   SyncTransport,
 } from './types'
 
-type Row = SyncRecord<{ drinks?: number }>
+type Row = SyncRecord<{ drinks?: number; day?: string }>
 
 const record = (id: string, overrides: Partial<Row> = {}): Row => ({
   id,
@@ -53,6 +54,8 @@ const createFakeServer = () => {
     beforePush: undefined as undefined | ((table: SyncTable) => Promise<void>),
     beforePull: undefined as undefined | ((table: SyncTable) => Promise<void>),
     stallCursor: false,
+    /** Cursors before this one are answered with cursorExpired. */
+    expireCursorsBefore: undefined as undefined | string,
   }
 
   const seed = (table: SyncTable, row: Row) => rowsOf(table).set(row.id, { ...row, updatedAt: stamp() })
@@ -65,17 +68,28 @@ const createFakeServer = () => {
       throw control.pushError
     }
     const rows = rowsOf(table)
-    const result: { accepted: Row[]; rejected: PushResult['rejected'][number][]; dropped: string[] } = {
-      accepted: [],
-      rejected: [],
-      dropped: [],
-    }
+    const result: {
+      accepted: Row[]
+      rejected: PushResult['rejected'][number][]
+      dropped: string[]
+      rekeyed: { fromId: string; record: Row }[]
+    } = { accepted: [], rejected: [], dropped: [], rekeyed: [] }
+    // Like the server's live-only natural key: one live row per `day`.
+    const liveSameDay = (change: Row) =>
+      change.day === undefined
+        ? undefined
+        : [...rows.values()].find((row) => !row.deleted && row.day === change.day && row.id !== change.id)
     for (const { operation, record: change } of changes) {
       const existing = rows.get(change.id)
       if (control.rejectIds.has(change.id)) {
         result.rejected.push({ id: change.id, reason: 'invalid' })
       } else if (existing?.deleted) {
         result.accepted.push(existing)
+      } else if (!existing && operation === 'insert' && liveSameDay(change as Row)) {
+        const target = liveSameDay(change as Row) as Row
+        const stored = { ...(change as Row), id: target.id, updatedAt: stamp() }
+        rows.set(target.id, stored)
+        result.rekeyed.push({ fromId: change.id, record: stored })
       } else if (existing || operation === 'insert') {
         const stored = { ...(change as Row), updatedAt: stamp() }
         rows.set(change.id, stored)
@@ -95,6 +109,9 @@ const createFakeServer = () => {
       throw new Error('offline')
     }
     const keyOf = (row: Row) => `${row.updatedAt},${row.id}`
+    if (cursor !== null && control.expireCursorsBefore !== undefined && cursor < control.expireCursorsBefore) {
+      return { records: [], nextCursor: null, hasMore: false, cursorExpired: true }
+    }
     const after = [...rowsOf(table).values()]
       .filter((row) => cursor === null || keyOf(row) > cursor)
       .sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
@@ -104,6 +121,7 @@ const createFakeServer = () => {
       records,
       nextCursor: control.stallCursor ? cursor : last ? keyOf(last) : cursor,
       hasMore: after.length > limit,
+      cursorExpired: false,
     }
   }
 
@@ -113,6 +131,7 @@ const createFakeServer = () => {
 const createFakeStore = () => {
   const tables = new Map<SyncTable, Map<string, Row>>()
   const cursors = new Map<SyncTable, SyncCursor>()
+  const fullPulls = new Map<SyncTable, FullPullState>()
   const rowsOf = (table: SyncTable) => {
     const rows = tables.get(table) ?? new Map<string, Row>()
     tables.set(table, rows)
@@ -128,10 +147,27 @@ const createFakeStore = () => {
     },
     getCursor: async (table) => cursors.get(table) ?? null,
     setCursor: async (table, cursor) => {
-      cursors.set(table, cursor)
+      if (cursor === null) cursors.delete(table)
+      else cursors.set(table, cursor)
+    },
+    listIds: async (table) => [...rowsOf(table).keys()],
+    getFullPull: async (table) => fullPulls.get(table) ?? null,
+    setFullPull: async (table, state) => {
+      if (state === null) fullPulls.delete(table)
+      else fullPulls.set(table, state)
+    },
+    removeRecords: async (table, ids) => {
+      for (const id of ids) rowsOf(table).delete(id)
+    },
+    markDeleted: async (table, ids) => {
+      const rows = rowsOf(table)
+      for (const id of ids) {
+        const row = rows.get(id)
+        if (row) rows.set(id, { ...row, deleted: true })
+      }
     },
   }
-  return { store, rows: rowsOf, cursors }
+  return { store, rows: rowsOf, cursors, fullPulls }
 }
 
 /** A local write: the app saves the record and queues it, as the repositories will. */
@@ -216,7 +252,7 @@ describe('createSyncClient: push', () => {
 
     expect(result).toMatchObject({ status: 'failed', phase: 'push', table: 'checkins', pushed: 2 })
     const waiting = await outbox.peek(10)
-    expect(waiting.map((entry) => [entry.id, entry.attempts])).toEqual([['c3', 1]])
+    expect(waiting.map((entry) => [entry.id, entry.rejections])).toEqual([['c3', 0]])
     expect(server.calls.pull).toEqual([])
   })
 
@@ -241,7 +277,7 @@ describe('createSyncClient: push', () => {
 
     expect(result).toMatchObject({ status: 'failed', phase: 'push' })
     expect(server.calls.push).toHaveLength(3)
-    expect((await outbox.peek(1))[0]?.attempts).toBe(1)
+    expect(await outbox.peek(1)).toMatchObject([{ id: 'c1', rejections: 0, parked: false }])
   })
 
   it('does not retry an error the app marks as not retryable', async () => {
@@ -289,14 +325,103 @@ describe('createSyncClient: push', () => {
     expect(await outbox.size()).toBe(0)
   })
 
-  it('drops an update of a record the server no longer has', async () => {
+  it('drops an update of a record the server no longer has and tombstones the local copy', async () => {
     const { local, outbox, client } = setup()
-    await saveLocally(local, outbox, record('gone'), 'update')
+    await saveLocally(local, outbox, record('gone', { updatedAt: '2026-11-20T08:00:00Z', drinks: 2 }), 'update')
 
     const result = await client.sync()
 
     expect(result).toMatchObject({ status: 'complete', dropped: [{ table: 'checkins', id: 'gone' }] })
     expect(await outbox.size()).toBe(0)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set())
+    expect(local.rows('checkins').get('gone')).toEqual(
+      record('gone', { updatedAt: '2026-11-20T08:00:00Z', drinks: 2, deleted: true }),
+    )
+  })
+
+  it('parks a change after 3 rejections and stops pushing it', async () => {
+    const { server, local, outbox, client } = setup()
+    server.control.rejectIds.add('bad')
+    await saveLocally(local, outbox, record('bad', { drinks: 7 }), 'insert')
+
+    const runs = [await client.sync(), await client.sync(), await client.sync()]
+
+    expect(runs.map((run) => run.parked.length)).toEqual([0, 0, 1])
+    expect(runs[2]?.parked).toEqual([{ table: 'checkins', id: 'bad', reason: 'invalid' }])
+    expect(await outbox.size()).toBe(0)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set(['bad']))
+    expect(local.rows('checkins').get('bad')?.drinks).toBe(7)
+
+    await client.sync()
+    expect(server.calls.push).toHaveLength(3)
+  })
+
+  it('pushes a parked change again after unparkAll (an app update)', async () => {
+    const { server, local, outbox, client } = setup()
+    server.control.rejectIds.add('bad')
+    await saveLocally(local, outbox, record('bad'), 'insert')
+    for (let run = 0; run < 3; run += 1) await client.sync()
+    server.control.rejectIds.delete('bad')
+
+    await outbox.unparkAll()
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ pushed: 1, parked: [] })
+    expect(server.rows('checkins').has('bad')).toBe(true)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set())
+  })
+
+  it('does not count network failures towards parking', async () => {
+    const { server, local, outbox, client } = setup({ retry: { maxAttempts: 1 } })
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    server.control.failPushes = 5
+    for (let run = 0; run < 5; run += 1) await client.sync()
+
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', rejections: 0, parked: false }])
+  })
+
+  it('gives an unanswered change 10 tries before parking it', async () => {
+    const { local, outbox } = setup()
+    const silent: SyncTransport = {
+      push: async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] }),
+      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false, cursorExpired: false }),
+    }
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
+
+    const parkedPerRun: number[] = []
+    for (let run = 0; run < 10; run += 1) parkedPerRun.push((await client.sync()).parked.length)
+
+    expect(parkedPerRun).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('does not park a newer edit made while the rejected version was being pushed', async () => {
+    const { server, local, outbox, client } = setup()
+    server.control.rejectIds.add('c1')
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    await client.sync()
+    await client.sync()
+    server.control.beforePush = async () => {
+      server.control.beforePush = undefined
+      await saveLocally(local, outbox, record('c1', { drinks: 4 }), 'insert')
+    }
+
+    const result = await client.sync()
+
+    expect(result.parked).toEqual([])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'c1', rejections: 0, parked: false, record: { drinks: 4 } }])
+  })
+
+  it('removes a rejected event at once instead of parking it', async () => {
+    const { server, outbox, client } = setup()
+    server.control.rejectIds.add('e1')
+    await outbox.enqueue('events', record('e1'), 'insert')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ rejected: [{ table: 'events', id: 'e1', reason: 'invalid' }], parked: [] })
+    expect(await outbox.pendingIds('events')).toEqual(new Set())
   })
 
   it('keeps rejected changes queued and reports them, while the rest of the batch goes through', async () => {
@@ -308,14 +433,14 @@ describe('createSyncClient: push', () => {
     const result = await client.sync()
 
     expect(result).toMatchObject({ status: 'complete', pushed: 1, rejected: [{ table: 'checkins', id: 'bad', reason: 'invalid' }] })
-    expect(await outbox.peek(10)).toMatchObject([{ id: 'bad', attempts: 1 }])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'bad', rejections: 1, parked: false }])
   })
 
   it('treats a change the response does not mention as not pushed', async () => {
     const { local, outbox } = setup()
     const silent: SyncTransport = {
-      push: async () => ({ accepted: [], rejected: [], dropped: [] }),
-      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false }),
+      push: async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] }),
+      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false, cursorExpired: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
     const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
@@ -324,6 +449,70 @@ describe('createSyncClient: push', () => {
 
     expect(result.rejected).toEqual([{ table: 'checkins', id: 'c1', reason: 'unanswered' }])
     expect(await outbox.size()).toBe(1)
+  })
+})
+
+describe('createSyncClient: same day on two phones', () => {
+  it('replaces its own record with the server record for that day', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 1, deviceId: 'phone-a' }))
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3, deviceId: 'phone-b' }), 'insert')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'complete', pushed: 1, rejected: [], rekeyed: [{ table: 'checkins', id: 'from-b' }] })
+    expect(local.rows('checkins').has('from-b')).toBe(false)
+    expect(local.rows('checkins').get('from-a')).toMatchObject({ drinks: 3, deviceId: 'phone-b', deleted: false })
+    expect(local.rows('checkins').get('from-a')?.updatedAt).toBe(server.rows('checkins').get('from-a')?.updatedAt)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('handles two inserts for the same day pushed in two passes', async () => {
+    const { server, local, outbox, client } = setup()
+    await saveLocally(local, outbox, record('first', { day: '2026-11-20', drinks: 1 }), 'insert')
+    await client.sync()
+    local.rows('checkins').delete('first')
+    await saveLocally(local, outbox, record('second', { day: '2026-11-20', drinks: 2 }), 'insert')
+
+    const result = await client.sync()
+
+    expect(result.rekeyed).toEqual([{ table: 'checkins', id: 'second' }])
+    expect([...server.rows('checkins').keys()]).toEqual(['first'])
+    expect(server.rows('checkins').get('first')?.drinks).toBe(2)
+    expect([...local.rows('checkins').keys()]).toEqual(['first'])
+  })
+
+  it('moves an edit made during the push onto the server id as an update', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 1 }))
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
+    server.control.beforePush = async () => {
+      server.control.beforePush = undefined
+      await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 5 }), 'update')
+    }
+
+    await client.sync()
+
+    expect(local.rows('checkins').has('from-b')).toBe(false)
+    expect(local.rows('checkins').get('from-a')?.drinks).toBe(5)
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'from-a', operation: 'update', record: { id: 'from-a', drinks: 5 } }])
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set(['from-a']))
+
+    await client.sync()
+    expect(server.rows('checkins').get('from-a')?.drinks).toBe(5)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('inserts a new record for a day whose only server record is a tombstone', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('old', { day: '2026-11-20', deleted: true }))
+    await saveLocally(local, outbox, record('new', { day: '2026-11-20' }), 'insert')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ pushed: 1, rekeyed: [] })
+    expect(server.rows('checkins').get('new')?.deleted).toBe(false)
+    expect(local.rows('checkins').get('new')?.deleted).toBe(false)
   })
 })
 
@@ -390,6 +579,96 @@ describe('createSyncClient: pull', () => {
     const result = await client.sync()
 
     expect(result).toMatchObject({ status: 'failed', phase: 'pull', error: { code: 'stalledCursor' } })
+  })
+})
+
+describe('createSyncClient: expired cursor', () => {
+  /** A phone that synced a, b, c and then was away longer than the tombstone purge. */
+  const awayForAMonth = async (options: Partial<SyncClientOptions> = {}) => {
+    const context = setup(options)
+    const { server, client } = context
+    for (const id of ['a', 'b', 'c']) server.seed('checkins', record(id))
+    await client.sync()
+    server.rows('checkins').delete('b')
+    for (const id of ['d', 'e', 'f']) server.seed('checkins', record(id))
+    server.control.expireCursorsBefore = '9999'
+    return context
+  }
+
+  it('pulls the table again from the beginning', async () => {
+    const { server, local, client } = await awayForAMonth()
+
+    const result = await client.sync()
+
+    expect(result.status).toBe('complete')
+    expect(server.calls.pull.slice(-2).map((call) => call.cursor)).toEqual([expect.any(String), null])
+    expect([...local.rows('checkins').keys()].sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+  })
+
+  it('tombstones the local records the full pull did not return', async () => {
+    const { local, client } = await awayForAMonth()
+
+    const result = await client.sync()
+
+    expect(result.reconciled).toEqual([{ table: 'checkins', id: 'b' }])
+    expect(local.rows('checkins').get('b')).toMatchObject({ deleted: true, updatedAt: expect.any(String) })
+    expect(local.rows('checkins').get('a')?.deleted).toBe(false)
+    expect(local.fullPulls.size).toBe(0)
+  })
+
+  it('keeps pending inserts and discards pending updates of purged records', async () => {
+    const { server, local, outbox, client } = await awayForAMonth()
+    // Made after the push phase, while the pull is on its way, so both are still pending.
+    server.control.beforePull = async () => {
+      server.control.beforePull = undefined
+      await saveLocally(local, outbox, record('b', { drinks: 4 }), 'update')
+      await saveLocally(local, outbox, record('new'), 'insert')
+    }
+
+    const result = await client.sync()
+
+    expect(result.reconciled).toEqual([{ table: 'checkins', id: 'b' }])
+    expect(result.discarded).toEqual([{ table: 'checkins', id: 'b' }])
+    expect(local.rows('checkins').get('b')).toMatchObject({ deleted: true, drinks: 4 })
+    expect(local.rows('checkins').get('new')?.deleted).toBe(false)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set(['new']))
+  })
+
+  it('finishes a full pull that failed half way on the next pass, and only then reconciles', async () => {
+    const { server, local, client } = await awayForAMonth({ pullPageSize: 2, retry: { maxAttempts: 1 } })
+    const pullsBefore = server.calls.pull.length
+    server.control.beforePull = async () => {
+      // Call 1 is the expired answer, call 2 the first full page; the next one fails.
+      if (server.calls.pull.length === pullsBefore + 3) server.control.failPulls = 1
+    }
+
+    const failed = await client.sync()
+
+    expect(failed).toMatchObject({ status: 'failed', phase: 'pull', reconciled: [] })
+    expect(local.rows('checkins').get('b')?.deleted).toBe(false)
+    expect(local.fullPulls.get('checkins')?.seenIds).toEqual(['a', 'c'])
+
+    server.control.beforePull = undefined
+    server.control.expireCursorsBefore = undefined
+    const resumed = await client.sync()
+
+    expect(resumed).toMatchObject({ status: 'complete', reconciled: [{ table: 'checkins', id: 'b' }] })
+    expect(local.rows('checkins').get('b')?.deleted).toBe(true)
+    expect(local.fullPulls.size).toBe(0)
+  })
+
+  it('stops if the server calls a pull from the beginning expired', async () => {
+    const { local, outbox } = setup()
+    const broken: SyncTransport = {
+      push: async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] }),
+      pull: async () => ({ records: [], nextCursor: null, hasMore: false, cursorExpired: true }),
+    }
+    await local.store.setCursor('checkins', 'old')
+    const client = createSyncClient({ transport: broken, outbox, store: local.store, pullTables: ['checkins'] })
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'failed', phase: 'pull', error: { code: 'unexpectedCursorExpiry' } })
   })
 })
 

@@ -5,5 +5,11 @@
     "inputPerMillionTokens": 1.0,
     "outputPerMillionTokens": 4.0,
     "perImage": 0
+  },
+  "core-fake": {
+    "currency": "USD",
+    "inputPerMillionTokens": 1.0,
+    "outputPerMillionTokens": 4.0,
+    "perImage": 0
   }
 }

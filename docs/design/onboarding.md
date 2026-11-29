@@ -54,6 +54,7 @@
 
 ## Screen 5: Tobacco
 - **Title:** "Do you use tobacco or nicotine?" with "Why we ask".
+- **"Why we ask" text (founder decision 35, Dr. Fatima's wording):** "Not using tobacco or nicotine is one of the habits linked to a longer, healthier life. Your answer sets your Smoke-free area and is never shared with your buddies or family." (`onboarding.tobacco.whyWeAskBody`; AZ and JA by Seima, re-checked by Dr. Fatima.)
 - **Answers:** Never · I used to · Yes.
 - "I used to" → follow-up on the same screen: "When did you stop?" Less than 1 year · 1-5 years · 5-15 years · More than 15 years.
 - "Yes" → follow-up: "Which ones?" (multi): Cigarettes · Vape · Hookah · Heated tobacco · Cigars or pipe; then "Roughly how many a day?" stepper. Then a gentle offer: "Want to try a quit plan later? We can help." (Yes, later / No).
@@ -61,6 +62,7 @@
 
 ## Screen 6: Alcohol
 - **Title:** "Do you drink alcohol?" with "Why we ask".
+- **"Why we ask" text (founder decision 35, Dr. Fatima's wording):** "Drinking little or no alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and is never shared with your buddies or family." (`onboarding.alcohol.whyWeAskBody`; AZ and JA by Seima, re-checked by Dr. Fatima. No MHLW 40/20 g figures, decision 31.)
 - **Answers:** No or rarely · Yes.
 - "Yes" → three AUDIT-C questions, one at a time on the same screen, with local drink pictures explaining one drink.
 - "No or rarely" → no follow-up and no questions about why.
@@ -81,6 +83,7 @@
   - "What we know so far": 2-3 lines ("Smoke-free: Great · Sleep: Good · Activity: from your steps").
   - "Your first step this week": one action from the weakest measured area, with "Make it my focus".
 - Reduced motion: no counting animation.
+- **Day 1's check-in (team decision T9):** the mood and drinks answered in Part 1 are saved as day 1's check-in answers, with the date they were given. They are not asked again that day; Home shows only the cards still unanswered ([daily check-in 4.2](daily-check-in.md#42-when-the-check-in-is-done)).
 - **Without health-data consent (team decision T8):** Part 1 is skipped: **no mood question** and no drinks question (both are health data). Part 2 shows no ring, no number and no "X of 11":
   - Title: "Add your data to see your score"
   - Body: "Your score needs your OK to use your health information. You can turn it on now, or later in Me."
@@ -117,3 +120,8 @@ Drop-off per screen; time to first score; share completing screen 3 consent; sha
 > **Kataoka, 29 Nov 2026: second round**
 > - **T7. In-app language first:** the language the user picks in the app wins over the phone's language; the choice is offered on screen 1 and kept in Me → Language and units. iOS has no Azerbaijani system language, so following the phone alone would lock many Azerbaijani users out of Azerbaijani. Sulaman: `apps/mobile/src/i18n.ts` reads the saved choice before the device language; Malik: the language flows in `docs/qa/e2e.md` switch language in the app.
 > - **T8. Screen 8 without consent:** no mood or drinks question, and "Add your data to see your score" with "Turn on health data" and "Not now" instead of the reveal. Mood and drinks are health data, and without consent there is no score to show them in. Closes the open point from the first round (Halimat, Dr. Fatima).
+
+> **Founder decision 35, 29 Nov 2026: "Why we ask" texts.** Dr. Fatima's English wording for tobacco and alcohol (screens 5 and 6 above, [crisis and paywall review 6.3](../compliance/crisis-and-paywall-review.md)) replaces the texts in the app now. Order: Seima puts the English into `en.ts` and localises AZ and JA (native review batch 2 rows 90 and 110), then Dr. Fatima re-checks AZ and JA before the native reviewers see them.
+
+> **Kataoka, 29 Nov 2026: third round**
+> - **T9. Screen 8 answers are day 1's check-in.** Mood (and drinks for drinkers) from screen 8 count as day 1's check-in answers; we don't ask the same question twice on the first day. Home's Today card on day 1 then shows "1 question left" (or the number still unanswered) and "Finish check-in", as [daily check-in 4.2](daily-check-in.md#42-when-the-check-in-is-done) already says.

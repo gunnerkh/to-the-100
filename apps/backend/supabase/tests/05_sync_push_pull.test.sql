@@ -201,13 +201,14 @@ insert into pushes values ('same_day_after_delete', public.sync_push('checkins',
 select is((select result -> 'rejected' from pushes where name = 'same_day_after_delete'), '[]'::jsonb,
   'a new check-in for a day that only has a tombstone is accepted');
 
--- A second live record for the same day is a conflict.
+-- A second live record for the same day is adopted into the live row (architecture 5.3.2,
+-- decision 1; more cases in 08_sync_round_two).
 insert into pushes values ('natural_key', public.sync_push('checkins', $$[{"op": "insert", "record": {
   "id": "a0000000-0000-0000-0000-000000000009", "day": "2026-11-02", "mood": 3}}]$$));
 select is(
-  (select result -> 'rejected' from pushes where name = 'natural_key'),
-  '[{"id": "a0000000-0000-0000-0000-000000000009", "reason": "conflict"}]'::jsonb,
-  'a second live check-in for the same day is rejected as a conflict');
+  (select result -> 'rekeyed' -> 0 ->> 'from_id' from pushes where name = 'natural_key'),
+  'a0000000-0000-0000-0000-000000000009',
+  'a second live check-in for the same day is rekeyed onto the live row, not rejected');
 
 -- An update that matches nothing (a purged tombstone) is dropped, never inserted.
 insert into pushes values ('purged', public.sync_push('checkins', $$[{"op": "update", "record": {

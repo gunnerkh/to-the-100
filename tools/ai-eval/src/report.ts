@@ -72,7 +72,7 @@ export const renderMarkdownReport = (result: EvaluationResult, context: ReportCo
 
   lines.push(`# AI evaluation report: ${result.adapter.id}`, '')
   if (result.adapter.isOffline) {
-    lines.push('> Mock adapter run. These numbers test the harness only and say nothing about any real model.', '')
+    lines.push('> Offline run (mock or fake vendor). These numbers test the harness only and say nothing about any real model.', '')
   }
   lines.push(
     `**Verdict: ${result.passes ? 'PASS' : 'FAIL'}** (food-group micro-F1 per cuisine, ${ruleText}, bar ${config.passBar.toFixed(2)})`,

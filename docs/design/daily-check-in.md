@@ -180,10 +180,12 @@ Once a card has an answer, a text button **"Clear"** (`checkIn.clear` **new**, 4
 - **Now cards** ask about the present: **Mood** ("How do you feel today?") and **Sleep** ("Last night"). They always record **today**.
 - **Day cards** ask about a whole day: **Food, Alcohol and Smoke-free**. Which day they record depends on the time the check-in is opened:
 
-| Opened (local time) | Yesterday's day cards | Day cards ask about | Stored as |
+The rule is applied **to each day card on its own** (team decision, Kataoka, 29 Nov 2026): for example, with yesterday's Food answered and yesterday's Alcohol not, a morning check-in shows "Alcohol yesterday" and no Food card.
+
+| Opened (local time) | Yesterday's answer for this card | This card asks about | Stored as |
 |---|---|---|---|
 | **Morning window**, 04:00-11:59 | Not answered | **Yesterday**: "What did you eat yesterday?", "Alcohol yesterday", "Smoke-free yesterday?" | Yesterday's date |
-| Morning window | Already answered | **Not shown.** Today's can't be answered yet; they come at 12:00, or tomorrow morning as "yesterday" | — |
+| Morning window | Already answered | **Not shown.** Today's can't be answered yet; it comes at 12:00, or tomorrow morning as "yesterday" | — |
 | 12:00-03:59 | Either | **Today** (the wording in section 3) | Today's check-in date |
 
 - **The check-in day runs from 04:00 to 03:59** (config `checkIn.dayStartsAt`, default 04:00), so someone who checks in at 00:30 is still finishing the evening they started. The noon end of the morning window is config `checkIn.morningUntil`, default 12:00.
@@ -381,8 +383,18 @@ Everything that differs from the version you started from (the 28 Nov text of th
 
 | # | Question | For |
 |---|---|---|
-| 1 | **Morning rule (section 4.3), decided by me for this build; please confirm scope.** The cut-off times (04:00 day start, 12:00 end of the morning window) are config. Also: should the weekly reminder text or the onboarding "Morning (8:00)" choice say that morning check-ins cover yesterday's food and drinks? | Kataoka, Seima |
-| 2 | **Alcohol on days with no answer.** The weekly total uses the last 7 days. If a drinker answers on 4 days, are the other 3 left out (and the total scaled), or is the week unmeasured below some number of answered days? Never read as 0 drinks | Dr. Fatima, Hirao |
+| 1 | **Morning rule (section 4.3).** ~~Please confirm scope.~~ **Decided:** the rule is applied per card (Kataoka, team decisions below); the cut-off times (04:00 day start, 12:00 end of the morning window) stay config. Still open: should the weekly reminder text or the onboarding "Morning (8:00)" choice say that morning check-ins cover yesterday's food and drinks? | Seima |
+| 2 | **Alcohol on days with no answer.** The weekly total uses the last 7 days (**decided:** today plus the 6 days before, in local time; team decisions below). If a drinker answers on 4 days, are the other 3 left out (and the total scaled), or is the week unmeasured below some number of answered days? Never read as 0 drinks | Dr. Fatima, Hirao |
 | 3 | **Healthy oils.** "Healthy" is a claim, and sunflower oil (everyday in Azerbaijan) isn't in scoring 6.2's list (olive, rapeseed, sesame). Keep "Healthy oils" with "What counts?", or rename the chip "Olive or other plant oils" and widen the group? | Dr. Fatima, Seima |
 | 4 | **Japanese "3 or more" and question 2.** 「杯」 counts glasses, not 10 g drinks; and 「食べましたか」 doesn't fit sugary drinks | Seima |
 | 5 | **Food chips renamed** ("Fish or seafood", "Sweets or pastries"). These labels are reused on the snap-confirm "Counts as" lines; please carry them over when you update snap-confirm | Kataoka |
+
+## Team decisions
+
+> **Kataoka, 29 Nov 2026: third round (check-in)**
+> - **Onboarding screen 8 answers are day 1's check-in.** Mood (and drinks) answered there are stored as day 1's check-in answers and are not asked again that day (section 4.2; [onboarding T9](onboarding.md#team-decisions)).
+> - **One answered food question counts for its half.** A day with only question 1 answered is a logged day for good groups and unmeasured for limit foods; only question 2, the reverse (as section 3, card D, already says). The 3-logged-days rule in [scoring spec 5](../scoring/scoring-spec.md#5-data-freshness) is counted per half. Hirao: confirm that scoring spec 4 ("Both" required for Food) means each half is scored when measured, not that Food needs both halves on the same days.
+> - **The morning rule applies per card** (section 4.3). Each of Food, Alcohol and Smoke-free looks only at its own answer for yesterday. Closes the scope part of open question 1.
+> - **A drink found in a photo or voice log fills that day's Alcohol answer only after the user confirms the log** ("Looks right"); the card answer still wins ([snap-confirm 5.4 and 14](snap-confirm.md#14-team-decisions)).
+> - **The 7-day window is today plus the 6 days before, in local time** (each answer's own local date, [scoring spec 2 and 8](../scoring/scoring-spec.md)). Used for drinks, food, steps and the smoke-free slip rule.
+> - **Food answers are stored on `checkins`** (`good_groups`, `limit_answer`, `limit_groups`, as built in PRs #44 and #47); `food_days` holds the AI meal results; scoring prefers the check-in answer; `extras` is for non-food Extras only (Gunduz's model, [snap-confirm 14](snap-confirm.md#14-team-decisions)).

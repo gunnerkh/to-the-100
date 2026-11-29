@@ -28,7 +28,7 @@ This spec defines exactly how the To-the-100 score is calculated, so that it can
 | Measured | Has enough valid, fresh data to score (rules in section 5) |
 | Fraction | Points earned divided by points available, from 0 to 1 |
 | Day | The user's local calendar day, using the phone's time zone at the time of the data |
-| Rolling window | The last N complete days plus today so far |
+| Rolling window | N days in total, today included: today so far plus the N − 1 days before, by local date. A 7-day window is today plus the 6 days before (team decision, Kataoka, 29 Nov 2026) |
 
 ## 3. Overall formula
 

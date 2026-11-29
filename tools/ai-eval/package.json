@@ -2,14 +2,20 @@
   "name": "@tothe100/ai-eval",
   "private": true,
   "type": "module",
-  "exports": { ".": "./index.ts" },
+  "exports": {
+    ".": "./index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "run": "node --import tsx src/cli.ts run --gold fixtures/sample-gold-set.json --adapter mock --prices config/prices.example.json --out reports",
     "agreement": "node --import tsx src/cli.ts agreement --gold fixtures/sample-gold-set.json",
-    "cli": "node --import tsx src/cli.ts"
+    "cli": "node --import tsx src/cli.ts",
+    "vendor-check": "node --import tsx src/cli.ts run --gold fixtures/sample-gold-set.json --adapter core-fake --prices config/prices.example.json --out reports --min-items 1"
+  },
+  "dependencies": {
+    "@tothe100/core-ai-extraction": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

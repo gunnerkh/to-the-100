@@ -135,14 +135,14 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 | `profile` | Birth year, sex, height, wheelchair, typical day, region, language, hide-weight flag |
 | `consents` | Purpose, version, granted/withdrawn, timestamp |
 | `health_daily` | Per day: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
-| `checkins` | Per day: mood, mood tags, drinks, smoke-free answer, rested face |
-| `food_days` | Per day: good groups, limit groups, source (tap, photo, voice) |
+| `checkins` | Per day: the user's own answers: mood, mood tags, drinks, smoke-free answer, rested face, and the food answers (`good_groups`, `limit_answer`, `limit_groups`) |
+| `food_days` | Per day: food groups from confirmed AI meal logs (photo, voice). When the day also has a check-in food answer, scoring uses the check-in answer (team decision, Kataoka, 29 Nov 2026; [snap-confirm 14](../design/snap-confirm.md#14-team-decisions)) |
 | `activities` | Logged activities with MET and minutes |
 | `health_numbers` | Type, value, unit, measured date, target-range answer, source |
 | `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes |
 | `periodic_answers` | WHO-5, purpose, close people, groups, waist, with dates |
 | `tobacco` | Status, quit date, products, smoking at home, quit-mode events |
-| `extras` | Day, extra type |
+| `extras` | Day, extra type (non-food Extras only) |
 | `focus` | Week, pillar, action, progress days, dismissed pillars |
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions |
 | `events` | Pseudonymous product events (neutral names) |
@@ -280,6 +280,8 @@ Changes for Gunduz (about 0.5 day):
 - pgTAP guard: the `authenticated` role's `statement_timeout` is set and at least 2 seconds shorter than the settle window.
 - Rule for service-role writers to synced tables (`invite`, scheduled jobs): one statement per transaction, or `set local statement_timeout = '5s'` at the start. Add it to the backend part of `docs/process/pr-checklist.md`.
 - Account deletion and the purge are `DELETE`s, which pull does not report, so the window does not affect them.
+
+**Implementation status (1 Dec 2026, Hirao, branch `sync-followups`):** all seven are coded and tested (migrations `20261202100000` to `20261202100300` with rollbacks, pgTAP in `01_schema_guards` and `08_sync_round_two`, `platform-sync` tests). One change from the text above: `sync_settle_window()`, `sync_cursor_max_age()` and `sync_natural_key()` are in `public`, not `private`. `sync_push` and `sync_pull` run as the caller, and app users have no usage on the `private` schema, so a call from them to a `private` function fails. They are immutable, read-only and executable by `authenticated` only. `private.tombstone_retention()` stays private: only the purge job (service role) reads it. Still open: the Supabase transport must map `rekeyed` and `cursor_expired`, the app must record `sync_change_parked` and call `unparkAll()` after an app update, and the purge job is not built (see the `platform-sync` README).
 
 ### 5.4 Account deletion and export
 - Export: an edge function builds a JSON file of all server data; the app adds local-only data and shares the file.

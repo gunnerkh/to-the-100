@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.3 (founder decisions 31-33 and Kataoka's team decisions added, 29 Nov 2026) |
+| Version | 0.4 (founder decisions 34-36 and Kataoka's third-round team decisions added, 29 Nov 2026) |
 | Last updated | 29 November 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
@@ -118,6 +118,8 @@ Acceptance criteria:
 - "I already have an account" on screen 1 goes straight to sign-in.
 - The app language is chosen in the app, from screen 1. The in-app choice always wins over the phone's language (iOS offers no Azerbaijani system language); with no choice made, the app uses the phone's language if it is English, Azerbaijani or Japanese, otherwise English (team decision).
 - Without health-data consent, screen 8 asks no mood (or drinks) question and shows "Add your data to see your score" instead of a score (team decision).
+- Mood and drinks answered on screen 8 are day 1's check-in answers; they are not asked again that day (team decision).
+- The "Why we ask" texts on screens 5 and 6 use Dr. Fatima's wording (decision 35); AZ and JA by Seima, re-checked by Dr. Fatima.
 
 Details and team decisions: [onboarding](../design/onboarding.md).
 
@@ -127,6 +129,7 @@ As specified in the research report's "Home screen design" section. First screen
 Acceptance criteria:
 - At default text size, the score, Today and "Start check-in" are visible without scrolling on a 390 x 844 pt phone and a 360 x 800 dp Android phone. This week's focus card starts on the first screen with at least its title visible; the rest of the card may continue below the fold (team decision, reading of decision 22, see [Home](../design/home-and-pillars.md#team-decisions)).
 - At 200% text size, "Start check-in" is still on the first screen.
+- At default text, "Start check-in" and "Snap or say a meal" sit side by side, half width each; they stack at 150% and up (decision 34).
 - No red colour is used for scores or trends; every colour has a word next to it.
 
 ### F3. Daily check-in (P0)
@@ -137,6 +140,10 @@ Acceptance criteria:
 - Every card needs an explicit answer or skip; an untapped chip is never read as "no".
 - Answers update the score the same day.
 - Food is recorded only as yes/no per food group, in the check-in and in AI logs. No portion sizes or amounts for food in v1; they are in "Coming soon" (team decision). Drinks keep their size, because the Alcohol area needs grams.
+- One answered food question counts for its half: good groups or limit foods, never both from one answer (team decision).
+- In the morning (04:00-11:59) each day card (Food, Alcohol, Smoke-free) asks about yesterday if yesterday's answer for that card is missing; the rule is applied card by card (team decision; [daily check-in 4.3](../design/daily-check-in.md#43-which-day-each-card-records)).
+- A drink found in a photo or voice log fills that day's Alcohol answer only after the user confirms the log (team decision).
+- 7-day windows are today plus the 6 days before, in local time (team decision).
 
 ### F4. AI photo and voice logging (P0)
 Users can snap a meal or say what they ate, drank or did. AI turns it into food groups, drinks, activities or social moments; the user confirms in one tap.
@@ -147,7 +154,10 @@ Acceptance criteria:
 - Photos and audio are deleted after extraction; only the confirmed result is stored.
 - Voice processing extracts content only and never infers mood or emotion from tone.
 - Labelled as AI-powered in the interface (EU AI Act Art. 50).
-- Free users: 3 AI logs a day; paid: unlimited. The limit is mentioned only when reached. **Every AI read that returns a result counts, even if the user then discards it** (closes, removes everything or retakes). A read that fails because of an error (vendor error, time-out, lost connection, unreadable photo or voice, nothing found) does not count, and neither do lab report photos (F7). Team decision, 29 Nov 2026; it replaces team decision 5 of 28 Nov ("rejected logs don't count"). Details: [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
+- Free users: 3 AI logs a day; paid: unlimited, within the fair-use cap below. The limit is mentioned only when reached. **Every AI read that returns a result counts, even if the user then discards it** (closes, removes everything or retakes). A read that fails because of an error (vendor error, time-out, lost connection, unreadable photo or voice, nothing found) does not count, and neither do lab report photos (F7). Team decision, 29 Nov 2026; it replaces team decision 5 of 28 Nov ("rejected logs don't count"). Details: [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
+- Free limit edges (team decisions): a read counts on the local day it started (a read across midnight counts for the earlier day); the server also refuses a Free user's 7th counted read in any 24 hours, so changing time zones can't add reads.
+- Paid plans (Plus, the free month, family members): a fair-use cap of 30 AI reads a day, counted the same way, with a kind message when reached; reviewed after launch (decision 36).
+- AI read counts (`ai_log_attempts`: date, kind, plan, result; no content) are kept 35 days, then deleted (team decision; in the privacy policy).
 
 ### F5. Weekly review and focus (P0)
 Opens with "Your week" (score change, one insight), then 2-4 questions, monthly or quarterly items when due, and ends with choosing one goal for next week. The weekly focus is suggested from the weakest measured pillar; the user can change it.
@@ -197,7 +207,7 @@ Score history, "why my score moved" and past weekly reviews.
 Always visible in Mood and Me. Crisis lines from a verified list per launch country, with the local emergency number as fallback. Crisis content appears only on explicit self-harm language, never because of a questionnaire score. PAR-Q+-style safety questions before any future fitness test.
 
 ### F14. Subscriptions (P0)
-Individual $5/month or $39/year; family (up to 5 people, including the payer) $8/month or $59/year. Regional pricing allowed. Everything is free except AI logging above 3 a day and paid insights.
+Individual $5/month or $39/year; family (up to 5 people, including the payer) $8/month or $59/year. Regional pricing allowed. Everything is free except AI logging above 3 a day and paid insights. Paid AI logging has a fair-use cap of 30 reads a day (decision 36).
 
 **Free month (decision 26):** the App Store / Google Play 1-month free trial (introductory offer) on every plan, individual and family. The user starts it from the paywall and confirms in the store's sheet; the store decides eligibility and renews into the chosen plan unless the user cancels. There is no app-granted free month and no extra free-month offer after sign-in.
 

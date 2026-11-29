@@ -377,6 +377,19 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# Edge functions (architecture 8). Secrets are never in this file: set them with
+# `supabase secrets set` on a hosted project, or in supabase/functions/.env (git-ignored) for
+# `supabase functions serve --env-file`. See supabase/functions/.env.example.
+[functions.ai-extract]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.quota]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
 [analytics]
 enabled = true
 port = 55427
