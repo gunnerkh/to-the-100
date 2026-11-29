@@ -41,3 +41,38 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/backend
+    steps:
+      - uses: actions/checkout@v7
+
+      # Third-party action pinned to a commit; the CLI version is pinned too.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.78.1
+
+      # Only the local Postgres container (with the auth schema), no other Supabase services.
+      # It applies every file in supabase/migrations on start. No secrets or remote project needed.
+      - name: Start local database and apply migrations
+        run: supabase db start
+
+      - name: pgTAP tests
+        run: supabase test db
+
+      # Same script developers run locally: checks the applied migrations match the folder,
+      # that every migration has a rollback script, and that the rollbacks undo the migrations
+      # cleanly. REQUIRE_DATABASE=1 turns its "skip" into a failure, so CI never passes silently.
+      - name: Migration and rollback checks
+        run: bash scripts/test.sh
+        env:
+          REQUIRE_DATABASE: '1'
+
+      - name: Stop local database
+        if: always()
+        run: supabase stop --no-backup

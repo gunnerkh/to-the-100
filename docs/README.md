@@ -16,7 +16,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Design
 - [Design foundations](design/README.md): principles, navigation, components, tone, accessibility, localisation, standard states
-- [Onboarding](design/onboarding.md) · [Daily check-in and snap/say](design/daily-check-in.md) · [Home, pillars and Progress](design/home-and-pillars.md) · [Weekly review](design/weekly-review.md) · [Family, quit mode, paywall, Me and Need help](design/other-screens.md) · [Notifications](design/notifications.md)
+- [Onboarding](design/onboarding.md) · [Daily check-in and snap/say](design/daily-check-in.md) · [Home, pillars and Progress](design/home-and-pillars.md) · [Weekly review](design/weekly-review.md) · [Family, quit mode and Me](design/other-screens.md) · [Paywall and plans](design/paywall.md) · [Need help?](design/need-help.md) · [Permission screens](design/permissions.md) · [Notifications](design/notifications.md)
 
 ## Architecture
 - [Technical architecture](architecture/architecture.md): stack, monorepo layout, data on the phone vs server, sync, AI pipeline, backend, security, testing, effort estimate and spikes
@@ -29,6 +29,11 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [Team](process/team.md): the eight named Claude Code agents (PM, tech lead, mobile, backend and AI, design, QA, clinical and compliance, localisation) and how to talk to them
 - [Test strategy](qa/test-strategy.md): test levels, edge cases and what each PR needs · [Device test sheet](qa/device-test-sheet.md) · [End-to-end tests (Maestro)](qa/e2e.md): running the flows locally, the test ID convention and the CI proposal
 - [Pull request checklist](process/pr-checklist.md): what every PR must pass before merging (three self-review passes, testing, language, health wording, privacy, accessibility, scoring, AI, backend, release). Short version: `.github/pull_request_template.md`
+
+## Localisation
+- [Glossary](process/glossary.md): the approved word for each key term in English, Azerbaijani and Japanese
+- [String inventory](localisation/string-inventory.md): every user-facing string with its key, context and English fixes
+- [Native review, batch 1](localisation/native-review-batch-1.md): the first 158 strings for the Azerbaijani and Japanese native reviewers, with the reviewer brief
 
 ## Research
 - [Research report](research/research-report.md): evidence, competitors, retention, compliance, monetization and pillar-by-pillar input design
