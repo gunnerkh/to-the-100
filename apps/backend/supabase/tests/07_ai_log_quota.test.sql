@@ -124,7 +124,7 @@ select throws_ok($$ select public.ai_log_reserve('00000000-0000-0000-0000-000000
 -- cannot tell and does not need to), then a fourth attempt.
 select is(public.ai_log_quota('00000000-0000-0000-0000-000000000001', 'Europe/Berlin'),
   jsonb_build_object('plan', 'free', 'local_day', private.ai_local_day('Europe/Berlin', now()),
-                     'daily_limit', 3, 'remaining', 3),
+                     'daily_limit', 3, 'remaining', 3, 'limit_kind', 'free_daily'),
   'a new free user has 3 AI logs left today');
 insert into r select 'free_' || n, pg_temp.read('00000000-0000-0000-0000-000000000001', 'meal_photo', 'Europe/Berlin', true)
   from generate_series(1, 3) as n;
@@ -255,7 +255,8 @@ select is(
   (select count(*)::int from r where name like 'plus_%' and (result ->> 'allowed')::boolean and not (result ->> 'counts')::boolean),
   10, 'Plus: 10 reads in a day, all allowed, none counted');
 select is(public.ai_log_quota('00000000-0000-0000-0000-000000000002', 'Asia/Tokyo') - 'local_day',
-  '{"plan": "plus", "daily_limit": null, "remaining": null}'::jsonb, 'Plus: the quota says unlimited');
+  '{"plan": "plus", "daily_limit": 30, "remaining": 20, "limit_kind": "fair_use"}'::jsonb,
+  'Plus: the quota shows the fair-use cap (30 a day, 20261201100000 migration; see 08_ai_fair_use_cap)');
 insert into r select 'family_' || n, pg_temp.read('00000000-0000-0000-0000-000000000003', 'voice', 'Asia/Baku', true)
   from generate_series(1, 5) as n;
 select is((select count(*)::int from r where name like 'family_%' and (result ->> 'allowed')::boolean), 5,
