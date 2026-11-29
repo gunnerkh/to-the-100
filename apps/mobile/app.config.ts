@@ -28,6 +28,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: placeholderBundleId,
     deploymentTarget: iosDeploymentTarget,
     supportsTablet: false,
+    // Need help? asks whether the phone can call before it shows Call buttons (need-help.md 6).
+    infoPlist: { LSApplicationQueriesSchemes: ['tel', 'sms'] },
   },
   android: {
     package: placeholderBundleId,

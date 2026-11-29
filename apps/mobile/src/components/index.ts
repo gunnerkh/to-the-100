@@ -8,6 +8,8 @@ export { buildHealthSummaryText, formatLocalDateTime, HealthDebugScreen } from '
 export type { HealthDebugScreenProps, HealthSummaryMeta } from './HealthDebugScreen'
 export { HomeScreen, Toast } from './HomeScreen'
 export type { HomeLink, HomeScreenProps, OpenHomeLink, ToastProps } from './HomeScreen'
+export { CrisisLineCard, NeedHelpScreen } from './NeedHelpScreen'
+export type { CrisisLineCardProps, NeedHelpScreenProps, NeedHelpServices } from './NeedHelpScreen'
 export { OnboardingLoadingView, OnboardingProvider, OnboardingStorageErrorView } from './OnboardingProvider'
 export type { OnboardingProviderProps } from './OnboardingProvider'
 export {

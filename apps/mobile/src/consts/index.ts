@@ -42,6 +42,15 @@ export {
 } from './onboarding'
 export type { ConsentMarket, LabelledOption, RangeOption } from './onboarding'
 export {
+  crisisCountries,
+  crisisLines,
+  crisisLinesVersion,
+  fallbackEmergencyNumber,
+  helplineDirectoryUrl,
+  maxCrisisLineCards,
+} from './crisisLines'
+export type { CountryHelp, CrisisCountry, CrisisHours, CrisisLine, ServiceLanguage } from './crisisLines'
+export {
   areaGroups,
   firstReviewOnboardingDay,
   focusTargetDays,
