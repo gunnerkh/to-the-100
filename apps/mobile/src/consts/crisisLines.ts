@@ -195,7 +195,8 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
         hours: { kind: 'open24' },
         languages: ['en'],
         cost: 'free',
-        sourceUrl: 'https://988.ca/',
+        // "Calling 9-8-8 is toll-free ... from any device" (checked 30 Nov 2026); texting is free only on unlimited plans.
+        sourceUrl: 'https://988.ca/get-help/what-to-expect',
       },
     ],
   },
@@ -213,8 +214,9 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
         hours: { kind: 'open24' },
         languages: ['en'],
         cost: 'free',
-        // Lifeline's "Contacting Lifeline" guide. TODO(Dr. Fatima): URL written offline; check it opens.
-        sourceUrl: 'https://www.lifeline.org.au/get-help/contacting-lifeline/',
+        // Lifeline's "Contacting Lifeline – Guide" (checked 30 Nov 2026): calls from a mobile are free;
+        // texts and landline calls may be charged by the provider, so "free" applies to the Call action only.
+        sourceUrl: 'https://www.lifeline.org.au/articles/general/contacting-lifeline',
       },
     ],
   },
