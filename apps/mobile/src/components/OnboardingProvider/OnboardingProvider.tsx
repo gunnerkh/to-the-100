@@ -17,12 +17,12 @@ export const OnboardingProvider = ({ openStore, services, children }: Onboarding
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>
 }
 
-type CenteredProps = { children: ReactNode }
+type CenteredProps = { children: ReactNode; testID: string }
 
-const Centered = ({ children }: CenteredProps) => {
+const Centered = ({ children, testID }: CenteredProps) => {
   const themeColors = useThemeColors()
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.centered, { backgroundColor: themeColors.background }]}>
+    <View testID={testID} accessibilityLiveRegion="polite" style={[styles.centered, { backgroundColor: themeColors.background }]}>
       {children}
     </View>
   )
@@ -33,7 +33,7 @@ export const OnboardingLoadingView = () => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   return (
-    <Centered>
+    <Centered testID="onboarding.loading">
       <ActivityIndicator color={themeColors.accent} />
       <AppText>{t('common.loading')}</AppText>
     </Centered>
@@ -45,10 +45,10 @@ export const OnboardingStorageErrorView = () => {
   const { t } = useTranslation()
   const { retry } = useOnboarding()
   return (
-    <Centered>
+    <Centered testID="onboarding.storageError">
       <AppText variant="title">{t('onboarding.storageError.title')}</AppText>
       <AppText>{t('onboarding.storageError.body')}</AppText>
-      <PrimaryButton label={t('common.tryAgain')} onPress={retry} />
+      <PrimaryButton label={t('common.tryAgain')} onPress={retry} testID="onboarding.storageError.tryAgain" />
     </Centered>
   )
 }

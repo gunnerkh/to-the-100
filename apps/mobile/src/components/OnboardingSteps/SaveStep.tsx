@@ -27,9 +27,8 @@ export const SaveStep = () => {
     router.replace('/')
   }
 
-  const apple = { label: t('onboarding.save.apple'), onPress: () => void signIn('apple'), testID: 'onboarding.rhythm.signIn.apple' }
-  const google = { label: t('onboarding.save.google'), onPress: () => void signIn('google'), testID: 'onboarding.rhythm.signIn.google' }
-  // Sign-in test IDs keep the rhythm prefix of docs/qa/e2e.md 4, where 9a and 9b are one screen.
+  const apple = { label: t('onboarding.save.apple'), onPress: () => void signIn('apple'), testID: 'onboarding.save.signIn.apple' }
+  const google = { label: t('onboarding.save.google'), onPress: () => void signIn('google'), testID: 'onboarding.save.signIn.google' }
   const [first, second] = isIos ? [apple, google] : [google, apple]
 
   return (
@@ -44,7 +43,7 @@ export const SaveStep = () => {
           <SecondaryButton
             label={t('onboarding.save.email')}
             onPress={() => void signIn('email')}
-            testID="onboarding.rhythm.signIn.email"
+            testID="onboarding.save.signIn.email"
           />
           <AppText variant="secondary">{t('onboarding.save.storageNote')}</AppText>
         </>

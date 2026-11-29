@@ -25,6 +25,18 @@ describe('toScoringInput', () => {
     expect(calculateFirstScore(answers(), context).measuredCount).toBe(0)
   })
 
+  it('uses no default age when the birth year is skipped (Kataoka, 29 Nov)', () => {
+    const skipped = answers({ profile: { ...emptyAnswers.profile, birthYear: null, heightCm: 170, weightKg: 70 } })
+    const health: HealthSummary = { activity: { stepDays: 7, avgDailySteps: 8000 } }
+
+    expect(toScoringInput(skipped, { ...context, health }).ageYears).toBeNull()
+    // The general adult range: 8,000 steps earns 5.33 of 8 (the 60-and-over target would give 8).
+    const steps = calculateFirstScore(skipped, { ...context, health }).pillars
+      .find((pillar) => pillar.id === 'activity')
+      ?.components.find((component) => component.id === 'steps')
+    expect(steps?.earned).toBeCloseTo(5.33, 2)
+  })
+
   it('maps a never-smoker with smoke at home', () => {
     const input = toScoringInput(answers({ tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: true } }), context)
 

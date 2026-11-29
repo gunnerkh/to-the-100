@@ -42,7 +42,7 @@ export const CheckInStep = () => {
         options={moodFaceOptions.map((option) => ({
           value: option.value,
           label: t(option.labelKey),
-          testID: `onboarding.firstScore.mood.${option.id}`,
+          testID: `onboarding.checkIn.mood.${option.id}`,
           // Design README 5: "Very low, 1 of 5".
           accessibilityLabel: t('onboarding.checkIn.faceA11yLabel', {
             mood: t(option.labelKey),
@@ -54,14 +54,14 @@ export const CheckInStep = () => {
         onSelect={(mood) => set({ mood })}
       />
       {asksDrinksToday(answers) ? (
-        <View style={styles.drinks} testID="onboarding.firstScore.drinks">
+        <View style={styles.drinks} testID="onboarding.checkIn.drinks">
           <SingleChoice
             question={t('checkIn.drinks.title')}
             options={[
-              { value: 'none', label: t('checkIn.drinks.none'), testID: 'onboarding.firstScore.drinks.none' },
-              { value: '1', label: numberFormat.format(1), testID: 'onboarding.firstScore.drinks.1' },
-              { value: '2', label: numberFormat.format(2), testID: 'onboarding.firstScore.drinks.2' },
-              { value: 'threeOrMore', label: t('checkIn.drinks.threeOrMore'), testID: 'onboarding.firstScore.drinks.3plus' },
+              { value: 'none', label: t('checkIn.drinks.none'), testID: 'onboarding.checkIn.drinks.none' },
+              { value: '1', label: numberFormat.format(1), testID: 'onboarding.checkIn.drinks.1' },
+              { value: '2', label: numberFormat.format(2), testID: 'onboarding.checkIn.drinks.2' },
+              { value: 'threeOrMore', label: t('checkIn.drinks.threeOrMore'), testID: 'onboarding.checkIn.drinks.3plus' },
             ]}
             selected={drinksChoice}
             onSelect={(choice: DrinksChoice) => set({ drinksToday: drinksFor[choice] })}
@@ -71,7 +71,7 @@ export const CheckInStep = () => {
           {drinksChoice === 'threeOrMore' ? (
             <Stepper
               label={t('checkIn.drinks.countLabel')}
-              testID="onboarding.firstScore.drinks.count"
+              testID="onboarding.checkIn.drinks.count"
               value={checkIn.drinksToday}
               onChange={(drinksToday) => set({ drinksToday })}
               min={drinksStepperStart}

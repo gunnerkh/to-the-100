@@ -100,7 +100,7 @@ describe('onboarding flow', () => {
     await press('onboarding.baseline.crisisContacts.3to5')
     await press('onboarding.baseline.continue')
     await screen.findByTestId('onboarding.checkIn')
-    await press('onboarding.firstScore.mood.4')
+    await press('onboarding.checkIn.mood.4')
     await press('onboarding.checkIn.continue')
     await screen.findByTestId('onboarding.firstScore.building')
     await press('onboarding.firstScore.makeFocus')
@@ -108,7 +108,7 @@ describe('onboarding flow', () => {
     await press('onboarding.rhythm.checkInTime.morning')
     await press('onboarding.rhythm.continue')
     await screen.findByTestId('onboarding.save')
-    await press('onboarding.rhythm.signIn.email')
+    await press('onboarding.save.signIn.email')
 
     await screen.findByTestId('tabs.home')
     expect(view.getPathname()).toBe('/')
@@ -234,8 +234,8 @@ describe('alcohol and the first check-in', () => {
   it('asks drinkers about drinks today', async () => {
     const { repository } = await start({ step: 'checkIn', answers: { alcohol: 'yes' } })
 
-    await press('onboarding.firstScore.drinks.3plus')
-    await press('onboarding.firstScore.drinks.count.increase')
+    await press('onboarding.checkIn.drinks.3plus')
+    await press('onboarding.checkIn.drinks.count.increase')
 
     await waitFor(() => expect(storedAnswers(repository).checkIn.drinksToday).toBe(4))
   })
@@ -243,7 +243,7 @@ describe('alcohol and the first check-in', () => {
   it('never asks non-drinkers about drinks', async () => {
     await start({ step: 'checkIn', answers: { alcohol: 'noOrRarely' } })
 
-    expect(screen.queryByTestId('onboarding.firstScore.drinks')).toBeNull()
+    expect(screen.queryByTestId('onboarding.checkIn.drinks')).toBeNull()
   })
 
   it('reads each mood face with its position', async () => {
@@ -407,7 +407,7 @@ describe('rhythm and save', () => {
   it('stays on the screen when sign-in is cancelled', async () => {
     const { repository } = await start({ step: 'save', services: { signIn: jest.fn(async () => 'cancelled' as const) } })
 
-    await press('onboarding.rhythm.signIn.google')
+    await press('onboarding.save.signIn.google')
 
     await waitFor(() => expect(screen.getByTestId('onboarding.save')).toBeOnTheScreen())
     expect(repository.state?.completedAt).toBeNull()
@@ -429,6 +429,30 @@ const failingWrite = () =>
   jest.fn(async () => {
     throw new Error('disk full')
   })
+
+describe('storage states', () => {
+  it('shows the loading view, then the error view with a retry that opens the store again', async () => {
+    const repository = createMemoryRepository()
+    let attempts = 0
+    let failLoad: () => void = () => undefined
+    repository.loadState = jest.fn(
+      () =>
+        new Promise((resolve, reject) => {
+          attempts += 1
+          if (attempts === 1) failLoad = () => reject(new Error('locked'))
+          else resolve(null)
+        }),
+    )
+    await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding/welcome' })
+
+    expect(await screen.findByTestId('onboarding.loading')).toBeOnTheScreen()
+    await act(async () => failLoad())
+    expect(await screen.findByTestId('onboarding.storageError')).toBeOnTheScreen()
+
+    await press('onboarding.storageError.tryAgain')
+    expect(await screen.findByTestId('onboarding.welcome')).toBeOnTheScreen()
+  })
+})
 
 describe('declined health-data consent (Kataoka, 29 Nov)', () => {
   it('treats a ticked box plus "Not now" as a decline', async () => {
@@ -535,7 +559,7 @@ describe('write failures', () => {
     const { repository } = await start({ step: 'save' })
     repository.saveProfile = failingWrite()
 
-    await press('onboarding.rhythm.signIn.email')
+    await press('onboarding.save.signIn.email')
 
     expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
     expect(repository.state?.completedAt).toBeNull()
@@ -546,7 +570,7 @@ describe('write failures', () => {
     const { repository } = await start({ step: 'save' })
     repository.saveState = failingWrite()
 
-    await press('onboarding.rhythm.signIn.email')
+    await press('onboarding.save.signIn.email')
 
     expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
     expect(screen.queryByTestId('tabs.home')).toBeNull()
