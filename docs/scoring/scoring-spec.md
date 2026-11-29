@@ -297,6 +297,7 @@ Exception: a current smoker sees "Quit plan" on Smoke-free instead of a level.
 | Data entered for a past date | Recalculate the affected days; history snapshots are updated |
 | Config version change | Recalculate current score; keep old snapshots with their version; show "Scoring updated" in Progress |
 | User changes birth year or sex | Recalculate from the next snapshot |
+| Birth year skipped (age unknown) | No default age. Age-banded rules (steps target, BMI bands) use the general adult range: under 60 for steps, under 65 for BMI. Recalculate once a birth year is added |
 | Input outside its valid range (for example purpose answer 0, WHO-5 raw 40) | Clamped to the range before scoring (section 6); the component stays between 0 and its maximum |
 | Pregnancy | Not supported in Version 1; Body and Activity rules may not fit. The app shows a note in Body settings **(to design)** |
 

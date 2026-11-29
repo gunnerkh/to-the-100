@@ -33,6 +33,11 @@ describe('6.1 Activity: steps', () => {
     expect(componentEarned(at60, 'activity', 'steps')).toBe(8)
   })
 
+  it('uses the general adult 10,000-step target when the age is unknown', () => {
+    const unknownAge = score({ ageYears: null, activity: { stepDays: 7, avgDailySteps: 8000 } })
+    expect(componentEarned(unknownAge, 'activity', 'steps')).toBe(5.33)
+  })
+
   it('measures steps with exactly 4 days of data', () => {
     const result = score({ activity: { stepDays: 4, avgDailySteps: 10000 } })
     expect(pillar(result, 'activity').measured).toBe(true)
@@ -541,7 +546,7 @@ describe('6.8 Alcohol', () => {
 })
 
 describe('6.9 Body', () => {
-  const bmi = (ageYears: number, value: number) => componentEarned(score({ ageYears, body: { bmi: value } }), 'body', 'bmi')
+  const bmi = (ageYears: number | null, value: number) => componentEarned(score({ ageYears, body: { bmi: value } }), 'body', 'bmi')
 
   it.each([
     [10, 1],
@@ -575,6 +580,14 @@ describe('6.9 Body', () => {
     [50, 0.5],
   ])('65 and over (age 65): BMI %d gives %d', (value, expected) => {
     expect(bmi(65, value)).toBe(expected)
+  })
+
+  it.each([
+    [27, 1.5],
+    [31, 0.5],
+    [20, 3],
+  ])('unknown age: BMI %d uses the under-65 bands (%d)', (value, expected) => {
+    expect(bmi(null, value)).toBe(expected)
   })
 
   it('a BMI below every band scores 0', () => {

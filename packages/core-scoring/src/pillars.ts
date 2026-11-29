@@ -51,6 +51,9 @@ export const scoreActivity = (input: ScoringInput, config: ScoringConfig): Compo
   ]
 }
 
+// An unknown age is never treated as older: the general adult range applies (spec section 10).
+const isAtLeast = (ageYears: number | null, fromAge: number): boolean => ageYears !== null && ageYears >= fromAge
+
 /** Steps (or pushes for wheelchair users) as a 0-1 fraction; null without enough days of data. */
 const movementFraction = (input: ScoringInput, config: ScoringConfig): number | null => {
   const activity = input.activity
@@ -59,7 +62,7 @@ const movementFraction = (input: ScoringInput, config: ScoringConfig): number | 
   const { steps, pushes } = config.activity
   if (input.wheelchair) return isPresent(activity.avgDailyPushes) ? lerpIn(activity.avgDailyPushes, pushes) : null
   if (!isPresent(activity.avgDailySteps)) return null
-  const fullAt = input.ageYears >= steps.olderFromAge ? steps.fullAtOlder : steps.fullAtYounger
+  const fullAt = isAtLeast(input.ageYears, steps.olderFromAge) ? steps.fullAtOlder : steps.fullAtYounger
   return lerpIn(activity.avgDailySteps, { from: steps.zeroAt, to: fullAt })
 }
 
@@ -220,10 +223,10 @@ export const scoreBody = (input: ScoringInput, config: ScoringConfig): Component
   return [points('bmi', bmi), scaled('waistToHeight', waist)]
 }
 
-const bmiPoints = (bmi: number, ageYears: number, config: ScoringConfig): number => {
+const bmiPoints = (bmi: number, ageYears: number | null, config: ScoringConfig): number => {
   const band = config.body.bmiBands.find((entry) => bmi >= entry.from && bmi < entry.to)
   if (!band) return 0
-  return ageYears >= config.body.bmiOlderFromAge ? band.older : band.younger
+  return isAtLeast(ageYears, config.body.bmiOlderFromAge) ? band.older : band.younger
 }
 
 export const scoreMood = (input: ScoringInput, config: ScoringConfig): Components<'mood'> => {

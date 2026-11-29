@@ -2,7 +2,6 @@ import type { HealthCoverageReport } from '@tothe100/platform-health'
 import {
   areasToAdd,
   calculateFirstScore,
-  defaultAgeYears,
   knownLines,
   missingAreasForNumber,
   summarizeHealth,
@@ -13,13 +12,13 @@ import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } fro
 
 const now = new Date(2026, 10, 29)
 const context = { now, country: 'AZ', health: null }
-const answers = (change: Partial<OnboardingAnswers> = {}): OnboardingAnswers => ({ ...emptyAnswers, healthConsent: 'granted', ...change })
+const answers = (change: Partial<OnboardingAnswers> = {}): OnboardingAnswers => ({ ...emptyAnswers, ...change })
 
 describe('toScoringInput', () => {
   it('leaves every unanswered area out, so nothing counts as zero', () => {
     const input = toScoringInput(answers(), context)
 
-    expect(input).toMatchObject({ ageYears: defaultAgeYears, sex: 'unspecified', wheelchair: false, country: 'AZ' })
+    expect(input).toMatchObject({ ageYears: null, sex: 'unspecified', wheelchair: false, country: 'AZ' })
     expect(input.tobacco).toBeUndefined()
     expect(input.alcohol).toBeUndefined()
     expect(input.body).toBeUndefined()
@@ -76,7 +75,7 @@ describe('toScoringInput', () => {
   })
 
   it('adds steps and sleep from Health', () => {
-    const health: HealthSummary = { stepDays: 7, avgDailySteps: 8000, sleepNights: 6, avgSleepHours: 7.5 }
+    const health: HealthSummary = { activity: { stepDays: 7, avgDailySteps: 8000 }, sleep: { nights: 6, avgHours: 7.5 } }
 
     expect(toScoringInput(answers(), { ...context, health })).toMatchObject({
       activity: { stepDays: 7, avgDailySteps: 8000 },
@@ -102,7 +101,7 @@ describe('first score reveal', () => {
   })
 
   it('shows a number once Health adds steps and sleep', () => {
-    const health: HealthSummary = { stepDays: 7, avgDailySteps: 9000, sleepNights: 7, avgSleepHours: 7.5 }
+    const health: HealthSummary = { activity: { stepDays: 7, avgDailySteps: 9000 }, sleep: { nights: 7, avgHours: 7.5 } }
     const result = calculateFirstScore(typicalPhoneOnly, { ...context, health })
 
     expect(result.measuredCount).toBe(6)
@@ -110,7 +109,7 @@ describe('first score reveal', () => {
   })
 
   it('lists at most 3 known areas, strongest first, and activity "from your steps"', () => {
-    const health: HealthSummary = { stepDays: 7, avgDailySteps: 9000, sleepNights: 7, avgSleepHours: 7.5 }
+    const health: HealthSummary = { activity: { stepDays: 7, avgDailySteps: 9000 }, sleep: { nights: 7, avgHours: 7.5 } }
     const lines = knownLines(calculateFirstScore(typicalPhoneOnly, { ...context, health }))
 
     expect(lines).toHaveLength(3)
@@ -141,12 +140,12 @@ describe('summarizeHealth', () => {
     const nights = [night(21, 600), ...Array.from({ length: 7 }, (_, index) => night(22 + index, index === 0 ? 0 : 420))]
     const report = { days, nights } as unknown as HealthCoverageReport
 
-    expect(summarizeHealth(report)).toEqual({ stepDays: 6, avgDailySteps: 6000, sleepNights: 6, avgSleepHours: 7 })
+    expect(summarizeHealth(report)).toEqual({ activity: { stepDays: 6, avgDailySteps: 6000 }, sleep: { nights: 6, avgHours: 7 } })
   })
 
   it('falls back to time in bed when only "in bed" is recorded', () => {
     const report = { days: [], nights: [night(28, 0, 480)] } as unknown as HealthCoverageReport
 
-    expect(summarizeHealth(report)).toMatchObject({ sleepNights: 1, avgSleepHours: 8, stepDays: 0, avgDailySteps: null })
+    expect(summarizeHealth(report)).toEqual({ activity: undefined, sleep: { nights: 1, avgHours: 8 } })
   })
 })

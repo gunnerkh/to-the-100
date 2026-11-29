@@ -1,65 +1,38 @@
-import { calculateScore, pickFocus, scoringConfigV1 } from '@tothe100/core-scoring'
-import type { Level, PillarId, ScoreResult, ScoringInput, TobaccoStatus } from '@tothe100/core-scoring'
+import {
+  activityFromDailySteps,
+  calculateScore,
+  pickFocus,
+  scoringConfigV1,
+  sleepFromNightlyHours,
+  tobaccoStatusFor,
+  yearsSinceQuitFor,
+} from '@tothe100/core-scoring'
+import type { Level, PillarId, ScoreResult, ScoringInput, TobaccoUse } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
-import type { MainFocus, OnboardingAnswers, StoppedAgo, TobaccoAnswers } from './onboardingAnswers'
+import type { MainFocus, OnboardingAnswers, TobaccoAnswers, TobaccoStatus } from './onboardingAnswers'
 
-// Steps and sleep from the 30-day import, reduced to the rolling 7-day window the score uses (scoring spec 5).
-export type HealthSummary = {
-  stepDays: number
-  avgDailySteps: number | null
-  sleepNights: number
-  avgSleepHours: number | null
-}
+// Steps and sleep from the 30-day import. The rolling windows are core-scoring rules; this only reads
+// the platform report into plain numbers.
+export type HealthSummary = Pick<ScoringInput, 'activity' | 'sleep'>
 
-const scoringWindowDays = 7
+export const summarizeHealth = (report: HealthCoverageReport): HealthSummary => ({
+  // The report ends with today, which is still going.
+  activity: activityFromDailySteps(report.days.map((day) => day.steps), { lastDayIsToday: true }),
+  // Nights are dated by the wake-up day, so last night (ending today) is the last entry.
+  sleep: sleepFromNightlyHours(
+    report.nights.map((night) =>
+      night.sessionCount > 0 ? (night.asleepMinutes > 0 ? night.asleepMinutes : night.inBedMinutes) / 60 : null,
+    ),
+  ),
+})
 
-// Used when the birth year was skipped. TODO(Kataoka): confirm the default age (spec gap).
-export const defaultAgeYears = 55
-
-const average = (values: readonly number[]): number | null =>
-  values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length
-
-export const summarizeHealth = (report: HealthCoverageReport): HealthSummary => {
-  // Today is still going, so steps use the 7 full days before it. Sleep is dated by the wake-up day,
-  // so last night (ending today) counts.
-  const steps = report.days
-    .slice(-(scoringWindowDays + 1), -1)
-    .map((day) => day.steps)
-    .filter((value): value is number => value !== null)
-  const sleepHours = report.nights
-    .slice(-scoringWindowDays)
-    .filter((night) => night.sessionCount > 0)
-    .map((night) => (night.asleepMinutes > 0 ? night.asleepMinutes : night.inBedMinutes) / 60)
-  return {
-    stepDays: steps.length,
-    avgDailySteps: average(steps),
-    sleepNights: sleepHours.length,
-    avgSleepHours: average(sleepHours),
-  }
-}
-
-// Lower bound of each answer, matching the quit-year bands in the scoring config.
-const yearsSinceQuit: Record<StoppedAgo, number> = { under1: 0, '1to5': 1, '5to15': 5, over15: 15 }
-
-const scoringTobaccoStatus = (tobacco: TobaccoAnswers): TobaccoStatus | null => {
-  switch (tobacco.status) {
-    case 'never':
-      return 'never'
-    case 'usedTo':
-      return 'formerSmoker'
-    case 'yes':
-      return tobacco.products.length > 0 && tobacco.products.every((product) => product === 'vape') ? 'vapeOnly' : 'current'
-    default:
-      return null
-  }
-}
+const tobaccoUse: Record<TobaccoStatus, TobaccoUse> = { never: 'never', usedTo: 'former', yes: 'current' }
 
 const tobaccoInput = (tobacco: TobaccoAnswers): ScoringInput['tobacco'] => {
-  const status = scoringTobaccoStatus(tobacco)
-  if (!status) return undefined
+  if (!tobacco.status) return undefined
   return {
-    status,
-    yearsSinceQuit: tobacco.stoppedAgo ? yearsSinceQuit[tobacco.stoppedAgo] : null,
+    status: tobaccoStatusFor(tobaccoUse[tobacco.status], tobacco.products),
+    yearsSinceQuit: tobacco.stoppedAgo ? yearsSinceQuitFor(tobacco.stoppedAgo) : null,
     smokingAtHome: tobacco.smokeAtHome === true,
   }
 }
@@ -93,17 +66,18 @@ export const toScoringInput = (answers: OnboardingAnswers, { now, country, healt
   const closePeople = baseline.closePeople && baseline.closePeople !== 'notSure' ? baseline.closePeople : null
 
   return {
-    ageYears: profile.birthYear ? now.getFullYear() - profile.birthYear : defaultAgeYears,
+    // No default age when the birth year was skipped: core-scoring then uses the general adult ranges.
+    ageYears: profile.birthYear ? now.getFullYear() - profile.birthYear : null,
     sex: profile.sex ?? 'unspecified',
     country,
     wheelchair: profile.wheelchair === true,
-    activity: health && health.stepDays > 0 ? { stepDays: health.stepDays, avgDailySteps: health.avgDailySteps } : undefined,
+    activity: health?.activity,
     tobacco: tobaccoInput(answers.tobacco),
     fitness: strength === null ? undefined : { strengthDaysPerWeek: strength, weeksAnswered: 1 },
     familyFriends: closePeople ? { weeksAnswered: 0, closePeople } : undefined,
     alcohol: alcoholInput(answers),
     body: bmi === null ? undefined : { bmi },
-    sleep: health && health.sleepNights > 0 ? { nights: health.sleepNights, avgHours: health.avgSleepHours ?? 0 } : undefined,
+    sleep: health?.sleep,
     mood: checkIn.mood === null ? undefined : { taps30d: 1, avgMood: checkIn.mood },
   }
 }
