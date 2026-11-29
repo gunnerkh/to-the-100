@@ -14,6 +14,7 @@ The sync layer between the phone and the backend (architecture 5.3 and 5.3.1): r
 | `Outbox` | Contract for the queue of local changes waiting to be pushed. |
 | `createMemoryOutbox()` | In-memory reference implementation, for tests. |
 | `createSyncClient({ transport, outbox, store })` | Pushes the outbox, then pulls each table, with retries and back-off. |
+| `createSupabaseTransport(rpc)`, `isRetryableSyncError`, `SyncTransportError` | The transport for the `sync_push` and `sync_pull` RPCs (section below). |
 | `SyncTransport`, `SyncStore` | What the app supplies: the network calls, and the local copies plus pull cursors and full-pull state. |
 | `maxRejections`, `maxUnanswered` | When a refused change is parked (3 server refusals; 10 for `unanswered`). |
 
@@ -53,13 +54,25 @@ One entry per record, with an operation: `insert` for a record created on this d
 - **Buddy links** are pulled only by their owner. This is deliberate (architecture 5.3.2, decision 6): the buddy reads what is shared live through `buddy_shared_status()` and never stores another person's sharing switches.
 - **Retries:** each call is tried up to 4 times with exponential back-off (500 ms doubling, capped at 30 s, jitter between half and the full delay). `retry.isRetryable` lets the app stop retrying errors such as a signed-out session. The pass stops at the first call that still fails; work done before it is kept.
 
+## Supabase transport
+
+`createSupabaseTransport(rpc)` is the `SyncTransport` for `apps/backend`. `rpc` is `(fn, args) => client.rpc(fn, args)` from the app's Supabase client, so this package does not import supabase-js.
+
+- Records go out with snake_case column names (`moodTags` to `mood_tags`, `updatedAt` to `updated_at`) and come back camelCase. `userId` is never sent and `user_id` is dropped if a server sends it.
+- Push answers: `accepted`, `rejected` (`id`, `reason`; an unknown reason counts as `invalid`), `dropped` and `rekeyed` (`from_id`, `record`). Pull answers: `records`, `next_cursor`, `has_more`, `cursor_expired`. **A missing field counts as `[]`, `null` or `false`**, so the app keeps working against a server without the latest migrations. `parked` is not a server field: the client decides it from the rejection counts.
+- Errors are `SyncTransportError` with a `kind` and the database code only, never the server message. `auth` (`42501`, `PGRST301`-`303`, HTTP 401/403) and `request` (`22023`, `PGRST202`, HTTP 400/404) are not retryable; pass `isRetryableSyncError` as `retry.isRetryable`. A thrown request (offline) and server errors are retried.
+
+## Where the rest lives
+
+- **Persistent outbox and store:** `platform-storage` (`sync_outbox` and `sync_state` tables, migration 4; `createSyncOutboxRepository`, `createSyncStateRepository`, the check-in repository's sync methods). A check-in save and its outbox entry commit in one transaction. Platform packages cannot import each other, so the app joins the two (`apps/mobile/src/sync/syncAdapters.ts`). Only `checkins` has a local table so far; the app pulls only `checkins` until the other repositories get sync methods.
+- **When sync runs:** `apps/mobile/src/sync/syncScheduler.ts`: app start, foreground, 2 seconds after a check-in save, sign-in; retries with back-off from 30 s to 15 min; never blocks the UI. Nothing syncs without sign-in **and** the health-data consent.
+- **Parked changes:** the app queues the neutral event `sync_change_parked` (name, time, app version and device id only: the events table has no properties column, so the table and reason cannot be sent; only with product-improvement consent) and calls `outbox.unparkAll()` once per app version.
+- **Tombstone purge:** `apps/backend` migration `20261203100000_purge_job.sql`, daily with pg_cron.
+
 ## Not built yet
 
-- The Supabase transport (in the app): calls the RPCs, maps camelCase to snake_case, and should mark auth errors as not retryable.
-- In the Supabase transport: map `rekeyed` (`from_id`) and `cursor_expired`, treating a missing field as `[]` or `false` so the app keeps working against a server without these migrations.
-- In the app: record the neutral event `sync_change_parked` (table and reason only) for each `parked` entry, and call `outbox.unparkAll()` once after an app update.
-- The 30-day tombstone purge job (reads `private.tombstone_retention()`; one statement per transaction, see PR checklist L).
-- A persistent outbox and store in the encrypted database (`platform-storage`). The real store should check pending ids and write in one transaction; the memory versions can interleave an edit between the two steps (the next pass corrects it).
+- Sync for the other tables (profile, consents, food days and the rest): each needs a local table with the sync columns and the four store operations.
+- Carrying the table and reason with `sync_change_parked`: needs two enum-checked columns on `events` (Dr. Fatima to agree first).
 
 ## Round 2 decisions (architecture 5.3.2): all coded
 

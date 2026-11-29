@@ -199,6 +199,26 @@ numbers are config, not code). Migration `20261201100000_ai_fair_use_cap.sql`.
   `ai_log_reserve` and `ai_log_quota` (Plus and family unlimited) and drops the config row. No
   user data is lost.
 
+## Scheduled jobs
+
+Migration `20261203100000_purge_job.sql`. `private.purge_expired_rows()` hard-deletes:
+
+- tombstones (`deleted = true`) older than `private.tombstone_retention()` (30 days) in every
+  synced table (`public.sync_table_mode(table)` is not null), and
+- `private.ai_log_attempts` rows older than `private.ai_log_attempts_retention()` (35 days;
+  decided 29 Nov, only today and the last 24 hours are needed for the limits).
+
+Live rows are never touched. It is a procedure that commits after every batch (1000 rows by
+default), so each transaction is one delete statement (PR checklist L); a delete does not write
+`updated_at`, so pull cursors and the settle window are not affected. It runs **daily at 03:15 UTC
+through pg_cron** (job `purge-expired-rows`), which local Supabase and hosted projects include. If
+a project has no pg_cron, the migration only installs the procedure and prints a notice; then run
+`call private.purge_expired_rows();` once a day by other means (for example a scheduled edge
+function calling it through a service-role SQL connection). Call it at top level, not inside a
+transaction block. Tests: `supabase/tests/09_purge_job.test.sql` (batches, cut-offs, access, the
+schedule) and `scripts/test-purge-job.sh` (the procedure itself, run by `pnpm test`). Rollback
+removes the schedule and functions and keeps the pg_cron extension.
+
 ## Edge functions
 
 Deno, under `supabase/functions`. The extraction logic (request parser, prompts, strict output
@@ -311,8 +331,9 @@ environment with real users.
 ## Not yet verified or built
 
 - **Not tested against a hosted project** (staging or production). No cloud project exists.
-- **Not tested with real Auth sign-ins.** Tests set the JWT claims and the `authenticated` role
-  directly, which is how PostgREST applies them, but no request went through the API gateway.
+- **pgTAP tests set the JWT claims** and the `authenticated` role directly, which is how
+  PostgREST applies them. Real Auth sign-ins through the API gateway are covered by the app's
+  sync integration test (the Sync point below), for check-ins only.
 - **Rollbacks not tested on a copy of staging data** (PR checklist L), because there is no
   staging yet.
 - **Edge functions** `invite`, `export-data`, `delete-account` and `revenuecat-webhook` are not
@@ -325,16 +346,12 @@ environment with real users.
 - **Not modelled yet:** the `subscriptions` history and family groups (F14; only the resulting
   plan is in `private.entitlements`), quit-mode event history, display names for buddies, and
   the 5-buddy limit (to be enforced by `invite`).
-- **Scheduled jobs** not built: purge of soft-deleted rows after 30 days, events older than
-  13 months, purge of `private.ai_log_attempts` after **35 days** (decided; only today and the last
-  24 hours are needed for the limit). No quota reset job is needed: the limit is counted per
-  local day.
+- **Scheduled jobs:** events older than 13 months are not purged yet. No quota reset job is
+  needed: the limit is counted per local day. The tombstone and AI-attempt purge is built (see
+  "Scheduled jobs" above).
 - **Day boundaries.** `shared_status` uses the database's `current_date` (UTC), not the
   owner's local date.
-- **Sync:** the RPCs rely on Supabase's 8-second statement timeout for API roles for the pull
-  settle window; if that timeout is raised, raise the window with it. Two phones that create a
-  record for the same day offline get a `conflict` for the second one; how the app resolves that
-  is open. Tables with one row per user or week (`profile`, `tobacco`, `weekly_answers`,
-  `focus`, `score_snapshots`) still count tombstones in their unique constraints. A phone whose
-  cursor is older than the 30-day tombstone purge can miss deletes; a full re-pull rule is not
-  built.
+- **Sync:** tested end to end for check-ins with real Auth sessions through the API gateway
+  (`apps/mobile`, `pnpm test:sync-integration`: two phones on one account, a check-in and its
+  delete, the same day on both phones, no consent). The other tables are not synced by the app
+  yet.
