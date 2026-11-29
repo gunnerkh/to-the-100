@@ -56,10 +56,21 @@ export type OutboxEntry<TFields extends object = object> = OutboxKey & {
   operation: SyncOperation
   /** Increases on every enqueue; lets `acknowledge` tell a pushed entry from a newer edit. */
   sequence: number
-  attempts: number
+  /**
+   * Times the server refused this version of the record (an answer, not a network failure).
+   * A new edit starts again at 0.
+   */
+  rejections: number
+  /**
+   * Given up after too many rejections (architecture 5.3.2, decision 5): kept, so the user's value
+   * stays on the phone, but skipped by `peek` and `size` until `unparkAll`.
+   */
+  parked: boolean
 }
 
 export type OutboxAcknowledgement = OutboxKey & Pick<OutboxEntry, 'sequence' | 'operation'>
+
+export type OutboxVersion = OutboxKey & Pick<OutboxEntry, 'sequence'>
 
 /**
  * Local changes waiting to be pushed. One entry per record: enqueueing a record that is already
@@ -77,7 +88,7 @@ export type Outbox = {
     record: SyncRecord<TFields>,
     operation: SyncOperation,
   ) => Promise<void>
-  /** Oldest first, at most `limit` entries. Does not remove them. */
+  /** Oldest first, at most `limit` entries, parked ones left out. Does not remove them. */
   peek: (limit: number) => Promise<readonly OutboxEntry[]>
   /**
    * Removes pushed entries. An entry is removed only if its sequence still matches, so an edit
@@ -90,14 +101,31 @@ export type Outbox = {
    * that lost to a tombstone. A later edit of a deleted record loses too (delete wins).
    */
   discard: (keys: readonly OutboxKey[]) => Promise<void>
-  /** Counts a failed push attempt; the entries stay queued. */
-  recordFailure: (keys: readonly OutboxKey[]) => Promise<void>
-  /** Ids in `table` with an unpushed local change; input to `mergePulledRecords`. */
-  pendingIds: (table: SyncTable) => Promise<ReadonlySet<string>>
+  /**
+   * Counts a server refusal of the given versions; the entries stay queued. An entry edited since
+   * (other sequence) is not counted. Returns the counted entries with their new totals.
+   */
+  recordRejection: (versions: readonly OutboxVersion[]) => Promise<readonly OutboxEntry[]>
+  /** Parks entries: kept, but no longer pushed. A new edit of the record unparks it. */
+  park: (keys: readonly OutboxKey[]) => Promise<void>
+  /** Unparks every entry and resets its count. The app calls it once after an app update. */
+  unparkAll: () => Promise<void>
+  /**
+   * Ids in `table` with an unpushed local change, parked ones included; input to
+   * `mergePulledRecords`. With `operation`, only entries of that operation.
+   */
+  pendingIds: (table: SyncTable, operation?: SyncOperation) => Promise<ReadonlySet<string>>
+  /** Entries waiting to be pushed, parked ones left out. */
   size: () => Promise<number>
 }
 
-export type SyncErrorCode = 'idMismatch' | 'invalidTimestamp' | 'invalidLimit' | 'invalidOption' | 'stalledCursor'
+export type SyncErrorCode =
+  | 'idMismatch'
+  | 'invalidTimestamp'
+  | 'invalidLimit'
+  | 'invalidOption'
+  | 'stalledCursor'
+  | 'unexpectedCursorExpiry'
 
 /** Opaque pull position from the server. `null` means "from the beginning". */
 export type SyncCursor = string
@@ -117,6 +145,17 @@ export type PushResult = {
   rejected: readonly { id: string | null; reason: PushRejectionReason }[]
   /** Ids of updates that matched no record (deleted and purged): nothing was stored. */
   dropped: readonly string[]
+  /**
+   * Inserts the server applied to the caller's live record with the same natural key (the same
+   * day filled in on two phones, architecture 5.3.2 decision 1). `record` is the stored row
+   * under the server's id; the phone replaces its own `fromId` with it.
+   */
+  rekeyed: readonly PushRekey[]
+}
+
+export type PushRekey = {
+  fromId: string
+  record: SyncRecord
 }
 
 export type PullPage = {
@@ -125,6 +164,20 @@ export type PullPage = {
   /** Cursor after the last record; unchanged when the page is empty. */
   nextCursor: SyncCursor | null
   hasMore: boolean
+  /**
+   * The cursor is older than the server's tombstone purge can guarantee (29 days, architecture
+   * 5.3.2 decision 4): no records, pull the table again from `null`.
+   */
+  cursorExpired: boolean
+}
+
+/**
+ * A full re-pull of one table after an expired cursor, kept in the store until the last page is
+ * merged, so a pass that fails half way resumes it instead of skipping the reconcile step.
+ */
+export type FullPullState = {
+  /** Ids returned so far by the full pull. */
+  seenIds: readonly string[]
 }
 
 /**
@@ -145,8 +198,25 @@ export type SyncStore = {
   getRecords: (table: SyncTable, ids: readonly string[]) => Promise<ReadonlyMap<string, SyncRecord>>
   /** Writes records as given, tombstones included. */
   putRecords: (table: SyncTable, records: readonly SyncRecord[]) => Promise<void>
+  /**
+   * Turns local records into tombstones (`deleted: true`), keeping their `updatedAt` and other
+   * fields; missing ids are ignored. Used when the server no longer has a record (architecture
+   * 5.3.2, decision 3). The tombstones are not pushed.
+   */
+  markDeleted: (table: SyncTable, ids: readonly string[]) => Promise<void>
+  /**
+   * Hard-deletes local records that never reached the server under their id (a rekeyed insert).
+   * Not a tombstone: no other device knows these ids. Missing ids are ignored.
+   */
+  removeRecords: (table: SyncTable, ids: readonly string[]) => Promise<void>
   getCursor: (table: SyncTable) => Promise<SyncCursor | null>
-  setCursor: (table: SyncTable, cursor: SyncCursor) => Promise<void>
+  /** `null` restarts the table from the beginning. */
+  setCursor: (table: SyncTable, cursor: SyncCursor | null) => Promise<void>
+  /** All local ids of the table, tombstones included. */
+  listIds: (table: SyncTable) => Promise<readonly string[]>
+  getFullPull: (table: SyncTable) => Promise<FullPullState | null>
+  /** `null` once the full pull is complete. */
+  setFullPull: (table: SyncTable, state: FullPullState | null) => Promise<void>
 }
 
 export type RetryOptions = {
@@ -181,10 +251,22 @@ export type SyncRunSummary = {
   pushed: number
   /** Records written to the local store (push responses and pulled pages). */
   written: number
-  /** Changes the server refused; they stay in the outbox. */
+  /** Changes the server refused; they stay in the outbox, except rejected `events`, which are removed. */
   rejected: readonly PushRejection[]
-  /** Updates the server dropped (record purged); removed from the outbox. */
+  /**
+   * Changes given up on in this run (too many rejections). The app records the neutral event
+   * `sync_change_parked` with the table and reason only, never values or ids.
+   */
+  parked: readonly PushRejection[]
+  /** Inserts adopted into an existing record for the same day; keyed by the id this phone had. */
+  rekeyed: readonly OutboxKey[]
+  /** Updates the server dropped (record purged); removed from the outbox, local copy tombstoned. */
   dropped: readonly OutboxKey[]
+  /**
+   * Local records a full re-pull did not return (purged on the server): tombstoned locally, and
+   * their pending updates discarded.
+   */
+  reconciled: readonly OutboxKey[]
   /** Unpushed changes that lost to a tombstone; removed from the outbox. */
   discarded: readonly OutboxKey[]
 }
