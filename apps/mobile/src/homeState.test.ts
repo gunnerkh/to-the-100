@@ -1,0 +1,121 @@
+import type { ScoreResult } from '@tothe100/core-scoring'
+import type { HealthCoverageReport } from '@tothe100/platform-health'
+import { addDays } from './checkInAnswers'
+import { checkInRecord } from './checkInTestHarness'
+import { greetingFor, homeViewFor, type HomeInput } from './homeState'
+import { sleepRowFor, stepsRowFor } from './homeToday'
+
+// Monday 30 November 2026, 15:00 local time.
+const now = new Date(2026, 10, 30, 15, 0)
+const today = '2026-11-30'
+
+const result = (score: number | null, measuredCount: number): ScoreResult => ({ score, measuredCount, totalPillars: 11, pillars: [], configVersion: 'v1' })
+
+const input = (change: Partial<HomeInput> = {}): HomeInput => ({
+  now,
+  score: { status: 'ready', result: result(68, 8) },
+  baselineStart: '2026-11-10',
+  onboardingDay: '2026-11-10',
+  lastWeeklyScore: { score: 65, areasChanged: false },
+  scoringUpdated: false,
+  reviewDay: 'sun',
+  reviewOpenedToday: false,
+  lastActiveDay: addDays(today, -1),
+  isOffline: false,
+  fontScale: 1,
+  ...change,
+})
+
+const view = (change: Partial<HomeInput> = {}) => homeViewFor(input(change), today)
+
+describe('score card (decision table)', () => {
+  it('H1: consent off beats every row and hides review, focus and areas', () => {
+    const home = view({ score: { status: 'noConsent' }, onboardingDay: '2026-11-20', now: new Date(2026, 10, 29, 10, 0) })
+    expect(home.scoreCard).toEqual({ kind: 'off' })
+    expect(home).toMatchObject({ showReviewCard: false, showFocusCard: false, showAreas: false })
+  })
+
+  it('H3: fewer than 6 areas shows the segmented ring and how many areas are missing, never a number', () => {
+    expect(view({ score: { status: 'ready', result: result(null, 4) } }).scoreCard).toEqual({ kind: 'building', measured: 4, total: 11, missing: 2 })
+  })
+
+  it('H4: the baseline line on days 1 to 7, counted from the day the number first showed', () => {
+    expect(view({ baselineStart: today }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 1, total: 7 } })
+    expect(view({ baselineStart: addDays(today, -6) }).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 7 } })
+  })
+
+  it('H5: day 8 or later without an earlier weekly score shows the waiting line with the review day', () => {
+    expect(view({ baselineStart: addDays(today, -7), lastWeeklyScore: null }).scoreCard).toMatchObject({
+      status: { kind: 'waiting', reviewDay: 'sun' },
+    })
+  })
+
+  it('H6: "Scoring updated" replaces the trend, but never the baseline line', () => {
+    expect(view({ scoringUpdated: true }).scoreCard).toMatchObject({ status: { kind: 'updated' } })
+    expect(view({ scoringUpdated: true, baselineStart: today }).scoreCard).toMatchObject({ status: { kind: 'baseline' } })
+  })
+
+  it('H7 and row 8: neutral trend; "See why" when lower, or in both directions after an area changed', () => {
+    expect(view().scoreCard).toMatchObject({ score: 68, status: { kind: 'trend', change: 3, seeWhy: false } })
+    expect(view({ lastWeeklyScore: { score: 70, areasChanged: false } }).scoreCard).toMatchObject({ status: { change: -2, seeWhy: true } })
+    expect(view({ lastWeeklyScore: { score: 64, areasChanged: true } }).scoreCard).toMatchObject({ status: { change: 4, seeWhy: true } })
+  })
+
+  it('shows the loading state, never 0, until the first score exists', () => {
+    expect(view({ score: { status: 'loading' } }).scoreCard).toEqual({ kind: 'loading' })
+  })
+})
+
+describe('other slots', () => {
+  it('H8: review card on the review day from onboarding day 3, until it is opened', () => {
+    const sunday = new Date(2026, 10, 29, 9, 0)
+    const onSunday = (change: Partial<HomeInput>) => homeViewFor(input({ now: sunday, ...change }), '2026-11-29')
+    expect(onSunday({}).showReviewCard).toBe(true)
+    expect(onSunday({ onboardingDay: '2026-11-28' }).showReviewCard).toBe(false)
+    expect(onSunday({ onboardingDay: '2026-11-27' }).showReviewCard).toBe(true)
+    expect(onSunday({ reviewOpenedToday: true }).showReviewCard).toBe(false)
+    expect(view().showReviewCard).toBe(false)
+  })
+
+  it('H12: "Welcome back" after 3 or more days away, otherwise the time of day', () => {
+    expect(greetingFor(new Date(2026, 10, 30, 5, 0), today, null)).toBe('morning')
+    expect(greetingFor(new Date(2026, 10, 30, 11, 59), today, null)).toBe('morning')
+    expect(greetingFor(new Date(2026, 10, 30, 12, 0), today, null)).toBe('afternoon')
+    expect(greetingFor(new Date(2026, 10, 30, 18, 0), today, null)).toBe('evening')
+    expect(greetingFor(new Date(2026, 10, 30, 4, 59), today, null)).toBe('evening')
+    expect(greetingFor(now, today, addDays(today, -2))).toBe('afternoon')
+    expect(greetingFor(now, today, addDays(today, -3))).toBe('welcomeBack')
+  })
+
+  it('H13 and H14: the offline note at every size; large text hides only the date', () => {
+    expect(view({ isOffline: true, fontScale: 2 })).toMatchObject({ showOffline: true, showDate: false, layout: 'large' })
+    expect(view({ fontScale: 1.49 })).toMatchObject({ showDate: true, layout: 'default' })
+    expect(view({ fontScale: 1.5 }).layout).toBe('large')
+  })
+})
+
+const healthWith = (steps: (number | null)[], nights: { date: string; asleepMinutes: number }[] = []): HealthCoverageReport =>
+  ({
+    days: steps.map((value, index) => ({ date: addDays(today, index - steps.length + 1), steps: value })),
+    nights: nights.map((night) => ({ ...night, inBedMinutes: night.asleepMinutes, sessionCount: 1 })),
+  }) as unknown as HealthCoverageReport
+
+describe('Today rows (H10)', () => {
+  it('shows steps against the goal, with the tick once the goal is reached', () => {
+    expect(stepsRowFor(today, healthWith([5000, 6240]), 8000)).toEqual({ kind: 'value', steps: 6240, goal: 8000, reached: false })
+    expect(stepsRowFor(today, healthWith([5000, 8000]), 8000)).toMatchObject({ reached: true })
+  })
+
+  it('says "Not in yet" when only today is missing, and "No step data" after 4 empty days or without health data', () => {
+    expect(stepsRowFor(today, healthWith([5000, null, null, null]), 8000)).toEqual({ kind: 'notInYet' })
+    expect(stepsRowFor(today, healthWith([5000, null, null, null, null]), 8000)).toEqual({ kind: 'noData' })
+    expect(stepsRowFor(today, null, 8000)).toEqual({ kind: 'noData' })
+  })
+
+  it('takes last night from Health first, then from the check-in confirm', () => {
+    expect(sleepRowFor(today, null, healthWith([1], [{ date: today, asleepMinutes: 430 }]))).toEqual({ kind: 'value', minutes: 430 })
+    const confirmed = checkInRecord(today, { sleepStart: new Date(2026, 10, 29, 23, 0).toISOString(), sleepEnd: new Date(2026, 10, 30, 7, 0).toISOString() })
+    expect(sleepRowFor(today, confirmed, null)).toEqual({ kind: 'value', minutes: 480 })
+    expect(sleepRowFor(today, null, null)).toEqual({ kind: 'confirm' })
+  })
+})

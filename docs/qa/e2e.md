@@ -139,8 +139,25 @@ Already in the app (`apps/mobile`):
 | Test ID | Where |
 |---|---|
 | `tabs.bar.home`, `tabs.bar.progress`, `tabs.bar.family`, `tabs.bar.me` | Tab bar buttons (`src/consts/tabs.ts`, `buttonTestID`) |
-| `tabs.home`, `tabs.progress`, `tabs.family`, `tabs.me` | Tab screen roots (`PlaceholderScreen` `testID`) |
-| `tabs.home.title` ... `tabs.me.title` | Tab screen titles |
+| `tabs.home`, `tabs.progress`, `tabs.family`, `tabs.me` | Tab screen roots (`PlaceholderScreen` `testID`; Home's own `ScrollView`) |
+| `tabs.progress.title` ... `tabs.me.title` | Tab screen titles. Home has no title: its header is the greeting, `home.header.greeting` |
+| `tabs.me.needHelp` | "Need help?" row on Me (opens `needHelp.screen`) |
+
+### Home and Need help test IDs (Sulaman, 30 Nov 2026)
+
+| Screen | Root | Elements |
+|---|---|---|
+| Home header | `home.header` | `.greeting`, `.date` (default text only), `.offline` (offline note) |
+| Score card | `home.score` | One of `.state.loading`, `.state.off`, `.state.building`, `.state.number` (the card's button, with the screen reader label), `.state.error`; `.ring`, `.number` (number states only; hidden from screen readers, so Maestro may need `includeHiddenElements`-style matching), `.status` (the one status line), `.areas` (third line); links `.seeWhy`, `.seeWhatChanged`, `.howItWorks` (building and consent off) |
+| Review card | `home.review` | Review day only |
+| Today | `home.today` | `.checkInRow` with `.checkInCount` or `.checkInDone` (value), `.sleepRow`, `.stepsRow`, `.checkSettings` (no step data), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay`, `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
+| Focus card | `home.focus` | `.title`, `.progress` (focus chosen); `.choose` (no focus) |
+| Your areas | `home.areas` | Group cards `home.areas.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; rows `home.area.<pillarId>` (`activity`, `fitness`, `sleep`, `body`, `food`, `smokeFree`, `alcohol`, `mood`, `familyFriends`, `purpose`, `healthNumbers`) |
+| Toasts | | `home.toast.checkInDone`, `home.toast.changesSaved` |
+| Not built stub | `home.notBuilt` | `.title`, `.back`. Every Home link except the check-in opens it |
+| Need help | `needHelp.screen` | `needHelp.close`, `.title`, `.debugBanner` (development builds), `.footer`; layouts `needHelp.state.lines`, `.state.noVerifiedLine` (Azerbaijan, 5.1), `.state.notCovered` (3.1); `needHelp.emergency.text`, `needHelp.emergency.call`, `.emergency.second` (Japan 110), `.emergency.number` and `.emergency.secondNumber` with `needHelp.noCalls` (device can't call, or a tel:/sms: link failed); `needHelp.lines`, cards `needHelp.line.0` ... `.line.2` with `.number`, `.call`, `.text`, `.chat`; `needHelp.trust`, `.trust.message`; `needHelp.directory`; `needHelp.country.change`, `.country.list`, `.country.option.az` (`jp`, `us`, `gb`, `ie`, `ca`, `au`, `in`, `other`) |
+
+`checkIn.mood.needHelp` (check-in Mood card) and `tabs.me.needHelp` open `needHelp.screen`. The old stub's `needHelp.screen.back` is gone (the screen is a modal with `needHelp.close`).
 
 ## 4. Onboarding test IDs
 

@@ -52,6 +52,8 @@ export type CheckInContextValue = {
   // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered.
   finish: (plan: CheckInPlan) => Promise<boolean>
   score: CheckInScoreState
+  // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
+  health: HealthCoverageReport | null
   toast: CheckInToast | null
   dismissToast: () => void
   retry: () => void
@@ -223,7 +225,7 @@ export const useCheckInState = (
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   return useMemo(
-    () => ({ status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, toast, dismissToast, retry }),
-    [status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, toast, dismissToast, retry],
+    () => ({ status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, dismissToast, retry }),
+    [status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, dismissToast, retry],
   )
 }

@@ -12,12 +12,13 @@ export type ButtonProps = {
 }
 
 // The one filled button per screen (design README 1 and 3): full width, 52 pt tall.
-export const PrimaryButton = ({ label, onPress, accessibilityHint, testID }: ButtonProps) => {
+export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, testID }: ButtonProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
@@ -34,12 +35,13 @@ export const PrimaryButton = ({ label, onPress, accessibilityHint, testID }: But
 }
 
 // Outline style, same height as the primary button.
-export const SecondaryButton = ({ label, onPress, accessibilityHint, testID }: ButtonProps) => {
+export const SecondaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, testID }: ButtonProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [

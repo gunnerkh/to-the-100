@@ -30,6 +30,8 @@ export type OnboardingContextValue = {
   healthConsent: ConsentDecision | null
   currentStep: OnboardingStep
   completed: boolean
+  // When onboarding first finished (ISO time); Home counts the first days from it.
+  completedAt: string | null
   // True when the last write to the encrypted database failed; the next successful write clears it.
   saveError: boolean
   services: OnboardingServices
@@ -59,6 +61,7 @@ export const useOnboardingState = (
   const [status, setStatus] = useState<OnboardingStatus>('loading')
   const [snapshot, setSnapshot] = useState<OnboardingSnapshot>(initialSnapshot)
   const [healthConsent, setHealthConsent] = useState<ConsentDecision | null>(null)
+  const [completedAt, setCompletedAt] = useState<string | null>(null)
   const [saveError, setSaveError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<OnboardingStore | null>(null)
@@ -71,12 +74,13 @@ export const useOnboardingState = (
     const load = async () => {
       try {
         const store = await openStore()
-        const { healthConsent: storedConsent, ...loaded } = await store.load()
+        const { healthConsent: storedConsent, completedAt: storedCompletedAt, ...loaded } = await store.load()
         if (!isActive) return
         storeRef.current = store
         snapshotRef.current = loaded
         setSnapshot(loaded)
         setHealthConsent(storedConsent)
+        setCompletedAt(storedCompletedAt)
         setStatus('ready')
       } catch {
         // Storage errors are not logged: they can carry details of the stored answers.
@@ -150,7 +154,8 @@ export const useOnboardingState = (
     await enqueueStrict((store) => store.save(finished))
     snapshotRef.current = finished
     setSnapshot(finished)
-  }, [enqueueStrict])
+    setCompletedAt((current) => current ?? services.now().toISOString())
+  }, [enqueueStrict, services])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
@@ -161,6 +166,7 @@ export const useOnboardingState = (
       healthConsent,
       currentStep: snapshot.currentStep,
       completed: snapshot.completed,
+      completedAt,
       saveError,
       services,
       update,
@@ -169,6 +175,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, completedAt, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
   )
 }
