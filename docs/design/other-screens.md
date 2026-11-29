@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Related | [PRD F9, F10, F13, F14, F15](../product/prd.md) |
+| Related | [PRD F9, F10, F13, F14, F15](../product/prd.md); full specs for the [paywall](paywall.md), [Need help](need-help.md) and [permission screens](permissions.md) |
 
 ## Family tab
 
@@ -46,27 +46,17 @@
 
 ## Paywall
 
-**When it appears:** at the end of the free month; when a free user hits the 3 AI logs a day limit (sheet version); from Me → Plan. Never during onboarding before the first score, and never blocking a score input.
-
-**Layout:**
-1. Title: "Get more from To-the-100"
-2. What Plus adds: Unlimited photo and voice logging · Personal insights in your weekly review · Family plan for up to 5 people (family plan only).
-3. What stays free, said plainly: "Your score, check-ins and buddies stay free."
-4. Plan choice (yearly pre-selected): Yearly $39 ("$3.25 a month") · Monthly $5 · Family yearly $59 · Family monthly $8. Regional prices shown in local currency.
-5. Primary: "Start free month" (or "Continue" after the trial). Secondary: "Not now".
-6. Small text: renewal date, how to cancel, restore purchase, terms, privacy.
-
-**Rules:** no countdown timers, no fake discounts, no pre-ticked extras; "Not now" is always visible; Google Play grace period and account hold on.
+Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Plus, trial wording for both free-month options, restore purchases, family plan, grace period and account hold, no dark patterns).
 
 ## Me tab
 
-1. Name and plan ("Plus · renews 28 Dec").
-2. **Need help?** (always near the top).
+1. Name and plan ("Plus · renews 28 Dec"; all plan states in [paywall 5.3](paywall.md#53-me--plan-and-family)).
+2. **Need help?** (row 2, directly under the name, and on Me's first screen at 200% text; see [need-help.md](need-help.md#2-how-to-reach-it)).
 3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
-4. Plan and family.
-5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; export my data; delete my account.
-6. Notifications: daily check-in time, weekly review day, nudge on or off, quit reminders.
-7. Connected data: Apple Health / Health Connect status and "Fix connection".
+4. Plan and family (see [paywall 5.3 and 5.4](paywall.md#53-me--plan-and-family)).
+5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); export my data; delete my account.
+6. Notifications: daily check-in time, weekly review day, nudge on or off, quit reminders. Shows "Reminders are off in your phone's settings" when the permission is off.
+7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. Method and sources (public methodology page).
 9. Language and units.
 10. Help and contact; About; Terms.
@@ -75,13 +65,8 @@
 
 ## Need help?
 
-**Entry:** Mood pillar top, Me tab, check-in Mood card link, and automatically when explicit self-harm language is detected in voice or text.
+Moved to its own spec: **[need-help.md](need-help.md)** (entry points including Me and the app-lock screen, layout, the automatic sheet on explicit self-harm language only, per-market crisis lines marked verify, offline and large-text states, test cases).
 
-**Screen:**
-1. Title: "You don't have to go through this alone"
-2. "If you are in danger now, call [local emergency number]." (large call button)
-3. Country-specific, verified crisis lines (name, hours, call and text buttons) for Azerbaijan, Japan, and the user's region for English; fallback to the local emergency number.
-4. "Talk to someone you trust" with a button to message a buddy (opens the phone's messaging app, nothing sent by the app).
-5. Small text: "To-the-100 is not a medical or emergency service."
+## Permission screens
 
-**Rules:** no questionnaire score ever opens this screen automatically; the list is reviewed every 3 months by the mental-health advisor; the screen works offline (numbers cached).
+See **[permissions.md](permissions.md)** (Apple Health, Health Connect and its rationale screen, camera, microphone, notifications; what happens on "no"; Me → Phone permissions).

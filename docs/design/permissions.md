@@ -1,0 +1,223 @@
+# Permission screens
+
+| | |
+|---|---|
+| Status | Draft 0.1 |
+| Owner | Halimat (screens), Sulaman (platform behaviour) |
+| Related | [PRD F6](../product/prd.md), [onboarding screens 3 and 9](onboarding.md), [daily check-in snap/say](daily-check-in.md), [notifications](notifications.md), [compliance 3.3 and 4](../compliance/compliance.md#33-consent-matrix), `packages/platform-health`, [wireframes](wireframes/paywall-help-permissions.html) |
+
+Covers Apple Health, Health Connect (including the privacy-policy rationale screen that Health Connect opens), camera, microphone and notifications: the explanation screen before each system prompt, what happens if the user says no, and how to turn it on later.
+
+## 1. Rules for every permission
+
+1. **Ask at the moment of need, never at launch.** Health in onboarding screen 3, notifications in onboarding screen 9a, camera and microphone on the first tap of snap or say.
+2. **One permission at a time.** Never two system prompts back to back.
+3. **Explain first, then the system prompt.** The explanation (we call it a *primer*) is either part of the screen where the user chose the feature (onboarding 3 and 9a) or a short bottom sheet.
+4. **The primer's only button is "Continue"** (G75), which goes straight to the system prompt. No "Not now", "Later" or close button *on the primer itself*: App Review has rejected pre-permission screens with an exit button under guideline 5.1.1(iv) **(verify against the current guideline text)**. The user has already chosen the feature, and the system prompt itself lets them say no. Never label our button "Allow", so it doesn't look like the system's button.
+   - Back navigation (system back, swipe) still works on Android and on pushed screens; the primer just doesn't add its own exit button.
+   - Where the user hasn't chosen the feature yet (onboarding 3, Home's "Turn on reminders"), the screen offers the choice first ("Connect Apple Health" / "Not now"), and *that* button goes straight to the system prompt.
+5. **Don't name the system buttons.** The system prompt is in the phone's language, which may not match the app (many AZ users run their phone in Russian or English, and iOS may not offer Azerbaijani as a system language at all **(verify)**, so the system buttons often aren't in Azerbaijani). Say "On the next screen, choose what to allow", not "Tap Allow".
+6. **Never block, never punish.** Saying no always leaves a manual way (standard state "Permission denied", [design foundations 7](README.md#7-standard-states)). No feature, score or reward depends on granting a permission (Apple, compliance 4).
+7. **Never nag.** After a "no", the app asks again only when the user taps that feature again, plus **one** gentle reminder for notifications after the first week. A screen asking the user to reconsider right after they said no is not allowed.
+8. **Purpose strings** (the text inside the system prompt) are written by us, translated for EN, AZ and JA (`InfoPlist.strings` on iOS), and say what and why in one sentence (section 8).
+9. **Re-enable is always in Me** (section 7), and every "off" state says where to turn it on in words, not only with a button.
+
+## 2. Apple Health (iOS)
+
+### 2.1 When it's asked
+- Onboarding screen 3, after the consent box: "Connect Apple Health" (primary) · "Not now" ([onboarding](onboarding.md)).
+- Later: Me → Connected data → "Connect Apple Health", or an Areas to add item that needs Health ("Bring in your steps").
+
+### 2.2 Primer (later entry points only; onboarding 3 already explains)
+Bottom sheet:
+- Title: "Bring in your data from Apple Health"
+- "We read these to build your score:" then a short list in plain words: Steps and workouts · Sleep · Weight and height · Blood pressure · Mindful minutes · Fitness level (VO2 max) and State of Mind, where your phone has them. (The full type list is in onboarding screen 3 and must match `platform-health` exactly.)
+- "We only read. We never change anything in Apple Health."
+- "Raw data stays on your phone. Only daily totals are saved to your account."
+- "On the next screen, you can choose each item."
+- Primary: "Continue" → the HealthKit sheet.
+
+### 2.3 After the system sheet
+- **iOS never tells an app which read permissions were refused** (privacy by design). So the app can't show "denied". It treats every item the same way: if data arrives, use it; if not, the area shows "—" and appears in Areas to add.
+- If no steps arrive within 24 hours of connecting, the Activity area's "Areas to add" item says: "No steps from Apple Health yet. Check that To-the-100 can read Steps." → help screen 2.4.
+- iOS shows its sheet only once per data type. Calling it again shows nothing for types already decided. Only a **new** data type (for example after an app update) brings the sheet back, for that type only.
+
+### 2.4 How to turn it on later (help screen)
+Pushed screen "Turn on Apple Health access", numbered steps with large text, because iOS has no public link straight to an app's Health permissions:
+1. "Open the Health app."
+2. "Tap your picture or initials at the top."
+3. "Tap Apps, then To-the-100." (iOS 16 path: Settings → Health → Data Access & Devices → To-the-100) **(verify on iOS 16, 17, 18 and 26)**
+4. "Turn on the items you want to share."
+- Button: "Open Health app" (secondary; uses the Health app URL if Sulaman confirms one is allowed, otherwise hidden) and "Done".
+
+## 3. Health Connect (Android)
+
+### 3.1 Before asking: is Health Connect there?
+Checked with the SDK status before showing the Connect button:
+
+| Status | Shown |
+|---|---|
+| Available | Normal flow (3.2) |
+| Android 9-13, not installed | Existing state: "Install Health Connect to bring in your steps." Primary "Install Health Connect" (Play Store page) · "Skip". On return, the app checks again automatically |
+| Installed but needs an update | "Health Connect needs an update before it can share your steps." Primary "Update Health Connect" · "Skip" |
+| Not supported on this phone (for example Huawei without Google Play) | "This phone doesn't work with Health Connect. You can add your steps and sleep by hand." Primary "Continue". Wording follows founder decision 3 (Huawei) |
+| Android 14 and later | Built in; no install step |
+
+### 3.2 Primer and system screen
+- Onboarding 3 or later entry points, same primer as 2.2 with "Health Connect" in place of "Apple Health".
+- "Continue" opens the Health Connect permission screen. We request only the types listed in onboarding 3 that exist on Android: no background read, no history beyond 30 days in v1 (team decision 2, 28 Nov).
+- The Health Connect screen has a **"Read privacy policy"** link (wording is Google's). It opens **our rationale screen (3.3)**. If our app doesn't provide that screen, Health Connect won't show the permission screen at all, so this is a launch blocker.
+
+### 3.3 Health Connect rationale screen ("How To-the-100 uses your health data")
+Required by Health Connect. Sulaman: one Activity, reached two ways (the same screen, same content):
+- **Android 13 and lower** (Health Connect app from Play): an activity with the intent filter `androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE`.
+- **Android 14 and later** (built into the system): an `activity-alias` pointing at the same activity, with `android.intent.action.VIEW_PERMISSION_USAGE`, category `android.intent.category.HEALTH_PERMISSIONS`, and `android:permission="android.permission.START_VIEW_PERMISSION_USAGE"`.
+- **(verify the manifest against the current Health Connect "Get started" guide before release.)**
+
+**It can open when our app isn't running**, before sign-in, before onboarding, offline, or with app lock on. So it:
+- is plain, bundled text with no personal data and no network call;
+- doesn't ask for sign-in or unlock;
+- uses the app language if one has been chosen, otherwise the phone's language, falling back to English;
+- has no tab bar and no links into the app; its only way out is back to Health Connect.
+
+**Layout** (scrolling text screen, 17-18 pt, headings 20 pt):
+1. Top bar: back arrow (label "Back to Health Connect"). Title: "How To-the-100 uses your health data".
+2. **What we read and why** (one row per Health Connect permission we request; must match the manifest and the Play health declaration word for word):
+   - Steps, exercise and active minutes: "for your Activity and Fitness and strength areas"
+   - Sleep: "for your Sleep area"
+   - Weight and height: "for your Body area"
+   - Blood pressure: "to show that you've measured it recently. We never say whether a reading is high or low."
+   - Mindfulness sessions: "for your Mood area" (only if requested; **verify against the final type list**)
+   - VO2 max: "for your Fitness and strength area, where your phone records it"
+3. **What we never do:** "We never sell your health data. We never use it for ads. We never write anything to Health Connect." (If writing is added later, this line and the declaration change together.)
+4. **Where it's kept:** "The detailed records stay on your phone. Only daily totals are saved to your account, encrypted." The storage region sentence follows the hosting decision (founder decision 1); until then, no region is named.
+5. **How long:** "We keep daily totals while you have an account. Delete your account in Me and everything is deleted within 30 days." (compliance 3.4)
+6. **How to stop:** "You can turn off any item here in Health Connect at any time, or in To-the-100 under Me → Connected data."
+7. **Full privacy policy:** link (opens the web page in the browser; the only network action, and it's optional).
+8. Small text: "A habits score, not a medical test." (G62)
+
+Legal and Dr. Fatima check this text against the privacy policy, the Play Data safety form and the Health apps declaration (compliance 4, Google Play).
+
+### 3.4 After the system screen
+
+| Result | Shown |
+|---|---|
+| All granted | Back in the flow; "Bringing in your last 30 days…" with text, then the next onboarding screen |
+| Some granted | Back in the flow, no message. Me → Connected data lists each item with "On" or "Off" (Android does tell us) |
+| None granted, or Cancel (first time) | "No problem. You can add things by hand, and connect later in Me." (string 82). Continue |
+| Cancelled twice in a row | Health Connect won't show its screen again; the user must turn access on in Health Connect settings (Google's permissions UI guidance). Our screen: title "Turn on access in Health Connect", body "To bring in your steps and sleep, open Health Connect and allow To-the-100." Primary "Open Health Connect" (opens Health Connect's manage-access page for our app), secondary "Add things by hand" |
+| Permission removed later (found on app open) | No pop-up. Me → Connected data shows "Steps · Off in Health Connect" with "Turn on". The area keeps its existing data until it ages out of the scoring window, then shows "—" |
+| Connected but no data arrives (no app writes steps to Health Connect) | Areas to add item: "No steps in Health Connect yet. Many phones need an app such as Samsung Health or Google Fit to record steps." → help screen with those steps **(Sulaman to confirm the advice per phone brand)** |
+
+## 4. Camera
+
+Used for meal photos (snap) and lab report photos.
+
+### 4.1 Order of screens on the first tap of "Take a photo"
+1. **AI consent** (compliance 3.3: explicit consent at first use of snap or say, naming the AI vendor and region). If not given yet, it comes first. Its primary button "Agree and continue" goes **straight** to the camera system prompt; no separate camera primer, so the user sees one screen, not two.
+2. If AI consent was already given (for example via voice), show the **camera primer** sheet:
+   - Title: "Take a photo of your meal" (or "of your lab report")
+   - "To-the-100 uses your camera only when you take a photo."
+   - "The photo is read by AI, then deleted. Only the foods you check are saved."
+   - Primary: "Continue" → system prompt.
+3. After the first time, no primer again.
+
+**"Choose from gallery" needs no permission.** It uses the system photo picker (PHPicker on iOS, the Android photo picker), which shares only the chosen photo. So it always works, even if the camera is off. Sulaman: don't request photo-library permission at all.
+
+### 4.2 If the camera is off
+Shown when the user taps "Take a photo" and the camera permission is denied:
+- Bottom sheet title: "The camera is off for To-the-100"
+- Body: "You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings."
+- Primary: "Choose foods". Secondary: "Choose from gallery". Text link: "Open settings" (opens the app's page in system settings).
+- Under the link, in words: iOS "Settings → To-the-100 → Camera"; Android "Settings → Apps → To-the-100 → Permissions → Camera".
+- Android: if the system can still show the prompt (denied once), the user's next tap on "Take a photo" shows the system prompt again instead of this sheet. After the second denial Android stops showing it, so this sheet appears.
+- Android "Only this time": treated as granted for this use; the system asks again next time, with no primer from us.
+
+## 5. Microphone
+
+Used for "Say it", the drinks-card microphone and voice answers anywhere.
+
+- **Order:** same as the camera. AI consent first if needed ("Agree and continue" → microphone prompt), otherwise the microphone primer:
+  - Title: "Say what you ate, drank or did"
+  - "To-the-100 listens only while the microphone button is on."
+  - "The recording is turned into text, then deleted. We use your words only, never the sound of your voice." (compliance 2.2 rule 5: content, never tone)
+  - Primary: "Continue".
+- **Speech recognition prompt (iOS):** if voice is transcribed by Apple's speech recognition, iOS shows a **second** prompt. Recommendation: use the AI vendor's transcription so there is only the microphone prompt. If Sulaman needs Apple's, the primer covers both and the two prompts follow each other (the only allowed exception to rule 2) **(Sulaman and Gunduz to decide)**.
+- **If the microphone is off:** sheet "The microphone is off for To-the-100", body "You can type it or choose the foods instead. To speak, turn on the microphone in your phone's settings." Primary "Type it". Secondary "Choose foods". Link "Open settings" with the path in words (as 4.2, "Microphone").
+- Voice always has a tap alternative ([design foundations 5](README.md#5-accessibility)), so nothing is blocked.
+
+## 6. Notifications
+
+### 6.1 When it's asked
+- Onboarding screen 9a, after the user chose a check-in time. The line above the button: "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen." (string 137). "Continue" → system prompt (iOS; Android 13 and later).
+- **Android 12 and lower:** notifications are on by default with no prompt; the line still shows, and the screen just continues.
+- iOS provisional (quiet) notifications are not used: we ask once, clearly.
+- Sulaman: reminders are local notifications at the user's time using inexact scheduling; don't ask for the exact-alarm permission (Android 12+).
+
+### 6.2 If the user says no
+- Nothing right away. The app works fully.
+- **Once**, after the first week, Home shows a small card (existing rule in [notifications](notifications.md)): "Turn on reminders?" with "Turn on" and "Not now". "Not now" removes it for good.
+- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications") and "Open settings".
+- Me → Notifications shows "Reminders are off in your phone's settings" above the time settings, with "Turn on". The time settings stay editable so they're ready when reminders come back.
+- The free month reminder ([paywall 5.5](paywall.md#55-free-month-reminder)) can't be delivered if notifications are off; Me → Plan and family shows the end date instead, and the store's own email still applies under the store trial.
+
+## 7. Turning things on later: Me
+
+Me → Privacy and data → **"Phone permissions"** (new row), and Me → Connected data for Health. Each row: name, status word, one button.
+
+| Row | Status words | Button |
+|---|---|---|
+| Apple Health | "Connected" (asked, data arriving) · "Check access" (asked, no data) · "Not connected" | "Connect" or "Check" → 2.2 or 2.4 |
+| Health Connect | "On" (all) · "Some items on" · "Off" · "Not installed" | "Connect", "Manage in Health Connect" or "Install" |
+| Camera | "On" · "Off" · "Not asked yet" | "Open settings" (when off) |
+| Microphone | "On" · "Off" · "Not asked yet" | "Open settings" (when off) |
+| Notifications | "On" · "Off" · "Not asked yet" | "Turn on" (6.2) |
+
+Status words always come with the button text, never colour alone. "Not asked yet" rows have no button; the permission is asked when the feature is first used. The list re-checks status every time Me opens (the user may have changed it in settings).
+
+## 8. Purpose strings (system prompt text)
+
+English source; Seima translates for AZ and JA (`InfoPlist.strings`; on Android the system texts are Google's, so only our screens need text).
+
+| Key | English |
+|---|---|
+| `NSHealthShareUsageDescription` | "To-the-100 reads the items you choose, such as steps and sleep, to build your score. Detailed records stay on your phone." |
+| `NSCameraUsageDescription` | "To-the-100 uses the camera when you take a photo of a meal or a lab report. Photos are deleted after they're read." |
+| `NSMicrophoneUsageDescription` | "To-the-100 uses the microphone while you say what you ate, drank or did. Recordings are deleted after they're turned into text." |
+| `NSSpeechRecognitionUsageDescription` | Only if Apple speech recognition is used (section 5) |
+
+No `NSHealthUpdateUsageDescription` (we don't write to Apple Health) and no photo-library string (we use the system picker).
+
+## 9. Large text, languages, screen readers
+
+- Primers are bottom sheets at default text and full-height at 150% and above (same rule as the confirm sheet). "Continue" stays in a sticky footer, always visible.
+- Settings paths ("Settings → To-the-100 → Camera") are written as text, wrap at the arrows, and the arrows are read as "then" by screen readers.
+- AZ settings paths use the names Android and iOS show in Azerbaijani where they exist; where the system has no Azerbaijani, keep the English names in quotes **(Seima to decide)**. JA uses the Japanese system names (設定 → To-the-100 → カメラ).
+- The rationale screen (3.3) is long; at 200% it's a simple scrolling page with headings that screen readers can jump between.
+
+## 10. Test cases (for Malik, Maestro where possible)
+
+| # | Case | Expected |
+|---|---|---|
+| P1 | Fresh install, Android 13, Health Connect not installed | Install state; after installing and returning, the Connect flow continues |
+| P2 | Health Connect screen → "Read privacy policy" while the app is not running and not signed in | Rationale screen opens, offline, in the app or phone language, back returns to Health Connect |
+| P3 | Same on Android 14+ (system Health Connect) | Same screen via the activity alias |
+| P4 | Cancel Health Connect twice | "Turn on access in Health Connect" screen; "Open Health Connect" lands on our app's permissions |
+| P5 | iOS: deny all Health reads | No error; areas show "—"; after 24 hours the Activity item suggests checking access |
+| P6 | Camera denied, tap "Take a photo" | Off sheet; "Choose from gallery" works with no permission prompt |
+| P7 | Microphone denied, tap "Say it" | Off sheet; "Type it" works |
+| P8 | Notifications denied at onboarding | No message; one Home card after day 7; never again after "Not now" |
+| P9 | Primer screens | Only one button ("Continue"); no "Not now" on any primer |
+| P10 | AZ and JA, 200% text, every primer and off sheet | Nothing truncated; "Continue" visible without scrolling |
+| P11 | Change permissions in system settings, return to Me | Status words update |
+
+## 11. Open questions
+
+| # | Question | For |
+|---|---|---|
+| R1 | Confirm guideline 5.1.1(iv) reading: no exit button on primers (this spec's rule 4) | Sulaman, Dr. Fatima |
+| R2 | Apple speech recognition or the AI vendor's transcription (one or two iOS prompts) | Sulaman, Gunduz |
+| R3 | Is there an allowed link that opens the Health app on iOS? | Sulaman |
+| R4 | Final Health type list (mindful minutes, State of Mind, alcohol on iOS) so the rationale screen and the declarations match | Sulaman, Dr. Fatima |
+| R5 | Storage-region sentence on the rationale screen waits for founder decision 1 (hosting) | Founder, Dr. Fatima |
+| R6 | Huawei wording (3.1) waits for founder decision 3 | Founder |
