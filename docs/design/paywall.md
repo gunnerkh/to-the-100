@@ -5,7 +5,7 @@
 | Status | Draft 0.2 (replaces the short paywall section in [other-screens.md](other-screens.md)) |
 | Owner | Halimat |
 | Related | [PRD F4, F14, flow 7](../product/prd.md), [decisions log 11, 16, 17, 20](../product/decisions-log.md), [compliance 4 and 8](../compliance/compliance.md#8-consumer-and-subscription-rules), [notifications](notifications.md), [glossary 13](../process/glossary.md#13-plans-and-payment), [wireframes](wireframes/paywall-help-permissions.html) |
-| Waiting on | Founder decision 4 (store-managed trial or app-granted free month) and decision 5 (family plan rules). This spec works for both answers to decision 4; see section 2 |
+| Founder decisions (29 Nov 2026) | Decision 4: the free month is the **store's own trial (variant S)**. Family plan: **up to 5 people including the payer**. Kataoka to record both in the decisions log. Variant G stays in this spec behind the config flag, but S is what we build. Still waiting on the rest of decision 5 (Apple Family Sharing, what members keep when they leave) |
 
 ## 1. What is paid and what is free
 
@@ -17,7 +17,7 @@ Prices (decisions 11 and 17): **Plus** $5 a month or $39 a year; **family plan**
 | Daily check-in, weekly review, focus | Included | Included |
 | Buddies and cheers | Included | Included |
 | Quit plan, Extras, Need help | Included | Included |
-| Health numbers and lab report import | Included (manual entry always; lab photo counts as an AI log) | Included |
+| Health numbers and lab report import | Included (manual entry always; lab photos and PDFs never count as AI logs) | Included |
 | Photo and voice logging (AI logs) | 3 a day | Unlimited |
 | Personal insights in your weekly review | Not included | Included |
 
@@ -26,7 +26,7 @@ Rules from the PRD that the paywall must never break:
 - The limit is mentioned only when reached (F4). No "2 AI logs left" counters anywhere.
 - Failed or rejected AI logs don't count toward the 3 (team decision 5, 28 Nov).
 
-Open for Kataoka: does a lab report photo count as an AI log? This spec assumes **yes** (same AI cost), but a lab import is rare and important for the Health numbers area, so "lab imports never count" is a reasonable alternative.
+Lab report photos **don't** count as AI logs (29 Nov 2026 brief; Kataoka to record it). Lab imports are rare and they matter for the Health numbers area. The full list of what counts is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
 
 ## 2. Free month: two ways it can work (founder decision 4)
 
@@ -213,10 +213,10 @@ New keys, English source here; glossary rows in [glossary 13](../process/glossar
 
 | # | Question | For |
 |---|---|---|
-| F1 | "Up to 5 people": does that include the payer? This spec says yes ("including you") | Kataoka |
-| F2 | Store trial (S) or app-granted free month (G) | Founder (decision 4) |
+| F1 | "Up to 5 people": does that include the payer? **Decided (founder, 29 Nov): yes, including the payer** | Closed |
+| F2 | Store trial (S) or app-granted free month (G). **Decided (founder, 29 Nov): S** | Closed |
 | F3 | Does the family plan also get a free month? This spec assumes yes, one per subscription group | Kataoka, founder |
-| F4 | Does a lab report photo count as one of the 3 AI logs? | Kataoka |
+| F4 | Does a lab report photo count as one of the 3 AI logs? **No** (29 Nov brief); Kataoka to record it in the decisions log | Kataoka |
 | F5 | Is the one-time free month offer after sign-in (3.2) acceptable, or should the offer wait until the first time the user reaches the limit? | Kataoka |
 | F6 | Japan SCTA and EU pre-purchase information: is our terms block plus the store sheet enough? | Dr. Fatima, counsel |
 | F7 | What do "personal insights" contain, so the comparison row is honest? | Kataoka, Gunduz |

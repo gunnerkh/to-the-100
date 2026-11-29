@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1, 28 Nov 2026 (Halimat). Needs sign-off from Kataoka (scope), Seima (copy) and the tech lead (rows 6 and 7) |
+| Status | Draft 0.2, 29 Nov 2026 (Halimat). Adds the [whole-Home priority table](#whole-home-which-state-wins). Needs sign-off from Kataoka (scope), Seima (copy), Dr. Fatima (row H1, consent off) and the tech lead (rows 6 and 7) |
 | Related | [Home spec](home-and-pillars.md), [onboarding screen 8](onboarding.md#screen-8-first-check-in-and-first-score), [weekly review](weekly-review.md), [scoring spec 3, 8, 10](../scoring/scoring-spec.md), [wireframes](wireframes/index.html) |
 
 The score card has three parts: the **ring** (number, or "X of 11" when there is no number), the **label** ("To-the-100 score"), and **one status line** under it. Several rules want that status line at once. This page says which rule wins.
@@ -47,8 +47,71 @@ Definitions:
 
 Onboarding reveal (1) → fewer than 6 areas (2) → baseline week, including day 1 (3, 4) → no earlier weekly score (4b) → scoring updated (6) → normal trend (7, 8). Review day (5) sits beside all of these: it adds a card and never touches the score card.
 
+## Whole Home: which state wins
+
+The table above only decides the score card's status line. Many other states can be true at once on Home: review day, check-in done, offline, missing or out-of-date data, quit mode, large text, consent off, and what a buddy sees. This section decides all of them.
+
+### Slots
+
+Home is split into **slots**. Each slot shows one state at a time.
+
+| Slot | What it holds |
+|---|---|
+| **A. Header** | A1 greeting line (with the date at default text) · A2 one note line under it |
+| **B. Score card** | Ring, label, status line, third line ("8 of 11 areas · How it works") |
+| **C. Review card** | The weekly review card, or nothing |
+| **D. Today card** | D1 rows (Check-in, Sleep, Steps) · D2 button area ("Start check-in" or the done message) · D3 "Snap or say a meal" |
+| **E. Focus card** | This week's focus |
+| **F. Below the fold** | Your areas, Health numbers row, Areas to add, Family card, Extras |
+
+### Priority table
+
+Read from the top. **A state owns the slots in its "Owns" column. If two states want the same slot, the one higher in the table (lower H number) wins that slot.** States that own different slots all show together.
+
+| # | State (when it is true) | Owns | Shown | Hidden or replaced | Shows alongside |
+|---|---|---|---|---|---|
+| H1 | **Score consent off.** The user never ticked the onboarding screen 3 consent for calculating the score, or withdrew it in Me → Privacy ([compliance 3.3](../compliance/compliance.md#33-consent-matrix)) | B, C, E, and F's Your areas, Health numbers row and Areas to add | Score card: plain ring outline, no number, no segments. Label "To-the-100 score". Status line "Your score is off · Turn it on" (opens the consent screen, then returns to Home). Third line "How it works". Screen reader: "To-the-100 score is off. Turn it on, button." | Number, every status-line row (1-8), review card, focus card, area levels, Health numbers row, Areas to add. No reminder card or nag beyond the one status line | A, D (check-in still works, as [onboarding screen 3](onboarding.md#screen-3-your-data-your-choice) promises; see open point 4), Family card (no score sharing possible), Extras, large text |
+| H2 | **Onboarding first-score reveal** (screen 8 only, not Home) | Screen 8 | Rows 1 and 1b above | Everything else: Home isn't shown yet | — |
+| H3 | **Fewer than 6 areas measured**, including dropping below 6 after having a number | B ring and status line | Rows 2 and 2b above: segmented ring "X of 11", "Building your score · add 1 more area". Whole card opens Areas to add | Number, trend, baseline line, waiting line, "Scoring updated", "See why" | A, C (from onboarding day 3), D, E (if a focus was chosen), F |
+| H4 | **Baseline days 1-7** (6+ areas) | B status line | Rows 3 and 4 above: "Building your baseline · day 4 of 7" | Trend arrow, waiting line, "Scoring updated" (a config change in these days is still listed in How your score works → What changed this week) | All other slots |
+| H5 | **Day 8+, no earlier weekly score** | B status line | Row 4b above | Trend, "Scoring updated" | All other slots |
+| H6 | **Scoring updated** and it changed this user's score by 1 or more, within 7 days | B status line | Row 6 above | Trend | All other slots |
+| H7 | **Normal**, including an area added or dropped since last week | B status line | Rows 7 and 8 above | — | All other slots |
+| H8 | **Review day**, from onboarding day 3, until the review is opened | C | "Your weekly review is ready · about 1 minute". Default text: under the score card. Large text: after the Today card | — | Everything, including check-in done (both show, never merged) |
+| H9 | **Check-in done today** | D2 | "All done for today. See you tomorrow." in place of "Start check-in". Check-in row reads "Done" with a tick | "Start check-in" | D3 "Snap or say a meal" stays; card order stays the same |
+| H10 | **Missing or out-of-date data** (see the rules under this table) | D1 rows, F rows | Steps not in yet today: "Steps · not in yet". No steps for 4+ days: "No step data · Check settings". Sleep not in: "Confirm in check-in". An expired input (for example a blood pressure reading older than 12 months): the area shows "—" and comes back as an Areas to add suggestion | Never a warning, badge, "out of date" label, amber or red. The score itself is never marked as old | Everything. It can change B only through H3 (an area drops and fewer than 6 are left) or row 8 ("See why" in both directions) |
+| H11 | **Quit mode** | F Smoke-free row; D1 Check-in row count | "Quit plan · day 12" on the Smoke-free row. Check-in row "4 questions" (Card E added) | The Smoke-free level word | Everything. A slip never changes the status line or adds a Home message |
+| H12 | **Away 3+ days** | A1 | "Welcome back, Leyla" | The time-of-day greeting. Never any missed-days or streak text | Everything. The status line follows B's own rows |
+| H13 | **Offline** | A2 | "Offline · will sync", one short line, at every text size | Nothing. The score card is unchanged (all scoring is on the phone) | Everything. "Snap or say a meal" stays visible; the Snap or say screen explains that photo and voice need internet ([snap-confirm 7](snap-confirm.md#7-states)). The Family card shows the last updates it has; Cheer is sent when the phone is back online |
+| H14 | **Large text** (150% and up) | Layout only | The [large-text layout](home-and-pillars.md#large-text-layout-150-and-up): review card after Today; buttons under the Today title; focus card below the fold | The date (A1) and the "X of 11 areas" part of the third line (it stays in the screen reader label, How your score works and Areas to add) | Every state above. Large text moves things; it never removes a state's message |
+| H15 | **Someone else's shared score** (a buddy's row on the Family tab or the Family card) | That buddy's row only, never the user's own Home | Only if the buddy turned on "Score" in What I share: "Score 68". If the buddy has fewer than 6 areas: "Building a score". Screen reader: "Murad's To-the-100 score, 68 out of 100" | Always hidden for buddies: trend, baseline line, "Scoring updated", "See why", area count, levels, review status. If the buddy's consent is off or sharing is off: no score at all, only their other shared items | — |
+| H16 | **On someone's family plan** | Nothing | Home is exactly the same as for any other user | The plan never appears on Home (it lives in Me → Plan and family) | — |
+| H17 | **App lock on** | App switcher preview | A blank preview with the app name | All Home content in the switcher | Home after unlock follows this table unchanged |
+
+### Rules for ties
+
+1. **One state per slot.** The lower H number wins. The losing state isn't stacked, queued or shown in small text. It shows again by itself once the winning state ends.
+2. **Different slots combine.** For example, a user can see "Welcome back, Leyla", "Offline · will sync", "Building your baseline · day 5 of 7", the review card and "All done for today." at the same time. All of them are correct.
+3. **Header: at most two lines.** A1 is "Welcome back" (H12) or the time-of-day greeting. A2 is the offline note (H13). Nothing else ever goes in the header.
+4. **Inside the score card, the decision table above decides**, except that H1 (consent off) beats every row of it.
+5. **Two score changes in the same week** (for example a scoring update and a new area): the status line follows the higher row (row 6), and How your score works → What changed this week lists both.
+6. **First screen at default text is a budget, not a list of extras.** Order: header → score card → review card (H8) → Today → focus card. When several states make cards taller (two header lines, a 2-line status line, the review card), cards move down; none is removed. The rules, in order: "Start check-in" (or the done message) must be on the first screen; then the focus card must **start on the first screen with its title visible** (Kataoka, 29 Nov 2026), on 390 x 844 and 360 x 800. If a combination breaks the second rule, that's a layout bug for me to fix (for example by shortening the review card), never a reason to drop a state.
+7. **Large text moves, never removes.** Only the date and the "X of 11 areas" part of the third line leave Home at large text, and both stay available elsewhere.
+8. **Nothing changes under the user's eyes.** States are worked out when Home appears (app open, return from another screen or from the background) and right after the user saves something (check-in, meal log, reading). A state that becomes true at midnight while Home is open shows the next time Home appears. No card slides in on a timer.
+9. **The user's own action wins over the calendar.** If the user finishes the check-in on review day, both H8 and H9 show. If they open the review, the review card leaves Home for the day, whatever else is true.
+10. **Consent back on.** When the user turns the score consent back on, the card follows rows 2-8 as usual. The baseline (day 1) only starts again if the score had never shown a number.
+
+### What counts as missing or out-of-date data (H10)
+
+- **Steps or sleep not in yet today** (Apple Health or Health Connect hasn't sent today's data): the row says "not in yet" or "Confirm in check-in". This isn't a problem state; it's normal in the morning.
+- **No steps for 4 or more days:** Activity becomes unmeasured ([scoring spec 10](../scoring/scoring-spec.md#10-edge-cases)). The Steps row shows "No step data · Check settings".
+- **An input passes its "valid for" time** ([scoring spec 5](../scoring/scoring-spec.md#5-data-freshness)): the component becomes unmeasured, never zero. On Home the area shows "—" if nothing else in it is measured, and Areas to add offers it again with a neutral line ("Blood pressure · add a reading from this year"). Strings need Seima.
+- **The score itself is never stale.** It is recalculated on the phone on every app open ([scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history)). While that runs (under 1 second), the last number is shown without animation, then updated in place.
+
 ## Open points
 
 1. **Review day in baseline days 1-2. Decided (Kataoka, 29 Nov 2026), with one change:** the count uses days since onboarding, not baseline days, so users with fewer than 6 areas are covered too. If the review day is onboarding day 1 or 2, there is no review that week, no review card and no reminder. From day 3 the review runs, inside the baseline week too. What the first review shows is in [weekly review: First review and baseline days](weekly-review.md#first-review-and-baseline-days).
 2. **Row 7 recalculation.** It assumes the engine can re-run last week's raw inputs (stored on the device) under a new config version. Needs the tech lead. If it can't, the fallback is to keep the row 6 line until two weekly scores exist under the new version (up to 14 days).
 3. **Row 2b.** The scoring spec hides the number below 6 areas. Losing the number because a watch stopped syncing may feel like a penalty. We should test it with users. The alternative is to keep showing the last number with "Steps paused", but that conflicts with the spec.
+4. **H1, check-in with consent off.** Onboarding screen 3 says the check-in still works without the score consent. But check-in answers (mood, drinks) are health data, and compliance 3.3 says withdrawing consent stops processing. Dr. Fatima: may the app keep check-in answers on the phone only (not scored, not synced) without that consent, or should the Today card also be replaced by "Your score is off · Turn it on"? Until she answers, build H1 as written and keep the answers on the phone only.
+5. **H15, what a buddy sees.** I've limited a shared score to the number only (no trend, no "See why"), so a buddy can't compare weeks or read a drop as bad news. Kataoka to confirm; the Family tab spec ([other-screens](other-screens.md#family-tab)) doesn't say yet.

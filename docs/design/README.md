@@ -12,7 +12,8 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | Spec | Screens |
 |---|---|
 | [Onboarding](onboarding.md) | 9 first-run screens, consent, sign-in |
-| [Daily check-in and snap/say](daily-check-in.md) | Check-in, photo and voice logging, confirm sheet |
+| [Daily check-in and snap/say](daily-check-in.md) | Check-in, photo and voice logging entry |
+| [Snap or say confirm screen](snap-confirm.md) | AI result as item chips, "Not sure" items, change, remove, add, drinks (10 g), free-plan counter, offline and error states |
 | [Home, pillars and progress](home-and-pillars.md) | Home, How your score works, pillar detail, Areas to add, Progress tab |
 | [Weekly review](weekly-review.md) | Weekly review, monthly and quarterly add-ons, focus picker |
 | [Family, quit mode and Me](other-screens.md) | Family tab, buddy invite, quit mode, Me |
@@ -20,8 +21,8 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Need help?](need-help.md) | Safety screen, entry points, automatic sheet on explicit self-harm language, crisis lines per market |
 | [Permission screens](permissions.md) | Apple Health, Health Connect and its rationale screen, camera, microphone, notifications; denied states; Me → Phone permissions |
 | [Notifications](notifications.md) | All notification types and copy |
-| [Score display rules](score-display-rules.md) | Which score-card line wins (baseline, building, review day, scoring update) |
-| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict; check-in, confirm sheet and weekly review ([check-in-and-review.html](wireframes/check-in-and-review.html)); paywall, Need help and permissions ([paywall-help-permissions.html](wireframes/paywall-help-permissions.html)) |
+| [Score display rules](score-display-rules.md) | Which score-card line wins (baseline, building, review day, scoring update), and which Home state wins when several are true (consent off, offline, done, quit mode, large text, buddy view) |
+| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict; check-in, confirm sheet and weekly review ([check-in-and-review.html](wireframes/check-in-and-review.html)); paywall, Need help and permissions ([paywall-help-permissions.html](wireframes/paywall-help-permissions.html)); snap or say confirm screen ([snap-confirm.html](wireframes/snap-confirm.html)) |
 
 ## 1. Design principles
 

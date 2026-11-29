@@ -42,6 +42,8 @@ Scrollable, about two screens. The first screen (390 x 844 pt phone, default tex
 | Quit mode | Smoke-free row shows "Quit plan · day 12" |
 | Offline | Small "Offline · will sync" under the header |
 | Large text (150% and up) | Large-text layout below |
+| Score consent off | "Your score is off · Turn it on" on the score card; review, focus and area cards hidden ([score display rules H1](score-display-rules.md#priority-table)) |
+| Several of these at once | [Score display rules: Whole Home](score-display-rules.md#whole-home-which-state-wins) |
 
 ### Large-text layout (150% and up)
 Applies at iOS accessibility sizes AX1 and up and Android font scale 1.5 and up. Below that, the default layout is used.
@@ -90,7 +92,7 @@ Each missing item opens the shortest possible input:
 4. Empty (first week): "Your progress appears after your first full week."
 
 ## Acceptance
-- Items 1-5 on Home fit the first screen at default text on a 390 x 844 pt phone.
+- At default text on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone: header, score card, review card (on review day) and Today including "Start check-in" fit the first screen, and the focus card **starts on the first screen with its title visible**; the rest of the focus card may continue below (Kataoka, 29 Nov 2026). When several states are true at once, [score display rules: Whole Home](score-display-rules.md#whole-home-which-state-wins) decides.
 - At 200% text, "Start check-in" is fully visible on the first screen, on normal day, review day and day 1, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone (including 3-button navigation, 648 dp). "Snap or say a meal" may sit on the fold.
 - At 200% text, no text on Home is truncated or cut by an ellipsis.
 - No pillar points are visible on Home.
@@ -104,3 +106,5 @@ Each missing item opens the shortest possible input:
 > - Changes to her proposal: the status line (baseline, building, scoring updated) always stays on the card and wraps; the screen reader label keeps "X of 11 areas measured"; the done message takes the buttons' place; the offline note stays; the acceptance rule adds 3-button Android navigation (648 dp), where her measurements still leave about 48 dp.
 > - Moving the review card below Today happens at large text only. It is a reflow for accessibility, like the PRD F2 rule that already lets the focus card move below at 200%; the default order from founder decision 22 is unchanged.
 > - Not decided here: her default-text recommendations 1 and 2 (the focus card only partly visible on review day and on 360-wide Android). Founder decision 22 puts the focus card on the first screen, so those go to the founder first. Until then the default-text rule above is unchanged.
+>
+> **Kataoka, 29 Nov 2026 (later): recommendations 1 and 2 settled.** The focus card starts on the first screen with its title visible, at default text, on 390 x 844 and 360 x 800; the progress bar and day count may fall below. This keeps founder decision 22 (the focus card is on the first screen). The acceptance rule above is updated.
