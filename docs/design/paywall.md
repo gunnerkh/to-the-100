@@ -5,7 +5,8 @@
 | Status | Draft 0.2 (replaces the short paywall section in [other-screens.md](other-screens.md)) |
 | Owner | Halimat |
 | Related | [PRD F4, F14, flow 7](../product/prd.md), [decisions log 11, 16, 17, 20](../product/decisions-log.md), [compliance 4 and 8](../compliance/compliance.md#8-consumer-and-subscription-rules), [notifications](notifications.md), [glossary 13](../process/glossary.md#13-plans-and-payment), [wireframes](wireframes/paywall-help-permissions.html) |
-| Waiting on | Founder decision 4 (store-managed trial or app-granted free month) and decision 5 (family plan rules). This spec works for both answers to decision 4; see section 2 |
+| Decided | **29 Nov 2026 (founder):** the free month is the store's own trial (variant **S**), for the individual plan and the family plan; the family plan covers up to 5 people including the payer. Variant G stays in this spec for reference only and is not built |
+| Compliance review | Dr. Fatima, 29 Nov 2026: required changes applied in 4.1, 4.2 and 5.1; reasoning and open legal items in [crisis and paywall review, section 3](../compliance/crisis-and-paywall-review.md#3-paywall-price-display-rules). **Japan, EU and US wording still needs counsel (lawyer to be hired by 12 Dec)** |
 
 ## 1. What is paid and what is free
 
@@ -41,7 +42,9 @@ The design is the same in both cases except for the moments marked **S** or **G*
 | Primary button during the offer | "Start free month" | "Choose a plan" (paid from today, see 5.4) |
 | Eligibility | The store decides (one introductory offer per subscription group). If not eligible, all free-month wording disappears | Once per account, checked on the server |
 
-Recommendation stays **S** (stores handle the end-of-trial notice, grace period and refunds, and trial-to-paid is measurable). The cost of S: users only get the free month if they opt in with a payment method, so section 3.2 adds one calm offer after sign-in. Without it, most users would never see the offer in their first month, because few people reach 4 AI logs in a day.
+**Founder decision (29 Nov 2026): S**, also for the family plan. Because all four products sit in one subscription group, the store allows one introductory offer per group: someone who already used the free month on the individual plan gets no free month on the family plan, and the free-month wording disappears for them automatically. The `freeMonthMode` flag can stay, fixed to `"store"`.
+
+Original reasoning for **S** (stores handle the end-of-trial notice, grace period and refunds, and trial-to-paid is measurable). The cost of S: users only get the free month if they opt in with a payment method, so section 3.2 adds one calm offer after sign-in. Without it, most users would never see the offer in their first month, because few people reach 4 AI logs in a day.
 
 ## 3. When the paywall appears
 
@@ -78,7 +81,7 @@ Top to bottom. One primary button. The footer is sticky.
 3. **What Plus adds** (ticked rows, 17 pt):
    - "Unlimited photo and voice logging"
    - "Personal insights in your weekly review"
-   - Family selected only: "Covers up to 5 people, including you" (see open question F1)
+   - Family selected only: "Covers up to 5 people, including you" (founder decision, 29 Nov)
 4. **What stays free**, said plainly: "Your score, check-ins and buddies stay free." (string 343) with a "Compare Free and Plus" link that expands the table from section 1 in place. Each cell is a word ("Included", "3 a day", "Unlimited", "Not included"), never a tick or cross alone and never "—" (on this screen "—" would read as missing data).
 5. **Who is it for:** a two-option switch, "Just me" · "Family". Default "Just me", except entry 3.5.
 6. **Plan options** (answer buttons, 64 pt minimum, single choice with tick):
@@ -87,10 +90,10 @@ Top to bottom. One primary button. The footer is sticky.
    - Family shows "$59 a year · $4.92 a month · Saves $37 a year" and "$8 a month".
    - Screen reader: "Yearly, 39 dollars a year, 3 dollars 25 a month, saves 21 dollars a year, selected, 1 of 2".
 7. **Terms block** (in the scroll area, directly above the footer, 15 pt, contrast 4.5:1, never smaller or lighter than other secondary text). Text depends on the case, see 4.1.
-8. **Links row** (each a 48 pt target, wraps to a list at large text): "Restore purchases" · "Terms of use" · "Privacy policy".
+8. **Links row** (each a 48 pt target, wraps to a list at large text): "Restore purchases" · "Terms of use" · "Privacy policy". **Japanese storefront and JA app language:** add 「特定商取引法に基づく表記」 (the seller-information page required by the Specified Commercial Transactions Act, Art. 11), opened in the browser **(verify with Japanese counsel whether it is needed when the store is the seller of record; it costs nothing to show)**. "Terms of use" must include the subscription terms (Apple Schedule 2 asks for a working Terms of Use / EULA link).
 9. **Sticky footer:**
    - Primary button (one line of 4.1 inside it, see below).
-   - One summary line under the button that repeats the price and renewal: for example "Free for 1 month, then $39 a year".
+   - One summary line under the button that repeats the price, renewal and how to stop: for example "Free for 1 month, then $39 a year. Cancel any time." It is at least 15 pt and the billed amount is never smaller than the word "Free" (Apple 3.1.2 reviewers reject paywalls where the trial is shown more prominently than the billed amount; California's renewal law asks for the terms "in visual proximity" to the button **(verify)**).
    - Secondary: "Not now" (G74). Same width as the primary, outline style, always visible without scrolling.
 
 ### 4.1 Button and terms wording
@@ -99,14 +102,21 @@ All amounts and dates are filled from the store. "{store}" is "App Store" on iOS
 
 | Case | Primary button | Line under the button | Terms block |
 |---|---|---|---|
-| S, eligible for the free month, yearly selected | "Start free month" (G73) | "Free for 1 month, then $39 a year" | "Your free month starts today. On {renewDate} you'll be charged $39, and your plan renews every year until you cancel. We'll remind you 3 days before. Cancel any time in your {store} subscriptions." iOS adds: "To avoid the charge, cancel at least 24 hours before {renewDate}." |
-| S, eligible, monthly selected | "Start free month" | "Free for 1 month, then $5 a month" | Same, with "charged $5" and "renews every month" |
-| S or G, not eligible (or free month used) | "Subscribe" | "$39 a year, renews every year" | "You'll be charged $39 today. Your plan renews every year on this date until you cancel. Cancel any time in your {store} subscriptions." iOS adds the 24-hour line with the renewal date |
+| S, eligible for the free month, yearly selected | "Start free month" (G73; JA see note below) | "Free for 1 month, then $39 a year. Cancel any time." | "This is a subscription to Plus ({planName}). Your free month starts today. On {renewDate} you'll be charged $39, and then $39 every year until you cancel. If reminders are on, we'll remind you 3 days before. Cancel any time in your {store} subscriptions." iOS adds: "To avoid the charge, cancel at least 24 hours before {renewDate}." |
+| S, eligible, monthly selected | "Start free month" | "Free for 1 month, then $5 a month. Cancel any time." | Same, with "charged $5" and "then $5 every month" |
+| S, not eligible (or free month used) | "Subscribe" | "$39 a year, renews every year. Cancel any time." | "This is a subscription to Plus ({planName}). You'll be charged $39 today, and then $39 every year on this date until you cancel. Cancel any time in your {store} subscriptions." iOS adds the 24-hour line with the renewal date |
 | G, during the free month | "Choose a plan" | "Paid from today: $39 a year" | "You have Plus free until {freeEndDate}. If you choose a plan now, it starts today and the free days that are left don't carry over. Nothing is charged if you do nothing: you'll go back to Free on {freeEndDate}." |
 
 Why "Subscribe" and not "Continue" (the old spec): a button that takes money must say so. "Continue" is also the step button (G75) on dozens of screens, so a user would learn to tap it without reading. New string, needs Seima (AZ, JA).
 
 The store's own confirmation sheet follows the button. It is the final confirmation screen; Japan's Specified Commercial Transactions Act display items (price, period, renewal, how to cancel) must also be visible on our screen next to the button **(verify with Japanese counsel)**, which the terms block and summary line cover.
+
+Compliance notes (Dr. Fatima, 29 Nov; details in the [review, section 3](../compliance/crisis-and-paywall-review.md#3-paywall-price-display-rules)):
+- **{planName}** is the store product's display name ("Plus yearly", "Family plan yearly"), so the subscription's title and length are on our screen (Apple Schedule 2).
+- **"We'll remind you"** is conditional because our reminder can't arrive if notifications are off (permissions 6.2). Don't promise the store's emails in our text; Apple and Google decide when they send them.
+- **Japanese button:** 「1か月無料で始める」 risks reading as "this costs nothing", and the SCTA (Art. 12-6(2)) prohibits displays that hide that the tap is an application for a paid contract. Proposed: **「1か月無料で申し込む」** (申し込む makes it an application), with the summary line directly under it, for example 「1か月無料、その後は年額¥X（自動更新）。いつでも解約できます。」 **(verify with Japanese counsel)**. Not eligible: 「申し込む」 rather than a bare 「購読」.
+- **EU:** our button is not the binding order button, because the store's sheet ("Subscribe" / "Abonnieren", etc.) is. If counsel finds that our screen counts as the order step (Art. 8(2) of the Consumer Rights Directive: "order with obligation to pay" or an equally clear wording), the EU fallback is "Start free month, then pay {price}" or "Subscribe". **(verify with EU counsel)**
+- **Every language** needs the full terms block translated; partly translated pricing terms are a listed Google Play violation.
 
 ### 4.2 No dark patterns (acceptance rules)
 
@@ -118,6 +128,8 @@ The store's own confirmation sheet follows the button. It is the final confirmat
 - The paywall never reappears automatically after "Not now" on the same day, and 3.2 and 3.3 happen once each.
 - Cancelling is as easy as subscribing: Me → Plan and family → "Manage subscription" opens the store's subscription page (2 taps).
 - No health claims for Plus ("Live longer with Plus"). Wording rules from [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) apply.
+- **Billed amount most prominent:** on the plan cards and in the footer, the amount the store will charge (for example "$39 a year") is the largest price text. "Free" never appears in larger or bolder type than that amount inside the price area. The title "Try Plus free for 1 month" is allowed because the billed amount follows on the same screen without scrolling, at default and 200% text **(Apple review risk; verify at first submission)**. The per-month figure for yearly plans stays on the second line (Google Play lists "annual subscriptions that most prominently display their pricing in terms of monthly cost" as a violation).
+- **Prices include tax** as the store returns them. In Japan the store string is tax-inclusive (総額表示); never add our own "excl. tax" price.
 
 ## 5. States
 
@@ -131,7 +143,7 @@ The store's own confirmation sheet follows the button. It is the final confirmat
 | User closes the store sheet without buying | Back on the paywall, no message, nothing changes |
 | Payment failed | "The payment didn't go through, and nothing was charged. Try again, or check your payment details in {store}." Primary "Try again" |
 | Payment pending (Google Play pending payment, Apple Ask to Buy) | Full screen: "Waiting for the payment to be approved. Plus turns on as soon as it's done. You can keep using the app." Button "Done". Me shows "Plus · waiting for payment" |
-| Purchase succeeded | Short screen: title "Plus is on", one line ("Unlimited photo and voice logging from now on" or, with the free month, "Your free month ends on {renewDate}. We'll remind you 3 days before."), primary "Done". Done returns the user to where they came from; from the limit sheet it goes straight back to snap or say. No confetti, no animation under reduced motion |
+| Purchase succeeded | Short screen: title "Plus is on", one line ("Unlimited photo and voice logging from now on" or, with the free month, "Your free month ends on {renewDate}. After that, {price} a {period}."), then a second line "You can cancel any time in Me → Plan and family." (an after-purchase notice with how to cancel, which California's automatic-renewal law asks for, **(verify)**), primary "Done". Done returns the user to where they came from; from the limit sheet it goes straight back to snap or say. No confetti, no animation under reduced motion |
 
 ### 5.2 Restore purchases
 
@@ -162,7 +174,7 @@ Grace period and account hold also show **one** sheet on the next app open (not 
 - **Buying:** the Family switch on the paywall. After purchase the success screen's primary becomes "Invite your family" (opens the buddy invite flow with "Your family plan covers them" on) and the secondary is "Later".
 - **What the payer sees:** billing only (compliance 8). The Family tab shows who has joined the plan ("Covered by your plan: Leyla, Murad") as names only. Plan membership never shares health data; sharing is the separate per-item "What I share" setting, all off.
 - **Joining:** the invite says "{name}'s family plan covers you" (G71). Accepting the plan and becoming a buddy are two separate choices on the invite screen, so someone can join the plan without sharing anything.
-- **Places:** up to 5 people including the payer (open question F1). When the plan is full, the invite screen says "Your family plan is full (5 of 5). You can still invite buddies."
+- **Places:** up to 5 people including the payer (founder decision, 29 Nov). When the plan is full, the invite screen says "Your family plan is full (5 of 5). You can still invite buddies."
 - **Leaving or being removed** (pending decision 5, recommended rule): the member keeps all their data and returns to Free; they see one line in Me ("You're on Free now. Your data is all still here."). No notification to anyone.
 - **Payer cancels:** every member returns to Free when the plan ends. Members see the Me line above; no alarming message.
 - **Someone already on their own Plus joins a family plan:** "You already have Plus. To avoid paying twice, cancel your own plan in {store} after joining." Link "Manage subscription". The app never cancels a subscription for the user.
@@ -213,10 +225,11 @@ New keys, English source here; glossary rows in [glossary 13](../process/glossar
 
 | # | Question | For |
 |---|---|---|
-| F1 | "Up to 5 people": does that include the payer? This spec says yes ("including you") | Kataoka |
-| F2 | Store trial (S) or app-granted free month (G) | Founder (decision 4) |
-| F3 | Does the family plan also get a free month? This spec assumes yes, one per subscription group | Kataoka, founder |
+| F1 | "Up to 5 people": does that include the payer? | **Decided 29 Nov (founder): yes, 5 including the payer** |
+| F2 | Store trial (S) or app-granted free month (G) | **Decided 29 Nov (founder): S** |
+| F3 | Does the family plan also get a free month? | **Decided 29 Nov (founder): yes, the store trial**, one introductory offer per subscription group (section 2) |
 | F4 | Does a lab report photo count as one of the 3 AI logs? | Kataoka |
 | F5 | Is the one-time free month offer after sign-in (3.2) acceptable, or should the offer wait until the first time the user reaches the limit? | Kataoka |
-| F6 | Japan SCTA and EU pre-purchase information: is our terms block plus the store sheet enough? | Dr. Fatima, counsel |
+| F6 | Japan SCTA and EU pre-purchase information: is our terms block plus the store sheet enough? | Dr. Fatima's view: probably yes with the 29 Nov changes; **counsel to confirm** (questions in the [review, section 5](../compliance/crisis-and-paywall-review.md#5-open-items-for-the-founder-and-counsel)) |
+| F8 | EU withdrawal and refunds: who is the trader for EU buyers (Apple / Google as seller or commissionaire, or us)? That decides who must offer the withdrawal function and the 14-day withdrawal information | EU counsel |
 | F7 | What do "personal insights" contain, so the comparison row is honest? | Kataoka, Gunduz |

@@ -24,6 +24,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Compliance
 - [Privacy, legal and safety requirements](compliance/compliance.md): wellness vs medical-device rules, data protection per market, consent matrix, data inventory, app store, AI and safety rules, licensing, launch checklist (draft, needs local counsel review)
+- [Crisis lines, paywall and Health Connect review](compliance/crisis-and-paywall-review.md): crisis-line desk check per country (29 Nov 2026), Need help decisions, paywall price-display rules (Japan, EU, Apple, Google) and the Health Connect rationale screen check
 
 ## Process
 - [Team](process/team.md): the eight named Claude Code agents (PM, tech lead, mobile, backend and AI, design, QA, clinical and compliance, localisation) and how to talk to them
