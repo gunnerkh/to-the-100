@@ -6,6 +6,7 @@ export { backoffDelay, defaultRetryOptions, withRetry } from './retry'
 export { createSyncClient } from './syncClient'
 export { SyncError } from './SyncError'
 export type {
+  FullPullState,
   MergeDecision,
   MergeOutcome,
   MergeResult,

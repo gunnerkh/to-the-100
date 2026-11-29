@@ -6,6 +6,7 @@ import { SyncError } from './SyncError'
 import type {
   OutboxEntry,
   OutboxKey,
+  PullPage,
   PushRejection,
   PushRekey,
   PushResult,
@@ -27,6 +28,7 @@ type RunTotals = {
   rejected: PushRejection[]
   parked: PushRejection[]
   rekeyed: OutboxKey[]
+  reconciled: OutboxKey[]
   dropped: OutboxKey[]
   discarded: OutboxKey[]
 }
@@ -197,26 +199,64 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     return undefined
   }
 
+  const mergePage = async (table: SyncTable, records: PullPage['records'], totals: RunTotals) => {
+    if (records.length === 0) return
+    const local = await store.getRecords(table, records.map((record) => record.id))
+    const { writes, discardPendingIds } = mergePulledRecords(local, records, await outbox.pendingIds(table))
+    if (writes.length > 0) await store.putRecords(table, writes)
+    const discarded = discardPendingIds.map((id) => ({ table, id }))
+    await outbox.discard(discarded)
+    totals.written += writes.length
+    totals.discarded.push(...discarded)
+  }
+
+  /**
+   * After a full re-pull (decision 4): local records the server did not return were purged
+   * there. Tombstone the live ones and discard their pending updates; pending inserts are new
+   * on this phone and stay.
+   */
+  const reconcile = async (table: SyncTable, seenIds: ReadonlySet<string>, totals: RunTotals) => {
+    const pendingInserts = await outbox.pendingIds(table, 'insert')
+    const unseen = (await store.listIds(table)).filter((id) => !seenIds.has(id) && !pendingInserts.has(id))
+    const pending = await outbox.pendingIds(table)
+    const discarded = unseen.filter((id) => pending.has(id)).map((id) => ({ table, id }))
+    await outbox.discard(discarded)
+    const live = [...(await store.getRecords(table, unseen)).values()].filter((record) => !record.deleted)
+    if (live.length > 0) await store.markDeleted(table, live.map((record) => record.id))
+    totals.discarded.push(...discarded)
+    totals.reconciled.push(...live.map((record) => ({ table, id: record.id })))
+    await store.setFullPull(table, null)
+  }
+
   const pullTable = async (table: SyncTable, totals: RunTotals): Promise<Failure | undefined> => {
     let cursor: SyncCursor | null = await store.getCursor(table)
+    const fullPull = await store.getFullPull(table)
+    let seenIds: Set<string> | undefined = fullPull ? new Set(fullPull.seenIds) : undefined
     for (;;) {
       const from = cursor
-      let page
+      let page: PullPage
       try {
         page = await withRetry(() => transport.pull(table, from, pullPageSize), retry)
       } catch (error) {
         return { phase: 'pull', table, error }
       }
 
-      if (page.records.length > 0) {
-        const ids = page.records.map((record) => record.id)
-        const local = await store.getRecords(table, ids)
-        const { writes, discardPendingIds } = mergePulledRecords(local, page.records, await outbox.pendingIds(table))
-        if (writes.length > 0) await store.putRecords(table, writes)
-        const discarded = discardPendingIds.map((id) => ({ table, id }))
-        await outbox.discard(discarded)
-        totals.written += writes.length
-        totals.discarded.push(...discarded)
+      if (page.cursorExpired) {
+        if (from === null) {
+          const error = new SyncError('unexpectedCursorExpiry', `Pull of ${table} from the beginning said the cursor expired.`)
+          return { phase: 'pull', table, error }
+        }
+        seenIds = new Set()
+        await store.setFullPull(table, { seenIds: [] })
+        await store.setCursor(table, null)
+        cursor = null
+        continue
+      }
+
+      await mergePage(table, page.records, totals)
+      if (seenIds) {
+        for (const record of page.records) seenIds.add(record.id)
+        await store.setFullPull(table, { seenIds: [...seenIds] })
       }
 
       const moved = page.nextCursor !== null && page.nextCursor !== cursor
@@ -224,7 +264,10 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         await store.setCursor(table, page.nextCursor)
         cursor = page.nextCursor
       }
-      if (!page.hasMore) return undefined
+      if (!page.hasMore) {
+        if (seenIds) await reconcile(table, seenIds, totals)
+        return undefined
+      }
       if (!moved) {
         const error = new SyncError('stalledCursor', `Pull of ${table} said more pages follow but did not move the cursor.`)
         return { phase: 'pull', table, error }
@@ -233,7 +276,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   const run = async (): Promise<SyncRunResult> => {
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], dropped: [], discarded: [] }
+    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], reconciled: [], dropped: [], discarded: [] }
     // Push before pull: a pulled page then never overwrites a change that is still waiting.
     const failure =
       (await pushAll(totals)) ??

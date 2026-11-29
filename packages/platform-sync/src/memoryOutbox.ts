@@ -1,5 +1,5 @@
 import { SyncError } from './SyncError'
-import type { Outbox, OutboxEntry, OutboxKey, SyncTable } from './types'
+import type { Outbox, OutboxEntry, OutboxKey, SyncOperation, SyncTable } from './types'
 
 const keyOf = ({ table, id }: OutboxKey): string => `${table}\u0000${id}`
 
@@ -81,8 +81,12 @@ export const createMemoryOutbox = (): Outbox => {
     }
   }
 
-  const pendingIds: Outbox['pendingIds'] = async (table: SyncTable) =>
-    new Set([...entries.values()].filter((entry) => entry.table === table).map((entry) => entry.id))
+  const pendingIds: Outbox['pendingIds'] = async (table: SyncTable, operation?: SyncOperation) =>
+    new Set(
+      [...entries.values()]
+        .filter((entry) => entry.table === table && (operation === undefined || entry.operation === operation))
+        .map((entry) => entry.id),
+    )
 
   const size: Outbox['size'] = async () => waiting().length
 

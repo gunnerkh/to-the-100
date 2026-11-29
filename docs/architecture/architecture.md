@@ -281,6 +281,8 @@ Changes for Gunduz (about 0.5 day):
 - Rule for service-role writers to synced tables (`invite`, scheduled jobs): one statement per transaction, or `set local statement_timeout = '5s'` at the start. Add it to the backend part of `docs/process/pr-checklist.md`.
 - Account deletion and the purge are `DELETE`s, which pull does not report, so the window does not affect them.
 
+**Implementation status (1 Dec 2026, Hirao, branch `sync-followups`):** all seven are coded and tested (migrations `20261202100000` to `20261202100300` with rollbacks, pgTAP in `01_schema_guards` and `08_sync_round_two`, `platform-sync` tests). One change from the text above: `sync_settle_window()`, `sync_cursor_max_age()` and `sync_natural_key()` are in `public`, not `private`. `sync_push` and `sync_pull` run as the caller, and app users have no usage on the `private` schema, so a call from them to a `private` function fails. They are immutable, read-only and executable by `authenticated` only. `private.tombstone_retention()` stays private: only the purge job (service role) reads it. Still open: the Supabase transport must map `rekeyed` and `cursor_expired`, the app must record `sync_change_parked` and call `unparkAll()` after an app update, and the purge job is not built (see the `platform-sync` README).
+
 ### 5.4 Account deletion and export
 - Export: an edge function builds a JSON file of all server data; the app adds local-only data and shares the file.
 - Deletion: the app wipes the local database and key; an edge function deletes all rows, auth user and RevenueCat subscriber link; backups expire within 30 days.

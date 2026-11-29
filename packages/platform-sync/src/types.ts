@@ -110,13 +110,22 @@ export type Outbox = {
   park: (keys: readonly OutboxKey[]) => Promise<void>
   /** Unparks every entry and resets its count. The app calls it once after an app update. */
   unparkAll: () => Promise<void>
-  /** Ids in `table` with an unpushed local change, parked ones included; input to `mergePulledRecords`. */
-  pendingIds: (table: SyncTable) => Promise<ReadonlySet<string>>
+  /**
+   * Ids in `table` with an unpushed local change, parked ones included; input to
+   * `mergePulledRecords`. With `operation`, only entries of that operation.
+   */
+  pendingIds: (table: SyncTable, operation?: SyncOperation) => Promise<ReadonlySet<string>>
   /** Entries waiting to be pushed, parked ones left out. */
   size: () => Promise<number>
 }
 
-export type SyncErrorCode = 'idMismatch' | 'invalidTimestamp' | 'invalidLimit' | 'invalidOption' | 'stalledCursor'
+export type SyncErrorCode =
+  | 'idMismatch'
+  | 'invalidTimestamp'
+  | 'invalidLimit'
+  | 'invalidOption'
+  | 'stalledCursor'
+  | 'unexpectedCursorExpiry'
 
 /** Opaque pull position from the server. `null` means "from the beginning". */
 export type SyncCursor = string
@@ -155,6 +164,20 @@ export type PullPage = {
   /** Cursor after the last record; unchanged when the page is empty. */
   nextCursor: SyncCursor | null
   hasMore: boolean
+  /**
+   * The cursor is older than the server's tombstone purge can guarantee (29 days, architecture
+   * 5.3.2 decision 4): no records, pull the table again from `null`.
+   */
+  cursorExpired: boolean
+}
+
+/**
+ * A full re-pull of one table after an expired cursor, kept in the store until the last page is
+ * merged, so a pass that fails half way resumes it instead of skipping the reconcile step.
+ */
+export type FullPullState = {
+  /** Ids returned so far by the full pull. */
+  seenIds: readonly string[]
 }
 
 /**
@@ -187,7 +210,13 @@ export type SyncStore = {
    */
   removeRecords: (table: SyncTable, ids: readonly string[]) => Promise<void>
   getCursor: (table: SyncTable) => Promise<SyncCursor | null>
-  setCursor: (table: SyncTable, cursor: SyncCursor) => Promise<void>
+  /** `null` restarts the table from the beginning. */
+  setCursor: (table: SyncTable, cursor: SyncCursor | null) => Promise<void>
+  /** All local ids of the table, tombstones included. */
+  listIds: (table: SyncTable) => Promise<readonly string[]>
+  getFullPull: (table: SyncTable) => Promise<FullPullState | null>
+  /** `null` once the full pull is complete. */
+  setFullPull: (table: SyncTable, state: FullPullState | null) => Promise<void>
 }
 
 export type RetryOptions = {
@@ -233,6 +262,11 @@ export type SyncRunSummary = {
   rekeyed: readonly OutboxKey[]
   /** Updates the server dropped (record purged); removed from the outbox, local copy tombstoned. */
   dropped: readonly OutboxKey[]
+  /**
+   * Local records a full re-pull did not return (purged on the server): tombstoned locally, and
+   * their pending updates discarded.
+   */
+  reconciled: readonly OutboxKey[]
   /** Unpushed changes that lost to a tombstone; removed from the outbox. */
   discarded: readonly OutboxKey[]
 }

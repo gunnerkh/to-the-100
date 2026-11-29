@@ -4,6 +4,7 @@ import { createMemoryOutbox } from './memoryOutbox'
 import { backoffDelay } from './retry'
 import { createSyncClient } from './syncClient'
 import type {
+  FullPullState,
   Outbox,
   PullPage,
   PushChange,
@@ -53,6 +54,8 @@ const createFakeServer = () => {
     beforePush: undefined as undefined | ((table: SyncTable) => Promise<void>),
     beforePull: undefined as undefined | ((table: SyncTable) => Promise<void>),
     stallCursor: false,
+    /** Cursors before this one are answered with cursorExpired. */
+    expireCursorsBefore: undefined as undefined | string,
   }
 
   const seed = (table: SyncTable, row: Row) => rowsOf(table).set(row.id, { ...row, updatedAt: stamp() })
@@ -106,6 +109,9 @@ const createFakeServer = () => {
       throw new Error('offline')
     }
     const keyOf = (row: Row) => `${row.updatedAt},${row.id}`
+    if (cursor !== null && control.expireCursorsBefore !== undefined && cursor < control.expireCursorsBefore) {
+      return { records: [], nextCursor: null, hasMore: false, cursorExpired: true }
+    }
     const after = [...rowsOf(table).values()]
       .filter((row) => cursor === null || keyOf(row) > cursor)
       .sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
@@ -115,6 +121,7 @@ const createFakeServer = () => {
       records,
       nextCursor: control.stallCursor ? cursor : last ? keyOf(last) : cursor,
       hasMore: after.length > limit,
+      cursorExpired: false,
     }
   }
 
@@ -124,6 +131,7 @@ const createFakeServer = () => {
 const createFakeStore = () => {
   const tables = new Map<SyncTable, Map<string, Row>>()
   const cursors = new Map<SyncTable, SyncCursor>()
+  const fullPulls = new Map<SyncTable, FullPullState>()
   const rowsOf = (table: SyncTable) => {
     const rows = tables.get(table) ?? new Map<string, Row>()
     tables.set(table, rows)
@@ -139,7 +147,14 @@ const createFakeStore = () => {
     },
     getCursor: async (table) => cursors.get(table) ?? null,
     setCursor: async (table, cursor) => {
-      cursors.set(table, cursor)
+      if (cursor === null) cursors.delete(table)
+      else cursors.set(table, cursor)
+    },
+    listIds: async (table) => [...rowsOf(table).keys()],
+    getFullPull: async (table) => fullPulls.get(table) ?? null,
+    setFullPull: async (table, state) => {
+      if (state === null) fullPulls.delete(table)
+      else fullPulls.set(table, state)
     },
     removeRecords: async (table, ids) => {
       for (const id of ids) rowsOf(table).delete(id)
@@ -152,7 +167,7 @@ const createFakeStore = () => {
       }
     },
   }
-  return { store, rows: rowsOf, cursors }
+  return { store, rows: rowsOf, cursors, fullPulls }
 }
 
 /** A local write: the app saves the record and queues it, as the repositories will. */
@@ -369,7 +384,7 @@ describe('createSyncClient: push', () => {
     const { local, outbox } = setup()
     const silent: SyncTransport = {
       push: async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] }),
-      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false }),
+      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false, cursorExpired: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
     const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
@@ -425,7 +440,7 @@ describe('createSyncClient: push', () => {
     const { local, outbox } = setup()
     const silent: SyncTransport = {
       push: async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] }),
-      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false }),
+      pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false, cursorExpired: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
     const client = createSyncClient({ transport: silent, outbox, store: local.store, pullTables: [] })
@@ -564,6 +579,96 @@ describe('createSyncClient: pull', () => {
     const result = await client.sync()
 
     expect(result).toMatchObject({ status: 'failed', phase: 'pull', error: { code: 'stalledCursor' } })
+  })
+})
+
+describe('createSyncClient: expired cursor', () => {
+  /** A phone that synced a, b, c and then was away longer than the tombstone purge. */
+  const awayForAMonth = async (options: Partial<SyncClientOptions> = {}) => {
+    const context = setup(options)
+    const { server, client } = context
+    for (const id of ['a', 'b', 'c']) server.seed('checkins', record(id))
+    await client.sync()
+    server.rows('checkins').delete('b')
+    for (const id of ['d', 'e', 'f']) server.seed('checkins', record(id))
+    server.control.expireCursorsBefore = '9999'
+    return context
+  }
+
+  it('pulls the table again from the beginning', async () => {
+    const { server, local, client } = await awayForAMonth()
+
+    const result = await client.sync()
+
+    expect(result.status).toBe('complete')
+    expect(server.calls.pull.slice(-2).map((call) => call.cursor)).toEqual([expect.any(String), null])
+    expect([...local.rows('checkins').keys()].sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+  })
+
+  it('tombstones the local records the full pull did not return', async () => {
+    const { local, client } = await awayForAMonth()
+
+    const result = await client.sync()
+
+    expect(result.reconciled).toEqual([{ table: 'checkins', id: 'b' }])
+    expect(local.rows('checkins').get('b')).toMatchObject({ deleted: true, updatedAt: expect.any(String) })
+    expect(local.rows('checkins').get('a')?.deleted).toBe(false)
+    expect(local.fullPulls.size).toBe(0)
+  })
+
+  it('keeps pending inserts and discards pending updates of purged records', async () => {
+    const { server, local, outbox, client } = await awayForAMonth()
+    // Made after the push phase, while the pull is on its way, so both are still pending.
+    server.control.beforePull = async () => {
+      server.control.beforePull = undefined
+      await saveLocally(local, outbox, record('b', { drinks: 4 }), 'update')
+      await saveLocally(local, outbox, record('new'), 'insert')
+    }
+
+    const result = await client.sync()
+
+    expect(result.reconciled).toEqual([{ table: 'checkins', id: 'b' }])
+    expect(result.discarded).toEqual([{ table: 'checkins', id: 'b' }])
+    expect(local.rows('checkins').get('b')).toMatchObject({ deleted: true, drinks: 4 })
+    expect(local.rows('checkins').get('new')?.deleted).toBe(false)
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set(['new']))
+  })
+
+  it('finishes a full pull that failed half way on the next pass, and only then reconciles', async () => {
+    const { server, local, client } = await awayForAMonth({ pullPageSize: 2, retry: { maxAttempts: 1 } })
+    const pullsBefore = server.calls.pull.length
+    server.control.beforePull = async () => {
+      // Call 1 is the expired answer, call 2 the first full page; the next one fails.
+      if (server.calls.pull.length === pullsBefore + 3) server.control.failPulls = 1
+    }
+
+    const failed = await client.sync()
+
+    expect(failed).toMatchObject({ status: 'failed', phase: 'pull', reconciled: [] })
+    expect(local.rows('checkins').get('b')?.deleted).toBe(false)
+    expect(local.fullPulls.get('checkins')?.seenIds).toEqual(['a', 'c'])
+
+    server.control.beforePull = undefined
+    server.control.expireCursorsBefore = undefined
+    const resumed = await client.sync()
+
+    expect(resumed).toMatchObject({ status: 'complete', reconciled: [{ table: 'checkins', id: 'b' }] })
+    expect(local.rows('checkins').get('b')?.deleted).toBe(true)
+    expect(local.fullPulls.size).toBe(0)
+  })
+
+  it('stops if the server calls a pull from the beginning expired', async () => {
+    const { local, outbox } = setup()
+    const broken: SyncTransport = {
+      push: async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] }),
+      pull: async () => ({ records: [], nextCursor: null, hasMore: false, cursorExpired: true }),
+    }
+    await local.store.setCursor('checkins', 'old')
+    const client = createSyncClient({ transport: broken, outbox, store: local.store, pullTables: ['checkins'] })
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'failed', phase: 'pull', error: { code: 'unexpectedCursorExpiry' } })
   })
 })
 

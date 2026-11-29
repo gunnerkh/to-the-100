@@ -152,6 +152,14 @@ describe('createMemoryOutbox', () => {
     expect(await outbox.pendingIds('focus')).toEqual(new Set())
   })
 
+  it('lists pending ids of one operation', async () => {
+    const outbox = createMemoryOutbox()
+    await outbox.enqueue('checkins', record('c1'), 'insert')
+    await outbox.enqueue('checkins', record('c2'), 'update')
+    expect(await outbox.pendingIds('checkins', 'insert')).toEqual(new Set(['c1']))
+    expect(await outbox.pendingIds('checkins', 'update')).toEqual(new Set(['c2']))
+  })
+
   it.each([0, -1, 1.5, Number.NaN])('rejects a peek limit of %s', async (limit) => {
     await expect(createMemoryOutbox().peek(limit)).rejects.toMatchObject({ code: 'invalidLimit' })
   })

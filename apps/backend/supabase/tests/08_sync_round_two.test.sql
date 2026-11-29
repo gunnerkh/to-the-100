@@ -4,7 +4,7 @@
 -- set, like a request through the Data API.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(27);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -185,6 +185,43 @@ select is(
    where n.nspname = 'public' and c.relkind = 'r' and public.sync_natural_key(c.relname) is not null),
   9,
   'decision 1: nine tables have a natural key (seven per day or week, plus profile and tobacco)');
+
+-- Decision 4: a cursor older than the purge can guarantee is flagged, not continued.
+select ok(
+  public.sync_cursor_max_age() < private.tombstone_retention(),
+  'decision 4: the cursor limit is shorter than the tombstone retention');
+select ok(
+  not has_function_privilege('authenticated', 'private.tombstone_retention()', 'execute')
+  and has_function_privilege('authenticated', 'public.sync_cursor_max_age()', 'execute')
+  and not has_function_privilege('anon', 'public.sync_cursor_max_age()', 'execute'),
+  'decision 4: only the cursor limit is readable by signed-in users');
+
+-- A's check-in from 2026-11-20 above, dated 31 days back so it is old enough to pull.
+alter table public.checkins disable trigger set_updated_at;
+update public.checkins set updated_at = now() - interval '31 days'
+where id = 'a0000000-0000-0000-0000-000000000001';
+alter table public.checkins enable trigger set_updated_at;
+select set_config('request.jwt.claims',
+  '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+set local role authenticated;
+select is(
+  public.sync_pull('checkins',
+    to_char((now() - interval '30 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+      || ',a0000000-0000-0000-0000-000000000001', 10),
+  '{"records": [], "next_cursor": null, "has_more": false, "cursor_expired": true}'::jsonb,
+  'decision 4: a cursor older than 29 days is answered with cursor_expired and no records');
+select is(
+  public.sync_pull('checkins',
+    to_char((now() - interval '28 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+      || ',a0000000-0000-0000-0000-000000000001', 10) -> 'cursor_expired',
+  'false'::jsonb,
+  'decision 4: a cursor younger than 29 days is continued, with cursor_expired false');
+select is(
+  (select jsonb_build_array(p -> 'cursor_expired', p -> 'records' -> 0 ->> 'id')
+   from (select public.sync_pull('checkins', null, 1) as p) as x),
+  '[false, "a0000000-0000-0000-0000-000000000001"]'::jsonb,
+  'decision 4: a full pull from null is never expired');
+reset role;
 
 select * from finish();
 rollback;
