@@ -18,23 +18,26 @@ Scrollable, about two screens. At default text, on a 390 x 844 pt iPhone and a 3
    - When more than one of these applies, [score display rules](score-display-rules.md) says which line wins.
 3. **Weekly review card** (review day until done, from onboarding day 3; see [weekly review](weekly-review.md#first-review-and-baseline-days)): "Your weekly review is ready · about 1 minute". Taps into the review. At large text it moves below Today.
 4. **Today card:**
-   - Rows: Check-in (3 questions / Done) · Sleep (7 h 10 min, or "Confirm in check-in") · Steps (6,240 / 8,000).
-   - Primary button: "Start check-in" (hidden when done; replaced by "All done for today. See you tomorrow.").
-   - Secondary full-width button: "Snap or say a meal".
+   - Rows: Check-in (3 questions / 1 question left / Done) · Sleep (7 h 10 min, or "Confirm in check-in") · Steps (6,240 / 8,000).
+   - Primary button: "Start check-in", or "Finish check-in" when the check-in is partly answered (hidden when done; replaced by "All done for today. See you tomorrow.").
+   - Secondary button: "Snap or say a meal". At default text it sits **beside** the primary button, half width each (build spec 4.2); at large text the two stack.
 5. **This week's focus card:** "This week's focus · Activity", the action ("Walk 20 minutes after lunch"), progress bar and "3 of 5 days". Tap opens the focus detail with "Change focus".
+
+Full component rules, states and copy for items 1-6: [Home with a score: build spec](#home-with-a-score-build-spec). Wireframes: [home-score.html](wireframes/home-score.html).
 
 ### Below the fold
 6. **Your areas:** heading, then three group cards: Physical (Activity, Fitness and strength, Sleep, Body) · Daily habits (Food, Smoke-free, Alcohol) · Mind and people (Mood, Family and friends, Purpose). Each pillar row: name + level label (Getting started / Good / Great) or "—". Current smokers: "Quit plan →" on Smoke-free. Rows open pillar detail.
 7. **Health numbers row card:** "Blood pressure ✓ · Sugar — · Cholesterol —". Opens the Health numbers detail.
 8. **Areas to add card:** "Areas to add · 3 left", one suggestion at a time ("Blood pressure · A pharmacy reading takes 2 minutes"), "Areas you haven't added don't lower your score.", buttons "Add a reading" and "Not now" (shows the next suggestion; dismissed items return after 14 days). Hidden when nothing is missing.
-9. **Family card:** up to two updates ("Mum reached her step goal" + Cheer). No buddy: "Health habits stick better with someone you know." + "Invite a buddy" (from day 3).
+9. **Family card:** up to two updates ("Mum reached her step goal" + Cheer). No buddy: "Health habits stick better with someone you know." + "Invite a buddy" (from day 3). A buddy's score, if they share it, is **the number only** ("Score 68", or "Building a score"): never a trend, baseline line, area count or level (team decision, Kataoka, 29 Nov 2026; [score display rules H15](score-display-rules.md#priority-table)).
 10. **Extras this week:** icons with counts. Hidden when none.
 
 ### States
 | State | What changes |
 |---|---|
-| Day 1 | Baseline line; Areas to add first suggestion from onboarding main focus |
+| Day 1 | Baseline line; Check-in row "1 question left" and "Finish check-in" (mood and drinks were answered on onboarding screen 8); Areas to add first suggestion from onboarding main focus |
 | No check-in yet today | Today shows "Start check-in" |
+| Check-in partly answered (closed before Done) | Check-in row "2 questions left"; primary "Finish check-in" ([daily check-in 4.2](daily-check-in.md#42-when-the-check-in-is-done)) |
 | All done | Today shows the done message; card order stays the same for predictability |
 | Missed 3+ days | "Welcome back"; no lost-streak messages |
 | No step data 4+ days | Steps row: "No step data · Check settings" link |
@@ -54,6 +57,171 @@ Applies at iOS accessibility sizes AX1 and up and Android font scale 1.5 and up.
 4. **Weekly review card** (review day): directly after the Today card, not above it.
 5. **Focus card and everything else:** below the fold, in the same order as at default text.
 6. **Wrapping:** every row wraps; nothing truncates and nothing uses an ellipsis. Level labels move to their own line, end-aligned, when they don't fit beside the area name. Cards stay one column.
+
+## Home with a score: build spec
+
+Status: **1.0 for the build in the week of 7 December**, 29 Nov 2026 (Halimat). The [score display rules](score-display-rules.md) decide **which** state shows; this section says **how** each part looks and behaves. Where they disagree on which state wins, the score display rules win. Wireframes: [home-score.html](wireframes/home-score.html) (frames HS1-HS15 and a component board).
+
+### 1. States to build and their frames
+
+| State | Score display rows | Frames |
+|---|---|---|
+| Normal day | H7 (rows 7, 8) | HS1 iPhone 390, HS2 Android 360 |
+| Review day | H8 on top of the winning row | HS3 iPhone; HS4 Android, in the baseline week (the most common first review) |
+| Check-in done | H9 | HS5 (with review day: both show) |
+| Check-in partly answered, and day 1 | H4 row 3 + "Finish check-in" | HS6 Android 360, day 1 |
+| Building your score (fewer than 6 areas) | H3 (rows 2, 2b) | HS7 Android 360 |
+| Baseline days 1-7 | H4 (rows 3, 4) | HS4, HS6, HS8 |
+| Offline (with Welcome back) | H13, H12 | HS8 Android 360 |
+| Score consent off | H1 | HS9 iPhone (also what Home shows after onboarding without consent) |
+| Large text 200% | H14 | HS10 iPhone normal, HS11 Android review day in the baseline week, HS12 Android done and offline |
+| Languages | — | HS13 Azerbaijani, Android 360, review day in the baseline week (re-check of L1); HS14 Japanese, iPhone |
+| Below the fold | — | HS15 full scroll: Your areas, Health numbers, Areas to add, Family, Extras |
+
+Not in this build: the scoring-updated line (H6, row 6) and the waiting line (H5, row 4b) use the same score card with different text; build them from the table, no extra frame. Quit mode on the Smoke-free row: frame S7 in [index.html](wireframes/index.html).
+
+### 2. Header (slot A)
+
+- **A1 greeting:** "Good morning, Leyla" (05:00-11:59), "Good afternoon, Leyla" (12:00-17:59), "Good evening, Leyla" (18:00-04:59), local time. After 3 or more days away, "Welcome back, Leyla" (G76) at any time. No name in the profile: "Good evening" alone. Title size (22 pt default), wraps; never truncates long names.
+- **Date** under the greeting in secondary text, local long format ("Saturday 28 November"; AZ "28 noyabr, şənbə"; JA 「11月28日（土）」). Hidden at 150% and up.
+- **A2 offline note:** "Offline · will sync", secondary text, one line under the date, at every size. Nothing else ever goes in the header (no bell, no streak, no plan).
+
+### 3. Score card (slot B)
+
+**3.1 Ring**
+
+| | Default text | 150% and up |
+|---|---|---|
+| Size | 88 pt diameter, 8 pt stroke. Never smaller (the number must stay 34 pt or larger) | 112 pt, ring above the text |
+| Number | 34 pt bold, tabular figures, centred | At least 44 pt (48 pt at 200%); stops growing at 48 so it fits the ring |
+| "out of 100" | Inside the ring under the number, 13 pt | Beside the ring, secondary size |
+
+- **Fill:** one neutral colour from 12 o'clock, clockwise, length = score ÷ 100; a lighter neutral track; 3:1 contrast between them. No colour by value, no gradient, no red. The ring does not mirror for right-to-left later.
+- **Segmented ring** (fewer than 6 areas, H3): 11 equal segments with 2 pt gaps, X filled. Inside: "X of 11" (the X at 27 pt, "of 11" at 13 pt). Never a percentage, never a number out of 100.
+- **Off ring** (consent off, H1): the track only. No number, no segments, nothing inside.
+- **Animation:** none on Home. A changed score is updated in place without counting. (The count-up is only on onboarding screen 8, and not with reduced motion.)
+- The ring is not focusable by itself; the card's screen reader label includes it.
+
+**3.2 Text column**
+
+1. Label "To-the-100 score" (G02), body bold. Uses non-breaking hyphens so the name never splits.
+2. **One status line**, body size, from the [decision table](score-display-rules.md#decision-table): trend with a grey arrow ("3 higher than last week" / "Same as last week" / "2 lower than last week · See why"), baseline line ("Building your baseline · day 4 of 7"), building line ("Building your score · add 1 more area"), "Scoring updated · See what changed", the waiting line, or "Your score is off · Turn it on". Wraps to 2 lines; never stacked with a second status line.
+3. **Third line**, secondary: "8 of 11 areas · How it works" as one string so it wraps as a unit. Building and consent-off states: "How it works" only. At 150% and up: "How it works" only.
+
+Default layout: ring at the start, text column beside it, vertically centred; the card grows to the taller of the two.
+
+**3.3 Taps**
+
+| Target | Goes to | Notes |
+|---|---|---|
+| Whole card (one button) | How your score works. Building state: Areas to add. Consent off: the score consent screen, then back to Home | Screen reader label from the decision table, then "Button" |
+| "See why" (in the trend line) | Progress → Why my score moved | Separate target, 48 pt tall hit area, read after the card ("See why, link") |
+| "See what changed" | How your score works → What changed this week | Same as See why |
+| "How it works" | How your score works | Visual cue only when the card already goes there; a separate link in the building and consent-off states |
+
+**3.4 Loading:** Home opens with the last stored score at once; the phone recalculates in under a second and replaces it in place. The very first time (no stored score), the ring shows its track only and the status line area is a grey skeleton bar for up to 1 second; screen reader "Loading your score". Never show 0 while loading.
+
+### 4. Today card
+
+**4.1 Rows (slot D1).** Each row: tick circle (24 pt) · label · value at the end, at least 48 pt tall. At 150% and up the value wraps under the label, indented to the label.
+
+| Row | Value | Tick circle | Tap |
+|---|---|---|---|
+| Check-in | "3 questions" (the number of cards shown right now: 3, or 4-5 with Sleep and Smoke-free; fewer in the morning when yesterday's Food, Alcohol and Smoke-free are already answered, [daily check-in 4.3](daily-check-in.md#43-which-day-each-card-records)) | Empty | Opens the check-in |
+| | "1 question left" / "2 questions left" (partly answered; day 1) | Empty | Opens the check-in where the user left off |
+| | "Done ›" | Filled tick | Reopens the check-in to change answers until the check-in day ends at 04:00 ([daily check-in 4.3 and 5](daily-check-in.md#5-changing-answers-after-done)); screen reader "Check-in, done. Change answers, button" |
+| Sleep | "7 h 10 min" (from Health, or confirmed in the check-in) | Filled tick | Sleep area detail |
+| | "Confirm in check-in" (no sleep data) | Empty | Opens the check-in at the Sleep card |
+| Steps | "6,240 / 8,000" (local number format; AZ "6 240 / 8 000") | Filled tick once the goal is reached, otherwise empty | Activity area detail |
+| | "Not in yet" (today's data hasn't arrived; normal in the morning) | No circle | Activity area detail |
+| | "No step data · Check settings" (4+ days) | No circle | "Check settings" opens Me → Connected data (G88) |
+
+An empty circle means "not yet today", never "missed". "No circle" means we have nothing to measure. No amber, no badge, no "out of date" anywhere.
+
+**4.2 Button area (slots D2, D3).**
+
+| State | Default text (under 150%) | 150% and up |
+|---|---|---|
+| Not started | **"Start check-in"** (primary) and "Snap or say a meal" (secondary) **side by side**, half width each, primary at the start side | The two stack, full width, directly under the "Today" title (large-text layout) |
+| Partly answered, day 1 | **"Finish check-in"** (primary) beside "Snap or say a meal" | Stacked under the title |
+| Done | **"All done for today. See you tomorrow."** as text in the primary button's place (start half), "Snap or say a meal" beside it. No primary button on Home | The message takes the buttons' place under the title; "Snap or say a meal" follows, full width |
+
+- **Why side by side:** stacked, the two buttons take 112 pt. Side by side they take about 62 pt (one row; "Snap or say a meal" wraps to 2 lines). The 50 pt saved is what keeps the focus card's title on the first screen on 360 dp phones on review day in the baseline week, which every new user meets (fit check in 8). It is a narrow-screen fix, but I apply it on every phone at default text so Home looks the same everywhere.
+- Rules: each button at least 140 pt wide and 52 pt tall, 8 pt apart, 12 pt side padding; labels wrap to 2 lines (3 in Azerbaijani), never truncate, never shrink. If the card is narrower than 288 pt (very small phones, split screen), they stack.
+- One primary button on Home at most. "Snap or say a meal" is always secondary and is never hidden (offline included; the Snap or say screen explains, [snap-confirm 7.1](snap-confirm.md#71-offline)).
+
+### 5. This week's focus card (slot E)
+
+| State | Content | Tap |
+|---|---|---|
+| Active | "This week's focus · Activity" (secondary) · the action, body bold ("Walk 20 minutes after lunch") · 8 pt progress bar · "3 of 5 days" | Focus detail ("Change focus") |
+| First day of a focus | Same, with "0 of 5 days · starts today" and an empty bar | Focus detail |
+| Target reached | Full bar · "5 of 5 days · done for this week". No praise word, no confetti, no colour change | Focus detail |
+| No focus chosen ("Choose later" on onboarding screen 8, or a skipped review) | "This week's focus" · "Pick one small step for this week." · text link "Choose a focus" (never a primary button) | Focus picker (weekly review step 5 on its own) |
+| The focus area loses its data (for example no steps for 4+ days) | Unchanged; days already counted stay counted. No warning | Focus detail |
+| Consent off (H1) | Hidden | — |
+
+- Progress bar: neutral fill on a neutral track, with the words always beside it. Not a second ring.
+- Screen reader: "This week's focus, Activity. Walk 20 minutes after lunch. 3 of 5 days. Button."
+- **Fit rule:** at default text the card's title starts on the first screen, fully visible, on 390 x 844 and 360 x 800 (team decision, 29 Nov). The rest may continue below.
+
+### 6. Your areas: the pillar row (slot F)
+
+- Heading "Your areas" (G04), then three group cards in fixed order: Physical (Activity, Fitness and strength, Sleep, Body) · Daily habits (Food, Smoke-free, Alcohol) · Mind and people (Mood, Family and friends, Purpose). Health numbers has its own row card under them. Rows are never re-sorted by level.
+- **Row:** icon 24 pt (decorative, hidden from the screen reader) · area name (body) · level label at the end · small chevron (decorative). At least 48 pt tall; the whole row is one button to the area detail.
+
+| Area state | Label | Screen reader |
+|---|---|---|
+| Getting started / Good / Great | Word in a tinted pill: neutral / blue / green with a tick (G24-G26) | "Activity, Good. Button." |
+| Not measured | "—" (no pill) | "Purpose, not added yet. Button." (G27) |
+| Current smoker, no quit plan | Outline pill "Quit plan ›" | "Smoke-free. Quit plan. Button." |
+| Quit mode | Outline pill "Quit plan · day 12 ›" | "Smoke-free. Quit plan, day 12. Button." |
+
+- **Never** points, trend arrows, colour without its word, or red. "—" never becomes 0.
+- **Wrapping:** when the name and label don't fit on one line (Azerbaijani "Dözümlülük və güc" + "Başlanğıc", or any large text), the label moves to its own line, end-aligned. Nothing truncates.
+- Consent off (H1): Your areas, Health numbers and Areas to add are hidden.
+
+### 7. Refresh
+
+States are worked out when Home appears and right after the user saves something ([rule 8 for ties](score-display-rules.md#rules-for-ties)). Coming back from the check-in, the Today rows, the button area and the score update together, once, without animation (a small tick fill on the Check-in row, none with reduced motion).
+
+### 8. Fit check at default text (re-check of H3, H4, H6 and L1 against the title-visible rule)
+
+Estimates from the wireframe CSS (17 pt body, 1.3 line height); the live meter under each frame in [home-score.html](wireframes/home-score.html) is the real check. "Title end" = where the focus card's title line ends; it must be at or above the fold (714 pt iPhone, 672 dp Android).
+
+| Case | Old layout (stacked buttons) | New layout (side by side) |
+|---|---|---|
+| H3 · review day · iPhone 390 | Title visible, about 80 of 123 pt of the card show. **Passes** | Whole focus card visible, about 5 pt spare. Passes |
+| H4 · review day · Android 360 | Title line on the fold. **Borderline** | Title ends about 625 dp. Passes, about 47 dp spare |
+| H4 + baseline week (2-line status line) · Android 360 | Title below the fold. **Fails** (not drawn before) | Title ends about 651 dp. Passes, about 21 dp spare (HS4) |
+| H4 + baseline + offline · Android 360 | Fails | Title ends about 670 dp. **Passes by about 2 dp: device check needed** (HS8 is the closest frame) |
+| H6 · day 1 · Android 360 | Focus card's last line about 20 dp below the fold; title visible. Passes | Whole card visible (HS6) |
+| L1 · Azerbaijani · Android 360 | Focus card mostly below the fold | Review day in the baseline week: title ends about 660 dp. Passes, about 12 dp spare (HS13). With offline as well: **likely cut** (open question 3) |
+| 3-button navigation (648 dp) | — | Normal and day 1 pass; review day in the baseline week cuts the title (open question 3) |
+
+At 200% text nothing changes from the accepted large-text layout: "Start check-in" ends around 600 pt (iPhone) and 600 dp (Android), with 70-110 pt spare.
+
+### 9. Test cases (for Malik)
+
+1. Each frame in section 1 on a 390 x 844 iPhone and a 360 x 800 Android phone at default text: "Start check-in" (or the done message) fully visible; the focus card's title fully visible.
+2. At 200%: "Start check-in" fully visible on the first screen in HS10-HS12; nothing truncated anywhere on Home.
+3. Close the check-in after one answer: "2 questions left" and "Finish check-in". Done: "Done ›" and the done message; tapping the row reopens the check-in.
+4. Review day + check-in done: both show; opening the review removes only the review card.
+5. Fewer than 6 areas: segmented ring, no number anywhere on Home (also not in the screen reader label); card opens Areas to add.
+6. Consent off: off ring, "Your score is off · Turn it on"; no review, focus or area cards; Today and Family still there.
+7. Airplane mode: "Offline · will sync" under the date; the score card unchanged; "Snap or say a meal" still visible.
+8. Screen reader order: header, score card label, See why (if shown), review card, Today rows, buttons, focus card, Your areas.
+9. No red or amber; no level shown without its word; no pillar points on Home.
+
+### 10. Open questions (Home build)
+
+| # | Question | For |
+|---|---|---|
+| 1 | **Side-by-side buttons at default text** (4.2) replace "Secondary full-width button". It's the layout fix rule 6 for ties asks me to make, and it doesn't change the order from founder decision 22, but it changes the look of an accepted layout | Kataoka |
+| 2 | **Focus detail and how focus days are counted.** The card shows "3 of 5 days", but no spec says where a day is counted (automatically from steps for walking actions, or a "Done today" tap in focus detail?). Focus detail is still a spec gap; I'll draw it next if you agree it's in v1 | Kataoka, Hirao |
+| 3 | **Worst cases that still cut the focus title:** Azerbaijani + review day + baseline + offline on 360 dp, and review day in the baseline week with 3-button navigation (648 dp). Accept (offline and the baseline week are temporary), or shorten the review card to one line ("Weekly review ready · 1 minute") in those cases? I recommend accepting and checking on devices first | Kataoka, Seima |
+| 4 | **Step goal** shown in the Steps row: the full-points value from scoring 6.1 (8,000 for 60+, 10,000 under 60) unless the user sets their own? Where does the user change it? | Kataoka |
+| 5 | **Greeting hours** in section 2 (morning from 05:00) | Seima (AZ and JA greetings by time of day) |
 
 ## How your score works
 - Title "How your score works".
@@ -92,7 +260,9 @@ Each missing item opens the shortest possible input:
 4. Empty (first week): "Your progress appears after your first full week."
 
 ## Acceptance
-- At default text, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone, on normal day, review day and day 1: items 1-4 fit the first screen in full, and the focus card's title ("This week's focus · Activity") is fully visible above the fold.
+- At default text, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone, on normal day, review day (including review day in the baseline week) and day 1: items 1-4 fit the first screen in full, and the focus card's title ("This week's focus · Activity") is fully visible above the fold.
+- The Today card shows "Finish check-in" whenever the check-in is partly answered, and the Check-in row reopens the check-in after Done.
+- No score number appears anywhere on Home (including the screen reader label) when fewer than 6 areas are measured or score consent is off.
 - At 200% text, "Start check-in" is fully visible on the first screen, on normal day, review day and day 1, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone (including 3-button navigation, 648 dp). "Snap or say a meal" may sit on the fold.
 - At 200% text, no text on Home is truncated or cut by an ellipsis.
 - No pillar points are visible on Home.
