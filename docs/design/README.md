@@ -22,7 +22,7 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Permission screens](permissions.md) | Apple Health, Health Connect and its rationale screen, camera, microphone, notifications; denied states; Me → Phone permissions |
 | [Notifications](notifications.md) | All notification types and copy |
 | [Score display rules](score-display-rules.md) | Which score-card line wins (baseline, building, review day, scoring update), and which Home state wins when several are true (consent off, offline, done, quit mode, large text, buddy view) |
-| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict; check-in, confirm sheet and weekly review ([check-in-and-review.html](wireframes/check-in-and-review.html)); paywall, Need help and permissions ([paywall-help-permissions.html](wireframes/paywall-help-permissions.html)); snap or say confirm screen ([snap-confirm.html](wireframes/snap-confirm.html)) |
+| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict; check-in, confirm sheet and weekly review ([check-in-and-review.html](wireframes/check-in-and-review.html)); paywall, Need help and permissions ([paywall-help-permissions.html](wireframes/paywall-help-permissions.html)); snap or say confirm screen ([snap-confirm.html](wireframes/snap-confirm.html)); Home with a score build frames ([home-score.html](wireframes/home-score.html)) |
 
 ## 1. Design principles
 
