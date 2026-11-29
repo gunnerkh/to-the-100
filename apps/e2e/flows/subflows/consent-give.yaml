@@ -1,0 +1,61 @@
+# Onboarding screen 3: tick the health-data consent box, tap Connect, and answer the system Health screen.
+# Input (env): HEALTH, "allow" or "deny" (the answer on the system screen).
+# Ends on onboarding.profile. Handles every outcome of the connection: iOS goes straight on (it never tells the
+# app whether read access was allowed); Android may first show the denied, not installed or unsupported state.
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 5000
+# Consent is never skipped, and the box is never pre-ticked (compliance 3.3).
+- assertNotVisible:
+    id: onboarding.consent.skip
+- scrollUntilVisible:
+    element:
+      id: onboarding.consent.healthDataCheckbox
+- assertVisible:
+    id: onboarding.consent.healthDataCheckbox
+    checked: false
+- tapOn:
+    id: onboarding.consent.healthDataCheckbox
+- assertVisible:
+    id: onboarding.consent.healthDataCheckbox
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: onboarding.consent.connectHealth
+- tapOn:
+    id: onboarding.consent.connectHealth
+- runFlow:
+    file: health-permission.yaml
+    env:
+      CHOICE: ${HEALTH}
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.profile|onboarding\.consent\.state\.(denied|notInstalled|unsupported)
+    timeout: 15000
+- runFlow:
+    when:
+      visible:
+        id: onboarding\.consent\.state\.(denied|unsupported)
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: onboarding.consent.continue
+      - tapOn:
+          id: onboarding.consent.continue
+- runFlow:
+    when:
+      visible:
+        id: onboarding.consent.state.notInstalled
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: onboarding.consent.skipInstall
+      - tapOn:
+          id: onboarding.consent.skipInstall
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 5000

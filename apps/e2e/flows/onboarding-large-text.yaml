@@ -1,0 +1,216 @@
+# Onboarding at 200% text in Azerbaijani, the longest strings (design README 7, "Large text"; PRD accessibility).
+# Smoke check: every screen opens, its buttons can be reached by scrolling (from 150% the footer scrolls with the
+# content instead of being pinned), and a screenshot of each screen is saved for the truncation review.
+# Maestro has no text-size command. The runner (`pnpm e2e`) sets the size for flows tagged `largeText` and puts
+# the old size back afterwards: iOS content size accessibility-large (about 194%), Android font scale 2.0.
+# Run alone with plain Maestro, set the size first by hand (docs/qa/e2e.md, section 2, "Large text").
+# Truncation is judged from the screenshots by a person; Maestro cannot see a cut-off word.
+appId: com.tothe100.app
+name: Onboarding - 200% text, Azerbaijani
+tags:
+  - onboarding
+  - largeText
+env:
+  LANGUAGE: az
+  LOCALE: az_AZ
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+
+# Screen 1. The longest reason label.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- takeScreenshot: large-text-01-welcome-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.welcome.why.grandchildren
+- tapOn:
+    id: onboarding.welcome.why.grandchildren
+- scrollUntilVisible:
+    element:
+      id: onboarding.welcome.continue
+- takeScreenshot: large-text-01-welcome-end-${LANGUAGE}
+- tapOn:
+    id: onboarding.welcome.continue
+
+# Screen 2.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- assertVisible:
+    id: onboarding.focus.skip
+- takeScreenshot: large-text-02-focus-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.focus.option.quitSmoking
+- tapOn:
+    id: onboarding.focus.option.quitSmoking
+- scrollUntilVisible:
+    element:
+      id: onboarding.focus.continue
+- tapOn:
+    id: onboarding.focus.continue
+
+# Screen 3: the consent text is the longest screen.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 5000
+- takeScreenshot: large-text-03-consent-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.consent.notNow
+- takeScreenshot: large-text-03-consent-end-${LANGUAGE}
+- runFlow:
+    file: subflows/consent-give.yaml
+    env:
+      HEALTH: deny
+
+# Screen 4.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 5000
+- takeScreenshot: large-text-04-profile-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.profile.height.increase
+- tapOn:
+    id: onboarding.profile.height.increase
+- assertVisible:
+    id: onboarding.profile.height.value
+- scrollUntilVisible:
+    element:
+      id: onboarding.profile.continue
+- takeScreenshot: large-text-04-profile-end-${LANGUAGE}
+- tapOn:
+    id: onboarding.profile.continue
+
+# Screen 5 with every follow-up open ("Yes": products, number per day, quit plan offer).
+- extendedWaitUntil:
+    visible:
+      id: onboarding.tobacco
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: onboarding.tobacco.answer.yes
+- tapOn:
+    id: onboarding.tobacco.answer.yes
+- scrollUntilVisible:
+    element:
+      id: onboarding.tobacco.type.heatedTobacco
+- tapOn:
+    id: onboarding.tobacco.type.heatedTobacco
+- scrollUntilVisible:
+    element:
+      id: onboarding.tobacco.perDay.increase
+- tapOn:
+    id: onboarding.tobacco.perDay.increase
+- scrollUntilVisible:
+    element:
+      id: onboarding.tobacco.quitPlan.yesLater
+- takeScreenshot: large-text-05-tobacco-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.tobacco.continue
+- tapOn:
+    id: onboarding.tobacco.continue
+
+# Screen 6.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: onboarding.alcohol.answer.yes
+- tapOn:
+    id: onboarding.alcohol.answer.yes
+- takeScreenshot: large-text-06-alcohol-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.alcohol.continue
+- tapOn:
+    id: onboarding.alcohol.continue
+
+# Screen 7: the number range and "or more" labels at large size.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.baseline
+    timeout: 5000
+- takeScreenshot: large-text-07-baseline-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.baseline.crisisContacts.6plus
+- takeScreenshot: large-text-07-baseline-middle-${LANGUAGE}
+- tapOn:
+    id: onboarding.baseline.skip
+
+# Screen 8a with the drinks question and its stepper (3 or more).
+- extendedWaitUntil:
+    visible:
+      id: onboarding.checkIn
+    timeout: 5000
+- takeScreenshot: large-text-08-check-in-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.firstScore.mood.1
+- tapOn:
+    id: onboarding.firstScore.mood.1
+- scrollUntilVisible:
+    element:
+      id: onboarding.firstScore.drinks.3plus
+- tapOn:
+    id: onboarding.firstScore.drinks.3plus
+- scrollUntilVisible:
+    element:
+      id: onboarding.firstScore.drinks.count
+- takeScreenshot: large-text-08-check-in-drinks-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.checkIn.continue
+- tapOn:
+    id: onboarding.checkIn.continue
+
+# Screen 8b. The ring number grows less than body text, so it must stay inside the ring.
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.firstScore\.(score|building)
+    timeout: 10000
+- takeScreenshot: large-text-08-score-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding\.firstScore\.(chooseLater|continue)
+- takeScreenshot: large-text-08-score-end-${LANGUAGE}
+- tapOn:
+    id: onboarding\.firstScore\.(chooseLater|continue)
+
+# Screen 9a.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- takeScreenshot: large-text-09-rhythm-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding.rhythm.continue
+- takeScreenshot: large-text-09-rhythm-end-${LANGUAGE}
+- tapOn:
+    id: onboarding.rhythm.continue
+
+# Screen 9b, then Home at 200%.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.save
+    timeout: 5000
+- takeScreenshot: large-text-09-save-${LANGUAGE}
+- runFlow:
+    file: subflows/finish-onboarding.yaml
+- takeScreenshot: large-text-10-home-${LANGUAGE}

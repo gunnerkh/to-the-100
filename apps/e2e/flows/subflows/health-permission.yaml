@@ -1,0 +1,62 @@
+# Answers the system Health permission screen: the Apple Health sheet on iOS, Health Connect on Android.
+# Input (env): CHOICE, "allow" or "deny".
+# System screens have no test IDs, so this subflow selects by the system's own text (docs/qa/e2e.md, section 3,
+# exceptions). Each step is optional: the screen does not appear when the permission was answered before, when
+# Health Connect is not installed, or on a device without Health.
+appId: com.tothe100.app
+---
+# iOS. Azerbaijani is not an iOS system language, so the sheet is in English there; Japanese has its own text.
+- runFlow:
+    when:
+      platform: iOS
+      true: ${CHOICE == 'allow'}
+    commands:
+      - tapOn:
+          text: "Turn On All|すべてオンにする"
+          optional: true
+      - tapOn:
+          text: "Allow|許可"
+          optional: true
+- runFlow:
+    when:
+      platform: iOS
+      true: ${CHOICE != 'allow'}
+    commands:
+      - tapOn:
+          text: "Don.t Allow|許可しない"
+          optional: true
+
+# Android. Allowing is only used in English flows. Denying uses the system Back button, which works in every
+# language and returns "denied" to the app. It is pressed only while our consent and profile screens are both
+# hidden (the Health Connect screen is on top), so it can never move the app itself back a screen.
+- runFlow:
+    when:
+      platform: Android
+      true: ${CHOICE == 'allow'}
+    commands:
+      - tapOn:
+          text: "Allow all"
+          optional: true
+      - tapOn:
+          text: "Allow"
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+      true: ${CHOICE != 'allow'}
+    commands:
+      # Wait up to 5 seconds for the Health Connect screen to cover ours. It never does when Health Connect is
+      # not installed (our not-installed state shows instead), so the wait itself may fail.
+      - runFlow:
+          optional: true
+          commands:
+            - extendedWaitUntil:
+                notVisible:
+                  id: onboarding.consent
+                timeout: 5000
+      - runFlow:
+          when:
+            notVisible:
+              id: onboarding\.(consent|profile)
+          commands:
+            - back

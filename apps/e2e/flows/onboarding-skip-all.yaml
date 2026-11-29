@@ -1,11 +1,12 @@
-# Onboarding edge case: the user skips every question (docs/design/onboarding.md, rule "every question has a
-# visible Skip"). Expected: no crash, no score number, "Building your score" instead, and the app still works.
-# PENDING: written before the screens exist, against the test IDs in docs/qa/e2e.md, section 4.
+# Onboarding edge case: the user gives consent but skips everything else (docs/design/onboarding.md, rule "every
+# question has a visible Skip"). Expected: no crash, no score number, "Building your score" instead, and the app
+# still finishes on Home. Skipped screens become areas to add, never a zero.
+# Consent is given (Health denied on the system screen), because without consent there is no score to build:
+# that case is onboarding-consent-declined.yaml.
 appId: com.tothe100.app
 name: Onboarding - skip everything
 tags:
   - onboarding
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB
@@ -17,12 +18,15 @@ env:
       LOCALE: ${LOCALE}
       CLEAR_STATE: "true"
 
+# Welcome has no Skip by design: Continue with nothing chosen.
 - extendedWaitUntil:
     visible:
       id: onboarding.welcome
     timeout: 60000
-- tapOn:
+- assertNotVisible:
     id: onboarding.welcome.skip
+- tapOn:
+    id: onboarding.welcome.continue
 - extendedWaitUntil:
     visible:
       id: onboarding.focus
@@ -30,15 +34,11 @@ env:
 - tapOn:
     id: onboarding.focus.skip
 
-# Consent cannot be skipped, but "Not now" moves on without health data.
-- extendedWaitUntil:
-    visible:
-      id: onboarding.consent
-    timeout: 5000
-- assertNotVisible:
-    id: onboarding.consent.skip
-- tapOn:
-    id: onboarding.consent.notNow
+# Consent cannot be skipped (checked inside the subflow).
+- runFlow:
+    file: subflows/consent-give.yaml
+    env:
+      HEALTH: deny
 
 - extendedWaitUntil:
     visible:
@@ -64,27 +64,36 @@ env:
     timeout: 5000
 - tapOn:
     id: onboarding.baseline.skip
-
-# Fewer than 6 areas measured: "Building your score", never a number.
 - extendedWaitUntil:
     visible:
-      id: onboarding.firstScore
+      id: onboarding.checkIn
     timeout: 5000
 - tapOn:
-    id: onboarding.firstScore.skip
+    id: onboarding.checkIn.skip
+
+# Fewer than 6 areas measured: "Building your score", never a number. The score reveal has no Skip.
 - extendedWaitUntil:
     visible:
       id: onboarding.firstScore.building
     timeout: 10000
 - assertNotVisible:
     id: onboarding.firstScore.score
+- assertNotVisible:
+    id: onboarding.firstScore.state.noConsent
+- assertNotVisible:
+    id: onboarding.firstScore.skip
 - takeScreenshot: onboarding-skip-all-building-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding\.firstScore\.(chooseLater|continue)
 - tapOn:
-    id: onboarding.firstScore.continue
+    id: onboarding\.firstScore\.(chooseLater|continue)
 
 - extendedWaitUntil:
     visible:
       id: onboarding.rhythm
     timeout: 5000
-- assertVisible:
-    id: onboarding.rhythm.signIn.email
+- tapOn:
+    id: onboarding.rhythm.skip
+- runFlow:
+    file: subflows/finish-onboarding.yaml
