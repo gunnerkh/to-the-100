@@ -520,6 +520,20 @@ export const az: TranslationResource = {
       body: 'Mövcud hesabınıza daxil olun.',
       unavailable: 'Hesaba daxil olmaq hələ hazır deyil. Geri qayıdın və bu telefonda başlamaq üçün "Davam edin" düyməsinə toxunun.',
     },
+    // NEEDS NATIVE REVIEW: Gunduz's draft for the email code sign-in; Seima to check.
+    emailSignIn: {
+      emailLabel: 'E-poçt ünvanı',
+      sendCode: 'Kodu göndərin',
+      codeSent: 'Kodu bu ünvana göndərdik: {email}. Onu buraya yazın.',
+      codeLabel: 'E-poçtdakı kod',
+      verify: 'Daxil olun',
+      resend: 'Yeni kod göndərin',
+      invalidEmail: 'E-poçt ünvanını yoxlayın və yenidən cəhd edin.',
+      rateLimited: 'Çox cəhd oldu. Bir neçə dəqiqə gözləyin, sonra yenidən cəhd edin.',
+      sendFailed: 'Kodu göndərə bilmədik. İnternet bağlantınızı yoxlayın və yenidən cəhd edin.',
+      invalidCode: 'Bu kod işləmədi. Onu yoxlayın və ya yeni kod göndərin.',
+      verifyFailed: 'Sizi daxil edə bilmədik. İnternet bağlantınızı yoxlayın və yenidən cəhd edin.',
+    },
   },
   // NEEDS NATIVE REVIEW: proposed by Sulaman for the developer-only screen; Seima to check.
   debugHealth: {

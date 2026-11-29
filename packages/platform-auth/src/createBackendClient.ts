@@ -13,6 +13,8 @@ export type BackendClientOptions = BackendConfig & {
   storage: SessionStorage
   /** Refresh the access token in the background. The app starts and stops it with AppState. */
   autoRefreshToken?: boolean
+  /** Only for tests that need a real network under a test runner that mocks the global fetch. */
+  fetch?: typeof fetch
 }
 
 export const sessionStorageKey = 'tothe100.auth'
@@ -21,8 +23,9 @@ export const sessionStorageKey = 'tothe100.auth'
  * The Supabase client for one regional backend. The same client serves Auth and the sync RPCs,
  * so every RPC carries the signed-in user's token and row-level security applies.
  */
-export const createBackendClient = ({ url, anonKey, storage, autoRefreshToken = true }: BackendClientOptions): SupabaseClient =>
+export const createBackendClient = ({ url, anonKey, storage, autoRefreshToken = true, fetch }: BackendClientOptions): SupabaseClient =>
   createClient(url, anonKey, {
+    ...(fetch ? { global: { fetch } } : {}),
     auth: {
       storage,
       storageKey: sessionStorageKey,
