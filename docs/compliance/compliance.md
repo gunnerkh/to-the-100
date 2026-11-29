@@ -197,11 +197,11 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 ## 8. Consumer and subscription rules
 
 - **Clear pricing:** price, billing period, renewal and how to cancel shown before purchase.
-- **Free month:** remind users 3 days before it ends ([notifications](../design/notifications.md)).
+- **Free month:** the store's 1-month introductory free trial on individual and family plans (founder decision 26); it renews into a paid plan unless cancelled, so the terms block on the paywall states the first charge date and amount. Remind users 3 days before it ends ([notifications](../design/notifications.md)), in addition to the store's notices.
 - **EU:** right of withdrawal rules for digital services and the information required before purchase **(verify)**; no dark patterns (no countdowns, no hidden cancel).
 - **Japan:** Specified Commercial Transactions Act display requirements for subscriptions (price, period, cancellation on the final confirmation screen) **(verify)**.
 - **US:** state automatic-renewal laws (for example California) require clear disclosure and easy online cancellation **(verify)**.
-- **Family plan:** each member keeps their own data private; the payer sees billing only.
+- **Family plan:** each member keeps their own data private; the payer sees billing only. Up to 5 people including the payer; Apple Family Sharing off; a member who leaves keeps their data and returns to Free (founder decision 27).
 
 ## 9. Accessibility
 
@@ -220,7 +220,7 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 | # | Item | Owner | Status |
 |---|---|---|---|
 | 1 | Company and data controller decided | Founder | Open |
-| 2 | Local counsel review: Azerbaijan (including data localisation), Japan (APPI, PMD Act), EU/UK. Question lists: [Azerbaijan](lawyer-questions-azerbaijan.md), [Japan](lawyer-questions-japan.md); [intended-purpose memo](intended-purpose.md) to attach | Founder | Open (questions drafted) |
+| 2 | Local counsel review: Azerbaijan (including data localisation), Japan (APPI, PMD Act), EU/UK. Question lists: [Azerbaijan](lawyer-questions-azerbaijan.md), [Japan](lawyer-questions-japan.md); [intended-purpose memo](intended-purpose.md) to attach | Founder | Open. Azerbaijan: question list goes to 2-3 lawyers in the week of 30 Nov, one hired by 12 Dec 2026; their advice decides hosting (founder decision 30). Japan, EU/UK: questions drafted |
 | 3 | Privacy policy per market, including US consumer health data policy | Founder + counsel | Open |
 | 4 | DPIA, ROPA, DPO and EU/UK representatives as required | Founder | Open |
 | 5 | DPAs signed with hosting, AI vendor and all processors | Tech lead | Open |

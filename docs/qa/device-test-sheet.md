@@ -26,7 +26,7 @@ Related specs:
 | D6 | Any Android phone **without** Health Connect (not installed, or Android version below 9 where it cannot be installed) | "Not installed" and "not supported" paths | Yes (paths only) |
 | D7a-D7c | Phones in use in **Azerbaijan**: at least one iPhone and two Androids from the most common local models (expected: Samsung A-series, Redmi) | Real local devices, settings and battery savers; Baku time zone (UTC+4); AZ locale | **Yes** for the Android ones |
 | D8a-D8c | Phones in use in **Japan**: at least one iPhone and two Androids from the most common local models (expected: AQUOS, Xperia, Pixel, Galaxy) | Real local devices; Tokyo time zone (UTC+9); JA locale | **Yes** for the Android ones |
-| D9 | Huawei **without Google services** (HarmonyOS or EMUI without GMS) | No Health Connect possible | **Pending founder decision 3.** Do not test until the decision is made; record the result as "Pending" |
+| D9 | Huawei **without Google services** (HarmonyOS or EMUI without GMS) | No Health Connect possible | **Not supported in v1** (founder decision 28). Test the "not supported" path only (D6 table): the clear message shows and manual entry works. Excluded from go/no-go |
 
 Target size from the expert reviews: 10-20 phones for the spike, ideally 20-30 target-user phones in the device audit. D4, D5, D7 Android and D8 Android together must give **at least 8 phone-only Android devices** (no watch, no band connected) for the go/no-go to count.
 
@@ -180,7 +180,7 @@ Use the D2 table for iPhones and the D4 or D5 table for Android phones (D4 for A
 
 ### D9 Huawei without Google services
 
-**Pending founder decision 3.** Do not run. If the decision puts these phones in scope, use the D6 table and add T5.
+**Founder decision 28 (29 Nov 2026): not supported in v1.** Run the D6 table only, to check that the "This phone doesn't work with Health Connect" message ([permissions 3.1](../design/permissions.md#31-before-asking-is-health-connect-there)) appears and that steps and sleep can be added by hand. If no such phone is available, record "Not tested (no device)"; it does not block the spike. Huawei support is in "Coming soon".
 
 ## 5. Go/no-go rules for phone-only Android
 

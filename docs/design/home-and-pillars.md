@@ -7,7 +7,7 @@
 
 ## Home
 
-Scrollable, about two screens. The first screen (390 x 844 pt phone, default text) must show items 1-5 without scrolling.
+Scrollable, about two screens. At default text, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone, the first screen shows items 1-4 in full without scrolling, and item 5 (this week's focus) **starts on the first screen with at least its title visible**; the rest of the focus card may continue below the fold (team decision, 29 Nov).
 
 ### First screen
 1. **Header:** "Good evening, Leyla" and the date. After 3 or more days away: "Welcome back, Leyla". No bell icon.
@@ -90,7 +90,7 @@ Each missing item opens the shortest possible input:
 4. Empty (first week): "Your progress appears after your first full week."
 
 ## Acceptance
-- Items 1-5 on Home fit the first screen at default text on a 390 x 844 pt phone.
+- At default text, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone, on normal day, review day and day 1: items 1-4 fit the first screen in full, and the focus card's title ("This week's focus · Activity") is fully visible above the fold.
 - At 200% text, "Start check-in" is fully visible on the first screen, on normal day, review day and day 1, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone (including 3-button navigation, 648 dp). "Snap or say a meal" may sit on the fold.
 - At 200% text, no text on Home is truncated or cut by an ellipsis.
 - No pillar points are visible on Home.
@@ -103,4 +103,11 @@ Each missing item opens the shortest possible input:
 > - Halimat's fit check ([wireframes README](wireframes/README.md), frames H7-H14) shows the old rule fails PRD F2 at 200% on both phone sizes: "Start check-in" lands around 900-980 pt. Her recommended layout passes with about 70-110 pt to spare, so we take it.
 > - Changes to her proposal: the status line (baseline, building, scoring updated) always stays on the card and wraps; the screen reader label keeps "X of 11 areas measured"; the done message takes the buttons' place; the offline note stays; the acceptance rule adds 3-button Android navigation (648 dp), where her measurements still leave about 48 dp.
 > - Moving the review card below Today happens at large text only. It is a reflow for accessibility, like the PRD F2 rule that already lets the focus card move below at 200%; the default order from founder decision 22 is unchanged.
-> - Not decided here: her default-text recommendations 1 and 2 (the focus card only partly visible on review day and on 360-wide Android). Founder decision 22 puts the focus card on the first screen, so those go to the founder first. Until then the default-text rule above is unchanged.
+> - Her default-text recommendations 1 and 2 (the focus card only partly visible on review day and on 360-wide Android) were sent to the founder first, because founder decision 22 puts the focus card on the first screen. Settled below.
+
+> **Kataoka, 29 Nov 2026: focus card on the first screen means "starts there, title visible"** (reading of founder decision 22; shared with the founder, not overruled).
+> - Decision 22 is met when the focus card **starts** on the first screen with its title visible. The progress bar and "3 of 5 days" may continue below the fold. This takes Halimat's recommendations 1 and 2 and adds the 360 x 800 dp Android phone to the default-text rule.
+> - Why: on review day the review card is the day's one new thing, and the peeking focus card shows there is more to scroll. Her frames H3, H4 and H6 show that requiring the whole card would push the review card or Today off the first screen.
+> - Halimat: re-check H3, H4, H6 and L1 (Azerbaijani, where the focus card falls mostly below the fold) against the title-visible rule and give the score-display priority table this week.
+
+> **Kataoka, 29 Nov 2026: Family tab name.** AZ "Yaxınlar", JA 「家族」. AZ "Yaxınlar" covers friends as well as family; JA 「つながり」 is dropped because it clashes with the group name 「こころとつながり」 (G22). Glossary G37 is updated; Sulaman updates `ja.ts` (today 「つながり」), the pinned value in `PlaceholderScreen.test.tsx` and the Maestro language flow, and Seima confirms it in native review batch 2.

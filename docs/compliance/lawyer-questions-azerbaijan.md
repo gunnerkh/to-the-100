@@ -22,7 +22,7 @@ To-the-100 is a consumer wellness app for adults (18 and over) on iOS and Androi
 - **Safety:** an always-visible "Need help?" button with crisis phone lines for each country.
 - **Sharing:** users can invite 1-5 family members or friends ("buddies") and choose, item by item, what they see.
 - **Hosting:** backend planned in an EU data centre (for example, a cloud provider's EU region). Raw health samples stay on the phone. No advertising or third-party analytics SDKs.
-- **Payments:** through Apple App Store and Google Play in-app purchase. Individual plan $5/month or $39/year; family plan $8/month or $59/year (up to 5 people); first month free.
+- **Payments:** through Apple App Store and Google Play in-app purchase. Individual plan $5/month or $39/year; family plan $8/month or $59/year (up to 5 people, including the payer); first month free as the app store's own 1-month free trial, which renews into the paid plan unless cancelled.
 - **Company:** the legal entity and data controller are not yet decided. The founder may set up the company in Azerbaijan or abroad. Please tell us if this choice changes your answers.
 
 ---
