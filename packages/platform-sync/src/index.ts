@@ -18,6 +18,7 @@ export type {
   PushChange,
   PushRejection,
   PushRejectionReason,
+  PushRekey,
   PushResult,
   RetryOptions,
   SyncClient,

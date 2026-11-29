@@ -7,6 +7,7 @@ import type {
   OutboxEntry,
   OutboxKey,
   PushRejection,
+  PushRekey,
   PushResult,
   RetryOptions,
   SyncClient,
@@ -25,6 +26,7 @@ type RunTotals = {
   written: number
   rejected: PushRejection[]
   parked: PushRejection[]
+  rekeyed: OutboxKey[]
   dropped: OutboxKey[]
   discarded: OutboxKey[]
 }
@@ -101,6 +103,42 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     totals.dropped.push(...dropped)
   }
 
+  /**
+   * The server stored this insert over its live record for the same day (decision 1): the local
+   * row under our id goes, the server row takes its place. An edit made during the push moves
+   * onto the server's id as an update.
+   */
+  const applyRekey = async (table: SyncTable, entry: OutboxEntry, { fromId, record }: PushRekey) => {
+    await outbox.acknowledge([entry])
+    const pending = await outbox.pendingIds(table)
+    const newerEdit = pending.has(fromId) ? (await store.getRecords(table, [fromId])).get(fromId) : undefined
+    await outbox.discard([{ table, id: fromId }])
+    await store.removeRecords(table, [fromId])
+    if (newerEdit) {
+      const moved = { ...newerEdit, id: record.id }
+      await store.putRecords(table, [moved])
+      await outbox.enqueue(table, moved, 'update')
+    } else if (!pending.has(record.id)) {
+      await store.putRecords(table, [record])
+    }
+  }
+
+  const handleRekeyed = async (
+    table: SyncTable,
+    byId: ReadonlyMap<string, OutboxEntry>,
+    rekeyed: readonly PushRekey[],
+    totals: RunTotals,
+  ) => {
+    for (const rekey of rekeyed) {
+      const entry = byId.get(rekey.fromId)
+      if (!entry) continue
+      await applyRekey(table, entry, rekey)
+      totals.rekeyed.push({ table, id: rekey.fromId })
+      totals.pushed += 1
+      totals.written += 1
+    }
+  }
+
   const applyPushResult = async (table: SyncTable, batch: readonly OutboxEntry[], result: PushResult, totals: RunTotals) => {
     const byId = new Map(batch.map((entry) => [entry.id, entry]))
     const answered = new Set<string>()
@@ -109,6 +147,10 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     await outbox.acknowledge(accepted.flatMap((record) => byId.get(record.id) ?? []))
     for (const record of accepted) answered.add(record.id)
     totals.pushed += accepted.length
+
+    const rekeyed = result.rekeyed.filter(({ fromId }) => byId.has(fromId) && !answered.has(fromId))
+    for (const { fromId } of rekeyed) answered.add(fromId)
+    await handleRekeyed(table, byId, rekeyed, totals)
 
     const dropped = result.dropped.filter((id) => byId.has(id)).map((id) => ({ table, id }))
     for (const { id } of dropped) answered.add(id)
@@ -191,7 +233,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   const run = async (): Promise<SyncRunResult> => {
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], dropped: [], discarded: [] }
+    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], dropped: [], discarded: [] }
     // Push before pull: a pulled page then never overwrites a change that is still waiting.
     const failure =
       (await pushAll(totals)) ??

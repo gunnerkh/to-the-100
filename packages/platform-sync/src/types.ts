@@ -136,6 +136,17 @@ export type PushResult = {
   rejected: readonly { id: string | null; reason: PushRejectionReason }[]
   /** Ids of updates that matched no record (deleted and purged): nothing was stored. */
   dropped: readonly string[]
+  /**
+   * Inserts the server applied to the caller's live record with the same natural key (the same
+   * day filled in on two phones, architecture 5.3.2 decision 1). `record` is the stored row
+   * under the server's id; the phone replaces its own `fromId` with it.
+   */
+  rekeyed: readonly PushRekey[]
+}
+
+export type PushRekey = {
+  fromId: string
+  record: SyncRecord
 }
 
 export type PullPage = {
@@ -170,6 +181,11 @@ export type SyncStore = {
    * 5.3.2, decision 3). The tombstones are not pushed.
    */
   markDeleted: (table: SyncTable, ids: readonly string[]) => Promise<void>
+  /**
+   * Hard-deletes local records that never reached the server under their id (a rekeyed insert).
+   * Not a tombstone: no other device knows these ids. Missing ids are ignored.
+   */
+  removeRecords: (table: SyncTable, ids: readonly string[]) => Promise<void>
   getCursor: (table: SyncTable) => Promise<SyncCursor | null>
   setCursor: (table: SyncTable, cursor: SyncCursor) => Promise<void>
 }
@@ -213,6 +229,8 @@ export type SyncRunSummary = {
    * `sync_change_parked` with the table and reason only, never values or ids.
    */
   parked: readonly PushRejection[]
+  /** Inserts adopted into an existing record for the same day; keyed by the id this phone had. */
+  rekeyed: readonly OutboxKey[]
   /** Updates the server dropped (record purged); removed from the outbox, local copy tombstoned. */
   dropped: readonly OutboxKey[]
   /** Unpushed changes that lost to a tombstone; removed from the outbox. */

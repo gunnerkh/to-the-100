@@ -4,7 +4,7 @@
 -- set, like a request through the Data API.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -68,15 +68,123 @@ select is(
   (select jsonb_array_length(result -> 'accepted') from pushes where name = 'focus'), 2,
   'decision 2: a week whose focus was deleted gets a new focus');
 
-insert into pushes values ('second_live', public.sync_push('tobacco', $$[
-  {"op": "insert", "record": {"id": "f0000000-0000-0000-0000-000000000021", "status": "never"}},
-  {"op": "insert", "record": {"id": "f0000000-0000-0000-0000-000000000022", "status": "former"}}]$$));
-select is(
-  (select jsonb_array_length(result -> 'accepted') from pushes where name = 'second_live'), 1,
+select throws_ok(
+  $$ insert into public.weekly_answers (user_id, week_start) values
+       ('11111111-1111-1111-1111-111111111111', '2026-11-23'),
+       ('11111111-1111-1111-1111-111111111111', '2026-11-23') $$,
+  '23505', null,
   'decision 2: a key stays unique among live rows');
+
+-- Decision 1: two phones fill in the same day offline. Phone A's check-in arrives first, then
+-- phone B's insert for the same day with its own id.
+insert into pushes values ('day_a', public.sync_push('checkins', $$[{"op": "insert", "record": {
+  "id": "a0000000-0000-0000-0000-000000000001", "day": "2026-11-20", "mood": 2, "drinks": 1,
+  "device_id": "phone-a"}}]$$));
+insert into pushes values ('day_b', public.sync_push('checkins', $$[{"op": "insert", "record": {
+  "id": "a0000000-0000-0000-0000-000000000002", "day": "2026-11-20", "mood": 4, "drinks": null,
+  "good_groups": ["fruit", "nutsSeeds"], "device_id": "phone-b"}}]$$));
 select is(
-  (select count(*)::int from public.tobacco where not deleted), 1,
-  'decision 2: there is still only one live tobacco row');
+  (select result - 'rekeyed' from pushes where name = 'day_b'),
+  '{"accepted": [], "rejected": [], "dropped": []}'::jsonb,
+  'decision 1: the second insert for the same day is neither accepted as new nor rejected');
+select is(
+  (select result -> 'rekeyed' -> 0 ->> 'from_id' from pushes where name = 'day_b'),
+  'a0000000-0000-0000-0000-000000000002',
+  'decision 1: rekeyed names the id the phone sent');
+select is(
+  (select result -> 'rekeyed' -> 0 -> 'record' ->> 'id' from pushes where name = 'day_b'),
+  'a0000000-0000-0000-0000-000000000001',
+  'decision 1: rekeyed carries the stored row under the server''s id');
+select results_eq(
+  $$ select id::text, mood::int, drinks::int, good_groups, device_id from public.checkins
+     where day = '2026-11-20' and not deleted $$,
+  $$ values ('a0000000-0000-0000-0000-000000000001', 4, null::int, '{fruit,nutsSeeds}'::text[], 'phone-b') $$,
+  'decision 1: the whole record is written over the live row, so the last copy wins');
+select is(
+  (select (result -> 'rekeyed' -> 0 -> 'record' ->> 'updated_at')::timestamptz from pushes where name = 'day_b'),
+  now(),
+  'decision 1: the rekeyed row has the server''s time');
+select is_empty(
+  $$ select id from public.checkins where id = 'a0000000-0000-0000-0000-000000000002' $$,
+  'decision 1: no row is stored under the second phone''s id');
+
+-- One per user: a second profile insert is adopted into the live profile.
+insert into pushes values ('profile_b', public.sync_push('profile', $$[{"op": "insert", "record": {
+  "id": "f0000000-0000-0000-0000-000000000003", "language": "az"}}]$$));
+select is(
+  (select result -> 'rekeyed' -> 0 -> 'record' ->> 'id' from pushes where name = 'profile_b'),
+  'f0000000-0000-0000-0000-000000000002',
+  'decision 1: a profile created on a second phone is adopted into the live profile');
+
+-- Two keys: extras match on day and extra type together.
+insert into pushes values ('extras', public.sync_push('extras', $$[
+  {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000001", "day": "2026-11-20", "extra_type": "sauna"}},
+  {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000002", "day": "2026-11-20", "extra_type": "coldExposure"}},
+  {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000003", "day": "2026-11-20", "extra_type": "sauna", "device_id": "phone-b"}}]$$));
+select is(
+  (select jsonb_build_array(jsonb_array_length(result -> 'accepted'), result -> 'rekeyed' -> 0 -> 'record' ->> 'id')
+   from pushes where name = 'extras'),
+  '[2, "e0000000-0000-0000-0000-000000000001"]'::jsonb,
+  'decision 1: extras are adopted only when both day and extra type match');
+
+-- Not adopted: an update that moves a record onto a day that already has a live row.
+insert into pushes values ('move', public.sync_push('checkins', $$[
+  {"op": "insert", "record": {"id": "a0000000-0000-0000-0000-000000000003", "day": "2026-11-21", "mood": 3}},
+  {"op": "update", "record": {"id": "a0000000-0000-0000-0000-000000000003", "day": "2026-11-20", "mood": 3}}]$$));
+select is(
+  (select jsonb_build_object('rejected', result -> 'rejected', 'rekeyed', result -> 'rekeyed') from pushes where name = 'move'),
+  '{"rejected": [{"id": "a0000000-0000-0000-0000-000000000003", "reason": "conflict"}], "rekeyed": []}'::jsonb,
+  'decision 1: an update onto a day that has a live row stays a conflict');
+
+-- A day whose only row is a tombstone gets a new live row, not a rekey.
+insert into pushes values ('after_delete', public.sync_push('checkins', $$[
+  {"op": "update", "record": {"id": "a0000000-0000-0000-0000-000000000003", "day": "2026-11-21", "deleted": true}},
+  {"op": "insert", "record": {"id": "a0000000-0000-0000-0000-000000000004", "day": "2026-11-21", "mood": 5}}]$$));
+select is(
+  (select jsonb_build_array(jsonb_path_query_array(result -> 'accepted', '$[*].id'), result -> 'rekeyed')
+   from pushes where name = 'after_delete'),
+  '[["a0000000-0000-0000-0000-000000000003", "a0000000-0000-0000-0000-000000000004"], []]'::jsonb,
+  'decision 1: an insert for a day whose only row is a tombstone is a new live row');
+
+-- An insert whose id belongs to someone else stays a conflict, even for a day A has.
+reset role;
+insert into public.checkins (id, user_id, day) values
+  ('b0000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', '2026-11-20');
+set local role authenticated;
+select is(
+  (select public.sync_push('checkins', $$[{"op": "insert", "record": {
+     "id": "b0000000-0000-0000-0000-000000000001", "day": "2026-11-20", "mood": 1}}]$$)
+   -> 'rejected' -> 0 ->> 'reason'),
+  'conflict',
+  'decision 1: an insert with another user''s id is still a conflict, never a rekey');
+reset role;
+select results_eq(
+  $$ select mood::int from public.checkins where id = 'a0000000-0000-0000-0000-000000000001' $$,
+  $$ values (4) $$,
+  'decision 1: the foreign-id insert did not touch the caller''s live row');
+
+-- Guard: the natural keys match the live-only unique indexes, table by table.
+select is_empty(
+  $$ select x.t, x.from_function, x.from_index
+     from (
+       select c.relname::text as t,
+         case when public.sync_natural_key(c.relname) is null then null
+              else array['user_id'] || public.sync_natural_key(c.relname) end as from_function,
+         (select array_agg(a.attname::text order by k.ord)
+          from pg_index i
+          cross join unnest(i.indkey) with ordinality as k (attnum, ord)
+          join pg_attribute a on a.attrelid = i.indrelid and a.attnum = k.attnum
+          where i.indrelid = c.oid and i.indisunique and not i.indisprimary) as from_index
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind = 'r' and public.sync_table_mode(c.relname) = 'edit'
+     ) as x
+     where x.from_function is distinct from x.from_index $$,
+  'decision 1: every edit table''s natural key matches its live-only unique index');
+select is(
+  (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r' and public.sync_natural_key(c.relname) is not null),
+  9,
+  'decision 1: nine tables have a natural key (seven per day or week, plus profile and tobacco)');
 
 select * from finish();
 rollback;

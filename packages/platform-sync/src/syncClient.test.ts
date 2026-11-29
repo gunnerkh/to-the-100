@@ -16,7 +16,7 @@ import type {
   SyncTransport,
 } from './types'
 
-type Row = SyncRecord<{ drinks?: number }>
+type Row = SyncRecord<{ drinks?: number; day?: string }>
 
 const record = (id: string, overrides: Partial<Row> = {}): Row => ({
   id,
@@ -65,17 +65,28 @@ const createFakeServer = () => {
       throw control.pushError
     }
     const rows = rowsOf(table)
-    const result: { accepted: Row[]; rejected: PushResult['rejected'][number][]; dropped: string[] } = {
-      accepted: [],
-      rejected: [],
-      dropped: [],
-    }
+    const result: {
+      accepted: Row[]
+      rejected: PushResult['rejected'][number][]
+      dropped: string[]
+      rekeyed: { fromId: string; record: Row }[]
+    } = { accepted: [], rejected: [], dropped: [], rekeyed: [] }
+    // Like the server's live-only natural key: one live row per `day`.
+    const liveSameDay = (change: Row) =>
+      change.day === undefined
+        ? undefined
+        : [...rows.values()].find((row) => !row.deleted && row.day === change.day && row.id !== change.id)
     for (const { operation, record: change } of changes) {
       const existing = rows.get(change.id)
       if (control.rejectIds.has(change.id)) {
         result.rejected.push({ id: change.id, reason: 'invalid' })
       } else if (existing?.deleted) {
         result.accepted.push(existing)
+      } else if (!existing && operation === 'insert' && liveSameDay(change as Row)) {
+        const target = liveSameDay(change as Row) as Row
+        const stored = { ...(change as Row), id: target.id, updatedAt: stamp() }
+        rows.set(target.id, stored)
+        result.rekeyed.push({ fromId: change.id, record: stored })
       } else if (existing || operation === 'insert') {
         const stored = { ...(change as Row), updatedAt: stamp() }
         rows.set(change.id, stored)
@@ -129,6 +140,9 @@ const createFakeStore = () => {
     getCursor: async (table) => cursors.get(table) ?? null,
     setCursor: async (table, cursor) => {
       cursors.set(table, cursor)
+    },
+    removeRecords: async (table, ids) => {
+      for (const id of ids) rowsOf(table).delete(id)
     },
     markDeleted: async (table, ids) => {
       const rows = rowsOf(table)
@@ -354,7 +368,7 @@ describe('createSyncClient: push', () => {
   it('gives an unanswered change 10 tries before parking it', async () => {
     const { local, outbox } = setup()
     const silent: SyncTransport = {
-      push: async () => ({ accepted: [], rejected: [], dropped: [] }),
+      push: async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] }),
       pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
@@ -410,7 +424,7 @@ describe('createSyncClient: push', () => {
   it('treats a change the response does not mention as not pushed', async () => {
     const { local, outbox } = setup()
     const silent: SyncTransport = {
-      push: async () => ({ accepted: [], rejected: [], dropped: [] }),
+      push: async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] }),
       pull: async (_table, cursor) => ({ records: [], nextCursor: cursor, hasMore: false }),
     }
     await saveLocally(local, outbox, record('c1'), 'insert')
@@ -420,6 +434,70 @@ describe('createSyncClient: push', () => {
 
     expect(result.rejected).toEqual([{ table: 'checkins', id: 'c1', reason: 'unanswered' }])
     expect(await outbox.size()).toBe(1)
+  })
+})
+
+describe('createSyncClient: same day on two phones', () => {
+  it('replaces its own record with the server record for that day', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 1, deviceId: 'phone-a' }))
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3, deviceId: 'phone-b' }), 'insert')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ status: 'complete', pushed: 1, rejected: [], rekeyed: [{ table: 'checkins', id: 'from-b' }] })
+    expect(local.rows('checkins').has('from-b')).toBe(false)
+    expect(local.rows('checkins').get('from-a')).toMatchObject({ drinks: 3, deviceId: 'phone-b', deleted: false })
+    expect(local.rows('checkins').get('from-a')?.updatedAt).toBe(server.rows('checkins').get('from-a')?.updatedAt)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('handles two inserts for the same day pushed in two passes', async () => {
+    const { server, local, outbox, client } = setup()
+    await saveLocally(local, outbox, record('first', { day: '2026-11-20', drinks: 1 }), 'insert')
+    await client.sync()
+    local.rows('checkins').delete('first')
+    await saveLocally(local, outbox, record('second', { day: '2026-11-20', drinks: 2 }), 'insert')
+
+    const result = await client.sync()
+
+    expect(result.rekeyed).toEqual([{ table: 'checkins', id: 'second' }])
+    expect([...server.rows('checkins').keys()]).toEqual(['first'])
+    expect(server.rows('checkins').get('first')?.drinks).toBe(2)
+    expect([...local.rows('checkins').keys()]).toEqual(['first'])
+  })
+
+  it('moves an edit made during the push onto the server id as an update', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('from-a', { day: '2026-11-20', drinks: 1 }))
+    await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 3 }), 'insert')
+    server.control.beforePush = async () => {
+      server.control.beforePush = undefined
+      await saveLocally(local, outbox, record('from-b', { day: '2026-11-20', drinks: 5 }), 'update')
+    }
+
+    await client.sync()
+
+    expect(local.rows('checkins').has('from-b')).toBe(false)
+    expect(local.rows('checkins').get('from-a')?.drinks).toBe(5)
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'from-a', operation: 'update', record: { id: 'from-a', drinks: 5 } }])
+    expect(await outbox.pendingIds('checkins')).toEqual(new Set(['from-a']))
+
+    await client.sync()
+    expect(server.rows('checkins').get('from-a')?.drinks).toBe(5)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('inserts a new record for a day whose only server record is a tombstone', async () => {
+    const { server, local, outbox, client } = setup()
+    server.seed('checkins', record('old', { day: '2026-11-20', deleted: true }))
+    await saveLocally(local, outbox, record('new', { day: '2026-11-20' }), 'insert')
+
+    const result = await client.sync()
+
+    expect(result).toMatchObject({ pushed: 1, rekeyed: [] })
+    expect(server.rows('checkins').get('new')?.deleted).toBe(false)
+    expect(local.rows('checkins').get('new')?.deleted).toBe(false)
   })
 })
 
