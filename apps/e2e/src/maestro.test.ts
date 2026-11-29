@@ -1,6 +1,15 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { appLocaleAdbArgs, findAdb, findMaestro, maestroTestArgs, toLanguageTag } from './maestro'
+import {
+  androidFontScaleArgs,
+  appLocaleAdbArgs,
+  findAdb,
+  findMaestro,
+  iosContentSizeArgs,
+  maestroTestArgs,
+  textSizeToRestore,
+  toLanguageTag,
+} from './maestro'
 
 const home = '/home/tester'
 const existsIn = (paths: string[]) => (path: string) => paths.includes(path)
@@ -81,5 +90,34 @@ describe('maestroTestArgs', () => {
 
   it('leaves out what is not set', () => {
     expect(maestroTestArgs({ flowPath: 'f.yaml', outputDir: 'out' })).toEqual(['test', '--test-output-dir', 'out', 'f.yaml'])
+  })
+})
+
+describe('large text', () => {
+  it('reads and sets the iOS simulator text size', () => {
+    expect(iosContentSizeArgs(undefined)).toEqual(['simctl', 'ui', 'booted', 'content_size'])
+    expect(iosContentSizeArgs('ABC', 'accessibility-large')).toEqual(['simctl', 'ui', 'ABC', 'content_size', 'accessibility-large'])
+  })
+
+  it('reads and sets the Android font scale', () => {
+    expect(androidFontScaleArgs(undefined)).toEqual(['shell', 'settings', 'get', 'system', 'font_scale'])
+    expect(androidFontScaleArgs('emulator-5554', '2.0')).toEqual([
+      '-s',
+      'emulator-5554',
+      'shell',
+      'settings',
+      'put',
+      'system',
+      'font_scale',
+      '2.0',
+    ])
+  })
+
+  it('restores what the device had, or the default', () => {
+    expect(textSizeToRestore('ios', 'extra-large\n')).toBe('extra-large')
+    expect(textSizeToRestore('ios', '')).toBe('large')
+    expect(textSizeToRestore('android', '1.15\n')).toBe('1.15')
+    expect(textSizeToRestore('android', 'null')).toBe('1.0')
+    expect(textSizeToRestore('android', undefined)).toBe('1.0')
   })
 })

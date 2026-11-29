@@ -53,6 +53,40 @@ export type MaestroTestOptions = {
   outputDir: string
 }
 
+// Large text. Maestro has no command for the system text size, so the runner sets it around `largeText` flows.
+/** iOS content size closest to 200% without going over: accessibility-large, body 33 pt of 17 (about 194%). */
+export const largeTextIosContentSize = 'accessibility-large'
+export const largeTextAndroidFontScale = '2.0'
+export const defaultIosContentSize = 'large'
+export const defaultAndroidFontScale = '1.0'
+
+/** `xcrun` arguments that read (no size) or set the simulator's text size. */
+export const iosContentSizeArgs = (device: string | undefined, size?: string): string[] => [
+  'simctl',
+  'ui',
+  device ?? 'booted',
+  'content_size',
+  ...(size ? [size] : []),
+]
+
+/** adb arguments that read (no scale) or set the emulator's font scale. */
+export const androidFontScaleArgs = (device: string | undefined, scale?: string): string[] => [
+  ...(device ? ['-s', device] : []),
+  'shell',
+  'settings',
+  scale ? 'put' : 'get',
+  'system',
+  'font_scale',
+  ...(scale ? [scale] : []),
+]
+
+/** The size to put back after the flow: what the device had, or the default when it reported nothing usable. */
+export const textSizeToRestore = (platform: 'ios' | 'android', reported: string | undefined): string => {
+  const value = reported?.trim() ?? ''
+  if (platform === 'ios') return /^[a-z-]+$/.test(value) ? value : defaultIosContentSize
+  return /^\d+(\.\d+)?$/.test(value) ? value : defaultAndroidFontScale
+}
+
 /** Arguments for `maestro test` on one flow. */
 export const maestroTestArgs = ({ flowPath, platform, device, devServerUrl, outputDir }: MaestroTestOptions): string[] => [
   ...(platform ? ['--platform', platform] : []),
