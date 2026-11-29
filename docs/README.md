@@ -9,6 +9,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 ## Product
 - [Product requirements (PRD)](product/prd.md): what Version 1 does and why
 - [Decisions log](product/decisions-log.md): every founder decision, newest at the bottom
+- User stories with acceptance criteria: [Weekly review and focus](product/stories/weekly-review.md) (F5; behaviour level, aligned with Halimat's build spec)
 
 ## Scoring
 - [Scoring spec](scoring/scoring-spec.md): exact formula per pillar, missing-data rule, rolling windows, levels, trends, config and test cases (draft, needs advisor sign-off)
