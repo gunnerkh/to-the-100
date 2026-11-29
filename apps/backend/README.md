@@ -43,6 +43,26 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   by `service_role` (edge functions). Guard tests fail if a public table, or any column
   referencing `auth.users`, is missing from the registry, so a new table cannot be left out of
   export and deletion.
+- **Delete wins.** Every public table has a `tombstone_wins` trigger: an update of a row with
+  `deleted = true` is ignored and returns the tombstone unchanged, so no late edit brings a
+  deleted record back. Real deletes (account deletion, the 30-day purge) are unaffected. The
+  per-day tables (`checkins`, `food_days`, `health_daily`, `extras`) are unique per day among
+  live rows only (partial indexes `where not deleted`), so a deleted day can get a new record.
+- **Sync RPCs** (security invoker, for `authenticated` only; architecture 5.3.1):
+  - `sync_push(table, changes)`: up to 500 `{"op": "insert" | "update", "record": {...}}` for
+    one table. Inserts create records made on the phone; updates change existing ones and never
+    create a row (an update that matches nothing is returned as `dropped`). `user_id` is always
+    the caller and `updated_at` the server clock, whatever the client sends. Each change runs in
+    its own savepoint and is `accepted` (stored row), `rejected` (`conflict`, `invalid`,
+    `forbidden`; never the database message) or `dropped`. `consents` and `events` take inserts
+    only; `buddies` takes the owner's updates only.
+  - `sync_pull(table, cursor, limit)`: the caller's rows changed after the cursor, oldest first
+    by `(updated_at, id)`, tombstones included, up to 1000 per page, with `next_cursor` and
+    `has_more`. Rows younger than 10 seconds are held back (settle window), because
+    `updated_at` is the transaction start time and a slower transaction could still commit an
+    earlier one; 10 seconds is above the 8-second API statement timeout.
+  - `sync_table_mode(table)`: the list of synced tables and how each accepts pushes. A guard
+    test checks it against every public table and its grants.
 - **Second region.** Migrations contain no project URL, region or key. A second regional
   project (Azerbaijan, if the legal answer requires it) runs the same migrations unchanged; the
   app picks the backend URL from the user's region (architecture 8). There are no cross-project
@@ -111,5 +131,10 @@ environment with real users.
   13 months, quota reset.
 - **Day boundaries.** `shared_status` uses the database's `current_date` (UTC), not the
   owner's local date.
-- **Sync conflict rules** (`core-sync`) are not written. `updated_at` uses transaction time
-  (`now()`); the pull cursor design must allow for long transactions committing late.
+- **Sync:** the RPCs rely on Supabase's 8-second statement timeout for API roles for the pull
+  settle window; if that timeout is raised, raise the window with it. Two phones that create a
+  record for the same day offline get a `conflict` for the second one; how the app resolves that
+  is open. Tables with one row per user or week (`profile`, `tobacco`, `weekly_answers`,
+  `focus`, `score_snapshots`) still count tombstones in their unique constraints. A phone whose
+  cursor is older than the 30-day tombstone purge can miss deletes; a full re-pull rule is not
+  built.

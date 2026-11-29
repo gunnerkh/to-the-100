@@ -12,10 +12,19 @@ export const createMemoryOutbox = (): Outbox => {
   const entries = new Map<string, OutboxEntry>()
   let nextSequence = 1
 
-  const enqueue: Outbox['enqueue'] = async (table, record) => {
+  const enqueue: Outbox['enqueue'] = async (table, record, operation) => {
     const key = keyOf({ table, id: record.id })
+    // A record that was never pushed must still be inserted, however often it is edited first.
+    const waitingInsert = entries.get(key)?.operation === 'insert'
     entries.delete(key)
-    entries.set(key, { table, id: record.id, record, sequence: nextSequence, attempts: 0 })
+    entries.set(key, {
+      table,
+      id: record.id,
+      record,
+      operation: waitingInsert ? 'insert' : operation,
+      sequence: nextSequence,
+      attempts: 0,
+    })
     nextSequence += 1
   }
 
@@ -27,10 +36,21 @@ export const createMemoryOutbox = (): Outbox => {
   }
 
   const acknowledge: Outbox['acknowledge'] = async (acknowledged) => {
-    for (const entry of acknowledged) {
-      const key = keyOf(entry)
-      if (entries.get(key)?.sequence === entry.sequence) entries.delete(key)
+    for (const pushed of acknowledged) {
+      const key = keyOf(pushed)
+      const waiting = entries.get(key)
+      if (!waiting) continue
+      if (waiting.sequence === pushed.sequence) {
+        entries.delete(key)
+      } else if (pushed.operation === 'insert') {
+        // Edited while its insert was in flight: the server has the record now.
+        entries.set(key, { ...waiting, operation: 'update' })
+      }
     }
+  }
+
+  const discard: Outbox['discard'] = async (keys) => {
+    for (const key of keys) entries.delete(keyOf(key))
   }
 
   const recordFailure: Outbox['recordFailure'] = async (keys) => {
@@ -45,5 +65,5 @@ export const createMemoryOutbox = (): Outbox => {
 
   const size: Outbox['size'] = async () => entries.size
 
-  return { enqueue, peek, acknowledge, recordFailure, pendingIds, size }
+  return { enqueue, peek, acknowledge, discard, recordFailure, pendingIds, size }
 }

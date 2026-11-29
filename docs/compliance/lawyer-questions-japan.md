@@ -21,7 +21,7 @@ To-the-100 is a consumer wellness app for adults (18 and over) on iOS and Androi
 - **Alcohol:** drinks are logged with pictures of local drinks (beer, sake, chuhai, shochu) and converted to grams of pure alcohol.
 - **Sharing:** users can invite 1-5 family members or friends and choose, item by item, what they see.
 - **Hosting:** backend planned in an EU data centre. AI processing in an EU or Japan region. Raw health samples stay on the phone. No advertising or third-party analytics SDKs.
-- **Payments:** Apple App Store and Google Play in-app purchase. Individual plan $5/month or $39/year; family plan $8/month or $59/year (up to 5 people); first month free. Yen prices set by the stores.
+- **Payments:** Apple App Store and Google Play in-app purchase. Individual plan $5/month or $39/year; family plan $8/month or $59/year (up to 5 people, including the payer); first month free as the app store's own 1-month free trial, which renews into the paid plan unless cancelled. Yen prices set by the stores.
 - **Company:** the legal entity is not yet decided and will likely be outside Japan. We have no office in Japan.
 
 ---

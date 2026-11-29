@@ -60,7 +60,7 @@ Checked with the SDK status before showing the Connect button:
 | Available | Normal flow (3.2) |
 | Android 9-13, not installed | Existing state: "Install Health Connect to bring in your steps." Primary "Install Health Connect" (Play Store page) · "Skip". On return, the app checks again automatically |
 | Installed but needs an update | "Health Connect needs an update before it can share your steps." Primary "Update Health Connect" · "Skip" |
-| Not supported on this phone (for example Huawei without Google Play) | "This phone doesn't work with Health Connect. You can add your steps and sleep by hand." Primary "Continue". Wording follows founder decision 3 (Huawei) |
+| Not supported on this phone (for example Huawei without Google Play) | "This phone doesn't work with Health Connect. You can add your steps and sleep by hand." Primary "Continue". Founder decision 28: these phones are not supported in v1, so this is the final wording; no install or store link is offered, and Huawei support is in "Coming soon" |
 | Android 14 and later | Built in; no install step |
 
 ### 3.2 Primer and system screen
@@ -90,7 +90,7 @@ Required by Health Connect. Sulaman: one Activity, reached two ways (the same sc
    - Mindfulness sessions: "for your Mood area" (only if requested; **verify against the final type list**)
    - VO2 max: "for your Fitness and strength area, where your phone records it"
 3. **What we never do:** "We never sell your health data. We never use it for ads. We never write anything to Health Connect." (If writing is added later, this line and the declaration change together.)
-4. **Where it's kept:** "The detailed records stay on your phone. Only daily totals are saved to your account, encrypted." The storage region sentence follows the hosting decision (founder decision 1); until then, no region is named.
+4. **Where it's kept:** "The detailed records stay on your phone. Only daily totals are saved to your account, encrypted." The storage region sentence follows the hosting decision, which the Azerbaijani lawyer's advice decides (founder decision 30, lawyer hired by 12 Dec 2026); until then, no region is named.
 5. **How long:** "We keep daily totals while you have an account. Delete your account in Me and everything is deleted within 30 days." (compliance 3.4)
 6. **How to stop:** "You can turn off any item here in Health Connect at any time, or in To-the-100 under Me → Connected data."
 7. **Full privacy policy:** link (opens the web page in the browser; the only network action, and it's optional).
@@ -219,5 +219,5 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health) and no phot
 | R2 | Apple speech recognition or the AI vendor's transcription (one or two iOS prompts) | Sulaman, Gunduz |
 | R3 | Is there an allowed link that opens the Health app on iOS? | Sulaman |
 | R4 | Final Health type list (mindful minutes, State of Mind, alcohol on iOS) so the rationale screen and the declarations match | Sulaman, Dr. Fatima |
-| R5 | Storage-region sentence on the rationale screen waits for founder decision 1 (hosting) | Founder, Dr. Fatima |
-| R6 | Huawei wording (3.1) waits for founder decision 3 | Founder |
+| R5 | Storage-region sentence on the rationale screen waits for the hosting decision (founder decision 30: the Azerbaijani lawyer's advice decides) | Founder, Dr. Fatima |
+| R6 | ~~Huawei wording (3.1)~~ **Decided:** not supported in v1, wording as in 3.1 (founder decision 28) | — |

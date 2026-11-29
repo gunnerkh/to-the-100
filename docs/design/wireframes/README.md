@@ -4,7 +4,7 @@
 |---|---|
 | Owner | Halimat (UX/UI) |
 | Date | 28 Nov 2026 (week 1 task from the team review) |
-| File | [index.html](index.html) (Home and onboarding, week 1), [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2) and [paywall-help-permissions.html](paywall-help-permissions.html) (paywall, Need help, permission screens, week 3). Each is one self-contained page with no external scripts or fonts |
+| File | [index.html](index.html) (Home and onboarding, week 1), [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2) [paywall-help-permissions.html](paywall-help-permissions.html) (paywall, Need help, permission screens, week 3) and [snap-confirm.html](snap-confirm.html) (snap or say confirm screen, 29 Nov). Each is one self-contained page with no external scripts or fonts |
 | Specs | [Home](../home-and-pillars.md), [onboarding](../onboarding.md), [score display rules](../score-display-rules.md), [paywall](../paywall.md), [Need help](../need-help.md), [permissions](../permissions.md), [design foundations](../README.md) |
 
 ## How to open
@@ -49,7 +49,7 @@ Rules checked: [Home spec](../home-and-pillars.md) "items 1-5 fit the first scre
 
 ## Spec changes I recommend
 
-To [home-and-pillars.md](../home-and-pillars.md). **Status (Kataoka, 29 Nov 2026):** recommendation 3 is accepted with small changes and written into the Home spec ("Large-text layout" and "Team decisions"). Recommendations 1 and 2 wait for the founder, because founder decision 22 puts the focus card on the first screen. Recommendations 4-6 are still open.
+To [home-and-pillars.md](../home-and-pillars.md). **Status (Kataoka, 29 Nov 2026):** recommendation 3 is accepted with small changes and written into the Home spec ("Large-text layout" and "Team decisions"). Recommendations 1 and 2: **settled by Kataoka, 29 Nov 2026**: at default text the focus card must start on the first screen with its title visible (390 x 844 and 360 x 800); the rest may continue below. See [score display rules, rule 6 for ties](../score-display-rules.md#rules-for-ties). Recommendations 4-6 are still open.
 
 1. **Review day: the focus card may fall below the fold.** Change the acceptance rule to "header, score, review card and Today including 'Start check-in' fit; the focus card may start above the fold and continue below". The peeking card signals there is more to scroll, and the review shows the focus result anyway.
 2. **Add a 360 x 800 rule.** At default text: header, score card, review card (if any) and Today with "Start check-in" fit; the focus card's title is visible. The current acceptance rule names only 390 x 844, but 360 dp is the usual width of mid-range Android phones, so we should plan for it.
@@ -109,6 +109,20 @@ Changes I wrote into the specs ([daily check-in](../daily-check-in.md), [weekly 
 | 3. Permissions | Camera primer with one button (R1), camera off (R2), Health Connect rationale screen (R3), Health Connect cancelled twice (R4), Me → Phone permissions (R5) |
 
 Things to check on a device: the paywall footer at 200% on 360 x 800 with an AZN price (W3), and the rationale screen's rows against the final Health Connect permission list (R3). Usability tasks for these screens are in each spec (paywall 8, Need help 9).
+
+## 29 Nov: snap or say confirm screen
+
+[snap-confirm.html](snap-confirm.html). Spec: [snap-confirm.md](../snap-confirm.md). It replaces the confirm sheet frames P1-P7 in check-in-and-review.html. No live measurement script; the notes give my estimates.
+
+| Section | Frames |
+|---|---|
+| 1. Reading and confirm | Reading (K1), photo with one "Not sure" item (K2), photo with a drink on Android (K3), voice with drinks, activity and people (K4) |
+| 2. Change, remove, add | Removed with Undo (K5), food editor (K6), drink editor with the 10 g count (K7), add an item from the on-phone dish list (K8) |
+| 3. 200% text | Photo confirm on iPhone (K9) and Android 360 (K10), drink editor (K11) |
+| 4. Offline, errors, discard | Offline Snap or say screen (K12), couldn't read (K13), no food found (K14), discard after edits (K15). Limit sheet: W1 |
+| 5. Languages | Azerbaijani on Android 360 (K16), Japanese on iPhone (K17) |
+
+Things to check on a device: K10 at 200% on 360 x 800 and with 3-button navigation (the first chip's controls sit on the fold). Usability tasks are in [snap-confirm 10](../snap-confirm.md#10-usability-test-tasks-same-5-people-per-language).
 
 ## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
 
