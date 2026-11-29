@@ -121,7 +121,7 @@ Maestro finds elements by `testID` (iOS accessibility identifier, Android resour
 |---|---|---|
 | `<feature>.<screen>` | The screen's root view (two segments) | `onboarding.welcome`, `tabs.home` |
 | `<feature>.<screen>.<element>` | Anything on that screen | `onboarding.welcome.continue`, `tabs.home.title` |
-| More segments | Options, groups, states | `onboarding.focus.option.sleep`, `onboarding.firstScore.mood.4`, `onboarding.consent.state.denied` |
+| More segments | Options, groups, states | `onboarding.focus.option.sleep`, `onboarding.checkIn.mood.4`, `onboarding.consent.state.denied` |
 | `<feature>.<element>` | Elements shared by every screen of a feature | `onboarding.progress`, `onboarding.back` |
 
 Rules:
@@ -157,10 +157,10 @@ The IDs as they are in the onboarding screens (`apps/mobile/src/components/Onboa
 | 5 Tobacco | `onboarding.tobacco` | `.continue`, `.skip`, `.whyWeAsk`; `.answer.never`, `.answer.usedTo`, `.answer.yes`; after "I used to": `.stopped.under1y`, `.stopped.1to5y`, `.stopped.5to15y`, `.stopped.over15y`; after "Yes": `.type.cigarettes`, `.type.vape`, `.type.hookah`, `.type.heatedTobacco`, `.type.cigarsOrPipe`, stepper `.perDay`, `.quitPlan.yesLater`, `.quitPlan.no`; for everyone `.smokeAtHome.yes`, `.smokeAtHome.no` |
 | 6 Alcohol | `onboarding.alcohol` | `.continue`, `.skip`, `.whyWeAsk`; `.answer.noOrRarely`, `.answer.yes`. `.auditC` is reserved for the AUDIT-C block (not built: waits for the WHO licence) |
 | 7 Baseline | `onboarding.baseline` | `.continue`, `.skip`; `.vegetables.0to2`, `.vegetables.3to5`, `.vegetables.6to7`; `.crisisContacts.0`, `.crisisContacts.1to2`, `.crisisContacts.3to5`, `.crisisContacts.6plus`; `.strength.0`, `.strength.1`, `.strength.2plus`; `.bloodPressure.yes`, `.bloodPressure.roughly`, `.bloodPressure.no`; each question also `.notSure` |
-| 8a First check-in | `onboarding.checkIn` | `.continue`, `.skip`. The answers on this screen still carry the `firstScore` prefix: `onboarding.firstScore.mood.1` to `.mood.5`; for drinkers only `onboarding.firstScore.drinks` (block), `.drinks.none`, `.drinks.1`, `.drinks.2`, `.drinks.3plus`, stepper `.drinks.count` |
+| 8a First check-in | `onboarding.checkIn` | `.continue`, `.skip`. The answers on this screen still carry the `firstScore` prefix: `onboarding.checkIn.mood.1` to `.mood.5`; for drinkers only `onboarding.checkIn.drinks` (block), `.drinks.none`, `.drinks.1`, `.drinks.2`, `.drinks.3plus`, stepper `.drinks.count` |
 | 8b First score | `onboarding.firstScore` | `.score` (ring with a number) or `.building` ("Building your score"), `.state.noConsent` (no consent: no score at all), `.firstStep`; buttons `.makeFocus` and `.chooseLater` when there is a first step, otherwise `.continue`. **No `.skip`** |
 | 9a Rhythm | `onboarding.rhythm` | `.continue`, `.skip`; `.checkInTime.morning`, `.checkInTime.evening`, `.checkInTime.custom`, stepper `.checkInTime.picker`; `.reviewDay.sat`, `.reviewDay.sun`, `.reviewDay.mon`; `.appLock` |
-| 9b Save your score | `onboarding.save` | The sign-in buttons still carry the `rhythm` prefix: `onboarding.rhythm.signIn.apple`, `onboarding.rhythm.signIn.google`, `onboarding.rhythm.signIn.email`. **No `.skip`** |
+| 9b Save your score | `onboarding.save` | The sign-in buttons still carry the `rhythm` prefix: `onboarding.save.signIn.apple`, `onboarding.save.signIn.google`, `onboarding.save.signIn.email`. **No `.skip`** |
 
 Elements in the table are written relative to the root: `.why.travel` on Welcome is `onboarding.welcome.why.travel`.
 

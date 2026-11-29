@@ -10,9 +10,9 @@ appId: com.tothe100.app
     timeout: 5000
 - scrollUntilVisible:
     element:
-      id: onboarding.rhythm.signIn.email
+      id: onboarding.save.signIn.email
 - tapOn:
-    id: onboarding.rhythm.signIn.email
+    id: onboarding.save.signIn.email
 - extendedWaitUntil:
     visible:
       id: tabs.bar.home

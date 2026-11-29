@@ -162,11 +162,11 @@ env:
       id: onboarding.checkIn
     timeout: 5000
 - assertNotVisible:
-    id: onboarding.firstScore.drinks
+    id: onboarding.checkIn.drinks
 - tapOn:
-    id: onboarding.firstScore.mood.4
+    id: onboarding.checkIn.mood.4
 - assertVisible:
-    id: onboarding.firstScore.mood.4
+    id: onboarding.checkIn.mood.4
     selected: true
 - tapOn:
     id: onboarding.checkIn.continue
@@ -215,12 +215,12 @@ env:
       id: onboarding.save
     timeout: 5000
 - assertVisible:
-    id: onboarding.rhythm.signIn.apple
+    id: onboarding.save.signIn.apple
 - assertVisible:
-    id: onboarding.rhythm.signIn.google
+    id: onboarding.save.signIn.google
 - scrollUntilVisible:
     element:
-      id: onboarding.rhythm.signIn.email
+      id: onboarding.save.signIn.email
 - takeScreenshot: onboarding-save-${LANGUAGE}
 - runFlow:
     file: subflows/finish-onboarding.yaml

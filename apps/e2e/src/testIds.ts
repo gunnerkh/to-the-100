@@ -1,7 +1,7 @@
 // The end-to-end test ID convention (docs/qa/e2e.md, section 3).
 //   <feature>.<screen>             the screen's root view
 //   <feature>.<screen>.<element>   anything on it, optionally with more segments: onboarding.focus.option.sleep
-// Segments are camelCase ASCII, may contain digits (onboarding.firstScore.mood.4), and are separated by dots.
+// Segments are camelCase ASCII, may contain digits (onboarding.checkIn.mood.4), and are separated by dots.
 
 /** First segment of every test ID. Add a feature here and in docs/qa/e2e.md together. */
 export const testIdFeatures = [

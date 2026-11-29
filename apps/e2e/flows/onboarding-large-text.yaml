@@ -161,17 +161,17 @@ env:
 - takeScreenshot: large-text-08-check-in-${LANGUAGE}
 - scrollUntilVisible:
     element:
-      id: onboarding.firstScore.mood.1
+      id: onboarding.checkIn.mood.1
 - tapOn:
-    id: onboarding.firstScore.mood.1
+    id: onboarding.checkIn.mood.1
 - scrollUntilVisible:
     element:
-      id: onboarding.firstScore.drinks.3plus
+      id: onboarding.checkIn.drinks.3plus
 - tapOn:
-    id: onboarding.firstScore.drinks.3plus
+    id: onboarding.checkIn.drinks.3plus
 - scrollUntilVisible:
     element:
-      id: onboarding.firstScore.drinks.count
+      id: onboarding.checkIn.drinks.count
 - takeScreenshot: large-text-08-check-in-drinks-${LANGUAGE}
 - scrollUntilVisible:
     element:

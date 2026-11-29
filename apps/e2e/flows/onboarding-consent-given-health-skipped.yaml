@@ -86,14 +86,14 @@ env:
       id: onboarding.checkIn
     timeout: 5000
 - tapOn:
-    id: onboarding.firstScore.mood.2
+    id: onboarding.checkIn.mood.2
 - scrollUntilVisible:
     element:
-      id: onboarding.firstScore.drinks.none
+      id: onboarding.checkIn.drinks.none
 - tapOn:
-    id: onboarding.firstScore.drinks.none
+    id: onboarding.checkIn.drinks.none
 - assertVisible:
-    id: onboarding.firstScore.drinks.none
+    id: onboarding.checkIn.drinks.none
     selected: true
 - tapOn:
     id: onboarding.checkIn.continue

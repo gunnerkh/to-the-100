@@ -105,7 +105,7 @@ env:
     id: onboarding.baseline
 # Alcohol was not asked, so there is no drinks question.
 - assertNotVisible:
-    id: onboarding.firstScore.drinks
+    id: onboarding.checkIn.drinks
 
 # 4. Back from the check-in returns to the profile, not to the baseline screen. The profile answer is kept.
 - tapOn:
@@ -126,9 +126,9 @@ env:
 
 # 5. The check-in still works without consent (design: "the app still works for check-ins").
 - tapOn:
-    id: onboarding.firstScore.mood.3
+    id: onboarding.checkIn.mood.3
 - assertVisible:
-    id: onboarding.firstScore.mood.3
+    id: onboarding.checkIn.mood.3
     selected: true
 - tapOn:
     id: onboarding.checkIn.continue

@@ -9,7 +9,7 @@ describe('isValidTestId', () => {
     'tabs.home.title',
     'onboarding.welcome.continue',
     'onboarding.focus.option.quitSmoking',
-    'onboarding.firstScore.mood.4',
+    'onboarding.checkIn.mood.4',
     'onboarding.baseline.vegetables.6to7',
     'needHelp.sheet.callEmergency',
   ])('accepts %s', (testId) => {
