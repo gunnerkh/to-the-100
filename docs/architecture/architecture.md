@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 28 November 2026 |
+| Last updated | 29 November 2026 (founder decisions 26-30) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -217,9 +217,9 @@ See [scoring spec](../scoring/scoring-spec.md) for the rules.
 Region: EU (Frankfurt) by default. The data layer reads the backend URL from the user's region so that a second project (for example in Azerbaijan, if the law requires local storage) can be added without app changes. Japan stays on the EU project (EU-Japan mutual adequacy), subject to the APPI review.
 
 ## 9. Subscriptions
-- RevenueCat products: individual monthly and yearly, family monthly and yearly; first month free as an introductory offer.
-- Entitlement `plus` unlocks unlimited AI logging and insights.
-- Family plan: the payer creates a family group in our backend; members accept an invite and receive the entitlement through our backend (RevenueCat entitlements are per purchaser, so family membership is handled server-side and checked by `quota`). Health data is never shared through the family group.
+- RevenueCat products: individual monthly and yearly, family monthly and yearly, all in one subscription group; each carries the store's 1-month free introductory offer (founder decision 26). No app-granted free month.
+- Entitlement `plus` unlocks unlimited AI logging and insights. Lab report extractions do not count toward the free daily quota (team decision, [paywall 11](../design/paywall.md#11-team-decisions)).
+- Family plan (founder decision 27): up to 5 people including the payer; Apple Family Sharing is off on every product; a member who leaves or is removed keeps their data and returns to Free. The payer creates a family group in our backend; members accept an invite and receive the entitlement through our backend (RevenueCat entitlements are per purchaser, so family membership is handled server-side and checked by `quota`). Health data is never shared through the family group.
 - Webhooks keep `subscriptions` up to date; the app trusts the server entitlement for quotas.
 
 ## 10. Notifications
@@ -248,6 +248,8 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in two jobs:
 - **"Typecheck and test":** install, typecheck, lint (ESLint, including the dependency-direction rules in 3.1) and unit tests (with `core-scoring` coverage thresholds). It must pass before a PR merges.
 - **"Database tests":** starts a local Supabase database with the pinned Supabase CLI (`supabase db start`, which applies every migration), runs the pgTAP tests (`supabase test db`: row-level security, buddy sharing, export and deletion, schema guards), then checks that the applied migrations match the folder and that every rollback script undoes its migration. It uses no secrets and no hosted project.
+
+Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`.
 
 EAS preview builds on main are planned, not set up yet.
 
@@ -279,7 +281,7 @@ For one senior full-stack mobile developer, after design is ready:
 1. **AI accuracy and cost:** 200 Azerbaijani and Japanese meal photos through 2-3 EU-capable models.
 2. **On-device speech:** Azerbaijani and Japanese recognition quality on iOS and Android; decide on the cloud fallback.
 3. **Health data reality:** 10-20 real phones in Azerbaijan and Japan; steps, sleep and history availability.
-4. **Azerbaijan data localisation:** legal answer decides the hosting setup.
+4. **Azerbaijan data localisation:** the Azerbaijani lawyer (hired by 12 Dec 2026, founder decision 30) decides the hosting setup. Until then, local Supabase only.
 5. **Family entitlement:** prototype the server-side family group with RevenueCat in sandbox.
 
 ## 16. Open decisions
@@ -288,6 +290,6 @@ For one senior full-stack mobile developer, after design is ready:
 |---|---|---|
 | 1 | AI vendor | Decide after spike 1 |
 | 2 | Cloud speech fallback vendor | Decide after spike 2 |
-| 3 | Hosting for Azerbaijani users | Wait for spike 4; data layer already supports a second region |
+| 3 | Hosting for Azerbaijani users | The Azerbaijani lawyer's advice decides (founder decision 30); data layer already supports a second region |
 | 4 | Write back to Apple Health (alcohol, State of Mind) | Yes, with an explicit toggle |
 | 5 | End-to-end test tool | Maestro (simpler for a small team) |

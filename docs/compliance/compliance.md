@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.1, for review by local counsel and the clinical advisors |
-| Last updated | 28 November 2026 |
+| Last updated | 29 November 2026 (sections 4, 6.1 and 8: see [crisis and paywall review](crisis-and-paywall-review.md)) |
 | Related | [PRD section 12](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [design foundations](../design/README.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md) |
 
 **This is not legal advice.** It turns the research and expert reviews into concrete requirements for the team. Items marked **(verify)** must be confirmed by a qualified lawyer in that market before launch. Laws change; review this document every 6 months.
@@ -143,7 +143,8 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 
 ### Google Play
 - Health apps declaration and Health Connect data-type declaration, updated whenever data types change.
-- Request only the Health Connect permissions used; background and history permissions only if needed.
+- Request only the Health Connect permissions used; background and history permissions only if needed. Never request calorie permissions (6.3).
+- The Health Connect rationale screen must show the same privacy policy as the Play Console listing (Health Connect "Get started" guide): bundle the full policy, with the Health Connect section first ([review 4](crisis-and-paywall-review.md#4-health-connect-rationale-screen-permissions-33)).
 - Data safety form accurate and consistent with the privacy policy.
 - Account deletion in app and on a web link.
 - Grace period and account hold on for subscriptions.
@@ -164,6 +165,9 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 - Verified crisis lines per launch country (Azerbaijan, Japan, and major English-speaking countries), with the local emergency number as fallback. Reviewed every 3 months by the mental-health advisor.
 - Crisis screen opens automatically only on explicit self-harm language in voice or text, never from a questionnaire score.
 - Documented crisis-flow test cases, reviewed by the advisor before launch.
+- Self-harm phrase matching runs **on the phone only**; no record of a match is kept anywhere. Miss and false-trigger rates are measured on a labelled test set, never on users' data ([need help 4](../design/need-help.md#4-automatic-opening-on-explicit-self-harm-language)).
+- Countries without a verified list fall back to 112 and [Find A Helpline](https://findahelpline.com/). **Azerbaijan has no verified adult crisis line yet (desk check 29 Nov 2026)**; v1 shows 112 plus "someone you trust" until the advisor verifies one ([review 2](crisis-and-paywall-review.md#2-crisis-lines-desk-check-29-nov-2026)).
+- No breathing exercises, tips or questionnaires on the Need help screen.
 - If an AI chat feature is added later (coming soon), it needs its own safety review and AI disclosure.
 
 ### 6.2 Physical safety
@@ -197,11 +201,13 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 ## 8. Consumer and subscription rules
 
 - **Clear pricing:** price, billing period, renewal and how to cancel shown before purchase.
-- **Free month:** remind users 3 days before it ends ([notifications](../design/notifications.md)).
+- **Free month:** the store's 1-month introductory free trial on individual and family plans (founder decision 26); it renews into a paid plan unless cancelled, so the terms block on the paywall states the first charge date and amount. Remind users 3 days before it ends ([notifications](../design/notifications.md)), in addition to the store's notices.
 - **EU:** right of withdrawal rules for digital services and the information required before purchase **(verify)**; no dark patterns (no countdowns, no hidden cancel).
 - **Japan:** Specified Commercial Transactions Act display requirements for subscriptions (price, period, cancellation on the final confirmation screen) **(verify)**.
 - **US:** state automatic-renewal laws (for example California) require clear disclosure and easy online cancellation **(verify)**.
-- **Family plan:** each member keeps their own data private; the payer sees billing only.
+- **Family plan:** each member keeps their own data private; the payer sees billing only. Up to 5 people including the payer; Apple Family Sharing off; a member who leaves keeps their data and returns to Free (founder decision 27).
+- **Store rules:** the billed amount is the most prominent price (Apple 3.1.2 review practice); the yearly price isn't shown mainly as a monthly figure, and pricing terms are fully translated (Google Play subscriptions policy).
+- **Who is the trader** for EU, UK and Japanese buyers (the store as seller or commissionaire, or us) decides who owes withdrawal information and the EU withdrawal function **(verify with counsel)**. Paywall checks and open questions: [review 3 and 5](crisis-and-paywall-review.md#3-paywall-price-display-rules).
 
 ## 9. Accessibility
 
@@ -220,7 +226,7 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 | # | Item | Owner | Status |
 |---|---|---|---|
 | 1 | Company and data controller decided | Founder | Open |
-| 2 | Local counsel review: Azerbaijan (including data localisation), Japan (APPI, PMD Act), EU/UK. Question lists: [Azerbaijan](lawyer-questions-azerbaijan.md), [Japan](lawyer-questions-japan.md); [intended-purpose memo](intended-purpose.md) to attach | Founder | Open (questions drafted) |
+| 2 | Local counsel review: Azerbaijan (including data localisation), Japan (APPI, PMD Act), EU/UK. Question lists: [Azerbaijan](lawyer-questions-azerbaijan.md), [Japan](lawyer-questions-japan.md); [intended-purpose memo](intended-purpose.md) to attach | Founder | Open. Azerbaijan: question list goes to 2-3 lawyers in the week of 30 Nov, one hired by 12 Dec 2026; their advice decides hosting (founder decision 30). Japan, EU/UK: questions drafted |
 | 3 | Privacy policy per market, including US consumer health data policy | Founder + counsel | Open |
 | 4 | DPIA, ROPA, DPO and EU/UK representatives as required | Founder | Open |
 | 5 | DPAs signed with hosting, AI vendor and all processors | Tech lead | Open |

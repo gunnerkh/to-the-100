@@ -312,7 +312,7 @@ Copy this table (or use Kataoka's spreadsheet) and fill one line per row you wan
 ## 10. For the team
 
 ### 10.1 Decisions needed before review starts
-1. **Family tab name (row 4).** Glossary G37 and the app disagree. My recommendation: AZ "Yaxınlar" (keep), JA 「家族」 or 「家族・仲間」 instead of 「つながり」, to avoid the clash with the group 「こころとつながり」. Once agreed I update the glossary, and Sulaman updates `ja.ts` and the pinned value in `apps/mobile/src/components/PlaceholderScreen/PlaceholderScreen.test.tsx`.
+1. **Family tab name (row 4).** **Decided (Kataoka, 29 Nov 2026):** AZ "Yaxınlar", JA 「家族」; glossary G37 updated ([Home team decisions](../design/home-and-pillars.md#team-decisions)). Original note: glossary G37 and the app disagree. My recommendation: AZ "Yaxınlar" (keep), JA 「家族」 or 「家族・仲間」 instead of 「つながり」, to avoid the clash with the group 「こころとつながり」. Once agreed I update the glossary, and Sulaman updates `ja.ts` and the pinned value in `apps/mobile/src/components/PlaceholderScreen/PlaceholderScreen.test.tsx`.
 2. **AZ button form (row 77).** Siz imperative or short form: the native reviewer should decide once for the whole app.
 3. **Storage note (row 103).** English content depends on the hosting decision.
 
