@@ -106,7 +106,7 @@ export const defaultDayRules: CheckInDayRules = { dayStartsAtMinutes: 4 * 60, mo
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-const dateKey = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+export const dateKey = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
 const minutesOf = (date: Date) => date.getHours() * 60 + date.getMinutes()
 

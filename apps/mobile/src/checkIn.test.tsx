@@ -185,21 +185,21 @@ describe('check-in sheet', () => {
 describe('Home Today card', () => {
   const renderHome = async (setup: CheckInSetup = {}) => {
     const { store, Providers } = setUpCheckIn(setup)
-    const onOpenCheckIn = jest.fn()
+    const onOpen = jest.fn()
     await render(
       <Providers>
-        <HomeScreen onOpenCheckIn={onOpenCheckIn} />
+        <HomeScreen onOpen={onOpen} />
       </Providers>,
     )
     await screen.findByTestId('home.today')
-    return { store, onOpenCheckIn }
+    return { store, onOpen }
   }
 
   it('offers "Start check-in" with the number of questions', async () => {
-    const { onOpenCheckIn } = await renderHome()
+    const { onOpen } = await renderHome()
     expect(screen.getByText('4 questions')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('home.today.startCheckIn'))
-    expect(onOpenCheckIn).toHaveBeenCalled()
+    expect(onOpen).toHaveBeenCalledWith({ to: 'checkIn' })
   })
 
   it('offers "Finish check-in" after some answers', async () => {
@@ -227,7 +227,7 @@ describe('toast after Done', () => {
     const { Providers } = setUpCheckIn(setup)
     await render(
       <Providers>
-        <HomeScreen onOpenCheckIn={jest.fn()} />
+        <HomeScreen onOpen={jest.fn()} />
         <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
       </Providers>,
     )

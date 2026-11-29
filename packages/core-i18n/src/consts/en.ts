@@ -175,6 +175,7 @@ export const en = {
       hobby: 'Time for a hobby',
     },
   },
+  // Home with a score (docs/design/home-and-pillars.md build spec, score display rules). Keys after doneMessage are new.
   home: {
     todayTitle: 'Today',
     checkInLabel: 'Check-in',
@@ -186,9 +187,173 @@ export const en = {
     startCheckIn: 'Start check-in',
     finishCheckIn: 'Finish check-in',
     doneMessage: 'All done for today. See you tomorrow.',
+    greeting: {
+      morning: 'Good morning',
+      afternoon: 'Good afternoon',
+      evening: 'Good evening',
+      welcomeBack: 'Welcome back',
+    },
+    offline: 'Offline · will sync',
+    score: {
+      label: 'To-the-100 score',
+      outOf100: 'out of 100',
+      // Inside the segmented ring, under the big number: "5" then "of 11"
+      ringTotal: 'of {total}',
+      building: 'Building your score · add {missing, plural, one {# more area} other {# more areas}}',
+      baseline: 'Building your baseline · day {day} of {total}',
+      waiting: {
+        sat: 'First comparison after your review on Saturday',
+        sun: 'First comparison after your review on Sunday',
+        mon: 'First comparison after your review on Monday',
+      },
+      updated: 'Scoring updated',
+      seeWhatChanged: 'See what changed',
+      trendUp: '{count} higher than last week',
+      trendSame: 'Same as last week',
+      trendDown: '{count} lower than last week',
+      seeWhy: 'See why',
+      off: 'Your score is off · Turn it on',
+      areas: '{count} of {total} areas · How it works',
+      howItWorks: 'How it works',
+      loadingA11yLabel: 'Loading your score',
+      a11y: {
+        number: 'To-the-100 score {score} out of 100.',
+        baseline: 'Building your baseline, day {day} of {total}.',
+        waiting: {
+          sat: 'First comparison after your review on Saturday.',
+          sun: 'First comparison after your review on Sunday.',
+          mon: 'First comparison after your review on Monday.',
+        },
+        updated: 'Scoring updated.',
+        trendUp: '{count} higher than last week.',
+        trendSame: 'Same as last week.',
+        trendDown: '{count} lower than last week.',
+        areas: '{count} of {total} areas measured.',
+        building:
+          'To-the-100 score not shown yet. {count} of {total} areas measured. Add {missing, plural, one {# more area} other {# more areas}} to see your score.',
+        off: 'To-the-100 score is off. Turn it on',
+      },
+    },
+    review: {
+      card: 'Your weekly review is ready · about 1 minute',
+      a11yLabel: 'Your weekly review is ready, about 1 minute',
+    },
+    sleepLabel: 'Sleep',
+    sleepValue: '{hours} h {minutes} min',
+    sleepConfirm: 'Confirm in check-in',
+    stepsLabel: 'Steps',
+    // Both numbers are already formatted for the language ("6,240 / 8,000")
+    stepsValue: '{steps} / {goal}',
+    stepsNotInYet: 'Not in yet',
+    stepsNoData: 'No step data',
+    checkSettings: 'Check settings',
+    rowA11yLabel: '{label}, {value}',
+    snapOrSay: 'Snap or say a meal',
+    snapComingSoon: "Snap or say isn't ready yet.",
+    focus: {
+      title: "This week's focus · {area}",
+      titleNone: "This week's focus",
+      days: '{done} of {target} days',
+      startsToday: '{done} of {target} days · starts today',
+      reached: '{done} of {target} days · done for this week',
+      pick: 'Pick one small step for this week.',
+      choose: 'Choose a focus',
+      a11yLabel: "This week's focus, {area}. {progress}.",
+    },
+    areas: {
+      title: 'Your areas',
+      group: {
+        physical: 'Physical',
+        dailyHabits: 'Daily habits',
+        mindPeople: 'Mind and people',
+      },
+      levelA11yLabel: '{area}, {level}',
+      notAddedA11yLabel: '{area}, not added yet',
+      quitPlan: 'Quit plan',
+      quitPlanA11yLabel: '{area}. Quit plan',
+    },
+    // Development stub for screens Home links to that are not built yet
+    notBuilt: {
+      title: "This part isn't built yet",
+      body: 'It comes in a later build.',
+    },
   },
+  // Need help? (docs/design/need-help.md 0.4, section 7.1: EN approved by Dr. Fatima). Keys marked new are not in 7.1.
   help: {
     link: 'Need help?',
+    title: "You don't have to go through this alone",
+    emergency: {
+      text: "If you're in danger now, call {number}.",
+      button: 'Call {number}',
+      police: 'Call {number} (police)',
+    },
+    lines: {
+      heading: 'Talk to someone',
+    },
+    card: {
+      call: 'Call',
+      text: 'Text',
+      chat: 'Chat online',
+      // new: screen reader labels, so each card's buttons say which service they reach
+      callA11yLabel: 'Call {name}',
+      textA11yLabel: 'Text {name}',
+      chatA11yLabel: 'Chat online with {name}',
+      open24: 'Open 24 hours',
+      // new
+      hours: '{opens}–{closes}',
+      reopens: 'Open again at {time}',
+      // new (Dr. Fatima, PR #51): inside a longer window that ends after midnight
+      openUntil: 'Open until {time}',
+      // new (Dr. Fatima, PR #51): いのちの電話's monthly window, 08:00 on the 10th to 08:00 on the 11th
+      openLongerOn10th: 'Open longer on the 10th of each month',
+      language: 'In {language}',
+      charges: 'Call charges apply',
+      // new: only when the verified entry says the call is free
+      free: 'Free to call',
+    },
+    trust: {
+      heading: 'Talk to someone you trust',
+      button: 'Message someone you trust',
+      message: 'Can you call me when you have a moment?',
+    },
+    footer: 'To-the-100 is not a medical or emergency service.',
+    fallback: {
+      text: 'Call your local emergency number.',
+      usually112: 'In many countries this is {number}.',
+      directory: 'Find a helpline in your country',
+      directoryNote: 'Opens findahelpline.com in your browser.',
+    },
+    noCalls: {
+      text: "This device can't make calls. You can call from another phone.",
+    },
+    chat: {
+      offline: 'Needs internet',
+    },
+    country: {
+      change: 'Change country',
+      // new: the country list after "Change country"
+      title: 'Choose a country',
+      other: 'Another country',
+      name: {
+        az: 'Azerbaijan',
+        jp: 'Japan',
+        us: 'United States',
+        gb: 'United Kingdom',
+        ie: 'Ireland',
+        ca: 'Canada',
+        au: 'Australia',
+        in: 'India',
+      },
+    },
+    // new: the language a service answers in, for "In {language}"
+    languageName: {
+      en: 'English',
+      ja: 'Japanese',
+    },
+    // new: development builds only (need-help.md rule 6)
+    debug: {
+      notVerified: 'Helpline list not verified. Development build only.',
+    },
   },
   onboarding: {
     // new: progress bar text and screen-reader value

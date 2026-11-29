@@ -120,6 +120,8 @@ Applies to English, Azerbaijani and Japanese, and any future language.
 - Row-level security tests updated and passing; a user can never read another user's data.
 - Older app versions keep working (backward-compatible API and sync).
 - New tables included in export and deletion.
+- Unique keys on synced tables are live-only (`where not deleted`), and lookups by natural key add `and not deleted` (architecture 5.3.2, decision 2; a pgTAP guard checks the indexes).
+- Service-role code that writes synced tables (the `invite` edge function, scheduled jobs) keeps each transaction under 5 seconds: one statement per transaction, or `set local statement_timeout = '5s'` first. Pull's 10-second settle window depends on it (architecture 5.3.2, decision 7).
 
 ## M. Dependencies, performance and release
 

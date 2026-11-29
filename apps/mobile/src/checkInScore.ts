@@ -35,7 +35,8 @@ export const toCheckInDay = (record: CheckInRecord | undefined): CheckInDay => (
 export const toCheckInDays = (records: readonly CheckInRecord[], dateKeys: readonly string[]): CheckInDay[] =>
   dateKeys.map((day) => toCheckInDay(records.find((record) => record.day === day)))
 
-const confirmedHours = (record: CheckInRecord | undefined): number | null => {
+// Hours between the confirmed sleep times of a check-in (card A), or null.
+export const confirmedHours = (record: Pick<CheckInRecord, 'sleepStart' | 'sleepEnd'> | null | undefined): number | null => {
   const start = record?.sleepStart
   const end = record?.sleepEnd
   if (!start || !end) return null

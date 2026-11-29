@@ -1,4 +1,7 @@
 export { HomeScreen } from './HomeScreen'
 export type { HomeScreenProps } from './HomeScreen'
+export { ScoreRing } from './ScoreRing'
+export type { ScoreRingFill, ScoreRingProps } from './ScoreRing'
 export { Toast } from './Toast'
 export type { ToastProps } from './Toast'
+export type { HomeLink, OpenHomeLink } from './types'

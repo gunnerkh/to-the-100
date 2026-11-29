@@ -9,7 +9,8 @@ export type OnboardingSnapshot = {
 }
 
 // What a restart reads back: the snapshot plus the latest health-data decision from the consents table.
-export type LoadedOnboarding = OnboardingSnapshot & { healthConsent: ConsentDecision | null }
+// `completedAt` is when onboarding first finished (ISO time), null before that.
+export type LoadedOnboarding = OnboardingSnapshot & { healthConsent: ConsentDecision | null; completedAt: string | null }
 
 export type ConsentDecisionInput = {
   purpose: string
@@ -57,6 +58,7 @@ export const createOnboardingStore = (
         currentStep: state && isOnboardingStep(state.currentStep) ? state.currentStep : firstStep,
         completed: completedAt !== null,
         healthConsent: consent ? (consent.granted ? 'granted' : 'declined') : null,
+        completedAt,
       }
     },
 

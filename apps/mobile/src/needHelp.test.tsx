@@ -1,0 +1,287 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { createI18n } from '@tothe100/core-i18n'
+import { I18nextProvider } from 'react-i18next'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { NeedHelpScreen, type NeedHelpServices } from './components'
+import { crisisCountries, crisisLines, type CrisisHours } from './consts'
+import { clockFor, clockInZone, directoryUrlFor, helpContentFor, openStateAt, smsUrl, spokenDigits, telUrl, type ClockReading } from './needHelp'
+
+const safeAreaMetrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
+
+const fakeServices = (change: Partial<NeedHelpServices> = {}): NeedHelpServices => ({
+  region: 'GB',
+  platform: 'ios',
+  // 12:00 in Tokyo on 30 November, whatever time zone the test machine is in.
+  now: () => new Date(Date.UTC(2026, 10, 30, 3, 0)),
+  openUrl: jest.fn(async () => undefined),
+  canMakeCalls: jest.fn(async () => true),
+  share: jest.fn(async () => undefined),
+  ...change,
+})
+
+const renderHelp = async ({ language = 'en', showUnverified = true, ...change }: Partial<NeedHelpServices> & { language?: string; showUnverified?: boolean } = {}) => {
+  const services = fakeServices(change)
+  const onClose = jest.fn()
+  await render(
+    <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+      <I18nextProvider i18n={createI18n({ language })}>
+        <NeedHelpScreen services={services} onClose={onClose} showUnverified={showUnverified} />
+      </I18nextProvider>
+    </SafeAreaProvider>,
+  )
+  await waitFor(() => expect(services.canMakeCalls).toHaveBeenCalled())
+  return { services, onClose }
+}
+
+// Every number shown on the screen, to prove no unverified Azerbaijani number appears anywhere.
+const azCandidates = ['012 566 50 61', '510-66-36', '116 111']
+
+describe('which list (need-help.md 3.1, 5, 5.1)', () => {
+  it('has no Azerbaijani line in the config, so no unverified AZ number can ship', () => {
+    expect(crisisLines.AZ.lines).toEqual([])
+    expect(helpContentFor('AZ', { includeUnverified: true })).toEqual({
+      kind: 'noVerifiedLine',
+      country: 'AZ',
+      emergency: '112',
+      secondEmergency: null,
+      directoryUrl: 'https://findahelpline.com/countries/az',
+    })
+  })
+
+  it('shows only verified lines in production builds; until sign-off a covered country gets the 5.1 layout', () => {
+    expect(helpContentFor('JP', { includeUnverified: false })).toMatchObject({ kind: 'noVerifiedLine', emergency: '119' })
+    expect(helpContentFor('JP', { includeUnverified: true })).toMatchObject({ kind: 'lines', emergency: '119' })
+  })
+
+  it('falls back to 112 and the directory home page for a country not covered or unknown', () => {
+    expect(helpContentFor('DE', { includeUnverified: true })).toEqual({ kind: 'notCovered', emergency: '112', directoryUrl: 'https://findahelpline.com/countries/de' })
+    expect(helpContentFor(null, { includeUnverified: true })).toEqual({ kind: 'notCovered', emergency: '112', directoryUrl: 'https://findahelpline.com/' })
+    expect(directoryUrlFor('not a code')).toBe('https://findahelpline.com/')
+  })
+
+  it('production builds: every covered country gets its own emergency number(s), never 112 instead', () => {
+    const expected: Record<string, string> = { AZ: '112', JP: '119', US: '911', GB: '999', IE: '112', CA: '911', AU: '000', IN: '112' }
+    for (const country of crisisCountries) {
+      const content = helpContentFor(country, { includeUnverified: false })
+      // No line is verified yet, so every covered country gets the 5.1 layout in production.
+      expect(content).toMatchObject({ kind: 'noVerifiedLine', country, emergency: expected[country] })
+      expect(content.kind === 'noVerifiedLine' && content.directoryUrl).toBe(`https://findahelpline.com/countries/${country.toLowerCase()}`)
+    }
+    expect(helpContentFor('JP', { includeUnverified: false })).toMatchObject({ secondEmergency: { number: '110' } })
+  })
+
+  it('every verified entry says who verified it, when, and from which source', () => {
+    for (const country of crisisCountries) {
+      for (const line of crisisLines[country].lines) {
+        expect(line.sourceUrl).toMatch(/^https:\/\//)
+        if (line.verified) {
+          expect(line.verifiedBy).toEqual(expect.any(String))
+          expect(line.dateChecked).toEqual(expect.any(String))
+        }
+      }
+    }
+  })
+
+  it('shows at most 3 cards', () => {
+    for (const country of ['JP', 'US', 'GB', 'IE', 'CA', 'AU', 'IN']) {
+      const content = helpContentFor(country, { includeUnverified: true })
+      expect(content.kind === 'lines' && content.lines.length).toBeLessThanOrEqual(3)
+    }
+  })
+})
+
+describe('links and numbers', () => {
+  it('dials the digits only and reads them one by one', () => {
+    expect(telUrl('116 123')).toBe('tel:116123')
+    expect(telUrl('0120-279-338')).toBe('tel:0120279338')
+    expect(spokenDigits('112')).toBe('1 1 2')
+  })
+
+  it('puts the text body where each platform expects it', () => {
+    expect(smsUrl('85258', 'SHOUT', 'ios')).toBe('sms:85258&body=SHOUT')
+    expect(smsUrl('85258', 'SHOUT', 'android')).toBe('sms:85258?body=SHOUT')
+    expect(smsUrl('988', null, 'ios')).toBe('sms:988')
+  })
+
+})
+
+const at = (dayOfMonth: number, time: string): ClockReading => {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number)
+  return { dayOfMonth, minutes: hours * 60 + minutes, daysInMonth: 30 }
+}
+
+describe('opening hours', () => {
+  // いのちの電話: 16:00-21:00 every day, and 08:00 on the 10th to 08:00 on the 11th.
+  const inochi = crisisLines.JP.lines[2]?.hours as CrisisHours
+  const dailyOnly: CrisisHours = { kind: 'daily', opens: '16:00', closes: '21:00', monthly: null }
+
+  it('opens and closes every day', () => {
+    expect(openStateAt(dailyOnly, at(30, '12:00'))).toEqual({ kind: 'closed', reopensAt: '16:00' })
+    expect(openStateAt(dailyOnly, at(30, '16:00'))).toEqual({ kind: 'open', until: null })
+    expect(openStateAt(dailyOnly, at(30, '21:00'))).toEqual({ kind: 'closed', reopensAt: '16:00' })
+    expect(openStateAt({ kind: 'open24' }, null)).toEqual({ kind: 'open24' })
+  })
+
+  it('models the monthly window from 08:00 on the 10th to 08:00 on the 11th, across midnight', () => {
+    expect(openStateAt(inochi, at(10, '12:00'))).toEqual({ kind: 'open', until: '08:00' })
+    expect(openStateAt(inochi, at(10, '23:30'))).toEqual({ kind: 'open', until: '08:00' })
+    expect(openStateAt(inochi, at(11, '07:00'))).toEqual({ kind: 'open', until: '08:00' })
+    expect(openStateAt(inochi, at(11, '09:00'))).toEqual({ kind: 'closed', reopensAt: '16:00' })
+    expect(openStateAt(inochi, at(10, '07:00'))).toEqual({ kind: 'closed', reopensAt: '08:00' })
+    expect(openStateAt(inochi, at(9, '22:00'))).toEqual({ kind: 'closed', reopensAt: '08:00' })
+    expect(openStateAt(inochi, at(12, '17:00'))).toEqual({ kind: 'open', until: null })
+  })
+
+  it('shows only the hours range when the country time is unknown', () => {
+    expect(openStateAt(inochi, null)).toEqual({ kind: 'unknownTime' })
+  })
+
+  it("reads the time in the country's zone, not the phone's", () => {
+    expect(clockInZone('Asia/Tokyo', new Date(Date.UTC(2026, 10, 10, 3, 0)))).toEqual({ dayOfMonth: 10, minutes: 12 * 60, daysInMonth: 30 })
+    expect(clockFor('JP', 'GB', new Date(Date.UTC(2026, 10, 10, 23, 30)))).toMatchObject({ dayOfMonth: 11, minutes: 8 * 60 + 30 })
+    expect(clockInZone('Not/AZone', new Date())).toBeNull()
+  })
+
+  it('uses the phone clock without a zone only when the phone is in that country', () => {
+    const now = new Date(2026, 10, 30, 12, 0)
+    expect(clockFor('US', 'US', now)).toEqual({ dayOfMonth: 30, minutes: 12 * 60, daysInMonth: 30 })
+    expect(clockFor('US', 'GB', now)).toBeNull()
+  })
+})
+
+describe('Need help screen', () => {
+  it('T9: Azerbaijan shows 112 first, then "Talk to someone you trust", then the directory, and no other number', async () => {
+    const { services } = await renderHelp({ region: 'AZ', language: 'az' })
+
+    expect(screen.getByTestId('needHelp.state.noVerifiedLine')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.lines')).toBeNull()
+    expect(screen.queryByText('Kiminləsə danışın')).toBeNull()
+    expect(screen.getByText('Təhlükə altındasınızsa, 112 nömrəsinə zəng edin.')).toBeTruthy()
+    const order = screen.getAllByTestId(/^needHelp\.(emergency\.call|trust\.message|directory)$/).map((node) => node.props.testID as string)
+    expect(order).toEqual(['needHelp.emergency.call', 'needHelp.trust.message', 'needHelp.directory'])
+    for (const number of azCandidates) expect(screen.queryByText(new RegExp(number.replace(/[ -]/g, '.')))).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.call'))
+    expect(services.openUrl).toHaveBeenCalledWith('tel:112')
+    await fireEvent.press(screen.getByTestId('needHelp.directory'))
+    expect(services.openUrl).toHaveBeenCalledWith('https://findahelpline.com/countries/az')
+  })
+
+  it('T9 in a production build: the same layout, with no banner and no other number', async () => {
+    await renderHelp({ region: 'AZ', language: 'az', showUnverified: false })
+    expect(screen.getByTestId('needHelp.state.noVerifiedLine')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.debugBanner')).toBeNull()
+    expect(screen.queryByTestId('needHelp.lines')).toBeNull()
+    for (const number of azCandidates) expect(screen.queryByText(new RegExp(number.replace(/[ -]/g, '.')))).toBeNull()
+  })
+
+  it('Japan in a production build: 119 and 110, then someone you trust, then the directory; never 112', async () => {
+    await renderHelp({ region: 'JP', showUnverified: false })
+    expect(screen.getByTestId('needHelp.emergency.call').props.accessibilityLabel).toBe('Call 1 1 9')
+    expect(screen.getByTestId('needHelp.emergency.second').props.accessibilityLabel).toBe('Call 1 1 0 (police)')
+    const order = screen.getAllByTestId(/^needHelp\.(emergency\.call|emergency\.second|trust\.message|directory)$/).map((node) => node.props.testID as string)
+    expect(order).toEqual(['needHelp.emergency.call', 'needHelp.emergency.second', 'needHelp.trust.message', 'needHelp.directory'])
+    expect(screen.queryByText(/112/)).toBeNull()
+  })
+
+  it('switches to the no-calls state when the phone cannot open a tel: link', async () => {
+    const openUrl = jest.fn(async (url: string) => {
+      if (url.startsWith('tel:')) throw new Error('No dialler')
+    })
+    await renderHelp({ region: 'GB', openUrl })
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.call'))
+    expect(await screen.findByTestId('needHelp.noCalls')).toBeTruthy()
+    expect(screen.getByTestId('needHelp.emergency.number')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.line.0.call')).toBeNull()
+  })
+
+  it('switches to the no-calls state when a card cannot open an sms: link', async () => {
+    const openUrl = jest.fn(async (url: string) => {
+      if (url.startsWith('sms:')) throw new Error('No messages app')
+    })
+    await renderHelp({ region: 'GB', openUrl })
+    await fireEvent.press(screen.getByTestId('needHelp.line.1.text'))
+    expect(await screen.findByTestId('needHelp.noCalls')).toBeTruthy()
+  })
+
+  it('reads every number digit by digit', async () => {
+    await renderHelp({ region: 'AZ' })
+    expect(screen.getByTestId('needHelp.emergency.call').props.accessibilityLabel).toBe('Call 1 1 2')
+    expect(screen.getByTestId('needHelp.emergency.text').props.accessibilityLabel).toBe("If you're in danger now, call 1 1 2.")
+  })
+
+  it('reads a crisis-line card as one group with its number digit by digit', async () => {
+    await renderHelp({ region: 'GB' })
+    expect(screen.getByLabelText('Samaritans, Free to call, Open 24 hours, 1 1 6 1 2 3')).toBeTruthy()
+  })
+
+  it('T8: region Japan with the app in English shows Japanese services marked "In Japanese", 119 and 110', async () => {
+    await renderHelp({ region: 'JP' })
+    expect(screen.getByText("If you're in danger now, call 119.")).toBeTruthy()
+    expect(screen.getByTestId('needHelp.emergency.second')).toBeTruthy()
+    expect(screen.getByText('よりそいホットライン')).toBeTruthy()
+    expect(screen.getAllByText('In Japanese')).toHaveLength(3)
+    // いのちの電話 is 16:00-21:00 Tokyo time; at noon in Tokyo it says when it opens again.
+    expect(screen.getByText('Open again at 16:00')).toBeTruthy()
+    expect(screen.getByText('Open longer on the 10th of each month')).toBeTruthy()
+  })
+
+  it('shows "Open until 08:00" inside the monthly window, in Tokyo time', async () => {
+    // 12:00 on the 10th in Tokyo.
+    await renderHelp({ region: 'JP', now: () => new Date(Date.UTC(2026, 11, 10, 3, 0)) })
+    expect(screen.getByText('Open until 08:00')).toBeTruthy()
+  })
+
+  it('T10: a country not covered says "Call your local emergency number", dials 112 and links the directory', async () => {
+    const { services } = await renderHelp({ region: 'DE' })
+    expect(screen.getByText('Call your local emergency number.')).toBeTruthy()
+    expect(screen.getByText('In many countries this is 112.')).toBeTruthy()
+    expect(screen.getByLabelText('In many countries this is 1 1 2.')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.call'))
+    expect(services.openUrl).toHaveBeenCalledWith('tel:112')
+  })
+
+  it('uses the phone region, not the app language', async () => {
+    await renderHelp({ region: 'GB', language: 'az' })
+    expect(screen.getByText('Samaritans')).toBeTruthy()
+    expect(screen.getAllByText('ingilis dilində').length).toBeGreaterThan(0)
+  })
+
+  it('shows verified lines only in production builds, and the debug banner only in development', async () => {
+    await renderHelp({ region: 'GB', showUnverified: false })
+    expect(screen.queryByTestId('needHelp.debugBanner')).toBeNull()
+    expect(screen.queryByText('Samaritans')).toBeNull()
+    expect(screen.getByTestId('needHelp.state.noVerifiedLine')).toBeTruthy()
+  })
+
+  it('opens the share sheet with the editable message and sends nothing itself', async () => {
+    const { services } = await renderHelp()
+    await fireEvent.press(screen.getByTestId('needHelp.trust.message'))
+    expect(services.share).toHaveBeenCalledWith('Can you call me when you have a moment?')
+  })
+
+  it('shows the numbers as text instead of Call buttons on a device that cannot call', async () => {
+    await renderHelp({ region: 'GB', canMakeCalls: jest.fn(async () => false) })
+    expect(await screen.findByTestId('needHelp.noCalls')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.emergency.call')).toBeNull()
+    expect(screen.getByTestId('needHelp.emergency.number')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.line.0.call')).toBeNull()
+    expect(screen.getByTestId('needHelp.line.0.number')).toBeTruthy()
+  })
+
+  it('lets the user see another country, and closes', async () => {
+    const { onClose } = await renderHelp({ region: 'GB' })
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.az'))
+    expect(screen.getByTestId('needHelp.state.noVerifiedLine')).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('needHelp.close'))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('has the footer and no score, mood or tips', async () => {
+    await renderHelp()
+    expect(screen.getByTestId('needHelp.footer')).toHaveTextContent('To-the-100 is not a medical or emergency service.')
+    expect(screen.queryByText(/score/i)).toBeNull()
+  })
+})

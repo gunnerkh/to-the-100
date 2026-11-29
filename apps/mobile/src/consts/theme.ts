@@ -10,6 +10,12 @@ export const colors = {
     border: '#767676',
     selectedBackground: '#E3ECF8',
     surface: '#F4F4F4',
+    // Score ring track: 3:1 against the accent fill (build spec 3.1).
+    ringTrack: '#C9D6E8',
+    // Level pills (build spec 6): Getting started neutral, Good blue, Great green, always with the word.
+    levelNeutral: '#EDEDED',
+    levelGood: '#E3ECF8',
+    levelGreat: '#E2F1E5',
   },
   dark: {
     background: '#121212',
@@ -20,6 +26,10 @@ export const colors = {
     border: '#8C8C8C',
     selectedBackground: '#23324A',
     surface: '#1E1E1E',
+    ringTrack: '#2E3A4D',
+    levelNeutral: '#2A2A2A',
+    levelGood: '#23324A',
+    levelGreat: '#1F3A27',
   },
 } as const
 

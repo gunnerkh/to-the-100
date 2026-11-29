@@ -2,7 +2,7 @@
 -- rules hold for tables added later too, not only the ones in this PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -112,6 +112,19 @@ select is_empty(
      where table_schema = 'public'
        and column_name ~ '(photo|image|audio|voice_clip|transcript|ocr|raw_|sample)' $$,
   'no column stores photos, audio, transcripts, OCR text or raw Health samples'
+);
+
+-- Delete wins keeps tombstones for 30 days, so a natural key may only be unique among live rows
+-- (architecture 5.3.2, decision 2). Unique constraints are table-wide, so none may exist.
+select is_empty(
+  $$ select c.relname, i.indexrelid::regclass::text
+     from pg_index i
+     join pg_class c on c.oid = i.indrelid
+     join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r'
+       and i.indisunique and not i.indisprimary
+       and coalesce(pg_get_expr(i.indpred, i.indrelid), '') <> '(NOT deleted)' $$,
+  'every unique key on a public table other than the primary key is live-only (where not deleted)'
 );
 
 select * from finish();
