@@ -24,7 +24,10 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Compliance
 - [Privacy, legal and safety requirements](compliance/compliance.md): wellness vs medical-device rules, data protection per market, consent matrix, data inventory, app store, AI and safety rules, licensing, launch checklist (draft, needs local counsel review)
-- [Crisis lines, paywall and Health Connect review](compliance/crisis-and-paywall-review.md): crisis-line desk check per country (29 Nov 2026), Need help decisions, paywall price-display rules (Japan, EU, Apple, Google) and the Health Connect rationale screen check
+- [Crisis lines, paywall and Health Connect review](compliance/crisis-and-paywall-review.md): crisis-line desk check per country (29 Nov 2026), Need help decisions, paywall price-display rules (Japan, EU, Apple, Google), the Health Connect rationale screen check, and the 29 Nov follow-up (Azerbaijan fallback, "Why we ask" wording)
+- [Privacy policy: Health Connect section](compliance/privacy-policy-health-connect.md): draft policy text shown word for word on the Health Connect rationale screen, and the exact Health Connect permissions we request (and never request)
+- Questions for counsel: [Azerbaijan](compliance/lawyer-questions-azerbaijan.md) (data localisation, hosting) · [Japan](compliance/lawyer-questions-japan.md) (APPI, PMD Act, subscriptions and 特定商取引法) · [EU, UK and US](compliance/lawyer-questions-eu-uk-us.md) (who the trader is, withdrawal and the withdrawal function, DMCC Act subscriptions, California automatic renewal)
+- [Intended-purpose memo](compliance/intended-purpose.md) (attach to the counsel questions) · [Advisor brief](compliance/advisor-brief.md) · [Licence requests](compliance/licence-requests.md) (WHO-5, AUDIT-C)
 
 ## Process
 - [Team](process/team.md): the eight named Claude Code agents (PM, tech lead, mobile, backend and AI, design, QA, clinical and compliance, localisation) and how to talk to them
@@ -36,6 +39,8 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [String inventory](localisation/string-inventory.md): every user-facing string with its key, context and English fixes
 - [Native review, batch 1](localisation/native-review-batch-1.md): the first 158 strings for the Azerbaijani and Japanese native reviewers, with the reviewer brief
 - [Native review, batch 2](localisation/native-review-batch-2.md): 311 strings (onboarding as built, paywall and plans, permission screens, glossary G78-G83), plus the locale-file fixes for Sulaman
+- [Daily check-in strings](localisation/check-in-strings.md): every check-in string in EN, AZ and JA with suggested `checkIn.*` keys, lengths and 200% text risk, plus the onboarding tobacco and alcohol "Why we ask" texts
+- [Hiring and briefing the native reviewers](localisation/reviewer-hiring.md): what to look for, the paid 20-string test, hours for batches 1 and 2, and how comments come back
 
 ## Research
 - [Research report](research/research-report.md): evidence, competitors, retention, compliance, monetization and pillar-by-pillar input design

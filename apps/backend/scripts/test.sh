@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the database tests against the local Supabase stack:
-#   1. pgTAP tests in supabase/tests (RLS isolation, buddy sharing, export and deletion, guards)
+#   1. pgTAP tests in supabase/tests (RLS isolation, buddy sharing, export and deletion, guards),
+#      plus a two-session concurrency check of the AI log quota
 #   2. rollback check: every down script, in reverse order, removes everything its migration
 #      created, and the migrations apply cleanly again afterwards (inside one rolled-back
 #      transaction, so the local database is left as it was)
@@ -70,6 +71,9 @@ for test_file in supabase/tests/*.test.sql; do
 done
 [ "$failed" = "0" ] || exit 1
 
+# Needs two real sessions, so it runs outside pgTAP (see the script).
+bash scripts/test-ai-quota-concurrency.sh "$db_container"
+
 echo "@tothe100/backend: checking rollback scripts"
 check_empty_sql="
 do \$\$
@@ -87,7 +91,8 @@ begin
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in (
                'has_consent', 'buddy_shared_status', 'export_user_data', 'delete_user_data',
-               'sync_table_mode', 'sync_push', 'sync_pull')) then
+               'sync_table_mode', 'sync_push', 'sync_pull', 'ai_log_reserve', 'ai_log_finish',
+               'ai_log_quota', 'set_entitlement')) then
     raise exception 'rollback left functions behind';
   end if;
 end
