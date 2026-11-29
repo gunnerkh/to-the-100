@@ -65,6 +65,9 @@ importers:
       '@tothe100/core-i18n':
         specifier: workspace:*
         version: link:../../packages/core-i18n
+      '@tothe100/core-scoring':
+        specifier: workspace:*
+        version: link:../../packages/core-scoring
       '@tothe100/platform-health':
         specifier: workspace:*
         version: link:../../packages/platform-health

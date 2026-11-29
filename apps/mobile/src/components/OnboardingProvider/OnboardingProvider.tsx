@@ -1,0 +1,63 @@
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { spacing } from '../../consts'
+import { OnboardingContext, useOnboarding, useOnboardingState, useThemeColors, type OnboardingServices } from '../../hooks'
+import type { OnboardingStore } from '../../onboardingStore'
+import { AppText, PrimaryButton } from '../OnboardingParts'
+
+export type OnboardingProviderProps = {
+  openStore: () => Promise<OnboardingStore>
+  services: OnboardingServices
+  children: ReactNode
+}
+
+export const OnboardingProvider = ({ openStore, services, children }: OnboardingProviderProps) => {
+  const value = useOnboardingState(openStore, services)
+  return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>
+}
+
+type CenteredProps = { children: ReactNode }
+
+const Centered = ({ children }: CenteredProps) => {
+  const themeColors = useThemeColors()
+  return (
+    <View accessibilityLiveRegion="polite" style={[styles.centered, { backgroundColor: themeColors.background }]}>
+      {children}
+    </View>
+  )
+}
+
+// Shown while the encrypted database opens: a spinner always with words (design README 7).
+export const OnboardingLoadingView = () => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  return (
+    <Centered>
+      <ActivityIndicator color={themeColors.accent} />
+      <AppText>{t('common.loading')}</AppText>
+    </Centered>
+  )
+}
+
+// The database could not be opened (for example SQLCipher missing): say what happened and offer a retry.
+export const OnboardingStorageErrorView = () => {
+  const { t } = useTranslation()
+  const { retry } = useOnboarding()
+  return (
+    <Centered>
+      <AppText variant="title">{t('onboarding.storageError.title')}</AppText>
+      <AppText>{t('onboarding.storageError.body')}</AppText>
+      <PrimaryButton label={t('common.tryAgain')} onPress={retry} />
+    </Centered>
+  )
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.screenPadding,
+    gap: spacing.card,
+  },
+})

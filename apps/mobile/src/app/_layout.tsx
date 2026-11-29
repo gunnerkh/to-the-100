@@ -1,14 +1,23 @@
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { useMemo } from 'react'
 import { I18nextProvider } from 'react-i18next'
+import { OnboardingProvider } from '../components'
 import { i18n } from '../i18n'
+import { createAppOnboardingServices, openAppOnboardingStore } from '../onboardingServices'
 
 // Expo Router requires a default export for route files; everything else in the app uses named exports.
-const RootLayout = () => (
-  <I18nextProvider i18n={i18n}>
-    <StatusBar style="auto" />
-    <Stack screenOptions={{ headerShown: false }} />
-  </I18nextProvider>
-)
+const RootLayout = () => {
+  const services = useMemo(() => createAppOnboardingServices(), [])
+
+  return (
+    <I18nextProvider i18n={i18n}>
+      <OnboardingProvider openStore={openAppOnboardingStore} services={services}>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: false }} />
+      </OnboardingProvider>
+    </I18nextProvider>
+  )
+}
 
 export default RootLayout

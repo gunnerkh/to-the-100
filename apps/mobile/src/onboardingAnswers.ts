@@ -1,0 +1,159 @@
+import type { PillarId } from '@tothe100/core-scoring'
+
+// The answers collected during onboarding (docs/design/onboarding.md). Kept as one JSON document in the
+// encrypted local database until the domain tables (tobacco, weekly answers, check-ins) are built.
+
+export type Reason = 'grandchildren' | 'independent' | 'travel' | 'energy' | 'family' | 'other'
+
+export type MainFocus = 'energy' | 'sleep' | 'stress' | 'fitness' | 'eating' | 'quitSmoking' | 'drinkLess' | 'notSure'
+
+export type ConsentDecision = 'granted' | 'declined'
+
+// What happened when the user tried to connect Apple Health or Health Connect on screen 3.
+// "requested" is iOS after the system sheet: iOS never says whether read access was allowed.
+export type HealthConnection = 'connected' | 'requested' | 'denied' | 'notInstalled' | 'unsupported'
+
+export type Sex = 'female' | 'male' | 'unspecified'
+
+export type TobaccoStatus = 'never' | 'usedTo' | 'yes'
+
+export type StoppedAgo = 'under1' | '1to5' | '5to15' | 'over15'
+
+export type TobaccoProduct = 'cigarettes' | 'vape' | 'hookah' | 'heated' | 'cigarsPipe'
+
+export type AlcoholAnswer = 'noOrRarely' | 'yes'
+
+export type VegDays = '0-2' | '3-5' | '6-7' | 'notSure'
+
+export type ClosePeople = '0' | '1-2' | '3-5' | '6+' | 'notSure'
+
+export type StrengthDays = '0' | '1' | '2+' | 'notSure'
+
+export type BloodPressureKnown = 'yes' | 'roughly' | 'no' | 'notSure'
+
+export type MoodFace = 1 | 2 | 3 | 4 | 5
+
+export type ReviewDay = 'sat' | 'sun' | 'mon'
+
+export type ProfileAnswers = {
+  birthYear: number | null
+  sex: Sex | null
+  heightCm: number | null
+  weightKg: number | null
+  wheelchair: boolean | null
+  hideWeight: boolean
+}
+
+export type TobaccoAnswers = {
+  status: TobaccoStatus | null
+  stoppedAgo: StoppedAgo | null
+  products: TobaccoProduct[]
+  perDay: number | null
+  wantsQuitPlan: boolean | null
+  smokeAtHome: boolean | null
+}
+
+export type BaselineAnswers = {
+  vegDays: VegDays | null
+  closePeople: ClosePeople | null
+  strengthDays: StrengthDays | null
+  bloodPressure: BloodPressureKnown | null
+}
+
+export type CheckInAnswers = {
+  mood: MoodFace | null
+  drinksToday: number | null
+}
+
+export type RhythmAnswers = {
+  // Local time, "HH:MM".
+  checkInTime: string
+  reviewDay: ReviewDay
+  appLock: boolean
+}
+
+export type OnboardingAnswers = {
+  version: 1
+  reasons: Reason[]
+  reasonOther: string
+  mainFocus: MainFocus | null
+  healthConsent: ConsentDecision | null
+  healthConnection: HealthConnection | null
+  profile: ProfileAnswers
+  tobacco: TobaccoAnswers
+  alcohol: AlcoholAnswer | null
+  baseline: BaselineAnswers
+  checkIn: CheckInAnswers
+  // Null for "Choose later", or when no area is measured yet.
+  focusPillar: PillarId | null
+  rhythm: RhythmAnswers
+}
+
+export const emptyTobacco: TobaccoAnswers = {
+  status: null,
+  stoppedAgo: null,
+  products: [],
+  perDay: null,
+  wantsQuitPlan: null,
+  smokeAtHome: null,
+}
+
+export const emptyBaseline: BaselineAnswers = { vegDays: null, closePeople: null, strengthDays: null, bloodPressure: null }
+
+export const emptyProfile: ProfileAnswers = {
+  birthYear: null,
+  sex: null,
+  heightCm: null,
+  weightKg: null,
+  wheelchair: null,
+  hideWeight: false,
+}
+
+export const emptyCheckIn: CheckInAnswers = { mood: null, drinksToday: null }
+
+// Design README 6: the weekly review defaults to Sunday (the local weekend).
+export const defaultRhythm: RhythmAnswers = { checkInTime: '20:00', reviewDay: 'sun', appLock: false }
+
+export const emptyAnswers: OnboardingAnswers = {
+  version: 1,
+  reasons: [],
+  reasonOther: '',
+  mainFocus: null,
+  healthConsent: null,
+  healthConnection: null,
+  profile: emptyProfile,
+  tobacco: emptyTobacco,
+  alcohol: null,
+  baseline: emptyBaseline,
+  checkIn: emptyCheckIn,
+  focusPillar: null,
+  rhythm: defaultRhythm,
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const section = <T extends object>(fallback: T, value: unknown): T =>
+  isRecord(value) ? { ...fallback, ...(value as Partial<T>) } : fallback
+
+// Reads stored answers. Unknown or damaged JSON starts again from empty answers instead of crashing.
+export const parseAnswers = (json: string | null | undefined): OnboardingAnswers => {
+  if (!json) return emptyAnswers
+  try {
+    const stored: unknown = JSON.parse(json)
+    if (!isRecord(stored) || stored.version !== emptyAnswers.version) return emptyAnswers
+    return {
+      ...emptyAnswers,
+      ...(stored as Partial<OnboardingAnswers>),
+      profile: section(emptyProfile, stored.profile),
+      tobacco: section(emptyTobacco, stored.tobacco),
+      baseline: section(emptyBaseline, stored.baseline),
+      checkIn: section(emptyCheckIn, stored.checkIn),
+      rhythm: section(defaultRhythm, stored.rhythm),
+    }
+  } catch {
+    return emptyAnswers
+  }
+}
+
+export const serializeAnswers = (answers: OnboardingAnswers): string => JSON.stringify(answers)

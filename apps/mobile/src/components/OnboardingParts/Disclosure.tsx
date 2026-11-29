@@ -1,0 +1,100 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useState, type ReactNode } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
+import { useThemeColors } from '../../hooks'
+
+export type DisclosureProps = {
+  label: string
+  children: ReactNode
+  testID?: string
+}
+
+// A link that opens more text in place ("Why we ask", "Read more"). Expanded state is announced.
+export const Disclosure = ({ label, children, testID }: DisclosureProps) => {
+  const themeColors = useThemeColors()
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <View style={styles.container}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        onPress={() => setIsOpen((open) => !open)}
+        testID={testID}
+        style={({ pressed }) => [styles.toggle, { opacity: pressed ? 0.6 : 1 }]}
+      >
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.accent }]}>
+          {label}
+        </Text>
+        <Ionicons
+          name={isOpen ? 'chevron-up' : 'chevron-down'}
+          size={20}
+          color={themeColors.accent}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+      </Pressable>
+      {isOpen ? <View style={[styles.body, { borderColor: themeColors.border }]}>{children}</View> : null}
+    </View>
+  )
+}
+
+export type StatusMessageProps = {
+  text: string
+  testID?: string
+}
+
+// A short state message with an icon and words, read out when it appears. Never red (design README 1).
+export const StatusMessage = ({ text, testID }: StatusMessageProps) => {
+  const themeColors = useThemeColors()
+  return (
+    <View accessibilityLiveRegion="polite" accessibilityRole="alert" testID={testID} style={[styles.status, { backgroundColor: themeColors.surface }]}>
+      <Ionicons
+        name="information-circle"
+        size={24}
+        color={themeColors.accent}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.statusText, { color: themeColors.text }]}>
+        {text}
+      </Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: spacing.item,
+  },
+  toggle: {
+    minHeight: minTapTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.item,
+  },
+  label: {
+    fontSize: typography.body,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  body: {
+    borderStartWidth: 3,
+    paddingStart: spacing.card,
+    gap: spacing.item,
+  },
+  status: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.item,
+    padding: spacing.card,
+    borderRadius: 14,
+  },
+  statusText: {
+    flex: 1,
+    fontSize: typography.body,
+    lineHeight: typography.body * 1.4,
+  },
+})

@@ -54,7 +54,7 @@ describe('HealthDebugScreen', () => {
     const shareSpy = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined })
     await renderScreen(createFakeAdapter(granted))
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Share summary' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Share summary' }))
 
     expect(shareSpy).toHaveBeenCalledTimes(1)
     const message = shareSpy.mock.calls[0]?.[0].message ?? ''
@@ -66,7 +66,7 @@ describe('HealthDebugScreen', () => {
     const adapter = createFakeAdapter({ state: 'deniedOrUnknown', canRequest: true, grantedDataTypes: [] })
     await renderScreen(adapter)
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Connect health data' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Connect health data' }))
 
     expect(adapter.requestPermissions).toHaveBeenCalledTimes(1)
     await screen.findByText('Days with any steps: 30 of 30 (100%)')
@@ -79,7 +79,7 @@ describe('HealthDebugScreen', () => {
     jest.mocked(adapter.readDailySteps).mockImplementation(async (range) => range.dateKeys.map((date) => ({ date, steps: null })))
     await renderScreen(adapter)
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Open settings' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open settings' }))
     expect(screen.getByText('Not connected, or nothing recorded yet')).toBeOnTheScreen()
 
     expect(adapter.openSettings).toHaveBeenCalledTimes(1)
@@ -91,7 +91,7 @@ describe('HealthDebugScreen', () => {
     const adapter = createFakeAdapter({ state: 'notInstalled', canRequest: false, grantedDataTypes: [] })
     await renderScreen(adapter)
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Install Health Connect' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Install Health Connect' }))
 
     expect(openUrl).toHaveBeenCalledWith('https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata')
     expect(adapter.readDailySteps).not.toHaveBeenCalled()
@@ -109,7 +109,7 @@ describe('HealthDebugScreen', () => {
     jest.mocked(adapter.readDailySteps).mockRejectedValueOnce(new Error('read failed'))
     await renderScreen(adapter)
 
-    fireEvent.press(await screen.findByRole('button', { name: 'Try again' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByText('Days with any steps: 30 of 30 (100%)')).toBeOnTheScreen()
   })
