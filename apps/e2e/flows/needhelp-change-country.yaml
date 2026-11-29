@@ -1,0 +1,147 @@
+# Need help? "Change country" (need-help.md 3.1: for someone travelling, or helping a parent abroad).
+# Starts in an uncovered region (en_DE). Expected: "Change country" shows the country list in place of the help
+# (and hides itself); picking Azerbaijan shows the 5.1 layout with 112; picking Japan shows 119 first and the
+# smaller "Call 110 (police)" button; "Another country" goes back to the local emergency fallback.
+# Japan's crisis lines are all unverified today: release builds show the no-verified-line layout, development
+# builds the draft cards under a debug banner, so both are accepted and the cards' Call buttons are checked only
+# when they are there.
+appId: com.tothe100.app
+name: Need help - change country
+tags:
+  - needHelp
+env:
+  LANGUAGE: en
+  LOCALE: en_DE
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+- assertVisible:
+    id: needHelp.state.notCovered
+
+# Azerbaijan.
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.change
+- tapOn:
+    id: needHelp.country.change
+- extendedWaitUntil:
+    visible:
+      id: needHelp.country.list
+    timeout: 5000
+- assertVisible:
+    text: 'Choose a country'
+- assertNotVisible:
+    id: needHelp.country.change
+- assertNotVisible:
+    id: needHelp.emergency.call
+- takeScreenshot: needhelp-country-list-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.option.az
+- assertVisible:
+    id: needHelp.country.option.az
+    text: 'Azerbaijan'
+- tapOn:
+    id: needHelp.country.option.az
+- extendedWaitUntil:
+    visible:
+      id: needHelp.state.noVerifiedLine
+    timeout: 5000
+- assertNotVisible:
+    id: needHelp.country.list
+- scrollUntilVisible:
+    element:
+      id: needHelp.emergency.call
+    direction: UP
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Call (1 1 2|112)'
+- assertNotVisible:
+    id: needHelp.emergency.second
+- assertNotVisible:
+    id: needHelp.lines
+
+# Japan: 119 first, then the smaller 110 (police) button.
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.change
+- tapOn:
+    id: needHelp.country.change
+- extendedWaitUntil:
+    visible:
+      id: needHelp.country.list
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.option.jp
+- assertVisible:
+    id: needHelp.country.option.jp
+    text: 'Japan'
+- tapOn:
+    id: needHelp.country.option.jp
+- extendedWaitUntil:
+    visible:
+      id: needHelp\.state\.(lines|noVerifiedLine)
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: needHelp.emergency.call
+    direction: UP
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Call (1 1 9|119)'
+- assertVisible:
+    id: needHelp.emergency.second
+    text: 'Call 110 \(police\)'
+- assertVisible:
+    id: needHelp.emergency.second
+    below:
+      id: needHelp.emergency.call
+- runFlow:
+    when:
+      visible:
+        id: needHelp.state.lines
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: needHelp.line.0.call
+      - assertVisible:
+          id: needHelp.line.0.number
+      - assertVisible:
+          id: needHelp.line.0.call
+          text: 'Call .+'
+- takeScreenshot: needhelp-country-jp-${LANGUAGE}
+
+# "Another country": back to the local emergency fallback.
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.change
+- tapOn:
+    id: needHelp.country.change
+- extendedWaitUntil:
+    visible:
+      id: needHelp.country.list
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.option.other
+- tapOn:
+    id: needHelp.country.option.other
+- extendedWaitUntil:
+    visible:
+      id: needHelp.state.notCovered
+    timeout: 5000
+
+- tapOn:
+    id: needHelp.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home

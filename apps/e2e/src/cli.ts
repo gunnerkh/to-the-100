@@ -2,14 +2,15 @@
 //   pnpm e2e --platform ios|android [--device <id>] [--dev-server <url>] [--flow <part of name>] [--include-pending]
 //   pnpm e2e:check
 // Without Maestro installed it prints "skipped" and exits 0, unless E2E_REQUIRE_MAESTRO=1 is set.
-// Flows tagged `language` (Android) and `largeText` get the app language and the 200% text size set around them.
+// Flows tagged `language`, `needHelp` or `largeText` get the app locale (Android) and `largeText` the 200% text size
+// set around them.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { appId, isRunnableByDefault, listFlows, listSubflows } from './flows'
+import { appId, isRunnableByDefault, listFlows, listSubflows, setsAndroidAppLocale } from './flows'
 import type { FlowFile } from './flows'
 import {
   androidFontScaleArgs,
@@ -117,7 +118,7 @@ const setLargeText = (platform: 'ios' | 'android'): (() => void) | undefined => 
 const runFlow = (maestro: string, flow: FlowFile): number => {
   const platform = values.platform === 'android' ? 'android' : 'ios'
   const isLargeTextFlow = flow.tags.includes('largeText')
-  const isAndroidLanguageFlow = platform === 'android' && (flow.tags.includes('language') || isLargeTextFlow)
+  const isAndroidLanguageFlow = platform === 'android' && setsAndroidAppLocale(flow)
   if (isAndroidLanguageFlow && setAndroidAppLocale(flow.env.LOCALE) !== 0) return 1
   const restoreTextSize = isLargeTextFlow ? setLargeText(platform) : () => undefined
   if (!restoreTextSize) {

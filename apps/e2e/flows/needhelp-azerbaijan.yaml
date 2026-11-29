@@ -1,0 +1,127 @@
+# Need help? with the phone's region set to Azerbaijan, in Azerbaijani (need-help.md 5.1, test T9).
+# Expected, exactly the 5.1 layout: the title, "If you're in danger now, call 112." and one primary "Call 112"
+# button first; no second emergency button (103 waits for 5.2 step E); no "Talk to someone" heading and no card;
+# "Talk to someone you trust" with "Message someone you trust" directly under the emergency button; then "Find a
+# helpline in your country" with its note; the footer and "Change country". No other phone number anywhere, in
+# particular none of the unverified candidates (İnam line 012 566 50 61, youth line 510-66-36) and not the Child
+# Helpline 116 111. The same in development builds (the debug banner may show there; AZ has no draft lines).
+# Calls and links are not tapped (no real call, no browser): the flow checks the buttons and their labels. The
+# tel: and findahelpline.com/countries/az addresses are checked in the mobile unit tests (needHelp.ts).
+# The order is checked pairwise with `below`, so each pair must fit on one screen; at default text they do.
+appId: com.tothe100.app
+name: Need help - Azerbaijan, 112 then someone you trust then the directory
+tags:
+  - needHelp
+env:
+  LANGUAGE: az
+  LOCALE: az_AZ
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+
+- assertVisible:
+    id: needHelp.state.noVerifiedLine
+- assertVisible:
+    id: needHelp.title
+    text: 'Bununla tək üzləşməli deyilsiniz'
+- assertVisible:
+    text: 'Təhlükə altındasınızsa, 112 nömrəsinə zəng edin\.'
+# 1. 112 first: one primary Call button, read digit by digit.
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Zəng edin: (1 1 2|112)'
+- assertVisible:
+    id: needHelp.emergency.call
+    below:
+      id: needHelp.title
+- assertNotVisible:
+    id: needHelp.emergency.second
+- assertNotVisible:
+    id: needHelp.noCalls
+- takeScreenshot: needhelp-az-01-top-${LANGUAGE}
+
+# 2. Then "Talk to someone you trust", in the place of the crisis cards.
+- scrollUntilVisible:
+    element:
+      id: needHelp.trust.message
+- assertVisible:
+    id: needHelp.trust
+    below:
+      id: needHelp.emergency.call
+- assertVisible:
+    text: 'Etibar etdiyiniz biri ilə danışın'
+    childOf:
+      id: needHelp.trust
+- assertVisible:
+    id: needHelp.trust.message
+    text: 'Etibar etdiyiniz birinə yazın'
+
+# 3. Then the directory link.
+- scrollUntilVisible:
+    element:
+      id: needHelp.directory
+- assertVisible:
+    id: needHelp.directory
+    below:
+      id: needHelp.trust
+- assertVisible:
+    id: needHelp.directory
+    text: 'Ölkənizdə dəstək xətti tapın'
+- assertVisible:
+    text: 'findahelpline\.com saytı brauzerdə açılacaq\.'
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.change
+- assertVisible:
+    id: needHelp.footer
+    text: 'To.the.100 tibbi və ya təcili yardım xidməti deyil\.'
+- assertVisible:
+    id: needHelp.country.change
+    text: 'Ölkəni dəyişin'
+- takeScreenshot: needhelp-az-02-bottom-${LANGUAGE}
+
+# 4. Nothing else: no "Talk to someone" heading, no cards, no other numbers.
+- assertNotVisible:
+    id: needHelp.lines
+- assertNotVisible:
+    id: needHelp.line.0
+- assertNotVisible:
+    id: needHelp.state.lines
+- assertNotVisible:
+    id: needHelp.state.notCovered
+- assertNotVisible:
+    text: 'Kiminləsə danışın'
+- assertNotVisible:
+    text: '.*566.?50.?61.*'
+- assertNotVisible:
+    text: '.*510.?66.?36.*'
+- assertNotVisible:
+    text: '.*116.?111.*'
+- assertNotVisible:
+    text: '.*\b10[23]\b.*'
+- scrollUntilVisible:
+    element:
+      id: needHelp.title
+    direction: UP
+- assertNotVisible:
+    text: '.*566.?50.?61.*'
+- assertNotVisible:
+    text: '.*510.?66.?36.*'
+- assertNotVisible:
+    text: '.*116.?111.*'
+- assertNotVisible:
+    text: '.*\b10[23]\b.*'
+
+- tapOn:
+    id: needHelp.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home

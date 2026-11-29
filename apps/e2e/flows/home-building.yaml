@@ -1,0 +1,136 @@
+# Home, building state (score display rules H3, decision table rows 2 and 2b; home build spec 3 and 4).
+# A new user who gave consent, smokes never and drinks no or rarely, and skipped the rest: 2 areas measured, so
+# the score card shows "X of 11" and no number anywhere, not even in the screen reader label.
+# Also checks, at default text: the date in the header, "Start check-in" and "Snap or say a meal" side by side
+# under the Today rows, the focus card and Your areas; and after a restart that the loading card never shows 0.
+# The number itself is hidden from screen readers and sits inside the card's button, so iOS does not expose it to
+# Maestro: the flow checks the button's label instead, which carries the same number (or says there is none).
+# The texts are the English strings in packages/core-i18n (checked in homeAndHelpFlows.test.ts).
+appId: com.tothe100.app
+name: Home - building your score, no number before 6 areas
+tags:
+  - home
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "false"
+
+# Score card: building, no number.
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 10000
+- assertVisible:
+    id: home.score.state.building
+    text: 'To-the-100 score not shown yet\. \d+ of 11 areas measured\. Add \d+ more areas? to see your score\.'
+- assertNotVisible:
+    id: home.score.state.number
+- assertNotVisible:
+    id: home.score.state.loading
+- assertNotVisible:
+    text: 'To-the-100 score \d+ out of 100\..*'
+- assertNotVisible:
+    text: '.*out of 100.*'
+# Building and consent off have their own "How it works" link; the card itself opens Areas to add.
+- assertVisible:
+    id: home.score.howItWorks
+- assertNotVisible:
+    id: home.score.seeWhy
+- assertVisible:
+    id: home.header.greeting
+- assertVisible:
+    id: home.header.date
+- takeScreenshot: home-building-${LANGUAGE}
+
+# Every Home link except the check-in opens the "not built yet" stub for now.
+- tapOn:
+    id: home.score.state.building
+- extendedWaitUntil:
+    visible:
+      id: home.notBuilt
+    timeout: 5000
+- tapOn:
+    id: home.notBuilt.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# Today at default text: the rows first, then the two buttons side by side (build spec 4.2).
+- scrollUntilVisible:
+    element:
+      id: home.today.snapOrSay
+- assertVisible:
+    id: home.today.startCheckIn
+- assertVisible:
+    id: home.today.snapOrSay
+    rightOf:
+      id: home.today.startCheckIn
+- assertVisible:
+    id: home.today.startCheckIn
+    below:
+      id: home.today.stepsRow
+- assertVisible:
+    id: home.today.checkInRow
+    text: 'Check-in, \d+ questions?'
+- assertNotVisible:
+    id: home.today.doneMessage
+# Snap or say is a stub that says so in place.
+- tapOn:
+    id: home.today.snapOrSay
+- assertVisible:
+    id: home.today.snapPlaceholder
+
+# Focus card and Your areas are shown with consent, whatever the score state.
+- scrollUntilVisible:
+    element:
+      id: home.focus
+- assertVisible:
+    id: home.focus.choose
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- assertVisible:
+    id: home.areas
+- scrollUntilVisible:
+    element:
+      id: home.area.purpose
+- takeScreenshot: home-building-areas-${LANGUAGE}
+
+# Restart: while the score loads, the card shows the loading state and never a 0 (build spec 3.4). Loading is
+# usually too short to see; when it is caught, the label must be the loading one and no number may show.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: home\.score\.state\.(loading|building)
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: home.score.state.loading
+    commands:
+      - assertVisible:
+          id: home.score.state.loading
+          text: 'Loading your score'
+      - assertNotVisible:
+          id: home.score.number
+      - assertNotVisible:
+          text: 'To-the-100 score \d+ out of 100\..*'
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 10000
+- assertNotVisible:
+    text: 'To-the-100 score 0 out of 100\..*'

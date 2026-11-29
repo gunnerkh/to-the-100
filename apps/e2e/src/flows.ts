@@ -7,8 +7,13 @@ export const appId = 'com.tothe100.app'
 /**
  * Tags a top-level flow may carry. `pending` flows are written ahead of the screens and skipped by default.
  * `largeText` flows run at 200% text: the runner sets the size before the flow and restores it after.
+ * `needHelp` flows depend on the phone's region (the crisis list is chosen by it), so on Android the runner sets
+ * the app locale from the flow's LOCALE, as for `language` flows.
  */
-export const knownTags = ['smoke', 'language', 'onboarding', 'checkIn', 'largeText', 'pending'] as const
+export const knownTags = ['smoke', 'language', 'onboarding', 'checkIn', 'home', 'needHelp', 'largeText', 'pending'] as const
+
+/** Tags whose flows get the app locale set with adb on Android (iOS uses launch arguments for every flow). */
+export const androidLocaleTags: readonly string[] = ['language', 'largeText', 'needHelp']
 
 export type FlowFile = {
   /** File name, for example `language-az.yaml`. */
@@ -76,3 +81,26 @@ export const extractSubflowFiles = (text: string): string[] => {
 
 /** The flow should run with Maestro by default (not tagged `pending`). */
 export const isRunnableByDefault = (flow: FlowFile): boolean => !flow.tags.includes('pending')
+
+/** On Android, the runner sets the per-app locale (language and region) before this flow and resets it after. */
+export const setsAndroidAppLocale = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.some((tag) => androidLocaleTags.includes(tag))
+
+const unquoteYaml = (raw: string): string => {
+  const value = raw.trim()
+  if (value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replaceAll("''", "'")
+  if (value.startsWith('"') && value.endsWith('"')) return value.slice(1, -1).replace(/\\(.)/g, '$1')
+  return value
+}
+
+/**
+ * Every `text:` value in a flow, as Maestro reads it: a regular expression that must match the whole text or
+ * accessibility label. Values that use `${...}` are left out (they come from env and are checked elsewhere).
+ */
+export const extractTextPatterns = (text: string): string[] =>
+  [...text.matchAll(/^\s+(?:-\s+)?text:[ \t]*(.+?)\s*$/gm)]
+    .map((match) => unquoteYaml(match[1] ?? ''))
+    .filter((value) => value.length > 0 && !value.includes('${'))
+
+/** True when one of the flow's `text:` patterns matches `expected` in full, as Maestro does. */
+export const flowMatchesText = (text: string, expected: string): boolean =>
+  extractTextPatterns(text).some((pattern) => new RegExp(`^(?:${pattern})$`, 's').test(expected))

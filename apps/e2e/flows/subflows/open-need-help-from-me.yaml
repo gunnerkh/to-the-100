@@ -1,0 +1,21 @@
+# From any tab: Me, then the "Need help?" row, which is on Me's first screen without scrolling (need-help.md 2,
+# test T7). Ends on the Need help screen.
+appId: com.tothe100.app
+---
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+# No scroll first: the row must be visible as soon as Me opens, at every text size.
+- assertVisible:
+    id: tabs.me.needHelp
+- tapOn:
+    id: tabs.me.needHelp
+- extendedWaitUntil:
+    visible:
+      id: needHelp.screen
+    timeout: 5000
+- assertVisible:
+    id: needHelp.title

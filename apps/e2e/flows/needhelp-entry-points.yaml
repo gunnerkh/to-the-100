@@ -1,0 +1,112 @@
+# Need help? can be opened by hand from the check-in Mood card and from Me (need-help.md 2, rule 2; PRD F13).
+# Expected: "Need help?" is on the Mood card before any face is chosen; a "Very low" face never opens the screen by
+# itself (rule 1, test T4); the screen opens above the check-in and closing it returns to the sheet with the
+# answer kept; from Me it opens from the first row, without scrolling. Every time: the title, one emergency Call
+# button labelled with its number read digit by digit, "Talk to someone you trust" and the footer.
+# Region: en_GB on iOS (launch arguments). Android keeps the emulator's region here because the check-in user is
+# set up from a fresh install, which clears the app locale, so the layout is accepted for any covered country.
+# Calls cannot be placed from a test: the flow checks that the Call button exists and its label, never taps it.
+appId: com.tothe100.app
+name: Need help - from the check-in Mood card and from Me
+tags:
+  - needHelp
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "false"
+
+# 1. From the check-in Mood card.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.needHelp
+- assertVisible:
+    id: checkIn.mood.needHelp
+    text: 'Need help\?'
+# "Very low" is only an answer: the screen does not open by itself.
+- tapOn:
+    id: checkIn.mood.answer.1
+- assertNotVisible:
+    id: needHelp.screen
+# The first answer on a card moves the sheet on to the next card, so go back up to the link.
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.needHelp
+    direction: UP
+- tapOn:
+    id: checkIn.mood.needHelp
+- extendedWaitUntil:
+    visible:
+      id: needHelp.screen
+    timeout: 5000
+- assertVisible:
+    id: needHelp.title
+    text: 'You don.t have to go through this alone'
+- assertVisible:
+    id: needHelp\.state\.(lines|noVerifiedLine|notCovered)
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Call \d+( \d+)*'
+- assertVisible:
+    id: needHelp.close
+- scrollUntilVisible:
+    element:
+      id: needHelp.trust.message
+- assertVisible:
+    id: needHelp.trust
+- scrollUntilVisible:
+    element:
+      id: needHelp.footer
+- assertVisible:
+    id: needHelp.footer
+    text: 'To.the.100 is not a medical or emergency service\.'
+- assertVisible:
+    id: needHelp.country.change
+- takeScreenshot: needhelp-from-check-in-${LANGUAGE}
+# Closing returns to the check-in, with the answer kept and nothing else changed.
+- tapOn:
+    id: needHelp.close
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- assertNotVisible:
+    id: needHelp.screen
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.1
+- assertVisible:
+    id: checkIn.mood.answer.1
+    selected: true
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# 2. From Me.
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Call \d+( \d+)*'
+- takeScreenshot: needhelp-from-me-${LANGUAGE}
+- tapOn:
+    id: needHelp.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- assertNotVisible:
+    id: needHelp.screen
+- tapOn:
+    id: tabs.bar.home

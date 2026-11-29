@@ -1,0 +1,86 @@
+# Home with the score consent off (score display rules H1: beats every other row of the decision table).
+# Onboarding with "Not now" on the health-data screen. Expected: the score card shows only the empty track and
+# "Your score is off · Turn it on", no number and no "Building your score"; the focus card and Your areas are
+# hidden; Today and its check-in still work (the app still works for check-ins). The card opens the score consent
+# screen (a "not built yet" stub today).
+appId: com.tothe100.app
+name: Home - score consent off, track only
+tags:
+  - home
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+# Declines health data with "Not now" and skips every question.
+- runFlow:
+    file: subflows/complete-onboarding.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.off
+    timeout: 10000
+- assertVisible:
+    id: home.score.state.off
+    text: 'To-the-100 score is off\. Turn it on'
+- assertNotVisible:
+    id: home.score.state.number
+- assertNotVisible:
+    id: home.score.state.building
+- assertNotVisible:
+    text: 'To-the-100 score \d+ out of 100\..*'
+- assertNotVisible:
+    text: 'To-the-100 score not shown yet\..*'
+- assertVisible:
+    id: home.score.howItWorks
+- takeScreenshot: home-consent-off-${LANGUAGE}
+
+# Today stays, with its check-in.
+- scrollUntilVisible:
+    element:
+      id: home.today.snapOrSay
+- assertVisible:
+    id: home.today.startCheckIn
+- assertVisible:
+    id: home.today.checkInRow
+# Nothing below Today: no focus card, no Your areas. Scroll to the end first so "not visible" means "not there".
+- scroll
+- scroll
+- assertVisible:
+    id: home.today
+- assertNotVisible:
+    id: home.focus
+- assertNotVisible:
+    id: home.focus.choose
+- assertNotVisible:
+    id: home.areas
+- assertNotVisible:
+    id: home.area.smokeFree
+- takeScreenshot: home-consent-off-end-${LANGUAGE}
+
+# The card opens the score consent screen (stub).
+- scrollUntilVisible:
+    element:
+      id: home.score.state.off
+    direction: UP
+- tapOn:
+    id: home.score.state.off
+- extendedWaitUntil:
+    visible:
+      id: home.notBuilt
+    timeout: 5000
+- tapOn:
+    id: home.notBuilt.back
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.off
+    timeout: 5000

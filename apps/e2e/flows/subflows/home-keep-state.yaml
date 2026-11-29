@@ -1,0 +1,27 @@
+# Launches the app keeping its data and gets to Home: finishes onboarding first if a fresh install opens on the
+# welcome screen (health data declined, every question skipped). For flows that test something on Home or behind
+# it, without depending on how onboarding was answered.
+# Keeps state on purpose: on Android the runner sets the per-app locale before the flow, and clearing the app data
+# would clear it again (docs/qa/e2e.md, section 2).
+# Inputs (env): LANGUAGE, LOCALE.
+appId: com.tothe100.app
+---
+- runFlow:
+    file: launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: tabs\.bar\.home|onboarding\.welcome
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: onboarding.welcome
+    file: complete-onboarding.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
