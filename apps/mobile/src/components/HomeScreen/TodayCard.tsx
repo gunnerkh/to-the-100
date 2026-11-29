@@ -29,15 +29,18 @@ type RowProps = {
   onPress: () => void
   accessibilityLabel?: string
   testID: string
-  valueTestID?: string
+  // On a plain view around the row button, so Maestro finds it on iOS too: iOS reads a labelled button as one
+  // element and hides what is inside it. The view is not an accessibility element; screen readers still stop
+  // once, on the button, and hear its label.
+  stateTestID?: string
 }
 
 // One Today row: tick circle · label · value, at least 48 pt tall. An empty circle means "not yet today".
 // At 150% and up the value wraps under the label, indented to it.
-const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, testID, valueTestID }: RowProps) => {
+const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, testID, stateTestID }: RowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  return (
+  const row = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? t('home.rowA11yLabel', { label, value })}
@@ -60,12 +63,13 @@ const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, te
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
           {label}
         </Text>
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID={valueTestID} style={[styles.rowValue, { color: themeColors.secondaryText }]}>
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowValue, { color: themeColors.secondaryText }]}>
           {value}
         </Text>
       </View>
     </Pressable>
   )
+  return stateTestID ? <View testID={stateTestID}>{row}</View> : row
 }
 
 const sleepValue = (t: ReturnType<typeof useTranslation>['t'], sleep: SleepRow): string =>
@@ -157,7 +161,7 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen }: TodayCardPro
         onPress={open({ to: 'checkIn' })}
         accessibilityLabel={checkIn.isDone ? t('home.checkInDoneA11yLabel') : t('home.checkInRowA11yLabel', { value: checkInValue })}
         testID="home.today.checkInRow"
-        valueTestID={checkIn.isDone ? 'home.today.checkInDone' : 'home.today.checkInCount'}
+        stateTestID={checkIn.isDone ? 'home.today.checkInDone' : 'home.today.checkInCount'}
       />
       <TodayRow
         label={t('home.sleepLabel')}
