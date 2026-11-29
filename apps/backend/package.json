@@ -5,6 +5,8 @@
     "start": "supabase start",
     "stop": "supabase stop",
     "db:reset": "supabase db reset",
-    "test": "bash ./scripts/test.sh"
+    "test": "bash ./scripts/test-functions.sh && bash ./scripts/test.sh",
+    "test:functions": "bash ./scripts/test-functions.sh",
+    "functions:serve": "supabase functions serve --env-file supabase/functions/.env"
   }
 }

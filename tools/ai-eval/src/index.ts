@@ -8,6 +8,7 @@ export type {
   VendorAdapter,
   VendorCompliance,
 } from './adapters/types'
+export { corePromptVersion, createCoreBridgeAdapter, createCoreFakeEvalAdapter, imageMimeTypeOf, legacyToItemsRaw } from './adapters/coreBridge'
 export { isComplianceVerified, VendorNotEnabledError, vendorStubs } from './adapters/vendorStubs'
 export type { RealVendorConfig, VendorStub } from './adapters/vendorStubs'
 export { computeAgreement, minimumKappa, renderAgreementReport } from './agreement'
@@ -40,3 +41,4 @@ export { extractionJsonSchema, validateExtraction, validateExtractionValue } fro
 export type { DrinkItem, ExtractionOutput, RejectReason, ValidationResult } from './schema'
 export * from './taxonomy'
 export { defaultAlcoholByVolume, gramsPerStandardDrink, isAlcoholic, toStandardDrinks } from './units'
+export { realVendorInstructions } from './vendorSetup'

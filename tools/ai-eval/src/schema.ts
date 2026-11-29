@@ -44,6 +44,7 @@ export type RejectReason =
   | 'invalidEnumValue'
   | 'duplicateValue'
   | 'invalidNumber'
+  | 'invalidText'
   | 'tooManyItems'
   | 'inconsistent'
 

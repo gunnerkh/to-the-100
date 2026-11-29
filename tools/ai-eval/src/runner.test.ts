@@ -150,7 +150,7 @@ describe('runEvaluation', () => {
     for (const heading of ['**Verdict:', '## Summary', '## Drinks', '## Tagged slices', '## Per-group precision and recall', '### japanese']) {
       expect(report).toContain(heading)
     }
-    expect(report).toContain('Mock adapter run')
+    expect(report).toContain('Offline run (mock or fake vendor)')
   })
 })
 

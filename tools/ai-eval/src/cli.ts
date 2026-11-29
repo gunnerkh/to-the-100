@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { selectVendor, vertexAdapterId } from '@tothe100/core-ai-extraction'
+import { corePromptVersion, createCoreBridgeAdapter, createCoreFakeEvalAdapter } from './adapters/coreBridge'
 import { createMockAdapter, defaultMockOptions } from './adapters/mock'
 import type { VendorAdapter } from './adapters/types'
 import { isComplianceVerified, vendorStubs } from './adapters/vendorStubs'
@@ -12,6 +14,7 @@ import { parseGoldSet, type GoldSet } from './goldSet'
 import { promptVersion } from './prompt'
 import { renderMarkdownReport } from './report'
 import { runEvaluation } from './runner'
+import { realVendorInstructions } from './vendorSetup'
 
 const usage = `Usage:
   tsx src/cli.ts run --gold <file.json|file.csv> [--adapter mock] [--prices <file>] [--out <dir>]
@@ -19,7 +22,8 @@ const usage = `Usage:
                      [--min-items 200] [--bootstrap 2000] [--seed N] [--concurrency 1] [--strict]
   tsx src/cli.ts agreement --gold <file.json>
 
-Adapters: mock, ${vendorStubs.map((stub) => stub.id).join(', ')} (real vendors are stubs and refuse to run).`
+Adapters: mock, core-fake (offline, through the ai-extract schema), ${vertexAdapterId} (real; needs keys),
+  ${vendorStubs.map((stub) => stub.id).join(', ')} (stubs that refuse to run).`
 
 const parseNumber = (value: string | undefined, fallback: number, name: string): number => {
   if (value === undefined) return fallback
@@ -39,10 +43,17 @@ const loadGoldSet = async (path: string): Promise<{ goldSet: GoldSet; sha256: st
   return { goldSet: parseGoldSet(text, path), sha256: createHash('sha256').update(text).digest('hex') }
 }
 
+class VendorSetupError extends Error {}
+
 const buildAdapter = (adapterId: string, goldSet: GoldSet, seed: number): VendorAdapter => {
-  if (adapterId === 'mock') {
-    const oracle = new Map(goldSet.items.map((item) => [item.id, item.gold]))
-    return createMockAdapter({ ...defaultMockOptions, seed, oracle })
+  const oracle = new Map(goldSet.items.map((item) => [item.id, item.gold]))
+  if (adapterId === 'mock') return createMockAdapter({ ...defaultMockOptions, seed, oracle })
+  if (adapterId === 'core-fake') return createCoreFakeEvalAdapter(createMockAdapter({ ...defaultMockOptions, seed, oracle }))
+  if (adapterId === vertexAdapterId) {
+    // Keys come only from the environment (tools/ai-eval/.env, git-ignored); never from flags.
+    const selection = selectVendor((name) => (name === 'AI_VENDOR' ? vertexAdapterId : process.env[name]))
+    if (!selection.ok) throw new VendorSetupError(selection.detail)
+    return createCoreBridgeAdapter(selection.adapter)
   }
   const stub = vendorStubs.find((candidate) => candidate.id === adapterId)
   if (!stub) throw new Error(`Unknown adapter "${adapterId}".\n\n${usage}`)
@@ -72,16 +83,39 @@ const runCommand = async (values: Record<string, string | boolean | undefined>):
   const { goldSet, sha256 } = await loadGoldSet(resolvedGold)
   const pricesPath = text('prices')
   const priceTable: PriceTable = pricesPath ? parsePriceTable(await readFile(resolve(pricesPath), 'utf8')) : {}
-  const adapter = buildAdapter(text('adapter') ?? 'mock', goldSet, config.seed)
+  const adapterId = text('adapter') ?? 'mock'
+  let adapter: VendorAdapter
+  try {
+    adapter = buildAdapter(adapterId, goldSet, config.seed)
+  } catch (error) {
+    if (error instanceof VendorSetupError) {
+      process.stderr.write(realVendorInstructions(error.message))
+      return 2
+    }
+    throw error
+  }
+  const imageRoot = resolve(text('images') ?? 'images')
+  if (!adapter.isOffline) {
+    // Every photo must be on disk before the first paid call.
+    const missing: string[] = []
+    for (const item of goldSet.items) {
+      await access(join(imageRoot, item.image)).catch(() => missing.push(item.image))
+    }
+    if (missing.length > 0) {
+      process.stderr.write(`${missing.length} photo(s) missing under ${imageRoot}, for example ${missing.slice(0, 3).join(', ')}\n`)
+      return 2
+    }
+  }
 
   const result = await runEvaluation({
     goldSet,
     adapter,
     config,
     priceTable,
-    imageRoot: resolve(text('images') ?? 'images'),
+    imageRoot,
   })
-  const report = renderMarkdownReport(result, { goldSetPath: goldPath, goldSetSha256: sha256, promptVersion })
+  const usedPromptVersion = adapterId === 'mock' ? promptVersion : corePromptVersion
+  const report = renderMarkdownReport(result, { goldSetPath: goldPath, goldSetSha256: sha256, promptVersion: usedPromptVersion })
 
   const outDir = resolve(text('out') ?? 'reports')
   await mkdir(outDir, { recursive: true })
@@ -91,6 +125,7 @@ const runCommand = async (values: Record<string, string | boolean | undefined>):
   await writeFile(join(outDir, `${baseName}.json`), JSON.stringify(result, null, 2), 'utf8')
 
   process.stdout.write(`${report}\n\nWrote ${join(outDir, `${baseName}.md`)} and .json\n`)
+  if (adapter.isOffline) process.stdout.write(realVendorInstructions())
   return values.strict === true && !result.passes ? 1 : 0
 }
 

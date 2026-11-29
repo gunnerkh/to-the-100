@@ -166,6 +166,15 @@ importers:
         specifier: ^5.8.0
         version: 5.9.3
 
+  packages/core-ai-extraction:
+    devDependencies:
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.7)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15))
+
   packages/core-i18n:
     dependencies:
       i18next:
@@ -276,6 +285,10 @@ importers:
         version: 5.1.2(@types/node@22.20.7)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.7)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15))
 
   tools/ai-eval:
+    dependencies:
+      '@tothe100/core-ai-extraction':
+        specifier: workspace:*
+        version: link:../../packages/core-ai-extraction
     devDependencies:
       '@types/node':
         specifier: ^22.15.0
