@@ -1,3 +1,4 @@
+import type { RejectReason } from '../schema'
 import type { Cuisine } from '../taxonomy'
 
 /**
@@ -27,6 +28,11 @@ export type ExtractionResponse = {
    * its own wall-clock measurement around extract().
    */
   latencyMs?: number
+  /**
+   * Set by adapters that validate with their own (stricter, item-level) schema first: the
+   * answer was rejected for this reason, and `raw` is not scored.
+   */
+  rejectReason?: RejectReason
 }
 
 export type VendorAdapter = {

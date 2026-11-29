@@ -105,6 +105,9 @@ const evaluateItem = async (
     })
     const latencyMs = response.latencyMs ?? performance.now() - started
     const cost = price ? costOf(response.usage, price) : null
+    if (response.rejectReason) {
+      return { ...base, status: 'rejected', rejectReason: response.rejectReason, latencyMs, cost, predicted: null }
+    }
     const validation = validateExtraction(response.raw)
     if (!validation.ok) {
       return { ...base, status: 'rejected', rejectReason: validation.reason, latencyMs, cost, predicted: null }

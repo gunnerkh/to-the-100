@@ -7,6 +7,8 @@ import type { VendorAdapter, VendorCompliance } from './types'
  * the environment (never in code).
  *
  * The candidate list is a starting point for Hirao's spike, not a decision.
+ * google-vertex-eu has a real client in @tothe100/core-ai-extraction (see coreBridge.ts);
+ * its compliance gate lives there too.
  * Every compliance field is "toVerify" until the signed terms say otherwise.
  */
 
@@ -57,13 +59,6 @@ export const vendorStubs: VendorStub[] = [
     candidateRegions: ['eu-central-1'],
     compliance: unverified,
     create: notEnabled('anthropic-bedrock-eu'),
-  },
-  {
-    id: 'google-vertex-eu',
-    displayName: 'Google Gemini via Vertex AI',
-    candidateRegions: ['europe-west3', 'asia-northeast1'],
-    compliance: unverified,
-    create: notEnabled('google-vertex-eu'),
   },
   {
     id: 'azure-openai-eu',
