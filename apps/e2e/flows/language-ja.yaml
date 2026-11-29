@@ -23,5 +23,5 @@ env:
       LANGUAGE: ${LANGUAGE}
       HOME_LABEL: ホーム
       PROGRESS_LABEL: あゆみ
-      FAMILY_LABEL: つながり
+      FAMILY_LABEL: 家族
       ME_LABEL: マイページ
