@@ -16,7 +16,7 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Home, pillars and progress](home-and-pillars.md) | Home, How your score works, pillar detail, Areas to add, Progress tab |
 | [Weekly review](weekly-review.md) | Weekly review, monthly and quarterly add-ons, focus picker |
 | [Family, quit mode and Me](other-screens.md) | Family tab, buddy invite, quit mode, Me |
-| [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (store trial or app-granted), restore, family plan, subscription states in Me |
+| [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (the store's 1-month trial, decision 26), restore, family plan, subscription states in Me |
 | [Need help?](need-help.md) | Safety screen, entry points, automatic sheet on explicit self-harm language, crisis lines per market |
 | [Permission screens](permissions.md) | Apple Health, Health Connect and its rationale screen, camera, microphone, notifications; denied states; Me → Phone permissions |
 | [Notifications](notifications.md) | All notification types and copy |

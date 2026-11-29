@@ -18,7 +18,7 @@
 - **Title:** "Habits for a longer, healthier life"
 - **Body:** "One score out of 100 for the habits research links to living well for longer, and one small step each week."
 - **Question:** "What do you want to stay healthy for?" Multi-select chips: See my grandchildren grow up · Stay independent · Travel · More energy · Be there for my family · Something else (opens text or voice).
-- **Primary:** "Continue". Secondary text link: "I already have an account".
+- **Primary:** "Continue". Secondary text link: "I already have an account" goes straight to sign-in (the same options as screen 9b: Apple, Google, email). After sign-in the user lands on Home with their account's data. Nothing on screens 2-9 is asked (team decision T6).
 - **Why:** answers are not scored; they personalise later messages ("For your trips: a 20-minute walk today").
 
 ## Screen 2: Main focus
@@ -34,11 +34,13 @@
   - "You can delete everything at any time."
 - **Consent block** (separate from terms): checkbox "I agree that To-the-100 may process my health information to calculate my score" with "Read more" (layered explanation: what data, where stored, how long, rights). Japan: APPI wording; EU: GDPR Art. 9 wording.
 - **Primary:** "Connect Apple Health" (iOS) / "Connect Health Connect" (Android). Secondary: "Not now".
+- **What counts as consent (team decision T4):** only the box ticked **and** the primary button tapped (the "agree" action). A ticked box followed by "Not now" is **not** consent: it is saved as "declined" and nothing from Health is read. The primary button is never disabled; tapping it unticked shows "Tick the box to connect Health." (wireframes recommendation 9).
 - Then the system permission screen, requesting only: steps, workouts, exercise minutes, sleep, weight, height, date of birth, sex, wheelchair use, blood pressure, mindful minutes, VO2 max, State of Mind, alcohol (iOS).
 - **States:**
   - Health Connect not installed (Android 13 and lower): "Install Health Connect to bring in your steps" with a Play Store button and "Skip".
   - Permission denied: "No problem. You can add things by hand, and connect later in Me."
-  - No consent: the app still works for check-ins, but nothing from Health is read; show "You can turn this on later in Me".
+  - No consent: the app still works for check-ins, but nothing from Health is read; show "You can turn this on later in Me". Screens 5 (tobacco), 6 (alcohol) and 7 (quick baseline) are **not shown**; the flow goes from screen 4 to screen 8 (team decision T3). They are asked once, straight after the user gives consent later (Me → Privacy and data), each with its usual Skip.
+  - Not supported on this phone (Android without Health Connect, for example Huawei without Google services): founder decision 28, not supported in v1. Wording in [permissions 3.1](permissions.md#31-before-asking-is-health-connect-there); the user continues and adds steps and sleep by hand.
   - Every other permission state (Health Connect needs an update, cancelled twice, the Health Connect rationale screen, iOS read permissions that can't be checked): [permissions.md](permissions.md#3-health-connect-android).
 
 ## Screen 4: Confirm your profile
@@ -47,6 +49,7 @@
 - Toggle: "Hide weight numbers from me" (default off).
 - Short note: "We use these to set fair targets for your age."
 - **Primary:** "Looks right".
+- **Birth year skipped or left empty (team decision T5):** the app never guesses an age. Age-dependent targets use the general adult ranges in the scoring spec until the user adds a birth year in Me.
 
 ## Screen 5: Tobacco
 - **Title:** "Do you use tobacco or nicotine?" with "Why we ask".
@@ -84,7 +87,7 @@
 - "Lock the app?" toggle (Face ID / fingerprint / PIN).
 - Then the system notification permission, with the line above it: "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen."
 - **Save your score:** Continue with Apple · Continue with Google · Use email. Small text: "Your data is stored in the EU and encrypted."
-- After sign-in: land on Home.
+- After sign-in: land on Home. **No free-month offer or paywall appears after sign-in** (founder decision 26). The store's 1-month trial is offered only where the paywall opens ([paywall 3](paywall.md#3-when-the-paywall-appears)).
 
 ## Later in the app (not onboarding)
 - "Your typical day" (sitting, on feet, physical work, shift or night, not working): asked in the first weekly review (step 2). The first review is skipped if the review day is onboarding day 1 or 2 ([weekly review](weekly-review.md#first-review-and-baseline-days)).
@@ -92,3 +95,14 @@
 
 ## Metrics (own database, neutral event names)
 Drop-off per screen; time to first score; share completing screen 3 consent; share connecting Health; share finishing the first check-in.
+
+## Team decisions
+
+> **Kataoka, 29 Nov 2026: onboarding settlements** (applied to PR #29 by Sulaman; the founder did not overrule them).
+> - **T1. Founder decisions that touch onboarding:** no free-month offer after sign-in (26); phones without Health Connect get the "not supported" message and continue by hand (28).
+> - **T2. Family tab name:** AZ "Yaxınlar", JA 「家族」 (resolves native review batch 1, row 4, and glossary G37). Shown in onboarding only if a screen names the tab.
+> - **T3. Consent declined:** tobacco, alcohol and quick baseline (screens 5-7) are not asked until after health-data consent. Without consent there is no score, so asking these first would collect sensitive answers we can't use.
+> - **T4. Consent needs the agree action:** ticked box + primary button = consent. Ticked box + "Not now" = declined. One clear action for one clear consent (GDPR Art. 9, APPI).
+> - **T5. Skipped birth year:** no guessed age; general adult ranges until the user adds it.
+> - **T6. "I already have an account":** goes straight to sign-in.
+> - Still open: what screen 8 shows without consent (no score can be calculated), and whether the mood question there is asked without consent. Halimat and Dr. Fatima, see status.

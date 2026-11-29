@@ -20,7 +20,7 @@ Everything works offline. There are no API keys and no network calls.
 
 ## What the report contains
 
-- Verdict per cuisine against the pass bar. Default: food-group **micro-F1 >= 0.85 per cuisine** (founder-pending launch metric), point estimate. A cuisine missing from the gold set fails.
+- Verdict per cuisine against the pass bar. Default: food-group **micro-F1 >= 0.85 per cuisine** (launch metric, founder decision 29), point estimate. A cuisine missing from the gold set fails.
 - Per slice (all, each cuisine, each tag): micro-F1 with a 95% percentile bootstrap interval, exact-set match, schema-reject rate, call-error rate, p50 and p95 latency, cost per log.
 - Per food group: support, TP/FP/FN, precision, recall.
 - Drinks: drink-kind micro-F1 and the mean absolute error in standard drinks (computed in code, never by the model).
