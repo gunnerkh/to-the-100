@@ -1,38 +1,52 @@
 # @tothe100/platform-sync
 
-The start of the sync layer between the phone and the backend (architecture 5.3): record types, the last-write-wins merge and the outbox contract. No network code yet.
+The sync layer between the phone and the backend (architecture 5.3 and 5.3.1): record types, the merge rules, the outbox contract and the sync client. No network library: the app supplies a `SyncTransport` (the Supabase one calls the `sync_push` and `sync_pull` RPCs in `apps/backend`).
 
 ## What is here
 
 | Export | What it does |
 |---|---|
 | `SyncRecord<T>` | A synced record: `id`, `updatedAt`, `deleted`, `deviceId` plus the table's own fields. Same names as the server and on-device tables (`updated_at`, `deleted`, `device_id`). `user_id` is left to the server. |
-| `syncTables`, `SyncTable` | The server tables the phone syncs. |
+| `syncTables`, `defaultPullTables`, `SyncTable` | The server tables the phone syncs; the default pull list leaves out `events` (write-only). |
 | `mergeRecord(local, remote, localPending)` | Pure merge of one record. Returns `keepLocal` or `takeRemote` and the winning record. |
-| `mergePulledRecords(localById, pulled, pendingIds)` | Merges a pulled page for one table and returns only the records to write locally. |
+| `mergePulledRecords(localById, pulled, pendingIds)` | Merges a pulled page for one table. Returns the records to write locally and the pending ids that lost to a tombstone. |
+| `mergePushedRecords(accepted, pendingIds)` | Decides what to store from a push response (same return shape). |
 | `Outbox` | Contract for the queue of local changes waiting to be pushed. |
 | `createMemoryOutbox()` | In-memory reference implementation, for tests. |
+| `createSyncClient({ transport, outbox, store })` | Pushes the outbox, then pulls each table, with retries and back-off. |
+| `SyncTransport`, `SyncStore` | What the app supplies: the network calls, and the local copies plus pull cursors. |
 
-## Merge rules
+All merge policy is in `src/mergeRecord.ts`; the client only calls it.
 
-"Last write" means last to reach the server. The server overwrites `updated_at` with its own clock on every insert and update (`private.set_updated_at` in the foundation migration), so the merge only ever compares server times:
+## Merge rules (delete wins)
 
 1. No local copy: take the remote one (including a tombstone, so the delete is remembered).
-2. The local copy has an unpushed change: keep it. Push runs before pull, and the server stamps the push later than anything it already has, so the local change is the last write.
-3. Otherwise the later `updatedAt` wins. Times are compared as instants with microsecond precision, so `+04:00` and `Z` compare correctly and two writes in the same millisecond still order.
-4. Equal `updatedAt`: a delete wins, so a tie never brings a deleted record back. Otherwise the server copy wins.
+2. Either copy deleted: the deleted copy wins. A pulled tombstone beats an unpushed local edit, and that edit is dropped from the outbox. If both are deleted, take the remote one. A deleted record is never brought back; the server enforces the same rule with a trigger (an update of a tombstone is ignored and returns the tombstone).
+3. The local copy has an unpushed change: keep it. Push runs before pull, and the server stamps the push later than anything it already has.
+4. Otherwise the later `updatedAt` wins; on a tie the server copy wins. Times are compared as instants with microsecond precision, so `+04:00` and `Z` compare correctly.
 
-**Clock skew:** a phone with a wrong clock can't win or lose a conflict because of it. A pending record's `updatedAt` is only a provisional device time and is never compared. After a push, the app stores the row the server returns, with the server's `updatedAt`. Timestamps without an offset are rejected (`SyncError` `invalidTimestamp`), because they would be read in the phone's own time zone.
-
-**Deletes** are tombstones (`deleted: true`) and sync like any other change. Under last-write-wins, an edit that reaches the server after a delete brings the record back. The server purges tombstones after 30 days (architecture section 8).
+**Clock skew:** only server times are compared. A pending record's `updatedAt` is a provisional device time and is never read by the merge. After a push the app stores the row the server returns. Timestamps without an offset are rejected (`SyncError` `invalidTimestamp`).
 
 ## Outbox
 
-One entry per record. A new edit replaces the waiting entry, because only the latest state has to reach the server. `acknowledge` removes an entry only if its `sequence` still matches, so an edit made during an in-flight push is not lost. `pendingIds(table)` feeds `mergePulledRecords`.
+One entry per record, with an operation: `insert` for a record created on this device and never pushed, `update` for anything the server already has. The server never creates a row from an update, so an edit of a record that was deleted and purged cannot recreate it (it comes back as `dropped`).
+
+- A new edit replaces the waiting entry; a waiting `insert` stays an `insert`.
+- `acknowledge` removes an entry only if its `sequence` still matches, so an edit made during an in-flight push is kept; if the pushed entry was an `insert`, the kept edit becomes an `update`.
+- `discard` removes entries whatever their sequence: dropped updates and edits that lost to a tombstone.
+- `pendingIds(table)` feeds the merge functions.
+
+## Sync client
+
+`sync()` runs one pass and returns a summary (`pushed`, `written`, `rejected`, `dropped`, `discarded`) with `status: 'complete'`, or `status: 'failed'` with the phase, table and error. A second call while a pass runs gets the same pass.
+
+- **Push:** takes a snapshot of the outbox, groups it by table and sends batches (default 200, server maximum 500). Accepted changes are acknowledged and the server copies stored, except for records edited again meanwhile (still pending), unless the server copy is a tombstone. Rejected changes stay queued with `attempts` counted; dropped ones are discarded.
+- **Pull:** for each table, from the saved cursor, pages (default 500, server maximum 1000) are merged and written, and the cursor is saved after each page. A server that says more pages follow without moving the cursor stops the pass (`stalledCursor`).
+- **Retries:** each call is tried up to 4 times with exponential back-off (500 ms doubling, capped at 30 s, jitter between half and the full delay). `retry.isRetryable` lets the app stop retrying errors such as a signed-out session. The pass stops at the first call that still fails; work done before it is kept.
 
 ## Not built yet
 
-- A persistent outbox in the encrypted database (`platform-storage`). The memory outbox is lost when the app closes.
-- The push and pull client (Supabase), pull cursors and paging, retries and back-off.
-- Append-only tables (`consents`, `events`): the server refuses updates and deletes there, so the push client must only insert.
-- Mapping between `SyncRecord` (camelCase) and the snake_case table rows.
+- The Supabase transport (in the app): calls the RPCs, maps camelCase to snake_case, and should mark auth errors as not retryable.
+- A persistent outbox and store in the encrypted database (`platform-storage`). The real store should check pending ids and write in one transaction; the memory versions can interleave an edit between the two steps (the next pass corrects it).
+- What to do with changes the server keeps rejecting (they stay queued and are pushed again every pass).
+- Local handling of a dropped update: the change is removed, but the local record is not marked deleted.

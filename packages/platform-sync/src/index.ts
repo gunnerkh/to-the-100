@@ -1,16 +1,33 @@
-export { syncTables } from './consts/syncTables'
+export { defaultPullTables, syncTables } from './consts/syncTables'
 export { createMemoryOutbox } from './memoryOutbox'
-export { mergePulledRecords, mergeRecord } from './mergeRecord'
+export { mergePulledRecords, mergePushedRecords, mergeRecord } from './mergeRecord'
+export { backoffDelay, defaultRetryOptions, withRetry } from './retry'
+export { createSyncClient } from './syncClient'
 export { SyncError } from './SyncError'
 export type {
   MergeDecision,
+  MergeOutcome,
   MergeResult,
   Outbox,
   OutboxAcknowledgement,
   OutboxEntry,
   OutboxKey,
+  PullPage,
+  PushChange,
+  PushRejection,
+  PushRejectionReason,
+  PushResult,
+  RetryOptions,
+  SyncClient,
+  SyncClientOptions,
+  SyncCursor,
   SyncErrorCode,
   SyncMetadata,
+  SyncOperation,
   SyncRecord,
+  SyncRunResult,
+  SyncRunSummary,
+  SyncStore,
   SyncTable,
+  SyncTransport,
 } from './types'
