@@ -13,7 +13,7 @@ The start of the sync layer between the phone and the backend (architecture 5.3)
 | `Outbox` | Contract for the queue of local changes waiting to be pushed. |
 | `createMemoryOutbox()` | In-memory reference implementation, for tests. |
 
-## Merge rules
+## Merge rules (as built)
 
 "Last write" means last to reach the server. The server overwrites `updated_at` with its own clock on every insert and update (`private.set_updated_at` in the foundation migration), so the merge only ever compares server times:
 
@@ -24,7 +24,11 @@ The start of the sync layer between the phone and the backend (architecture 5.3)
 
 **Clock skew:** a phone with a wrong clock can't win or lose a conflict because of it. A pending record's `updatedAt` is only a provisional device time and is never compared. After a push, the app stores the row the server returns, with the server's `updatedAt`. Timestamps without an offset are rejected (`SyncError` `invalidTimestamp`), because they would be read in the phone's own time zone.
 
-**Deletes** are tombstones (`deleted: true`) and sync like any other change. Under last-write-wins, an edit that reaches the server after a delete brings the record back. The server purges tombstones after 30 days (architecture section 8).
+**Deletes** are tombstones (`deleted: true`) and sync like any other change. The server purges tombstones after 30 days (architecture section 8).
+
+**Decided, not built yet: delete wins** (architecture 5.3.1, decision 3). A deleted record is never brought back. The rules above change as follows: right after rule 1, if either copy is deleted, the deleted copy wins. A pulled tombstone then beats an unpushed local edit, and that edit is dropped from the outbox. Until the code follows, the current behaviour is that an edit reaching the server after a delete restores the record.
+
+The merge rules stay in this package; there is no `core-sync` (5.3.1, decision 2). Keep `mergeRecord`, `mergePulledRecords` and the types free of React Native, Expo and Supabase imports, so they can move to a core package unchanged if a second consumer appears.
 
 ## Outbox
 
