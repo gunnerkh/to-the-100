@@ -14,7 +14,7 @@ const renderInLanguage = async (language: string, titleKey: PlaceholderScreenPro
   render(
     <SafeAreaProvider initialMetrics={safeAreaMetrics}>
       <I18nextProvider i18n={createI18n({ language, includePseudoLocale: true })}>
-        <PlaceholderScreen titleKey={titleKey} />
+        <PlaceholderScreen titleKey={titleKey} testID={titleKey} />
       </I18nextProvider>
     </SafeAreaProvider>,
   )
@@ -37,6 +37,14 @@ describe('PlaceholderScreen', () => {
     await renderInLanguage('en-XA', 'tabs.progress')
 
     expect(screen.getByRole('header').props.children).toMatch(/^\[Þŕöğŕéšš~+\]$/)
+  })
+
+  // Maestro flows in apps/e2e wait for these IDs (docs/qa/e2e.md).
+  it('exposes the screen and title test IDs', async () => {
+    await renderInLanguage('en', 'tabs.home')
+
+    expect(screen.getByTestId('tabs.home')).toBeOnTheScreen()
+    expect(screen.getByTestId('tabs.home.title')).toHaveTextContent('Home')
   })
 
   it('allows text to scale to 200%', async () => {

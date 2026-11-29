@@ -1,0 +1,27 @@
+# Language: with the device in English, the tab labels and screen titles are in English.
+# Expected text comes from packages/core-i18n/src/consts/en.ts; update both together.
+appId: com.tothe100.app
+name: Language - English
+tags:
+  - language
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      # Keep state: on Android the per-app language set by the runner must survive the launch.
+      CLEAR_STATE: "false"
+# TODO(Malik): once onboarding ships, a fresh install opens on onboarding.welcome. Then check the welcome title
+# in this language here, and finish onboarding with a subflow before checking the tabs.
+- runFlow:
+    file: subflows/check-tabs.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      HOME_LABEL: Home
+      PROGRESS_LABEL: Progress
+      FAMILY_LABEL: Family
+      ME_LABEL: Me

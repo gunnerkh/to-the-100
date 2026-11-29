@@ -1,0 +1,73 @@
+# Checks the four tab labels and screen titles in one language, then returns to Home.
+# Inputs (env): LANGUAGE, and HOME_LABEL, PROGRESS_LABEL, FAMILY_LABEL, ME_LABEL (the expected translated text).
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: tabs.bar.home
+    timeout: 30000
+
+# Tab bar labels. iOS reads the button's accessibility label ("Home, tab, 1 of 4" today), so the suffix is
+# optional; Android shows the label as a text inside the button.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: tabs.bar.home
+          text: "${HOME_LABEL}(, .*)?"
+      - assertVisible:
+          id: tabs.bar.progress
+          text: "${PROGRESS_LABEL}(, .*)?"
+      - assertVisible:
+          id: tabs.bar.family
+          text: "${FAMILY_LABEL}(, .*)?"
+      - assertVisible:
+          id: tabs.bar.me
+          text: "${ME_LABEL}(, .*)?"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          text: ${HOME_LABEL}
+          childOf:
+            id: tabs.bar.home
+      - assertVisible:
+          text: ${PROGRESS_LABEL}
+          childOf:
+            id: tabs.bar.progress
+      - assertVisible:
+          text: ${FAMILY_LABEL}
+          childOf:
+            id: tabs.bar.family
+      - assertVisible:
+          text: ${ME_LABEL}
+          childOf:
+            id: tabs.bar.me
+
+# Screen titles, one tab at a time.
+- assertVisible:
+    id: tabs.home.title
+    text: ${HOME_LABEL}
+- tapOn:
+    id: tabs.bar.progress
+- assertVisible:
+    id: tabs.progress.title
+    text: ${PROGRESS_LABEL}
+- tapOn:
+    id: tabs.bar.family
+- assertVisible:
+    id: tabs.family.title
+    text: ${FAMILY_LABEL}
+- tapOn:
+    id: tabs.bar.me
+- assertVisible:
+    id: tabs.me.title
+    text: ${ME_LABEL}
+- takeScreenshot: tabs-me-${LANGUAGE}
+- tapOn:
+    id: tabs.bar.home
+- assertVisible:
+    id: tabs.home
+- takeScreenshot: tabs-home-${LANGUAGE}

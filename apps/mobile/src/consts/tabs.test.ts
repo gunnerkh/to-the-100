@@ -6,6 +6,11 @@ describe('tabs', () => {
     expect(tabs.map((tab) => tab.name)).toEqual(['index', 'progress', 'family', 'me'])
   })
 
+  // Maestro flows in apps/e2e select tabs by these IDs; renaming one breaks the end-to-end tests.
+  it('have the stable end-to-end test IDs', () => {
+    expect(tabs.map((tab) => tab.buttonTestID)).toEqual(['tabs.bar.home', 'tabs.bar.progress', 'tabs.bar.family', 'tabs.bar.me'])
+  })
+
   it.each(supportedLanguages)('have a translated title in %s', (language) => {
     const i18n = createI18n({ language })
     for (const tab of tabs) {

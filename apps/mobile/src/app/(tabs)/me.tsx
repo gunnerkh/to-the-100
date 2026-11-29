@@ -11,7 +11,7 @@ const MeScreen = () => {
   const themeColors = useThemeColors()
 
   return (
-    <PlaceholderScreen titleKey="tabs.me">
+    <PlaceholderScreen titleKey="tabs.me" testID="tabs.me">
       {__DEV__ ? (
         <Link href="/debug/health" accessibilityRole="link" style={styles.link}>
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkText, { color: themeColors.accent }]}>

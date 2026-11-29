@@ -27,6 +27,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Process
 - [Team](process/team.md): the eight named Claude Code agents (PM, tech lead, mobile, backend and AI, design, QA, clinical and compliance, localisation) and how to talk to them
+- [Test strategy](qa/test-strategy.md): test levels, edge cases and what each PR needs · [Device test sheet](qa/device-test-sheet.md) · [End-to-end tests (Maestro)](qa/e2e.md): running the flows locally, the test ID convention and the CI proposal
 - [Pull request checklist](process/pr-checklist.md): what every PR must pass before merging (three self-review passes, testing, language, health wording, privacy, accessibility, scoring, AI, backend, release). Short version: `.github/pull_request_template.md`
 
 ## Research

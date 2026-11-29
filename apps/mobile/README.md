@@ -24,6 +24,10 @@ Other commands: `pnpm typecheck`, `pnpm test` (Jest with React Native Testing Li
 
 `EXPO_PUBLIC_PSEUDO_LOCALE=1 pnpm start` shows every string accented and about 40% longer (development builds only). Any text that stays plain English is hard-coded; any text that is cut off needs a layout fix.
 
+### End-to-end tests
+
+Maestro flows live in `apps/e2e`; run them with `pnpm e2e --platform ios|android` from the repo root against a build from `pnpm ios --configuration Release` or `pnpm android --variant release`. Screens and controls the flows use need a `testID` named `<feature>.<screen>.<element>` (for example `onboarding.welcome.continue`). The convention and the onboarding IDs are in [docs/qa/e2e.md](../../docs/qa/e2e.md).
+
 ## Layout
 
 ```
