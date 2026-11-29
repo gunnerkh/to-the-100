@@ -155,7 +155,7 @@ const expectedTexts: Record<string, Expected[]> = {
   ],
   'needhelp-not-covered.yaml': [
     { language: 'en', key: 'help.fallback.text' },
-    { language: 'en', key: 'help.fallback.usually112' },
+    { language: 'en', key: 'help.fallback.usually112', values: { number: '112' } },
     { language: 'en', key: 'help.emergency.button', values: { number: '1 1 2' } },
     { language: 'en', key: 'help.fallback.directory' },
     { language: 'en', key: 'help.fallback.directoryNote' },
@@ -169,7 +169,7 @@ const expectedTexts: Record<string, Expected[]> = {
     { language: 'en', key: 'help.country.name.jp' },
     { language: 'en', key: 'help.emergency.button', values: { number: '1 1 2' } },
     { language: 'en', key: 'help.emergency.button', values: { number: '1 1 9' } },
-    { language: 'en', key: 'help.emergency.police' },
+    { language: 'en', key: 'help.emergency.police', values: { number: '110' } },
     { language: 'en', key: 'help.card.callA11yLabel', values: { name: 'よりそいホットライン' } },
   ],
   'needhelp-large-text.yaml': [{ language: 'az', key: 'help.emergency.button', values: { number: '1 1 2' } }],
