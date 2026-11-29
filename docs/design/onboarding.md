@@ -39,6 +39,7 @@
   - Health Connect not installed (Android 13 and lower): "Install Health Connect to bring in your steps" with a Play Store button and "Skip".
   - Permission denied: "No problem. You can add things by hand, and connect later in Me."
   - No consent: the app still works for check-ins, but nothing from Health is read; show "You can turn this on later in Me".
+  - Every other permission state (Health Connect needs an update, cancelled twice, the Health Connect rationale screen, iOS read permissions that can't be checked): [permissions.md](permissions.md#3-health-connect-android).
 
 ## Screen 4: Confirm your profile
 - Pre-filled from Health: birth year, sex, height, weight, wheelchair use. Missing fields show empty with a stepper or picker.

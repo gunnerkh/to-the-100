@@ -219,7 +219,10 @@ All strings in this section must pass [compliance 2.3](../compliance/compliance.
 | G71 | family plan | ailə tarifi | ファミリープラン | Paid plan for up to 5 people | "Group subscription"; AZ "ailə planı" ("plan" is used by quit plan, G53) | "Leyla's family plan covers you": AZ "Siz də ailə tarifinə daxilsiniz · {name}" (avoids a suffix on the name); JA 「{name}さんのファミリープランに含まれています」 | proposed | High |
 | G72 | plan (subscription) | tarif | プラン | The user's current paid or free plan | AZ "abunə planı" (heavy), "paket" | AZ "tarif" is the word Azerbaijani mobile operators use | proposed | Normal |
 | G73 | free month | ilk ay pulsuz | 1か月無料 | First month of paid features free | "Free gift", "Trial period"; AZ "Sınaq müddəti" (sounds like probation at work); JA 「お試し期間」 (acceptable in speech but less clear) | Button "Start free month": AZ "Pulsuz aya başlayın"; JA 「1か月無料で始める」. Notification: AZ "Pulsuz ayınız 28 dekabrda bitir"; JA 「無料期間は12月28日に終了します」 | proposed | Normal |
-
+| G78 | Free (plan name) | — (Seima) | — (Seima) | The plan with everything except unlimited AI logs and personal insights ([paywall 1](../design/paywall.md#1-what-is-paid-and-what-is-free)) | "Basic", "Lite", "Trial"; anything that sounds second-class | Shown in Me ("Free") and the comparison table header | proposed | Normal |
+| G79 | Subscribe | — (Seima) | — (Seima) | Primary button that starts a paid plan when no free month applies | "Continue" for a payment button (G75 is the step button), "Buy now", "Unlock" | Must read as a payment action in every language | proposed | High |
+| G80 | Restore purchases | — (Seima) | — (Seima) | Link that finds a plan already bought with this store account | "Recover", "Sync" | Also in Me → Plan and family | proposed | Normal |
+| G81 | Manage subscription | — (Seima) | — (Seima) | Link that opens the App Store or Google Play subscription page (cancel, change payment) | "Cancel subscription" as the only label (hides other options) | AZ: "tarif" (G72) or the store's own word, Seima to decide | proposed | Normal |
 ---
 
 ## 14. Common UI words
@@ -230,6 +233,8 @@ All strings in this section must pass [compliance 2.3](../compliance/compliance.
 | G75 | Continue · Skip · Done | Davam edin · Keçin · Hazırdır | 次へ・スキップ・完了 | Step buttons | AZ "Davam et", "Ötür" (sen form), "OK"; JA 「続ける」 | **Open question:** should AZ buttons use the Siz imperative (Davam edin, Başlayın), as proposed here, or the shorter neutral form (Davam et) that many Azerbaijani apps use? One rule for the whole app | proposed | **High** |
 | G76 | Welcome back | Yenidən xoş gəlmisiniz | おかえりなさい | Greeting after 3+ days away | Anything about missed days or streaks; AZ "Çoxdandır yoxsunuz"; JA 「お久しぶりです」 (can sound like a gentle telling-off) | JA with name: 「おかえりなさい、{name}さん」 | proposed | Normal |
 | G77 | Why we ask | Niyə soruşuruq | おたずねする理由 | Link on sensitive questions | "Required"; JA 「必須」 | — | proposed | Normal |
+| G82 | Open settings | — (Seima) | — (Seima) | Link that opens the app's page in the phone's settings after a permission was turned off ([permissions](../design/permissions.md)) | "Allow", "Fix" | The settings path is also written out in words | proposed | Normal |
+| G83 | Message someone you trust | — (Seima) | — (Seima) | Button on Need help that opens the share sheet; the app sends nothing ([need help 3](../design/need-help.md#3-screen-layout)) | "Message a buddy" (not everyone has a buddy), "Alert" | **Dr. Fatima to check** | proposed | High |
 
 ---
 
