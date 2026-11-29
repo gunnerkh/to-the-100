@@ -1,0 +1,113 @@
+import { InvalidQuotaInputError, type FailureReason, type Plan, type QuotaState, type QuotaStore, type Reservation } from './quotaStore.ts'
+
+/**
+ * Supabase Auth and PostgREST over plain fetch (no client library). The project URL and keys
+ * come from the environment that Supabase sets for every edge function (SUPABASE_URL,
+ * SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY); nothing is hard-coded, so a second regional
+ * project (Azerbaijan, pending legal advice) runs the same code.
+ */
+
+export type SupabaseEnv = { url: string; anonKey: string; serviceRoleKey: string }
+
+export const supabaseEnvFrom = (env: (name: string) => string | undefined): SupabaseEnv | null => {
+  const url = env('SUPABASE_URL')
+  const anonKey = env('SUPABASE_ANON_KEY')
+  const serviceRoleKey = env('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !anonKey || !serviceRoleKey) return null
+  return { url: url.replace(/\/+$/, ''), anonKey, serviceRoleKey }
+}
+
+/** Legacy keys are JWTs and go in Authorization too; new `sb_` keys go in apikey only. */
+const keyHeaders = (key: string, bearer: string | null): Record<string, string> => {
+  const headers: Record<string, string> = { apikey: key, 'content-type': 'application/json' }
+  const token = bearer ?? (key.split('.').length === 3 ? key : null)
+  if (token) headers.authorization = `Bearer ${token}`
+  return headers
+}
+
+export const bearerToken = (req: Request): string | null => {
+  const header = req.headers.get('authorization') ?? ''
+  const match = /^Bearer\s+([A-Za-z0-9._~+/=-]+)$/.exec(header)
+  return match?.[1] ?? null
+}
+
+/** Verifies the session token with Supabase Auth and returns the user id, or null. */
+export const authenticateWithSupabase =
+  (env: SupabaseEnv, fetchImpl: typeof fetch = fetch) =>
+  async (req: Request): Promise<string | null> => {
+    const token = bearerToken(req)
+    if (!token) return null
+    const response = await fetchImpl(`${env.url}/auth/v1/user`, { headers: keyHeaders(env.anonKey, token) })
+    if (!response.ok) {
+      await response.body?.cancel()
+      return null
+    }
+    const user = (await response.json()) as { id?: unknown }
+    return typeof user.id === 'string' ? user.id : null
+  }
+
+/**
+ * AI consent (compliance 3.3), checked as the user: public.has_consent runs as the caller and can
+ * only see the caller's own consent rows.
+ */
+export const hasAiConsentWithSupabase =
+  (env: SupabaseEnv, fetchImpl: typeof fetch = fetch) =>
+  async (req: Request): Promise<boolean> => {
+    const token = bearerToken(req)
+    if (!token) return false
+    const response = await fetchImpl(`${env.url}/rest/v1/rpc/has_consent`, {
+      method: 'POST',
+      headers: keyHeaders(env.anonKey, token),
+      body: JSON.stringify({ p_purpose: 'ai_logging' }),
+    })
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw new Error(`consent check failed with HTTP ${response.status}`)
+    }
+    return (await response.json()) === true
+  }
+
+const callRpc = async (env: SupabaseEnv, fetchImpl: typeof fetch, name: string, args: Record<string, unknown>): Promise<unknown> => {
+  const response = await fetchImpl(`${env.url}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: keyHeaders(env.serviceRoleKey, null),
+    body: JSON.stringify(args),
+  })
+  if (response.ok) return response.json()
+  const error = (await response.json().catch(() => ({}))) as { code?: unknown }
+  // 22023 = invalid parameter value (unknown time zone or kind); the message names no user data.
+  if (error.code === '22023') throw new InvalidQuotaInputError(`${name} refused its arguments`)
+  throw new Error(`${name} failed with HTTP ${response.status}`)
+}
+
+const asPlan = (value: unknown): Plan => (value === 'plus' || value === 'family' ? value : 'free')
+
+export const supabaseQuotaStore = (env: SupabaseEnv, fetchImpl: typeof fetch = fetch): QuotaStore => ({
+  reserve: async (userId, kind, timeZone): Promise<Reservation> => {
+    const result = (await callRpc(env, fetchImpl, 'ai_log_reserve', { p_user_id: userId, p_kind: kind, p_time_zone: timeZone })) as Record<string, unknown>
+    const plan = asPlan(result.plan)
+    const localDay = String(result.local_day)
+    if (result.allowed === true && typeof result.attempt_id === 'string') {
+      return { allowed: true, attemptId: result.attempt_id, plan, counts: result.counts === true, localDay }
+    }
+    return { allowed: false, plan, localDay, reason: result.reason === 'fair_use' ? 'fair_use' : 'daily_limit' }
+  },
+  finish: async (userId: string, attemptId: string, succeeded: boolean, failureReason: FailureReason | null): Promise<void> => {
+    await callRpc(env, fetchImpl, 'ai_log_finish', {
+      p_user_id: userId,
+      p_attempt_id: attemptId,
+      p_succeeded: succeeded,
+      p_failure_reason: failureReason,
+    })
+  },
+  quota: async (userId, timeZone): Promise<QuotaState> => {
+    const result = (await callRpc(env, fetchImpl, 'ai_log_quota', { p_user_id: userId, p_time_zone: timeZone })) as Record<string, unknown>
+    return {
+      plan: asPlan(result.plan),
+      localDay: String(result.local_day),
+      dailyLimit: Number(result.daily_limit),
+      remaining: Number(result.remaining),
+      limitKind: result.limit_kind === 'fair_use' ? 'fair_use' : 'free_daily',
+    }
+  },
+})

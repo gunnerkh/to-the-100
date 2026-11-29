@@ -13,7 +13,9 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 | `supabase/migrations/` | Up migrations, applied in order by the Supabase CLI |
 | `supabase/rollbacks/` | One `<migration>.down.sql` per migration. Not applied by the CLI; run by hand to roll back, and checked by `pnpm test` |
 | `supabase/tests/` | pgTAP tests, run by `pnpm test` (or `supabase test db`) |
-| `scripts/test.sh` | The package `test` script (see below) |
+| `supabase/functions/` | Edge functions `ai-extract` and `quota` (Deno), shared code in `_shared/`, one `deno.json` for both |
+| `scripts/test.sh` | Database tests, run by the package `test` script (see below) |
+| `scripts/test-functions.sh` | Deno check, lint and tests of the edge functions, run by the package `test` script |
 
 ## What the schema does
 
@@ -130,7 +132,7 @@ Rules:
 Rule (snap-confirm 6, paywall 11): Free users get 3 AI logs per local day. A read counts when it
 returns a result, even if the user discards it; a read that fails (vendor error, time-out,
 dropped connection, "no food found", Cancel before the result) is refunded; lab reports never
-count; Plus and family plan members have no limit.
+count; Plus and family plan members have the fair-use cap (next section) instead.
 
 - **Tables, in `private`** (not in the Data API, not synced, row-level security on with no
   policies, no grants to `anon` or `authenticated`): `private.entitlements` (plan per user, set
@@ -172,6 +174,92 @@ count; Plus and family plan members have no limit.
   and 5, paywall 11, Plus, family, expired Plus, time-zone boundaries, refunds) and
   `scripts/test-ai-quota-concurrency.sh` (two real sessions reserving the last slot at once; run
   by `pnpm test`).
+
+## Fair-use cap for Plus and family (server only)
+
+Founder decision 36, details from Kataoka (1 Dec 2026, **pending the founder's check**, so the
+numbers are config, not code). Migration `20261201100000_ai_fair_use_cap.sql`.
+
+- Plus (including the store's free month) and family plan members: **30 AI reads per local day**.
+  Counted like the Free limit: a read that returned a result counts; errors, time-outs, invalid
+  answers, "no food found", dropped connections and Cancel before the result are refunded; lab
+  reports never count. Reads made earlier the same day on Free count toward the 30.
+- Same anti-time-zone-hop ceiling as Free: at most 2 days' worth (60) in any 24 hours.
+- A refusal has its own reason, **`fair_use`** (Free keeps `daily_limit`), so the phone shows the
+  kind fair-use sheet with no upsell instead of the Free limit sheet.
+- **Limits are one config row**, `private.ai_log_limits` (`free_daily` 3, `free_rolling_24h` 6,
+  `paid_daily` 30, `paid_rolling_24h` 60). Change them with an `update` as the service role; no
+  code change. Not user data, so not in export or deletion.
+- `ai_log_quota` now also answers for paid plans: `{"plan", "local_day", "daily_limit",
+  "remaining", "limit_kind"}` with `limit_kind` `free_daily` or `fair_use`.
+- Tests: `supabase/tests/08_ai_fair_use_cap.test.sql` (the 30th and 31st read, family, free
+  month, refunds and Cancel, lab reports at the cap, yesterday, the 24-hour ceiling, in-flight and
+  stale reservations, upgrade during the day, changing the config row, access).
+- Rollback: `supabase/rollbacks/20261201100000_ai_fair_use_cap.down.sql` restores the earlier
+  `ai_log_reserve` and `ai_log_quota` (Plus and family unlimited) and drops the config row. No
+  user data is lost.
+
+## Edge functions
+
+Deno, under `supabase/functions`. The extraction logic (request parser, prompts, strict output
+schemas, thresholds, vendor adapters) is in
+[`packages/core-ai-extraction`](../../packages/core-ai-extraction/README.md), shared with the
+evaluation runner in `tools/ai-eval`, and mapped in through `supabase/functions/deno.json`.
+
+### `ai-extract` (POST, session required)
+
+Body (no other keys are accepted, so Health data cannot ride along):
+
+| `kind` | Input | Notes |
+|---|---|---|
+| `meal_photo` | `image: {mimeType, data}` (base64, at most 4 MB decoded) | resized, metadata stripped on the phone |
+| `voice` | `transcript` (at most 2000 characters) **or** `audio: {mimeType, data}` (at most 2 MB) | transcript preferred (architecture 7.2) |
+| `lab_report` | `labText` (OCR text from the phone; the image never leaves it) | never counts |
+
+plus `timeZone` (IANA name) and `locale` (`en`, `az`, `ja`; item names come back in it).
+
+Order: parse, verify the session (user id from the token only), check `ai_logging` consent,
+`ai_log_reserve`, vendor call (15 s, aborted if the phone disconnects), strict validation,
+`ai_log_finish` **before** the response. Answers:
+
+| HTTP | `status` | Counted | Phone shows |
+|---|---|---|---|
+| 200 | `ok` with `result` (items with `notSure`, or lab `readings`) | yes on Free (not lab) | confirm screen |
+| 200 | `not_found` | no (`not_food`; also when every item is under the drop threshold) | "We didn't find food or drinks" |
+| 200 | `could_not_read` with `reason` `vendor_error`, `timeout` or `invalid_response` | no | "Couldn't read" |
+| 200 | `limit_reached`, `limitKind: free_daily` | no vendor call | Free limit sheet |
+| 200 | `fair_use_limit`, `limitKind: fair_use` | no vendor call | fair-use sheet (no upsell) |
+| 499 | `cancelled` (phone disconnected before the result) | no | nothing |
+| 400 / 401 / 403 / 405 / 413 / 503 | `bad_request` / `unauthorized` / `consent_required` / ... / `too_large` / `ai_unavailable` | nothing reserved | |
+
+Responses carry `messageKey` values (`ai.limit.freeReached`, `ai.limit.fairUseReached`,
+`ai.read.couldNotRead`, `ai.read.nothingFound`); the copy lives in `core-i18n` (Seima). Item
+confidence thresholds: "Not sure" under 0.6, hidden under 0.3 (`AI_UNSURE_THRESHOLD`,
+`AI_DROP_THRESHOLD`). The photo, audio and text are held only in the request's memory: never
+stored, logged or echoed; logs carry kind, outcome, vendor, prompt version, latency and token
+counts only.
+
+### `quota` (POST `{"timeZone"}`, session required)
+
+`{"status": "ok", "plan", "localDay", "dailyLimit", "remaining", "limitKind", "canRead"}` from
+`ai_log_quota`, so the phone can show the right sheet before the camera or microphone opens.
+
+### Vendor
+
+`AI_VENDOR` picks it: `google-vertex-eu` (Gemini on Vertex AI, regional EU endpoint, default
+`europe-west3`; only EU regions and `asia-northeast1` are accepted) or `fake` (local only, needs
+`AI_ALLOW_FAKE_VENDOR=1`). Unset means `ai-extract` answers 503 without reserving anything. A real
+vendor is refused until its four compliance items are `verified` in
+`packages/core-ai-extraction/src/adapters/registry.ts` (all `toVerify` today). Keys come only
+from `supabase secrets set` or a git-ignored `supabase/functions/.env`; see
+`supabase/functions/.env.example`.
+
+### Run and test
+
+```sh
+pnpm --filter @tothe100/backend test:functions   # deno check, lint and tests (fake vendor, no DB)
+supabase start && pnpm --filter @tothe100/backend functions:serve   # needs supabase/functions/.env
+```
 
 ## Run locally
 
@@ -227,14 +315,18 @@ environment with real users.
   directly, which is how PostgREST applies them, but no request went through the API gateway.
 - **Rollbacks not tested on a copy of staging data** (PR checklist L), because there is no
   staging yet.
-- **Edge functions** (`ai-extract`, `quota`, `invite`, `export-data`, `delete-account`,
-  `revenuecat-webhook`) are not written. `delete-account` must also delete the auth user and the
-  RevenueCat subscriber link.
+- **Edge functions** `invite`, `export-data`, `delete-account` and `revenuecat-webhook` are not
+  written. `delete-account` must also delete the auth user and the RevenueCat subscriber link.
+- **`ai-extract` and `quota` are tested with the fake vendor and an in-memory counter only**;
+  they have not run in the Supabase edge runtime (`supabase functions serve`) or against a real
+  vendor. The first deploy must confirm that the bundler picks up
+  `packages/core-ai-extraction` through `supabase/functions/deno.json` (it lives outside
+  `supabase/functions`); if not, copy it in a build step.
 - **Not modelled yet:** the `subscriptions` history and family groups (F14; only the resulting
   plan is in `private.entitlements`), quit-mode event history, display names for buddies, and
   the 5-buddy limit (to be enforced by `invite`).
 - **Scheduled jobs** not built: purge of soft-deleted rows after 30 days, events older than
-  13 months, purge of `private.ai_log_attempts` (proposed: after 35 days; only today and the last
+  13 months, purge of `private.ai_log_attempts` after **35 days** (decided; only today and the last
   24 hours are needed for the limit). No quota reset job is needed: the limit is counted per
   local day.
 - **Day boundaries.** `shared_status` uses the database's `current_date` (UTC), not the
