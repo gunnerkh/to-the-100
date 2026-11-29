@@ -8,6 +8,10 @@ export const en = {
     progress: 'Progress',
     family: 'Family',
     me: 'Me',
+    a11y: {
+      // new: spoken tab label on iOS (VoiceOver adds "button" and "selected" itself)
+      label: '{label}, tab, {position} of {count}',
+    },
   },
   // Keys from docs/localisation/string-inventory.md; the "Fixed English" column is used where it has one.
   // Keys marked "new" in a comment are not in the inventory yet (Seima to add and confirm).
@@ -67,7 +71,7 @@ export const en = {
       title: 'Drinks today (alcohol)',
       none: 'None',
       threeOrMore: '3 or more',
-      helper: '1 drink = a small beer, a small glass of wine or a single shot of spirits',
+      helper: '1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)',
       // new: label of the stepper that opens after "3 or more"
       countLabel: 'Number of drinks',
     },
@@ -75,6 +79,8 @@ export const en = {
   onboarding: {
     // new: progress bar text and screen-reader value
     progress: 'Step {step} of {total}',
+    // new: read by the screen reader, so it never says "3 slash 9" (Seima, batch 2)
+    progressA11yLabel: 'Step {step} of {total}',
     // new: the encrypted database could not be opened or written
     storageError: {
       title: "Your answers can't be opened right now",
@@ -138,6 +144,8 @@ export const en = {
       permissionDenied: 'No problem. You can add things yourself and connect later in Me.',
       noConsent: 'You can turn this on later in Me.',
       tickBoxError: 'Tick the box to connect Health.',
+      // new: the consent decision could not be stored, so nothing was connected
+      saveError: "We couldn't save your choice, so nothing was connected. Try again.",
       // new: Apple Health or Health Connect is not available on this phone
       unsupported: "This phone can't share health data with apps. You can add things yourself instead.",
     },
@@ -161,7 +169,7 @@ export const en = {
     tobacco: {
       title: 'Do you use tobacco or nicotine?',
       // new, HW: "Why we ask" text
-      whyWeAskBody: 'Tobacco is one of the habits most linked to a longer, healthier life. Your answer sets your Smoke-free area and stays private.',
+      whyWeAskBody: 'Being smoke-free is one of the habits most strongly linked to a longer, healthier life. Your answer sets your Smoke-free area and stays private.',
       never: 'Never',
       usedTo: 'I used to',
       whenStopped: 'When did you stop?',
@@ -184,7 +192,7 @@ export const en = {
     alcohol: {
       title: 'Do you drink alcohol?',
       // new, HW: "Why we ask" text
-      whyWeAskBody: 'Alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and stays private.',
+      whyWeAskBody: 'How much you drink is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and stays private.',
       noOrRarely: 'No or rarely',
     },
     baseline: {
@@ -248,6 +256,14 @@ export const en = {
       google: 'Continue with Google',
       email: 'Continue with email',
       storageNote: 'Your data is stored in the EU and encrypted.',
+      // new: finishing onboarding could not be stored
+      finishError: "We couldn't finish saving. Your answers are still on this phone. Try again.",
+    },
+    // new: "I already have an account" (sign-in is not built yet)
+    signIn: {
+      title: 'Sign in',
+      body: 'Sign in to the account you already have.',
+      unavailable: "Signing in isn't ready yet. Go back and tap Continue to start on this phone.",
     },
   },
   // Development builds only: the health data check for the device test sheet (docs/qa/device-test-sheet.md).

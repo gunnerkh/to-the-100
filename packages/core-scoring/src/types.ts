@@ -50,7 +50,8 @@ export type TobaccoStatus = 'never' | 'formerSmoker' | 'vapeOnly' | 'current'
  * engine can apply the minimum-data rules itself.
  */
 export type ScoringInput = {
-  ageYears: number
+  /** Null when the birth year was skipped: age-banded rules then use the general adult range (spec section 10). */
+  ageYears: number | null
   sex: Sex
   country: string
   wheelchair: boolean

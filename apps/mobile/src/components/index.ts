@@ -12,6 +12,7 @@ export {
   ProfileStep,
   RhythmStep,
   SaveStep,
+  SignInStep,
   TobaccoStep,
   WelcomeStep,
 } from './OnboardingSteps'

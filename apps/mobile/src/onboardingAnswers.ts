@@ -1,4 +1,4 @@
-import type { PillarId } from '@tothe100/core-scoring'
+import type { PillarId, QuitAgoAnswer, TobaccoProduct as ScoringTobaccoProduct } from '@tothe100/core-scoring'
 
 // The answers collected during onboarding (docs/design/onboarding.md). Kept as one JSON document in the
 // encrypted local database until the domain tables (tobacco, weekly answers, check-ins) are built.
@@ -17,9 +17,10 @@ export type Sex = 'female' | 'male' | 'unspecified'
 
 export type TobaccoStatus = 'never' | 'usedTo' | 'yes'
 
-export type StoppedAgo = 'under1' | '1to5' | '5to15' | 'over15'
+// Answer bands come from core-scoring, so they always match the quit-year bands of the scoring config.
+export type StoppedAgo = QuitAgoAnswer
 
-export type TobaccoProduct = 'cigarettes' | 'vape' | 'hookah' | 'heated' | 'cigarsPipe'
+export type TobaccoProduct = ScoringTobaccoProduct
 
 export type AlcoholAnswer = 'noOrRarely' | 'yes'
 
@@ -77,7 +78,7 @@ export type OnboardingAnswers = {
   reasons: Reason[]
   reasonOther: string
   mainFocus: MainFocus | null
-  healthConsent: ConsentDecision | null
+  // The health-data consent is not kept here: the append-only consents table is the only record of it.
   healthConnection: HealthConnection | null
   profile: ProfileAnswers
   tobacco: TobaccoAnswers
@@ -119,7 +120,6 @@ export const emptyAnswers: OnboardingAnswers = {
   reasons: [],
   reasonOther: '',
   mainFocus: null,
-  healthConsent: null,
   healthConnection: null,
   profile: emptyProfile,
   tobacco: emptyTobacco,
@@ -142,9 +142,11 @@ export const parseAnswers = (json: string | null | undefined): OnboardingAnswers
   try {
     const stored: unknown = JSON.parse(json)
     if (!isRecord(stored) || stored.version !== emptyAnswers.version) return emptyAnswers
+    // Documents saved before the consents table became the source of truth carried a copy of the decision.
+    const { healthConsent: _staleConsentCopy, ...rest } = stored
     return {
       ...emptyAnswers,
-      ...(stored as Partial<OnboardingAnswers>),
+      ...(rest as Partial<OnboardingAnswers>),
       profile: section(emptyProfile, stored.profile),
       tobacco: section(emptyTobacco, stored.tobacco),
       baseline: section(emptyBaseline, stored.baseline),

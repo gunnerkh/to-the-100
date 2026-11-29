@@ -15,19 +15,19 @@ export type FirstScoreState =
 export const useFirstScore = (): FirstScoreState => {
   const onboarding = useOnboarding()
   // The reveal is calculated once, from the answers as they were when the screen opened.
-  const opened = useRef({ answers: onboarding.answers, services: onboarding.services })
+  const opened = useRef({ answers: onboarding.answers, healthConsent: onboarding.healthConsent, services: onboarding.services })
   const [state, setState] = useState<FirstScoreState>({ status: 'loading' })
 
   useEffect(() => {
-    const { answers, services } = opened.current
-    if (!canCalculateScore(answers)) {
+    const { answers, healthConsent, services } = opened.current
+    if (!canCalculateScore(healthConsent)) {
       setState({ status: 'noConsent' })
       return undefined
     }
     let isActive = true
     const load = async () => {
       let health: HealthSummary | null = null
-      if (canReadHealth(answers)) {
+      if (canReadHealth(healthConsent, answers)) {
         try {
           health = summarizeHealth(await readHealthCoverageReport(services.healthAdapter, { timeZone: services.timeZone }))
         } catch {

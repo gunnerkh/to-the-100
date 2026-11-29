@@ -1,5 +1,6 @@
-import { emptyAnswers, emptyTobacco, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import {
+  activeSteps,
   asksDrinksToday,
   canCalculateScore,
   canReadHealth,
@@ -8,12 +9,14 @@ import {
   onboardingSteps,
   previousStep,
   progressFor,
+  resumeStep,
   setAlcohol,
   setTobaccoStatus,
   showsStepText,
   skipStep,
   stepPaths,
   tobaccoFollowUps,
+  withoutHealthAnswers,
 } from './onboardingFlow'
 
 const answers = (change: Partial<OnboardingAnswers> = {}): OnboardingAnswers => ({ ...emptyAnswers, ...change })
@@ -33,16 +36,50 @@ describe('step order', () => {
       'rhythm',
       'save',
     ])
-    expect(onboardingSteps.map((step) => progressFor(step).step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 9])
-    expect(progressFor('save').total).toBe(9)
+    expect(onboardingSteps.map((step) => progressFor(step, 'granted').step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 9])
+    expect(progressFor('save', 'granted').total).toBe(9)
+    expect(progressFor('welcome', null).total).toBe(9)
   })
 
   it('moves forward and back one screen at a time, with no step before welcome or after save', () => {
-    expect(nextStep('welcome')).toBe('mainFocus')
-    expect(nextStep('checkIn')).toBe('firstScore')
-    expect(nextStep('save')).toBeNull()
-    expect(previousStep('consent')).toBe('mainFocus')
-    expect(previousStep('welcome')).toBeNull()
+    expect(nextStep('welcome', null)).toBe('mainFocus')
+    expect(nextStep('profile', 'granted')).toBe('tobacco')
+    expect(nextStep('checkIn', 'granted')).toBe('firstScore')
+    expect(nextStep('save', 'granted')).toBeNull()
+    expect(previousStep('consent', null)).toBe('mainFocus')
+    expect(previousStep('checkIn', 'granted')).toBe('baseline')
+    expect(previousStep('welcome', null)).toBeNull()
+  })
+})
+
+describe('without the health-data consent (Kataoka, 29 Nov)', () => {
+  it('leaves out tobacco, alcohol and baseline', () => {
+    expect(activeSteps('declined')).toEqual(['welcome', 'mainFocus', 'consent', 'profile', 'checkIn', 'firstScore', 'rhythm', 'save'])
+    expect(nextStep('profile', 'declined')).toBe('checkIn')
+    expect(previousStep('checkIn', 'declined')).toBe('profile')
+  })
+
+  it('counts 6 steps, so the bar still ends full', () => {
+    expect(activeSteps('declined').map((step) => progressFor(step, 'declined').step)).toEqual([1, 2, 3, 4, 5, 5, 6, 6])
+    expect(progressFor('save', 'declined')).toEqual({ step: 6, total: 6 })
+  })
+
+  it('resumes after a screen that is no longer asked', () => {
+    expect(resumeStep('alcohol', 'declined')).toBe('checkIn')
+    expect(resumeStep('alcohol', 'granted')).toBe('alcohol')
+    expect(resumeStep('profile', 'declined')).toBe('profile')
+  })
+
+  it('drops answers from screens 5-7', () => {
+    const answered = answers({
+      tobacco: { ...emptyTobacco, status: 'yes', products: ['vape'] },
+      alcohol: 'yes',
+      baseline: { vegDays: '3-5', closePeople: '1-2', strengthDays: '1', bloodPressure: 'yes' },
+      checkIn: { mood: 4, drinksToday: 2 },
+      mainFocus: 'sleep',
+    })
+
+    expect(withoutHealthAnswers(answered)).toEqual({ ...answered, tobacco: emptyTobacco, alcohol: null, baseline: emptyBaseline, checkIn: { mood: 4, drinksToday: null } })
   })
 
   it('writes "Step N of 9" only on the first two screens', () => {
@@ -130,16 +167,17 @@ describe('alcohol', () => {
 
 describe('consent order', () => {
   it('reads Health only after consent and a connection', () => {
-    expect(canReadHealth(answers({ healthConsent: 'granted', healthConnection: 'connected' }))).toBe(true)
-    expect(canReadHealth(answers({ healthConsent: 'granted', healthConnection: 'requested' }))).toBe(true)
-    expect(canReadHealth(answers({ healthConsent: 'granted', healthConnection: 'denied' }))).toBe(false)
-    expect(canReadHealth(answers({ healthConsent: 'declined', healthConnection: 'connected' }))).toBe(false)
-    expect(canReadHealth(answers({ healthConsent: null, healthConnection: null }))).toBe(false)
+    expect(canReadHealth('granted', answers({ healthConnection: 'connected' }))).toBe(true)
+    expect(canReadHealth('granted', answers({ healthConnection: 'requested' }))).toBe(true)
+    expect(canReadHealth('granted', answers({ healthConnection: 'denied' }))).toBe(false)
+    expect(canReadHealth('declined', answers({ healthConnection: 'connected' }))).toBe(false)
+    expect(canReadHealth(null, answers({ healthConnection: 'connected' }))).toBe(false)
   })
 
   it('calculates a score only with the health-data consent', () => {
-    expect(canCalculateScore(answers({ healthConsent: 'granted' }))).toBe(true)
-    expect(canCalculateScore(answers({ healthConsent: 'declined' }))).toBe(false)
+    expect(canCalculateScore('granted')).toBe(true)
+    expect(canCalculateScore('declined')).toBe(false)
+    expect(canCalculateScore(null)).toBe(false)
   })
 })
 
@@ -154,6 +192,10 @@ describe('stored answers', () => {
     expect(parseAnswers(null)).toEqual(emptyAnswers)
     expect(parseAnswers('{not json')).toEqual(emptyAnswers)
     expect(parseAnswers('{"version":99}')).toEqual(emptyAnswers)
+  })
+
+  it('ignores a consent copy left in older documents: the consents table decides', () => {
+    expect(parseAnswers('{"version":1,"healthConsent":"granted"}')).toEqual(emptyAnswers)
   })
 
   it('fills sections added later with their defaults', () => {

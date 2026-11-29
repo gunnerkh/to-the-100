@@ -4,20 +4,23 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useRef } from 'react'
 import { useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
-import { progressFor, showsStepText, type OnboardingStep } from '../../onboardingFlow'
+import { progressFor, showsStepText, type OnboardingStep, type Progress } from '../../onboardingFlow'
 import { AppText } from './AppText'
 import { TextLink } from './Buttons'
 import { StatusMessage } from './Disclosure'
 
-type ProgressBarProps = { step: OnboardingStep }
+type ProgressBarProps = { progress: Progress; showsText: boolean }
 
-// Thin bar on every screen; the words "Step N of 9" only on screens 1 and 2 (onboarding rules).
-const ProgressBar = ({ step }: ProgressBarProps) => {
+// Thin bar on every numbered screen; the words "Step N of 9" only on screens 1 and 2 (onboarding rules).
+const ProgressBar = ({ progress, showsText }: ProgressBarProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  const progress = progressFor(step)
   const label = t('onboarding.progress', progress)
+  // Spoken separately, so "3/9" is never read out as "3 slash 9".
+  const spokenLabel = t('onboarding.progressA11yLabel', progress)
 
   return (
     <View style={styles.progress}>
@@ -25,19 +28,22 @@ const ProgressBar = ({ step }: ProgressBarProps) => {
         accessible
         accessibilityRole="progressbar"
         testID="onboarding.progress"
-        accessibilityLabel={label}
+        accessibilityLabel={spokenLabel}
         accessibilityValue={{ min: 0, max: progress.total, now: progress.step }}
         style={[styles.track, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}
       >
         <View style={[styles.fill, { width: `${(progress.step / progress.total) * 100}%`, backgroundColor: themeColors.accent }]} />
       </View>
-      {showsStepText(step) ? <AppText variant="secondary">{label}</AppText> : null}
+      {showsText ? (
+        <AppText variant="secondary" accessibilityLabel={spokenLabel}>
+          {label}
+        </AppText>
+      ) : null}
     </View>
   )
 }
 
-export type OnboardingScreenProps = {
-  step: OnboardingStep
+export type OnboardingFrameProps = {
   title?: string
   children: ReactNode
   // The pinned bottom area: the one primary button and at most one secondary action.
@@ -45,21 +51,50 @@ export type OnboardingScreenProps = {
   scrollRef?: RefObject<ScrollViewInstance | null>
   // Root test ID, `onboarding.<screen>` (docs/qa/e2e.md 4). Skip becomes `<testID>.skip`.
   testID: string
+  progress?: ProgressBarProps
+  onBack?: () => void
+  onSkip?: () => void
 }
+
+export type OnboardingScreenProps = Omit<OnboardingFrameProps, 'progress' | 'onBack' | 'onSkip'> & { step: OnboardingStep }
 
 // From this text size the footer scrolls with the content instead of being pinned, so large buttons
 // never cover the question (design README 7, "Large text").
 const largeTextFontScale = 1.5
 
+// A numbered onboarding screen. The step follows the focused screen, so the system back gesture and
+// Android back keep the saved step right, not only the Back link.
+export const OnboardingScreen = ({ step, ...frame }: OnboardingScreenProps) => {
+  const { currentStep, goToStep, healthConsent } = useOnboarding()
+  const { goBack, skip } = useOnboardingNavigation(step)
+  // Read through a ref so the effect runs on focus only, not when Next changes the step on the way out.
+  const currentStepRef = useRef(currentStep)
+  currentStepRef.current = currentStep
+
+  useFocusEffect(
+    useCallback(() => {
+      if (currentStepRef.current !== step) goToStep(step)
+    }, [goToStep, step]),
+  )
+
+  return (
+    <OnboardingFrame
+      {...frame}
+      progress={{ progress: progressFor(step, healthConsent), showsText: showsStepText(step) }}
+      onBack={goBack}
+      onSkip={skip}
+    />
+  )
+}
+
 // Shared layout: progress, Back and Skip (48 pt targets), scrolling content, footer with the one primary
 // button. Everything scrolls at 200% text, so nothing is clipped.
-export const OnboardingScreen = ({ step, title, children, footer, scrollRef, testID }: OnboardingScreenProps) => {
+export const OnboardingFrame = ({ title, children, footer, scrollRef, testID, progress, onBack, onSkip }: OnboardingFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const { fontScale } = useWindowDimensions()
   const { saveError } = useOnboarding()
-  const { goBack, skip } = useOnboardingNavigation(step)
   const isFooterPinned = fontScale < largeTextFontScale
 
   const footerView = (
@@ -77,10 +112,10 @@ export const OnboardingScreen = ({ step, title, children, footer, scrollRef, tes
   return (
     <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <View style={styles.headerSide}>{goBack ? <TextLink label={t('common.back')} onPress={goBack} testID="onboarding.back" /> : null}</View>
-        <View style={styles.headerSide}>{skip ? <TextLink label={t('common.skip')} onPress={skip} testID={`${testID}.skip`} /> : null}</View>
+        <View style={styles.headerSide}>{onBack ? <TextLink label={t('common.back')} onPress={onBack} testID="onboarding.back" /> : null}</View>
+        <View style={styles.headerSide}>{onSkip ? <TextLink label={t('common.skip')} onPress={onSkip} testID={`${testID}.skip`} /> : null}</View>
       </View>
-      <ProgressBar step={step} />
+      {progress ? <ProgressBar {...progress} /> : null}
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
           {title ? <AppText variant="title">{title}</AppText> : null}

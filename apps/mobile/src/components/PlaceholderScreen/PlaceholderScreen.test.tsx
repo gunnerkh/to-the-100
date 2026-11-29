@@ -26,7 +26,7 @@ describe('PlaceholderScreen', () => {
     ['ja', 'tabs.home', 'ホーム'],
     ['en', 'tabs.family', 'Family'],
     ['az', 'tabs.family', 'Yaxınlar'],
-    ['ja', 'tabs.family', 'つながり'],
+    ['ja', 'tabs.family', '家族'],
   ] as const)('shows the %s title for %s', async (language, titleKey, expected) => {
     await renderInLanguage(language, titleKey)
 

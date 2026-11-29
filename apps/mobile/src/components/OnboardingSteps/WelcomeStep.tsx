@@ -1,8 +1,9 @@
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
 import { useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
-import { toggleItem } from '../../onboardingFlow'
+import { signInPath, toggleItem } from '../../onboardingFlow'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
 // Screen 1: welcome and "your why". Not scored; no Skip because Continue works with nothing chosen.
@@ -10,7 +11,8 @@ export const WelcomeStep = () => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const { answers, update } = useOnboarding()
-  const { goNext, goTo } = useOnboardingNavigation('welcome')
+  const router = useRouter()
+  const { goNext } = useOnboardingNavigation('welcome')
 
   return (
     <OnboardingScreen
@@ -19,8 +21,8 @@ export const WelcomeStep = () => {
       footer={
         <>
           <PrimaryButton label={t('common.continue')} onPress={goNext} testID="onboarding.welcome.continue" />
-          {/* TODO(Kataoka): sign-in for existing accounts is not built; this opens the save screen. */}
-          <TextLink label={t('onboarding.welcome.signInLink')} onPress={() => goTo('save')} testID="onboarding.welcome.haveAccount" />
+          {/* Opens sign-in, outside the numbered steps (Kataoka, 29 Nov). */}
+          <TextLink label={t('onboarding.welcome.signInLink')} onPress={() => router.push(signInPath)} testID="onboarding.welcome.haveAccount" />
         </>
       }
     >

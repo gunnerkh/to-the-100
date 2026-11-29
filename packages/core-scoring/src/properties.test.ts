@@ -98,7 +98,7 @@ type PillarInputKey = keyof typeof pillarInputs
 
 const scoringInput: fc.Arbitrary<ScoringInput> = fc.record(
   {
-    ageYears: fc.integer({ min: 18, max: 110 }),
+    ageYears: fc.option(fc.integer({ min: 18, max: 110 }), { nil: null }),
     sex: fc.constantFrom('female', 'male', 'unspecified'),
     country: fc.constantFrom('AZ', 'JP', 'default', 'GB'),
     wheelchair: fc.boolean(),

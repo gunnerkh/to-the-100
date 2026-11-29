@@ -3,6 +3,7 @@ import { createOnboardingRepository, openEncryptedDatabase } from '@tothe100/pla
 import { randomUUID } from 'expo-crypto'
 import { getLocales } from 'expo-localization'
 import { Linking } from 'react-native'
+import { healthConsentPurpose } from './consts'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
@@ -25,6 +26,7 @@ export const createAppOnboardingServices = (): OnboardingServices => ({
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const { db } = await openEncryptedDatabase()
   return createOnboardingStore(createOnboardingRepository(db), {
+    consentPurpose: healthConsentPurpose,
     now: () => new Date(),
     newId: randomUUID,
     region: deviceRegion(),

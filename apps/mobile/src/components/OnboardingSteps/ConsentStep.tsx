@@ -29,23 +29,34 @@ const Point = ({ icon, text }: PointProps) => {
   )
 }
 
-// Screen 3 (compliance 3.3): the health-data consent comes first and is separate from terms. Health is
-// connected only after the box is ticked; "Not now" goes on without reading anything from Health.
+// Screen 3 (compliance 3.3): the health-data consent comes first and is separate from terms. Only
+// "Connect" with the box ticked gives consent; "Not now" always stores a decline, ticked box or not
+// (Kataoka, 29 Nov). Health is opened only after the consent row is stored.
 export const ConsentStep = () => {
   const { t } = useTranslation()
-  const { answers, services, recordHealthConsent } = useOnboarding()
-  const { goNext } = useOnboardingNavigation('consent')
+  const { healthConsent, services, recordHealthConsent } = useOnboarding()
+  const { goNext, goNextWith } = useOnboardingNavigation('consent')
   const { phase, connect } = useHealthConnection()
-  // Never pre-ticked; it shows ticked only if the user ticked it before and came back.
-  const [isTicked, setIsTicked] = useState(answers.healthConsent === 'granted')
+  // Never pre-ticked; it shows ticked only if the user gave consent before and came back.
+  const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
   const [showTickError, setShowTickError] = useState(false)
   const [showNoConsent, setShowNoConsent] = useState(false)
+  const [showSaveError, setShowSaveError] = useState(false)
   const market = consentMarketFor(services.region)
   const isIos = services.healthAdapter.platform === 'ios'
 
-  const saveDecision = async (granted: boolean) => {
-    const current = answers.healthConsent
-    if ((granted && current !== 'granted') || (!granted && current !== 'declined')) await recordHealthConsent(granted)
+  // Stores the decision unless it is already the latest one. False when the write failed.
+  const storeDecision = async (granted: boolean): Promise<boolean> => {
+    if (healthConsent === (granted ? 'granted' : 'declined')) return true
+    try {
+      await recordHealthConsent(granted)
+      setShowSaveError(false)
+      return true
+    } catch {
+      // Not logged: the error can carry stored details. The user stays here and can try again.
+      setShowSaveError(true)
+      return false
+    }
   }
 
   const onConnect = async () => {
@@ -55,18 +66,16 @@ export const ConsentStep = () => {
       setShowTickError(true)
       return
     }
-    await saveDecision(true)
-    if ((await connect()) === 'continue') goNext()
+    if (!(await storeDecision(true))) return
+    if ((await connect()) === 'continue') goNextWith('granted')
   }
 
   const onNotNow = async () => {
-    await saveDecision(isTicked)
-    if (isTicked) goNext()
-    else setShowNoConsent(true)
+    if (await storeDecision(false)) setShowNoConsent(true)
   }
 
   const continueButton = (
-    <PrimaryButton label={t('common.continue')} onPress={() => goNext()} testID="onboarding.consent.continue" />
+    <PrimaryButton label={t('common.continue')} onPress={goNext} testID="onboarding.consent.continue" />
   )
 
   if (phase === 'notInstalled') {
@@ -80,7 +89,7 @@ export const ConsentStep = () => {
             <PrimaryButton label={t('onboarding.consent.openPlayStore')} onPress={() => void services.openUrl(healthConnectInstallUrl)}
               testID="onboarding.consent.openPlayStore"
             />
-            <SecondaryButton label={t('common.skip')} onPress={() => goNext()} testID="onboarding.consent.skipInstall" />
+            <SecondaryButton label={t('common.skip')} onPress={goNext} testID="onboarding.consent.skipInstall" />
           </>
         }
       >
@@ -140,6 +149,9 @@ export const ConsentStep = () => {
         />
         {showTickError ? (
           <StatusMessage text={t('onboarding.consent.tickBoxError')} testID="onboarding.consent.tickBoxError" />
+        ) : null}
+        {showSaveError ? (
+          <StatusMessage text={t('onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
         ) : null}
         <Disclosure label={t('common.readMore')} testID="onboarding.consent.readMore">
           <AppText>{t('onboarding.consent.details.what')}</AppText>
