@@ -7,7 +7,7 @@ import type { Migration, SqlDatabase } from './types'
 
 const latestVersion = migrations.length
 
-const allTables = ['checkins', 'consents', 'onboarding_state', 'profile']
+const allTables = ['checkins', 'consents', 'food_days', 'onboarding_state', 'profile']
 
 const schemaVersion = async (db: SqlDatabase): Promise<number> =>
   (await db.getFirst<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0
@@ -30,7 +30,7 @@ describe('runMigrations', () => {
     expect(result).toEqual({
       fromVersion: 0,
       toVersion: latestVersion,
-      applied: ['create_profile', 'create_consents_and_onboarding_state', 'create_checkins'],
+      applied: ['create_profile', 'create_consents_and_onboarding_state', 'create_checkins', 'create_food_days'],
     })
     expect(await schemaVersion(db)).toBe(latestVersion)
     expect(await tableNames(db)).toEqual(allTables)
@@ -43,7 +43,7 @@ describe('runMigrations', () => {
 
     const result = await runMigrations(db, migrations)
 
-    expect(result).toMatchObject({ fromVersion: 1, applied: ['create_consents_and_onboarding_state', 'create_checkins'] })
+    expect(result).toMatchObject({ fromVersion: 1, applied: ['create_consents_and_onboarding_state', 'create_checkins', 'create_food_days'] })
     expect(await db.getFirst('SELECT birth_year FROM profile')).toEqual({ birth_year: 1960 })
   })
 

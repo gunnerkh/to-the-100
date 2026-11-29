@@ -81,4 +81,28 @@ export const migrations: readonly Migration[] = [
       'CREATE UNIQUE INDEX checkins_day_live ON checkins (day) WHERE deleted = 0',
     ],
   },
+  {
+    version: 4,
+    name: 'create_food_days',
+    // AI meal results the user confirmed with "Looks right" (snap-confirm 14: `checkins` holds the user's answers,
+    // `food_days` the AI results; scoring prefers the check-in answer). One record per local day: each confirmed log
+    // adds its groups (union) and its grams of alcohol. The photo, audio and transcript are never stored (rule 7).
+    // `good_groups`, `limit_groups` and `source` follow the backend `food_days` table. `alcohol_grams` and `log_count`
+    // are local only for now (the Drinks card's "From your logs" line); Hirao and Gunduz decide whether they sync.
+    statements: [
+      `CREATE TABLE food_days (
+        id TEXT PRIMARY KEY NOT NULL,
+        day TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        good_groups TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(good_groups) AND json_type(good_groups) = 'array'),
+        limit_groups TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(limit_groups) AND json_type(limit_groups) = 'array'),
+        source TEXT NOT NULL CHECK (source IN ('tap', 'photo', 'voice')),
+        alcohol_grams REAL NOT NULL DEFAULT 0 CHECK (alcohol_grams >= 0 AND alcohol_grams <= 2000),
+        log_count INTEGER NOT NULL DEFAULT 0 CHECK (log_count >= 0),
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT
+      ) STRICT`,
+      'CREATE UNIQUE INDEX food_days_day_live ON food_days (day) WHERE deleted = 0',
+    ],
+  },
 ]

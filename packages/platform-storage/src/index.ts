@@ -3,6 +3,8 @@ export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from '.
 export { createCheckInRepository } from './checkInRepository'
 export type { CheckInRepository, SaveCheckInOptions } from './checkInRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
+export { createFoodDayRepository } from './foodDayRepository'
+export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
 export { createOnboardingRepository } from './onboardingRepository'
 export type { OnboardingRepository } from './onboardingRepository'
 export { defaultDatabaseName, expoSecureKeyStore, openEncryptedDatabase } from './openEncryptedDatabase'
@@ -13,6 +15,8 @@ export type {
   CheckInAnswers,
   CheckInRecord,
   ConsentRecord,
+  FoodDayLog,
+  FoodDayRecord,
   Migration,
   MigrationResult,
   OnboardingState,
