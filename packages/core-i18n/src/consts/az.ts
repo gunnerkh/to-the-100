@@ -283,7 +283,7 @@ export const az: TranslationResource = {
     emergency: {
       text: 'Təhlükə altındasınızsa, {number} nömrəsinə zəng edin.',
       button: 'Zəng edin: {number}',
-      police: 'Zəng edin: 110 (polis)',
+      police: 'Zəng edin: {number} (polis)',
     },
     lines: {
       heading: 'Kiminləsə danışın',
@@ -298,6 +298,10 @@ export const az: TranslationResource = {
       open24: '24 saat açıqdır',
       hours: '{opens}–{closes}',
       reopens: 'Yenidən açılır: {time}',
+      // NEEDS NATIVE REVIEW (Sulaman's draft; no ending on the placeholder or on the number)
+      openUntil: 'Açıqdır, bağlanma vaxtı: {time}',
+      // NEEDS NATIVE REVIEW
+      openLongerOn10th: 'Hər ayın onuncu günü daha uzun açıqdır',
       language: '{language} dilində',
       charges: 'Zəng ödənişlidir',
       free: 'Zəng pulsuzdur',
@@ -310,7 +314,7 @@ export const az: TranslationResource = {
     footer: 'To-the-100 tibbi və ya təcili yardım xidməti deyil.',
     fallback: {
       text: 'Yerli təcili yardım nömrəsinə zəng edin.',
-      usually112: 'Bir çox ölkədə bu, 112 nömrəsidir.',
+      usually112: 'Bir çox ölkədə bu, {number} nömrəsidir.',
       directory: 'Ölkənizdə dəstək xətti tapın',
       directoryNote: 'findahelpline.com saytı brauzerdə açılacaq.',
     },

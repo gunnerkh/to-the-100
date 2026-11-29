@@ -283,7 +283,7 @@ export const ja: TranslationResource = {
     emergency: {
       text: '身の危険が迫っているときは、{number}に電話してください。',
       button: '{number}に電話する',
-      police: '110（警察）に電話する',
+      police: '{number}（警察）に電話する',
     },
     lines: {
       heading: '話を聞いてもらう',
@@ -298,6 +298,8 @@ export const ja: TranslationResource = {
       open24: '24時間対応',
       hours: '{opens}–{closes}',
       reopens: '{time}から受付再開',
+      openUntil: '{time}まで対応',
+      openLongerOn10th: '毎月10日は朝8時から翌朝8時まで対応',
       language: '{language}で対応',
       charges: '通話料がかかります',
       free: '通話無料',
@@ -310,7 +312,7 @@ export const ja: TranslationResource = {
     footer: 'To-the-100は、医療サービスや緊急通報サービスではありません。',
     fallback: {
       text: 'お住まいの地域の緊急番号に電話してください。',
-      usually112: '多くの国では112です。',
+      usually112: '多くの国では{number}です。',
       directory: 'お住まいの国の相談窓口を探す',
       directoryNote: 'ブラウザでfindahelpline.comを開きます。',
     },

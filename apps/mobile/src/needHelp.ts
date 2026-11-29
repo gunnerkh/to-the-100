@@ -8,6 +8,7 @@ import {
   type CrisisCountry,
   type CrisisHours,
   type CrisisLine,
+  type MonthlyWindow,
 } from './consts'
 
 // What the Need help? screen shows for a country (docs/design/need-help.md 3, 3.1, 5, 5.1 and 6).
@@ -45,19 +46,95 @@ export const helpContentFor = (country: string | null, { includeUnverified }: He
   return lines.length > 0 ? { kind: 'lines', ...shared, lines } : { kind: 'noVerifiedLine', ...shared, directoryUrl: directoryUrlFor(country) }
 }
 
-export type OpenState = { open: true } | { open: false; reopensAt: string }
+// The time of day in the chosen country, read from the country's time zone, never from the phone clock alone.
+export type ClockReading = { dayOfMonth: number; minutes: number; daysInMonth: number }
+
+const minutesPerDay = 24 * 60
 
 const minutesOf = (time: string): number => {
   const [hours = 0, minutes = 0] = time.split(':').map(Number)
   return hours * 60 + minutes
 }
 
-// Phone time is used as the service's local time: the list is chosen by the phone's region.
-export const openStateAt = (hours: CrisisHours, now: Date): OpenState => {
-  if (hours.kind === 'open24') return { open: true }
-  const current = now.getHours() * 60 + now.getMinutes()
-  const isOpen = current >= minutesOf(hours.opens) && current < minutesOf(hours.closes)
-  return isOpen ? { open: true } : { open: false, reopensAt: hours.opens }
+const timeOf = (minutes: number): string => {
+  const inDay = ((minutes % minutesPerDay) + minutesPerDay) % minutesPerDay
+  return `${String(Math.floor(inDay / 60)).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`
+}
+
+const readingOf = (year: number, month: number, dayOfMonth: number, hour: number, minute: number): ClockReading | null => {
+  const values = [year, month, dayOfMonth, hour, minute]
+  if (values.some((value) => !Number.isFinite(value))) return null
+  return { dayOfMonth, minutes: (hour % 24) * 60 + minute, daysInMonth: new Date(Date.UTC(year, month, 0)).getUTCDate() }
+}
+
+// Null when the platform's Intl can't read the zone (a Hermes build without full time zone data).
+export const clockInZone = (timeZone: string, now: Date): ClockReading | null => {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      hourCycle: 'h23',
+    }).formatToParts(now)
+    const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((entry) => entry.type === type)?.value)
+    return readingOf(part('year'), part('month'), part('day'), part('hour'), part('minute'))
+  } catch {
+    return null
+  }
+}
+
+const phoneClock = (now: Date): ClockReading | null =>
+  readingOf(now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes())
+
+// The country's zone first. Without it, the phone clock only when the phone is in that country; otherwise
+// null, and the cards show just the hours range, never "Open again at".
+export const clockFor = (country: CrisisCountry, phoneRegion: string | null, now: Date): ClockReading | null => {
+  const timeZone = crisisLines[country].timeZone
+  const inZone = timeZone ? clockInZone(timeZone, now) : null
+  if (inZone) return inZone
+  return countryFromRegion(phoneRegion) === country ? phoneClock(now) : null
+}
+
+export type OpenState =
+  | { kind: 'open24' }
+  // `until` is set inside the monthly window ("Open until 08:00"); otherwise the card shows the hours range.
+  | { kind: 'open'; until: string | null }
+  | { kind: 'closed'; reopensAt: string }
+  // The country's time isn't known: show the hours range only.
+  | { kind: 'unknownTime' }
+
+// Minutes since the monthly window started, or null outside it. It doesn't wrap across months, which holds
+// while the window starts before the month's last day.
+const minutesIntoMonthly = (window: MonthlyWindow, clock: ClockReading): number | null => {
+  const since = (clock.dayOfMonth - window.dayOfMonth) * minutesPerDay + clock.minutes - minutesOf(window.from)
+  return since >= 0 && since < window.hours * 60 ? since : null
+}
+
+const nextDayOfMonth = (clock: ClockReading): number => (clock.dayOfMonth >= clock.daysInMonth ? 1 : clock.dayOfMonth + 1)
+
+export const openStateAt = (hours: CrisisHours, clock: ClockReading | null): OpenState => {
+  if (hours.kind === 'open24') return { kind: 'open24' }
+  if (!clock) return { kind: 'unknownTime' }
+
+  const { monthly } = hours
+  if (monthly && minutesIntoMonthly(monthly, clock) !== null) {
+    return { kind: 'open', until: timeOf(minutesOf(monthly.from) + monthly.hours * 60) }
+  }
+
+  const opens = minutesOf(hours.opens)
+  if (clock.minutes >= opens && clock.minutes < minutesOf(hours.closes)) return { kind: 'open', until: null }
+
+  // Closed: the soonest of the daily opening and the monthly window's start, today or tomorrow.
+  const waits = [clock.minutes < opens ? opens - clock.minutes : minutesPerDay - clock.minutes + opens]
+  if (monthly) {
+    const from = minutesOf(monthly.from)
+    if (clock.dayOfMonth === monthly.dayOfMonth && clock.minutes < from) waits.push(from - clock.minutes)
+    if (nextDayOfMonth(clock) === monthly.dayOfMonth) waits.push(minutesPerDay - clock.minutes + from)
+  }
+  return { kind: 'closed', reopensAt: timeOf(clock.minutes + Math.min(...waits)) }
 }
 
 // The digits to dial ("116 123" → "116123").

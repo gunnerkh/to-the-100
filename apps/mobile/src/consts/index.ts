@@ -49,7 +49,7 @@ export {
   helplineDirectoryUrl,
   maxCrisisLineCards,
 } from './crisisLines'
-export type { CountryHelp, CrisisCountry, CrisisHours, CrisisLine, ServiceLanguage } from './crisisLines'
+export type { CountryHelp, CrisisCountry, CrisisHours, CrisisLine, MonthlyWindow, ServiceLanguage } from './crisisLines'
 export {
   areaGroups,
   firstReviewOnboardingDay,

@@ -1,42 +1,60 @@
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, radius, spacing, typography, type CrisisLine } from '../../consts'
+import { openStateAt, serviceLanguageNote, smsUrl, spokenDigits, telUrl, unbreakable, type ClockReading } from '../../needHelp'
 import { useThemeColors } from '../../hooks'
-import { openStateAt, serviceLanguageNote, smsUrl, spokenDigits, telUrl, unbreakable } from '../../needHelp'
 import { AppText, SecondaryButton } from '../OnboardingParts'
-import type { NeedHelpServices } from './types'
 
 export type CrisisLineCardProps = {
   line: CrisisLine
   canCall: boolean
   isOffline: boolean
-  services: NeedHelpServices
+  // The time in the line's country; null when it can't be known (then only the hours range shows).
+  clock: ClockReading | null
+  platform: 'ios' | 'android'
+  // Opens a tel: or sms: link; the screen switches to the no-calls state if the phone can't open it.
+  dial: (url: string) => void
+  openUrl: (url: string) => void
   testID: string
+}
+
+const hoursText = (t: TFunction, line: CrisisLine, clock: ClockReading | null): string => {
+  const { hours } = line
+  if (hours.kind === 'open24') return t('help.card.open24')
+  const state = openStateAt(hours, clock)
+  if (state.kind === 'closed') return t('help.card.reopens', { time: state.reopensAt })
+  if (state.kind === 'open' && state.until) return t('help.card.openUntil', { time: state.until })
+  return t('help.card.hours', { opens: hours.opens, closes: hours.closes })
+}
+
+const costText = (t: TFunction, line: CrisisLine): string | null => {
+  if (line.call === null) return null
+  if (line.cost === 'free') return t('help.card.free')
+  if (line.cost === 'charged') return t('help.card.charges')
+  return null
 }
 
 // One crisis-line card (need-help.md 3, item 4): name as the service writes it, cost, hours, language, the
 // number as text (so it can be read out or copied), and its buttons. Read as one group, then its buttons.
-export const CrisisLineCard = ({ line, canCall, isOffline, services, testID }: CrisisLineCardProps) => {
+export const CrisisLineCard = ({ line, canCall, isOffline, clock, platform, dial, openUrl, testID }: CrisisLineCardProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
-  const openState = openStateAt(line.hours, services.now())
   const language = serviceLanguageNote(line, i18n.language)
   const shownNumber = line.call ?? line.text?.number ?? null
-
-  const hoursText =
-    line.hours.kind === 'open24'
-      ? t('help.card.open24')
-      : openState.open
-        ? t('help.card.hours', { opens: line.hours.opens, closes: line.hours.closes })
-        : t('help.card.reopens', { time: openState.reopensAt })
-  const costText = line.call === null ? null : line.cost === 'free' ? t('help.card.free') : line.cost === 'charged' ? t('help.card.charges') : null
-  const details = [costText, hoursText, language ? t('help.card.language', { language: t(`help.languageName.${language}`) }) : null].filter(
-    (part): part is string => part !== null,
-  )
+  const monthlyNote = line.hours.kind === 'daily' && line.hours.monthly ? t(line.hours.monthly.noteKey) : null
+  const details = [
+    costText(t, line),
+    hoursText(t, line, clock),
+    monthlyNote,
+    language ? t('help.card.language', { language: t(`help.languageName.${language}`) }) : null,
+  ].filter((part): part is string => part !== null)
+  // The group is one element for screen readers, so its label carries the number digit by digit.
+  const groupLabel = [line.name, ...details, shownNumber ? spokenDigits(shownNumber) : null].filter(Boolean).join(', ')
 
   return (
     <View style={[styles.card, { borderColor: themeColors.border }]} testID={testID}>
-      <View accessible style={styles.info}>
+      <View accessible accessibilityLabel={groupLabel} style={styles.info}>
         <AppText variant="question">{line.name}</AppText>
         {details.map((detail) => (
           <AppText key={detail} variant="secondary">
@@ -47,7 +65,6 @@ export const CrisisLineCard = ({ line, canCall, isOffline, services, testID }: C
           <Text
             selectable
             maxFontSizeMultiplier={maxFontSizeMultiplier}
-            accessibilityLabel={spokenDigits(shownNumber)}
             testID={`${testID}.number`}
             style={[styles.number, { color: themeColors.text }, !canCall && styles.numberLarge]}
           >
@@ -59,7 +76,7 @@ export const CrisisLineCard = ({ line, canCall, isOffline, services, testID }: C
         <SecondaryButton
           label={t('help.card.call')}
           accessibilityLabel={t('help.card.callA11yLabel', { name: line.name })}
-          onPress={() => void services.openUrl(telUrl(line.call ?? ''))}
+          onPress={() => dial(telUrl(line.call ?? ''))}
           testID={`${testID}.call`}
         />
       ) : null}
@@ -67,7 +84,7 @@ export const CrisisLineCard = ({ line, canCall, isOffline, services, testID }: C
         <SecondaryButton
           label={t('help.card.text')}
           accessibilityLabel={t('help.card.textA11yLabel', { name: line.name })}
-          onPress={() => void services.openUrl(smsUrl(line.text?.number ?? '', line.text?.body ?? null, services.platform))}
+          onPress={() => dial(smsUrl(line.text?.number ?? '', line.text?.body ?? null, platform))}
           testID={`${testID}.text`}
         />
       ) : null}
@@ -76,7 +93,7 @@ export const CrisisLineCard = ({ line, canCall, isOffline, services, testID }: C
           <SecondaryButton
             label={t('help.card.chat')}
             accessibilityLabel={t('help.card.chatA11yLabel', { name: line.name })}
-            onPress={() => void services.openUrl(line.chatUrl ?? '')}
+            onPress={() => openUrl(line.chatUrl ?? '')}
             testID={`${testID}.chat`}
           />
           {/* Stays visible offline, with a note (need-help.md 6). */}

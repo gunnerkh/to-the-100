@@ -285,7 +285,7 @@ export const en = {
     emergency: {
       text: "If you're in danger now, call {number}.",
       button: 'Call {number}',
-      police: 'Call 110 (police)',
+      police: 'Call {number} (police)',
     },
     lines: {
       heading: 'Talk to someone',
@@ -302,6 +302,10 @@ export const en = {
       // new
       hours: '{opens}–{closes}',
       reopens: 'Open again at {time}',
+      // new (Dr. Fatima, PR #51): inside a longer window that ends after midnight
+      openUntil: 'Open until {time}',
+      // new (Dr. Fatima, PR #51): いのちの電話's monthly window, 08:00 on the 10th to 08:00 on the 11th
+      openLongerOn10th: 'Open longer on the 10th of each month',
       language: 'In {language}',
       charges: 'Call charges apply',
       // new: only when the verified entry says the call is free
@@ -315,7 +319,7 @@ export const en = {
     footer: 'To-the-100 is not a medical or emergency service.',
     fallback: {
       text: 'Call your local emergency number.',
-      usually112: 'In many countries this is 112.',
+      usually112: 'In many countries this is {number}.',
       directory: 'Find a helpline in your country',
       directoryNote: 'Opens findahelpline.com in your browser.',
     },

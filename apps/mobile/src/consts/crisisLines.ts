@@ -14,12 +14,16 @@ export type CrisisCountry = 'AZ' | 'JP' | 'US' | 'GB' | 'IE' | 'CA' | 'AU' | 'IN
 // Languages a service answers in, for the "In {language}" line. Only the ones the app can name.
 export type ServiceLanguage = 'en' | 'ja'
 
+// A longer window once a month that crosses midnight: from `from` on `dayOfMonth` for `hours` hours
+// (いのちの電話: 08:00 on the 10th to 08:00 on the 11th). `noteKey` names that day, so a new day needs a new string.
+export type MonthlyWindow = { dayOfMonth: number; from: string; hours: number; noteKey: TranslationKey }
+
 export type CrisisHours =
   | { kind: 'open24' }
-  // Local "HH:MM" times, the same every day.
-  | { kind: 'daily'; opens: string; closes: string }
+  // "HH:MM" in the country's time zone, the same every day, plus an optional monthly window.
+  | { kind: 'daily'; opens: string; closes: string; monthly: MonthlyWindow | null }
 
-export type CrisisLine = {
+type CrisisLineDetails = {
   // As the service writes it; never translated.
   name: string
   // Exactly as dialled; null when the service is text only.
@@ -30,13 +34,19 @@ export type CrisisLine = {
   languages: readonly ServiceLanguage[]
   // "free" only when the entry says the call is free; "charged" shows "Call charges apply"; "unknown" shows neither.
   cost: 'free' | 'charged' | 'unknown'
-  verified: boolean
-  verifiedBy: string | null
-  dateChecked: string | null
   sourceUrl: string
 }
 
+// A verified entry must say who verified it and when (need-help.md 5.2 step G); a draft has neither.
+type VerifiedEntry = { verified: true; verifiedBy: string; dateChecked: string }
+type DraftEntry = { verified: false; verifiedBy: null; dateChecked: null }
+
+export type CrisisLine = CrisisLineDetails & (VerifiedEntry | DraftEntry)
+
 export type CountryHelp = {
+  // Opening hours are read in this zone, not the phone's. Null only where every line is open 24 hours
+  // (countries with several zones).
+  timeZone: string | null
   emergency: string
   // A second, smaller emergency button (Japan: 110 police). Azerbaijan's 103 waits for need-help.md 5.2 step E.
   secondEmergency: { number: string; labelKey: TranslationKey } | null
@@ -49,8 +59,9 @@ const draft = { verified: false, verifiedBy: null, dateChecked: null } as const
 export const crisisLinesVersion = 1
 
 export const crisisLines: Record<CrisisCountry, CountryHelp> = {
-  AZ: { emergency: '112', secondEmergency: null, lines: [] },
+  AZ: { timeZone: 'Asia/Baku', emergency: '112', secondEmergency: null, lines: [] },
   JP: {
+    timeZone: 'Asia/Tokyo',
     emergency: '119',
     secondEmergency: { number: '110', labelKey: 'help.emergency.police' },
     lines: [
@@ -77,13 +88,17 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
         sourceUrl: 'https://www.mhlw.go.jp/mamorouyokokoro/soudan/tel/',
       },
       {
-        // Also open from 08:00 on the 10th of each month to 08:00 the next day; not shown yet.
         ...draft,
         name: 'いのちの電話',
         call: '0120-783-556',
         text: null,
         chatUrl: null,
-        hours: { kind: 'daily', opens: '16:00', closes: '21:00' },
+        hours: {
+          kind: 'daily',
+          opens: '16:00',
+          closes: '21:00',
+          monthly: { dayOfMonth: 10, from: '08:00', hours: 24, noteKey: 'help.card.openLongerOn10th' },
+        },
         languages: ['ja'],
         cost: 'free',
         sourceUrl: 'https://www.mhlw.go.jp/mamorouyokokoro/soudan/tel/',
@@ -91,6 +106,7 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
     ],
   },
   US: {
+    timeZone: null,
     emergency: '911',
     secondEmergency: null,
     lines: [
@@ -108,6 +124,7 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
     ],
   },
   GB: {
+    timeZone: 'Europe/London',
     emergency: '999',
     secondEmergency: null,
     lines: [
@@ -136,6 +153,7 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
     ],
   },
   IE: {
+    timeZone: 'Europe/Dublin',
     emergency: '112',
     secondEmergency: null,
     lines: [
@@ -164,6 +182,7 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
     ],
   },
   CA: {
+    timeZone: null,
     emergency: '911',
     secondEmergency: null,
     lines: [
@@ -181,6 +200,7 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
     ],
   },
   AU: {
+    timeZone: null,
     emergency: '000',
     secondEmergency: null,
     lines: [
@@ -192,13 +212,14 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
         chatUrl: 'https://www.lifeline.org.au/crisis-chat/',
         hours: { kind: 'open24' },
         languages: ['en'],
-        // need-help.md 5 doesn't say whether calls are free.
-        cost: 'unknown',
-        sourceUrl: 'https://www.lifeline.org.au/',
+        cost: 'free',
+        // Lifeline's "Contacting Lifeline" guide. TODO(Dr. Fatima): URL written offline; check it opens.
+        sourceUrl: 'https://www.lifeline.org.au/get-help/contacting-lifeline/',
       },
     ],
   },
   IN: {
+    timeZone: 'Asia/Kolkata',
     emergency: '112',
     secondEmergency: null,
     lines: [
