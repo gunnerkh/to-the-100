@@ -11,11 +11,19 @@ apps/e2e/
     language-en.yaml             Tab labels and screen titles in English
     language-az.yaml             ... in Azerbaijani
     language-ja.yaml             ... in Japanese
-    onboarding-happy-path.yaml   PENDING: onboarding with answers, "Not now" on Health, Back keeps answers
-    onboarding-skip-all.yaml     PENDING: skip every question, "Building your score"
+    onboarding-happy-path.yaml                    Answers on every screen, consent and Health allowed, Back keeps answers
+    onboarding-skip-all.yaml                      Consent given, everything else skipped: "Building your score"
+    onboarding-consent-declined.yaml              PENDING: "Not now" (also ticked) gives no consent, no screens 5-7, no score
+    onboarding-consent-given-health-skipped.yaml  Consent given, Health denied or not installed: score from answers only
+    onboarding-resume.yaml                        Restarts on screens 3, 4, 8b and 9b open where the user left
+    onboarding-large-text.yaml                    200% text in Azerbaijani: every screen reachable, screenshots
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
       check-tabs.yaml            Checks the four tabs in one language
+      consent-give.yaml          Screen 3: tick the box, Connect, answer the system Health screen
+      health-permission.yaml     Allows or denies the system Health screen (iOS sheet, Health Connect)
+      finish-onboarding.yaml     Screen 9b to Home (sign-in is a stub today)
+      complete-onboarding.yaml   Setup only: Welcome to Home quickly, for the language flows
   src/
     cli.ts                       Runner behind `pnpm e2e` and `pnpm e2e:check`
     testIds.ts                   The test ID convention, as code
@@ -25,10 +33,14 @@ apps/e2e/
 | Flow | Tags | Runs by default | Status |
 |---|---|---|---|
 | smoke-launch | smoke | Yes | Ready. Accepts Home or the onboarding welcome screen as the first screen. |
-| language-en, -az, -ja | language | Yes | Ready. Expected text is checked against `core-i18n` in `pnpm test`. |
-| onboarding-happy-path, onboarding-skip-all | onboarding, pending | No (`--include-pending`) | Written against the test IDs in [section 4](#4-onboarding-test-ids) before the screens exist. Remove `pending` when onboarding lands and the flows pass. |
+| language-en, -az, -ja | language | Yes | Ready. Expected text is checked against `core-i18n` in `pnpm test`. A fresh install opens on onboarding, so these finish it first with `complete-onboarding.yaml`. |
+| onboarding-happy-path, -skip-all, -consent-given-health-skipped, -resume | onboarding | Yes | Use the real test IDs from the onboarding screens ([section 4](#4-onboarding-test-ids)). Syntax-checked; first device run still to do. |
+| onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
+| onboarding-consent-declined | onboarding, pending | No (`--include-pending`) | Waits for Sulaman's change: a declined consent leaves out screens 5-7 and "Not now" never gives consent. Remove `pending` when it lands and the flow passes. |
 
-**What `pnpm test` checks without a device** (`apps/e2e/src/flows.test.ts`): every flow targets `com.tothe100.app`, has a name and known tags, uses only test IDs that follow [section 3](#3-test-id-convention), refers only to subflows that exist, and the language flows expect exactly the tab titles in `packages/core-i18n`. A copy change in `core-i18n` without the flow change fails here, not on a simulator.
+**What `pnpm test` checks without a device** (`apps/e2e/src/flows.test.ts`): every flow targets `com.tothe100.app`, has a name and known tags, uses only test IDs that follow [section 3](#3-test-id-convention), refers only to subflows that exist, every onboarding flow ends with `finish-onboarding.yaml` (so flows that keep state find Home), there is a 200% text flow in a language other than English, and the language flows expect exactly the tab titles in `packages/core-i18n`. A copy change in `core-i18n` without the flow change fails here, not on a simulator.
+
+**Order and state.** The runner runs flows in file-name order. The onboarding flows clear the app's data first; the language flows keep it (Android needs that for the app language) and finish onboarding if they find the welcome screen. A device left in the middle of onboarding by a failed run makes the language flows fail; reinstall the app or run an onboarding flow first.
 
 ## 2. Run the flows locally
 
@@ -61,7 +73,7 @@ From the repo root, with one simulator or emulator running:
 pnpm e2e --platform ios                         # every flow not tagged pending
 pnpm e2e --platform android
 pnpm e2e --platform ios --flow language-az      # one flow (part of the file name)
-pnpm e2e --platform ios --include-pending       # also the onboarding flows
+pnpm e2e --platform ios --include-pending       # also the pending flows (consent declined)
 pnpm e2e --platform ios --dev-server http://localhost:8081   # development build with Metro
 pnpm e2e --platform android --device emulator-5554           # pick a device when several are running
 pnpm e2e:check                                  # syntax check of every flow file, no device needed
@@ -80,15 +92,28 @@ The app follows the device language (`apps/mobile/src/i18n.ts`); there is no in-
 
 When the in-app language setting exists, add a flow that switches language there and checks the change without a restart.
 
-### Later: large text and pseudo-locale runs
+### Large text (200%)
 
-Planned for the release screenshot run in the [test strategy](test-strategy.md#1-test-levels-and-tools), not automated yet:
-- 200% text: iOS `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`; Android `adb shell settings put system font_scale 2.0`. Then run the language flows and compare the screenshots.
-- Pseudo-locale: a development build started with `EXPO_PUBLIC_PSEUDO_LOCALE=1`.
+Maestro 2.6 has no command for the system text size. For flows tagged `largeText`, `pnpm e2e` sets it before the flow and puts the device's own size back afterwards (also when the flow fails):
+
+| Platform | Set | Why this value |
+|---|---|---|
+| iOS simulator | `xcrun simctl ui <device or booted> content_size accessibility-large` | Body text 33 pt of 17, about 194%: the closest step to 200% without going over (the next step is about 235%) |
+| Android emulator | `adb shell settings put system font_scale 2.0` | Exactly 200% |
+
+On Android the runner also sets the flow's app language (as for language flows).
+
+**Manual step** when running `onboarding-large-text.yaml` with plain `maestro test`: run the "Set" command above first, then put the size back with `xcrun simctl ui booted content_size large` or `adb shell settings put system font_scale 1.0`.
+
+The flow checks that every screen opens and that its buttons can be reached by scrolling (from 150% text the footer scrolls with the content). **It cannot see a cut-off word.** After the run, a person checks the screenshots in `apps/e2e/output/onboarding-large-text/` for truncated or overlapping text and records the result in the PR (PR checklist, "Large text"). On Android, if the screenshots come out in English, clearing the app data also cleared the app language on that emulator; start the emulator in Azerbaijani instead (`maestro start-device --platform android --device-locale az_AZ`).
+
+### Later: pseudo-locale runs
+
+Planned for the release screenshot run in the [test strategy](test-strategy.md#1-test-levels-and-tools): a development build started with `EXPO_PUBLIC_PSEUDO_LOCALE=1`.
 
 ## 3. Test ID convention
 
-Maestro finds elements by `testID` (iOS accessibility identifier, Android resource ID). Text changes with language and copy edits; test IDs do not. **Flows select by test ID. Text is only asserted, never used to find an element** (the one exception is the Expo dev menu's own English text in `launch-app.yaml`).
+Maestro finds elements by `testID` (iOS accessibility identifier, Android resource ID). Text changes with language and copy edits; test IDs do not. **Flows select by test ID. Text is only asserted, never used to find an element.** Two exceptions, both screens that are not ours and have no test IDs: the Expo dev menu's English text in `launch-app.yaml`, and the system Health permission screens in `subflows/health-permission.yaml` (English and Japanese on iOS; Android denies with the system Back button, so it works in every language). Both only tap with `optional: true`.
 
 **Format:** `<feature>.<screen>.<element>`, with more segments when needed.
 
@@ -119,24 +144,31 @@ Already in the app (`apps/mobile`):
 
 ## 4. Onboarding test IDs
 
-For Sulaman's onboarding screens ([design](../design/onboarding.md)). The pending flows use exactly these. If a screen needs a different ID, change it here and in the flows in the same PR; the Vitest checks keep the format honest.
+The IDs as they are in the onboarding screens (`apps/mobile/src/components/OnboardingSteps`, `OnboardingParts`), checked on 29 November 2026. The flows use exactly these. If a screen needs a different ID, change it here and in the flows in the same PR; the Vitest checks keep the format honest.
 
 | Screen | Root | Elements |
 |---|---|---|
-| All screens | | `onboarding.progress` (progress bar), `onboarding.back`; on each screen `onboarding.<screen>.continue` and, where skippable, `onboarding.<screen>.skip` |
-| 1 Welcome | `onboarding.welcome` | `.why.grandchildren`, `.why.independent`, `.why.travel`, `.why.energy`, `.why.family`, `.why.other`, `.haveAccount` |
-| 2 Main focus | `onboarding.focus` | `.option.energy`, `.option.sleep`, `.option.stress`, `.option.fitness`, `.option.eatingWell`, `.option.quitSmoking`, `.option.drinkLess`, `.option.notSure` |
-| 3 Your data | `onboarding.consent` | `.healthDataCheckbox`, `.readMore`, `.connectHealth`, `.notNow`; states `.state.notInstalled`, `.state.denied`, `.state.noConsent`. **No `.skip`** (consent is never skipped; "Not now" moves on) |
-| 4 Profile | `onboarding.profile` | `.birthYear`, `.height`, `.weight`, `.sex.female`, `.sex.male`, `.sex.preferNotToSay`, `.wheelchair`, `.hideWeight` |
-| 5 Tobacco | `onboarding.tobacco` | `.answer.never`, `.answer.usedTo`, `.answer.yes`; `.stopped.under1y`, `.stopped.1to5y`, `.stopped.5to15y`, `.stopped.over15y`; `.type.cigarettes`, `.type.vape`, `.type.hookah`, `.type.heatedTobacco`, `.type.cigarsOrPipe`; `.perDay`; `.quitPlan.yesLater`, `.quitPlan.no`; `.smokeAtHome.yes`, `.smokeAtHome.no` |
-| 6 Alcohol | `onboarding.alcohol` | `.answer.noOrRarely`, `.answer.yes`; `.auditC` (the follow-up block), `.auditC.q1`, `.auditC.q2`, `.auditC.q3` |
-| 7 Baseline | `onboarding.baseline` | `.vegetables.0to2`, `.vegetables.3to5`, `.vegetables.6to7`; `.crisisContacts.0`, `.crisisContacts.1to2`, `.crisisContacts.3to5`, `.crisisContacts.6plus`; `.strength.0`, `.strength.1`, `.strength.2plus`; `.bloodPressure.yes`, `.bloodPressure.roughly`, `.bloodPressure.no`; each question also `.notSure` |
-| 8 First score | `onboarding.firstScore` | `.mood.1` to `.mood.5`, `.drinks`; `.score` (score ring with a number) or `.building` ("Building your score"), `.firstStep`, `.makeFocus` |
-| 9 Rhythm | `onboarding.rhythm` | `.checkInTime.morning`, `.checkInTime.evening`, `.checkInTime.custom`; `.reviewDay.sat`, `.reviewDay.sun`, `.reviewDay.mon`; `.appLock`; `.signIn.apple`, `.signIn.google`, `.signIn.email` |
+| All screens | | `onboarding.progress` (progress bar), `onboarding.back` (not on Welcome); `onboarding.<screen>.skip` on focus, profile, tobacco, alcohol, baseline, checkIn and rhythm only |
+| Steppers (any screen) | | `<stepper>.increase`, `<stepper>.decrease`, `<stepper>.value`, for example `onboarding.profile.birthYear.increase`. An empty stepper's first tap sets its start value |
+| 1 Welcome | `onboarding.welcome` | `.continue`, `.haveAccount`; `.why.grandchildren`, `.why.independent`, `.why.travel`, `.why.energy`, `.why.family`, `.why.other`, `.why.otherText` (text field after "Other"). **No `.skip`** (Continue works with nothing chosen) |
+| 2 Main focus | `onboarding.focus` | `.continue`, `.skip`; `.option.energy`, `.option.sleep`, `.option.stress`, `.option.fitness`, `.option.eatingWell`, `.option.quitSmoking`, `.option.drinkLess`, `.option.notSure` |
+| 3 Your data | `onboarding.consent` | `.healthDataCheckbox` (checked state, not selected), `.tickBoxError`, `.readMore`, `.connectHealth`, `.notNow`; states `.state.noConsent`, `.state.denied`, `.state.unsupported` (each with `.continue`), `.state.notInstalled` (with `.openPlayStore`, `.skipInstall`). **No `.skip`** (consent is never skipped) |
+| 4 Profile | `onboarding.profile` | `.continue` ("Looks right"), `.skip`; steppers `.birthYear`, `.height`, `.weight`; `.sex.female`, `.sex.male`, `.sex.preferNotToSay`; `.hideWeight`; `.wheelchair.yes`, `.wheelchair.no` |
+| 5 Tobacco | `onboarding.tobacco` | `.continue`, `.skip`, `.whyWeAsk`; `.answer.never`, `.answer.usedTo`, `.answer.yes`; after "I used to": `.stopped.under1y`, `.stopped.1to5y`, `.stopped.5to15y`, `.stopped.over15y`; after "Yes": `.type.cigarettes`, `.type.vape`, `.type.hookah`, `.type.heatedTobacco`, `.type.cigarsOrPipe`, stepper `.perDay`, `.quitPlan.yesLater`, `.quitPlan.no`; for everyone `.smokeAtHome.yes`, `.smokeAtHome.no` |
+| 6 Alcohol | `onboarding.alcohol` | `.continue`, `.skip`, `.whyWeAsk`; `.answer.noOrRarely`, `.answer.yes`. `.auditC` is reserved for the AUDIT-C block (not built: waits for the WHO licence) |
+| 7 Baseline | `onboarding.baseline` | `.continue`, `.skip`; `.vegetables.0to2`, `.vegetables.3to5`, `.vegetables.6to7`; `.crisisContacts.0`, `.crisisContacts.1to2`, `.crisisContacts.3to5`, `.crisisContacts.6plus`; `.strength.0`, `.strength.1`, `.strength.2plus`; `.bloodPressure.yes`, `.bloodPressure.roughly`, `.bloodPressure.no`; each question also `.notSure` |
+| 8a First check-in | `onboarding.checkIn` | `.continue`, `.skip`. The answers on this screen still carry the `firstScore` prefix: `onboarding.firstScore.mood.1` to `.mood.5`; for drinkers only `onboarding.firstScore.drinks` (block), `.drinks.none`, `.drinks.1`, `.drinks.2`, `.drinks.3plus`, stepper `.drinks.count` |
+| 8b First score | `onboarding.firstScore` | `.score` (ring with a number) or `.building` ("Building your score"), `.state.noConsent` (no consent: no score at all), `.firstStep`; buttons `.makeFocus` and `.chooseLater` when there is a first step, otherwise `.continue`. **No `.skip`** |
+| 9a Rhythm | `onboarding.rhythm` | `.continue`, `.skip`; `.checkInTime.morning`, `.checkInTime.evening`, `.checkInTime.custom`, stepper `.checkInTime.picker`; `.reviewDay.sat`, `.reviewDay.sun`, `.reviewDay.mon`; `.appLock` |
+| 9b Save your score | `onboarding.save` | The sign-in buttons still carry the `rhythm` prefix: `onboarding.rhythm.signIn.apple`, `onboarding.rhythm.signIn.google`, `onboarding.rhythm.signIn.email`. **No `.skip`** |
 
 Elements in the table are written relative to the root: `.why.travel` on Welcome is `onboarding.welcome.why.travel`.
 
-The flows stop at the sign-in buttons. Apple and Google sign-in cannot be automated on a simulator; an email sign-in flow needs a test account on the local Supabase and comes with the sync work.
+**Open for Sulaman** (not blocking; rename in one PR together with the flows): the answers on 8a should be `onboarding.checkIn.mood.*` and `onboarding.checkIn.drinks.*`, and the buttons on 9b `onboarding.save.signIn.*`, so every element starts with its screen's root. The loading and "couldn't open your answers" views have no test ID yet; proposed `onboarding.loading` and `onboarding.storageError` (with `.tryAgain`).
+
+**Sign-in.** Every sign-in button returns "unavailable" today and onboarding finishes on the phone, so `finish-onboarding.yaml` taps the email button to reach Home. When sign-in is built (Gunduz), Apple and Google cannot be automated on a simulator, and email sign-in needs a test account on the local Supabase.
+
+**Health permission.** `consent-give.yaml` answers the system screen through `health-permission.yaml`. iOS remembers a Health answer for the app even after its data is cleared, so after the first run the sheet no longer appears; the flows still pass (iOS never tells the app whether read access was allowed). To see the sheet again, erase the simulator (`xcrun simctl erase <device>`).
 
 ## 5. Writing a flow
 
@@ -153,7 +185,9 @@ The flows stop at the sign-in buttons. Apple and Google sign-in cannot be automa
 
 - The flows have been **syntax-checked** with Maestro 2.6.0 but have **not yet run on a simulator or emulator** (first run is the next step; see the PR description). Expect small fixes on the first run, especially the Android tab-label check (`childOf` the tab button) and the per-app language reset.
 - On iOS, React Navigation reads each tab as "Home, tab, 1 of 4", with "tab, 1 of 4" always in English, also in Azerbaijani and Japanese. The flow accepts any suffix so it keeps passing when this is fixed (Sulaman and Seima; tracked in the PR).
-- Health permission dialogs and real health data are not covered here; they stay on the [device test sheet](device-test-sheet.md).
+- The onboarding flows answer the system Health screen, but only on simulators without health data. Real health data, the profile pre-fill from Health, and turning access off afterwards stay on the [device test sheet](device-test-sheet.md).
+- No default age (an empty birth year until the first tap) is not asserted by the flows: the stepper's empty value is a dash that Maestro reads differently on iOS and Android. It belongs in the mobile unit tests (Sulaman) and is on the device test sheet.
+- 200% text: the flow proves every button is reachable; truncation is judged by a person from the screenshots (section 2, "Large text").
 
 ## 7. CI proposal (for the founder)
 
