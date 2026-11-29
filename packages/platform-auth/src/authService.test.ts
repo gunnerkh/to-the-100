@@ -1,0 +1,128 @@
+import { createClient } from '@supabase/supabase-js'
+import { describe, expect, it, vi } from 'vitest'
+import { createAuthService, type AuthClient } from './authService'
+
+const session = { user: { id: 'user-1' } }
+
+const createFakeAuth = (overrides: Partial<AuthClient> = {}): AuthClient => ({
+  signInWithOtp: vi.fn(async () => ({ error: null })),
+  verifyOtp: vi.fn(async () => ({ data: { session }, error: null })),
+  signInWithIdToken: vi.fn(async () => ({ data: { session }, error: null })),
+  getSession: vi.fn(async () => ({ data: { session: null } })),
+  onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+  signOut: vi.fn(async () => ({ error: null })),
+  ...overrides,
+})
+
+describe('createAuthService', () => {
+  it('accepts the real Supabase auth client', () => {
+    // Type check only: the narrow AuthClient must stay compatible with supabase-js.
+    const client = createClient('http://127.0.0.1:1', 'placeholder-anon-key', { auth: { persistSession: false } })
+    const auth: AuthClient = client.auth
+    expect(createAuthService(auth)).toBeDefined()
+  })
+
+  describe('sendEmailCode', () => {
+    it('sends a code and lets new addresses create an account', async () => {
+      const auth = createFakeAuth()
+      expect(await createAuthService(auth).sendEmailCode('  someone@example.com ')).toBe('sent')
+      expect(auth.signInWithOtp).toHaveBeenCalledWith({ email: 'someone@example.com', options: { shouldCreateUser: true } })
+    })
+
+    it('refuses an address without calling the server', async () => {
+      const auth = createFakeAuth()
+      expect(await createAuthService(auth).sendEmailCode('not-an-address')).toBe('invalidEmail')
+      expect(auth.signInWithOtp).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      [{ status: 429 }, 'rateLimited'],
+      [{ status: 400, code: 'over_email_send_rate_limit' }, 'rateLimited'],
+      [{ status: 400, code: 'email_address_invalid' }, 'invalidEmail'],
+      [{ status: 500 }, 'failed'],
+    ])('maps the server error %o to %s', async (error, expected) => {
+      const auth = createFakeAuth({ signInWithOtp: vi.fn(async () => ({ error })) })
+      expect(await createAuthService(auth).sendEmailCode('someone@example.com')).toBe(expected)
+    })
+
+    it('answers failed when the request throws (offline)', async () => {
+      const auth = createFakeAuth({ signInWithOtp: vi.fn(async () => Promise.reject(new Error('offline'))) })
+      expect(await createAuthService(auth).sendEmailCode('someone@example.com')).toBe('failed')
+    })
+  })
+
+  describe('verifyEmailCode', () => {
+    it('signs in with the code, ignoring spaces', async () => {
+      const auth = createFakeAuth()
+      expect(await createAuthService(auth).verifyEmailCode('someone@example.com', '123 456')).toBe('signedIn')
+      expect(auth.verifyOtp).toHaveBeenCalledWith({ email: 'someone@example.com', token: '123456', type: 'email' })
+    })
+
+    it('refuses a code that is not digits without calling the server', async () => {
+      const auth = createFakeAuth()
+      expect(await createAuthService(auth).verifyEmailCode('someone@example.com', 'abc')).toBe('invalidCode')
+      expect(auth.verifyOtp).not.toHaveBeenCalled()
+    })
+
+    it('answers invalidCode for an expired or wrong code', async () => {
+      const auth = createFakeAuth({
+        verifyOtp: vi.fn(async () => ({ data: { session: null }, error: { status: 403, code: 'otp_expired' } })),
+      })
+      expect(await createAuthService(auth).verifyEmailCode('someone@example.com', '123456')).toBe('invalidCode')
+    })
+
+    it('answers failed on a server error', async () => {
+      const auth = createFakeAuth({ verifyOtp: vi.fn(async () => ({ data: { session: null }, error: { status: 500 } })) })
+      expect(await createAuthService(auth).verifyEmailCode('someone@example.com', '123456')).toBe('failed')
+    })
+  })
+
+  describe('signInWithProvider', () => {
+    it('is unavailable until the provider is set up', async () => {
+      const auth = createFakeAuth()
+      const service = createAuthService(auth)
+      expect(service.hasProvider('apple')).toBe(false)
+      expect(await service.signInWithProvider('apple')).toBe('unavailable')
+      expect(auth.signInWithIdToken).not.toHaveBeenCalled()
+    })
+
+    it('signs in with the ID token and nonce from the provider', async () => {
+      const auth = createFakeAuth()
+      const service = createAuthService(auth, {
+        nativeProviders: { google: { getIdToken: async () => ({ idToken: 'id-token', nonce: 'raw-nonce' }) } },
+      })
+      expect(service.hasProvider('google')).toBe(true)
+      expect(await service.signInWithProvider('google')).toBe('signedIn')
+      expect(auth.signInWithIdToken).toHaveBeenCalledWith({ provider: 'google', token: 'id-token', nonce: 'raw-nonce' })
+    })
+
+    it('passes a cancel through', async () => {
+      const service = createAuthService(createFakeAuth(), {
+        nativeProviders: { apple: { getIdToken: async () => 'cancelled' as const } },
+      })
+      expect(await service.signInWithProvider('apple')).toBe('cancelled')
+    })
+  })
+
+  it('reports the current user and changes', async () => {
+    let callback: ((event: string, value: typeof session | null) => void) | undefined
+    const unsubscribe = vi.fn()
+    const auth = createFakeAuth({
+      getSession: vi.fn(async () => ({ data: { session } })),
+      onAuthStateChange: vi.fn((listener) => {
+        callback = listener
+        return { data: { subscription: { unsubscribe } } }
+      }),
+    })
+    const service = createAuthService(auth)
+    const seen: (string | null)[] = []
+
+    expect(await service.current()).toEqual({ userId: 'user-1' })
+    const stop = service.onChange(({ userId }) => seen.push(userId))
+    callback?.('SIGNED_OUT', null)
+    stop()
+
+    expect(seen).toEqual([null])
+    expect(unsubscribe).toHaveBeenCalled()
+  })
+})
