@@ -1,0 +1,32 @@
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useMemo } from 'react'
+import { SnapScreen } from '../components'
+import { useCheckIn } from '../hooks'
+import { createAppSnapServices } from '../snapServices'
+
+// Snap or say, a full-screen modal. Opened from Home ("Snap or say a meal"), the check-in Food card, or the Drinks
+// card microphone (`mode=voice`). `from=checkIn` returns to the check-in, which shows what the log filled in.
+const SnapRoute = () => {
+  const router = useRouter()
+  const { mode, from } = useLocalSearchParams<{ mode?: string; from?: string }>()
+  const services = useMemo(() => createAppSnapServices(), [])
+  const { showToast } = useCheckIn()
+  const isFromCheckIn = from === 'checkIn'
+
+  return (
+    <SnapScreen
+      services={services}
+      startWith={mode === 'voice' ? 'voice' : 'choose'}
+      onClose={() => router.back()}
+      onChooseFoods={() => (isFromCheckIn ? router.back() : router.replace('/check-in'))}
+      // TODO(Sulaman): the paywall is not built; the stub says so.
+      onSeePlus={() => router.replace({ pathname: '/not-built', params: { target: 'paywall' } })}
+      onSaved={() => {
+        showToast('snapSaved')
+        router.back()
+      }}
+    />
+  )
+}
+
+export default SnapRoute

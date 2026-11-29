@@ -17,4 +17,6 @@ export type CardProps = {
   onLayout?: (event: LayoutChangeEvent) => void
   // The card's title, for moving screen reader focus to it.
   headerRef?: RefObject<ViewInstance | null>
+  // Opens Snap or say: the Food card's button ("choose"), the Drinks card microphone ("voice").
+  onSnapOrSay?: (mode: 'choose' | 'voice') => void
 }

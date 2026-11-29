@@ -172,12 +172,33 @@ Already in the app (`apps/mobile`):
 | Home header | `home.header` | `.greeting`, `.date` (default text only), `.offline` (offline note) |
 | Score card | `home.score` | One of `.state.loading`, `.state.off`, `.state.building`, `.state.number` (the card's button, with the screen reader label), `.state.error`; `.ring`, `.number` (number states only; hidden from screen readers, so Maestro may need `includeHiddenElements`-style matching), `.status` (the one status line), `.areas` (third line); links `.seeWhy`, `.seeWhatChanged`, `.howItWorks` (building and consent off) |
 | Review card | `home.review` | Review day only |
-| Today | `home.today` | `.checkInRow` with `.checkInCount` or `.checkInDone` (value), `.sleepRow`, `.stepsRow`, `.checkSettings` (no step data), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay`, `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
+| Today | `home.today` | `.checkInRow` with `.checkInCount` or `.checkInDone` (value), `.sleepRow`, `.stepsRow`, `.checkSettings` (no step data), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay` (opens `snap.screen`), `.state.loading`, `.state.error`, `.tryAgain` |
 | Focus card | `home.focus` | `.title`, `.progress` (focus chosen); `.choose` (no focus) |
 | Your areas | `home.areas` | Group cards `home.areas.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; rows `home.area.<pillarId>` (`activity`, `fitness`, `sleep`, `body`, `food`, `smokeFree`, `alcohol`, `mood`, `familyFriends`, `purpose`, `healthNumbers`) |
-| Toasts | | `home.toast.checkInDone`, `home.toast.changesSaved` |
+| Toasts | | `home.toast.checkInDone`, `home.toast.changesSaved`, `home.toast.snapSaved` ("Saved to today.") |
 | Not built stub | `home.notBuilt` | `.title`, `.back`. Every Home link except the check-in opens it |
 | Need help | `needHelp.screen` | `needHelp.close`, `.title`, `.debugBanner` (development builds), `.footer`; layouts `needHelp.state.lines`, `.state.noVerifiedLine` (Azerbaijan, 5.1), `.state.notCovered` (3.1); `needHelp.emergency.text`, `needHelp.emergency.call`, `.emergency.second` (Japan 110), `.emergency.number` and `.emergency.secondNumber` with `needHelp.noCalls` (device can't call, or a tel:/sms: link failed); `needHelp.lines`, cards `needHelp.line.0` ... `.line.2` with `.number`, `.call`, `.text`, `.chat`; `needHelp.trust`, `.trust.message`; `needHelp.directory`; `needHelp.country.change`, `.country.list`, `.country.option.az` (`jp`, `us`, `gb`, `ie`, `ca`, `au`, `in`, `other`) |
+
+### Snap or say test IDs (Sulaman, 30 Nov 2026)
+
+Opened by `home.today.snapOrSay`, `checkIn.food.snapOrSay` and `checkIn.drinks.voice` (straight to `snap.voice`). Every view has `.title`; views with a close button have `.close`. The development build uses the fake `ai-extract` client (no network, Free plan, 3 reads a day; see `apps/mobile/src/fakeAiExtractClient.ts`), so flows can reach every state without a server.
+
+| View | Root | Elements |
+|---|---|---|
+| Snap or say screen | `snap.screen` | `.takePhoto`, `.sayIt` (each with `.offline`, the "Needs internet" words, when offline), `.chooseFoods`, `.offlineLine`; while loading the check-in: `.state.error`, `.tryAgain` |
+| Checking the limit | `snap.checking` | |
+| Free limit sheet | `snap.limit` | `.body`, `.chooseFoods`, `.seePlus` |
+| Plus fair-use sheet | `snap.fairUse` | `.body`, `.chooseFoods` (no See Plus) |
+| Camera off | `snap.cameraOff` | `.chooseFoods`, `.gallery`, `.openSettings` |
+| Say it | `snap.voice` | `.field` (type or dictate), `.continue`, `.empty`, `.back` |
+| Reading | `snap.reading` | `.line`, then `.slow` after 5 s; `.cancel` |
+| Couldn't read | `snap.failed` | `.aiLabel`; one of `.state.couldNotRead`, `.state.voiceNotUnderstood`, `.state.notFound`, `.state.dropped`; `.notCounted` (Free only), `.tryAgain`, `.chooseFoods` or `.typeIt` |
+| Confirm | `snap.confirm` | `.aiLabel`, `.checkLine`, `.transcript`, `.thumbnail`, `.section.food` (`.drink`, `.activity`, `.people`), chips `snap.confirm.item.N` (N counts across sections, top to bottom) with `.text` (opens the editor; its label is the screen-reader line), `.notSure`, `.change`, `.remove`, and after a remove `.removed` with `.undo`; `.empty`, `.add`, `.looksRight`, `.retake` (photo) or `.sayAgain` (voice), `.saveError` |
+| Discard dialog | `snap.discard` | `.title`, `.keep`, `.discard` |
+| Item editor | `snap.edit` | `.back`, `.name`, `.group.<chip id>` (`vegetables` … `healthyOils`, `noGroup`, `processedMeat` … `verySalty`), `.activity.<kind>`, `.minutes` (stepper), `.people.<kind>`, `.done`, `.remove` |
+| Drink editor | `snap.editDrink` | `.back`, `.kind.<drink kind>` (`beer`, `wine`, `spirits`, `sake`, `shochu`, `chuhaiOrHighball`, `otherAlcohol`, `notAlcohol`, `water`, `tea`, `coffee`, `fruitJuice`, `sugaryDrink`), `.size.<ml>`, `.size.other`, `.otherSize`, `.strength.5` (`.7`, `.9`, `.notSure`), `.count` (stepper), `.total`, `.done`, `.remove` |
+| Add an item | `snap.add` | `.back`, `.section.food` (`.drink`, `.activity`, `.people`), `.field`, `.needsName`, `.suggestions`, `.suggestion.N`, `.group.<chip id>`, `.add`, `.cancel` |
+| Check-in cards | | `checkIn.food.fromLogs` ("From the meals you logged"), `checkIn.drinks.fromLogs` ("From your logs: about … drinks") |
 
 `checkIn.mood.needHelp` (check-in Mood card) and `tabs.me.needHelp` open `needHelp.screen`. The old stub's `needHelp.screen.back` is gone (the screen is a modal with `needHelp.close`).
 

@@ -25,7 +25,8 @@ export type CheckInStatus = 'loading' | 'error' | 'ready'
 // Without the score consent nothing is scored (compliance 3.3); the answers stay on the phone only.
 export type CheckInScoreState = { status: 'loading' } | { status: 'noConsent' } | { status: 'ready'; result: ScoreResult }
 
-export type CheckInToast = 'checkInDone' | 'changesSaved'
+// 'snapSaved': "Saved to today." after a Snap or say log (snap-confirm 7.3).
+export type CheckInToast = 'checkInDone' | 'changesSaved' | 'snapSaved'
 
 // Settings the check-in depends on that have no screen yet.
 export type CheckInSettings = {
@@ -55,6 +56,7 @@ export type CheckInContextValue = {
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
   toast: CheckInToast | null
+  showToast: (toast: CheckInToast) => void
   dismissToast: () => void
   retry: () => void
 }
@@ -222,10 +224,11 @@ export const useCheckInState = (
   }, [answers, dateKeys, hasScoreConsent, health, records, services, status])
 
   const dismissToast = useCallback(() => setToast(null), [])
+  const showToast = useCallback((next: CheckInToast) => setToast(next), [])
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   return useMemo(
-    () => ({ status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, dismissToast, retry }),
-    [status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, dismissToast, retry],
+    () => ({ status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, showToast, dismissToast, retry }),
+    [status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, showToast, dismissToast, retry],
   )
 }

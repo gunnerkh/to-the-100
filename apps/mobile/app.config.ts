@@ -64,6 +64,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Health Connect permission-rationale intent filter and activity alias; the permission delegate is
     // registered by the Expo module in the same package.
     'react-native-health-connect',
+    // Snap or say: the system camera and photo picker. No microphone: voice is the keyboard's own dictation, so the
+    // words are turned into text on the phone (architecture 7.2). The usage text is translated in ./locales.
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: englishLocale.ios.NSCameraUsageDescription,
+        photosPermission: englishLocale.ios.NSPhotoLibraryUsageDescription,
+        microphonePermission: false,
+      },
+    ],
   ],
   // TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here.
 })

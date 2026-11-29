@@ -12,6 +12,8 @@ export type CheckInSheetProps = {
   // Answers are already saved on tap, so closing never loses anything.
   onClose: () => void
   onNeedHelp: () => void
+  // Snap or say from the Food card ("choose") or the Drinks card microphone ("voice").
+  onSnapOrSay?: (mode: 'choose' | 'voice') => void
 }
 
 const formatDay = (language: string, day: string) =>
@@ -50,7 +52,7 @@ export const CheckInSheet = (props: CheckInSheetProps) => {
   )
 }
 
-const CheckInSheetContent = ({ onClose, onNeedHelp }: CheckInSheetProps) => {
+const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -112,6 +114,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp }: CheckInSheetProps) => {
         cardTops.current[index] = event.nativeEvent.layout.y
       },
       headerRef: headerRefs[index],
+      onSnapOrSay,
     }
     switch (planned.card) {
       case 'sleep':

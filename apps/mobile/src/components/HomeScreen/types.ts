@@ -1,8 +1,9 @@
 import type { PillarId } from '@tothe100/core-scoring'
 
-// Where Home's taps go (build spec 3.3, 4.1, 5, 6). Only the check-in is built; the route decides the rest.
+// Where Home's taps go (build spec 3.3, 4.1, 5, 6). The check-in and Snap or say are built; the route decides the rest.
 export type HomeLink =
   | { to: 'checkIn' }
+  | { to: 'snapOrSay' }
   | { to: 'howScoreWorks' }
   | { to: 'whatChanged' }
   | { to: 'whyScoreMoved' }

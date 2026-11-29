@@ -132,11 +132,11 @@ describe('Home header, Today and below', () => {
     expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Welcome back')
   })
 
-  it('puts "Start check-in" and "Snap or say a meal" side by side; Snap or say is a stub', async () => {
-    await renderHome()
+  it('puts "Start check-in" and "Snap or say a meal" side by side; Snap or say opens its screen', async () => {
+    const { onOpen } = await renderHome()
     expect(screen.getByTestId('home.today.startCheckIn')).toBeTruthy()
     await fireEvent.press(screen.getByTestId('home.today.snapOrSay'))
-    expect(screen.getByTestId('home.today.snapPlaceholder')).toBeTruthy()
+    expect(onOpen).toHaveBeenCalledWith({ to: 'snapOrSay' })
   })
 
   it('asks to confirm sleep and points to settings without step data', async () => {

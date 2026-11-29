@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { clearPatch, isCardAnswered } from '../../checkInAnswers'
 import { checkInDrinksStepper, largestTextFontScale, minTapTarget, spacing } from '../../consts'
-import { useThemeColors } from '../../hooks'
-import { AppText, Disclosure, SingleChoice, StatusMessage, Stepper } from '../OnboardingParts'
+import { useMealLogs, useThemeColors } from '../../hooks'
+import { displayDrinkCount } from '../../snapDrinks'
+import { AppText, Disclosure, SingleChoice, Stepper } from '../OnboardingParts'
 import { CheckInCard } from './CheckInCard'
 import type { CardProps } from './types'
 
@@ -24,11 +24,12 @@ const drinksFor: Record<DrinksChoice, number> = { none: 0, '1': 1, '2': 2, three
 // Card C (drinkers with score consent; a day card). "None" is 0 drinks, a real answer. Every "1 drink" example is
 // 10 g of pure alcohol; larger containers show their count (scoring spec 6.8, glossary G52).
 // TODO(Halimat): drink pictures per language; until then the sizes are text in a "See drink sizes" link.
-export const DrinksCard = ({ answers, onAnswer, onFinished, dayTag, onLayout, headerRef }: CardProps) => {
+export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay }: CardProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()
-  const [showsVoicePlaceholder, setShowsVoicePlaceholder] = useState(false)
+  // Grams from drinks confirmed by Snap or say; the nearest answer was filled in when the log was saved (card C).
+  const loggedGrams = useMealLogs()?.forDay(day)?.alcoholGrams ?? 0
   const numberFormat = new Intl.NumberFormat(i18n.language)
   const choice = drinksChoiceFor(answers.drinks)
 
@@ -63,18 +64,22 @@ export const DrinksCard = ({ answers, onAnswer, onFinished, dayTag, onLayout, he
             layout={fontScale >= largestTextFontScale ? 'fill' : 'chip'}
           />
         </View>
-        {/* Voice comes with Snap or say; until then the microphone only says so. */}
+        {/* Opens Snap or say on the voice screen. */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('checkIn.drinks.voiceA11yLabel')}
-          onPress={() => setShowsVoicePlaceholder(true)}
+          onPress={() => onSnapOrSay?.('voice')}
           testID="checkIn.drinks.voice"
           style={({ pressed }) => [styles.mic, { borderColor: themeColors.accent, opacity: pressed ? 0.7 : 1 }]}
         >
           <Ionicons name="mic-outline" size={24} color={themeColors.accent} />
         </Pressable>
       </View>
-      {showsVoicePlaceholder ? <StatusMessage text={t('checkIn.food.snapComingSoon')} testID="checkIn.drinks.voicePlaceholder" /> : null}
+      {loggedGrams > 0 ? (
+        <AppText variant="secondary" testID="checkIn.drinks.fromLogs">
+          {t('checkIn.drinks.fromLogs', { count: displayDrinkCount(loggedGrams) })}
+        </AppText>
+      ) : null}
       {choice === 'threeOrMore' ? (
         <Stepper
           label={t('checkIn.drinks.countLabel')}

@@ -1,5 +1,7 @@
 {
   "ios": {
-    "NSHealthShareUsageDescription": "To-the-100 gündəlik vərdişlərinizi göstərmək üçün addım və yuxu məlumatlarınızı oxuyur. Tətbiq bu məlumatları yalnız oxuyur və heç vaxt dəyişmir."
+    "NSHealthShareUsageDescription": "To-the-100 gündəlik vərdişlərinizi göstərmək üçün addım və yuxu məlumatlarınızı oxuyur. Tətbiq bu məlumatları yalnız oxuyur və heç vaxt dəyişmir.",
+    "NSCameraUsageDescription": "To-the-100 kameradan yalnız yeməyin şəklini çəkəndə istifadə edir. Şəkil oxunur, sonra silinir.",
+    "NSPhotoLibraryUsageDescription": "To-the-100 şəkillərinizi yalnız yemək şəkli seçəndə açır. Şəkil oxunur, sonra silinir."
   }
 }

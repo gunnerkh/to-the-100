@@ -1,6 +1,7 @@
 import { createHealthAdapter } from '@tothe100/platform-health'
 import {
   createCheckInRepository,
+  createFoodDayRepository,
   createOnboardingRepository,
   openEncryptedDatabase,
   type SqlDatabase,
@@ -12,6 +13,7 @@ import { createCheckInStore, type CheckInStore } from './checkInStore'
 import { healthConsentPurpose } from './consts'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
+import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
@@ -45,6 +47,10 @@ const openAppDatabase = (): Promise<SqlDatabase> => {
 
 export const openAppCheckInStore = async (): Promise<CheckInStore> =>
   createCheckInStore(createCheckInRepository(await openAppDatabase()), { now: () => new Date(), newId: randomUUID })
+
+// Snap or say's confirmed AI meal results (food_days), in the same encrypted database.
+export const openAppMealLogStore = async (): Promise<MealLogStore> =>
+  createMealLogStore(createFoodDayRepository(await openAppDatabase()), { now: () => new Date(), newId: randomUUID })
 
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const db = await openAppDatabase()
