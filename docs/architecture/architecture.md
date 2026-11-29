@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 28 November 2026 |
+| Last updated | 29 November 2026 (founder decisions 26-30) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -62,10 +62,9 @@ packages/
   core-types/              Shared domain types (pillars, inputs, records)
   core-content/            Actions, crisis lines, food and drink catalogues per language
   core-i18n/               Translations and formatting helpers
-  core-sync/               Sync protocol types and conflict rules
   platform-health/         HealthKit and Health Connect adapters
   platform-storage/        Encrypted SQLite, migrations, repositories
-  platform-sync/           Sync record types, last-write-wins merge, outbox; later the push/pull client
+  platform-sync/           Sync record types, merge rules (delete wins), outbox; later the push/pull client
   platform-notifications/  Local scheduling and the 1-a-day budget
   platform-capture/        Camera, on-device OCR, on-device speech-to-text
   platform-ui/             React Native UI kit (cards, chips, steppers, score ring)
@@ -158,10 +157,48 @@ Raw Health samples are not copied into the database; the app stores only daily t
 
 ### 5.3 Sync model
 - Every record has `id` (UUID), `user_id`, `updated_at`, `deleted` and `device_id`.
-- Push local changes, then pull changes since the last cursor; last-write-wins per record, which is safe because each record has one owner (the user).
-- "Last write" means last to reach the server: the server sets `updated_at` on every write, so only server times are compared, never phone clocks (a phone with a wrong clock cannot win or lose a conflict). A local change not yet pushed always wins over a pulled copy, because it reaches the server later. On equal `updated_at`, a delete wins; otherwise the server copy wins. Deletes are tombstones (`deleted = true`) that sync like any change. Implemented in `platform-sync` (`mergeRecord`).
+- Push local changes, then pull changes since the last cursor; last-write-wins per record, except that a delete always wins (5.3.1). Safe because each record has one owner (the user).
+- "Last write" means last to reach the server: the server sets `updated_at` on every write, so only server times are compared, never phone clocks (a phone with a wrong clock cannot win or lose a conflict). A local change not yet pushed wins over a pulled copy, because it reaches the server later, unless the pulled copy is a delete. Deletes are tombstones (`deleted = true`) that sync like any change and are final: a deleted record is never brought back. Implemented in `platform-sync` (`mergeRecord`); the delete-wins change is decided but not coded yet (5.3.1).
 - Runs on app open, after a check-in, and when connectivity returns. Background sync is best-effort.
 - Server tables mirror the synced tables. Row-level security: users can read and write only their own rows; buddies can read only the `shared_status` view (score, steps, check-in done, focus progress) for items the owner has turned on.
+
+### 5.3.1 Sync decisions (29 Nov 2026, Hirao)
+
+Answers to Gunduz's questions from the start of `platform-sync`.
+
+**1. Tombstone field: boolean `deleted`, no `deletedAt`.** Keep `deleted` as it is in the server migrations, `platform-storage` and `SyncRecord`.
+- Reason: deletes are final (decision 3), so the tombstone's own `updated_at`, stamped by the server, is the delete time. The 30-day purge selects `deleted and updated_at < now() - interval '30 days'`. A `deleted_at` column would hold the same value and could drift from it.
+- Trade-off: "when was this deleted" is only readable from `updated_at`. That is enough for the purge and for support.
+
+**2. No `core-sync` package for now. The merge rules stay in `platform-sync`.** The `core-sync` line is removed from the tree in section 3.
+- Reason: the rules have one consumer (`platform-sync`'s own pull path), and feature packages may already depend on `platform-*`. The server does not merge: it stamps `updated_at` and enforces decision 3 in SQL. A separate package would add a `package.json`, a build and lint entry, and a boundary with nothing on the other side.
+- Condition: `mergeRecord`, `mergePulledRecords` and the types stay pure TypeScript with no React Native, Expo or Supabase imports, so they can move out unchanged. Split them into `core-sync` when a second consumer appears that is not allowed to use `platform-*`, for example a `core-*` package or `tools/`.
+- Trade-off: pure logic sits in a platform package for a while. Moving it later takes an hour, and the files do not change.
+
+**3. Delete wins.** An edit that reaches the server after a delete does **not** bring the record back. This replaces plain last-write-wins for deletes.
+- Users: someone who deletes a meal log, a drink or a weight entry on their phone and then sees it come back from their tablet (or from the same phone after an offline edit) reads that as a bug, and the score is wrong until they delete it again. Deleting health data is also a privacy action: it has to stick.
+- Family plan and buddies: every record has one owner, so the only real conflict is the same user's two devices. A family organiser never edits a member's records. The sharing case matters most: if a user removes a buddy share and an old offline edit brings it back, data is shared again without consent. Delete wins rules that out.
+- Undo: "Undo" right after a delete works locally, because it replaces the outbox entry before the push. After the delete has reached the server, restoring creates a new record with a new id.
+- Trade-off: an edit made offline on a second device after a delete on the first is lost. That is rare, and it is the outcome that matches what the user did last on purpose.
+
+New merge order (`mergeRecord`):
+1. No local copy: take the remote one (including a tombstone).
+2. Either copy is deleted: the deleted copy wins. A pulled tombstone beats an unpushed local edit, and that local edit is dropped from the outbox. A local unpushed delete beats a pulled edit. If both are deleted, take the remote one.
+3. The local copy has an unpushed change: keep it.
+4. Otherwise the later `updatedAt` wins. On equal times the server copy wins.
+
+The server enforces the same rule, so a client that skips it cannot bring a row back. An update to a row with `deleted = true` is ignored and the push returns the tombstone. A tombstone purged after 30 days cannot come back either: the push client updates (never upserts) records the server already has, so an update that matches 0 rows is dropped. Only records created on the phone and never pushed are inserted. Per-day tables (`checkins`, `food_days`, `health_daily`, `extras`) need their `unique (user_id, day…)` constraints to cover live rows only, so a user can redo a deleted check-in for the same day as a new record.
+
+Two things are unchanged: append-only tables (`consents`, `events`) never update or delete over sync, and account deletion (5.4) removes rows rather than writing tombstones.
+
+**4. Move onboarding out of `apps/mobile` before the check-in screens start.** That move is now the first task of the next mobile feature, not "later".
+- Trigger: the second feature that needs the same parts. Check-in will reuse `AnswerButton`, `ChoiceGroup`, `Stepper`, `Toggles`, `AppText`, `Disclosure` and the theme tokens. `feature-check-in` cannot import from `apps/mobile` (dependency direction), so these parts have to be in a package before check-in is built. Otherwise they get copied.
+- Order, each step a pure move with no behaviour change, in its own PR, after Sulaman's in-flight onboarding changes are merged:
+  1. `platform-ui` (about 1 day): `components/OnboardingParts/*` with generic names, plus `consts/theme.ts`, `useThemeColors` and `useReducedMotion`. No i18n keys and no domain types inside.
+  2. `feature-onboarding` (about 2 days): the steps, `onboardingFlow`, `onboardingAnswers`, `onboardingStore`, the hooks, the provider and the test harness. It exports the step screens, `OnboardingProvider`, `useOnboarding`, `stepPaths` and the `OnboardingServices` type. Jest moves with the RNTL tests (`jest-expo` preset in the package).
+  3. `apps/mobile` keeps the route files under `src/app/onboarding/`, the tab redirect, and the wiring in `onboardingServices.ts` (real adapters, `openEncryptedDatabase`, `expo-crypto`).
+- Scoring rules move to `core-scoring`, not to `feature-onboarding`. The rules in `firstScore.ts` (the default age when the birth year is skipped, the quit-year lower bounds, vape-only detection, the 7-day window) are scoring logic, so they go into the versioned config. The feature keeps only the mapping from its answer types.
+- Feature packages may list `expo-router` as a peer dependency for `useRouter`. Route files stay in the app. Trade-off: features are tied to Expo Router, which is acceptable because we ship one app.
 
 ### 5.4 Account deletion and export
 - Export: an edge function builds a JSON file of all server data; the app adds local-only data and shares the file.
@@ -217,9 +254,9 @@ See [scoring spec](../scoring/scoring-spec.md) for the rules.
 Region: EU (Frankfurt) by default. The data layer reads the backend URL from the user's region so that a second project (for example in Azerbaijan, if the law requires local storage) can be added without app changes. Japan stays on the EU project (EU-Japan mutual adequacy), subject to the APPI review.
 
 ## 9. Subscriptions
-- RevenueCat products: individual monthly and yearly, family monthly and yearly; first month free as an introductory offer.
-- Entitlement `plus` unlocks unlimited AI logging and insights.
-- Family plan: the payer creates a family group in our backend; members accept an invite and receive the entitlement through our backend (RevenueCat entitlements are per purchaser, so family membership is handled server-side and checked by `quota`). Health data is never shared through the family group.
+- RevenueCat products: individual monthly and yearly, family monthly and yearly, all in one subscription group; each carries the store's 1-month free introductory offer (founder decision 26). No app-granted free month.
+- Entitlement `plus` unlocks unlimited AI logging and insights. Lab report extractions do not count toward the free daily quota (team decision, [paywall 11](../design/paywall.md#11-team-decisions)).
+- Family plan (founder decision 27): up to 5 people including the payer; Apple Family Sharing is off on every product; a member who leaves or is removed keeps their data and returns to Free. The payer creates a family group in our backend; members accept an invite and receive the entitlement through our backend (RevenueCat entitlements are per purchaser, so family membership is handled server-side and checked by `quota`). Health data is never shared through the family group.
 - Webhooks keep `subscriptions` up to date; the app trusts the server entitlement for quotas.
 
 ## 10. Notifications
@@ -248,6 +285,8 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in two jobs:
 - **"Typecheck and test":** install, typecheck, lint (ESLint, including the dependency-direction rules in 3.1) and unit tests (with `core-scoring` coverage thresholds). It must pass before a PR merges.
 - **"Database tests":** starts a local Supabase database with the pinned Supabase CLI (`supabase db start`, which applies every migration), runs the pgTAP tests (`supabase test db`: row-level security, buddy sharing, export and deletion, schema guards), then checks that the applied migrations match the folder and that every rollback script undoes its migration. It uses no secrets and no hosted project.
+
+Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`.
 
 EAS preview builds on main are planned, not set up yet.
 
@@ -279,7 +318,7 @@ For one senior full-stack mobile developer, after design is ready:
 1. **AI accuracy and cost:** 200 Azerbaijani and Japanese meal photos through 2-3 EU-capable models.
 2. **On-device speech:** Azerbaijani and Japanese recognition quality on iOS and Android; decide on the cloud fallback.
 3. **Health data reality:** 10-20 real phones in Azerbaijan and Japan; steps, sleep and history availability.
-4. **Azerbaijan data localisation:** legal answer decides the hosting setup.
+4. **Azerbaijan data localisation:** the Azerbaijani lawyer (hired by 12 Dec 2026, founder decision 30) decides the hosting setup. Until then, local Supabase only.
 5. **Family entitlement:** prototype the server-side family group with RevenueCat in sandbox.
 
 ## 16. Open decisions
@@ -288,6 +327,6 @@ For one senior full-stack mobile developer, after design is ready:
 |---|---|---|
 | 1 | AI vendor | Decide after spike 1 |
 | 2 | Cloud speech fallback vendor | Decide after spike 2 |
-| 3 | Hosting for Azerbaijani users | Wait for spike 4; data layer already supports a second region |
+| 3 | Hosting for Azerbaijani users | The Azerbaijani lawyer's advice decides (founder decision 30); data layer already supports a second region |
 | 4 | Write back to Apple Health (alcohol, State of Mind) | Yes, with an explicit toggle |
 | 5 | End-to-end test tool | Maestro (simpler for a small team) |

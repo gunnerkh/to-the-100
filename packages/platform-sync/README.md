@@ -27,6 +27,10 @@ All merge policy is in `src/mergeRecord.ts`; the client only calls it.
 
 **Clock skew:** only server times are compared. A pending record's `updatedAt` is a provisional device time and is never read by the merge. After a push the app stores the row the server returns. Timestamps without an offset are rejected (`SyncError` `invalidTimestamp`).
 
+**Deletes** are tombstones (`deleted: true`) and sync like any other change. The server purges tombstones after 30 days (architecture section 8).
+
+The merge rules stay in this package; there is no `core-sync` (architecture 5.3.1, decision 2). Keep `mergeRecord`, `mergePulledRecords` and the types free of React Native, Expo and Supabase imports, so they can move to a core package unchanged if a second consumer appears.
+
 ## Outbox
 
 One entry per record, with an operation: `insert` for a record created on this device and never pushed, `update` for anything the server already has. The server never creates a row from an update, so an edit of a record that was deleted and purged cannot recreate it (it comes back as `dropped`).

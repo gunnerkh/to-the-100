@@ -8,9 +8,9 @@ The food groups come from [scoring spec section 6.2](../scoring/scoring-spec.md)
 
 ## 1. Why this exists
 
-PRD F4 requires food-group accuracy of at least 85% on Azerbaijani, Japanese and international dishes before launch. Architecture section 7 asks for at least 200 local meal photos per language, re-run on every model or prompt change. The number is only as good as the labels, so the labels must be consistent across labellers and cuisines.
+PRD F4 requires a food-group micro-F1 of at least 0.85 for each of Azerbaijani, Japanese and international dishes before launch. Architecture section 7 asks for at least 200 local meal photos per language, re-run on every model or prompt change. The number is only as good as the labels, so the labels must be consistent across labellers and cuisines.
 
-**Launch metric (founder-pending):** food-group micro-F1 of at least 0.85 **per cuisine**, not just overall. The runner uses this as its default bar; the bar and the rule (point estimate or lower end of the 95% interval) are settings, so the decision can change without code changes.
+**Launch metric (founder decision 29, 29 Nov 2026):** food-group micro-F1 of at least 0.85 **per cuisine**, not just overall. The runner uses this as its default bar; the bar and the rule (point estimate or lower end of the 95% interval) are settings, so the decision can change without code changes.
 
 ## 2. Roles
 
@@ -272,5 +272,5 @@ These need a decision before the main labelling round. Until then, labellers fol
 3. **100% fruit juice:** no group, or `fruit`, or `sugaryDrinks`? Provisional: no group. (Dr. Fatima)
 4. **Restaurant ramen broth:** `verySalty` like instant noodles? Provisional: yes. (Dr. Fatima)
 5. **Brined white cheese** (motal, feta): `verySalty` always, or only in large amounts? Provisional: only when it is a main part of the meal. (Dr. Fatima)
-6. **Launch metric:** micro-F1 ≥ 0.85 per cuisine on the point estimate, or on the lower end of the 95% interval? The runner supports both; default is the point estimate. (Founder, Kataoka)
+6. **Launch metric rule:** the bar itself is decided (micro-F1 ≥ 0.85 per cuisine, founder decision 29). Still open: judge it on the point estimate or on the lower end of the 95% interval? The runner supports both; default is the point estimate. (Kataoka, Gunduz; founder if it changes the launch bar)
 7. **Consent text** for photographers in Azerbaijani, Japanese and English. (Dr. Fatima, local counsel)

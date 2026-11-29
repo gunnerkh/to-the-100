@@ -57,6 +57,18 @@ Decisions made by the founder after the five expert reviews (see [the expert rev
 | 24 | Tabs | **Home, Progress, Family, Me.** Check-in is a button on Home, not a tab. |
 | 25 | Trend wording | Neutral, never red; "Welcome back" after missed days. |
 
+## Round 7: plans, devices, AI bar and legal (29 Nov 2026)
+
+The founder agreed to all five recommendations from the 28 Nov team review ([minutes](../meetings/2026-11-28-team-review.md)).
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 26 | Free month | **The free month is the app store's own 1-month free trial** (App Store / Google Play introductory offer). It also applies to the family plan. **No extra free-month offer after sign-in.** | Replaces the "app-granted free month" option. The user starts it from the paywall and confirms in the store sheet; the store decides eligibility. See [paywall 2](../design/paywall.md#2-free-month-the-stores-1-month-trial). |
+| 27 | Family plan rules | **"Up to 5 people" includes the payer. Apple Family Sharing is off. A member who leaves (or is removed) keeps all their data and returns to Free.** | The payer manages the plan and sees billing only. Membership is handled in our backend ([architecture 9](../architecture/architecture.md#9-subscriptions)). Closes PRD open question 7. |
+| 28 | Huawei phones | **Not supported in v1.** Phones without Health Connect (for example Huawei without Google services) get a clear message and can add steps and sleep by hand. A Huawei adapter is listed under "Coming soon". | See [permissions 3.1](../design/permissions.md#31-before-asking-is-health-connect-there) and device test sheet D9. |
+| 29 | AI accuracy bar | **Food-group micro-F1 of at least 0.85 per cuisine** (Azerbaijani, Japanese, international), measured before launch. | Replaces "85% food-group accuracy" in PRD F4. Recall per group and exact-set match are reported too. Point estimate vs lower end of the 95% interval is still open ([labelling guide 12](../ai/labelling-guide.md#12-open-questions)). |
+| 30 | Azerbaijani lawyer and hosting | **Send Dr. Fatima's question list to 2-3 Azerbaijani lawyers this week; hire one by 12 Dec 2026. That lawyer's advice decides where the production backend is hosted.** | [Question list](../compliance/lawyer-questions-azerbaijan.md). Until the answer, only a local Supabase is used and no storage region is named in the app. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
@@ -71,7 +83,8 @@ Decisions made by the founder after the five expert reviews (see [the expert rev
 - Simple buddy: invite 1-5 family or friends, see progress, preset cheers
 - Extras as badges and ticks
 - Methodology page; always-visible "Need help?" with verified crisis lines per country
-- Individual plan ($5/month or $39/year) and family plan ($8/month or $59/year, up to 5 people); first month free
+- Individual plan ($5/month or $39/year) and family plan ($8/month or $59/year, up to 5 people including the payer); first month free as the store's 1-month trial on both plans (decision 26)
+- Phones without Health Connect (for example Huawei without Google services) are not supported: clear message, manual entry (decision 28)
 - App lock, neutral notifications, in-app account deletion; one nudge a day
 
 **Coming soon**
@@ -83,6 +96,7 @@ Decisions made by the founder after the five expert reviews (see [the expert rev
 - In-app strength routines, meal planning and recipes
 - Prayer as a Calm practice (needs separate consent)
 - Ramadan / fasting mode
+- Huawei support (an adapter for phones without Health Connect; decision 28)
 
 **Still to decide in design:** how the one score, daily progress and pillar groups look on screen (decision 3).
 
