@@ -21,22 +21,22 @@ A short sequence of full-screen steps with a progress bar and "Skip" on every qu
 |---|---|---|
 | "On how many days did you have a real conversation with someone you care about?" then "Mostly in person or by phone?" | Everyone | Stepper 0-7; two buttons |
 | "On how many days did you do strength exercise?" | Users without automatic strength workouts | Stepper 0-7 |
-| "On a typical day, how many hours did you sit outside work?" and "How many hours of TV or videos?" | Phone-only users (no watch stand data) | Steppers in half hours |
+| "On a typical day, how many hours did you sit outside work?" and "How many hours of TV or videos?" | Everyone (no device data is used for sitting or TV, with or without a watch) | Steppers in half hours |
 | "Roughly how many cigarettes a day this week?" | Smokers not in quit mode | Stepper; then a soft offer if lower than last time: "You're smoking less. Want a quit plan?" |
-| "Any days we missed?" | Users with fewer than 4 check-ins this week | List of missed days with quick food and drinks taps per day |
+| "Any days we missed?" | Users with fewer than 4 check-ins this week. In the first review, only days since onboarding count | List of missed days with quick food and drinks taps per day |
+| "Your typical day" (Mostly sitting · Mostly on my feet · Physically hard work · Shift or night work · Not working right now) | First review only | One choice |
 
-### Step 3: Monthly add-on (first review of each month)
+### Step 3: Monthly add-on (first review of each month, but never the user's first review)
 - WHO-5: five statements, each with six answers (At no time … All of the time), one statement per screen with large buttons. Intro: "Five quick questions about the last two weeks." shown as a line on the first statement, not as its own screen.
 - Tapping an answer saves it and moves on after about 300 ms (instant with reduced motion), so these screens have no Continue button. Back shows the earlier answer ticked.
 - Use the official WHO-5 wording in each language; don't shorten the answers to fit.
 - Weight (users without a smart scale): number pad, or "Skip". Respects "hide weight numbers" (shows only "Saved").
 - No result screen for WHO-5, no score, no alerts. The Mood pillar updates silently.
 
-### Step 4: Quarterly add-on (every 13 weeks)
+### Step 4: Quarterly add-on (every 13 weeks, counted from the first review)
 - Purpose: two statements, four answers each.
 - Close people: "How many people could you call in a crisis?"
 - Groups: "Are you part of a club, team, volunteer group, class or community that meets regularly?"
-- First review only: "Your typical day" (Mostly sitting · Mostly on my feet · Physically hard work · Shift or night work · Not working right now).
 - Waist (users who added it): illustration + number pad.
 - Coming soon: fitness tests (chair stand, walk test) with safety questions first.
 
@@ -63,10 +63,36 @@ A short sequence of full-screen steps with a progress bar and "Skip" on every qu
 ## States
 | State | Rule |
 |---|---|
-| First week | Step 1 says "Your first week · here's your baseline" and shows the score without a trend |
+| First review | See "First review and baseline days" below |
 | No data this week | Step 1: "A quiet week. That's okay." and goes to questions |
 | Quit mode | Step 1 adds "Smoke-free days: 6 of 7" |
 | Offline | Works fully; syncs later |
+
+## First review and baseline days
+
+**When the first review happens**
+- Count days from onboarding: the onboarding day is day 1.
+- If the review day falls on day 1 or day 2, there is no review that week. Home shows no review card and the review reminder is not sent. The first review is the next review day (day 8 or day 9).
+- From day 3 on, the review runs on review day as normal, even inside the 7-day baseline and even if the score has no number yet.
+- This uses days since onboarding, not baseline days, so it also works for users with fewer than 6 areas (they have no baseline day yet).
+
+**What the user sees in the first review**
+- Step 1, user with a number: "Your first week · here's your baseline", the score ring with no trend line, up to two "What went well" lines if there is data, and the focus result if they chose a focus in onboarding. No "One thing we noticed" (not enough data yet).
+- Step 1, user with fewer than 6 areas: the segmented ring "X of 11" with "Building your score · add N more areas" (same strings as Home, [score display rules](score-display-rules.md) row 2). No trend, no insight. "What went well" only if there is data.
+- Step 2: the normal questions, plus "Your typical day". These answers start Fitness and strength, Family and friends, and sitting and TV, so the first review is worth doing even when step 1 is short.
+- No monthly or quarterly block. WHO-5 first appears in the second review. The quarterly count starts from the first review.
+- Step 5: next week's focus, as normal.
+- Target: under 1 minute.
+
+**Home in the first days**
+- The score card follows [score display rules](score-display-rules.md): during baseline days the review card sits beside the baseline line ("Building your baseline · day 4 of 7"); the line never changes because of the review.
+- A skipped first review follows the normal rule: its questions move into the next daily check-ins.
+
+## Team decisions
+
+> **Kataoka, 29 Nov 2026**
+> 1. **Sitting and TV are asked of everyone.** No device measures sitting or TV time reliably on both platforms, so both are self-reported in the weekly review, with or without a watch. Watch stand hours are not used. Details in [scoring spec 6.1](../scoring/scoring-spec.md#61-activity-15). This adds about 10 seconds for watch users; the normal week stays under 1 minute.
+> 2. **The weekly review runs in the baseline week, from onboarding day 3.** A review on day 1 or 2 has almost nothing to show, so it is skipped and the first review moves to the next week. From day 3 it runs, because its questions are the only source for strength days, social days and sitting and TV; skipping the whole first week would delay those areas by a week. The first review is short: no insight, no WHO-5, no quarterly block, plus "Your typical day". This settles open point 1 in [score display rules](score-display-rules.md).
 
 ## Wireframes
 [check-in-and-review.html](wireframes/check-in-and-review.html), section 3: normal, monthly and quarterly reviews at 390 x 844 and 360 x 800, default and 200% text.

@@ -29,6 +29,11 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [Team](process/team.md): the eight named Claude Code agents (PM, tech lead, mobile, backend and AI, design, QA, clinical and compliance, localisation) and how to talk to them
 - [Pull request checklist](process/pr-checklist.md): what every PR must pass before merging (three self-review passes, testing, language, health wording, privacy, accessibility, scoring, AI, backend, release). Short version: `.github/pull_request_template.md`
 
+## Localisation
+- [Glossary](process/glossary.md): the approved word for each key term in English, Azerbaijani and Japanese
+- [String inventory](localisation/string-inventory.md): every user-facing string with its key, context and English fixes
+- [Native review, batch 1](localisation/native-review-batch-1.md): the first 158 strings for the Azerbaijani and Japanese native reviewers, with the reviewer brief
+
 ## Research
 - [Research report](research/research-report.md): evidence, competitors, retention, compliance, monetization and pillar-by-pillar input design
 - [Research notes](research/notes/): source notes behind the report

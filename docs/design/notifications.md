@@ -18,7 +18,7 @@
 | Type | When | Default text (neutral) | Counts toward daily limit |
 |---|---|---|---|
 | Daily check-in | User's chosen time, if not done | "Your 20-second check-in is ready" | No |
-| Weekly review | Review day, 18:00 or user's time | "Your week is ready to look back on" | No |
+| Weekly review | Review day, 18:00 or user's time. Not sent when the review day is onboarding day 1 or 2 (see [weekly review](weekly-review.md#first-review-and-baseline-days)) | "Your week is ready to look back on" | No |
 | Focus nudge | Afternoon, if behind on the week's focus | "A small step for this week's focus" | Yes |
 | Move nudge | Afternoon, if clearly behind usual step pace | "A short walk fits nicely into today" | Yes |
 | Sleep wind-down | User-set, optional | "Time to start winding down" | No |

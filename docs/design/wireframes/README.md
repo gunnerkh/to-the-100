@@ -49,7 +49,7 @@ Rules checked: [Home spec](../home-and-pillars.md) "items 1-5 fit the first scre
 
 ## Spec changes I recommend
 
-To [home-and-pillars.md](../home-and-pillars.md). I haven't edited that spec yet; I'll update it once Kataoka agrees.
+To [home-and-pillars.md](../home-and-pillars.md). **Status (Kataoka, 29 Nov 2026):** recommendation 3 is accepted with small changes and written into the Home spec ("Large-text layout" and "Team decisions"). Recommendations 1 and 2 wait for the founder, because founder decision 22 puts the focus card on the first screen. Recommendations 4-6 are still open.
 
 1. **Review day: the focus card may fall below the fold.** Change the acceptance rule to "header, score, review card and Today including 'Start check-in' fit; the focus card may start above the fold and continue below". The peeking card signals there is more to scroll, and the review shows the focus result anyway.
 2. **Add a 360 x 800 rule.** At default text: header, score card, review card (if any) and Today with "Start check-in" fit; the focus card's title is visible. The current acceptance rule names only 390 x 844, but 360 dp is the usual width of mid-range Android phones, so we should plan for it.

@@ -87,7 +87,7 @@
 - After sign-in: land on Home.
 
 ## Later in the app (not onboarding)
-- "Your typical day" (sitting, on feet, physical work, shift or night, not working): asked in the first weekly review.
+- "Your typical day" (sitting, on feet, physical work, shift or night, not working): asked in the first weekly review (step 2). The first review is skipped if the review day is onboarding day 1 or 2 ([weekly review](weekly-review.md#first-review-and-baseline-days)).
 - Invite a buddy: suggested on Home's Family card after day 3.
 
 ## Metrics (own database, neutral event names)
