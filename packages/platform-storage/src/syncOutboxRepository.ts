@@ -1,0 +1,146 @@
+import type { SqlDatabase, SyncOutboxEntry, SyncOutboxKey, SyncOperation, SyncPayload } from './types'
+
+type OutboxRow = {
+  table_name: string
+  record_id: string
+  operation: SyncOperation
+  record: string
+  sequence: number
+  rejections: number
+  parked: 0 | 1
+}
+
+export type SyncOutboxRepository = {
+  enqueue: (table: string, record: SyncPayload, operation: SyncOperation) => Promise<void>
+  peek: (limit: number) => Promise<SyncOutboxEntry[]>
+  acknowledge: (entries: readonly (SyncOutboxKey & { sequence: number; operation: SyncOperation })[]) => Promise<void>
+  discard: (keys: readonly SyncOutboxKey[]) => Promise<void>
+  recordRejection: (versions: readonly (SyncOutboxKey & { sequence: number })[]) => Promise<SyncOutboxEntry[]>
+  park: (keys: readonly SyncOutboxKey[]) => Promise<void>
+  unparkAll: () => Promise<void>
+  pendingIds: (table: string, operation?: SyncOperation) => Promise<Set<string>>
+  size: () => Promise<number>
+}
+
+const sequenceKey = 'outbox.sequence'
+
+const toEntry = (row: OutboxRow): SyncOutboxEntry => ({
+  table: row.table_name,
+  id: row.record_id,
+  record: JSON.parse(row.record) as SyncPayload,
+  operation: row.operation,
+  sequence: row.sequence,
+  rejections: row.rejections,
+  parked: row.parked === 1,
+})
+
+const nextSequence = async (db: SqlDatabase): Promise<number> => {
+  const row = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [sequenceKey])
+  const next = Number(row?.value ?? '0') + 1
+  await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [
+    sequenceKey,
+    String(next),
+  ])
+  return next
+}
+
+/**
+ * Queues the latest state of a record inside the caller's transaction, so a check-in write and its
+ * outbox entry commit together. A waiting `insert` stays an `insert`; a new edit starts its
+ * rejection count again and unparks the entry.
+ */
+export const enqueueSyncChange = async (
+  db: SqlDatabase,
+  table: string,
+  record: SyncPayload,
+  operation: SyncOperation,
+): Promise<void> => {
+  const sequence = await nextSequence(db)
+  await db.run(
+    `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence, rejections, parked)
+     VALUES (?, ?, ?, ?, ?, 0, 0)
+     ON CONFLICT (table_name, record_id) DO UPDATE SET
+       operation = CASE WHEN sync_outbox.operation = 'insert' THEN 'insert' ELSE excluded.operation END,
+       record = excluded.record, sequence = excluded.sequence, rejections = 0, parked = 0`,
+    [table, record.id, operation, JSON.stringify(record), sequence],
+  )
+}
+
+const getEntry = (db: SqlDatabase, { table, id }: SyncOutboxKey) =>
+  db.getFirst<OutboxRow>('SELECT * FROM sync_outbox WHERE table_name = ? AND record_id = ?', [table, id])
+
+/**
+ * The persistent outbox in the encrypted database: the platform-sync `Outbox` contract (same rules
+ * as its `createMemoryOutbox`), with every multi-step change in one transaction.
+ */
+export const createSyncOutboxRepository = (db: SqlDatabase): SyncOutboxRepository => ({
+  enqueue: (table, record, operation) => db.transaction((transaction) => enqueueSyncChange(transaction, table, record, operation)),
+
+  peek: async (limit) => {
+    if (!Number.isInteger(limit) || limit < 1) throw new RangeError(`Outbox peek limit must be a positive integer, got ${limit}`)
+    const rows = await db.getAll<OutboxRow>('SELECT * FROM sync_outbox WHERE parked = 0 ORDER BY sequence LIMIT ?', [limit])
+    return rows.map(toEntry)
+  },
+
+  acknowledge: (entries) =>
+    db.transaction(async (transaction) => {
+      for (const pushed of entries) {
+        await transaction.run('DELETE FROM sync_outbox WHERE table_name = ? AND record_id = ? AND sequence = ?', [
+          pushed.table,
+          pushed.id,
+          pushed.sequence,
+        ])
+        // Edited while its insert was in flight: the server has the record now.
+        if (pushed.operation === 'insert') {
+          await transaction.run("UPDATE sync_outbox SET operation = 'update' WHERE table_name = ? AND record_id = ?", [
+            pushed.table,
+            pushed.id,
+          ])
+        }
+      }
+    }),
+
+  discard: (keys) =>
+    db.transaction(async (transaction) => {
+      for (const { table, id } of keys) {
+        await transaction.run('DELETE FROM sync_outbox WHERE table_name = ? AND record_id = ?', [table, id])
+      }
+    }),
+
+  recordRejection: async (versions) => {
+    const counted: SyncOutboxEntry[] = []
+    await db.transaction(async (transaction) => {
+      for (const version of versions) {
+        await transaction.run(
+          'UPDATE sync_outbox SET rejections = rejections + 1 WHERE table_name = ? AND record_id = ? AND sequence = ?',
+          [version.table, version.id, version.sequence],
+        )
+        const row = await getEntry(transaction, version)
+        if (row?.sequence === version.sequence) counted.push(toEntry(row))
+      }
+    })
+    return counted
+  },
+
+  park: (keys) =>
+    db.transaction(async (transaction) => {
+      for (const { table, id } of keys) {
+        await transaction.run('UPDATE sync_outbox SET parked = 1 WHERE table_name = ? AND record_id = ?', [table, id])
+      }
+    }),
+
+  unparkAll: () => db.run('UPDATE sync_outbox SET parked = 0, rejections = 0 WHERE parked = 1'),
+
+  pendingIds: async (table, operation) => {
+    const rows =
+      operation === undefined
+        ? await db.getAll<{ record_id: string }>('SELECT record_id FROM sync_outbox WHERE table_name = ?', [table])
+        : await db.getAll<{ record_id: string }>('SELECT record_id FROM sync_outbox WHERE table_name = ? AND operation = ?', [
+            table,
+            operation,
+          ])
+    return new Set(rows.map((row) => row.record_id))
+  },
+
+  size: async () => (await db.getFirst<{ waiting: number }>('SELECT count(*) AS waiting FROM sync_outbox WHERE parked = 0'))?.waiting ?? 0,
+})
