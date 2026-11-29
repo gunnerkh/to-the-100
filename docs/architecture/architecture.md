@@ -135,14 +135,14 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 | `profile` | Birth year, sex, height, wheelchair, typical day, region, language, hide-weight flag |
 | `consents` | Purpose, version, granted/withdrawn, timestamp |
 | `health_daily` | Per day: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
-| `checkins` | Per day: mood, mood tags, drinks, smoke-free answer, rested face |
-| `food_days` | Per day: good groups, limit groups, source (tap, photo, voice) |
+| `checkins` | Per day: the user's own answers: mood, mood tags, drinks, smoke-free answer, rested face, and the food answers (`good_groups`, `limit_answer`, `limit_groups`) |
+| `food_days` | Per day: food groups from confirmed AI meal logs (photo, voice). When the day also has a check-in food answer, scoring uses the check-in answer (team decision, Kataoka, 29 Nov 2026; [snap-confirm 14](../design/snap-confirm.md#14-team-decisions)) |
 | `activities` | Logged activities with MET and minutes |
 | `health_numbers` | Type, value, unit, measured date, target-range answer, source |
 | `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes |
 | `periodic_answers` | WHO-5, purpose, close people, groups, waist, with dates |
 | `tobacco` | Status, quit date, products, smoking at home, quit-mode events |
-| `extras` | Day, extra type |
+| `extras` | Day, extra type (non-food Extras only) |
 | `focus` | Week, pillar, action, progress days, dismissed pillars |
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions |
 | `events` | Pseudonymous product events (neutral names) |

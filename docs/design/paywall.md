@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.4, 29 Nov 2026: founder decisions 26 and 27 applied (store trial chosen, family rules set); team decisions in section 11, including the new AI-log counting rule (replaces the short paywall section in [other-screens.md](other-screens.md)) |
+| Status | Draft 0.5, 29 Nov 2026: founder decisions 26, 27 and 36 applied (store trial chosen, family rules set, Plus fair-use cap of 30 a day); team decisions in section 11, including the new AI-log counting rule (replaces the short paywall section in [other-screens.md](other-screens.md)) |
 | Owner | Halimat |
 | Related | [PRD F4, F14, flow 7](../product/prd.md), [decisions log 11, 16, 17, 20, 26, 27](../product/decisions-log.md), [compliance 4 and 8](../compliance/compliance.md#8-consumer-and-subscription-rules), [notifications](notifications.md), [glossary 13](../process/glossary.md#13-plans-and-payment), [wireframes](wireframes/paywall-help-permissions.html) |
 | Compliance review | Dr. Fatima, 29 Nov 2026: required changes applied in 4.1, 4.2 and 5.1; reasoning and open legal items in [crisis and paywall review, section 3](../compliance/crisis-and-paywall-review.md#3-paywall-price-display-rules). **Japan, EU and US wording still needs counsel (lawyer to be hired by 12 Dec)** |
@@ -27,6 +27,8 @@ Rules from the PRD that the paywall must never break:
 - The limit is mentioned only when reached (F4). No "2 AI logs left" counters anywhere.
 - **Every AI read that returns a result counts toward the 3, even if the user discards it. A read that fails because of an error doesn't count** (team decision, section 11, 29 Nov 2026). This replaces team decision 5 of 28 Nov ("failed or rejected logs don't count"): a rejected (discarded) result now counts; a failed read still doesn't.
 - **Lab report photos never count toward the 3** (team decision, section 11). A lab import is rare and fills the Health numbers area, so it must not compete with meal logs.
+- **Free edges (team decisions, section 11):** a read across midnight counts on the day it started; the server also refuses a Free user's 7th counted read in any 24 hours (only reachable by changing time zones).
+- **Plus fair use (founder decision 36):** paid plans (Plus, the free month, family members) have a cap of 30 counted AI reads a local day, with a kind message and no upsell when reached; reviewed after launch. The "Unlimited" cell stays until Dr. Fatima confirms whether it may, with a fair-use line in the terms, or must read "Up to 30 a day" (open question F9).
 
 The full list of what counts is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
 
@@ -236,6 +238,7 @@ New keys, English source here; glossary rows in [glossary 13](../process/glossar
 | F6 | Japan SCTA and EU pre-purchase information: is our terms block plus the store sheet enough? Also the price display rules (store price strings, "Saves" line, AZN/JPY formats) | Dr. Fatima's view: probably yes with the 29 Nov changes; **counsel to confirm** (questions in the [review, section 5](../compliance/crisis-and-paywall-review.md#5-open-items-for-the-founder-and-counsel)) |
 | F8 | EU withdrawal and refunds: who is the trader for EU buyers (Apple / Google as seller or commissionaire, or us)? That decides who must offer the withdrawal function and the 14-day withdrawal information | EU counsel |
 | F7 | What do "personal insights" contain, so the comparison row is honest? | Kataoka, Gunduz |
+| F9 | Fair-use cap (founder decision 36): may the comparison table and the Plus benefit line say "Unlimited" with the 30-a-day cap stated in the terms, or must they say "Up to 30 a day"? (EU, Japan and app store rules on describing a paid feature) | Dr. Fatima; counsel if needed |
 
 ## 11. Team decisions
 
@@ -243,3 +246,10 @@ New keys, English source here; glossary rows in [glossary 13](../process/glossar
 > - **Lab report photos don't count toward the 3 free AI logs a day.** The cost is small because lab imports are rare, and counting them would push users to skip the Health numbers area, which is worth 10 points. Gunduz: the `quota` function skips lab extractions; Malik: add a test that after one lab import and 2 meal logs, a third meal log goes through without the limit sheet.
 > - **Option G is removed, not hidden.** With founder decision 26 there is no `freeMonthMode` flag to build. Sulaman and Gunduz: configure the 1-month free introductory offer on all four products (individual and family, monthly and yearly) in one subscription group.
 > - **A discarded AI result counts toward the 3; an error doesn't.** Reverses team decision 5 (28 Nov) for discarded results; the founder has been told. A read counts when the server returns a result, whether the user saves, edits, closes, discards or retakes. Vendor errors, time-outs, dropped connections, unreadable photos or voice, "no food found" and Cancel before the result don't count. The limit sheet copy (3.1) is unchanged, and no counter is ever shown. Same rule and test cases in [snap-confirm 6, 11 and 14](snap-confirm.md#14-team-decisions).
+
+> **Founder decision 36, 29 Nov 2026: Plus fair use.** 30 counted AI reads a local day on every paid plan, same counting rules as Free; on the 31st attempt a kind sheet ("You've logged a lot today…", [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day)) with "Choose foods", never the paywall or "See Plus". Reviewed after launch. How "Unlimited" is worded is open question F9 (Dr. Fatima).
+
+> **Kataoka, 29 Nov 2026: third round (AI limits)**
+> - **Free ceiling of 6 counted reads in any 24 hours,** on top of the 3 a local day; the user sees the normal limit sheet (3.1).
+> - **A read across midnight counts on the day it started.** The "resets at midnight" line in 3.1 is about new reads.
+> - **`private.ai_log_attempts` is kept 35 days, then deleted;** Dr. Fatima adds this to the privacy policy.

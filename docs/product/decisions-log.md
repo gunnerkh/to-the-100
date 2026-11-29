@@ -79,13 +79,23 @@ The founder agreed to all three recommendations ("agree with all 3"), from the 2
 | 32 | AI vendor accounts | **Approved now: AI vendor accounts with a budget of about $50**, so meal photo and voice logging can be tested before launch. | 2-3 vendors from Hirao's shortlist, EU or Japan regions, no data retention. Only consented evaluation photos (no faces) and test voice clips are sent; never real user data. Gunduz runs the spike on the first 50 photos ([labelling guide](../ai/labelling-guide.md)); the vendor choice (PRD open question 6) follows from the spike. |
 | 33 | Native reviewers | **Budget approved for two paid native reviewers: one Azerbaijani, one Japanese** (about 4 hours a week each; ideally one aged 50+). | They review the batches in `docs/localisation/` and approve glossary terms (status `native-approved`). Seima writes the brief and checks their work. The budget for usability test incentives is **not** part of this decision and is still open. |
 
+## Round 9: Home buttons, "Why we ask" and Plus fair use (29 Nov 2026)
+
+The founder agreed to all three recommendations ("agree with all 3").
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 34 | Home Today buttons | **"Start check-in" and "Snap or say a meal" sit side by side** on Home at default text, half width each, primary at the start side (Halimat's spec). They stack at 150% text and up, and when the card is narrower than 288 pt. | Keeps the order of decision 22; saves about 50 pt so the focus card's title stays on the first screen on 360 dp phones. Closes Home open question 1. See [Home 4.2](../design/home-and-pillars.md#4-today-card). |
+| 35 | "Why we ask" texts (tobacco, alcohol) | **Dr. Fatima's English wording is used.** Tobacco: "Not using tobacco or nicotine is one of the habits linked to a longer, healthier life. Your answer sets your Smoke-free area and is never shared with your buddies or family." Alcohol: "Drinking little or no alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and is never shared with your buddies or family." **Then Seima localises AZ and JA, and Dr. Fatima re-checks them.** | Keys `onboarding.tobacco.whyWeAskBody` and `onboarding.alcohol.whyWeAskBody` (native review batch 2 rows 90 and 110). Replaces the texts in the app now. Source: [crisis and paywall review 6.3](../compliance/crisis-and-paywall-review.md). See [onboarding screens 5 and 6](../design/onboarding.md#screen-5-tobacco). |
+| 36 | Plus fair use | **Plus (and the free month and family plan) has a fair-use cap of 30 AI reads a day, with a kind message when it is reached. Reviewed after launch.** | Counted with the same rule as the Free limit (a returned result counts; errors, "no food found", Cancel before the result and lab reports don't), per local day. Whether the paywall may still say "Unlimited" with a fair-use line in the terms, or must say "Up to 30 a day", is for Dr. Fatima to check before the paywall copy is final. See [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day) and [paywall 1](../design/paywall.md#1-what-is-paid-and-what-is-free). |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
 - iOS and Android together (React Native / Expo); English (global), Azerbaijani, Japanese
 - About 9 onboarding screens
 - One score out of 100; 11 pillars with plain names, grouped into 4-5 areas; current evidence-based weights, locked and versioned
-- Daily check-in: mood, drinks (drinkers only), food groups (yes/no per group, no portion sizes; team decision); AI photo and voice logging (3 a day free, unlimited paid)
+- Daily check-in: mood, drinks (drinkers only), food groups (yes/no per group, no portion sizes; team decision); AI photo and voice logging (3 a day free; paid without a daily limit, with a fair-use cap of 30 a day, decision 36)
 - Weekly review with one action; monthly WHO-5 and quarterly purpose questions inside it
 - Health import: steps, workouts, sleep, weight, blood pressure (where available)
 - Health numbers: manual or voice entry, plus lab report photo import (import and confirm only)
