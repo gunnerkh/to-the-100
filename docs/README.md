@@ -34,6 +34,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [Glossary](process/glossary.md): the approved word for each key term in English, Azerbaijani and Japanese
 - [String inventory](localisation/string-inventory.md): every user-facing string with its key, context and English fixes
 - [Native review, batch 1](localisation/native-review-batch-1.md): the first 158 strings for the Azerbaijani and Japanese native reviewers, with the reviewer brief
+- [Native review, batch 2](localisation/native-review-batch-2.md): 311 strings (onboarding as built, paywall and plans, permission screens, glossary G78-G83), plus the locale-file fixes for Sulaman
 
 ## Research
 - [Research report](research/research-report.md): evidence, competitors, retention, compliance, monetization and pillar-by-pillar input design
