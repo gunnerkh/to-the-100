@@ -48,7 +48,7 @@ flowchart LR
 
 A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `apps → feature → platform → core`. Every package is reached through its `index.ts`; named exports only.
 
-Built so far: `apps/mobile`, `packages/core-scoring`, `packages/core-i18n`, `packages/platform-storage` and `tools/ai-eval`. Everything else in the tree below is planned.
+Built so far: `apps/mobile`, `apps/backend`, `packages/core-scoring`, `packages/core-i18n`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge and outbox only) and `tools/ai-eval`. Everything else in the tree below is planned.
 
 ```
 apps/
@@ -65,6 +65,7 @@ packages/
   core-sync/               Sync protocol types and conflict rules
   platform-health/         HealthKit and Health Connect adapters
   platform-storage/        Encrypted SQLite, migrations, repositories
+  platform-sync/           Sync record types, last-write-wins merge, outbox; later the push/pull client
   platform-notifications/  Local scheduling and the 1-a-day budget
   platform-capture/        Camera, on-device OCR, on-device speech-to-text
   platform-ui/             React Native UI kit (cards, chips, steppers, score ring)
@@ -158,6 +159,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
 ### 5.3 Sync model
 - Every record has `id` (UUID), `user_id`, `updated_at`, `deleted` and `device_id`.
 - Push local changes, then pull changes since the last cursor; last-write-wins per record, which is safe because each record has one owner (the user).
+- "Last write" means last to reach the server: the server sets `updated_at` on every write, so only server times are compared, never phone clocks (a phone with a wrong clock cannot win or lose a conflict). A local change not yet pushed always wins over a pulled copy, because it reaches the server later. On equal `updated_at`, a delete wins; otherwise the server copy wins. Deletes are tombstones (`deleted = true`) that sync like any change. Implemented in `platform-sync` (`mergeRecord`).
 - Runs on app open, after a check-in, and when connectivity returns. Background sync is best-effort.
 - Server tables mirror the synced tables. Row-level security: users can read and write only their own rows; buddies can read only the `shared_status` view (score, steps, check-in done, focus progress) for items the owner has turned on.
 
