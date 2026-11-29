@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.2 (founder decisions 26-30 added, 29 Nov 2026) |
+| Version | 0.3 (founder decisions 31-33 and Kataoka's team decisions added, 29 Nov 2026) |
 | Last updated | 29 November 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
@@ -116,6 +116,8 @@ Acceptance criteria:
 - Consent is given only by ticking the box **and** tapping the primary (agree and connect) button on screen 3. A ticked box followed by "Not now" is not consent.
 - Without health-data consent, the tobacco, alcohol and quick-baseline screens are not shown; they are asked once the user gives consent later.
 - "I already have an account" on screen 1 goes straight to sign-in.
+- The app language is chosen in the app, from screen 1. The in-app choice always wins over the phone's language (iOS offers no Azerbaijani system language); with no choice made, the app uses the phone's language if it is English, Azerbaijani or Japanese, otherwise English (team decision).
+- Without health-data consent, screen 8 asks no mood (or drinks) question and shows "Add your data to see your score" instead of a score (team decision).
 
 Details and team decisions: [onboarding](../design/onboarding.md).
 
@@ -134,17 +136,18 @@ Acceptance criteria:
 - Completable in under 30 seconds with three answers.
 - Every card needs an explicit answer or skip; an untapped chip is never read as "no".
 - Answers update the score the same day.
+- Food is recorded only as yes/no per food group, in the check-in and in AI logs. No portion sizes or amounts for food in v1; they are in "Coming soon" (team decision). Drinks keep their size, because the Alcohol area needs grams.
 
 ### F4. AI photo and voice logging (P0)
 Users can snap a meal or say what they ate, drank or did. AI turns it into food groups, drinks, activities or social moments; the user confirms in one tap.
 
 Acceptance criteria:
-- Food-group **micro-F1 of at least 0.85 for each cuisine** (Azerbaijani, Japanese and common international dishes) on the test set, measured before launch (decision 29). Recall per group and exact-set match are reported alongside. Method: [AI labelling guide](../ai/labelling-guide.md) and `tools/ai-eval`.
+- Food-group **micro-F1 of at least 0.85 for each cuisine** (Azerbaijani, Japanese and common international dishes) on the test set, measured before launch (decision 29). The bar is judged on the point estimate; the 95% interval is reported alongside, with recall per group and exact-set match (team decision). Method: [AI labelling guide](../ai/labelling-guide.md) and `tools/ai-eval`. Vendor accounts for the test are approved (decision 32).
 - Typical response under 5 seconds on a mobile connection.
 - Photos and audio are deleted after extraction; only the confirmed result is stored.
 - Voice processing extracts content only and never infers mood or emotion from tone.
 - Labelled as AI-powered in the interface (EU AI Act Art. 50).
-- Free users: 3 AI logs a day; paid: unlimited. The limit is mentioned only when reached. Failed or rejected logs and lab report photos (F7) do not count toward the 3.
+- Free users: 3 AI logs a day; paid: unlimited. The limit is mentioned only when reached. **Every AI read that returns a result counts, even if the user then discards it** (closes, removes everything or retakes). A read that fails because of an error (vendor error, time-out, lost connection, unreadable photo or voice, nothing found) does not count, and neither do lab report photos (F7). Team decision, 29 Nov 2026; it replaces team decision 5 of 28 Nov ("rejected logs don't count"). Details: [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
 
 ### F5. Weekly review and focus (P0)
 Opens with "Your week" (score change, one insight), then 2-4 questions, monthly or quarterly items when due, and ends with choosing one goal for next week. The weekly focus is suggested from the weakest measured pillar; the user can change it.
@@ -181,6 +184,7 @@ Invite 1-5 family members or friends; each person chooses what to share (score, 
 
 Acceptance criteria:
 - Nothing is shared by default; sharing is per item.
+- A shared score shows the number only: no trend, levels, area count or "See why" (team decision; [score display rules H15](../design/score-display-rules.md)).
 - At most two buddy updates on Home.
 
 ### F11. Extras badges (P1)
@@ -214,7 +218,7 @@ Neutral notification text by default (no "drinks" or "cigarettes" on the lock sc
 At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
 
 ## 8. Coming soon (not in Version 1)
-Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages; Huawei support for phones without Health Connect (decision 28).
+Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages; Huawei support for phones without Health Connect (decision 28); portion sizes for food (team decision, 29 Nov 2026).
 
 ## 9. Key user flows
 1. **First run:** install → onboarding (F1) → first score → choose check-in time → sign in.
@@ -247,7 +251,7 @@ Calendar integration; quarterly fitness tests (chair stand, walk test, fitness e
 - **Performance:** Home opens in under 2 seconds on a mid-range Android phone; score recalculates locally.
 - **Offline:** check-ins and taps work offline and sync later.
 - **Accessibility:** 17-18 pt body text, 48 pt tap targets, support for 200% text, screen-reader labels, reduced motion, no colour-only meaning.
-- **Localisation:** all strings translatable; local food groups and drink pictures per language; dates, units (kg/lb, mmol/mg/dL) by region.
+- **Localisation:** all strings translatable; local food groups and drink pictures per language; dates, units (kg/lb, mmol/mg/dL) by region. The in-app language choice comes before the phone's language (F1). Every AZ and JA string is checked by a paid native reviewer before it ships (decision 33).
 - **Security:** encrypted local database excluded from cloud backups; EU-region backend; encrypted transport; least-privilege access.
 - **Reliability:** background sync is best-effort; the app never depends on background reads to show today's state.
 
@@ -298,9 +302,9 @@ Questions 1-5 now have proposed answers in the [scoring spec](../scoring/scoring
 1. **Missing data in the score.** Recommended: show earned points scaled to 100 over the areas measured, with "X of 11 areas measured" beside it, and hide the number until at least 6 areas are measured. Alternative: absolute points with onboarding estimates for missing areas. Must be fixed in the scoring spec.
 2. **Level thresholds:** confirm 45% and 80%.
 3. **Food scoring across cuisines:** define food groups that work for Azerbaijani, Japanese and international diets, including a salt check for Japan.
-4. **Alcohol scoring:** reconcile the two tables in the research report, use a 10 g standard drink, and set limits per country (including the lower threshold for women).
+4. **Alcohol scoring:** reconcile the two tables in the research report, use a 10 g standard drink, and set limits per country (including the lower threshold for women). Country limits decided (decision 31): the stricter defaults apply in every market, Japan included; the values still go to the clinical advisors.
 5. **BMI bands for older adults** and the vaping score (Life's Essential 8 gives 25/100, not 0).
-6. **AI vendor:** choose after the accuracy and cost test; must offer EU or Japan regions and no data retention.
+6. **AI vendor:** choose after the accuracy and cost test; must offer EU or Japan regions and no data retention. Accounts for 2-3 vendors (about $50) approved for the test (decision 32).
 7. ~~**Family plan mechanics.**~~ Decided (decision 27): the payer manages the plan, up to 5 people including the payer, Apple Family Sharing off, a member who leaves keeps their data and returns to Free.
 8. **Japanese market legal check** (APPI, medical-device rules) and **Azerbaijan data-localisation rules.** Azerbaijan: lawyer hired by 12 Dec 2026; their advice decides hosting (decision 30). Japan: still open.
 

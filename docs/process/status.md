@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 29 November 2026 (founder decisions 26-30 recorded). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 29 November 2026 (founder decisions 26-33 recorded; week plan for 30 Nov - 6 Dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Where we are
 - Specs are done: PRD, decisions log, scoring spec, design specs and wireframes (Home, onboarding, check-in, weekly review, paywall, Need help, permissions), compliance (with lawyer question lists, intended-purpose memo, advisor brief, licence requests), architecture, PR checklist, glossary, string inventory, native review batch 1, test strategy, device test sheet, e2e guide, AI labelling guide, team.
@@ -24,47 +24,63 @@ The founder agreed to all five recommendations. Recorded as decisions 26-30 in `
 4. **AI accuracy** (29): food-group micro-F1 ≥ 0.85 per cuisine.
 5. **Azerbaijani lawyer** (30): send Dr. Fatima's question list to 2-3 lawyers this week, hire one by 12 Dec; that lawyer's advice decides hosting. Until then, local Supabase only.
 
-**Team decisions by Kataoka (29 Nov, founder did not overrule),** written into the specs:
+## Founder decisions, 29 Nov 2026, round 8 (done)
+The founder said "agree with all 3". Recorded as decisions 31-33 in `docs/product/decisions-log.md`; the PRD and specs are updated.
+1. **Japan alcohol limits** (31): keep our stricter default limits in every market, Japan included (10 g drink; 14/7 drinks a week; heavy day 6/4). MHLW's 40/20 g a day is not used. Japanese drink pictures with grams. Advisors still review the values (scoring spec 6.8, 13).
+2. **AI vendor accounts** (32): approved now, about $50, for 2-3 vendors (EU or Japan region, no retention) so meal photo and voice logging can be tested. Consented evaluation photos and test clips only.
+3. **Native reviewers** (33): budget approved for two paid native reviewers, AZ and JA (about 4 hours a week each). Usability test incentives are not covered yet.
+
+**Team decisions by Kataoka (29 Nov),** written into the specs:
 - Home: the focus card starts on the first screen with its title visible (reading of decision 22), on 390 x 844 and 360 x 800 (`docs/design/home-and-pillars.md`).
 - Family tab: AZ "Yaxınlar", JA 「家族」 (glossary G37 updated).
 - Onboarding (`docs/design/onboarding.md`, "Team decisions"): if health-data consent is declined, tobacco, alcohol and baseline are not asked until after consent; ticked box + "Not now" is not consent (only the agree action gives consent); skipped birth year means no guessed age, general adult ranges (also in scoring spec 10); "I already have an account" goes to sign-in.
 - Paywall: a lab report photo does not count toward the 3 free AI logs a day (`docs/design/paywall.md` section 11).
+- **Second round (29 Nov):**
+  - Food: yes/no per food group only in v1; portion sizes go to "Coming soon" (`docs/design/snap-confirm.md` 14, PRD F3 and section 8).
+  - **AI log counting reversed:** a free AI read that returns a result counts toward the 3 even if the user discards it; a read that fails because of an error (or finds no food, or is cancelled before the result) does not. Replaces team decision 5 of 28 Nov. The founder was told. (`docs/design/snap-confirm.md` 6 and 14, `docs/design/paywall.md` 1 and 11, PRD F4, architecture 9.)
+  - A buddy sees only the score number (`docs/design/score-display-rules.md` H15 confirmed; PRD F10).
+  - The in-app language choice comes first, before the phone's language, offered on onboarding screen 1 (iOS has no Azerbaijani system language) (onboarding T7, PRD F1).
+  - No consent: onboarding screen 8 skips the mood (and drinks) question and shows "Add your data to see your score" (onboarding T8).
+  - AI accuracy (decision 29) is judged on the point estimate; the 95% interval is reported too (`docs/ai/labelling-guide.md` 1 and 12).
 
 ## Week plan, 30 Nov - 6 Dec (Kataoka)
 
-**Progress, 29 Nov:** every task below has a first delivery merged (#30–#38). Still open: run onboarding and the Maestro flows on a real iPhone and Android phone (needs the developer accounts for iOS); Hirao to answer Gunduz's 7 sync questions in #36; open questions from Halimat (#33), Dr. Fatima (#32) and Seima (#34) for Kataoka.
+Last week's tasks all have a first delivery merged (#30–#38). Still to do from it: run onboarding and the Maestro flows on a real iPhone and Android phone (needs the developer accounts for iOS).
 
 | Who | Task | Done means |
 |---|---|---|
-| **Sulaman** | Follow-up PR to #29: apply the onboarding team decisions and Hirao's review fixes; fix the iOS English tab labels; change the JA Family tab to 「家族」 (`ja.ts`, pinned test, Maestro language flow) | Follow-up PR merged, CI green, Hirao approves; consent saved only on ticked box + primary button; screens 5-7 hidden without consent |
-| **Malik** | Maestro flows for onboarding | Flows for the happy path, consent declined (screens 5-7 skipped), ticked box + "Not now", skipped birth year and "I already have an account" run in CI or locally with a written result |
-| **Hirao** | Review PR #29 (done); answer Gunduz's sync questions (done, PR #30) | Review the onboarding follow-up PR and Gunduz's sync PR |
-| **Gunduz** | Sync push and pull between phone and backend | Push and pull work against local Supabase, with pgTAP and unit tests; lab extractions skipped by the quota (paywall 11) noted for the `quota` function |
-| **Halimat** | Score-display priority table; meal-photo confirm wireframes; re-check Home frames H3, H4, H6 and L1 against the title-visible focus rule | Table in `docs/design/score-display-rules.md`; confirm-sheet frames added to the wireframes |
-| **Dr. Fatima** | Crisis wording; the Azerbaijan adult crisis line; price display rules; send the lawyer question list with the founder | Wording reviewed in `docs/design/need-help.md`; AZ adult line verified or a documented fallback; price display rules added to `docs/design/paywall.md` (open question F6) |
-| **Seima** | Native review batch 2 | Batch 2 file with priority strings, including the paywall terms (three cases), `paywall.subscribe` and the new onboarding consent text |
-| **Kataoka** | Keep v1 scope; update specs as answers come in | Decisions and PRD current; next task list ready for 14 Dec meeting |
+| **Sulaman** | Build the daily check-in screens | Check-in screens from Halimat's spec in a PR, with test IDs; answers saved on the phone and the score updates the same day (PRD F3); every card needs an answer or skip; Hirao approves; local checks pass |
+| **Halimat** | Final check-in screens and states, then the Home-with-score screens | Check-in frames and states final in `docs/design/daily-check-in.md` and the wireframes, early in the week so Sulaman can build; then Home-with-score frames in `docs/design/home-and-pillars.md`, following the score display rules |
+| **Gunduz** | Sync check-in answers; build the daily limit on free AI logs | Check-in answers push and pull against local Supabase with pgTAP and unit tests; the `quota` function counts a read when the server returns a result (discards count; errors, `notFood` and lab photos don't; snap-confirm 6), refuses the 4th for Free users, resets at local midnight, with tests for snap-confirm cases 1, 3, 4, 4a, 4b and 5 |
+| **Hirao** | Answer Gunduz's 7 sync questions; review the check-in PR | Written answers on #36 (or a follow-up decisions note); check-in PR reviewed and approved or changes requested |
+| **Malik** | Check-in Maestro flows; a local check for missing translations and banned health words | Flows for the check-in happy path, skip, and drinkers vs non-drinkers run locally with a written result; one script fails when an EN key is missing in AZ or JA, or when a banned word (glossary 15, compliance 2.3) appears in a string, and runs in the local pre-merge checks |
+| **Dr. Fatima** | Azerbaijan 112 fallback; Health Connect privacy text; counsel questions for Japan, EU and California | The 112 fallback written into `docs/design/need-help.md`; Health Connect privacy policy text drafted (Google Play requirement); paywall and privacy questions for Japanese, EU and California counsel in one list, ready for the founder |
+| **Seima** | Check-in AZ and JA text; with Dr. Fatima, the tobacco and alcohol "Why we ask" text | Check-in strings in AZ and JA, `seima-reviewed`, ready for the native reviewers; "Why we ask" text for tobacco and alcohol in all three languages, signed off by Dr. Fatima (alcohol text follows decision 31: no MHLW 40/20 g) |
+| **Kataoka** | Keep v1 scope; record decisions; next task list | Decisions log, PRD and status current; next task list ready for the 14 Dec meeting |
+
+**Founder this week:**
+1. Apply for the Apple Developer and Google Play developer accounts (Apple enrolment as an organisation can take days, so start first).
+2. Send the Azerbaijani lawyer question list to 2-3 lawyers (decision 30; hire one by 12 Dec).
 
 **Small follow-ups:**
-- Missing-translation and forbidden-health-word checks in CI (Hirao and Malik).
-- Code comments in `tools/ai-eval/src/config.ts` still call the micro-F1 bar "founder-pending"; update with the next ai-eval change (Gunduz).
+- Code comments in `tools/ai-eval/src/config.ts` still call the micro-F1 bar "founder-pending"; update with the next ai-eval change: decided, point estimate (Gunduz).
+- `docs/design/daily-check-in.md` (AI rules, "Free plan" bullet) still says "Only saved photo and voice logs count". Halimat updates it with this week's check-in edits to the new rule (discards count, errors don't); until then snap-confirm 6 wins, as that page already says (Halimat).
+- `docs/qa/e2e.md` says there is no in-app language setting yet; add the language-switch flow once Sulaman builds onboarding T7 (Malik).
 - Old agent worktrees in `.claude/worktrees/` belong to merged PRs and can be removed with `git worktree remove` after a quick check that none has uncommitted work.
 
 **Still open (team):**
-- Onboarding screen 8 without consent: no score can be calculated, so what does the reveal show, and is the mood question asked? (Halimat, Dr. Fatima)
 - "I already have an account" when the account has no saved onboarding answers yet (Hirao, Sulaman).
-- Micro-F1 judged on the point estimate or the lower end of the 95% interval ([labelling guide 12](../ai/labelling-guide.md#12-open-questions); Kataoka, Gunduz).
+- Open questions from Halimat (#33), Dr. Fatima (#32) and Seima (#34) not covered by the second-round team decisions above (Kataoka).
 
 ## Waiting on the founder
 **Decisions** (recommendations in the 28 Nov minutes):
-1. Japan alcohol limits (recommended: keep our stricter limits).
-2. Clinical advisors: approve `docs/compliance/advisor-brief.md` and budget, contract two.
-3. Sign the WHO-5 and AUDIT-C licence emails (`docs/compliance/licence-requests.md`).
-4. Budget for two native reviewers (AZ, JA) and usability tests.
-5. Brand direction, including how "To-the-100" reads in AZ and JA.
-6. Hosting: decided after the Azerbaijani lawyer's advice (decision 30). Lawyer hired by 12 Dec.
+1. Clinical advisors: approve `docs/compliance/advisor-brief.md` and budget, contract two.
+2. Sign the WHO-5 and AUDIT-C licence emails (`docs/compliance/licence-requests.md`).
+3. Budget for usability test incentives (the native reviewers are approved, decision 33).
+4. Brand direction, including how "To-the-100" reads in AZ and JA.
+5. Hosting: decided after the Azerbaijani lawyer's advice (decision 30). Lawyer hired by 12 Dec.
 
-**Set-up tasks:** send the Azerbaijani lawyer question list to 2-3 lawyers this week; Apple and Google developer accounts, EAS organisation, bundle ID (placeholder `com.tothe100.app`), legal entity; 6-8 test phones (incl. Azerbaijan and Japan); AI vendor accounts (about $50); first 50 meal photos with consent and no faces.
+**Set-up tasks:** Apple and Google developer accounts (this week); send the Azerbaijani lawyer question list to 2-3 lawyers (this week); EAS organisation, bundle ID (placeholder `com.tothe100.app`), legal entity; 6-8 test phones (incl. Azerbaijan and Japan); open the approved AI vendor accounts (decision 32) with Gunduz; contract the two native reviewers (decision 33) with Seima; first 50 meal photos with consent and no faces.
 
 When the founder decides, Kataoka records it in `docs/product/decisions-log.md` and updates the PRD through a PR.
 
