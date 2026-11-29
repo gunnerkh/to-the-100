@@ -8,11 +8,11 @@ Last updated: 29 November 2026 (founder decisions 26-30 recorded). **A new Claud
   - `packages/core-scoring`: config-driven score engine with property tests. Malik's two bugs (half-up rounding, level from the unrounded score) are fixed.
   - `packages/core-i18n` (EN, AZ, JA, pseudo-locale), `packages/platform-storage` (encrypted SQLite), `packages/platform-health` (Apple Health and Health Connect, step data).
   - `apps/mobile` (Expo app shell), `apps/backend` (Supabase migrations, row-level security, pgTAP tests, local only; platform-sync started), `apps/e2e` (Maestro flows), `tools/ai-eval` (micro-F1 evaluation runner).
-- CI on every PR: "Typecheck and test" (typecheck, ESLint with dependency-direction rules, Vitest) and **"Database tests"** (pgTAP against a local Supabase). **Both are required checks** in branch protection on `main`.
-- GitHub: private repo `gunnerkh/to-the-100`. Branch protection on `main`: PR required, both CI checks green and branch up to date, conversations resolved, admins included, 0 approvals. Dependabot on.
+- CI workflow (`.github/workflows/ci.yml`): "Typecheck and test" (typecheck, ESLint with dependency-direction rules, Vitest) and "Database tests" (pgTAP against a local Supabase). **GitHub Actions is paused since 29 Nov 2026** (the founder is not paying GitHub billing for now; jobs fail at once with a billing message). The same checks are run on the Mac before every merge; see "How to work in this repo".
+- GitHub: private repo `gunnerkh/to-the-100`. Branch protection on `main`: PR required, conversations resolved, admins included, 0 approvals. **No required status checks** while Actions is paused. When billing is back, make "Typecheck and test" and "Database tests" required again (strict). Dependabot on.
 - **Pull requests:**
-  - Merged since the last update: **#24** Kataoka's spec settlements (sitting and TV time, weekly review on baseline days, large-text Home layout), **#25** database tests in CI and the start of platform-sync (Gunduz), **#26** native review batch 1 and the AZ/JA health data check text fix, **#27** paywall, Need help and permission screen specs with wireframes, **#28** Maestro end-to-end flows, test ID convention and e2e guide, **#29** onboarding flow (9 screens) with local, encrypted answers (Sulaman). PRs #1-#22 were merged or closed earlier.
-  - **Open: #30** Hirao's sync decisions (deleted flag, no core-sync, delete wins, onboarding package move). Hirao's review of #29 found two must-fix items (a failed consent write still leads to Health access; scoring rules sit in the app instead of core-scoring); Sulaman fixes them in a follow-up PR.
+  - Merged: **#24–#29** (spec settlements, database tests in CI and platform-sync, native review batch 1, paywall/Need help/permission specs, Maestro setup, onboarding flow) and **#30–#38**: #30 Hirao's sync decisions (delete wins), #31 founder decisions 26–30, #32 crisis wording and paywall price rules (Dr. Fatima), #33 Home state priority table and Snap or say confirm screen (Halimat), #34 native review batch 2, #36 sync push/pull RPCs and sync client (Gunduz), #37 onboarding fixes (consent rulings, Hirao's review, test IDs, text fixes), #38 onboarding Maestro flows (Malik; replaces auto-closed #35). PRs #1–#22 were merged or closed earlier.
+  - **No open pull requests.**
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
@@ -31,6 +31,9 @@ The founder agreed to all five recommendations. Recorded as decisions 26-30 in `
 - Paywall: a lab report photo does not count toward the 3 free AI logs a day (`docs/design/paywall.md` section 11).
 
 ## Week plan, 30 Nov - 6 Dec (Kataoka)
+
+**Progress, 29 Nov:** every task below has a first delivery merged (#30–#38). Still open: run onboarding and the Maestro flows on a real iPhone and Android phone (needs the developer accounts for iOS); Hirao to answer Gunduz's 7 sync questions in #36; open questions from Halimat (#33), Dr. Fatima (#32) and Seima (#34) for Kataoka.
+
 | Who | Task | Done means |
 |---|---|---|
 | **Sulaman** | Follow-up PR to #29: apply the onboarding team decisions and Hirao's review fixes; fix the iOS English tab labels; change the JA Family tab to 「家族」 (`ja.ts`, pinned test, Maestro language flow) | Follow-up PR merged, CI green, Hirao approves; consent saved only on ticked box + primary button; screens 5-7 hidden without consent |
@@ -66,7 +69,9 @@ The founder agreed to all five recommendations. Recorded as decisions 26-30 in `
 When the founder decides, Kataoka records it in `docs/product/decisions-log.md` and updates the PRD through a PR.
 
 ## How to work in this repo
-- Every change goes through a branch and a pull request; never push to `main`. The founder merges by saying "merge PR #N". Merge one at a time: after each merge, update the next PR with `main` and wait for CI.
+- Every change goes through a branch and a pull request; never push to `main`. The founder merges by saying "merge PR #N". Merge one at a time.
+- **Checks before every merge (while GitHub Actions is paused):** merge `origin/main` into the branch, then at the root run `pnpm -s turbo run lint typecheck test --force`. If the PR touches `apps/backend`, also run the database tests (Docker Desktop must be running): in `apps/backend`, `supabase db start && supabase test db && REQUIRE_DATABASE=1 bash scripts/test.sh`, then `supabase stop --no-backup`. Post the results as a PR comment, then squash-merge.
+- Stacked PRs: merging and deleting a base branch closes every PR built on it. Retarget those PRs to `main` before merging the base.
 - If two PRs both change `pnpm-lock.yaml`, the second one: merge `main`, take main's lock file, run `CI=true pnpm install --no-frozen-lockfile`, commit, push.
 - Pushing and `gh` commands need the gunnerkh login. The shell's `GH_TOKEN` is kamil01tech, so use:
   `export GH_TOKEN="$(env -u GH_TOKEN gh auth token --user gunnerkh)"` and push with
