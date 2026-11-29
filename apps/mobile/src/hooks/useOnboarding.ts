@@ -1,8 +1,8 @@
 import type { HealthAdapter } from '@tothe100/platform-health'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { consentMarketFor, consentVersionFor, healthConsentPurpose } from '../consts'
-import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
-import type { OnboardingStep } from '../onboardingFlow'
+import { emptyAnswers, type ConsentDecision, type OnboardingAnswers } from '../onboardingAnswers'
+import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
 import { firstStep, type OnboardingSnapshot, type OnboardingStore } from '../onboardingStore'
 
 export type SignInProvider = 'apple' | 'google' | 'email'
@@ -26,6 +26,8 @@ export type OnboardingStatus = 'loading' | 'error' | 'ready'
 export type OnboardingContextValue = {
   status: OnboardingStatus
   answers: OnboardingAnswers
+  // The latest health-data decision, read from the consents table (null: not asked yet).
+  healthConsent: ConsentDecision | null
   currentStep: OnboardingStep
   completed: boolean
   // True when the last write to the encrypted database failed; the next successful write clears it.
@@ -33,6 +35,7 @@ export type OnboardingContextValue = {
   services: OnboardingServices
   update: (change: (answers: OnboardingAnswers) => OnboardingAnswers) => void
   goToStep: (step: OnboardingStep) => void
+  // Both reject when the write fails, so the screen can stay where it is and say so.
   recordHealthConsent: (granted: boolean) => Promise<void>
   complete: () => Promise<void>
   retry: () => void
@@ -55,6 +58,7 @@ export const useOnboardingState = (
 ): OnboardingContextValue => {
   const [status, setStatus] = useState<OnboardingStatus>('loading')
   const [snapshot, setSnapshot] = useState<OnboardingSnapshot>(initialSnapshot)
+  const [healthConsent, setHealthConsent] = useState<ConsentDecision | null>(null)
   const [saveError, setSaveError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<OnboardingStore | null>(null)
@@ -67,11 +71,12 @@ export const useOnboardingState = (
     const load = async () => {
       try {
         const store = await openStore()
-        const loaded = await store.load()
+        const { healthConsent: storedConsent, ...loaded } = await store.load()
         if (!isActive) return
         storeRef.current = store
         snapshotRef.current = loaded
         setSnapshot(loaded)
+        setHealthConsent(storedConsent)
         setStatus('ready')
       } catch {
         // Storage errors are not logged: they can carry details of the stored answers.
@@ -84,20 +89,23 @@ export const useOnboardingState = (
     }
   }, [openStore, attempt])
 
-  const enqueue = useCallback((write: (store: OnboardingStore) => Promise<void>): Promise<void> => {
+  // Writes run one after another. The returned promise rejects if this write fails; the queue goes on.
+  const enqueueStrict = useCallback((write: (store: OnboardingStore) => Promise<void>): Promise<void> => {
     const store = storeRef.current
-    if (!store) return Promise.resolve()
-    const next = writeQueue.current.then(async () => {
-      try {
-        await write(store)
-        setSaveError(false)
-      } catch {
-        setSaveError(true)
-      }
-    })
-    writeQueue.current = next
+    if (!store) return Promise.reject(new Error('Onboarding store is not open'))
+    const next = writeQueue.current.then(() => write(store))
+    writeQueue.current = next.then(
+      () => setSaveError(false),
+      () => setSaveError(true),
+    )
     return next
   }, [])
+
+  // Autosave of answers: a failure shows the save error banner, and the next successful write clears it.
+  const enqueue = useCallback(
+    (write: (store: OnboardingStore) => Promise<void>): Promise<void> => enqueueStrict(write).catch(() => undefined),
+    [enqueueStrict],
+  )
 
   const commit = useCallback(
     (change: (current: OnboardingSnapshot) => OnboardingSnapshot): Promise<void> => {
@@ -123,22 +131,26 @@ export const useOnboardingState = (
     [commit],
   )
 
+  // The consent row is written first; only a stored decision changes what the app may do.
   const recordHealthConsent = useCallback(
     async (granted: boolean) => {
       const version = consentVersionFor(consentMarketFor(services.region))
-      await enqueue((store) => store.recordConsent({ purpose: healthConsentPurpose, version, granted }))
-      await commit((current) => ({
-        ...current,
-        answers: { ...current.answers, healthConsent: granted ? 'granted' : 'declined' },
-      }))
+      await enqueueStrict((store) => store.recordConsent({ purpose: healthConsentPurpose, version, granted }))
+      setHealthConsent(granted ? 'granted' : 'declined')
+      if (!granted) await commit((current) => ({ ...current, answers: withoutHealthAnswers(current.answers) }))
     },
-    [commit, enqueue, services.region],
+    [commit, enqueueStrict, services.region],
   )
 
+  // Onboarding counts as done only once the profile and the finished state are both stored.
   const complete = useCallback(async () => {
-    await enqueue((store) => store.saveProfile(snapshotRef.current.answers))
-    await commit((current) => ({ ...current, completed: true }))
-  }, [commit, enqueue])
+    const answers = snapshotRef.current.answers
+    await enqueueStrict((store) => store.saveProfile(answers))
+    const finished = { ...snapshotRef.current, completed: true }
+    await enqueueStrict((store) => store.save(finished))
+    snapshotRef.current = finished
+    setSnapshot(finished)
+  }, [enqueueStrict])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
@@ -146,6 +158,7 @@ export const useOnboardingState = (
     () => ({
       status,
       answers: snapshot.answers,
+      healthConsent,
       currentStep: snapshot.currentStep,
       completed: snapshot.completed,
       saveError,
@@ -156,6 +169,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
   )
 }

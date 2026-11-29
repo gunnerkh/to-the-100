@@ -3,7 +3,7 @@ import { migrations } from './consts/migrations'
 import { createOnboardingRepository } from './onboardingRepository'
 import type { OnboardingRepository } from './onboardingRepository'
 import { runMigrations } from './runMigrations'
-import { openMemoryDatabase } from './testDatabase'
+import { openMemoryDatabase } from '../testing/testDatabase'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase

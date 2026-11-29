@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { migrations } from './consts/migrations'
 import { runMigrations } from './runMigrations'
 import { StorageError } from './StorageError'
-import { openMemoryDatabase } from './testDatabase'
+import { openMemoryDatabase } from '../testing/testDatabase'
 import type { Migration, SqlDatabase } from './types'
 
 const latestVersion = migrations.length

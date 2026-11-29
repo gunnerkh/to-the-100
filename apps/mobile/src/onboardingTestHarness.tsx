@@ -13,13 +13,16 @@ import BaselineRoute from './app/onboarding/baseline'
 import CheckInRoute from './app/onboarding/check-in'
 import ConsentRoute from './app/onboarding/consent'
 import MainFocusRoute from './app/onboarding/focus'
+import OnboardingIndexRoute from './app/onboarding/index'
 import ProfileRoute from './app/onboarding/profile'
 import RhythmRoute from './app/onboarding/rhythm'
 import SaveRoute from './app/onboarding/save'
+import SignInRoute from './app/onboarding/sign-in'
 import FirstScoreRoute from './app/onboarding/score'
 import TobaccoRoute from './app/onboarding/tobacco'
 import WelcomeRoute from './app/onboarding/welcome'
 import { OnboardingProvider } from './components'
+import { healthConsentPurpose } from './consts'
 import type { OnboardingServices } from './hooks'
 import { createOnboardingStore } from './onboardingStore'
 
@@ -99,6 +102,7 @@ export const OnboardingTestProviders = ({ repository, services, language = 'en',
       <OnboardingProvider
         openStore={async () =>
           createOnboardingStore(repository, {
+            consentPurpose: healthConsentPurpose,
             now: services.now,
             newId: () => `id-${(idCounter += 1)}`,
             region: services.region,
@@ -124,6 +128,7 @@ export const createRouteMap = (repository: MemoryRepository, services: Onboardin
     _layout: RootLayout,
     index: HomeStandIn,
     'onboarding/_layout': OnboardingLayout,
+    'onboarding/index': OnboardingIndexRoute,
     'onboarding/welcome': WelcomeRoute,
     'onboarding/focus': MainFocusRoute,
     'onboarding/consent': ConsentRoute,
@@ -135,6 +140,7 @@ export const createRouteMap = (repository: MemoryRepository, services: Onboardin
     'onboarding/score': FirstScoreRoute,
     'onboarding/rhythm': RhythmRoute,
     'onboarding/save': SaveRoute,
+    'onboarding/sign-in': SignInRoute,
   }
 }
 

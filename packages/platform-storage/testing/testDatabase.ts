@@ -1,7 +1,7 @@
-// Test helper only; not exported from the package.
+// Test helper only: lives outside src so it never ships with the package source.
 import initSqlJs from 'sql.js'
 import type { Database } from 'sql.js'
-import type { SqlDatabase, SqlParams } from './types'
+import type { SqlDatabase, SqlParams } from '../src/types'
 
 // In-memory SQLite (WASM) behind the same SqlDatabase interface the phone uses. Not encrypted.
 const createSqlJsDatabase = (database: Database): SqlDatabase => {

@@ -10,6 +10,10 @@ export const az: TranslationResource = {
     progress: 'İrəliləyiş',
     family: 'Yaxınlar',
     me: 'Profil',
+    // NEEDS NATIVE REVIEW: Sulaman's draft for the iOS screen-reader tab label.
+    a11y: {
+      label: '{label}, bölmə {position}, cəmi {count}',
+    },
   },
   // NEEDS NATIVE REVIEW: `common`, `term`, `checkIn` and `onboarding` below. Glossary terms (G-numbers) use the
   // glossary's proposed Azerbaijani; every other line is Sulaman's draft for Seima and a native reviewer.
@@ -134,6 +138,7 @@ export const az: TranslationResource = {
       permissionDenied: 'Problem deyil. Məlumatları özünüz əlavə edə və sonra Profil bölməsində qoşula bilərsiniz.',
       noConsent: 'Bunu sonra Profil bölməsində aça bilərsiniz.',
       tickBoxError: 'Sağlamlıq məlumatlarını qoşmaq üçün qutunu işarələyin.',
+      saveError: 'Seçiminiz yadda saxlanılmadı, buna görə heç nə qoşulmadı. Yenidən cəhd edin.',
       unsupported: 'Bu telefon sağlamlıq məlumatlarını tətbiqlərlə paylaşa bilmir. Əvəzində məlumatları özünüz əlavə edə bilərsiniz.',
     },
     profile: {
@@ -238,6 +243,12 @@ export const az: TranslationResource = {
       email: 'E-poçt ilə davam edin',
       // LEGAL
       storageNote: 'Məlumatlarınız Aİ-də şifrələnmiş şəkildə saxlanılır.',
+      finishError: 'Yadda saxlamağı başa çatdıra bilmədik. Cavablarınız bu telefondadır. Yenidən cəhd edin.',
+    },
+    signIn: {
+      title: 'Daxil olun',
+      body: 'Mövcud hesabınıza daxil olun.',
+      unavailable: 'Hesaba daxil olmaq hələ hazır deyil. Geri qayıdın və bu telefonda başlamaq üçün "Davam edin" düyməsinə toxunun.',
     },
   },
   // NEEDS NATIVE REVIEW: proposed by Sulaman for the developer-only screen; Seima to check.

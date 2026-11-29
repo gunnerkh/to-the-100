@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOnboarding, type SignInProvider } from '../../hooks'
-import { AppText, OnboardingScreen, PrimaryButton, SecondaryButton } from '../OnboardingParts'
+import { AppText, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
 
 // Screen 9b: save your score. Sign-in is the last step, after the first score (PRD F1); until then the data
 // stays on the phone. Apple first on iOS, Google first on Android (wireframe O9b).
@@ -11,11 +12,18 @@ export const SaveStep = () => {
   const { t } = useTranslation()
   const router = useRouter()
   const { services, complete } = useOnboarding()
+  const [showSaveError, setShowSaveError] = useState(false)
   const isIos = services.healthAdapter.platform === 'ios'
 
   const signIn = async (provider: SignInProvider) => {
     if ((await services.signIn(provider)) === 'cancelled') return
-    await complete()
+    try {
+      await complete()
+    } catch {
+      // Nothing was marked done; the user stays here and can try again.
+      setShowSaveError(true)
+      return
+    }
     router.replace('/')
   }
 
@@ -43,6 +51,7 @@ export const SaveStep = () => {
       }
     >
       <AppText>{t('onboarding.save.body')}</AppText>
+      {showSaveError ? <StatusMessage text={t('onboarding.save.finishError')} testID="onboarding.save.finishError" /> : null}
     </OnboardingScreen>
   )
 }

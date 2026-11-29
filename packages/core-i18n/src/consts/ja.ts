@@ -8,8 +8,12 @@ export const ja: TranslationResource = {
   tabs: {
     home: 'ホーム',
     progress: 'あゆみ',
-    family: 'つながり',
+    family: '家族',
     me: 'マイページ',
+    // NEEDS NATIVE REVIEW: Sulaman's draft for the iOS screen-reader tab label.
+    a11y: {
+      label: '{label}、タブ、{count}個中{position}個目',
+    },
   },
   // NEEDS NATIVE REVIEW: `common`, `term`, `checkIn` and `onboarding` below. Glossary terms (G-numbers) use the
   // glossary's proposed Japanese; every other line is Sulaman's draft for Seima and a native reviewer.
@@ -134,6 +138,7 @@ export const ja: TranslationResource = {
       permissionDenied: '大丈夫です。ご自分で記録でき、あとでマイページから連携することもできます。',
       noConsent: 'あとでマイページからオンにできます。',
       tickBoxError: '健康データと連携するには、チェックを入れてください。',
+      saveError: '選択を保存できなかったため、連携していません。もう一度お試しください。',
       unsupported: 'このスマートフォンでは健康データをアプリと共有できません。代わりにご自分で記録できます。',
     },
     profile: {
@@ -238,6 +243,12 @@ export const ja: TranslationResource = {
       email: 'メールアドレスで続ける',
       // LEGAL
       storageNote: 'データはEU内で暗号化して保存されます。',
+      finishError: '保存を完了できませんでした。回答はこのスマートフォンに残っています。もう一度お試しください。',
+    },
+    signIn: {
+      title: 'ログイン',
+      body: 'お持ちのアカウントにログインします。',
+      unavailable: 'ログインはまだご利用いただけません。戻って「次へ」をタップし、このスマートフォンで始めてください。',
     },
   },
   // NEEDS NATIVE REVIEW: proposed by Sulaman for the developer-only screen; Seima to check.

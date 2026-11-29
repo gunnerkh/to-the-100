@@ -1,5 +1,6 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
-import { emptyAnswers, parseAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import { router } from 'expo-router'
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
+import { emptyAnswers, parseAnswers, serializeAnswers, type ConsentDecision, type OnboardingAnswers } from './onboardingAnswers'
 import type { OnboardingStep } from './onboardingFlow'
 import {
   createFakeHealthAdapter,
@@ -15,6 +16,8 @@ type StartOptions = {
   answers?: Partial<OnboardingAnswers>
   services?: Partial<OnboardingServices>
   language?: string
+  // An earlier health-data decision already in the consents table.
+  consent?: ConsentDecision
 }
 
 const paths: Record<OnboardingStep, string> = {
@@ -31,13 +34,16 @@ const paths: Record<OnboardingStep, string> = {
   save: '/onboarding/save',
 }
 
-const start = async ({ step = 'welcome', answers = {}, services = {}, language = 'en' }: StartOptions = {}) => {
+const start = async ({ step = 'welcome', answers = {}, services = {}, language = 'en', consent }: StartOptions = {}) => {
   const repository: MemoryRepository = createMemoryRepository({
     currentStep: step,
     answers: serializeAnswers({ ...emptyAnswers, ...answers }),
     completedAt: null,
     updatedAt: 't0',
   })
+  if (consent) {
+    repository.consents.push({ id: 'earlier', purpose: 'healthProcessing', version: '2026-11-29-default', granted: consent === 'granted', recordedAt: 't0' })
+  }
   const fakeServices = createFakeServices(services)
   const view = await renderRouter(createRouteMap(repository, fakeServices, language), { initialUrl: paths[step] })
   await screen.findByTestId(rootIds[step])
@@ -66,7 +72,8 @@ const storedAnswers = (repository: MemoryRepository) => parseAnswers(repository.
 
 describe('onboarding flow', () => {
   it('walks all screens in order and finishes on Home with the profile saved', async () => {
-    const { repository, view } = await start()
+    const denied = { state: 'deniedOrUnknown' as const, canRequest: true, grantedDataTypes: [] }
+    const { repository, view } = await start({ services: { healthAdapter: createFakeHealthAdapter('android', denied, denied) } })
 
     await press('onboarding.welcome.why.travel')
     await press('onboarding.welcome.continue')
@@ -75,7 +82,9 @@ describe('onboarding flow', () => {
     await press('onboarding.focus.continue')
     await screen.findByTestId('onboarding.consent')
     await press('onboarding.consent.healthDataCheckbox')
-    await press('onboarding.consent.notNow')
+    await press('onboarding.consent.connectHealth')
+    await screen.findByTestId('onboarding.consent.state.denied')
+    await press('onboarding.consent.continue')
     await screen.findByTestId('onboarding.profile')
     await press('onboarding.profile.birthYear.increase')
     await press('onboarding.profile.sex.female')
@@ -105,11 +114,11 @@ describe('onboarding flow', () => {
     expect(view.getPathname()).toBe('/')
     expect(repository.state?.completedAt).toEqual(expect.any(String))
     expect(repository.profile).toMatchObject({ birthYear: 1965, sex: 'female', region: 'GB' })
+    expect(repository.consents).toMatchObject([{ granted: true }])
     expect(storedAnswers(repository)).toMatchObject({
       reasons: ['travel'],
       mainFocus: 'sleep',
-      healthConsent: 'granted',
-      healthConnection: null,
+      healthConnection: 'denied',
       tobacco: { status: 'never', smokeAtHome: false },
       alcohol: 'noOrRarely',
       baseline: { closePeople: '3-5' },
@@ -144,7 +153,7 @@ describe('onboarding flow', () => {
   })
 
   it('resumes on the saved screen after a restart', async () => {
-    await start({ step: 'tobacco' })
+    await start({ step: 'tobacco', consent: 'granted' })
 
     expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 5, max: 9 })
     // Only screens 1 and 2 write the step out.
@@ -270,7 +279,7 @@ describe('consent and Health (compliance 3.3)', () => {
       { id: expect.any(String), purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt: expect.any(String) },
     ])
     expect(adapter.requestPermissions).toHaveBeenCalledTimes(1)
-    expect(storedAnswers(repository)).toMatchObject({ healthConsent: 'granted', healthConnection: 'connected' })
+    expect(storedAnswers(repository)).toMatchObject({ healthConnection: 'connected' })
   })
 
   it('starts with the box unticked', async () => {
@@ -333,7 +342,7 @@ describe('consent and Health (compliance 3.3)', () => {
 
 describe('first score', () => {
   it('shows no score without the health-data consent', async () => {
-    await start({ step: 'firstScore', answers: { healthConsent: 'declined' } })
+    await start({ step: 'firstScore', consent: 'declined' })
 
     expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
     expect(screen.queryByTestId('onboarding.firstScore.score')).toBeNull()
@@ -351,9 +360,9 @@ describe('first score', () => {
     )
     await start({
       step: 'firstScore',
+      consent: 'granted',
       services: { healthAdapter: adapter },
       answers: {
-        healthConsent: 'granted',
         healthConnection: 'connected',
         alcohol: 'noOrRarely',
         tobacco: { status: 'never', stoppedAgo: null, products: [], perDay: null, wantsQuitPlan: null, smokeAtHome: false },
@@ -368,7 +377,7 @@ describe('first score', () => {
   })
 
   it('lets the user choose a focus later', async () => {
-    const { repository } = await start({ step: 'firstScore', answers: { healthConsent: 'granted', alcohol: 'noOrRarely' } })
+    const { repository } = await start({ step: 'firstScore', consent: 'granted', answers: { alcohol: 'noOrRarely' } })
 
     await press('onboarding.firstScore.chooseLater')
 
@@ -413,5 +422,167 @@ describe('translations', () => {
     await start({ language })
 
     expect(screen.getByText(continueLabel)).toBeOnTheScreen()
+  })
+})
+
+const failingWrite = () =>
+  jest.fn(async () => {
+    throw new Error('disk full')
+  })
+
+describe('declined health-data consent (Kataoka, 29 Nov)', () => {
+  it('treats a ticked box plus "Not now" as a decline', async () => {
+    const adapter = createFakeHealthAdapter()
+    const { repository } = await start({ step: 'consent', services: { healthAdapter: adapter } })
+
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.notNow')
+
+    expect(await screen.findByTestId('onboarding.consent.state.noConsent')).toBeOnTheScreen()
+    expect(repository.consents).toMatchObject([{ granted: false }])
+    expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
+  })
+
+  it('skips tobacco, alcohol and baseline, and the bar counts 6 steps', async () => {
+    const { repository } = await start({ step: 'consent' })
+
+    await press('onboarding.consent.notNow')
+    await screen.findByTestId('onboarding.consent.state.noConsent')
+    await press('onboarding.consent.continue')
+    await screen.findByTestId('onboarding.profile')
+    expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 4, max: 6 })
+    await press('onboarding.profile.continue')
+
+    await screen.findByTestId('onboarding.checkIn')
+    expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 5, max: 6 })
+    await waitFor(() => expect(repository.state?.currentStep).toBe('checkIn'))
+
+    await press('onboarding.back')
+    await screen.findByTestId('onboarding.profile')
+  })
+
+  it('drops answers from screens 5-7 when the user unticks after a grant and taps "Not now"', async () => {
+    const { repository } = await start({
+      step: 'consent',
+      consent: 'granted',
+      answers: {
+        alcohol: 'yes',
+        tobacco: { status: 'yes', stoppedAgo: null, products: ['vape'], perDay: 5, wantsQuitPlan: null, smokeAtHome: null },
+      },
+    })
+    expect(screen.getByTestId('onboarding.consent.healthDataCheckbox')).toBeChecked()
+
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.notNow')
+
+    await screen.findByTestId('onboarding.consent.state.noConsent')
+    expect(repository.consents.at(-1)).toMatchObject({ granted: false })
+    await waitFor(() => expect(storedAnswers(repository)).toMatchObject({ alcohol: null, tobacco: { status: null, products: [] } }))
+  })
+
+  it('does not connect Health with the box unticked after a grant', async () => {
+    const adapter = createFakeHealthAdapter()
+    const { repository } = await start({ step: 'consent', consent: 'granted', services: { healthAdapter: adapter } })
+
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+
+    expect(await screen.findByTestId('onboarding.consent.tickBoxError')).toBeOnTheScreen()
+    expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
+    expect(repository.consents).toHaveLength(1)
+  })
+
+  it('resumes on the next asked screen after a restart on a skipped one', async () => {
+    const repository = createMemoryRepository({
+      currentStep: 'alcohol',
+      answers: serializeAnswers(emptyAnswers),
+      completedAt: null,
+      updatedAt: 't0',
+    })
+    repository.consents.push({ id: 'c1', purpose: 'healthProcessing', version: 'v', granted: false, recordedAt: 't0' })
+    await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding' })
+
+    expect(await screen.findByTestId('onboarding.checkIn')).toBeOnTheScreen()
+  })
+})
+
+describe('write failures', () => {
+  it('stays on consent and never opens Health when the consent cannot be stored', async () => {
+    const adapter = createFakeHealthAdapter()
+    const { repository } = await start({ step: 'consent', services: { healthAdapter: adapter } })
+    repository.recordConsent = failingWrite()
+
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+
+    expect(await screen.findByTestId('onboarding.consent.saveError')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.consent')).toBeOnTheScreen()
+    expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
+    expect(adapter.requestPermissions).not.toHaveBeenCalled()
+  })
+
+  it('stays on consent when a decline cannot be stored', async () => {
+    const { repository } = await start({ step: 'consent' })
+    repository.recordConsent = failingWrite()
+
+    await press('onboarding.consent.notNow')
+
+    expect(await screen.findByTestId('onboarding.consent.saveError')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.consent.state.noConsent')).toBeNull()
+  })
+
+  it('does not finish onboarding when the profile cannot be stored', async () => {
+    const { repository } = await start({ step: 'save' })
+    repository.saveProfile = failingWrite()
+
+    await press('onboarding.rhythm.signIn.email')
+
+    expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
+    expect(repository.state?.completedAt).toBeNull()
+    expect(screen.queryByTestId('tabs.home')).toBeNull()
+  })
+
+  it('does not finish onboarding when the finished state cannot be stored', async () => {
+    const { repository } = await start({ step: 'save' })
+    repository.saveState = failingWrite()
+
+    await press('onboarding.rhythm.signIn.email')
+
+    expect(await screen.findByTestId('onboarding.save.finishError')).toBeOnTheScreen()
+    expect(screen.queryByTestId('tabs.home')).toBeNull()
+  })
+})
+
+describe('system back', () => {
+  it('saves the step when the user goes back with the gesture or Android back', async () => {
+    const { repository } = await start({ step: 'mainFocus' })
+    await press('onboarding.focus.continue')
+    await screen.findByTestId('onboarding.consent')
+    await waitFor(() => expect(repository.state?.currentStep).toBe('consent'))
+
+    // The back gesture and the Android back button both pop the stack without the Back link.
+    await act(async () => {
+      router.back()
+    })
+
+    await screen.findByTestId('onboarding.focus')
+    await waitFor(() => expect(repository.state?.currentStep).toBe('mainFocus'))
+  })
+})
+
+describe('I already have an account (Kataoka, 29 Nov)', () => {
+  it('opens sign-in, explains it is not ready, and goes back to welcome', async () => {
+    const { repository } = await start()
+
+    await press('onboarding.welcome.haveAccount')
+    await screen.findByTestId('onboarding.signIn')
+    expect(screen.queryByTestId('onboarding.progress')).toBeNull()
+    await press('onboarding.signIn.google')
+
+    expect(await screen.findByTestId('onboarding.signIn.state.unavailable')).toBeOnTheScreen()
+    expect(repository.state?.completedAt).toBeNull()
+    await press('onboarding.back')
+    await screen.findByTestId('onboarding.welcome')
+    expect(repository.state?.currentStep).toBe('welcome')
   })
 })
