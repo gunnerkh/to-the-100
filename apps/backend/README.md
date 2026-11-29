@@ -66,13 +66,21 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
 `pnpm test` (also run by `pnpm test` at the repo root):
 
 1. Skips with exit 0 and a printed reason when the Supabase CLI, Docker or this project's local
-   database is not available. CI does not run Supabase yet, so in CI this package always skips.
+   database is not available. This is what happens in the "Typecheck and test" CI job, which has
+   no database. With `REQUIRE_DATABASE=1` a missing database is a failure instead.
 2. Fails if the local database's applied migrations differ from `supabase/migrations` (run
    `supabase db reset`), or if a migration has no rollback script.
 3. Runs each pgTAP file through `psql` inside the database container (no extra pg_prove image to pull) and fails on any `not ok`, error or unmet plan.
 4. Runs every rollback script in reverse order, checks that nothing is left in `public` or
    `private`, re-applies every migration, then rolls the whole transaction back. The local
    database is unchanged afterwards.
+
+## In CI
+
+The "Database tests" job in `.github/workflows/ci.yml` installs the Supabase CLI (pinned
+version), runs `supabase db start` (Postgres only; it applies every migration), then
+`supabase test db` (pgTAP through pg_prove) and `bash scripts/test.sh` with `REQUIRE_DATABASE=1`
+(migration match and rollback check). It needs no secrets and no hosted project.
 
 ## Rolling back a migration
 
@@ -89,8 +97,6 @@ environment with real users.
 
 ## Not yet verified or built
 
-- **Not run in CI.** CI has no Supabase stack, so the database tests skip there. Running them in
-  CI needs a job with `supabase/setup-cli` and `supabase db start` (follow-up).
 - **Not tested against a hosted project** (staging or production). No cloud project exists.
 - **Not tested with real Auth sign-ins.** Tests set the JWT claims and the `authenticated` role
   directly, which is how PostgREST applies them, but no request went through the API gateway.

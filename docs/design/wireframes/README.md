@@ -4,8 +4,8 @@
 |---|---|
 | Owner | Halimat (UX/UI) |
 | Date | 28 Nov 2026 (week 1 task from the team review) |
-| File | [index.html](index.html) (Home and onboarding, week 1) and [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2). Each is one self-contained page with no external scripts or fonts |
-| Specs | [Home](../home-and-pillars.md), [onboarding](../onboarding.md), [score display rules](../score-display-rules.md), [design foundations](../README.md) |
+| File | [index.html](index.html) (Home and onboarding, week 1), [check-in-and-review.html](check-in-and-review.html) (check-in, snap/say confirm sheet, weekly review, week 2) and [paywall-help-permissions.html](paywall-help-permissions.html) (paywall, Need help, permission screens, week 3). Each is one self-contained page with no external scripts or fonts |
+| Specs | [Home](../home-and-pillars.md), [onboarding](../onboarding.md), [score display rules](../score-display-rules.md), [paywall](../paywall.md), [Need help](../need-help.md), [permissions](../permissions.md), [design foundations](../README.md) |
 
 ## How to open
 
@@ -49,7 +49,7 @@ Rules checked: [Home spec](../home-and-pillars.md) "items 1-5 fit the first scre
 
 ## Spec changes I recommend
 
-To [home-and-pillars.md](../home-and-pillars.md). I haven't edited that spec yet; I'll update it once Kataoka agrees.
+To [home-and-pillars.md](../home-and-pillars.md). **Status (Kataoka, 29 Nov 2026):** recommendation 3 is accepted with small changes and written into the Home spec ("Large-text layout" and "Team decisions"). Recommendations 1 and 2 wait for the founder, because founder decision 22 puts the focus card on the first screen. Recommendations 4-6 are still open.
 
 1. **Review day: the focus card may fall below the fold.** Change the acceptance rule to "header, score, review card and Today including 'Start check-in' fit; the focus card may start above the fold and continue below". The peeking card signals there is more to scroll, and the review shows the focus result anyway.
 2. **Add a 360 x 800 rule.** At default text: header, score card, review card (if any) and Today with "Start check-in" fit; the focus card's title is visible. The current acceptance rule names only 390 x 844, but 360 dp is the usual width of mid-range Android phones, so we should plan for it.
@@ -97,6 +97,18 @@ Changes I wrote into the specs ([daily check-in](../daily-check-in.md), [weekly 
 | Photo confirm: remove a wrong food and save | 4 of 5 without help; 4 of 5 can say what "AI read this. Check it looks right." asks them to do |
 | Normal-week review, timed | Median under 60 seconds; 5 of 5 can say what next week's focus is afterwards |
 | WHO-5 at 200% (large-text participants) | Every participant sees all six answers before choosing |
+
+## Week 3: paywall, Need help and permissions
+
+[paywall-help-permissions.html](paywall-help-permissions.html). Specs: [paywall](../paywall.md), [Need help](../need-help.md), [permissions](../permissions.md). No live measurement script on this page; the notes under each frame give my estimates.
+
+| Section | Frames |
+|---|---|
+| 1. Paywall | Limit sheet (W1), free month offer at default (W2), not eligible at 200% (W3), Me → Plan in the grace period (W4) |
+| 2. Need help | Japan region with the app in English (N1), automatic sheet after a voice log (N2), Azerbaijan with no verified line at 200% (N3) |
+| 3. Permissions | Camera primer with one button (R1), camera off (R2), Health Connect rationale screen (R3), Health Connect cancelled twice (R4), Me → Phone permissions (R5) |
+
+Things to check on a device: the paywall footer at 200% on 360 x 800 with an AZN price (W3), and the rationale screen's rows against the final Health Connect permission list (R3). Usability tasks for these screens are in each spec (paywall 8, Need help 9).
 
 ## Usability test plan (5 people per language: English, Azerbaijani, Japanese)
 

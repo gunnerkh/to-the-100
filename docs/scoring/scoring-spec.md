@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft for founder and clinical-advisor review |
 | Spec version | 0.1 (scoring config `v1`) |
-| Last updated | 28 November 2026 |
+| Last updated | 29 November 2026 |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
@@ -74,7 +74,7 @@ Within a pillar, unmeasured components are left out of both earned and available
 | Input | Window used | Valid for |
 |---|---|---|
 | Steps, active minutes | Rolling 7 days | Needs at least 4 days with data in the window |
-| Sitting and TV sliders | Latest weekly answer | 21 days |
+| Sitting and TV answers | Latest weekly answer | 21 days |
 | Food check-ins | Rolling 7 days | Needs at least 3 logged days in the window; otherwise the last value carries for up to 14 days |
 | Drinks | Rolling 7 days | Needs at least 4 days answered; non-drinkers from onboarding are always measured |
 | Sleep | Rolling 7 nights | Needs at least 4 nights |
@@ -109,10 +109,16 @@ Every input is clamped to its valid range before scoring, so no component can go
 - `lerp(minutes, 0, 150) × 5`
 - Sources: Apple exercise minutes, Health Connect exercise sessions, and activities logged by chip or voice (converted with the Compendium of Physical Activities MET values; MET 3 or more counts). Strength sessions count in Fitness and strength, not here.
 
-**Sitting and TV (2).** From watch stand/inactivity data or the weekly sliders.
+**Sitting and TV (2).** From the weekly review answers (two half-hour steppers), asked of every user. No device data is used.
 - 1 point if sitting outside work is under 6 hours a day, 0.5 if 6-8 hours, 0 above 8.
 - 1 point if TV or streaming is under 3 hours a day, 0.5 if 3-4 hours, 0 above 4.
 - Sitting and TV are scored as two 1-point halves; each half is unmeasured if its answer is missing.
+
+> **Team decision (Kataoka, 29 Nov 2026): sitting and TV time are self-reported by everyone.**
+> - Rule for all automatic inputs in v1: we use device data only where a phone or watch measures it reliably and Apple Health or Health Connect shares it on both platforms (steps, workouts, sleep, weight, blood pressure, mindful minutes; VO2 max and State of Mind where present). Anything else is self-reported.
+> - Sitting fails that rule. Phones can't measure it. Apple Watch stand hours only count hours with at least 1 minute of standing, which is not hours of sitting, and Health Connect has no matching data. TV time can't be measured by any device.
+> - So the sitting and TV questions go to every user in the weekly review, not only "phone-only" users. This replaces "watch stand/inactivity data or the weekly sliders" (the app uses steppers, not sliders; see design foundations 3).
+> - The score engine needs no change: it already takes `sittingHoursPerDay` and `tvHoursPerDay`. The input builder must fill them from `weekly_answers` only.
 
 ### 6.2 Food (15)
 

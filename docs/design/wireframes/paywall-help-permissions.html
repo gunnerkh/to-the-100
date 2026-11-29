@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To-the-100 · Paywall, Need help and permission wireframes · v0.1</title>
+<style>
+/* ---------- Page (annotation layer, not app UI) ---------- */
+:root{--ink:#1f2328;--muted:#545a61;--box:#eceef1;--line:#c4c9cf;--fill:#5f6670;--track:#d3d7dc;--good:#dbe5f4;--great:#dbeee0;--start:#e4e6e9;--annot:#a3128f}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#f5f5f2;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP","Noto Sans",sans-serif;font-size:16px;line-height:1.45}
+.doc{max-width:1000px}
+h1.page{font-size:28px;margin:0 0 8px}
+h2.sec{font-size:22px;margin:56px 0 8px;border-top:1px solid #bbb;padding-top:24px}
+.lead{max-width:860px;margin:0 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;margin:12px 0}
+.frames{display:flex;flex-wrap:wrap;gap:48px 36px;align-items:flex-start;margin-top:16px}
+figure{margin:0;width:min-content}
+figcaption{font-size:14px;margin-bottom:10px}
+figcaption b{display:block;font-size:15px;margin-bottom:4px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:4px;color:#fff;margin-right:4px}
+.tag.spec{background:#555}.tag.rec{background:#1b5e3a}.tag.fail{background:var(--annot)}.tag.lang{background:#2a4f86}
+.notes{font-size:13px;color:#333;margin:10px 0 0;padding-left:18px}
+.notes li{margin-bottom:4px}
+
+/* ---------- Phone frames (same scale as index.html: 1 CSS px = 1 pt) ---------- */
+.phone{position:relative;overflow:hidden;background:#fff;box-shadow:0 0 0 2px #2b2b2b,0 6px 18px rgba(0,0,0,.12);
+  --title:22px;--h:20px;--body:17px;--sec:15px;--lh:1.3}
+.ios{width:390px;height:844px;border-radius:44px;--st:47px}
+.and{width:360px;height:800px;border-radius:22px;--st:24px}
+.phone.t2{--title:39px;--h:37px;--body:33px;--sec:30px}
+.phone.ja{--lh:1.6}
+.phone.ja *{line-break:strict;word-break:auto-phrase}
+.status{position:absolute;top:0;left:0;right:0;height:var(--st);display:flex;justify-content:space-between;align-items:flex-end;padding:0 30px 8px;font-size:15px;font-weight:600;z-index:3;background:#fff}
+.and .status{align-items:center;padding:0 16px;font-size:13px}
+.sys i{display:inline-block;width:16px;height:10px;background:#9aa0a6;margin-inline-start:4px;border-radius:2px}
+p{margin:0}
+.sa{position:absolute;top:var(--st);left:0;right:0;bottom:0;padding:0 16px 24px;overflow:hidden}
+.ft{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 42px;background:#fff;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;z-index:4}
+.and .ft{padding-bottom:28px}
+.ftnote{font-size:var(--sec);line-height:1.25;color:var(--muted);text-align:center}
+
+.card{background:var(--box);border-radius:14px;padding:16px;margin:0 0 12px}
+.card h2{font-size:var(--h);line-height:var(--lh);margin:0 0 8px;font-weight:700}
+.tx{font-size:var(--body);line-height:var(--lh)}
+.b{font-size:var(--body);line-height:var(--lh);font-weight:600}
+.small{font-size:var(--sec);color:var(--muted);line-height:1.35}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;width:100%;min-height:52px;padding:10px 16px;border-radius:12px;font-size:var(--body);line-height:1.25;font-weight:600}
+.pri{background:#2f3337;color:#fff}
+.sbtn{background:#fff;color:var(--ink);border:2px solid #2f3337}
+.btn.big{min-height:56px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row2 .btn{flex:1 1 120px;min-height:48px}
+.ans{display:flex;flex-direction:column;justify-content:center;min-height:64px;padding:10px 16px;border:2px solid #8a9199;border-radius:12px;font-size:var(--body);line-height:1.25;margin-bottom:8px;background:#fff}
+.ans.on{background:var(--good);border-color:#2f3337}
+.ans .pr{font-weight:700}
+.ans.on .pr::before{content:"\2713";margin-inline-end:8px}
+.seg{display:flex;border:2px solid #2f3337;border-radius:12px;overflow:hidden;margin:12px 0}
+.seg span{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;font-size:var(--body);font-weight:600;text-align:center;padding:4px 8px}
+.seg .on{background:#2f3337;color:#fff}
+.seg .on::before{content:"\2713";margin-inline-end:6px}
+.ticks{list-style:none;margin:8px 0 12px;padding:0}
+.ticks li{font-size:var(--body);line-height:var(--lh);padding:6px 0 6px 30px;position:relative}
+.ticks li::before{content:"\2713";position:absolute;inset-inline-start:0;font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:4px}
+.lk{display:inline-flex;align-items:center;min-height:48px;font-size:var(--body);font-weight:600;text-decoration:underline}
+.shtop{display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 0 8px}
+.shtitle{flex:1;font-size:var(--h);line-height:var(--lh);font-weight:700}
+.x{flex:none;width:48px;height:48px;border-radius:50%;background:var(--box);display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.obt{font-size:var(--title);line-height:1.25;font-weight:700;margin:8px 0 12px}
+.h3{font-size:var(--h);line-height:var(--lh);font-weight:700;margin:18px 0 8px}
+.terms{font-size:var(--sec);line-height:1.35;color:var(--ink);margin:8px 0}
+.num{white-space:nowrap;font-weight:700}
+.under{position:absolute;top:var(--st);left:0;right:0;bottom:0;padding:12px 16px}
+.under .big{height:150px;border:2px solid #8a9199;border-radius:16px;margin-top:12px}
+.dim{position:absolute;inset:0;background:rgba(20,22,25,.45);z-index:5}
+.bs{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - var(--st) - 10px);background:#fff;border-radius:16px 16px 0 0;z-index:6;display:flex;flex-direction:column}
+.bs.full{top:calc(var(--st) + 10px)}
+.handle{display:block;width:40px;height:5px;border-radius:3px;background:#9aa0a6;margin:8px auto 0;flex:none}
+.bshead{display:flex;align-items:center;gap:8px;padding:4px 16px 8px;flex:none}
+.bs .sa{position:relative;top:auto;bottom:auto;flex:1 1 auto;min-height:0;padding:0 16px 12px}
+.bs .ft{position:relative;flex:none}
+.melist .mi{display:flex;align-items:center;justify-content:space-between;min-height:56px;border-top:1px solid var(--line);font-size:var(--body);gap:8px;flex-wrap:wrap}
+.hc{background:#f1f3f4}
+.hcbar{display:flex;align-items:center;gap:12px;min-height:56px;font-size:var(--h);font-weight:700}
+.debug{font-size:12px;background:#fff3c4;border:1px dashed #b38f00;padding:4px 8px;border-radius:6px;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="doc">
+<h1 class="page">To-the-100 · Paywall, Need help and permission wireframes</h1>
+<p class="lead">Mid-fidelity grey boxes, v0.1, Halimat. Copy is the English from <code>docs/design/paywall.md</code>, <code>need-help.md</code> and <code>permissions.md</code>, with terms from <code>docs/process/glossary.md</code>. Prices are USD examples; the app always shows the store's price string. Same scale as <code>index.html</code>: 1 CSS px = 1 pt; iPhone 390 x 844, Android 360 x 800; 200% text is iOS AX2 / Android font scale 2.0. The top of the sticky footer is the fold. This page has no live measurement script; the notes give my estimates.</p>
+<div class="legend">
+  <span><span class="tag spec">As specified</span> layout exactly as the new spec says</span>
+  <span><span class="tag fail">Check</span> needs a decision or a device check</span>
+</div>
+<p class="lead"><a href="#pay">1. Paywall</a> · <a href="#help">2. Need help</a> · <a href="#perm">3. Permissions</a></p>
+
+<!-- =========================================================
+     1. PAYWALL
+     ========================================================= -->
+<h2 class="sec" id="pay">1. Paywall</h2>
+<div class="frames">
+
+<!-- W1 limit sheet -->
+<figure>
+<figcaption><b>W1 · Limit sheet · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p><div class="big"></div></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Today's AI logs</p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <div class="sa"><p class="tx">You've used today's 3 AI logs. Choose the foods instead, or get unlimited logs with Plus.</p>
+      <p class="small" style="margin-top:8px">Plus is free for your first month.</p></div>
+    <div class="ft"><span class="btn pri">Choose foods</span><span class="btn sbtn">See Plus</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Not the paywall: the logging job comes first ("Choose foods" is primary). The paywall opens only from "See Plus".</li>
+<li>The free-month line shows only if the store says the user is eligible (variant S).</li>
+</ul>
+</figure>
+
+<!-- W2 paywall offer -->
+<figure>
+<figcaption><b>W2 · Paywall, free month offer · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa" style="bottom:190px">
+    <div class="shtop"><p class="shtitle"></p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <p class="obt" style="margin-top:0">Try Plus free for 1 month</p>
+    <ul class="ticks"><li>Unlimited photo and voice logging</li><li>Personal insights in your weekly review</li></ul>
+    <p class="tx">Your score, check-ins and buddies stay free.</p>
+    <span class="lk">Compare Free and Plus</span>
+    <div class="seg"><span class="on">Just me</span><span>Family</span></div>
+    <div class="ans on"><span class="pr">Yearly · $39 a year</span><span class="small">$3.25 a month · Saves $21 a year</span></div>
+    <div class="ans"><span class="pr">Monthly · $5 a month</span></div>
+    <p class="terms">Your free month starts today. On 29 Dec you'll be charged $39, and your plan renews every year until you cancel. We'll remind you 3 days before. Cancel any time in your App Store subscriptions. To avoid the charge, cancel at least 24 hours before 29 Dec.</p>
+    <div class="links"><span class="lk">Restore purchases</span><span class="lk">Terms of use</span><span class="lk">Privacy policy</span></div>
+  </div>
+  <div class="ft"><span class="btn pri">Start free month</span><p class="ftnote">Free for 1 month, then $39 a year</p><span class="btn sbtn">Not now</span></div>
+</div>
+<ul class="notes">
+<li>Close and "Not now" are both visible on the first frame. The billed amount ($39 a year) is the biggest price; the monthly figure is secondary.</li>
+<li>The terms block sits just above the footer and is 15 pt, same colour as body text: price, date of first charge, renewal, how to cancel.</li>
+<li>Estimate: the terms block starts around 600 pt and scrolls partly under the footer at default text. Acceptable, because the footer repeats price and renewal.</li>
+</ul>
+</figure>
+
+<!-- W3 paywall 200% -->
+<figure>
+<figcaption><b>W3 · Paywall · Android 360 · 200% text</b><span class="tag spec">As specified</span><span class="tag fail">Check</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa" style="bottom:330px">
+    <div class="shtop"><p class="shtitle"></p><span class="x" role="button" aria-label="Close">&#10005;</span></div>
+    <p class="obt" style="margin-top:0">Get more from To&#8209;the&#8209;100</p>
+    <ul class="ticks"><li>Unlimited photo and voice logging</li><li>Personal insights in your weekly review</li></ul>
+  </div>
+  <div class="ft"><span class="btn pri">Subscribe</span><p class="ftnote">$39 a year, renews every year</p><span class="btn sbtn">Not now</span></div>
+</div>
+<ul class="notes">
+<li>Not eligible for the free month, so all free-month words disappear and the button says "Subscribe".</li>
+<li>At 200% the footer is about 40% of the screen (the spec's ceiling). The plan cards and terms block scroll; the terms move directly under the plan cards.</li>
+<li>Check on a real device: if the footer is over 40% on 360 x 800 with the AZ price line, drop the summary line into the scroll area, keeping it directly above the button's position.</li>
+</ul>
+</figure>
+
+<!-- W4 Me grace period -->
+<figure>
+<figcaption><b>W4 · Me → Plan and family · grace period · Android</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle">Plan and family</p></div>
+    <section class="card"><h2>Plus · payment problem</h2>
+      <p class="tx">There's a problem with your payment. Plus stays on until 3 Jan while Google Play tries again.</p>
+      <span class="btn pri" style="margin-top:12px">Update payment</span></section>
+    <div class="melist">
+      <div class="mi"><span>Plan</span><span class="b">Yearly · $39</span></div>
+      <div class="mi"><span>Change plan</span><span>&#8250;</span></div>
+      <div class="mi"><span>Manage subscription</span><span>&#8250;</span></div>
+      <div class="mi"><span>Restore purchases</span><span>&#8250;</span></div>
+    </div>
+  </div>
+</div>
+<ul class="notes">
+<li>Neutral words, no red, no "you failed to pay". One sheet with the same text on the next app open, then only this row.</li>
+<li>Account hold (Plus paused) uses the same card with "Plus is paused… Your score, check-ins and buddies work as usual."</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     2. NEED HELP
+     ========================================================= -->
+<h2 class="sec" id="help">2. Need help</h2>
+<p class="lead">All crisis numbers are drafts marked <b>(verify)</b> in <code>need-help.md</code>; the mental-health advisor checks them before any build reaches testers.</p>
+<div class="frames">
+
+<!-- N1 Japan -->
+<figure>
+<figcaption><b>N1 · Need help · region Japan, app in English · iPhone</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle"></p></div>
+    <p class="debug">Debug only: crisis list not verified</p>
+    <p class="obt">You don't have to go through this alone</p>
+    <p class="tx">If you're in danger now, call <span class="num">119</span>.</p>
+    <span class="btn pri big" style="margin-top:10px">Call 119</span>
+    <span class="lk">Police: call 110</span>
+    <p class="h3">Talk to someone now</p>
+    <section class="card"><p class="b">よりそいホットライン</p><p class="small">Free, confidential support by phone · Open 24 hours · In Japanese</p><p class="tx num">0120-279-338</p><div class="row2"><span class="btn sbtn">Call</span></div></section>
+    <section class="card"><p class="b">いのちの電話</p><p class="small">Support by phone · set hours · In Japanese</p></section>
+  </div>
+</div>
+<ul class="notes">
+<li>Country comes from the phone's region, not the app language, so each card says "In Japanese".</li>
+<li>Emergency block is the first thing under the title, in the normal primary style. No red, no icons of sirens.</li>
+<li>The number is shown as text too, kept on one line.</li>
+</ul>
+</figure>
+
+<!-- N2 automatic sheet -->
+<figure>
+<figcaption><b>N2 · Automatic sheet after a voice log · Android</b><span class="tag spec">As specified</span><span class="tag fail">Check</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="dim"></div>
+  <div class="bs full">
+    <span class="handle"></span>
+    <div class="sa">
+      <p class="tx" style="margin-top:8px">It sounds like things might be very hard right now. Help is here if you want it.</p>
+      <p class="obt">You don't have to go through this alone</p>
+      <p class="tx">If you're in danger now, call <span class="num">999</span>.</p>
+      <span class="btn pri big" style="margin-top:10px">Call 999</span>
+      <p class="h3">Talk to someone now</p>
+      <section class="card"><p class="b">Samaritans</p><p class="small">Free, confidential support · Open 24 hours</p><p class="tx num">116 123</p><div class="row2"><span class="btn sbtn">Call</span></div></section>
+    </div>
+    <div class="ft"><span class="btn sbtn">Back to my log</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Opens only on explicit words in the transcript, matched on the phone. Never from a mood face, score or voice tone.</li>
+<li>"Back to my log" is always visible and returns to the confirm sheet unchanged. Nothing is stored or sent.</li>
+<li>Check: the extra first line needs Dr. Fatima's wording in all three languages.</li>
+</ul>
+</figure>
+
+<!-- N3 Azerbaijan 200% -->
+<figure>
+<figcaption><b>N3 · Need help · region Azerbaijan · Android · 200%</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle"></p></div>
+    <p class="obt">You don't have to go through this alone</p>
+    <p class="tx">If you're in danger now, call <span class="num">112</span>.</p>
+    <span class="btn pri big" style="margin-top:10px">Call 112</span>
+    <p class="h3">Talk to someone you trust</p>
+    <span class="btn sbtn">Message someone you trust</span>
+  </div>
+</div>
+<ul class="notes">
+<li>No verified adult crisis line for Azerbaijan yet, so "Talk to someone now" is left out and "Talk to someone you trust" moves up. The screen never looks empty.</li>
+<li>At 200% the title takes 3-4 lines; the emergency button still sits on the first screen (estimate: ends around 440 dp).</li>
+<li>Shown in English for layout; AZ title "Bununla tək üzləşməli deyilsiniz" (proposed) is about the same length.</li>
+</ul>
+</figure>
+</div>
+
+<!-- =========================================================
+     3. PERMISSIONS
+     ========================================================= -->
+<h2 class="sec" id="perm">3. Permissions</h2>
+<div class="frames">
+
+<!-- R1 camera primer -->
+<figure>
+<figcaption><b>R1 · Camera primer · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p><div class="big"></div></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">Take a photo of your meal</p></div>
+    <div class="sa"><p class="tx">To&#8209;the&#8209;100 uses your camera only when you take a photo.</p>
+      <p class="tx" style="margin-top:10px">The photo is read by AI, then deleted. Only the foods you check are saved.</p>
+      <p class="small" style="margin-top:10px">On the next screen, choose what to allow.</p></div>
+    <div class="ft"><span class="btn pri">Continue</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>One button, "Continue", straight to the system prompt. No "Not now" on the primer (App Review 5.1.1(iv) reports; verify). The system prompt itself lets the user say no.</li>
+<li>Shown only if AI consent was already given; otherwise the AI consent screen's "Agree and continue" goes straight to the camera prompt.</li>
+<li>Doesn't name the system's buttons, because they may be in another language.</li>
+</ul>
+</figure>
+
+<!-- R2 camera off -->
+<figure>
+<figcaption><b>R2 · Camera is off · Android · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="under"><p class="shtitle">Snap or say</p><div class="big"></div></div>
+  <div class="dim"></div>
+  <div class="bs">
+    <span class="handle"></span>
+    <div class="bshead"><p class="shtitle">The camera is off for To&#8209;the&#8209;100</p><span class="x" aria-label="Close">&#10005;</span></div>
+    <div class="sa"><p class="tx">You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings.</p>
+      <span class="lk">Open settings</span>
+      <p class="small">Settings → Apps → To&#8209;the&#8209;100 → Permissions → Camera</p></div>
+    <div class="ft"><span class="btn pri">Choose foods</span><span class="btn sbtn">Choose from gallery</span></div>
+  </div>
+</div>
+<ul class="notes">
+<li>Appears only when the user taps "Take a photo" again; never pops up on its own.</li>
+<li>The gallery uses the system photo picker, so it needs no permission and always works.</li>
+</ul>
+</figure>
+
+<!-- R3 HC rationale -->
+<figure>
+<figcaption><b>R3 · Health Connect rationale screen · Android 13 · default</b><span class="tag spec">As specified</span><span class="tag fail">Check</span></figcaption>
+<div class="phone and hc">
+  <div class="status" style="background:#f1f3f4"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa" style="background:#fff">
+    <div class="hcbar"><span class="x" aria-label="Back to Health Connect">&#8592;</span></div>
+    <p class="obt" style="margin-top:0">How To&#8209;the&#8209;100 uses your health data</p>
+    <p class="h3" style="margin-top:4px">What we read and why</p>
+    <p class="tx"><b>Steps, exercise and active minutes:</b> for your Activity and Fitness and strength areas</p>
+    <p class="tx" style="margin-top:6px"><b>Sleep:</b> for your Sleep area</p>
+    <p class="tx" style="margin-top:6px"><b>Weight and height:</b> for your Body area</p>
+    <p class="tx" style="margin-top:6px"><b>Blood pressure:</b> to show that you've measured it recently. We never say whether a reading is high or low.</p>
+    <p class="h3">What we never do</p>
+    <p class="tx">We never sell your health data. We never use it for ads. We never write anything to Health Connect.</p>
+    <p class="h3">Where it's kept</p>
+    <p class="tx">The detailed records stay on your phone. Only daily totals are saved to your account, encrypted.</p>
+  </div>
+</div>
+<ul class="notes">
+<li>Opened by Health Connect's "Read privacy policy" link. Android 13 and lower: activity with <code>androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE</code>. Android 14+: activity-alias with <code>VIEW_PERMISSION_USAGE</code> + <code>HEALTH_PERMISSIONS</code>. Same screen.</li>
+<li>Works before sign-in, offline and with app lock on: bundled text, no personal data. The only way out is back to Health Connect.</li>
+<li>Continues below: how long, how to stop, full privacy policy link, "A habits score, not a medical test."</li>
+<li>Check: the rows must match the final permission list and the Play health declaration word for word.</li>
+</ul>
+</figure>
+
+<!-- R4 HC cancelled twice -->
+<figure>
+<figcaption><b>R4 · Health Connect cancelled twice · Android · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa" style="bottom:190px">
+    <div class="shtop"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle"></p></div>
+    <p class="obt">Turn on access in Health Connect</p>
+    <p class="tx">To bring in your steps and sleep, open Health Connect and allow To&#8209;the&#8209;100.</p>
+    <p class="small" style="margin-top:12px">You can also add things by hand. Your score works either way.</p>
+  </div>
+  <div class="ft"><span class="btn pri">Open Health Connect</span><span class="btn sbtn">Add things by hand</span></div>
+</div>
+<ul class="notes">
+<li>After two cancels Health Connect stops showing its screen, so asking again would do nothing. "Open Health Connect" goes to our app's page there.</li>
+<li>Reached only when the user tries to connect again (from Me or Areas to add), never on its own.</li>
+</ul>
+</figure>
+
+<!-- R5 Me phone permissions -->
+<figure>
+<figcaption><b>R5 · Me → Phone permissions · iPhone · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" aria-label="Back">&#8592;</span><p class="shtitle">Phone permissions</p></div>
+    <div class="melist">
+      <div class="mi"><span>Apple Health · <b>Connected</b></span><span class="lk">Check</span></div>
+      <div class="mi"><span>Camera · <b>Off</b></span><span class="lk">Open settings</span></div>
+      <div class="mi"><span>Microphone · <b>Not asked yet</b></span><span></span></div>
+      <div class="mi"><span>Notifications · <b>On</b></span><span></span></div>
+    </div>
+    <p class="small" style="margin-top:12px">Turning one off never stops your score. You can always add things by hand.</p>
+  </div>
+</div>
+<ul class="notes">
+<li>Status in words, with the button beside it; never colour alone.</li>
+<li>iOS can't tell us which Health items were refused, so Apple Health shows "Connected" or "Check access", never "Denied".</li>
+</ul>
+</figure>
+</div>
+</div>
+</body>
+</html>

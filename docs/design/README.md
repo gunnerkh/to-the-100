@@ -15,10 +15,13 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Daily check-in and snap/say](daily-check-in.md) | Check-in, photo and voice logging, confirm sheet |
 | [Home, pillars and progress](home-and-pillars.md) | Home, How your score works, pillar detail, Areas to add, Progress tab |
 | [Weekly review](weekly-review.md) | Weekly review, monthly and quarterly add-ons, focus picker |
-| [Family, quit mode, paywall and Me](other-screens.md) | Family tab, buddy invite, quit mode, paywall, Me, Need help |
+| [Family, quit mode and Me](other-screens.md) | Family tab, buddy invite, quit mode, Me |
+| [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (store trial or app-granted), restore, family plan, subscription states in Me |
+| [Need help?](need-help.md) | Safety screen, entry points, automatic sheet on explicit self-harm language, crisis lines per market |
+| [Permission screens](permissions.md) | Apple Health, Health Connect and its rationale screen, camera, microphone, notifications; denied states; Me → Phone permissions |
 | [Notifications](notifications.md) | All notification types and copy |
 | [Score display rules](score-display-rules.md) | Which score-card line wins (baseline, building, review day, scoring update) |
-| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict; check-in, confirm sheet and weekly review ([check-in-and-review.html](wireframes/check-in-and-review.html)) |
+| [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict; check-in, confirm sheet and weekly review ([check-in-and-review.html](wireframes/check-in-and-review.html)); paywall, Need help and permissions ([paywall-help-permissions.html](wireframes/paywall-help-permissions.html)) |
 
 ## 1. Design principles
 
@@ -107,7 +110,7 @@ Every screen spec covers these where they apply:
 | Empty | An invitation with one action, never "Nothing here" |
 | Offline | Everything except AI logging and sign-in works; a small "Offline · will sync" note |
 | Error | Say what happened and what to do: "Couldn't read the photo. Try again or choose the foods instead." |
-| Permission denied | Explain what the app can't do and offer the manual alternative; never block the screen |
+| Permission denied | Explain what the app can't do and offer the manual alternative; never block the screen (per-permission detail in [permissions.md](permissions.md)) |
 | Large text | Content stacks vertically; cards keep one column |
 
 ## 8. Privacy patterns

@@ -16,7 +16,7 @@ Scrollable, about two screens. The first screen (390 x 844 pt phone, default tex
    - First 7 days: "Building your baseline · day 3 of 7".
    - Fewer than 6 areas measured: no number; ring shows "X of 11" and the text "Building your score · add 2 more areas".
    - When more than one of these applies, [score display rules](score-display-rules.md) says which line wins.
-3. **Weekly review card** (review day until done): "Your weekly review is ready · about 1 minute". Taps into the review.
+3. **Weekly review card** (review day until done, from onboarding day 3; see [weekly review](weekly-review.md#first-review-and-baseline-days)): "Your weekly review is ready · about 1 minute". Taps into the review. At large text it moves below Today.
 4. **Today card:**
    - Rows: Check-in (3 questions / Done) · Sleep (7 h 10 min, or "Confirm in check-in") · Steps (6,240 / 8,000).
    - Primary button: "Start check-in" (hidden when done; replaced by "All done for today. See you tomorrow.").
@@ -41,7 +41,17 @@ Scrollable, about two screens. The first screen (390 x 844 pt phone, default tex
 | Review day | Review card under the score |
 | Quit mode | Smoke-free row shows "Quit plan · day 12" |
 | Offline | Small "Offline · will sync" under the header |
-| 200% text | Today's primary button stays on the first screen; focus card may move below |
+| Large text (150% and up) | Large-text layout below |
+
+### Large-text layout (150% and up)
+Applies at iOS accessibility sizes AX1 and up and Android font scale 1.5 and up. Below that, the default layout is used.
+
+1. **Header:** greeting only ("Good evening, Leyla" or "Welcome back, Leyla"). The date is hidden. The offline note stays, as one short line.
+2. **Score card:** ring above the text, not beside it. The number is at least 44 pt, with "out of 100" beside the ring. Then "To-the-100 score", then the one status line from [score display rules](score-display-rules.md) (it wraps, never truncates). The third line is "How it works" only; "X of 11 areas measured" moves to How your score works and Areas to add. The screen reader label does not change.
+3. **Today card:** "Start check-in" and "Snap or say a meal" sit directly under the "Today" title; the rows (Check-in, Sleep, Steps) follow. When check-in is done, the done message takes the button's place.
+4. **Weekly review card** (review day): directly after the Today card, not above it.
+5. **Focus card and everything else:** below the fold, in the same order as at default text.
+6. **Wrapping:** every row wraps; nothing truncates and nothing uses an ellipsis. Level labels move to their own line, end-aligned, when they don't fit beside the area name. Cards stay one column.
 
 ## How your score works
 - Title "How your score works".
@@ -81,6 +91,16 @@ Each missing item opens the shortest possible input:
 
 ## Acceptance
 - Items 1-5 on Home fit the first screen at default text on a 390 x 844 pt phone.
+- At 200% text, "Start check-in" is fully visible on the first screen, on normal day, review day and day 1, on a 390 x 844 pt iPhone and a 360 x 800 dp Android phone (including 3-button navigation, 648 dp). "Snap or say a meal" may sit on the fold.
+- At 200% text, no text on Home is truncated or cut by an ellipsis.
 - No pillar points are visible on Home.
 - Every level label has a word; no red anywhere on Home.
-- All states above have a designed frame in Figma.
+- All states above have a designed frame in Figma, including the large-text layout.
+
+## Team decisions
+
+> **Kataoka, 29 Nov 2026: large-text Home layout accepted, with small changes.**
+> - Halimat's fit check ([wireframes README](wireframes/README.md), frames H7-H14) shows the old rule fails PRD F2 at 200% on both phone sizes: "Start check-in" lands around 900-980 pt. Her recommended layout passes with about 70-110 pt to spare, so we take it.
+> - Changes to her proposal: the status line (baseline, building, scoring updated) always stays on the card and wraps; the screen reader label keeps "X of 11 areas measured"; the done message takes the buttons' place; the offline note stays; the acceptance rule adds 3-button Android navigation (648 dp), where her measurements still leave about 48 dp.
+> - Moving the review card below Today happens at large text only. It is a reflow for accessibility, like the PRD F2 rule that already lets the focus card move below at 200%; the default order from founder decision 22 is unchanged.
+> - Not decided here: her default-text recommendations 1 and 2 (the focus card only partly visible on review day and on 360-wide Android). Founder decision 22 puts the focus card on the first screen, so those go to the founder first. Until then the default-text rule above is unchanged.

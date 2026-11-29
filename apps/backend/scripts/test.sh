@@ -5,13 +5,19 @@
 #      created, and the migrations apply cleanly again afterwards (inside one rolled-back
 #      transaction, so the local database is left as it was)
 #
-# When the Supabase CLI or the local stack is not available (for example in CI today), it prints
-# why and exits 0, so `pnpm test` at the root stays green. It never skips silently.
+# When the Supabase CLI or the local stack is not available (for example in the "Typecheck and
+# test" CI job, which has no database), it prints why and exits 0, so `pnpm test` at the root stays
+# green. It never skips silently. With REQUIRE_DATABASE=1 (the "Database tests" CI job) a skip is a
+# failure instead.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 skip() {
+  if [ "${REQUIRE_DATABASE:-0}" = "1" ]; then
+    echo "@tothe100/backend: FAILED: database tests required (REQUIRE_DATABASE=1) but $1"
+    exit 1
+  fi
   echo "@tothe100/backend: SKIPPED database tests: $1"
   echo "@tothe100/backend: to run them: cd apps/backend && supabase start && supabase db reset && pnpm test"
   exit 0

@@ -259,13 +259,13 @@ export const ja: TranslationResource = {
     sections: {
       access: 'アクセス',
       steps: '歩数（過去{days}日）',
-      sleep: '睡眠（過去{days}夜）',
+      sleep: '睡眠（過去{days}日間）',
       sources: 'データの提供元',
       details: '詳細',
     },
     state: {
       granted: '連携済み',
-      deniedOrUnknownIos: '未連携、またはまだ記録がありません',
+      deniedOrUnknownIos: '連携されていないか、まだ記録がありません',
       deniedOrUnknownAndroid: '未連携',
       notInstalled: 'ヘルスコネクトがインストールされていません',
       unsupported: 'この端末では利用できません',
@@ -282,9 +282,9 @@ export const ja: TranslationResource = {
       sleepNotAllowed: '睡眠：未許可',
     },
     coverage: {
-      daysWithSteps: '歩数がある日：{total}日中{count}日（{percent}%）',
+      daysWithSteps: '歩数の記録がある日：{total}日中{count}日（{percent}%）',
       daysAtLeast: '{threshold}歩以上の日：{total}日中{count}日（{percent}%）',
-      nightsWithSleep: '睡眠がある夜：{total}夜中{count}夜（{percent}%）',
+      nightsWithSleep: '睡眠の記録がある日：{total}日中{count}日（{percent}%）',
     },
     day: {
       steps: '{date}：{steps, plural, other {#歩}}',
@@ -292,7 +292,7 @@ export const ja: TranslationResource = {
     },
     night: {
       asleep: '{date}：睡眠{hours}時間{minutes}分',
-      inBed: '{date}：就床{hours}時間{minutes}分',
+      inBed: '{date}：ベッドで{hours}時間{minutes}分',
       nothing: '{date}：睡眠の記録なし',
     },
     sources: {

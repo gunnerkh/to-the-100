@@ -14,6 +14,10 @@ coverage/
 apps/mobile/ios/
 apps/mobile/android/
 .expo/
+
+# Maestro end-to-end screenshots and logs (apps/e2e, docs/qa/e2e.md)
+apps/e2e/output/
+apps/e2e/*.png
 dist/
 web-build/
 *.jks

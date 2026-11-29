@@ -33,6 +33,7 @@ const TabLayout = () => {
           name={tab.name}
           options={{
             title: t(tab.titleKey),
+            tabBarButtonTestID: tab.buttonTestID,
             // Icons always come with a text label, so the tab never relies on the icon alone.
             // React Navigation passes the tint colours set above, which are always strings.
             tabBarIcon: ({ color, size }) => (
