@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1, for the founder to send to counsel |
+| Status | Draft 0.2, for the founder to send to counsel |
 | Prepared by | Dr. Fatima (clinical and compliance advisor) |
-| Last updated | 28 November 2026 |
-| Related | [Privacy, legal and safety requirements](compliance.md), [intended-purpose memo](intended-purpose.md), [Azerbaijan questions](lawyer-questions-azerbaijan.md) |
+| Last updated | 29 November 2026 (questions 13-22: subscriptions, 特定商取引法 表記, the free-month button, Health Connect privacy text) |
+| Related | [Privacy, legal and safety requirements](compliance.md), [intended-purpose memo](intended-purpose.md), [Azerbaijan questions](lawyer-questions-azerbaijan.md), [EU, UK and US questions](lawyer-questions-eu-uk-us.md), [paywall spec](../design/paywall.md) |
 
 **This is not legal advice.** It is a list of questions for a qualified Japanese lawyer. Items marked **(verify)** are our current understanding and may be wrong.
 
@@ -50,17 +50,37 @@ To-the-100 is a consumer wellness app for adults (18 and over) on iOS and Androi
 
 10. **Specified Commercial Transactions Act.** What must the final confirmation screen show for a subscription with a first month free (price, billing period, automatic renewal, when charging starts, how to cancel), under the 2022 rules on final confirmation screens **(verify article)**? Does the store's own purchase sheet satisfy this, or must our paywall show it too? Do we need a 特定商取引法に基づく表記 page, and what must it list for a foreign company?
 
+### Subscriptions: final confirmation screen, seller page and the free-month button (added 29 Nov 2026)
+
+These go deeper than question 10. Our paywall wording is in the attached paywall spec (sections 4 and 4.1 to 4.2); please review the Japanese screens as well as the questions. Background: [crisis and paywall review, section 3](crisis-and-paywall-review.md#3-paywall-price-display-rules).
+
+**How purchase works in our app.** Our paywall shows the plan, the free month and the terms. The user taps our button 「1か月無料で申し込む」 (proposed). The store's own purchase sheet (Apple or Google) then opens, showing the store's price and its confirm button (for example Apple's ダブルクリックで購入 or Google's 定期購入). The store takes the payment and handles refunds. Directly under the button: 「1か月無料、その後は年額¥X（自動更新）。いつでも解約できます。」. Our terms block in Japanese says, in substance: "This is a subscription to Plus ({plan}). Your free month starts today. On {date} you'll be charged ¥{price}, and then ¥{price} every {period} until you cancel. If reminders are on, we'll remind you 3 days before. Cancel any time in your {store} subscriptions." On iPhone it adds: "To avoid the charge, cancel at least 24 hours before {date}." Prices are the store's tax-inclusive strings (総額表示).
+
+13. **Which screen is the 最終確認画面?** Under the SCTA rules on 特定申込み (Art. 12-6 **(verify article)**) and the CAA guideline on final confirmation screens, which screen counts as the final confirmation screen in this flow: our paywall, the store's sheet, or both together? If the store is the seller (14), does Art. 12-6 apply to us at all, or only to the store?
+14. **Who is the seller (販売業者 or 役務提供事業者) for App Store and Google Play purchases in Japan?** We understand that Apple and Google sell digital content to Japanese users either as the seller or as an agent or commissionaire for the developer, and that this differs by store **(verify)**. Who owes the SCTA displays, and does the answer change if, under the Mobile Software Competition Act (スマホ新法, fully in force since 18 Dec 2025 **(verify)**), we later offer an alternative payment method?
+15. **The six items on our screen.** If our paywall must carry the Art. 12-6 items, is our terms block enough for: (a) quantity and the content of the service; (b) price, including **each later period's price**, not only the first; (c) when and how payment is taken (store billing, first charge date); (d) when the service starts (at once); (e) the application period, if any (the free month offer has none); (f) cancellation terms, including the **"at least 24 hours before renewal" deadline** (we show it on iPhone; on Android, Google Play lets users cancel up to the renewal time **(verify)**)? Do we need to show the total for a set period (for example the first year) for an open-ended monthly plan, which the guideline calls desirable **(verify)**? Does the 3-day reminder line create any duty if a reminder fails to arrive?
+16. **「1か月無料で申し込む」.** Is this button acceptable for a free month that turns into a paid subscription, or could 「無料」 on the button be a display that hides that the tap is a paid application (Art. 12-6(2) **(verify)**)? The summary line above sits directly under the button, and the billed amount is never smaller than the word 「無料」. Would you prefer 「無料体験を開始（その後有料）」, 「申し込む（1か月無料）」 or another wording? For the plain subscribe button (no free month): 「申し込む」 or 「購入する」 (our open question G79)?
+17. **「無料」 under the Premiums and Representations Act.** Could 「1か月無料」 or our "Saves ¥{amount} a year" line (a true calculation against our own monthly price) be an 有利誤認 representation under the 景品表示法? Any rule on how large or close the later price must be?
+18. **特定商取引法に基づく表記.** (a) If the store is the seller, do we still need a 特定商取引法に基づく表記 page (Art. 11 advertising displays **(verify)**)? (b) If yes, what must it list for a company outside Japan with no office in Japan: legal name, address, phone number, name of the responsible person, prices, payment timing and method, when the service starts, cancellation and refund terms, operating environment? (c) May we give the phone number "on request without delay" (遅滞なく開示) instead of on the page **(verify current CAA practice)**? (d) Where must it be linked: inside the app only, the store listing, our website, or all of these? We currently link it from the paywall's links row in Japanese.
+19. **Cancellation and refunds.** Do Japanese rules require anything beyond "cancel in the store's subscription settings" (for example an in-app cancel route, or a statement on refunds for the unused part of a year)? Does the Consumer Contract Act (消費者契約法, 2023 amendment on explaining cancellation terms **(verify)**) add duties for us? There is no cooling-off for 通信販売; please confirm whether any 返品特約-type display applies to a digital service.
+20. **Family plan.** The payer buys a plan for up to 5 people; members join by invitation and get Plus without paying. Does anything change for the SCTA displays or for the members (who are not parties to the purchase)?
+21. **Our wording in Japanese.** Please review the Japanese terms block, the button, the success screen line on how to cancel, and the 3-day reminder text (we can send the strings and screenshots).
+
 ### Breach and other rules
 
 11. **Breach reporting.** For a leak of special care-required information, what are the deadlines and content for the preliminary and final reports to the Personal Information Protection Commission and the notice to users **(verify: we understand a prompt preliminary report, a final report within 30 days, and that any leak of special care-required data must be reported regardless of number)**?
 12. **Other rules.** Does the Telecommunications Business Act rule on external transmission of user information (外部送信規律) apply to our app, given we use crash reporting but no advertising SDKs? Are there other rules we should know (for example on health-check data, 18+ age gates, or the age at which users can consent alone)?
+
+### Privacy policy text (added 29 Nov 2026)
+
+22. **Health Connect privacy text.** Please review the Japanese version of our privacy policy's "Health Connect data" section ([English draft](privacy-policy-health-connect.md)), especially the purposes of use (利用目的), the description of our hosting provider (委託先) and the line on sharing with buddies, against the APPI. Google requires the app to show this same policy on the screen that Health Connect opens.
 
 ---
 
 ## 3. What we need back
 
 1. **A short written opinion** answering each question, with the provisions and guidelines you rely on, and where practice differs from the text.
-2. **Priority answers first:** the PMD Act position (question 7) and the EU hosting position (question 5), since they affect product design.
+2. **Priority answers first:** the PMD Act position (question 7) and the EU hosting position (question 5), since they affect product design. Then the paywall questions (13-16 and 18), because the paywall screens are being built now.
 3. **A review of our Japanese wording** for the score, health numbers, quit plan and alcohol screens (we can send screens and copy).
 4. **A list of documents** we need: privacy policy in Japanese, terms, consent texts, 特定商取引法 page, breach plan.
 5. **Timeline and cost estimate:** fixed fee or capped estimate for the opinion, and separately for drafting or reviewing Japanese documents.
