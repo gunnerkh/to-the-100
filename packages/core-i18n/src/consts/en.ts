@@ -71,7 +71,7 @@ export const en = {
       title: 'Drinks today (alcohol)',
       none: 'None',
       threeOrMore: '3 or more',
-      helper: '1 drink = a small beer, a small glass of wine or a single shot of spirits',
+      helper: '1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)',
       // new: label of the stepper that opens after "3 or more"
       countLabel: 'Number of drinks',
     },
@@ -79,6 +79,8 @@ export const en = {
   onboarding: {
     // new: progress bar text and screen-reader value
     progress: 'Step {step} of {total}',
+    // new: read by the screen reader, so it never says "3 slash 9" (Seima, batch 2)
+    progressA11yLabel: 'Step {step} of {total}',
     // new: the encrypted database could not be opened or written
     storageError: {
       title: "Your answers can't be opened right now",
@@ -167,7 +169,7 @@ export const en = {
     tobacco: {
       title: 'Do you use tobacco or nicotine?',
       // new, HW: "Why we ask" text
-      whyWeAskBody: 'Tobacco is one of the habits most linked to a longer, healthier life. Your answer sets your Smoke-free area and stays private.',
+      whyWeAskBody: 'Being smoke-free is one of the habits most strongly linked to a longer, healthier life. Your answer sets your Smoke-free area and stays private.',
       never: 'Never',
       usedTo: 'I used to',
       whenStopped: 'When did you stop?',
@@ -190,7 +192,7 @@ export const en = {
     alcohol: {
       title: 'Do you drink alcohol?',
       // new, HW: "Why we ask" text
-      whyWeAskBody: 'Alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and stays private.',
+      whyWeAskBody: 'How much you drink is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and stays private.',
       noOrRarely: 'No or rarely',
     },
     baseline: {

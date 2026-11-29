@@ -19,6 +19,8 @@ const ProgressBar = ({ progress, showsText }: ProgressBarProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const label = t('onboarding.progress', progress)
+  // Spoken separately, so "3/9" is never read out as "3 slash 9".
+  const spokenLabel = t('onboarding.progressA11yLabel', progress)
 
   return (
     <View style={styles.progress}>
@@ -26,13 +28,17 @@ const ProgressBar = ({ progress, showsText }: ProgressBarProps) => {
         accessible
         accessibilityRole="progressbar"
         testID="onboarding.progress"
-        accessibilityLabel={label}
+        accessibilityLabel={spokenLabel}
         accessibilityValue={{ min: 0, max: progress.total, now: progress.step }}
         style={[styles.track, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}
       >
         <View style={[styles.fill, { width: `${(progress.step / progress.total) * 100}%`, backgroundColor: themeColors.accent }]} />
       </View>
-      {showsText ? <AppText variant="secondary">{label}</AppText> : null}
+      {showsText ? (
+        <AppText variant="secondary" accessibilityLabel={spokenLabel}>
+          {label}
+        </AppText>
+      ) : null}
     </View>
   )
 }
