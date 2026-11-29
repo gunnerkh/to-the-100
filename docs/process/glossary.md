@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Version | 1.1 (adds G78-G88 and the placeholder rule; terms in [native review batch 2](../localisation/native-review-batch-2.md)) |
-| Owner | Seima (localisation); native reviewers for Azerbaijani and Japanese still to be named |
+| Owner | Seima (localisation). Two paid native reviewers, one Azerbaijani and one Japanese (about 4 hours a week each), budget approved by the founder on 29 Nov 2026 (decision 33); names to be added here when contracted |
 | Last updated | 29 November 2026 |
 | Status | Every term is **proposed**. Nothing here is native-approved yet. |
 | Related | [Design foundations](../design/README.md) (tone, localisation), [PR checklist E](pr-checklist.md#e-language-and-localisation-any-user-facing-text), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads), [daily check-in](../design/daily-check-in.md), [notifications](../design/notifications.md) |

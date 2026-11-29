@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.3, 29 Nov 2026: founder decisions 26 and 27 applied (store trial chosen, family rules set); team decisions in section 11 (replaces the short paywall section in [other-screens.md](other-screens.md)) |
+| Status | Draft 0.4, 29 Nov 2026: founder decisions 26 and 27 applied (store trial chosen, family rules set); team decisions in section 11, including the new AI-log counting rule (replaces the short paywall section in [other-screens.md](other-screens.md)) |
 | Owner | Halimat |
 | Related | [PRD F4, F14, flow 7](../product/prd.md), [decisions log 11, 16, 17, 20, 26, 27](../product/decisions-log.md), [compliance 4 and 8](../compliance/compliance.md#8-consumer-and-subscription-rules), [notifications](notifications.md), [glossary 13](../process/glossary.md#13-plans-and-payment), [wireframes](wireframes/paywall-help-permissions.html) |
 | Compliance review | Dr. Fatima, 29 Nov 2026: required changes applied in 4.1, 4.2 and 5.1; reasoning and open legal items in [crisis and paywall review, section 3](../compliance/crisis-and-paywall-review.md#3-paywall-price-display-rules). **Japan, EU and US wording still needs counsel (lawyer to be hired by 12 Dec)** |
@@ -25,10 +25,10 @@ Prices (decisions 11 and 17): **Plus** $5 a month or $39 a year; **family plan**
 Rules from the PRD that the paywall must never break:
 - No score input is ever behind the paywall (F14). When the AI limit is reached, choosing the foods by tap always works.
 - The limit is mentioned only when reached (F4). No "2 AI logs left" counters anywhere.
-- Failed or rejected AI logs don't count toward the 3 (team decision 5, 28 Nov).
+- **Every AI read that returns a result counts toward the 3, even if the user discards it. A read that fails because of an error doesn't count** (team decision, section 11, 29 Nov 2026). This replaces team decision 5 of 28 Nov ("failed or rejected logs don't count"): a rejected (discarded) result now counts; a failed read still doesn't.
 - **Lab report photos never count toward the 3** (team decision, section 11). A lab import is rare and fills the Health numbers area, so it must not compete with meal logs.
 
-Lab report photos **don't** count as AI logs (team decision, section 11). Lab imports are rare and they matter for the Health numbers area. The full list of what counts is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
+The full list of what counts is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
 
 ## 2. Free month: the store's 1-month trial
 
@@ -242,3 +242,4 @@ New keys, English source here; glossary rows in [glossary 13](../process/glossar
 > **Kataoka, 29 Nov 2026**
 > - **Lab report photos don't count toward the 3 free AI logs a day.** The cost is small because lab imports are rare, and counting them would push users to skip the Health numbers area, which is worth 10 points. Gunduz: the `quota` function skips lab extractions; Malik: add a test that after one lab import and 2 meal logs, a third meal log goes through without the limit sheet.
 > - **Option G is removed, not hidden.** With founder decision 26 there is no `freeMonthMode` flag to build. Sulaman and Gunduz: configure the 1-month free introductory offer on all four products (individual and family, monthly and yearly) in one subscription group.
+> - **A discarded AI result counts toward the 3; an error doesn't.** Reverses team decision 5 (28 Nov) for discarded results; the founder has been told. A read counts when the server returns a result, whether the user saves, edits, closes, discards or retakes. Vendor errors, time-outs, dropped connections, unreadable photos or voice, "no food found" and Cancel before the result don't count. The limit sheet copy (3.1) is unchanged, and no counter is ever shown. Same rule and test cases in [snap-confirm 6, 11 and 14](snap-confirm.md#14-team-decisions).

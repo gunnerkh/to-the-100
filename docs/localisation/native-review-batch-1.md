@@ -6,7 +6,7 @@
 | Owner | Seima (localisation). Health rows also go to Dr. Fatima; English fixes to Halimat; keys to Sulaman |
 | Last updated | 29 November 2026 |
 | Strings | **158** (56 already in the app's locale files: app name, 4 tabs and 51 health data check strings; 102 proposals for screens being built now) |
-| Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** |
+| Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** Budget for the two paid native reviewers (AZ, JA) approved on 29 Nov 2026 ([decision 33](../product/decisions-log.md)); review starts when they are contracted |
 | Related | [Glossary](../process/glossary.md), [string inventory](string-inventory.md), [design foundations 4 and 6](../design/README.md), [PR checklist E and F](../process/pr-checklist.md), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads), [notifications](../design/notifications.md) |
 
 This is the first set of strings for our two native reviewers (one for Azerbaijani, one for Japanese). It covers the screens people see first and the screens where wrong wording does the most harm: onboarding, health permissions, the daily check-in, the Home score, the paywall and free month, Need help, notifications, and all the Azerbaijani and Japanese text currently in the app (tab names and the health data check screen).
