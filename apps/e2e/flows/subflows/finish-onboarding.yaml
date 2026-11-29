@@ -1,0 +1,21 @@
+# Onboarding screen 9b: finish onboarding and land on Home.
+# Sign-in is not built yet (TODO(Gunduz) in apps/mobile/src/onboardingServices.ts): every sign-in button returns
+# "unavailable" and onboarding finishes on the phone. When email sign-in sends a real link, this subflow needs a
+# local Supabase test account instead.
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: onboarding.save
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: onboarding.save.signIn.email
+- tapOn:
+    id: onboarding.save.signIn.email
+- extendedWaitUntil:
+    visible:
+      id: tabs.bar.home
+    timeout: 10000
+- assertVisible:
+    id: tabs.home

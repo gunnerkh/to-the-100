@@ -1,15 +1,12 @@
-# Onboarding, main path without Health (docs/design/onboarding.md, PRD F1).
-# PENDING: written before the screens exist, against the test IDs in docs/qa/e2e.md, section 4.
-# Remove the `pending` tag when Sulaman's onboarding PR lands and this flow passes on both platforms.
-#
-# Covers: answers on every screen, "Not now" on Health, Back keeps answers, first score shown, rhythm screen.
-# Stops before sign-in: Apple and Google sign-in cannot be automated; email sign-in needs a local Supabase test
-# account (to add with the sync work).
+# Onboarding, main path with consent and Health allowed (docs/design/onboarding.md, PRD F1).
+# Covers: an answer on every screen, Back keeps answers, consent ticked then Connect, screens 5-7 shown with
+# consent, no drinks question for non-drinkers, the first score, rhythm, and finishing on Home.
+# The system Health screen is answered by text in subflows/health-permission.yaml. Simulators have no health
+# data, so the score comes from the answers; real Health data stays on the device test sheet.
 appId: com.tothe100.app
-name: Onboarding - main path without Health
+name: Onboarding - main path with consent and Health
 tags:
   - onboarding
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB
@@ -21,13 +18,15 @@ env:
       LOCALE: ${LOCALE}
       CLEAR_STATE: "true"
 
-# Screen 1: Welcome and your why
+# Screen 1: Welcome and your why. No Skip: Continue works with nothing chosen.
 - extendedWaitUntil:
     visible:
       id: onboarding.welcome
     timeout: 60000
 - assertVisible:
     id: onboarding.progress
+- assertNotVisible:
+    id: onboarding.back
 - tapOn:
     id: onboarding.welcome.why.travel
 - assertVisible:
@@ -43,110 +42,185 @@ env:
     timeout: 5000
 - tapOn:
     id: onboarding.back
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 5000
 - assertVisible:
     id: onboarding.welcome.why.travel
     selected: true
 - tapOn:
     id: onboarding.welcome.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
 - tapOn:
     id: onboarding.focus.option.sleep
+- assertVisible:
+    id: onboarding.focus.option.sleep
+    selected: true
 - tapOn:
     id: onboarding.focus.continue
 
-# Screen 3: Your data, your choice. "Not now": no Health connection and no system dialog.
+# Screen 3: Your data, your choice. Connect without the box ticked explains why and opens no system screen.
 - extendedWaitUntil:
     visible:
       id: onboarding.consent
     timeout: 5000
-- assertVisible:
-    id: onboarding.consent.healthDataCheckbox
-- assertVisible:
-    id: onboarding.consent.connectHealth
 - tapOn:
-    id: onboarding.consent.notNow
+    id: onboarding.consent.connectHealth
+- assertVisible:
+    id: onboarding.consent.tickBoxError
+- assertVisible:
+    id: onboarding.consent
+- runFlow:
+    file: subflows/consent-give.yaml
+    env:
+      HEALTH: allow
 
-# Screen 4: Confirm your profile (nothing pre-filled without Health)
+# Screen 4: Confirm your profile. The first tap on an empty stepper sets its start value.
 - extendedWaitUntil:
     visible:
       id: onboarding.profile
     timeout: 5000
 - tapOn:
+    id: onboarding.profile.birthYear.increase
+- scrollUntilVisible:
+    element:
+      id: onboarding.profile.sex.preferNotToSay
+- tapOn:
     id: onboarding.profile.sex.preferNotToSay
+- assertVisible:
+    id: onboarding.profile.sex.preferNotToSay
+    selected: true
 - tapOn:
     id: onboarding.profile.continue
 
-# Screen 5: Tobacco
+# Screen 5: Tobacco. "Never" has no product or quit questions; the smoke-at-home question is for everyone.
 - extendedWaitUntil:
     visible:
       id: onboarding.tobacco
     timeout: 5000
 - tapOn:
     id: onboarding.tobacco.answer.never
+- assertNotVisible:
+    id: onboarding.tobacco.type.cigarettes
+- assertNotVisible:
+    id: onboarding.tobacco.quitPlan.yesLater
+- scrollUntilVisible:
+    element:
+      id: onboarding.tobacco.smokeAtHome.no
 - tapOn:
     id: onboarding.tobacco.smokeAtHome.no
 - tapOn:
     id: onboarding.tobacco.continue
 
-# Screen 6: Alcohol. "No or rarely" has no follow-up questions.
+# Screen 6: Alcohol. "No or rarely" has no follow-up questions (compliance 6.4).
 - extendedWaitUntil:
     visible:
       id: onboarding.alcohol
     timeout: 5000
 - tapOn:
     id: onboarding.alcohol.answer.noOrRarely
+- assertVisible:
+    id: onboarding.alcohol.answer.noOrRarely
+    selected: true
 - assertNotVisible:
     id: onboarding.alcohol.auditC
 - tapOn:
     id: onboarding.alcohol.continue
 
-# Screen 7: Quick baseline, four questions
+# Screen 7: Quick baseline, four questions. The screen scrolls to the next question after each answer.
 - extendedWaitUntil:
     visible:
       id: onboarding.baseline
     timeout: 5000
 - tapOn:
     id: onboarding.baseline.vegetables.6to7
+- scrollUntilVisible:
+    element:
+      id: onboarding.baseline.crisisContacts.3to5
 - tapOn:
     id: onboarding.baseline.crisisContacts.3to5
+- scrollUntilVisible:
+    element:
+      id: onboarding.baseline.strength.notSure
 - tapOn:
     id: onboarding.baseline.strength.notSure
+- scrollUntilVisible:
+    element:
+      id: onboarding.baseline.bloodPressure.no
 - tapOn:
     id: onboarding.baseline.bloodPressure.no
 - tapOn:
     id: onboarding.baseline.continue
 
-# Screen 8: First check-in, then the first score (or "Building your score")
+# Screen 8a: First check-in. A non-drinker is never asked about drinks.
 - extendedWaitUntil:
     visible:
-      id: onboarding.firstScore
+      id: onboarding.checkIn
     timeout: 5000
+- assertNotVisible:
+    id: onboarding.checkIn.drinks
 - tapOn:
-    id: onboarding.firstScore.mood.4
+    id: onboarding.checkIn.mood.4
+- assertVisible:
+    id: onboarding.checkIn.mood.4
+    selected: true
 - tapOn:
-    id: onboarding.firstScore.continue
+    id: onboarding.checkIn.continue
+
+# Screen 8b: the first score, or "Building your score" with fewer than 6 areas. Never the no-consent message.
 - extendedWaitUntil:
     visible:
       id: onboarding\.firstScore\.(score|building)
     timeout: 10000
-- assertVisible:
-    id: onboarding.firstScore.firstStep
+- assertNotVisible:
+    id: onboarding.firstScore.state.noConsent
 - takeScreenshot: onboarding-first-score-${LANGUAGE}
+# With a first step the buttons are "Make it my focus" and "Choose later"; without one, Continue.
+- scrollUntilVisible:
+    element:
+      id: onboarding\.firstScore\.(makeFocus|continue)
 - tapOn:
-    id: onboarding.firstScore.continue
+    id: onboarding\.firstScore\.(makeFocus|continue)
 
-# Screen 9: Your rhythm and save your score
+# Screen 9a: Your rhythm.
 - extendedWaitUntil:
     visible:
       id: onboarding.rhythm
     timeout: 5000
 - tapOn:
     id: onboarding.rhythm.checkInTime.evening
+- assertVisible:
+    id: onboarding.rhythm.checkInTime.evening
+    selected: true
+- scrollUntilVisible:
+    element:
+      id: onboarding.rhythm.reviewDay.sun
 - tapOn:
     id: onboarding.rhythm.reviewDay.sun
 - assertVisible:
-    id: onboarding.rhythm.signIn.apple
-- assertVisible:
-    id: onboarding.rhythm.signIn.google
-- assertVisible:
-    id: onboarding.rhythm.signIn.email
+    id: onboarding.rhythm.reviewDay.sun
+    selected: true
 - takeScreenshot: onboarding-rhythm-${LANGUAGE}
+# TODO(Malik): when platform-notifications lands, Continue opens the system notification prompt; answer it here.
+- tapOn:
+    id: onboarding.rhythm.continue
+
+# Screen 9b: Save your score, then Home.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.save
+    timeout: 5000
+- assertVisible:
+    id: onboarding.save.signIn.apple
+- assertVisible:
+    id: onboarding.save.signIn.google
+- scrollUntilVisible:
+    element:
+      id: onboarding.save.signIn.email
+- takeScreenshot: onboarding-save-${LANGUAGE}
+- runFlow:
+    file: subflows/finish-onboarding.yaml

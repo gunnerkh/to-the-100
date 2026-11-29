@@ -1,0 +1,122 @@
+# Onboarding: health-data consent given, but Health access denied on the system screen (or Health Connect not
+# installed). Expected: the profile is not pre-filled, screens 5-7 are shown, and the first score is built from
+# the answers alone ("Building your score" or a number, never the no-consent message). Ends on Home.
+# On Android this covers the denied or not-installed state on screen 3; on iOS the app goes straight on, because
+# iOS never tells an app whether read access was allowed.
+appId: com.tothe100.app
+name: Onboarding - consent given, Health skipped
+tags:
+  - onboarding
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- tapOn:
+    id: onboarding.welcome.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.option.fitness
+- tapOn:
+    id: onboarding.focus.continue
+
+- runFlow:
+    file: subflows/consent-give.yaml
+    env:
+      HEALTH: deny
+- takeScreenshot: onboarding-health-skipped-profile-${LANGUAGE}
+
+# Screen 4: nothing is read from Health, so nothing is pre-filled. Answer one field and go on.
+- tapOn:
+    id: onboarding.profile.sex.male
+- tapOn:
+    id: onboarding.profile.continue
+
+# Screens 5-7 are shown because consent was given.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.tobacco
+    timeout: 5000
+- tapOn:
+    id: onboarding.tobacco.answer.usedTo
+- assertVisible:
+    id: onboarding.tobacco.stopped.1to5y
+- tapOn:
+    id: onboarding.tobacco.stopped.1to5y
+- scrollUntilVisible:
+    element:
+      id: onboarding.tobacco.smokeAtHome.no
+- tapOn:
+    id: onboarding.tobacco.smokeAtHome.no
+- tapOn:
+    id: onboarding.tobacco.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.answer.yes
+- tapOn:
+    id: onboarding.alcohol.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.baseline
+    timeout: 5000
+- tapOn:
+    id: onboarding.baseline.vegetables.3to5
+- tapOn:
+    id: onboarding.baseline.continue
+
+# Screen 8a: a drinker sees the drinks question in the first check-in.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.checkIn
+    timeout: 5000
+- tapOn:
+    id: onboarding.checkIn.mood.2
+- scrollUntilVisible:
+    element:
+      id: onboarding.checkIn.drinks.none
+- tapOn:
+    id: onboarding.checkIn.drinks.none
+- assertVisible:
+    id: onboarding.checkIn.drinks.none
+    selected: true
+- tapOn:
+    id: onboarding.checkIn.continue
+
+# Screen 8b: a score is built without Health.
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.firstScore\.(score|building)
+    timeout: 10000
+- assertNotVisible:
+    id: onboarding.firstScore.state.noConsent
+- takeScreenshot: onboarding-health-skipped-score-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: onboarding\.firstScore\.(chooseLater|continue)
+- tapOn:
+    id: onboarding\.firstScore\.(chooseLater|continue)
+
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- tapOn:
+    id: onboarding.rhythm.skip
+- runFlow:
+    file: subflows/finish-onboarding.yaml

@@ -15,8 +15,18 @@ env:
       LOCALE: ${LOCALE}
       # Keep state: on Android the per-app language set by the runner must survive the launch.
       CLEAR_STATE: "false"
-# TODO(Malik): once onboarding ships, a fresh install opens on onboarding.welcome. Then check the welcome title
-# in this language here, and finish onboarding with a subflow before checking the tabs.
+# A fresh install opens on onboarding. Finish it quickly (health data declined, every question skipped), then
+# check the tabs. A device left in the middle of onboarding by an earlier failed run needs a fresh install.
+# TODO(Malik): also check the welcome title in this language, against core-i18n in flows.test.ts.
+- extendedWaitUntil:
+    visible:
+      id: tabs\.bar\.home|onboarding\.welcome
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: onboarding.welcome
+    file: subflows/complete-onboarding.yaml
 - runFlow:
     file: subflows/check-tabs.yaml
     env:

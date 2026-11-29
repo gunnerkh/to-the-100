@@ -1,0 +1,158 @@
+# Onboarding: health-data consent declined with "Not now" (compliance 3.3, docs/design/onboarding.md screen 3).
+# Expected: "Not now" never records consent, even with the box ticked; the "You can turn this on later in Me"
+# message shows; screens 5-7 (tobacco, alcohol, baseline) are not shown, also not by Back; the first check-in still
+# works; no score and no "Building your score", only the no-consent message; onboarding still finishes on Home.
+# PENDING: waits for Sulaman's change to PR #29 (declined consent leaves out screens 5-7, "Not now" never gives
+# consent). Today the ticked "Not now" records consent and goes on to screen 4, and screens 5-7 are shown.
+# Remove the `pending` tag when that change lands and this flow passes on both platforms.
+appId: com.tothe100.app
+name: Onboarding - consent declined
+tags:
+  - onboarding
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- tapOn:
+    id: onboarding.welcome.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.option.energy
+- tapOn:
+    id: onboarding.focus.continue
+
+# 1. "Not now" with the box not ticked: no consent, the message, and no system Health screen.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 5000
+- assertVisible:
+    id: onboarding.consent.healthDataCheckbox
+    checked: false
+- tapOn:
+    id: onboarding.consent.notNow
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent.state.noConsent
+    timeout: 5000
+
+# 2. Back, then "Not now" with the box ticked: still no consent. Ticking alone never consents; only Connect does.
+- tapOn:
+    id: onboarding.back
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 5000
+- assertVisible:
+    id: onboarding.consent.healthDataCheckbox
+    checked: false
+- tapOn:
+    id: onboarding.consent.healthDataCheckbox
+- assertVisible:
+    id: onboarding.consent.healthDataCheckbox
+    checked: true
+- tapOn:
+    id: onboarding.consent.notNow
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent.state.noConsent
+    timeout: 5000
+- assertNotVisible:
+    id: onboarding.profile
+- takeScreenshot: onboarding-consent-declined-${LANGUAGE}
+- tapOn:
+    id: onboarding.consent.continue
+
+# 3. Profile is still asked. Then straight to the first check-in: screens 5-7 are left out.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 5000
+- tapOn:
+    id: onboarding.profile.sex.female
+- tapOn:
+    id: onboarding.profile.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.checkIn
+    timeout: 5000
+- assertNotVisible:
+    id: onboarding.tobacco
+- assertNotVisible:
+    id: onboarding.alcohol
+- assertNotVisible:
+    id: onboarding.baseline
+# Alcohol was not asked, so there is no drinks question.
+- assertNotVisible:
+    id: onboarding.checkIn.drinks
+
+# 4. Back from the check-in returns to the profile, not to the baseline screen. The profile answer is kept.
+- tapOn:
+    id: onboarding.back
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 5000
+- assertVisible:
+    id: onboarding.profile.sex.female
+    selected: true
+- tapOn:
+    id: onboarding.profile.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.checkIn
+    timeout: 5000
+
+# 5. The check-in still works without consent (design: "the app still works for check-ins").
+- tapOn:
+    id: onboarding.checkIn.mood.3
+- assertVisible:
+    id: onboarding.checkIn.mood.3
+    selected: true
+- tapOn:
+    id: onboarding.checkIn.continue
+
+# 6. No score: no number, no "Building your score", only the no-consent message.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.firstScore.state.noConsent
+    timeout: 10000
+- assertNotVisible:
+    id: onboarding.firstScore.score
+- assertNotVisible:
+    id: onboarding.firstScore.building
+- assertNotVisible:
+    id: onboarding.firstScore.firstStep
+- takeScreenshot: onboarding-consent-declined-no-score-${LANGUAGE}
+- tapOn:
+    id: onboarding.firstScore.continue
+
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- tapOn:
+    id: onboarding.rhythm.skip
+- runFlow:
+    file: subflows/finish-onboarding.yaml

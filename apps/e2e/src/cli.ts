@@ -2,6 +2,7 @@
 //   pnpm e2e --platform ios|android [--device <id>] [--dev-server <url>] [--flow <part of name>] [--include-pending]
 //   pnpm e2e:check
 // Without Maestro installed it prints "skipped" and exits 0, unless E2E_REQUIRE_MAESTRO=1 is set.
+// Flows tagged `language` (Android) and `largeText` get the app language and the 200% text size set around them.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -10,7 +11,17 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { appId, isRunnableByDefault, listFlows, listSubflows } from './flows'
 import type { FlowFile } from './flows'
-import { appLocaleAdbArgs, findAdb, findMaestro, maestroTestArgs } from './maestro'
+import {
+  androidFontScaleArgs,
+  appLocaleAdbArgs,
+  findAdb,
+  findMaestro,
+  iosContentSizeArgs,
+  largeTextAndroidFontScale,
+  largeTextIosContentSize,
+  maestroTestArgs,
+  textSizeToRestore,
+} from './maestro'
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const flowsDirectory = join(packageRoot, 'flows')
@@ -63,9 +74,56 @@ const setAndroidAppLocale = (locale: string | undefined): number => {
   return run(adb, appLocaleAdbArgs(appId, locale, values.device))
 }
 
+const capture = (command: string, args: string[]): string | undefined => {
+  const result = spawnSync(command, args, { encoding: 'utf8' })
+  return result.status === 0 ? result.stdout : undefined
+}
+
+type TextSizeTool = { command: string; read: string[]; set: (size: string) => string[]; large: string }
+
+const textSizeTool = (platform: 'ios' | 'android'): TextSizeTool | undefined => {
+  if (platform === 'ios') {
+    return {
+      command: 'xcrun',
+      read: iosContentSizeArgs(values.device),
+      set: (size) => iosContentSizeArgs(values.device, size),
+      large: largeTextIosContentSize,
+    }
+  }
+  const adb = findAdb(lookup)
+  if (!adb) return undefined
+  return {
+    command: adb,
+    read: androidFontScaleArgs(values.device),
+    set: (scale) => androidFontScaleArgs(values.device, scale),
+    large: largeTextAndroidFontScale,
+  }
+}
+
+/** Sets 200% text and returns a function that puts the device's own size back, or undefined if it failed. */
+const setLargeText = (platform: 'ios' | 'android'): (() => void) | undefined => {
+  const tool = textSizeTool(platform)
+  if (!tool) {
+    console.error('adb not found. Set ANDROID_HOME or add platform-tools to PATH.')
+    return undefined
+  }
+  const previous = textSizeToRestore(platform, capture(tool.command, tool.read))
+  if (run(tool.command, tool.set(tool.large)) !== 0) return undefined
+  return () => {
+    run(tool.command, tool.set(previous))
+  }
+}
+
 const runFlow = (maestro: string, flow: FlowFile): number => {
-  const isAndroidLanguageFlow = values.platform === 'android' && flow.tags.includes('language')
+  const platform = values.platform === 'android' ? 'android' : 'ios'
+  const isLargeTextFlow = flow.tags.includes('largeText')
+  const isAndroidLanguageFlow = platform === 'android' && (flow.tags.includes('language') || isLargeTextFlow)
   if (isAndroidLanguageFlow && setAndroidAppLocale(flow.env.LOCALE) !== 0) return 1
+  const restoreTextSize = isLargeTextFlow ? setLargeText(platform) : () => undefined
+  if (!restoreTextSize) {
+    if (isAndroidLanguageFlow) setAndroidAppLocale(undefined)
+    return 1
+  }
 
   const outputDir = join(outputRoot, flow.name.replace(/\.yaml$/, ''))
   mkdirSync(outputDir, { recursive: true })
@@ -80,6 +138,7 @@ const runFlow = (maestro: string, flow: FlowFile): number => {
     }),
   )
 
+  restoreTextSize()
   if (isAndroidLanguageFlow) setAndroidAppLocale(undefined)
   return status
 }

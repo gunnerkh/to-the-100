@@ -1,0 +1,91 @@
+# Setup only: gets from the onboarding welcome screen to Home quickly, for flows that test something else (the
+# language flows). Declines health data, so no system dialog appears in any language.
+# The routing after a declined consent is tested strictly in onboarding-consent-declined.yaml. Here screens 5-7
+# are skipped if they appear, so this subflow works both before and after they are left out for that case.
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: onboarding.welcome.continue
+- tapOn:
+    id: onboarding.welcome.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: onboarding.consent.notNow
+- tapOn:
+    id: onboarding.consent.notNow
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent.state.noConsent
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: onboarding.consent.continue
+- tapOn:
+    id: onboarding.consent.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 5000
+- tapOn:
+    id: onboarding.profile.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.(tobacco|checkIn)
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: onboarding.tobacco
+    commands:
+      - tapOn:
+          id: onboarding.tobacco.skip
+      - extendedWaitUntil:
+          visible:
+            id: onboarding.alcohol
+          timeout: 5000
+      - tapOn:
+          id: onboarding.alcohol.skip
+      - extendedWaitUntil:
+          visible:
+            id: onboarding.baseline
+          timeout: 5000
+      - tapOn:
+          id: onboarding.baseline.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.checkIn
+    timeout: 5000
+- tapOn:
+    id: onboarding.checkIn.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.firstScore.continue
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: onboarding.firstScore.continue
+- tapOn:
+    id: onboarding.firstScore.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- tapOn:
+    id: onboarding.rhythm.skip
+- runFlow:
+    file: finish-onboarding.yaml

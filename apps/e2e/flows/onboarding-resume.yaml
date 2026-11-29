@@ -1,0 +1,195 @@
+# Onboarding: the app is closed and opened again in the middle of onboarding (apps/mobile/src/hooks/
+# useOnboardingNavigation.ts, "a restart resumes there"). Expected: the app opens on the screen the user left,
+# never back on Welcome; answers are kept; Back still works after a restart (there is no navigation history, so
+# it opens the previous screen); the consent decision is not asked again; finished onboarding is not shown again.
+appId: com.tothe100.app
+name: Onboarding - resume after restart
+tags:
+  - onboarding
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "true"
+
+# Answer screens 1 and 2, then leave on screen 3.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- tapOn:
+    id: onboarding.welcome.why.travel
+- tapOn:
+    id: onboarding.welcome.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.option.sleep
+- tapOn:
+    id: onboarding.focus.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 5000
+
+# Restart 1: opens on screen 3. Back goes to screens 2 and 1 with their answers.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.consent
+    timeout: 60000
+- assertNotVisible:
+    id: onboarding.welcome
+- tapOn:
+    id: onboarding.back
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- assertVisible:
+    id: onboarding.focus.option.sleep
+    selected: true
+- tapOn:
+    id: onboarding.back
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 5000
+- assertVisible:
+    id: onboarding.welcome.why.travel
+    selected: true
+
+# Go on past consent and answer one profile question.
+- tapOn:
+    id: onboarding.welcome.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.focus
+    timeout: 5000
+- tapOn:
+    id: onboarding.focus.continue
+- runFlow:
+    file: subflows/consent-give.yaml
+    env:
+      HEALTH: deny
+- tapOn:
+    id: onboarding.profile.sex.female
+- assertVisible:
+    id: onboarding.profile.sex.female
+    selected: true
+
+# Restart 2: opens on screen 4 with the answer; consent is not asked again.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.profile
+    timeout: 60000
+- assertNotVisible:
+    id: onboarding.consent
+- assertVisible:
+    id: onboarding.profile.sex.female
+    selected: true
+
+# Skip to the score reveal (8b) and restart there: the reveal opens again, not the check-in before it.
+- tapOn:
+    id: onboarding.profile.continue
+- extendedWaitUntil:
+    visible:
+      id: onboarding.tobacco
+    timeout: 5000
+- tapOn:
+    id: onboarding.tobacco.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.alcohol
+    timeout: 5000
+- tapOn:
+    id: onboarding.alcohol.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.baseline
+    timeout: 5000
+- tapOn:
+    id: onboarding.baseline.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding.checkIn
+    timeout: 5000
+- tapOn:
+    id: onboarding.checkIn.skip
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.firstScore\.(score|building)
+    timeout: 10000
+
+# Restart 3.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding\.firstScore\.(score|building)
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: onboarding\.firstScore\.(chooseLater|continue)
+- tapOn:
+    id: onboarding\.firstScore\.(chooseLater|continue)
+- extendedWaitUntil:
+    visible:
+      id: onboarding.rhythm
+    timeout: 5000
+- tapOn:
+    id: onboarding.rhythm.skip
+
+# Restart 4 on the save screen (9b), then finish.
+- extendedWaitUntil:
+    visible:
+      id: onboarding.save
+    timeout: 5000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.save
+    timeout: 60000
+- runFlow:
+    file: subflows/finish-onboarding.yaml
+
+# Restart 5 after finishing: Home, not onboarding.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: tabs.bar.home
+    timeout: 60000
+- assertNotVisible:
+    id: onboarding.welcome

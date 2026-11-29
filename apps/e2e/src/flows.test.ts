@@ -18,7 +18,31 @@ describe('Maestro flows', () => {
     expect(flows.map((flow) => flow.name)).toEqual(
       expect.arrayContaining(['smoke-launch.yaml', 'language-en.yaml', 'language-az.yaml', 'language-ja.yaml']),
     )
+    expect(flows.map((flow) => flow.name)).toEqual(
+      expect.arrayContaining([
+        'onboarding-happy-path.yaml',
+        'onboarding-skip-all.yaml',
+        'onboarding-consent-declined.yaml',
+        'onboarding-consent-given-health-skipped.yaml',
+        'onboarding-resume.yaml',
+        'onboarding-large-text.yaml',
+      ]),
+    )
     expect(flows.some((flow) => flow.tags.includes('onboarding'))).toBe(true)
+  })
+
+  // The language flows keep app state, so an onboarding flow left half-way would make them fail.
+  it.each(flows.filter((flow) => flow.tags.includes('onboarding')).map((flow) => [flow.name, flow] as const))(
+    '%s finishes onboarding on Home',
+    (_name, flow) => {
+      expect(extractSubflowFiles(flow.text)).toContain('subflows/finish-onboarding.yaml')
+    },
+  )
+
+  it('have at least one 200% text flow, in a language other than English', () => {
+    const largeText = flows.filter((flow) => flow.tags.includes('largeText'))
+    expect(largeText.length).toBeGreaterThan(0)
+    expect(largeText.some((flow) => flow.env.LANGUAGE !== 'en')).toBe(true)
   })
 
   it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s targets the app', (_name, flow) => {
