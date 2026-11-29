@@ -1,0 +1,98 @@
+# Home at 200% text in Azerbaijani, the longest strings (score display rules H14; home build spec, large-text layout).
+# Expected: the date is hidden; in Today the two buttons sit directly under the title, stacked ("Snap or say"
+# under "Start check-in", not beside it), and the rows follow below them; nothing is removed. A screenshot of each
+# part is saved for the truncation review (a person checks it; Maestro cannot see a cut-off word).
+# The runner (`pnpm e2e`) sets the text size for flows tagged `largeText` (docs/qa/e2e.md, section 2).
+# Default-text layout (side by side, rows first) is checked in home-building.yaml.
+appId: com.tothe100.app
+name: Home - 200% text, Azerbaijani
+tags:
+  - home
+  - largeText
+env:
+  LANGUAGE: az
+  LOCALE: az_AZ
+---
+# Keeps the app's data (Android keeps the app language set by the runner) and finishes onboarding only on a fresh
+# install, with the subflow whose buttons are all reachable at 200% (skip links in the header, scrolled footers).
+# So the score card can be in any state here: off after a fresh install, or what the previous flow left.
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+
+- extendedWaitUntil:
+    visible:
+      id: home\.score\.state\.(off|building|number)
+    timeout: 10000
+- assertVisible:
+    id: home.header.greeting
+- assertNotVisible:
+    id: home.header.date
+- runFlow:
+    when:
+      visible:
+        id: home.score.state.off
+    commands:
+      - assertVisible:
+          id: home.score.state.off
+          text: 'To-the-100 balı söndürülüb\. Aktiv edin'
+- runFlow:
+    when:
+      visible:
+        id: home.score.state.building
+    commands:
+      - assertVisible:
+          id: home.score.state.building
+          text: 'Bal hələ göstərilmir\. Ölçülən sahələr: \d+, cəmi 11\. Balınızı görmək üçün daha \d+ sahə əlavə edin\.'
+- takeScreenshot: home-large-text-01-score-${LANGUAGE}
+
+# Today: buttons stacked, directly under the title, before the rows. The first button is "Start check-in", or the
+# done message if a previous flow already did today's check-in.
+- scrollUntilVisible:
+    element:
+      id: home\.today\.(startCheckIn|finishCheckIn|doneMessage)
+- scrollUntilVisible:
+    element:
+      id: home.today.snapOrSay
+- assertVisible:
+    id: home.today.snapOrSay
+    below:
+      id: home\.today\.(startCheckIn|finishCheckIn|doneMessage)
+- assertNotVisible:
+    id: home.today.snapOrSay
+    rightOf:
+      id: home\.today\.(startCheckIn|finishCheckIn|doneMessage)
+- takeScreenshot: home-large-text-02-today-buttons-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: home.today.checkInRow
+- assertVisible:
+    id: home.today.checkInRow
+    below:
+      id: home.today.snapOrSay
+- scrollUntilVisible:
+    element:
+      id: home.today.stepsRow
+- takeScreenshot: home-large-text-03-today-rows-${LANGUAGE}
+
+# Nothing is removed at large text: with consent, the focus card and Your areas follow (without consent they are
+# hidden at every size, home-consent-off.yaml). Back to the top first, so the score card can be seen.
+- scrollUntilVisible:
+    element:
+      id: home.score
+    direction: UP
+- runFlow:
+    when:
+      notVisible:
+        id: home.score.state.off
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: home.focus
+      - takeScreenshot: home-large-text-04-focus-${LANGUAGE}
+      - scrollUntilVisible:
+          element:
+            id: home.area.purpose
+      - takeScreenshot: home-large-text-05-areas-${LANGUAGE}

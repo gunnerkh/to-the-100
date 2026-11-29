@@ -1,0 +1,72 @@
+# Need help? in a country we have no list for (need-help.md 3.1, test T10): English, region Germany (en_DE).
+# Expected: "Call your local emergency number." and "In many countries this is 112.", one "Call 112" button, the
+# "Find a helpline in your country" button with its note, and "Talk to someone you trust"; no crisis cards and no
+# second emergency button. The directory opens findahelpline.com/countries/de in the browser (unit tests; the flow
+# does not tap it, so no browser opens).
+appId: com.tothe100.app
+name: Need help - country not covered, local emergency fallback
+tags:
+  - needHelp
+env:
+  LANGUAGE: en
+  LOCALE: en_DE
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+
+- assertVisible:
+    id: needHelp.state.notCovered
+- assertVisible:
+    text: 'Call your local emergency number\.'
+- assertVisible:
+    text: 'In many countries this is 112\.'
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Call (1 1 2|112)'
+- assertNotVisible:
+    id: needHelp.emergency.second
+- assertNotVisible:
+    id: needHelp.lines
+- assertNotVisible:
+    id: needHelp.line.0
+- assertNotVisible:
+    text: 'Talk to someone'
+- takeScreenshot: needhelp-not-covered-01-top-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: needHelp.directory
+- assertVisible:
+    id: needHelp.directory
+    text: 'Find a helpline in your country'
+- assertVisible:
+    id: needHelp.directory
+    below:
+      id: needHelp.emergency.call
+- assertVisible:
+    text: 'Opens findahelpline\.com in your browser\.'
+- scrollUntilVisible:
+    element:
+      id: needHelp.trust.message
+- assertVisible:
+    id: needHelp.trust.message
+    text: 'Message someone you trust'
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.change
+- assertVisible:
+    id: needHelp.country.change
+    text: 'Change country'
+- takeScreenshot: needhelp-not-covered-02-bottom-${LANGUAGE}
+- tapOn:
+    id: needHelp.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home

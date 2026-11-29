@@ -1,0 +1,62 @@
+# Home with a number: 6 or more areas measured after enough check-ins (score display rules rows 3-4b, H4, H5).
+# Expected: the card's label reads "To-the-100 score N out of 100." with N from 1 to 100 (never 0 while loading),
+# then the one status line (baseline days 1-7, then the waiting line), then "6 of 11 areas measured."; no
+# "Building your score" and no separate "How it works" link (it is in the third line); the card opens How your
+# score works.
+#
+# PENDING: a fresh install cannot reach 6 areas in one run. Onboarding gives at most 4 on day 1 (smoke-free,
+# alcohol, body, family and friends); the others need several days of data (sleep: 4 confirmed nights, food: 3
+# logged days, mood: 8 taps, steps: 4 days of Health data, strength: 2 weeks), and the simulator's clock and Health
+# store cannot be set from Maestro.
+# Needed from Sulaman (proposal): a development-build-only deep link that writes the same check-in records as
+# apps/mobile/src/home.test.tsx `sixAreaRecords` (onboarding with 4 areas, sleep confirmed on the last 4 mornings,
+# food on the last 3 days), for example tothe100://debug/seed-home?scenario=sixAreas, and does nothing in release
+# builds. When it exists: put the real link below, run on iOS and Android with --dev-server, remove `pending`.
+appId: com.tothe100.app
+name: Home - the number after enough check-ins
+tags:
+  - home
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+# PROPOSED link, not in the app yet.
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 10000
+- assertVisible:
+    id: home.score.state.number
+    text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. .+ 6 of 11 areas measured\.'
+- assertNotVisible:
+    text: 'To-the-100 score 0 out of 100\..*'
+- assertNotVisible:
+    id: home.score.state.building
+- assertNotVisible:
+    id: home.score.howItWorks
+# No trend yet: weekly snapshots are not built, so "See why" and "See what changed" never show.
+- assertNotVisible:
+    id: home.score.seeWhy
+- assertNotVisible:
+    id: home.score.seeWhatChanged
+- takeScreenshot: home-score-number-${LANGUAGE}
+- tapOn:
+    id: home.score.state.number
+- extendedWaitUntil:
+    visible:
+      id: home.notBuilt
+    timeout: 5000
+- tapOn:
+    id: home.notBuilt.back
+- scrollUntilVisible:
+    element:
+      id: home.area.sleep
+- assertVisible:
+    id: home.areas

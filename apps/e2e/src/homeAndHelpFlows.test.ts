@@ -1,0 +1,222 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createI18n, en, flattenKeys, type SupportedLanguage, type TranslationKey } from '@tothe100/core-i18n'
+import { describe, expect, it } from 'vitest'
+import { appHasTestId, readAppTestIds, templateSuffix, templateToRegExp } from './appTestIds'
+import {
+  extractSubflowFiles,
+  extractTestIds,
+  extractTextPatterns,
+  flowMatchesText,
+  isRunnableByDefault,
+  listFlows,
+  setsAndroidAppLocale,
+  type FlowFile,
+} from './flows'
+
+// Home and Need help flows (docs/qa/e2e.md, "Home and Need help"). These run in `pnpm test`, without Maestro:
+// every ID a flow selects must exist in the app's source, every text it asserts must be the app's real string,
+// and no flow may ever tap a Call, Text, Chat, share or browser button on the Need help screen.
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const flowsDirectory = join(packageRoot, 'flows')
+const mobileSource = join(packageRoot, '..', 'mobile', 'src')
+const flows = listFlows(flowsDirectory)
+const homeFlows = flows.filter((flow) => flow.tags.includes('home'))
+const helpFlows = flows.filter((flow) => flow.tags.includes('needHelp'))
+const flowNamed = (name: string): FlowFile => {
+  const flow = flows.find((candidate) => candidate.name === name)
+  if (!flow) throw new Error(`No flow ${name}`)
+  return flow
+}
+
+const withSubflows = (path: string, text: string): string[] => [
+  text,
+  ...extractSubflowFiles(text).flatMap((file) => {
+    const subflowPath = join(dirname(path), file)
+    return withSubflows(subflowPath, readFileSync(subflowPath, 'utf8'))
+  }),
+]
+const idsUsedBy = (flow: FlowFile): string[] => [...new Set(withSubflows(flow.path, flow.text).flatMap(extractTestIds))]
+
+const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
+
+describe('Home and Need help flows', () => {
+  it('cover the Home states and the Need help layouts', () => {
+    expect(homeFlows.map((flow) => flow.name)).toEqual([
+      'home-building.yaml',
+      'home-check-in-done.yaml',
+      'home-consent-off.yaml',
+      'home-large-text.yaml',
+      'home-score-number.yaml',
+    ])
+    expect(helpFlows.map((flow) => flow.name)).toEqual([
+      'needhelp-azerbaijan.yaml',
+      'needhelp-change-country.yaml',
+      'needhelp-entry-points.yaml',
+      'needhelp-large-text.yaml',
+      'needhelp-not-covered.yaml',
+    ])
+  })
+
+  it('run by default, except the number flow, which waits for a way to seed several days of check-ins', () => {
+    const pending = [...homeFlows, ...helpFlows].filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)
+    expect(pending).toEqual(['home-score-number.yaml'])
+  })
+
+  it('have a 200% text flow for Home and for Need help, in Azerbaijani', () => {
+    for (const group of [homeFlows, helpFlows]) {
+      const largeText = group.filter((flow) => flow.tags.includes('largeText'))
+      expect(largeText.map((flow) => flow.env.LANGUAGE)).toEqual(['az'])
+    }
+  })
+
+  it.each([...homeFlows, ...helpFlows].map((flow) => [flow.name, flow] as const))(
+    '%s selects only test IDs the app sets (apps/mobile/src)',
+    (_name, flow) => {
+      expect(idsUsedBy(flow).filter((testId) => !appHasTestId(appIds, testId))).toEqual([])
+    },
+  )
+
+  // Region decides the crisis list, so on Android the runner must set the app locale for these flows.
+  it.each(helpFlows.map((flow) => [flow.name, flow] as const))('%s gets the app locale on Android', (_name, flow) => {
+    expect(setsAndroidAppLocale(flow)).toBe(true)
+  })
+
+  // A test must never call an emergency number or a helpline, send a text, or open the share sheet or browser.
+  it.each(helpFlows.map((flow) => [flow.name, flow] as const))('%s never taps a call, text, chat, share or link button', (_name, flow) => {
+    const taps = [...withSubflows(flow.path, flow.text).join('\n').matchAll(/tapOn:\s*\n\s+id:\s*(\S+)/g)].map((match) => match[1] ?? '')
+    const forbidden = taps.filter((testId) =>
+      /^needHelp\.(emergency\.(call|second)|line\.\d+\.(call|text|chat)|trust\.message|directory)$/.test(testId),
+    )
+    expect(forbidden).toEqual([])
+  })
+})
+
+type Part = { key: TranslationKey; values?: Record<string, string | number> }
+// `then`: more sentences joined with spaces, for labels built from several strings (the score card).
+type Expected = Part & { language: SupportedLanguage; then?: Part[] }
+
+const render = ({ language, key, values, then = [] }: Expected): string => {
+  const { t } = createI18n({ language })
+  return [{ key, values }, ...then].map((part) => t(part.key, { ...part.values })).join(' ')
+}
+
+// The strings each flow asserts, rendered by core-i18n with sample values. A copy change fails here first.
+const expectedTexts: Record<string, Expected[]> = {
+  'home-building.yaml': [
+    { language: 'en', key: 'home.score.a11y.building', values: { count: 2, total: 11, missing: 4 } },
+    { language: 'en', key: 'home.score.a11y.building', values: { count: 5, total: 11, missing: 1 } },
+    { language: 'en', key: 'home.score.loadingA11yLabel' },
+    { language: 'en', key: 'home.checkInRowA11yLabel', values: { value: '3 questions' } },
+  ],
+  'home-consent-off.yaml': [{ language: 'en', key: 'home.score.a11y.off' }],
+  'home-check-in-done.yaml': [
+    { language: 'en', key: 'checkIn.doneToast' },
+    { language: 'en', key: 'home.doneMessage' },
+    { language: 'en', key: 'home.checkInDoneA11yLabel' },
+  ],
+  // The card's label is three sentences joined by spaces (scoreText.ts): number, status, areas.
+  'home-score-number.yaml': [
+    {
+      language: 'en',
+      key: 'home.score.a11y.number',
+      values: { score: 57 },
+      then: [{ key: 'home.score.a11y.waiting.sun' }, { key: 'home.score.a11y.areas', values: { count: 6, total: 11 } }],
+    },
+    {
+      language: 'en',
+      key: 'home.score.a11y.number',
+      values: { score: 100 },
+      then: [{ key: 'home.score.a11y.baseline', values: { day: 3, total: 7 } }, { key: 'home.score.a11y.areas', values: { count: 6, total: 11 } }],
+    },
+  ],
+  'home-large-text.yaml': [
+    { language: 'az', key: 'home.score.a11y.off' },
+    { language: 'az', key: 'home.score.a11y.building', values: { count: 2, total: 11, missing: 4 } },
+  ],
+  'needhelp-entry-points.yaml': [
+    { language: 'en', key: 'help.link' },
+    { language: 'en', key: 'help.title' },
+    { language: 'en', key: 'help.emergency.button', values: { number: '9 9 9' } },
+    { language: 'en', key: 'help.footer' },
+  ],
+  'needhelp-azerbaijan.yaml': [
+    { language: 'az', key: 'help.title' },
+    { language: 'az', key: 'help.emergency.text', values: { number: '112' } },
+    { language: 'az', key: 'help.emergency.button', values: { number: '1 1 2' } },
+    { language: 'az', key: 'help.trust.heading' },
+    { language: 'az', key: 'help.trust.button' },
+    { language: 'az', key: 'help.fallback.directory' },
+    { language: 'az', key: 'help.fallback.directoryNote' },
+    { language: 'az', key: 'help.footer' },
+    { language: 'az', key: 'help.country.change' },
+    { language: 'az', key: 'help.lines.heading' },
+  ],
+  'needhelp-not-covered.yaml': [
+    { language: 'en', key: 'help.fallback.text' },
+    { language: 'en', key: 'help.fallback.usually112', values: { number: '112' } },
+    { language: 'en', key: 'help.emergency.button', values: { number: '1 1 2' } },
+    { language: 'en', key: 'help.fallback.directory' },
+    { language: 'en', key: 'help.fallback.directoryNote' },
+    { language: 'en', key: 'help.trust.button' },
+    { language: 'en', key: 'help.country.change' },
+    { language: 'en', key: 'help.lines.heading' },
+  ],
+  'needhelp-change-country.yaml': [
+    { language: 'en', key: 'help.country.title' },
+    { language: 'en', key: 'help.country.name.az' },
+    { language: 'en', key: 'help.country.name.jp' },
+    { language: 'en', key: 'help.emergency.button', values: { number: '1 1 2' } },
+    { language: 'en', key: 'help.emergency.button', values: { number: '1 1 9' } },
+    { language: 'en', key: 'help.emergency.police', values: { number: '110' } },
+    { language: 'en', key: 'help.card.callA11yLabel', values: { name: 'よりそいホットライン' } },
+  ],
+  'needhelp-large-text.yaml': [{ language: 'az', key: 'help.emergency.button', values: { number: '1 1 2' } }],
+}
+
+describe('Texts in the Home and Need help flows', () => {
+  it('are listed for every Home and Need help flow', () => {
+    expect(Object.keys(expectedTexts).sort()).toEqual([...homeFlows, ...helpFlows].map((flow) => flow.name).sort())
+  })
+
+  it.each(Object.entries(expectedTexts))('%s asserts the strings from core-i18n', (name, expected) => {
+    const flow = flowNamed(name)
+    const missing = expected
+      .map(render)
+      .filter((text) => !flowMatchesText(flow.text, text))
+    expect(missing).toEqual([])
+  })
+
+  it('check the Azerbaijani layout has no "Talk to someone" heading, by asserting its text is not visible', () => {
+    const flow = flowNamed('needhelp-azerbaijan.yaml')
+    const heading = createI18n({ language: 'az' }).t('help.lines.heading')
+    expect(flow.text).toMatch(new RegExp(`assertNotVisible:\\s*\\n\\s+text: '${heading}'`))
+  })
+})
+
+describe('Flow helpers', () => {
+  it('read text patterns in single, double and no quotes, and skip env values', () => {
+    const text = ["    text: 'Call \\d+'", '    text: "Need help\\\\?"', '    text: Choose a country', '    text: ${HOME_LABEL}'].join('\n')
+    expect(extractTextPatterns(text)).toEqual(['Call \\d+', 'Need help\\?', 'Choose a country'])
+    expect(flowMatchesText(text, 'Call 112')).toBe(true)
+    expect(flowMatchesText(text, 'Call 112 now')).toBe(false)
+  })
+
+  it('turn testID templates into patterns, only when they start with an ID', () => {
+    expect(templateToRegExp('needHelp.line.${index}')?.test('needHelp.line.0')).toBe(true)
+    expect(templateToRegExp('needHelp.line.${index}')?.test('needHelp.line.0.call')).toBe(false)
+    expect(templateToRegExp('${testID}.clear')).toBeNull()
+    expect(templateToRegExp('help.country.name.${country}')).toBeNull()
+    expect(templateSuffix('${testID}.call')).toBe('.call')
+  })
+
+  it('find the IDs the app really sets, and not translation keys', () => {
+    for (const testId of ['tabs.me.needHelp', 'needHelp.line.0.call', 'checkIn.mood.answer.4', 'home.score.state.building']) {
+      expect(appHasTestId(appIds, testId), testId).toBe(true)
+    }
+    for (const testId of ['home.score.building', 'help.trust.heading', 'needHelp.screen.back', 'home.score.nothing']) {
+      expect(appHasTestId(appIds, testId), testId).toBe(false)
+    }
+  })
+})

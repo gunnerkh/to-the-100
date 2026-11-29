@@ -1,0 +1,117 @@
+# Home after today's check-in (daily check-in "After Done"; home build spec 4.2).
+# Expected: before, Today shows "Start check-in" and the number of questions; after Done the sheet closes, the
+# toast shows once, "Start check-in" is replaced by "All done for today. See you tomorrow.", the Check-in row reads
+# "Check-in, done. Change answers" and reopens the sheet with the answer kept; "Snap or say a meal" stays. The done
+# state survives a restart.
+# The row's value ("Done ›", home.today.checkInDone) sits inside the row button, which iOS reads as one element
+# with its label, so the flow checks the row's label rather than that inner text.
+appId: com.tothe100.app
+name: Home - check-in done state
+tags:
+  - home
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "false"
+
+# Before: not done.
+- scrollUntilVisible:
+    element:
+      id: home.today.startCheckIn
+- assertVisible:
+    id: home.today.checkInRow
+    text: 'Check-in, \d+ questions?'
+- assertNotVisible:
+    id: home.today.doneMessage
+- tapOn:
+    id: home.today.startCheckIn
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.4
+- tapOn:
+    id: checkIn.mood.answer.4
+# Done sits in the sticky footer; the selection itself is checked when the sheet is reopened below.
+- tapOn:
+    id: checkIn.footer.done
+
+# After Done.
+- extendedWaitUntil:
+    visible:
+      id: home.toast.checkInDone
+    timeout: 5000
+- assertVisible:
+    id: home.toast.checkInDone
+    text: 'Check-in done\. See you tomorrow\.'
+- assertNotVisible:
+    id: checkIn.sheet
+- scrollUntilVisible:
+    element:
+      id: home.today.doneMessage
+- assertVisible:
+    id: home.today.doneMessage
+    text: 'All done for today\. See you tomorrow\.'
+- assertNotVisible:
+    id: home.today.startCheckIn
+- assertNotVisible:
+    id: home.today.finishCheckIn
+- assertVisible:
+    id: home.today.checkInRow
+    text: 'Check-in, done\. Change answers'
+- assertVisible:
+    id: home.today.snapOrSay
+- takeScreenshot: home-check-in-done-${LANGUAGE}
+
+# The done state is stored: still there after a restart, and no toast this time.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: home.today
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: home.today.doneMessage
+- assertNotVisible:
+    id: home.today.startCheckIn
+- assertNotVisible:
+    id: home.toast.checkInDone
+
+# The row reopens the check-in with the answer kept; closing it changes nothing.
+- tapOn:
+    id: home.today.checkInRow
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.4
+- assertVisible:
+    id: checkIn.mood.answer.4
+    selected: true
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home.today.doneMessage
+- assertNotVisible:
+    id: home.toast.checkInDone

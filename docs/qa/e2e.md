@@ -17,6 +17,16 @@ apps/e2e/
     onboarding-consent-given-health-skipped.yaml  Consent given, Health denied or not installed: score from answers only
     onboarding-resume.yaml                        Restarts on screens 3, 4, 8b and 9b open where the user left
     onboarding-large-text.yaml                    200% text in Azerbaijani: every screen reachable, screenshots
+    home-building.yaml           Fewer than 6 areas: "X of 11", no number anywhere; default-text Today layout; loading never 0
+    home-check-in-done.yaml      Today after Done: done message, "Check-in, done" row, kept after a restart
+    home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works
+    home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
+    home-score-number.yaml       PENDING: the number after enough check-ins (needs a seed link, section 3)
+    needhelp-entry-points.yaml   Opened from the check-in Mood card and from Me; "Very low" never opens it
+    needhelp-azerbaijan.yaml     Region AZ: 112, then "Talk to someone you trust", then the directory; no other number
+    needhelp-not-covered.yaml    Region not covered (en_DE): local emergency fallback, Call 112, directory
+    needhelp-change-country.yaml "Change country": Azerbaijan, Japan (119 and 110), another country
+    needhelp-large-text.yaml     200% text, Azerbaijani: Me row and Call 112 visible without scrolling
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
       check-tabs.yaml            Checks the four tabs in one language
@@ -24,9 +34,12 @@ apps/e2e/
       health-permission.yaml     Allows or denies the system Health screen (iOS sheet, Health Connect)
       finish-onboarding.yaml     Screen 9b to Home (sign-in is a stub today)
       complete-onboarding.yaml   Setup only: Welcome to Home quickly, for the language flows
+      home-keep-state.yaml       Launch keeping data; finish onboarding only on a fresh install (Home and Need help flows)
+      open-need-help-from-me.yaml  Me, then the "Need help?" row (checked visible without scrolling)
   src/
     cli.ts                       Runner behind `pnpm e2e` and `pnpm e2e:check`
     testIds.ts                   The test ID convention, as code
+    appTestIds.ts                Reads the test IDs the app really sets, from apps/mobile/src
     *.test.ts                    Vitest checks on the flows (run in `pnpm test`, no Maestro needed)
 ```
 
@@ -36,9 +49,16 @@ apps/e2e/
 | language-en, -az, -ja | language | Yes | Ready. Expected text is checked against `core-i18n` in `pnpm test`. A fresh install opens on onboarding, so these finish it first with `complete-onboarding.yaml`. |
 | onboarding-happy-path, -skip-all, -consent-given-health-skipped, -resume | onboarding | Yes | Use the real test IDs from the onboarding screens ([section 4](#4-onboarding-test-ids)). Syntax-checked; first device run still to do. |
 | onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
+| home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. |
+| home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
+| home-score-number | home, pending | No | A fresh install reaches at most 4 areas on day 1. Waits for a development-only seed link ([section 3](#home-and-need-help-test-ids-sulaman-30-nov-2026), "Open for Sulaman"). |
+| needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
+| needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
 | onboarding-consent-declined | onboarding, pending | No (`--include-pending`) | Waits for Sulaman's change: a declined consent leaves out screens 5-7 and "Not now" never gives consent. Remove `pending` when it lands and the flow passes. |
 
 **What `pnpm test` checks without a device** (`apps/e2e/src/flows.test.ts`): every flow targets `com.tothe100.app`, has a name and known tags, uses only test IDs that follow [section 3](#3-test-id-convention), refers only to subflows that exist, every onboarding flow ends with `finish-onboarding.yaml` (so flows that keep state find Home), there is a 200% text flow in a language other than English, and the language flows expect exactly the tab titles in `packages/core-i18n`. A copy change in `core-i18n` without the flow change fails here, not on a simulator.
+
+`apps/e2e/src/homeAndHelpFlows.test.ts` adds, for the Home and Need help flows: every ID they select (subflows included) exists in `apps/mobile/src` (literal, `testID` template such as `needHelp.line.${index}`, or `testIDPrefix`), so a renamed ID fails in `pnpm test`; every `text:` they assert matches the real English or Azerbaijani string from `core-i18n`; the Need help flows get the app locale on Android; and **no flow ever taps** `needHelp.emergency.call`, `.emergency.second`, `.line.N.call`, `.text`, `.chat`, `needHelp.trust.message` or `needHelp.directory` (no real call, text, share sheet or browser).
 
 **Order and state.** The runner runs flows in file-name order. The onboarding flows clear the app's data first; the language flows keep it (Android needs that for the app language) and finish onboarding if they find the welcome screen. A device left in the middle of onboarding by a failed run makes the language flows fail; reinstall the app or run an onboarding flow first.
 
@@ -88,9 +108,11 @@ Plain Maestro also works for one flow: `maestro test apps/e2e/flows/smoke-launch
 The app follows the device language (`apps/mobile/src/i18n.ts`); there is no in-app language setting yet (planned under Me, "Language and units").
 
 - **iOS:** `subflows/launch-app.yaml` launches the app with `-AppleLanguages (az) -AppleLocale az_AZ`. This changes the language for the app only; the simulator stays as it is.
-- **Android:** launch arguments do not change the language, so the runner calls `adb shell cmd locale set-app-locales com.tothe100.app --locales az-AZ` before each language flow and resets it afterwards. Needs Android 13 or newer. On an older emulator, start one in that locale instead: `maestro start-device --platform android --device-locale az_AZ`.
+- **Android:** launch arguments do not change the language, so the runner calls `adb shell cmd locale set-app-locales com.tothe100.app --locales az-AZ` before each flow tagged `language`, `largeText` or `needHelp` and resets it afterwards. Needs Android 13 or newer. On an older emulator, start one in that locale instead: `maestro start-device --platform android --device-locale az_AZ`.
 
 When the in-app language setting exists, add a flow that switches language there and checks the change without a restart.
+
+**Region (Need help).** The crisis list follows the phone's region, not the app language (`apps/mobile/src/app/need-help.tsx`, `getLocales()[0].regionCode`). The flows pick it with `LOCALE`: `az_AZ` for Azerbaijan, `en_DE` for a country with no list (English text, region Germany). On iOS `-AppleLocale` sets it; on Android the per-app locale does. Clearing the app data also clears the Android per-app locale, so the region flows keep state (`subflows/home-keep-state.yaml`) and `needhelp-entry-points.yaml`, which starts from a fresh install, accepts any covered or uncovered layout.
 
 ### Large text (200%)
 
@@ -159,6 +181,17 @@ Already in the app (`apps/mobile`):
 
 `checkIn.mood.needHelp` (check-in Mood card) and `tabs.me.needHelp` open `needHelp.screen`. The old stub's `needHelp.screen.back` is gone (the screen is a modal with `needHelp.close`).
 
+**How the Home and Need help flows use these IDs** (Malik, 30 Nov 2026):
+- **Children of a button are not visible to Maestro on iOS.** A `Pressable` with an `accessibilityLabel` is one element there, so `home.score.number`, `home.score.status`, `home.score.areas` (inside `home.score.state.*`) and `home.today.checkInCount` / `.checkInDone` (inside `home.today.checkInRow`) cannot be found on iOS. The flows assert the button's label instead (`home.score.state.building` with "To-the-100 score not shown yet. ...", `home.today.checkInRow` with "Check-in, done. Change answers"), which carries the same information and is what a screen reader hears. `assertNotVisible` on those inner IDs is kept only as a second check on Android.
+- **Side by side or stacked** is checked with Maestro's relative selectors: at default text `home.today.snapOrSay` is `rightOf` `home.today.startCheckIn` and the button sits `below` `home.today.stepsRow`; at 200% `snapOrSay` is `below` the first button, not `rightOf` it, and `home.today.checkInRow` is `below` both.
+- **Order on Need help** (Azerbaijan: 112, then someone you trust, then the directory) is checked pairwise with `below`, after scrolling the lower element into view; each pair fits on one screen at default text.
+- **Call buttons are never tapped.** The flows check that `needHelp.emergency.call` exists and that its label is the number read digit by digit ("Call 1 1 2", "Zəng edin: 1 1 2"); the `tel:` address itself is covered by the mobile unit tests (`apps/mobile/src/needHelp.ts`, `telUrl`).
+
+**Open for Sulaman** (Home and Need help):
+- `home-score-number.yaml` needs a way to reach 6 areas on a simulator. Proposal: a development-build-only deep link, for example `tothe100://debug/seed-home?scenario=sixAreas`, that writes the records of `sixAreaRecords` in `apps/mobile/src/home.test.tsx` and does nothing in release builds. Until then the number state is covered by `home.test.tsx` only.
+- `home.notBuilt` does not show which link opened it (`target` is passed but not rendered), so a flow cannot tell "Areas to add" from "How it works". A hidden `home.notBuilt.target` text, or the target in `home.notBuilt.title`'s label, would let the flows check every Home link.
+- The check-in flows' `subflows/check-in-done.yaml` (pending) still asserts `home.today.checkInDone`, which iOS will not find (first point above); switch it to the row label when those flows are matched to the real IDs.
+
 ## 4. Onboarding test IDs
 
 The IDs as they are in the onboarding screens (`apps/mobile/src/components/OnboardingSteps`, `OnboardingParts`), checked on 29 November 2026. The flows use exactly these. If a screen needs a different ID, change it here and in the flows in the same PR; the Vitest checks keep the format honest.
@@ -194,8 +227,8 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 - Wait with `extendedWaitUntil` on the next screen's root ID; do not use fixed sleeps.
 - Use `optional: true` only for system or dev-tool pop-ups, never for our own screens (it would hide a missing element).
 - Take a screenshot at the end of each screen that is part of the localisation check.
-- Tag new flows (`smoke`, `language`, `onboarding`, or a new tag added to `knownTags` in `apps/e2e/src/flows.ts`). Use `pending` for a flow written before its screen, and remove it when the screen lands.
-- Check-in, snap/say (with the mocked AI), Home, weekly review, paywall, quit mode, buddy invite and "Need help?" flows are added with those features, as listed in the [test strategy](test-strategy.md#1-test-levels-and-tools).
+- Tag new flows (`smoke`, `language`, `onboarding`, `checkIn`, `home`, `needHelp`, or a new tag added to `knownTags` in `apps/e2e/src/flows.ts`). Use `pending` for a flow written before its screen, and remove it when the screen lands.
+- Check-in, snap/say (with the mocked AI), weekly review, paywall, quit mode and buddy invite flows are added with those features, as listed in the [test strategy](test-strategy.md#1-test-levels-and-tools). Home and "Need help?" have theirs (tags `home`, `needHelp`).
 - Run `pnpm e2e:check` and `pnpm test` before pushing. In the PR, note which flows you ran, on which simulator or emulator, and the result (PR checklist, "Main flow").
 
 ## 6. Known limits
