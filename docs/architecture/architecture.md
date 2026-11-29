@@ -158,7 +158,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
 ### 5.3 Sync model
 - Every record has `id` (UUID), `user_id`, `updated_at`, `deleted` and `device_id`.
 - Push local changes, then pull changes since the last cursor; last-write-wins per record, except that a delete always wins (5.3.1). Safe because each record has one owner (the user).
-- "Last write" means last to reach the server: the server sets `updated_at` on every write, so only server times are compared, never phone clocks (a phone with a wrong clock cannot win or lose a conflict). A local change not yet pushed wins over a pulled copy, because it reaches the server later, unless the pulled copy is a delete. Deletes are tombstones (`deleted = true`) that sync like any change and are final: a deleted record is never brought back. Implemented in `platform-sync` (`mergeRecord`); the delete-wins change is decided but not coded yet (5.3.1).
+- "Last write" means last to reach the server: the server sets `updated_at` on every write, so only server times are compared, never phone clocks (a phone with a wrong clock cannot win or lose a conflict). A local change not yet pushed wins over a pulled copy, because it reaches the server later, unless the pulled copy is a delete. Deletes are tombstones (`deleted = true`) that sync like any change and are final: a deleted record is never brought back. Implemented in `platform-sync` (`mergeRecord`) and the `sync_push` and `sync_pull` RPCs; follow-up rules for same-day records, old cursors, rejected changes and dropped updates are in 5.3.2.
 - Runs on app open, after a check-in, and when connectivity returns. Background sync is best-effort.
 - Server tables mirror the synced tables. Row-level security: users can read and write only their own rows; buddies can read only the `shared_status` view (score, steps, check-in done, focus progress) for items the owner has turned on.
 
@@ -199,6 +199,87 @@ Two things are unchanged: append-only tables (`consents`, `events`) never update
   3. `apps/mobile` keeps the route files under `src/app/onboarding/`, the tab redirect, and the wiring in `onboardingServices.ts` (real adapters, `openEncryptedDatabase`, `expo-crypto`).
 - Scoring rules move to `core-scoring`, not to `feature-onboarding`. The rules in `firstScore.ts` (the default age when the birth year is skipped, the quit-year lower bounds, vape-only detection, the 7-day window) are scoring logic, so they go into the versioned config. The feature keeps only the mapping from its answer types.
 - Feature packages may list `expo-router` as a peer dependency for `useRouter`. Route files stay in the app. Trade-off: features are tied to Expo Router, which is acceptable because we ship one app.
+
+### 5.3.2 Sync decisions, round 2 (29 Nov 2026, Hirao)
+
+Answers to Gunduz's seven questions from PR #36 (`sync_push`, `sync_pull`, delete wins, sync client). The changes for Gunduz are listed under each decision; together they come to about 5 days.
+
+**1. Two phones create the same day offline: the server adopts the second record into the live row for that day.** No deterministic ids, no field-level merge.
+- Rule: an `insert` that hits a live natural-key conflict (same user and same day, week or extra type, or the one-per-user `profile` and `tobacco` row) is applied as an **update of the existing live row**. The whole record is written, so the last copy to reach the server wins. That is the rule we already use for one record on two devices (5.3). The server answers with the stored row and the id the phone sent; the phone drops its own id and keeps the server's.
+- Why not deterministic ids (for example a UUIDv5 of user, table and day): with delete wins, a deleted day would keep its tombstone under the only id that day can ever have, so the user could never redo a deleted check-in (5.3.1 requires that). Every app version would also have to derive ids the same way forever.
+- Why not a field merge on the server: merging drinks, food groups or mood is domain logic, and it would sit in SQL, away from `core-scoring` and `platform-sync`. A user who fills in today's check-in on two phones expects one check-in, not the sum of both.
+- Trade-off: the first phone's values for that day are replaced, not combined. That only happens when the same person fills in the same day on two offline devices, and the result matches what they entered last.
+- `conflict` stays for the cases that cannot be adopted: an update that moves a record onto a day that already has a live row, and an insert whose id belongs to another user. Decision 5 handles those.
+
+Changes for Gunduz (about 1.5 days):
+- Migration: `private.sync_natural_key(p_table text) returns text[]`, the natural-key columns per table: `checkins`, `food_days`, `health_daily`, `score_snapshots` → `{day}`; `extras` → `{day,extra_type}`; `weekly_answers`, `focus` → `{week_start}`; `profile`, `tobacco` → `{}` (one live row per user); every other table → `null`. A pgTAP guard checks it against the partial unique indexes from decision 2.
+- `sync_push`: in the `insert` branch of edit tables, on `unique_violation`, if the table has a natural key, find the caller's live row with the same key values and run the existing update against that row's id (all pushed columns except `id`). Return it in a new list `rekeyed: [{"from_id": <pushed id>, "record": <stored row>}]`. Every other unique violation stays `conflict`. If the live row is gone by the time of the update (deleted in between), return `conflict`; the next push tries again and inserts.
+- `platform-sync` types: `PushResult.rekeyed: readonly { fromId: string; record: SyncRecord }[]`; `SyncRunSummary.rekeyed: readonly OutboxKey[]`.
+- `SyncStore`: add `removeRecords(table, ids)`, a hard delete of local rows that never reached the server (not a tombstone: no other device knows that id).
+- `syncClient.applyPushResult`: for each rekeyed entry, acknowledge the outbox entry, remove the local row `fromId` and store `record`. If the outbox still holds a newer edit of `fromId` (made during the push), re-enqueue it as an `update` of `record.id` and discard `fromId`.
+- Tests: two inserts for the same day in two pushes; a rekey with an edit in flight; an insert for a day whose only row is a tombstone (inserted as a new live row, no rekey); pgTAP for all eight natural-key tables.
+
+**2. Yes: every natural-key unique constraint becomes live-only (`where not deleted`).** That covers `profile (user_id)`, `tobacco (user_id)`, `weekly_answers (user_id, week_start)`, `focus (user_id, week_start)`, `score_snapshots (user_id, day)`, and also `buddies (user_id, buddy_user_id)`.
+- Reason: with delete wins a tombstone stays for 30 days. A table that keeps its plain constraint cannot get a new record for the same key in that time: a reset profile, a new focus for a week whose focus was deleted, a re-invited buddy. One rule for every table is also easier to guard than a list of exceptions.
+- Trade-off: lookups by natural key must now add `and not deleted`. Decision 1 needs that anyway.
+
+Changes for Gunduz (about 0.5 day):
+- Migration: drop `profile_user_id_key`, `tobacco_user_id_key`, `weekly_answers_user_id_week_start_key`, `focus_user_id_week_start_key`, `score_snapshots_user_id_day_key` and `buddies_user_id_buddy_user_id_key`; create the matching `..._live_key` unique indexes `where not deleted`. Rollback script as for `20261129100000`.
+- pgTAP guard: no public table has a unique constraint or unique index, other than its primary key, that is not partial on `not deleted`.
+- The `invite` edge function, when it is built, looks for an existing link with `and not deleted`.
+
+**3. Yes: after a dropped update the phone writes a local tombstone.** Not a hard delete.
+- Reason: `dropped` means the server has no row for that id (deleted and purged). Without a tombstone the local copy stays live forever: it counts in the score on this phone only, and no pull will ever correct it, because the server's tombstone is gone. A tombstone rather than a hard delete keeps one rule on the phone: deleted rows are left out of every query, are never brought back, and are purged locally after 30 days, as on the server.
+- The tombstone keeps the record's last server `updatedAt`; the phone does not invent a time. It is not pushed.
+- Trade-off: the user's last offline edit of that record is lost. It was an edit of something already deleted on another device, so delete wins applies.
+
+Changes for Gunduz (about 0.5 day):
+- `SyncStore`: add `markDeleted(table, ids)` (sets `deleted = true`, keeps `updatedAt`).
+- `syncClient.applyPushResult`: after `outbox.discard(dropped)`, call `store.markDeleted(table, droppedIds)`.
+- Test: a dropped update leaves a local tombstone and an empty outbox. Remove the matching line from the README's "Not built yet".
+
+**4. Old cursors: the server flags them, and the phone re-pulls that table in full and then tombstones what it did not see.**
+- Rule: `sync_pull` answers `cursor_expired: true` with no records when the cursor's time is more than **29 days** old. Tombstones are purged at 30 days, so a newer cursor cannot have missed one; the extra day is margin for the daily purge job. The phone then pulls the table from `null`. When that full pull is complete, every local record of the table that it did not return and that is not a pending `insert` gets a local tombstone (as in decision 3), and pending updates of those ids are discarded.
+- Why the server decides: the cursor is opaque to the phone (5.3 keeps it so), and the server owns the purge window. Why a flag and not an error: an error is retried four times by `withRetry` and then stops the whole pass.
+- Trade-off: a phone that was away for a month downloads its full history for that table once. That is a few thousand small rows at most.
+
+Changes for Gunduz (about 1 day):
+- `sync_pull`: if `p_cursor` is given and its time is older than `now() - interval '29 days'`, return `{"records": [], "next_cursor": null, "has_more": false, "cursor_expired": true}`; every other answer carries `cursor_expired: false`. Keep the 29 and 30 days in one place (`private.tombstone_retention()` and the cursor limit next to it), with a pgTAP guard that the cursor limit is shorter than the purge.
+- `platform-sync` types: `PullPage.cursorExpired: boolean`; `SyncStore.listIds(table)` (all local ids, tombstones included).
+- `syncClient.pullTable`: on `cursorExpired`, restart the table from `null`, collect the ids seen across all pages, and at the end tombstone the local ids not seen (skipping pending inserts) and discard their pending updates. The cursor is still saved page by page, so a pass that fails half way would resume from a valid cursor and skip the reconcile step: keep a per-table "reconcile pending" flag and the seen ids in the store until a full pull completes. Add `reconciled: readonly OutboxKey[]` to the summary.
+- Tests: an expired cursor; a full re-pull that tombstones a purged record; a re-pull that fails half way and completes on the next pass.
+
+**5. Yes: a change the server rejects 3 times is parked, not pushed again every pass.**
+- Count only answers from the server (`conflict`, `invalid`, `forbidden`). Network failures and timeouts say nothing about the change and are not counted. `unanswered` counts against a higher limit of 10, since it points to a server bug rather than a bad record.
+- Parked: the entry stays in the outbox with `parked: true` and `peek` skips it. The local record keeps the user's value, so nothing they entered is lost on the phone. Parked entries are unparked once when the app version changes, because a new version (a schema or validation fix) is the usual way out.
+- `events`: a rejected event is discarded at once, not parked. Product events have no value to the user, and `forbidden` there means no consent.
+- Each parked change records the neutral product event `sync_change_parked` with the table and reason only, never values or ids, so we see it in aggregate without reading anyone's data.
+- Trade-off: a parked record differs between this phone and the server until a new version fixes it. Pushing it forever would not fix it either, and costs battery and a server call on every pass.
+
+Changes for Gunduz (about 0.5 day):
+- `OutboxEntry`: replace `attempts` with `rejections` (server answers only) and add `parked: boolean`. Rename `Outbox.recordFailure` to `recordRejection`, and stop calling it from the transport-failure path in `pushAll`.
+- `Outbox`: `peek` and `size` skip parked entries; add `park(keys)` and `unparkAll()` (the app calls it once after an app update).
+- `syncClient`: after `recordRejection`, park entries that reached 3 rejections (10 for `unanswered`); discard rejected `events` at once. Add `parked: readonly PushRejection[]` to the summary; the app turns it into the neutral event.
+- Constants `maxRejections = 3` and `maxUnanswered = 10` in `src/consts`. A test for each path.
+
+**6. Buddy links on the buddy's side: yes, pull returns only the links the caller owns. That is intended.**
+- Sync carries records the caller owns and can change. The buddy cannot change the owner's link (row-level security lets only the owner update it), so there is nothing for the buddy to push, and a synced copy could only go stale.
+- Consent: a synced copy of someone else's sharing switches would stay on the buddy's phone after the owner turns sharing off, until the next pull. What a buddy sees of another person is read live through `buddy_shared_status()` (security definer; checks the switch and the latest consent on every call) and is not stored in the encrypted database.
+- When F10 is built, the buddy's list of incoming links comes from the same kind of live call, and ending a link from the buddy's side goes through the `invite` edge function, not through sync.
+
+Changes for Gunduz (about 15 minutes): a comment in `sync_pull` and a line in the `platform-sync` README saying that buddy-side links are deliberately not pulled, pointing here.
+
+**7. The 10-second settle window is acceptable for Version 1, but the 8-second timeout must be pinned and guarded, not assumed.**
+- Why it works: every app write is one RPC, so one statement in one transaction, and the `authenticated` role's statement timeout ends it within 8 seconds. A row whose `updated_at` is more than 10 seconds old belongs to a transaction that has already committed or rolled back.
+- Why it is not enough as it stands: the 8 seconds is a Supabase default we do not set, so a dashboard or platform change would break pulls without any test failing. And the `service_role` has no statement timeout, while the `invite` edge function and scheduled jobs write synced tables (`buddies`) with it.
+- Alternative considered: a commit-order cursor (transaction ids and `pg_snapshot_xmin`). It is exact, but needs an extra column on every table and is harder to reason about. Not worth it while every writer is short.
+- Trade-off: other devices see a change up to 10 seconds late. The device that made it has it at once.
+
+Changes for Gunduz (about 0.5 day):
+- Migration: `alter role authenticated set statement_timeout = '8s'`, so the value is ours and in version control. Move the window into `private.sync_settle_window()` and use it in `sync_pull`.
+- pgTAP guard: the `authenticated` role's `statement_timeout` is set and at least 2 seconds shorter than the settle window.
+- Rule for service-role writers to synced tables (`invite`, scheduled jobs): one statement per transaction, or `set local statement_timeout = '5s'` at the start. Add it to the backend part of `docs/process/pr-checklist.md`.
+- Account deletion and the purge are `DELETE`s, which pull does not report, so the window does not affect them.
 
 ### 5.4 Account deletion and export
 - Export: an edge function builds a JSON file of all server data; the app adds local-only data and shares the file.
@@ -255,7 +336,7 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 
 ## 9. Subscriptions
 - RevenueCat products: individual monthly and yearly, family monthly and yearly, all in one subscription group; each carries the store's 1-month free introductory offer (founder decision 26). No app-granted free month.
-- Entitlement `plus` unlocks unlimited AI logging and insights. Lab report extractions do not count toward the free daily quota (team decision, [paywall 11](../design/paywall.md#11-team-decisions)).
+- Entitlement `plus` unlocks unlimited AI logging and insights. Lab report extractions do not count toward the free daily quota (team decision, [paywall 11](../design/paywall.md#11-team-decisions)). `quota` counts a meal or voice read when `ai-extract` returns a successful result, not when the user saves it; errors, time-outs and `notFood` don't count (team decision, 29 Nov 2026, [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day)).
 - Family plan (founder decision 27): up to 5 people including the payer; Apple Family Sharing is off on every product; a member who leaves or is removed keeps their data and returns to Free. The payer creates a family group in our backend; members accept an invite and receive the entitlement through our backend (RevenueCat entitlements are per purchaser, so family membership is handled server-side and checked by `quota`). Health data is never shared through the family group.
 - Webhooks keep `subscriptions` up to date; the app trusts the server entitlement for quotas.
 

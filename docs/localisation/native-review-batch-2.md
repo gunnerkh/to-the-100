@@ -6,7 +6,7 @@
 | Owner | Seima (localisation). Health rows also go to Dr. Fatima; English fixes to Halimat; keys and locale-file fixes to Sulaman |
 | Last updated | 29 November 2026 |
 | Strings | **311** (149 already in the app's locale files from the onboarding PR #29; 162 proposals for the paywall, permission screens, Need help and the glossary) |
-| Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** |
+| Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** Reviewer budget approved on 29 Nov 2026 ([decision 33](../product/decisions-log.md)). Alcohol rows: Japan keeps our stricter limits and grams with Japanese drink pictures ([decision 31](../product/decisions-log.md)), so no JA string should cite MHLW's 40 g / 20 g. The app language is chosen in the app first ([onboarding T7](../design/onboarding.md#team-decisions)) |
 | Related | [Batch 1](native-review-batch-1.md) (reviewer brief, rows 1-158), [glossary](../process/glossary.md), [string inventory](string-inventory.md), [onboarding](../design/onboarding.md), [paywall](../design/paywall.md), [permissions](../design/permissions.md), [need help](../design/need-help.md), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
 
 This is the second set of strings for our two native reviewers. It covers:

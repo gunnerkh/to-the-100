@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.2, 29 Nov 2026 (Halimat). Adds the [whole-Home priority table](#whole-home-which-state-wins). Needs sign-off from Kataoka (scope), Seima (copy), Dr. Fatima (row H1, consent off) and the tech lead (rows 6 and 7) |
+| Status | Draft 0.2, 29 Nov 2026 (Halimat). Adds the [whole-Home priority table](#whole-home-which-state-wins). H15 confirmed by Kataoka (open point 5). Needs sign-off from Kataoka (scope), Seima (copy), Dr. Fatima (row H1, consent off) and the tech lead (rows 6 and 7) |
 | Related | [Home spec](home-and-pillars.md), [onboarding screen 8](onboarding.md#screen-8-first-check-in-and-first-score), [weekly review](weekly-review.md), [scoring spec 3, 8, 10](../scoring/scoring-spec.md), [wireframes](wireframes/index.html) |
 
 The score card has three parts: the **ring** (number, or "X of 11" when there is no number), the **label** ("To-the-100 score"), and **one status line** under it. Several rules want that status line at once. This page says which rule wins.
@@ -114,4 +114,4 @@ Read from the top. **A state owns the slots in its "Owns" column. If two states 
 2. **Row 7 recalculation.** It assumes the engine can re-run last week's raw inputs (stored on the device) under a new config version. Needs the tech lead. If it can't, the fallback is to keep the row 6 line until two weekly scores exist under the new version (up to 14 days).
 3. **Row 2b.** The scoring spec hides the number below 6 areas. Losing the number because a watch stopped syncing may feel like a penalty. We should test it with users. The alternative is to keep showing the last number with "Steps paused", but that conflicts with the spec.
 4. **H1, check-in with consent off.** Onboarding screen 3 says the check-in still works without the score consent. But check-in answers (mood, drinks) are health data, and compliance 3.3 says withdrawing consent stops processing. Dr. Fatima: may the app keep check-in answers on the phone only (not scored, not synced) without that consent, or should the Today card also be replaced by "Your score is off · Turn it on"? Until she answers, build H1 as written and keep the answers on the phone only.
-5. **H15, what a buddy sees.** I've limited a shared score to the number only (no trend, no "See why"), so a buddy can't compare weeks or read a drop as bad news. Kataoka to confirm; the Family tab spec ([other-screens](other-screens.md#family-tab)) doesn't say yet.
+5. **H15, what a buddy sees. Confirmed (team decision, Kataoka, 29 Nov 2026):** a buddy sees only the score number (or "Building a score"), as row H15 says. No trend, baseline line, "See why", area count, levels or review status. Also in [PRD F10](../product/prd.md#f10-buddy-p1). The Family tab spec ([other-screens](other-screens.md#family-tab)) follows this row.
