@@ -92,7 +92,7 @@ begin
              where n.nspname = 'public' and p.proname in (
                'has_consent', 'buddy_shared_status', 'export_user_data', 'delete_user_data',
                'sync_table_mode', 'sync_push', 'sync_pull', 'ai_log_reserve', 'ai_log_finish',
-               'ai_log_quota', 'set_entitlement')) then
+               'ai_log_quota', 'set_entitlement', 'sync_settle_window')) then
     raise exception 'rollback left functions behind';
   end if;
 end
