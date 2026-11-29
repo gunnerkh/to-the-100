@@ -3,8 +3,9 @@
 # toast shows once, "Start check-in" is replaced by "All done for today. See you tomorrow.", the Check-in row reads
 # "Check-in, done. Change answers" and reopens the sheet with the answer kept; "Snap or say a meal" stays. The done
 # state survives a restart.
-# The row's value ("Done ›", home.today.checkInDone) sits inside the row button, which iOS reads as one element
-# with its label, so the flow checks the row's label rather than that inner text.
+# The row's state IDs (home.today.checkInCount before, home.today.checkInDone after) are on a plain view around
+# the row button, so iOS finds them too; the text is checked on the row button's label, which is what a screen
+# reader hears ("Done ›" itself is inside the button, which iOS reads as one element).
 appId: com.tothe100.app
 name: Home - check-in done state
 tags:
@@ -28,6 +29,10 @@ env:
 - assertVisible:
     id: home.today.checkInRow
     text: 'Check-in, \d+ questions?'
+- assertVisible:
+    id: home.today.checkInCount
+- assertNotVisible:
+    id: home.today.checkInDone
 - assertNotVisible:
     id: home.today.doneMessage
 - tapOn:
@@ -68,6 +73,10 @@ env:
 - assertVisible:
     id: home.today.checkInRow
     text: 'Check-in, done\. Change answers'
+- assertVisible:
+    id: home.today.checkInDone
+- assertNotVisible:
+    id: home.today.checkInCount
 - assertVisible:
     id: home.today.snapOrSay
 - takeScreenshot: home-check-in-done-${LANGUAGE}

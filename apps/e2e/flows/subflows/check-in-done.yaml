@@ -1,4 +1,5 @@
-# Taps Done on the check-in sheet and checks Home afterwards. PROPOSED IDs (apps/e2e/src/checkInTestIds.ts).
+# Taps Done on the check-in sheet and checks Home afterwards. Check-in sheet IDs are PROPOSED
+# (apps/e2e/src/checkInTestIds.ts); the Home IDs are real.
 # Expected (docs/design/daily-check-in.md, "After Done"): the sheet closes, Home's Today shows the check-in as done
 # and "Start check-in" is gone. The toast is checked in checkin-happy-path.yaml, right after Done, because it
 # disappears on its own.
@@ -17,5 +18,13 @@ appId: com.tothe100.app
     id: tabs.home
 - assertNotVisible:
     id: home.today.startCheckIn
+# The done ID is on a plain view around the row button (apps/mobile/src/components/HomeScreen/TodayCard.tsx), so
+# iOS finds it too; the row button's label carries what a screen reader hears.
+- scrollUntilVisible:
+    element:
+      id: home.today.checkInDone
 - assertVisible:
     id: home.today.checkInDone
+- assertVisible:
+    id: home.today.checkInRow
+    text: 'Check-in, done\. Change answers'

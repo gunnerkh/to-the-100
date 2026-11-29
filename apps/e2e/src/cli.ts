@@ -10,7 +10,7 @@ import { homedir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { appId, isRunnableByDefault, listFlows, listSubflows, setsAndroidAppLocale } from './flows'
+import { appId, isRunnableByDefault, listFlows, listSubflows, needsSeedLink, setsAndroidAppLocale } from './flows'
 import type { FlowFile } from './flows'
 import {
   androidFontScaleArgs,
@@ -151,9 +151,16 @@ const runFlows = (maestro: string): number => {
     return 2
   }
   const nameFilter = values.flow
-  const flows = listFlows(flowsDirectory)
+  const matching = listFlows(flowsDirectory)
     .filter((flow) => values['include-pending'] || isRunnableByDefault(flow))
     .filter((flow) => !nameFilter || flow.name.includes(nameFilter))
+  // The seed link does nothing in a release build, so those flows need a development build (--dev-server).
+  const hasDevServer = Boolean(values['dev-server'])
+  const skipped = hasDevServer ? [] : matching.filter(needsSeedLink)
+  const flows = matching.filter((flow) => !skipped.includes(flow))
+  for (const flow of skipped) {
+    console.warn(`SKIPPED (not passed) ${flow.name}: needs a development build bundled with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.`)
+  }
   if (flows.length === 0) {
     console.error('No flows match.')
     return 1
@@ -162,6 +169,7 @@ const runFlows = (maestro: string): number => {
   const results = flows.map((flow) => ({ flow, status: runFlow(maestro, flow) }))
   console.log('\nResults:')
   for (const { flow, status } of results) console.log(`  ${status === 0 ? 'PASS' : 'FAIL'}  ${flow.name}`)
+  for (const flow of skipped) console.log(`  SKIP  ${flow.name} (needs --dev-server)`)
   console.log(`Screenshots and logs: ${relative(process.cwd(), outputRoot)}`)
   return results.every(({ status }) => status === 0) ? 0 : 1
 }

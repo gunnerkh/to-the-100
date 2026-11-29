@@ -9,8 +9,10 @@ export const appId = 'com.tothe100.app'
  * `largeText` flows run at 200% text: the runner sets the size before the flow and restores it after.
  * `needHelp` flows depend on the phone's region (the crisis list is chosen by it), so on Android the runner sets
  * the app locale from the flow's LOCALE, as for `language` flows.
+ * `seed` flows open the development-only seed link (tothe100://debug/seed-home), which works only in a development
+ * build bundled with EXPO_PUBLIC_E2E_SEED=1, so the runner runs them only with --dev-server.
  */
-export const knownTags = ['smoke', 'language', 'onboarding', 'checkIn', 'home', 'needHelp', 'largeText', 'pending'] as const
+export const knownTags = ['smoke', 'language', 'onboarding', 'checkIn', 'home', 'needHelp', 'largeText', 'seed', 'pending'] as const
 
 /** Tags whose flows get the app locale set with adb on Android (iOS uses launch arguments for every flow). */
 export const androidLocaleTags: readonly string[] = ['language', 'largeText', 'needHelp']
@@ -81,6 +83,9 @@ export const extractSubflowFiles = (text: string): string[] => {
 
 /** The flow should run with Maestro by default (not tagged `pending`). */
 export const isRunnableByDefault = (flow: FlowFile): boolean => !flow.tags.includes('pending')
+
+/** The flow opens the seed link, so it needs a development build (the runner's --dev-server). */
+export const needsSeedLink = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.includes('seed')
 
 /** On Android, the runner sets the per-app locale (language and region) before this flow and resets it after. */
 export const setsAndroidAppLocale = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.some((tag) => androidLocaleTags.includes(tag))
