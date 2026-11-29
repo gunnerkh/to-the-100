@@ -107,7 +107,7 @@ Rules: no pre-ticked boxes; no bundling into terms; consent text versioned and s
 | Transcripts and AI results | AI vendor | Phone + EU backend (confirmed result only) | Yes | Same as account |
 | Account (email or Apple/Google ID) | Sign-in | EU backend | Yes | Until deletion |
 | Subscription status | App stores | EU backend | Yes | As required for accounting (verify per market) |
-| AI log counts (date, kind, plan, succeeded or failed; no content) | Server, per AI read | EU backend (`private.ai_log_attempts`) | Server only | Proposed: 35 days, then purged (Dr. Fatima to confirm); in export and deletion |
+| AI log counts (date, kind, plan, succeeded or failed; no content) | Server, per AI read | EU backend (`private.ai_log_attempts`) | Server only | 35 days, then purged (team decision, Kataoka, 29 Nov 2026; Dr. Fatima adds it to the privacy policy); in export and deletion |
 | Crash logs | App | Processor (EU region) | Yes | 90 days; no health content |
 | Product metrics | App | Own database, pseudonymised | Yes | 13 months; neutral event names only |
 
