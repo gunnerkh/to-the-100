@@ -25,8 +25,11 @@ insert into public.checkins (id, user_id, day, mood, deleted, updated_at) values
 alter table public.checkins enable trigger set_updated_at;
 
 -- A shares with B; B is the buddy on this link.
-insert into public.buddies (id, user_id, buddy_user_id) values
-  ('d0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
+-- Dated in the past like the check-ins, so the pull's 10-second settle window doesn't hold it back.
+alter table public.buddies disable trigger set_updated_at;
+insert into public.buddies (id, user_id, buddy_user_id, updated_at) values
+  ('d0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', now() - interval '1 hour');
+alter table public.buddies enable trigger set_updated_at;
 
 -- Call results, so each push runs exactly once and later assertions can read it.
 create temporary table pages (n integer primary key, page jsonb) on commit drop;
