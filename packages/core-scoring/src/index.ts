@@ -9,6 +9,7 @@ export {
 export type { AlcoholFromCheckInsOptions, CheckInDay, RestedInput } from './checkInInputs'
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
+export { stepGoalFor } from './pillars'
 export { scoringConfigV1 } from './consts/scoringConfig'
 export type { ScoringConfig } from './consts/scoringConfig'
 export type {

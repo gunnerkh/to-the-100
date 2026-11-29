@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
+import { stepGoalFor } from './pillars'
 
 describe('activityFromDailySteps', () => {
   it('averages the 7 full days before today', () => {

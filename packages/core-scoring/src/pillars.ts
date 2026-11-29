@@ -1,4 +1,4 @@
-import type { ScoringConfig } from './consts/scoringConfig'
+import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
 import {
   clampTo,
   lerpIn,
@@ -54,6 +54,10 @@ export const scoreActivity = (input: ScoringInput, config: ScoringConfig): Compo
 // An unknown age is never treated as older: the general adult range applies (spec section 10).
 const isAtLeast = (ageYears: number | null, fromAge: number): boolean => ageYears !== null && ageYears >= fromAge
 
+/** Daily steps that earn full points (scoring spec 6.1). Without an age, the general adult value applies. */
+export const stepGoalFor = (ageYears: number | null, config: ScoringConfig = scoringConfigV1): number =>
+  isAtLeast(ageYears, config.activity.steps.olderFromAge) ? config.activity.steps.fullAtOlder : config.activity.steps.fullAtYounger
+
 /** Steps (or pushes for wheelchair users) as a 0-1 fraction; null without enough days of data. */
 const movementFraction = (input: ScoringInput, config: ScoringConfig): number | null => {
   const activity = input.activity
@@ -62,8 +66,7 @@ const movementFraction = (input: ScoringInput, config: ScoringConfig): number | 
   const { steps, pushes } = config.activity
   if (input.wheelchair) return isPresent(activity.avgDailyPushes) ? lerpIn(activity.avgDailyPushes, pushes) : null
   if (!isPresent(activity.avgDailySteps)) return null
-  const fullAt = isAtLeast(input.ageYears, steps.olderFromAge) ? steps.fullAtOlder : steps.fullAtYounger
-  return lerpIn(activity.avgDailySteps, { from: steps.zeroAt, to: fullAt })
+  return lerpIn(activity.avgDailySteps, { from: steps.zeroAt, to: stepGoalFor(input.ageYears, config) })
 }
 
 export const scoreFood = (input: ScoringInput, config: ScoringConfig): Components<'food'> => {
