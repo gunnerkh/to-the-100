@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 29 November 2026 (founder decisions 26-30) |
+| Last updated | 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -134,13 +134,13 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 |---|---|
 | `profile` | Birth year, sex, height, wheelchair, typical day, region, language, hide-weight flag |
 | `consents` | Purpose, version, granted/withdrawn, timestamp |
-| `health_daily` | Per day: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
-| `checkins` | Per day: the user's own answers: mood, mood tags, drinks, smoke-free answer, rested face, and the food answers (`good_groups`, `limit_answer`, `limit_groups`) |
+| `health_daily` | Per day, from Apple Health or Health Connect only: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
+| `checkins` | Per day: the user's own answers: mood, mood tags, drinks, smoke-free answer, rested face, and the food answers (`good_groups`, `limit_answer`, `limit_groups`); the done time (synced, 5.3.4 decision 9) |
 | `food_days` | Per day: food groups from confirmed AI meal logs (photo, voice). When the day also has a check-in food answer, scoring uses the check-in answer (team decision, Kataoka, 29 Nov 2026; [snap-confirm 14](../design/snap-confirm.md#14-team-decisions)) |
 | `activities` | Logged activities with MET and minutes |
 | `health_numbers` | Type, value, unit, measured date, target-range answer, source |
-| `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes |
-| `periodic_answers` | WHO-5, purpose, close people, groups, waist, with dates |
+| `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes, completed at (5.3.4) |
+| `periodic_answers` | WHO-5, purpose, close people, groups, waist, typed weight (5.3.4 decision 4), with dates |
 | `tobacco` | Status, quit date, products, smoking at home, quit-mode events |
 | `extras` | Day, extra type (non-food Extras only) |
 | `focus` | Week, pillar, action, progress days, dismissed pillars |
@@ -283,9 +283,139 @@ Changes for Gunduz (about 0.5 day):
 
 **Implementation status (1 Dec 2026, Hirao, branch `sync-followups`):** all seven are coded and tested (migrations `20261202100000` to `20261202100300` with rollbacks, pgTAP in `01_schema_guards` and `08_sync_round_two`, `platform-sync` tests). One change from the text above: `sync_settle_window()`, `sync_cursor_max_age()` and `sync_natural_key()` are in `public`, not `private`. `sync_push` and `sync_pull` run as the caller, and app users have no usage on the `private` schema, so a call from them to a `private` function fails. They are immutable, read-only and executable by `authenticated` only. `private.tombstone_retention()` stays private: only the purge job (service role) reads it. Still open: the Supabase transport must map `rekeyed` and `cursor_expired`, the app must record `sync_change_parked` and call `unparkAll()` after an app update, and the purge job is not built (see the `platform-sync` README).
 
+### 5.3.3 Sign-out and account switch on one phone (30 Nov 2026, Hirao)
+
+Answers Gunduz's TODO in `apps/mobile/src/sync/appSync.ts`: the previous account's local records must never be pushed to a new account.
+
+**Decision: the local database belongs to one account. Signing out wipes it. Losing the session without signing out keeps it, locked to that account.**
+
+| Case | What happens on the phone |
+|---|---|
+| Before the first sign-in (onboarding, "data stays on the device until sign-in") | The database has no owner. The first account that signs in **adopts** it: everything queued is pushed to that account. This is the onboarding path and also "I already have an account" on a phone with pre-sign-in data |
+| Signed in | The database is bound to that user id (`sync_state.syncedUserId`). Every sync pass and every RPC checks it |
+| Explicit sign-out (Me) | One last sync pass, a warning if anything has not reached the server, then the database, its key, the session, the outbox, the cursors and the scheduled notifications are deleted. The app starts again at onboarding screen 1 |
+| Session lost without sign-out (refresh token expired or revoked, sign-out on the web) | Nothing is deleted. Sync stops; the app keeps working offline. Signing in again **as the same account** resumes sync with the cursors and outbox as they were |
+| A **different** account signs in while the database is bound | Sync never runs: no push, no pull, no cursor reset. The app shows "This phone has data from another account" with two choices: sign in with the earlier account, or delete the data on this phone (the sign-out wipe, with the same unsynced warning) and continue with the new account, which then pulls its own data |
+| Account deletion (5.4) | The same wipe, after the server deletion |
+
+**Why wipe on sign-out, not "keep it locked" and not "one database per account":**
+- **Apple Health and Health Connect belong to the phone, not to our account.** A second account on the same phone would read the same person's Health data into its own score. One person per phone is the only model that keeps health data with the right person, so a per-account database would still mix two people's data where it matters most. Family plans are one person per phone, several phones.
+- **Sign-out means "I am leaving this phone".** People sign out before handing a phone on, selling it or lending it. Health data is special-category data (compliance 3.1); keeping it at rest after the user asked to leave goes against storage limitation and against what the user expects. Everything that matters is on the server and comes back with a pull.
+- **Consents are per person.** A kept database would carry the first person's consent records into the second person's session (`hasHealthConsent` reads the local `consents` table). A wipe makes the next person give their own consent, as onboarding already requires.
+- **Keep-locked** needs a locked mode on every screen, a way out for the next person, and still a wipe for them. That is more code for a worse privacy story. We keep it only for the involuntary case, where deleting data the user did not ask to delete would be wrong.
+- **Per-account databases** multiply migrations, export, deletion and key handling by the number of accounts, for a case (two people sharing one phone) that Health integration does not support anyway.
+- **Trade-off:** a sign-out while offline, or with parked changes, loses those changes. The warning names how many and offers "Try again". Local-only fields (sleep times from Health, the Need help country, app lock, onboarding progress) are gone too; sleep and Health totals are read again from Health, the rest are settings the user sets once. The check-in done time is no longer local-only (5.3.4, decision 9).
+
+**Guard, independent of the UI:** the binding is checked before every pass (`canSync`) **and** inside the RPC caller before every `sync_push` and `sync_pull`, so a session that changes during a pass cannot push one account's records to another. The check in the RPC caller answers like an auth error (`status: 401`, code `account_mismatch`), which the transport already treats as not retryable.
+
+**Changes for Gunduz (about 3 days):**
+
+1. `apps/mobile/src/sync/appSync.ts`: replace `resetCursorsOnAccountChange` (and its TODO) with an account binding. Keep the key name `syncedUserId`: installs from #57 already store it.
+   ```ts
+   export type AccountBinding = 'adopted' | 'bound' | 'otherAccount'
+
+   /** The local database belongs to one account (architecture 5.3.3). Never resets cursors, never re-binds. */
+   export const bindAccount = async (state: SyncStateRepository, userId: string): Promise<AccountBinding> => {
+     const owner = await state.get(syncedUserKey)
+     if (owner === userId) return 'bound'
+     if (owner !== null) return 'otherAccount'
+     await state.set(syncedUserKey, userId)
+     return 'adopted'
+   }
+   ```
+   `canSync` returns `false` for `'otherAccount'` and notifies a new `onAccountMismatch(listener)` on `AppSync` (same pattern as `onCheckInsChanged`), so the app can show the screen. Remove the cursor reset entirely: a bound database never changes owner.
+2. Same file: wrap `backend.rpc` before passing it to `createSupabaseTransport`:
+   ```ts
+   const boundRpc = (rpc: RpcCaller, auth: AuthService, state: SyncStateRepository): RpcCaller => async (fn, args) => {
+     const [{ userId }, owner] = await Promise.all([auth.current(), state.get(syncedUserKey)])
+     if (userId === null || userId !== owner) {
+       return { data: null, error: { code: 'account_mismatch' }, status: 401 }
+     }
+     return rpc(fn, args)
+   }
+   ```
+3. `AppSync.signOut(): Promise<SignOutCheck>` and `AppSync.wipe(): Promise<void>`, split so the screen can show the warning in between:
+   - `signOut` runs `syncNow()` with a 15-second limit (no error if offline), then returns `{ unsynced: number }`: outbox entries **including parked ones** and excluding `events`, plus live rows in local tables that do not sync yet (today `food_days`; the list is `appPullTables`' complement, kept next to it).
+   - `wipe`, in this order: write the marker `tothe100.wipe-pending.v1` to secure storage; `scheduler.stop()` and `await scheduler.settled()`; `auth.signOut()`; close the database; delete the database file; delete the database key; cancel scheduled local notifications; clear the marker. On app start, if the marker is there, finish the wipe before opening the database (a crash half way must not leave a bound database without a session, or a key without its file).
+4. `packages/platform-auth/src/authService.ts`: `signOut` calls `auth.signOut({ scope: 'local' })`. The supabase-js default is `global`, which would sign the user out of their other phones too.
+5. `packages/platform-storage`:
+   - `SecureKeyStore` gains `removeItem`; `expoSecureKeyStore` maps it to `SecureStore.deleteItemAsync` with the same options.
+   - New `deleteEncryptedDatabase({ name, keyStore })`: closes the connection, `deleteDatabaseAsync(name)` (removes the `-wal` and `-shm` files as well), then removes `databaseKeyStorageKey`. Export it from `index.ts`.
+   - `SyncOutboxRepository.unsyncedCount()`: `SELECT count(*) FROM sync_outbox WHERE table_name <> 'events'` (parked included, unlike `size`).
+6. `apps/mobile/src/onboardingServices.ts`: a `resetAppServices()` that clears `openingDatabase` and `openingSync` after a wipe, so the next screen opens a fresh database (new key, new device id, no owner). Delete account (5.4) uses the same wipe.
+7. Tests: adoption on first sign-in pushes the pre-sign-in check-ins; a second account gets `'otherAccount'`, no push and no pull (the two-device integration test, with account B on phone A); the RPC guard refuses a call after the session changed mid-pass; the unsynced count includes parked entries and `food_days`; an interrupted wipe completes on the next start; `signOut` uses `scope: 'local'`.
+8. Remove the sign-out line from "Not built yet" in `packages/platform-auth/README.md` and point to this section.
+
+**Changes for Sulaman (about 1 day) and Halimat (copy):** a "Sign out" row in Me (section 10, under Help and contact); the confirm sheet ("Sign out? Your data stays in your account and is removed from this phone.") and the unsynced variant ("{count} answers haven't reached your account yet. If you sign out now, they are deleted from this phone." with "Try again" and "Sign out anyway"); the "This phone has data from another account" screen. Halimat writes the final text, Seima translates, Dr. Fatima checks the wording on deletion.
+
+### 5.3.4 Weekly review data decisions (H1-H8) and the check-in done time (30 Nov 2026, Hirao)
+
+Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#open-questions), plus the done-time issue from PR #57. Every scoring rule below goes into `core-scoring` and the versioned config (`scoringConfigV1`), not into the review screens or the score input builder in the app; the app maps its rows and calls the helpers.
+
+**1 (H1). `call_share`: three answers (0, 0.5, 1). A skipped follow-up stays `null` in storage and scores as 0.5.**
+- Reason: the stepper answer is the part that matters (how many days with real contact). Treating a skipped follow-up as "all in person" (0) overcounts by up to half; leaving the week unmeasured throws away an answer the user did give. 0.5 is the middle: the error is at most a quarter of `social_days`.
+- Storage never gets the default: `null` means "not answered" (rule 9 of the review). The 0.5 lives in config as `familyFriends.callShareWhenUnanswered`, next to `familyFriends.callWeight: 0.5` (calls count as half a day).
+- Trade-off: a user who only calls is scored slightly high until they answer the follow-up once.
+- Changes (Sulaman, about 0.5 day): `core-scoring` gets `familyFriendsFromWeeks(weeks, config)` that turns the last 4 `{ socialDays, callShare }` weeks into `familyFriends.weeksAnswered` and `socialDaysAvg` (effective days = `socialDays × (1 − callWeight × (callShare ?? callShareWhenUnanswered))`); spec tests for null, 0, 0.5 and 1; the scoring spec 6.7 and the config table in scoring spec section 11 get the two values. No migration (`numeric(3,2)` 0-1 already fits).
+
+**2 (H2). Yes: the onboarding strength answer counts as one answered week.** It is stored as a `weekly_answers` row with only `strength_days` set (0, 1 or 2 for "2+"; nothing for "Not sure"), for the week **before** the review week that contains the onboarding day (`week_start` = that week's start − 7).
+- Reason: the question is the same question about a normal week, and `firstScore.ts` already passes it as `weeksAnswered: 1`. Counting it means the first review (day 3 to 9) measures strength days, instead of the user waiting two more weeks for an area they already answered. Storing it as a real weekly row means it syncs, survives sign-out, and ages out of the 4-week window by itself: no special case in the input builder.
+- Why the week before: the first review writes the review week's row. If the onboarding answer sat in that row, the review answer would replace it and the user would still have one week.
+- Trade-off: a habit answer ("a normal week") counts like a "this week" answer for at most 4 weeks.
+- Changes (Sulaman, about 0.5 day): `feature-onboarding` writes the row when onboarding completes (with health consent only, as for every answer). The mapping 0 · 1 · 2+ → 0, 1, 2 moves from `firstScore.ts` into `core-scoring` (5.3.1, decision 4). Not written for users with automatic strength workouts (decision 3).
+
+**3 (H3). Strength days per week follow one rule, per review week, worked out in `core-scoring`:**
+1. The weekly answer, if not null. **The answer wins** over logged sessions and over workouts.
+2. Otherwise, the number of distinct local days in that week with a strength-type Health workout **or** a strength session logged by voice or chip (`activities`), counted once per day.
+3. Otherwise, if the user had a strength-type Health workout in the 28 days before the week's end (an "automatic" user, so the question was hidden): 0.
+4. Otherwise `null` (not answered). `fitness.weeksAnswered` counts the non-null weeks among the last 4.
+- Reason: the user's own answer is the most deliberate source; logged days fill a skipped question; an automatic user whose watch recorded nothing that week did no tracked strength exercise, and leaving them unmeasured would hide the area exactly when it drops.
+- The 28 days move from the review config into `core-scoring` (`fitness.automaticWindowDays: 28`); the review reads the same value to decide whether to show the question, so the two can never disagree.
+- Trade-off: an automatic user who also does untracked exercise at home is scored on tracked workouts only. The question comes back after 28 days without a tracked workout.
+- Changes (Sulaman, about 1 day): `core-scoring` helper `fitnessFromWeeks(weeks, config)` taking `{ answer, loggedDays, automatic }` per week; spec tests for each of the four steps; scoring spec 6.4 text.
+
+**4 (H4). Typed weight goes in `periodic_answers` with `answer_type 'weight'`, not in `health_daily`.**
+- Reason: `health_daily` stays a pure copy of what Apple Health or Health Connect reported, one row per day, which the import can overwrite and rebuild at any time. A `weight_source` column would make the import column-aware ("do not overwrite a typed weight") and still allow only one weight per day. Typed weight is a user answer with a date, exactly like typed waist, which already lives in `periodic_answers`.
+- Scoring: the latest weight from either table by date wins; on the same day the typed weight wins (the user's explicit answer).
+- Trade-off: the weight input builder reads two tables. That is one query each.
+- Changes for Gunduz (about 0.5 day): migration that replaces the `answer_type` check on `periodic_answers` with one that adds `'weight'`, plus `check (answer_type <> 'weight' or value between 20 and 400)`; rollback script; pgTAP for the new type and the range; export already includes the table.
+- Changes for Sulaman: the local `periodic_answers` table (with the same check); the review saves weight there in kg (converted from lb in app code); the weight input in `core-scoring` takes both sources.
+
+**5 (H5). Yes: `weekly_answers.completed_at timestamptz null`, synced.**
+- It is set once, from the phone clock, when "Save my week" is tapped, and the app never clears it (changing answers after done keeps it). It is information, not a sync time: conflicts are still decided by the server's `updated_at`.
+- Trade-off: with whole-row writes (decision 7), an offline edit on a second phone that had not yet pulled the done row could write `null` back. The other phone would then show the review card again, with every answer in place. Rare, harmless, and fixed by the next "Save my week".
+- Changes for Gunduz (about 0.5 day, same migration as decision 4): add the column; `sync_push` and `sync_pull` already copy every column of the table; transport mapping `completedAt`; pgTAP that the column syncs.
+
+**6 (H6). Row creation as specified is fine:** a row at the first saved answer, or an all-`null` row with only `completed_at` when the review is saved empty. Every answer column is nullable, so the server accepts it; two phones creating the same week use the rekey path (5.3.2, decision 1). Clearing every answer never deletes the row (it keeps `completed_at`). The input builder counts answered weeks per question (non-null values), never rows.
+- Changes for Gunduz: a pgTAP case for an all-null row with `completed_at`, and its rekey from a second insert for the same week.
+
+**7 (H7). `edit` sync is last write wins per row, not per question.** The design's "per question, as for check-ins" is a misreading: check-ins are per row too (5.3, 5.3.2 decision 1).
+- Reason: per-column merging needs either domain logic in SQL (rejected in 5.3.2) or a patch-based push for every edit table. One person answering the same week on two phones while both are offline is rare; the weekly review is one sitting on one phone.
+- What the user sees: the later save of that week's row wins as a whole. An answer given only on the phone that lost can disappear.
+- Upgrade path if Malik's two-phone tests show it matters: the outbox stores the changed fields, and `sync_push` updates only those columns (about 3 days, all edit tables at once).
+- Changes: Halimat changes weekly review section 13 ("the later save of the week wins"); Malik's two-phone case expects that.
+
+**8 (H8). The buddy's focus is the owner's latest live focus row that started on or before the day, at most 10 days back.** The current join (`f.week_start > d.day - 7 and f.week_start <= d.day`) loses the focus for the last days of an 8-10 day focus week, and returns **two** rows per day when a 4-6 day week overlaps the previous focus.
+- The same rule is Home's "this week's focus": the latest live `focus` row with `week_start` on or before today. The 10 days is the longest focus week (review-day change, section 2 of the review) and lives in one function.
+- `progress_days` is checked `between 0 and 7`, which a 10-day focus week can exceed. Widen it to the same 10.
+- Changes for Gunduz (about 0.5 day): migration with `public.focus_week_max_days()` (immutable, returns 10); `buddy_shared_status()` uses a `left join lateral (select ... from public.focus f where f.user_id = l.owner_id and not f.deleted and f.week_start <= d.day and f.week_start > d.day - public.focus_week_max_days() order by f.week_start desc limit 1)`; `focus.progress_days` check becomes `between 0 and 10`; rollback; pgTAP for a 4-day and a 10-day focus week (one row per day, focus shown on every day).
+- Changes for Sulaman: Home's focus card and the review's "this week's focus" read the latest live row as above.
+
+**9. The check-in done time syncs: `checkins.done_at timestamptz null`.**
+- Problem (#57): `done_at` is local only, so a second phone shows a day as done only when every card is answered, and a sign-out (5.3.3) loses it. Home, the "1 question left" line and the reminder then disagree between phones.
+- Reason: "done" is the user's own action and drives what they see on every phone. It reveals nothing beyond what the row's `updated_at` already does.
+- Rules: Done sets it; it is cleared only when every answer is cleared (as today). Closing the sheet with every card answered also sets it, so the synced state matches the "Same as Done" rule in the daily check-in spec.
+- Buddies: `buddy_shared_status()` keeps `checkin_done` as "a live check-in exists" for now. Switching it to `done_at is not null` changes what buddies see; Kataoka decides, it is a one-line change.
+- Trade-off: as in decision 5, an offline edit on another phone can write `null` back. Same rarity, same harmless result.
+- Changes for Gunduz (about 1 day): migration adding the column, rollback, pgTAP; `doneAt` in the check-in wire format (`apps/backend` README) and in `toCheckInSyncRecord`; `checkInRepository.setDoneAt` queues the record and restamps `updated_at` like any answer (today it does neither); `putSyncRecords` writes the pulled `done_at` instead of carrying the local one; a local migration that queues an update for live check-ins of the last 7 days with `done_at` set, so existing installs publish their done state once; tests in `checkInSync.test.ts` replace "does not queue or restamp a change of local-only fields" for the done time (sleep times stay local).
+
+**Summary of migrations (Gunduz, one PR):** `periodic_answers` weight type and range (4), `weekly_answers.completed_at` (5), `focus_week_max_days()`, the lateral focus join and `progress_days` 0-10 (8), `checkins.done_at` (9). About 2.5 days with pgTAP and rollbacks. Sulaman's local tables (`weekly_answers` with `completed_at`, `periodic_answers` with weight, `focus`) follow the same columns.
+
+**Docs to update:** Halimat marks H1-H8 as decided in the weekly review and changes the build notes (weight in `periodic_answers`, `completed_at` no longer a proposal, section 13 "per row"); Dr. Fatima and Kataoka sign off the scoring spec text for decisions 1-3.
+
 ### 5.4 Account deletion and export
 - Export: an edge function builds a JSON file of all server data; the app adds local-only data and shares the file.
-- Deletion: the app wipes the local database and key; an edge function deletes all rows, auth user and RevenueCat subscriber link; backups expire within 30 days.
+- Deletion: the app wipes the local database and key (the same wipe as sign-out, 5.3.3); an edge function deletes all rows, auth user and RevenueCat subscriber link; backups expire within 30 days.
 
 ## 6. Scoring engine (`core-scoring`)
 
