@@ -44,7 +44,8 @@ export const templateToRegExp = (template: string): RegExp | null => {
 /** `${testID}.call` gives `.call`; anything else gives null. */
 export const templateSuffix = (template: string): string | null => /^\$\{[^}]*\}((?:\.[a-zA-Z0-9]+)+)$/.exec(template)?.[1] ?? null
 
-const mentionsTestId = (line: string): boolean => /test[iI][dD]/.test(line)
+// testID, but also props named after it: backTestID="snap.edit.back", testIDPrefix.
+const mentionsTestId = (line: string): boolean => /[tT]est[iI][dD]/.test(line)
 
 export const readAppTestIds = (sourceDirectory: string, translationKeys: ReadonlySet<string>): AppTestIds => {
   const lines = sourceFiles(sourceDirectory).flatMap((path) => readFileSync(path, 'utf8').split('\n'))

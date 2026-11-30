@@ -1,0 +1,17 @@
+# Development builds open the Expo dev launcher first; this points it at Metro. Does nothing without DEV_SERVER_URL
+# (release builds). Used by launch-app.yaml and by snap-relaunch-camera-off.yaml.
+# Optional, from the command line: DEV_SERVER_URL.
+appId: com.tothe100.app
+---
+- runFlow:
+    when:
+      true: ${typeof DEV_SERVER_URL !== 'undefined' && DEV_SERVER_URL !== ''}
+    commands:
+      - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}
+      # The first launch of a development build shows the dev menu introduction. That is the dev client's own
+      # English text, so it is matched by text here and nowhere else.
+      - runFlow:
+          when:
+            visible: "This is the developer menu.*"
+          commands:
+            - tapOn: "Continue"
