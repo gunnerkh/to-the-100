@@ -144,16 +144,29 @@ over. Known limit: two phones that both log meals on the same day before syncing
 of the last phone to push (whole-record last write wins); the check-in answer, which scoring
 prefers, is unaffected.
 
-## Weekly review over sync (prepared)
+## Weekly review over sync
 
-`weekly_answers`, `periodic_answers` and `focus` have their wire records and pull conversions in
-`apps/mobile/src/sync/weeklySync.ts` and the repository contract in `tableSync.ts`. They sync as
-soon as the local tables (platform-storage migration 6, Sulaman) pass their repositories to
-`createAppSync({ weekly })`. Migration `20261205100000_weekly_answers_completed_at.sql` adds
-`weekly_answers.completed_at` (when "Save my week" was tapped; null = not saved), so a second
-phone knows the review is done (weekly review H5, **Hirao to confirm**). Test:
-`supabase/tests/10_weekly_answers_completed_at.test.sql`. Rollback drops the column (the server
-copy of the done times only).
+`weekly_answers`, `periodic_answers` and `focus` sync like check-ins. The platform-storage
+repositories queue every save and delete (a tombstone) in `sync_outbox` in the same transaction,
+and implement the sync store functions; `createAppSync` creates them and pulls the three tables
+(`apps/mobile/src/sync/weeklySync.ts` has the wire records and pull checks). Every column of the
+three local tables syncs; none is local only. `weekly_review_state` (drafts, "WHO-5 skipped this
+month" and the like) never leaves the phone (weekly review Build notes, gap 2). Natural keys:
+one live `weekly_answers` and one live `focus` row per `week_start` (rekeyed on the server, a
+pushed local row replaced on pull); `periodic_answers` has none.
+
+Server side (Hirao's weekly review data decisions, architecture 5.3.4):
+- `20261205100000_weekly_answers_completed_at.sql` (decision 5): `weekly_answers.completed_at`,
+  when "Save my week" was tapped. Test `10_weekly_answers_completed_at.test.sql`.
+- `20261206100000_weekly_review_sync.sql` (decisions 4 and 8): typed weight is a
+  `periodic_answers` row with `answer_type 'weight'`, in kg, 20-400 (converted from lb on the
+  phone, in code); `focus.progress_days` goes to 10; `public.focus_week_max_days()` (10) and
+  `buddy_shared_status()` shows the owner's latest live focus that started on or before the day,
+  at most 10 days back (one row per day). Test `11_weekly_review_sync.test.sql` (round trip of
+  all three tables, weight range, 10-day focus, an all-null week with `completed_at` and its
+  rekey, delete wins, buddy focus for a 4-day and a 10-day week). Rollback deletes the server's
+  typed weights and caps progress above 7 at 7 (the old checks cannot hold them); phones keep
+  their copies.
 
 ## Free AI log limit (server only)
 
@@ -325,6 +338,15 @@ pnpm --filter @tothe100/backend test:functions   # deno check, lint and tests (f
 supabase start && pnpm --filter @tothe100/backend functions:serve   # needs supabase/functions/.env
 ```
 
+**Lock file:** `supabase/functions/deno.lock` is lockfile **version 3** and `deno.json` sets
+`"lock": { "frozen": true }`. Supabase CLI 2.78's edge runtime cannot read version 5 (what Deno
+2.5+ writes): every function fails to boot with "Unsupported lockfile version '5'". A newer local
+Deno reads version 3 and, because the lock is frozen, never rewrites it; it still checks the
+integrity hashes. To change a dependency, edit `deno.lock` by hand in the version 3 shape
+(`packages.specifiers`, `packages.jsr`) or regenerate it with the runtime's Deno, then run
+`test:functions` and `supabase start` to confirm both read it. Drop this once the CLI's runtime
+reads version 5.
+
 ## Run locally
 
 Needs Docker (Docker Desktop, OrbStack or Colima) and the
@@ -382,14 +404,11 @@ environment with real users.
   staging yet.
 - **Edge functions** `invite`, `export-data`, `delete-account` and `revenuecat-webhook` are not
   written. `delete-account` must also delete the auth user and the RevenueCat subscriber link.
-- **`ai-extract` and `quota` are tested with the fake vendor and an in-memory counter only**;
-  they have not run in the Supabase edge runtime (`supabase functions serve`) or against a real
-  vendor. The app's end-to-end test is written (`apps/mobile`, `pnpm test:ai-integration`:
-  quota with a real session, the server's 403 without its consent copy, refunded "not found"
-  reads, signed out) but **cannot run yet**: Supabase CLI 2.78's edge runtime refuses
-  `functions/deno.lock` ("Unsupported lockfile version '5'", written by Deno 2.5+), even with
-  another `--import-map`. Upgrade the CLI (v3) or regenerate the lockfile with the runtime's Deno,
-  then run it. The first deploy must confirm that the bundler picks up
+- **`ai-extract` and `quota` have not run against a real vendor.** They run in the local edge
+  runtime (`supabase start` or `supabase functions serve`) with the fake vendor; the app's
+  end-to-end test (`apps/mobile`, `pnpm test:ai-integration`) passes all its cases, but Jest
+  still marks the file failed for an undici `markResourceTiming` error raised after the tests
+  end (test teardown, not the functions). The first deploy must confirm that the bundler picks up
   `packages/core-ai-extraction` through `supabase/functions/deno.json` (it lives outside
   `supabase/functions`); if not, copy it in a build step.
 - **Not modelled yet:** the `subscriptions` history and family groups (F14; only the resulting
@@ -402,6 +421,7 @@ environment with real users.
   owner's local date.
 - **Sync:** tested end to end for check-ins with real Auth sessions through the API gateway
   (`apps/mobile`, `pnpm test:sync-integration`: two phones on one account, a check-in and its
-  delete, the same day on both phones, a confirmed meal log as a food day, no consent). The
-  weekly review tables wait for their local repositories; `consents` is not pushed by the app
+  delete, the same day on both phones, a confirmed meal log as a food day, the weekly review
+  (answers with `completed_at`, typed weight, WHO-5, a 10-day focus and its delete), the same
+  week on both phones, no consent). `consents` is not pushed by the app
   yet, so the server's `ai_logging` consent check refuses every read (see `ai-extract`).

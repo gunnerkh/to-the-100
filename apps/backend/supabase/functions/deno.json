@@ -3,6 +3,7 @@
     "@tothe100/core-ai-extraction": "../../../../packages/core-ai-extraction/index.ts",
     "@std/assert": "jsr:@std/assert@1.0.13"
   },
+  "lock": { "path": "./deno.lock", "frozen": true },
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true

@@ -210,10 +210,8 @@ export type FoodDayLog = {
 
 // ---- Weekly review (migration 6; docs/design/weekly-review.md Build notes; architecture 5.3.4) ----------------
 
-// Called inside the write's transaction with the record as it should be on the server (wire fields, camelCase).
-// TODO(Gunduz): pass a hook that queues the change in sync_outbox (enqueueSyncChange), as checkInRepository does,
-// and add getSyncRecords / putSyncRecords / markDeleted / removeRecords for the three tables. Until then nothing
-// from the weekly review leaves the phone.
+// Called inside the write's transaction with the record as it should be on the server (wire fields, camelCase),
+// after the repository queued it in sync_outbox. Optional; the outbox entry does not depend on it.
 export type RecordChangeHook = (
   transaction: SqlDatabase,
   change: { table: string; record: SyncPayload; operation: SyncOperation },
@@ -272,3 +270,34 @@ export type FocusInput = {
 }
 
 export type FocusRecord = FocusInput & { id: string; updatedAt: string }
+
+// The weekly review tables in the sync wire format (backend `weekly_answers`, `periodic_answers`, `focus`,
+// camelCase). Every column of the three local tables syncs: none is local only.
+type SyncRecordFields = {
+  id: string
+  updatedAt: string
+  deleted: boolean
+  deviceId: string | null
+}
+
+export type WeeklyAnswersSyncRecord = SyncRecordFields &
+  WeeklyAnswers & {
+    // Review day − 6.
+    weekStart: string
+    completedAt: string | null
+  }
+
+export type PeriodicAnswerSyncRecord = SyncRecordFields & {
+  answerType: PeriodicAnswerType
+  answeredOn: string
+  value: number
+  itemAnswers: readonly number[] | null
+}
+
+export type FocusSyncRecord = SyncRecordFields & {
+  weekStart: string
+  pillar: string
+  action: string
+  progressDays: number
+  dismissedPillars: readonly string[]
+}

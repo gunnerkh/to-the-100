@@ -1,13 +1,19 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import {
   createCheckInRepository,
+  createFocusRepository,
   createFoodDayRepository,
+  createPeriodicAnswersRepository,
   createSyncOutboxRepository,
   createSyncStateRepository,
+  createWeeklyAnswersRepository,
   type CheckInRepository,
+  type FocusRepository,
   type FoodDayRepository,
+  type PeriodicAnswersRepository,
   type SqlDatabase,
   type SyncStateRepository,
+  type WeeklyAnswersRepository,
 } from '@tothe100/platform-storage'
 import {
   createSupabaseTransport,
@@ -21,10 +27,9 @@ import {
 } from '@tothe100/platform-sync'
 import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
-import type { WeeklySyncRepositories } from './weeklySync'
 
-/** Tables with a local copy in every build. The weekly review tables join when their repositories are passed. */
-export const appPullTables: readonly SyncTable[] = ['checkins', 'food_days']
+/** Tables with a local copy, pulled in every build (in platform-sync's order). `weekly_review_state` is local only. */
+export const appPullTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
 
 export const parkedEventName = 'sync_change_parked'
 
@@ -44,11 +49,6 @@ export type AppSyncDependencies = {
   appVersion: string
   newId: () => string
   now: () => Date
-  /**
-   * The weekly review repositories (platform-storage migration 6, Sulaman). Each table is pulled and pushed only
-   * once its repository is here (src/sync/weeklySync.ts has the contract).
-   */
-  weekly?: WeeklySyncRepositories
   scheduler?: Partial<Omit<SyncSchedulerOptions, 'run' | 'canSync' | 'onResult'>>
 }
 
@@ -61,6 +61,10 @@ export type AppSync = {
   deviceId: string
   checkIns: CheckInRepository
   foodDays: FoodDayRepository
+  /** The weekly review's tables. Every save and delete is queued for sync in the same transaction. */
+  weeklyAnswers: WeeklyAnswersRepository
+  periodicAnswers: PeriodicAnswersRepository
+  focus: FocusRepository
   /** The tables this phone pulls (those with a local copy). */
   pullTables: readonly SyncTable[]
   outbox: Outbox
@@ -127,10 +131,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const state = createSyncStateRepository(db)
   const checkIns = createCheckInRepository(db)
   const foodDays = createFoodDayRepository(db)
+  const weeklyAnswers = createWeeklyAnswersRepository(db)
+  const periodicAnswers = createPeriodicAnswersRepository(db)
+  const focus = createFocusRepository(db)
   const outbox = createOutboxAdapter(createSyncOutboxRepository(db))
   const deviceId = await state.deviceId(newId)
   const listeners = new Map<SyncTable, Set<() => void>>()
-  const tables = localSyncTables({ checkIns, foodDays, weekly: dependencies.weekly })
+  const tables = localSyncTables({ checkIns, foodDays, weekly: { weeklyAnswers, periodicAnswers, focus } })
   const pullTables = pullTablesFor(tables)
 
   await unparkAfterUpdate(state, outbox, appVersion)
@@ -192,6 +199,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     deviceId,
     checkIns,
     foodDays,
+    weeklyAnswers,
+    periodicAnswers,
+    focus,
     pullTables,
     outbox,
     syncNow: async () => {

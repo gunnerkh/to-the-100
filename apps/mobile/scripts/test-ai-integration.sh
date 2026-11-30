@@ -33,9 +33,8 @@ env_file="$(mktemp "${TMPDIR:-/tmp}/ai-functions-env.XXXXXX")"
 log_file="$(mktemp "${TMPDIR:-/tmp}/ai-functions-log.XXXXXX")"
 printf 'AI_VENDOR=fake\nAI_ALLOW_FAKE_VENDOR=1\nAI_CONSENT_REQUIRED_MAJOR=0\n' > "$env_file"
 
-# Known blocker (30 Nov 2026): Supabase CLI 2.78's edge runtime refuses supabase/functions/deno.lock (lockfile v5,
-# written by Deno 2.5+) with "Unsupported lockfile version '5'", even with another --import-map. Upgrade the CLI
-# (v3 ships a newer edge runtime) before this script can pass; see apps/backend/README "Not yet verified".
+# supabase/functions/deno.lock is kept at lockfile version 3, which Supabase CLI 2.78's edge runtime reads (it refuses
+# version 5); see apps/backend/README, "Lock file".
 (cd ../backend && exec supabase functions serve --env-file "$env_file" >"$log_file" 2>&1) &
 serve_pid=$!
 
