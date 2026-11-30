@@ -351,7 +351,7 @@ export const en = {
   },
   ai: {
     limit: {
-      freeReached: "You've used today's 3 AI logs. Choose the foods instead, or get unlimited logs with Plus.",
+      freeReached: "You've used today's 3 AI logs. Choose the foods instead, or get up to 30 AI logs a day with Plus.",
       fairUseReached: "You've logged a lot today. Photo and voice logging is back tomorrow. You can still choose the foods.",
     },
     read: {
@@ -1035,6 +1035,90 @@ export const en = {
     export: {
       title: 'To-the-100 health data check',
       noDailyValues: 'Per-day values are not included.',
+    },
+  },
+  // AI reading consent (docs/design/snap-confirm.md section 15, Dr. Fatima, 30 Nov 2026): English final pending
+  // counsel (LEGAL on every line). Each paragraph's bold lead words are their own `lead` key. The {AI_…} and
+  // {…_LINE…} placeholders wait for the vendor choice and counsel; until then the app shows the raw tokens
+  // (apps/mobile/src/consts/aiConsent.ts). New, not in the inventory yet: `saveError`, `more.title` (Sulaman's
+  // English; Seima to confirm).
+  aiConsent: {
+    title: 'Photo and voice logging uses AI',
+    intro: 'To read your meal photos, what you say and your lab reports, we send them to an AI service.',
+    who: {
+      lead: 'Who reads it:',
+      body: '{AI_VENDOR_NAME}, an AI company that works for us. It reads them in {AI_REGION}.',
+    },
+    what: {
+      lead: 'What it reads:',
+      body: 'only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood or the sound of your voice.',
+    },
+    kept: {
+      lead: "What's kept:",
+      body: 'the photo, recording or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm.',
+    },
+    lab: {
+      lead: 'Lab reports:',
+      body: 'the AI sees the whole page, which may show your name. You can cover it before you take the photo. Only the numbers you confirm are saved.',
+    },
+    choice: {
+      lead: 'Your choice:',
+      body: 'you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data.',
+    },
+    readMore: 'Read more',
+    statement:
+      'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports to {AI_VENDOR_NAME} to be read, as described above.',
+    agree: 'Agree and continue',
+    decline: {
+      lab: 'Type the numbers instead',
+    },
+    changed: "We've changed how AI reading works. Please read this and agree again to keep using it.",
+    saveError: "Your choice wasn't saved. Please try again.",
+    // "Read more" page; the same text goes into the privacy policy's AI section.
+    more: {
+      title: 'How AI reading works',
+      why: {
+        lead: 'Why we use AI:',
+        body: 'so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.',
+      },
+      sent: {
+        lead: 'What is sent:',
+        body: 'the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
+      },
+      whoWhere: {
+        lead: 'Who and where:',
+        body: '{AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}',
+      },
+      howLong: {
+        lead: 'How long:',
+        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI reads (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
+      },
+      rights: {
+        lead: 'Your rights:',
+        body: "you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.",
+      },
+      legal: {
+        lead: 'Legal basis:',
+        body: 'your explicit consent. {MARKET_LEGAL_LINE}',
+      },
+    },
+  },
+  // Me → Privacy and data (snap-confirm 15.4). New, not in the inventory yet: `title`, `on`, `off`, `loadError`
+  // (Sulaman's English; Seima to confirm). LEGAL: `aiReadingHelper` and `aiOff.*`.
+  me: {
+    privacy: {
+      title: 'Privacy and data',
+      aiReading: 'AI reading of photos and voice',
+      aiReadingHelper: 'Meal photos, voice and lab reports are read by {AI_VENDOR_NAME}.',
+      on: 'On',
+      off: 'Off',
+      loadError: "This setting couldn't be loaded.",
+      aiOff: {
+        title: 'Turn off AI reading?',
+        body: "Photos, voice and lab reports won't be sent for reading. What you've already saved stays. You can still choose foods and type numbers.",
+        confirm: 'Turn off',
+        cancel: 'Keep on',
+      },
     },
   },
 } as const

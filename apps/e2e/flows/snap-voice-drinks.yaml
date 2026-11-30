@@ -23,6 +23,8 @@ env:
       LOCALE: ${LOCALE}
       DRINKER: "true"
       SMOKER: "false"
+# AI reading consent first (snap-confirm 15), so the microphone goes straight to "Say it".
+- runFlow: subflows/ai-consent-agree.yaml
 - runFlow: subflows/open-check-in.yaml
 - scrollUntilVisible:
     element:
@@ -130,11 +132,16 @@ env:
 - tapOn:
     id: snap.confirm.looksRight
 
-# Back on the check-in, where the microphone was tapped.
+# Back on the check-in, where the microphone was tapped, with "Saved to today." drawn on the sheet (not on Home
+# under it).
 - extendedWaitUntil:
     visible:
       id: checkIn.sheet
     timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: checkIn.toast.snapSaved
+    timeout: 3000
 - scrollUntilVisible:
     element:
       id: checkIn.drinks.fromLogs
@@ -150,8 +157,6 @@ env:
     id: checkIn.drinks.count.value
     text: '4'
 - takeScreenshot: snap-drinks-03-check-in-${LANGUAGE}
-# OPEN (Sulaman, docs/qa/e2e.md): the "Saved to today." toast is drawn on Home, under the check-in sheet, so it is
-# not asserted on this path.
 - tapOn:
     id: checkIn.sheet.close
 - extendedWaitUntil:

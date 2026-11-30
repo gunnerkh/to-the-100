@@ -298,6 +298,11 @@ Order: parse, verify the session (user id from the token only), check `ai_loggin
 (`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
 `AI_CONSENT_REQUIRED_MAJOR` (server config, default 1). A lower major, or a version in another
 shape, is the same 403 `consent_required`. Code and tests: `functions/_shared/aiConsent.ts`.
+Development builds of the app record the consent text with its vendor placeholders as major 0
+(`0.1-en`, snap-confirm 15.2), so they never count on a hosted project; locally, set
+`AI_CONSENT_REQUIRED_MAJOR=0`, which start-up accepts only with `AI_ALLOW_FAKE_VENDOR=1`.
+The app pushes its consent rows through the sync outbox (`sync_push('consents', ...)`) before
+the first read.
 
 **The app** (`apps/mobile/src/supabaseAiExtractClient.ts`) calls both functions with the session
 token through `platform-auth` `createEdgeFunctionCaller`, and sends nothing (not even `quota`)

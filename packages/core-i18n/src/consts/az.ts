@@ -184,11 +184,11 @@ export const az: TranslationResource = {
   snap: {
     screen: {
       title: "Şəkil və ya səslə qeyd",
-      intro: "Yeməkləri biz seçəcəyik. Siz yoxlayın.",
+      intro: "Yeməkləri biz tanıyacağıq, siz isə yoxlayın.",
     },
     takePhoto: "Şəkil çəkin",
     sayIt: "Danışın",
-    chooseFoodsInstead: "Əvəzində yeməkləri seçin",
+    chooseFoodsInstead: "Yeməkləri özünüz seçin",
     chooseFoods: "Yeməkləri seçin",
     gallery: "Şəkil seçin",
     close: "Bağlayın",
@@ -204,17 +204,17 @@ export const az: TranslationResource = {
     },
     cameraOff: {
       title: "To-the-100 üçün kamera bağlıdır",
-      body: "Qalereyadan şəkil seçə və ya əvəzində yeməkləri seçə bilərsiniz. Kameradan istifadə etmək üçün onu telefonun ayarlarında açın.",
+      body: "Əvəzində qalereyadan şəkil və ya yeməkləri özünüz seçə bilərsiniz. Kameradan istifadə etmək üçün onu telefonun ayarlarında açın.",
       gallery: "Qalereyadan seçin",
       openSettings: "Ayarları açın",
-      iosPath: "Ayarlar → To-the-100 → Kamera",
+      iosPath: "Settings (Ayarlar) → To-the-100 → Camera (Kamera)",
       androidPath: "Ayarlar → Tətbiqlər → To-the-100 → İcazələr → Kamera",
     },
     voice: {
       title: "Danışın",
       prompt: "Nə yediyinizi, içdiyinizi və ya etdiyinizi deyin",
       examples: "Məsələn: «Mərci şorbası, çörək və salat» · «Dostlarla iki pivə» · «40 dəqiqə gəzdim»",
-      fieldLabel: "Nə yediniz, içdiniz və ya etdiniz",
+      fieldLabel: "Yediyiniz, içdiyiniz və ya etdiyiniz",
       hint: "Klaviaturadakı mikrofona toxunub danışın. Telefon bunu mətnə çevirəcək.",
       empty: "Əvvəlcə nəsə deyin və ya yazın.",
     },
@@ -240,7 +240,7 @@ export const az: TranslationResource = {
       food: "Yemək",
       drinks: "İçkilər",
       activity: "Hərəkət",
-      people: "Yaxınlarla vaxt",
+      people: "Başqaları ilə vaxt",
     },
     item: {
       countsAs: "Aid olduğu qrup: {groups}",
@@ -256,7 +256,7 @@ export const az: TranslationResource = {
       undo: "Geri qaytarın",
       undoA11yLabel: "Geri qaytarın: {name}",
       minutes: "{count, plural, other {# dəqiqə}}",
-      minutesUnknown: "Dəqiqə deyilməyib",
+      minutesUnknown: "Müddət deyilməyib",
     },
     drink: {
       times: "{kind} × {count}",
@@ -310,7 +310,7 @@ export const az: TranslationResource = {
       back: "Geri",
       name: "Ad",
       countsAs: "Aid olduğu qrup",
-      anyOfThese: "Bunlardan hansısa?",
+      anyOfThese: "Bunlardan nəsə var?",
       done: "Hazırdır",
       removeItem: "Bunu silin",
       kind: "Növ",
@@ -319,7 +319,7 @@ export const az: TranslationResource = {
       otherSize: "Başqa həcm",
       otherSizeLabel: "Həcm, ml",
       strength: "Spirt dərəcəsi",
-      strengthNotSure: "Bilmirəm",
+      strengthNotSure: "Əmin deyiləm",
       howMany: "Neçə",
       total: "Təxminən {count, plural, other {# içki}}",
       activity: "Hərəkət",
@@ -334,7 +334,7 @@ export const az: TranslationResource = {
       dropped: "Bağlantı kəsildi, ona görə oxuya bilmədik. Heç nə saxlanmadı.",
       voice: "Yaxşı eşitmədik. Yenidən deyin və ya yazın.",
       typeIt: "Yazın",
-      notCounted: "Bu, bugünkü süni intellekt qeydlərinə sayılmır.",
+      notCounted: "Bu, bugünkü süni intellekt qeydlərinin sayına daxil deyil.",
       saveFailed: "Saxlamaq alınmadı. Yenidən cəhd edin.",
     },
     discard: {
@@ -344,7 +344,7 @@ export const az: TranslationResource = {
       yes: "İmtina edin",
       no: "Yoxlamağa davam edin",
     },
-    saved: "Bugünə saxlandı.",
+    saved: "Bugünkü qeydlərə əlavə olundu.",
     limit: {
       trial: "Plus tarifi ilk ay pulsuzdur.",
       seePlus: "Plus tarifinə baxın",
@@ -352,7 +352,7 @@ export const az: TranslationResource = {
   },
   ai: {
     limit: {
-      freeReached: "Bugünkü 3 süni intellekt qeydindən istifadə etdiniz. Əvəzində yeməkləri seçin və ya Plus tarifi ilə limitsiz qeyd edin.",
+      freeReached: "Bugünkü 3 süni intellekt qeydindən istifadə etdiniz. Yeməkləri yenə də özünüz seçə bilərsiniz. Plus tarifində isə gündə 30 süni intellekt qeydinədək mümkündür.",
       fairUseReached: "Bu gün çox qeyd etdiniz. Şəkil və səslə qeyd sabah yenə mümkün olacaq. Yeməkləri yenə də özünüz seçə bilərsiniz.",
     },
     read: {
@@ -365,19 +365,19 @@ export const az: TranslationResource = {
     checkInLabel: 'Gündəlik qeyd',
     questions: '{count, plural, other {# sual}}',
     questionsLeft: '{count, plural, other {# sual qalıb}}',
-    checkInDone: 'Hazırdır',
+    checkInDone: 'Tamamlandı',
     checkInRowA11yLabel: 'Gündəlik qeyd: {value}',
-    checkInDoneA11yLabel: 'Gündəlik qeyd hazırdır. Cavabları dəyişin',
+    checkInDoneA11yLabel: 'Gündəlik qeyd tamamlandı. Cavabları dəyişin',
     startCheckIn: 'Gündəlik qeydə başlayın',
     finishCheckIn: 'Gündəlik qeydi bitirin',
-    doneMessage: 'Bu günlük hər şey hazırdır. Sabah görüşərik.',
+    doneMessage: 'Bu gün üçün hər şey tamamlandı. Sabah görüşərik.',
     greeting: {
       morning: 'Sabahınız xeyir',
-      afternoon: 'Günortanız xeyir',
+      afternoon: 'Gününüz xeyir',
       evening: 'Axşamınız xeyir',
       welcomeBack: 'Yenidən xoş gəlmisiniz',
     },
-    offline: 'Oflayn · sonra sinxronlaşdırılacaq',
+    offline: 'Oflayn · sonra yenilənəcək',
     score: {
       label: 'To-the-100 balı',
       outOf100: '100 baldan',
@@ -385,36 +385,36 @@ export const az: TranslationResource = {
       building: 'Balınız formalaşır · daha {missing, plural, other {# sahə}} əlavə edin',
       baseline: 'İlk həftə · gün {day}/{total}',
       waiting: {
-        sat: 'İlk müqayisə şənbə günü icmaldan sonra',
-        sun: 'İlk müqayisə bazar günü icmaldan sonra',
-        mon: 'İlk müqayisə bazar ertəsi icmaldan sonra',
+        sat: 'İlk müqayisə şənbə günü, icmaldan sonra',
+        sun: 'İlk müqayisə bazar günü, icmaldan sonra',
+        mon: 'İlk müqayisə bazar ertəsi, icmaldan sonra',
       },
-      updated: 'Hesablama yeniləndi',
+      updated: 'Hesablama qaydası yeniləndi',
       seeWhatChanged: 'Nə dəyişdiyinə baxın',
       trendUp: 'Keçən həftədən {count} bal çox',
       trendSame: 'Keçən həftə ilə eyni',
       trendDown: 'Keçən həftədən {count} bal az',
       seeWhy: 'Səbəbinə baxın',
-      off: 'Balınız söndürülüb · Aktiv edin',
+      off: 'Balınız söndürülüb · Açın',
       areas: 'Sahələr: {count}/{total} · Necə işləyir',
       howItWorks: 'Necə işləyir',
       loadingA11yLabel: 'Balınız yüklənir',
       a11y: {
         number: 'To-the-100 balı: 100-dən {score}.',
-        baseline: 'İlk həftə, gün {day}/{total}.',
+        baseline: 'İlk həftə, gün {day}, cəmi {total}.',
         waiting: {
-          sat: 'İlk müqayisə şənbə günü icmaldan sonra.',
-          sun: 'İlk müqayisə bazar günü icmaldan sonra.',
-          mon: 'İlk müqayisə bazar ertəsi icmaldan sonra.',
+          sat: 'İlk müqayisə şənbə günü, icmaldan sonra.',
+          sun: 'İlk müqayisə bazar günü, icmaldan sonra.',
+          mon: 'İlk müqayisə bazar ertəsi, icmaldan sonra.',
         },
-        updated: 'Hesablama yeniləndi.',
+        updated: 'Hesablama qaydası yeniləndi.',
         trendUp: 'Keçən həftədən {count} bal çox.',
         trendSame: 'Keçən həftə ilə eyni.',
         trendDown: 'Keçən həftədən {count} bal az.',
         areas: 'Ölçülən sahələr: {count}, cəmi {total}.',
         building:
-          'Bal hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Balınızı görmək üçün daha {missing, plural, other {# sahə}} əlavə edin.',
-        off: 'To-the-100 balı söndürülüb. Aktiv edin',
+          'To-the-100 balı hələ göstərilmir. Ölçülən sahələr: {count}, cəmi {total}. Balınızı görmək üçün daha {missing, plural, other {# sahə}} əlavə edin.',
+        off: 'To-the-100 balı söndürülüb. Açın',
       },
     },
     review: {
@@ -437,9 +437,9 @@ export const az: TranslationResource = {
       titleNone: 'Həftənin hədəfi',
       days: 'Günlər: {done}/{target}',
       startsToday: 'Günlər: {done}/{target} · bu gün başlayır',
-      reached: 'Günlər: {done}/{target} · bu həftə üçün hazırdır',
+      reached: 'Günlər: {done}/{target} · bu həftəlik tamamlandı',
       startsTomorrow: 'Sabah başlayır',
-      pick: 'Bu həftə üçün bir kiçik addım seçin.',
+      pick: 'Bu həftə üçün kiçik bir addım seçin.',
       choose: 'Hədəf seçin',
       a11yLabel: 'Həftənin hədəfi: {area}. {progress}.',
     },
@@ -910,21 +910,21 @@ export const az: TranslationResource = {
     signIn: {
       title: 'Daxil olun',
       body: 'Mövcud hesabınıza daxil olun.',
-      unavailable: 'Hesaba daxil olmaq hələ hazır deyil. Geri qayıdın və bu telefonda başlamaq üçün "Davam edin" düyməsinə toxunun.',
+      unavailable: 'Hesaba daxil olmaq hələ mümkün deyil. Geri qayıdın və bu telefonda başlamaq üçün «Davam edin» düyməsinə toxunun.',
     },
     // NEEDS NATIVE REVIEW: Gunduz's draft for the email code sign-in; Seima to check.
     emailSignIn: {
       emailLabel: 'E-poçt ünvanı',
       sendCode: 'Kodu göndərin',
-      codeSent: 'Kodu bu ünvana göndərdik: {email}. Onu buraya yazın.',
+      codeSent: 'Kodu {email} ünvanına göndərdik. Məktubdakı kodu buraya yazın.',
       codeLabel: 'E-poçtdakı kod',
       verify: 'Daxil olun',
       resend: 'Yeni kod göndərin',
       invalidEmail: 'E-poçt ünvanını yoxlayın və yenidən cəhd edin.',
-      rateLimited: 'Çox cəhd oldu. Bir neçə dəqiqə gözləyin, sonra yenidən cəhd edin.',
+      rateLimited: 'Çox sayda cəhd edildi. Bir neçə dəqiqə gözləyib yenidən cəhd edin.',
       sendFailed: 'Kodu göndərə bilmədik. İnternet bağlantınızı yoxlayın və yenidən cəhd edin.',
-      invalidCode: 'Bu kod işləmədi. Onu yoxlayın və ya yeni kod göndərin.',
-      verifyFailed: 'Sizi daxil edə bilmədik. İnternet bağlantınızı yoxlayın və yenidən cəhd edin.',
+      invalidCode: 'Kod uyğun gəlmədi. Yoxlayın və ya yeni kod göndərin.',
+      verifyFailed: 'Hesabınıza daxil olmaq alınmadı. İnternet bağlantınızı yoxlayın və yenidən cəhd edin.',
     },
   },
   // NEEDS NATIVE REVIEW: proposed by Sulaman for the developer-only screen; Seima to check.
@@ -1001,6 +1001,88 @@ export const az: TranslationResource = {
     export: {
       title: 'To-the-100: sağlamlıq məlumatlarının yoxlanışı',
       noDailyValues: 'Günlük dəyərlər daxil edilməyib.',
+    },
+  },
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
+  // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft.
+  // FOR SEIMA (no AZ copy in the spec yet, English placeholder): `saveError` and the whole `more` page (translated
+  // with the privacy policy's AI section, 15.6).
+  aiConsent: {
+    title: 'Şəkil və ya səslə qeyd süni intellektlə işləyir',
+    intro: 'Yemək şəkillərinizi, dediklərinizi və analiz cavablarınızı oxumaq üçün onları süni intellekt xidmətinə göndəririk.',
+    who: {
+      lead: 'Kim oxuyur:',
+      body: 'bizim üçün işləyən süni intellekt şirkəti, {AI_VENDOR_NAME}. Oxunma yeri: {AI_REGION}.',
+    },
+    what: {
+      lead: 'Nəyi oxuyur:',
+      body: 'yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı və ya səsinizin tonunu heç vaxt qiymətləndirmir.',
+    },
+    kept: {
+      lead: 'Nə saxlanılır:',
+      body: 'şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Nə biz, nə də {AI_VENDOR_NAME} onu saxlamır və o, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.',
+    },
+    lab: {
+      lead: 'Analiz cavabları:',
+      body: 'süni intellekt bütün səhifəni görür, orada adınız ola bilər. Şəkli çəkməzdən əvvəl adınızı örtə bilərsiniz. Yalnız təsdiqlədiyiniz rəqəmlər saxlanılır.',
+    },
+    choice: {
+      lead: 'Seçim sizindir:',
+      body: 'həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz.',
+    },
+    readMore: 'Ətraflı',
+    statement:
+      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunması üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+    agree: 'Razıyam, davam edin',
+    decline: {
+      lab: 'Əvəzində rəqəmləri yazın',
+    },
+    changed: 'Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin.',
+    saveError: "Your choice wasn't saved. Please try again.",
+    more: {
+      title: 'How AI reading works',
+      why: {
+        lead: 'Why we use AI:',
+        body: 'so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.',
+      },
+      sent: {
+        lead: 'What is sent:',
+        body: 'the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
+      },
+      whoWhere: {
+        lead: 'Who and where:',
+        body: '{AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}',
+      },
+      howLong: {
+        lead: 'How long:',
+        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI reads (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
+      },
+      rights: {
+        lead: 'Your rights:',
+        body: "you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.",
+      },
+      legal: {
+        lead: 'Legal basis:',
+        body: 'your explicit consent. {MARKET_LEGAL_LINE}',
+      },
+    },
+  },
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts (snap-confirm 15.6); `title` from her `choice` draft.
+  // FOR SEIMA (English placeholder): `on`, `off`, `loadError`.
+  me: {
+    privacy: {
+      title: 'Məxfilik və məlumatlar',
+      aiReading: 'Şəkil və səsin süni intellektlə oxunması',
+      aiReadingHelper: 'Yemək şəkillərini, səsi və analiz cavablarını {AI_VENDOR_NAME} şirkəti oxuyur.',
+      on: 'On',
+      off: 'Off',
+      loadError: "This setting couldn't be loaded.",
+      aiOff: {
+        title: 'Süni intellektlə oxuma söndürülsün?',
+        body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri seçə və rəqəmləri yaza bilərsiniz.',
+        confirm: 'Söndürün',
+        cancel: 'Açıq saxlayın',
+      },
     },
   },
 }

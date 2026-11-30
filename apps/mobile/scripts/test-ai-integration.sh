@@ -31,7 +31,7 @@ fi
 
 env_file="$(mktemp "${TMPDIR:-/tmp}/ai-functions-env.XXXXXX")"
 log_file="$(mktemp "${TMPDIR:-/tmp}/ai-functions-log.XXXXXX")"
-printf 'AI_VENDOR=fake\nAI_ALLOW_FAKE_VENDOR=1\n' > "$env_file"
+printf 'AI_VENDOR=fake\nAI_ALLOW_FAKE_VENDOR=1\nAI_CONSENT_REQUIRED_MAJOR=0\n' > "$env_file"
 
 # supabase/functions/deno.lock is kept at lockfile version 3, which Supabase CLI 2.78's edge runtime reads (it refuses
 # version 5); see apps/backend/README, "Lock file".

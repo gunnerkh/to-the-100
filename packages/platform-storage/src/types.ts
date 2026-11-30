@@ -65,6 +65,23 @@ export type ConsentRecord = {
   version: string
   granted: boolean
   recordedAt: string
+  // The phone that recorded the decision (sync_state device id); null for rows written before sync knew it.
+  deviceId?: string | null
+}
+
+// A consent decision as pushed to the server's append-only `consents` table (apps/backend migration
+// 20261128100100), camelCase. `purpose` is the server's snake_case name ("aiLogging" -> "ai_logging"); the server
+// stamps `updated_at` itself, so `updatedAt` is only the provisional device time.
+export type ConsentSyncRecord = {
+  id: string
+  updatedAt: string
+  deleted: boolean
+  deviceId: string | null
+  purpose: string
+  item: null
+  consentVersion: string
+  granted: boolean
+  decidedAt: string
 }
 
 // Onboarding progress, kept on the phone only. `answers` is the app's own JSON; this package does not read it.

@@ -1,9 +1,11 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 import englishLocale from './locales/en.json'
+import { appVariantFrom, bundleIdFor } from './release/appIdentity'
 
-// TODO(founder): PLACEHOLDER bundle ID. Replace with the registered ID once the Apple and Google
-// developer accounts exist. Changing it after a store release is not possible.
-const placeholderBundleId = 'com.tothe100.app'
+// TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for
+// example com.<company>.<neutral word>. It goes in ONE place: APP_BUNDLE_ID in eas.json (build.base.env). EAS
+// builds refuse to start until it is filled in. It cannot be changed after the first store release.
+// Local builds and the Maestro flows keep the local ID (release/appIdentity.ts).
 
 // Team decision (28 Nov): minimum iOS 16 and Android API 28 (Android 9).
 // Expo SDK 58 cannot build below iOS 16.4, so 16.4 is the lowest iOS 16 version we can ship.
@@ -15,6 +17,9 @@ const androidMinSdkVersion = 28
 // come later behind their own toggle and must be added here and in platform-health together.
 const healthConnectReadPermissions = ['android.permission.health.READ_STEPS', 'android.permission.health.READ_SLEEP']
 
+// One value for iOS and Android, read when the config loads so `eas build` sees the profile's env (eas.json).
+const appBundleId = (): string => bundleIdFor(appVariantFrom(process.env.APP_VARIANT), process.env.APP_BUNDLE_ID)
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'To-the-100',
@@ -25,14 +30,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   // New Architecture: always on. Expo SDK 55+ removed the legacy architecture and the newArchEnabled flag.
   ios: {
-    bundleIdentifier: placeholderBundleId,
+    bundleIdentifier: appBundleId(),
     deploymentTarget: iosDeploymentTarget,
     supportsTablet: false,
     // Need help? asks whether the phone can call before it shows Call buttons (need-help.md 6).
     infoPlist: { LSApplicationQueriesSchemes: ['tel', 'sms'] },
   },
   android: {
-    package: placeholderBundleId,
+    package: appBundleId(),
     // Local health data must not leave the phone through Android backups (architecture doc, section 11).
     allowBackup: false,
     permissions: healthConnectReadPermissions,

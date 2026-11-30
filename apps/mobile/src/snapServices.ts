@@ -2,10 +2,10 @@ import { randomUUID } from 'expo-crypto'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { Linking } from 'react-native'
-import { createOnboardingRepository } from '@tothe100/platform-storage'
+import { appAiConsentGate } from './aiConsentServices'
 import type { AiExtractClient } from './aiExtractClient'
-import { aiLoggingConsentPurpose, snapPhoto } from './consts'
-import { appBackend, openAppDatabase } from './onboardingServices'
+import { snapPhoto } from './consts'
+import { appBackend } from './onboardingServices'
 import { chooseAppAiClient } from './supabaseAiExtractClient'
 import type { CaptureResult, SnapCapture } from './snapCapture'
 import type { SnapServices } from './hooks'
@@ -57,10 +57,8 @@ export const createDeviceSnapCapture = (): SnapCapture => ({
   openSettings: () => Linking.openSettings(),
 })
 
-const appHasAiConsent = async (): Promise<boolean> => {
-  const consents = createOnboardingRepository(await openAppDatabase())
-  return (await consents.latestConsent(aiLoggingConsentPurpose))?.granted === true
-}
+// A grant at the current consent text's major version (snap-confirm 15.5); an older one is asked again.
+const appHasAiConsent = async (): Promise<boolean> => (await appAiConsentGate().status()) === 'granted'
 
 let appClient: AiExtractClient | null = null
 
@@ -72,6 +70,7 @@ const appAiClient = (): AiExtractClient => {
 export const createAppSnapServices = (): SnapServices => ({
   client: appAiClient(),
   capture: createDeviceSnapCapture(),
+  consent: appAiConsentGate(),
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   newId: randomUUID,
 })
