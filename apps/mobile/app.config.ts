@@ -1,6 +1,6 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 import englishLocale from './locales/en.json'
-import { appVariantFrom, bundleIdFor } from './release/appIdentity'
+import { appVariantFrom, bundleIdFor } from './release/appIdentity.ts'
 
 // TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for
 // example com.<company>.<neutral word>. It goes in ONE place: APP_BUNDLE_ID in eas.json (build.base.env). EAS

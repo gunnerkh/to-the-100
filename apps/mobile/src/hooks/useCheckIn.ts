@@ -18,6 +18,7 @@ import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useOnboarding } from './useOnboarding'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
+import { logStorageFailure } from '../storageFailureLog'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
 export const historyDayCount = 30
@@ -139,8 +140,9 @@ export const useCheckInState = (
         setDateKeys(keys)
         setHealth(report)
         setStatus('ready')
-      } catch {
-        // Storage errors are not logged: they can carry details of the stored answers.
+      } catch (error) {
+        // Logged in development builds only, without key material; release builds show the error state alone.
+        logStorageFailure('checkIn', error)
         if (isActive) setStatus('error')
       }
     }
