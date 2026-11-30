@@ -124,6 +124,16 @@ The founder agreed with Kataoka's plan for the next batch and both of the recomm
 | 42 | First beta | **The first TestFlight and Play build is internal only:** the team and the founder, with no paywall. | No crisis line is verified yet (decision 38), so the Need help screen shows only the emergency number, "Talk to someone you trust" and the helpline directory. An external beta still waits for the mental-health advisor to sign off the crisis flow. Hirao's runbook: [first TestFlight](../process/first-testflight.md). |
 | 43 | Bundle ID | **The iOS bundle ID and Android package are neutral and company-based, containing neither "To-the-100" nor "Hale".** | A bundle ID can never change after the first upload, so this keeps the rename (decision 41) from ever blocking a build. The founder provides the company reverse-domain before the first upload. The display name, the package scope and the other internal names stay as they are. |
 
+## Round 14: consent order, name checks and AI vendor (30 Nov 2026)
+
+The founder agreed with Kataoka's recommendations for the next batch.
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 44 | AI consent needs health-data consent | **AI logging needs the health-data consent first.** If it's missing, Snap or say asks for the health-data consent, then the AI consent. An AI consent is never saved or synced on its own. | Food results are health data, so the server is right to refuse them without the health-data consent. Gunduz enforces this in the data layer and Sulaman builds the screens. Dr. Fatima rules on whether withdrawing the health-data consent also stops AI reading ([consent ruling](../compliance/consent-ruling-2026-11-30.md)). |
+| 45 | Hale name checks | **Approved to start:** native-speaker checks (AZ and JA), the domain and handle search, and Malik's 5-second user test. **The trademark lawyer is hired after 2-3 quotes.** | The checks listed in [naming review 7](../meetings/2026-11-30-naming-review.md). Hale stays the working name (decision 41) until they pass. |
+| 46 | AI vendor account | **Google Cloud Vertex AI, in an EU region, with no data retention, within the decision 32 budget.** | The founder creates the account and keeps the keys out of chat and the repo. Gunduz builds the Claude-on-Vertex adapter once the founder says the account is ready. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**

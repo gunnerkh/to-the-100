@@ -40,6 +40,7 @@ export type StorageErrorCode =
   | 'migrationFailed'
   | 'invalidStoredKey'
   | 'encryptionUnavailable'
+  | 'openFailed'
 
 // Local profile row (architecture doc, section 5.1). Booleans are stored as 0 or 1.
 export type ProfileRow = {

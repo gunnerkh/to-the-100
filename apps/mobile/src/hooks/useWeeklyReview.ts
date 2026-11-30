@@ -7,6 +7,7 @@ import { canCalculateScore } from '../onboardingFlow'
 import { emptyLocalState, onboardingStrengthWeekStart, type ReviewLocalState } from '../weeklyReview'
 import type { WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
 import { useOnboarding } from './useOnboarding'
+import { logStorageFailure } from '../storageFailureLog'
 
 export type WeeklyReviewStatus = 'loading' | 'error' | 'ready'
 
@@ -110,8 +111,9 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         storeRef.current = store
         setAll(snapshot)
         setStatus('ready')
-      } catch {
-        // Storage errors are not logged: they can carry details of the stored answers.
+      } catch (error) {
+        // Logged in development builds only, without key material; release builds show the error state alone.
+        logStorageFailure('weeklyReview', error)
         if (isActive) setStatus('error')
       }
     }

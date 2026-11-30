@@ -26,10 +26,27 @@ appId: com.tothe100.app
           commands:
             - tapOn: "Continue"
       # Expo SDK 58 on Android leaves the full dev menu open after that "Continue" (seen 30 Nov 2026), covering
-      # the app. System Back closes it.
+      # the app. System Back closes it. Before that, switch off the menu's floating "Tools button": it sits over
+      # the top-right corner, where our Skip buttons are, so a tap on Skip opened the dev menu instead (A1 rerun,
+      # 30 Nov 2026). The switch is the dev client's own English text, matched here only.
       - runFlow:
           when:
             platform: Android
-            visible: "Toggle performance monitor"
           commands:
-            - pressKey: back
+            - extendedWaitUntil:
+                visible: "Toggle performance monitor"
+                timeout: 5000
+                optional: true
+            - runFlow:
+                when:
+                  visible: "Toggle performance monitor"
+                commands:
+                  - scrollUntilVisible:
+                      element: "Tools button"
+                      direction: DOWN
+                      timeout: 5000
+                      optional: true
+                  - tapOn:
+                      text: "Tools button"
+                      optional: true
+                  - pressKey: back

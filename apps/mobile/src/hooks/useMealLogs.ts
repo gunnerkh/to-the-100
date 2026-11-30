@@ -7,6 +7,7 @@ import { checkInPatchFor, confirmedLogOf, type SnapItem, type SnapSource } from 
 import { snapLanguageOf } from '../snapDrinks'
 import { useCheckIn } from './useCheckIn'
 import { useOnboarding } from './useOnboarding'
+import { logStorageFailure } from '../storageFailureLog'
 
 export type MealLogStatus = 'loading' | 'error' | 'ready'
 
@@ -49,8 +50,9 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
         recordsRef.current = loaded
         setRecords(loaded)
         setStatus('ready')
-      } catch {
-        // Storage errors are not logged: they can carry details of what was eaten.
+      } catch (error) {
+        // Logged in development builds only, without key material; release builds show the error state alone.
+        logStorageFailure('mealLog', error)
         if (isActive) setStatus('error')
       }
     }
