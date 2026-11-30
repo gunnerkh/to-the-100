@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  airplaneModeAdbArgs,
   androidFontScaleArgs,
   appLocaleAdbArgs,
   findAdb,
@@ -90,6 +91,21 @@ describe('maestroTestArgs', () => {
 
   it('leaves out what is not set', () => {
     expect(maestroTestArgs({ flowPath: 'f.yaml', outputDir: 'out' })).toEqual(['test', '--test-output-dir', 'out', 'f.yaml'])
+  })
+})
+
+describe('airplane mode (offline flows, Android)', () => {
+  it('switches it off, on a chosen emulator or the only one', () => {
+    expect(airplaneModeAdbArgs(undefined, false)).toEqual(['shell', 'cmd', 'connectivity', 'airplane-mode', 'disable'])
+    expect(airplaneModeAdbArgs('emulator-5554', true)).toEqual([
+      '-s',
+      'emulator-5554',
+      'shell',
+      'cmd',
+      'connectivity',
+      'airplane-mode',
+      'enable',
+    ])
   })
 })
 

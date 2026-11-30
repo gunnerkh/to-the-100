@@ -1,0 +1,24 @@
+# On the "Say it" view (snap.voice): types what the user would dictate and taps Continue. The keyboard's own
+# microphone cannot be driven on a simulator, and the app only ever sends the text (architecture 7.2), so typing
+# is the same input. Waits for the result: the confirm screen, a "Couldn't read" view, or the limit sheet.
+# Use ASCII text only: Maestro's inputText cannot type ə, ş or ç on Android.
+# Inputs (env): TRANSCRIPT.
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: snap.voice
+    timeout: 5000
+- tapOn:
+    id: snap.voice.field
+- eraseText: 200
+- inputText: ${TRANSCRIPT}
+# The footer is not lifted above the keyboard (no KeyboardAvoidingView in SnapFrame), so Continue can sit under it.
+- hideKeyboard
+- tapOn:
+    id: snap.voice.continue
+# The fake client answers after about 1.2 s; the app gives up after 15 s.
+- extendedWaitUntil:
+    visible:
+      id: snap\.(confirm|failed|limit)
+    timeout: 20000

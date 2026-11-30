@@ -1,0 +1,104 @@
+# Snap or say, "Didn't catch that" (snap-confirm 7.2), the one failure state the fake AI client gives without a
+# switch: words with no food, drink, activity or people in them are "not found", which the voice path shows as not
+# understood. The other failure states need the fake-scenario link (snap-fake-scenarios.yaml, pending).
+# Expected: the AI label still on top; "Didn't catch that. Try again or type it."; Free users see "This doesn't count
+# toward today's AI logs." (never how many are left); no error icon or red (checked on the screenshot).
+# "Try again" opens "Say it" with the words kept; "Type it" opens "Add an item" (no AI call), and a dish from the
+# list can be saved from there.
+appId: com.tothe100.app
+name: Snap or say - voice not understood, try again, type it
+tags:
+  - snap
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Hello there
+- assertVisible:
+    id: snap.failed
+- assertVisible:
+    id: snap.failed.aiLabel
+    text: 'AI read this\. Check it looks right\.'
+- assertVisible:
+    id: snap.failed.state.voiceNotUnderstood
+    text: "Didn't catch that\\. Try again or type it\\."
+    below:
+      id: snap.failed.aiLabel
+- assertVisible:
+    id: snap.failed.notCounted
+    text: "This doesn't count toward today's AI logs\\."
+- assertVisible:
+    id: snap.failed.tryAgain
+    text: 'Try again'
+- assertVisible:
+    id: snap.failed.typeIt
+    text: 'Type it'
+- assertNotVisible:
+    id: snap.failed.chooseFoods
+- takeScreenshot: snap-failed-01-voice-${LANGUAGE}
+
+# Try again: "Say it" with the words kept.
+- tapOn:
+    id: snap.failed.tryAgain
+- extendedWaitUntil:
+    visible:
+      id: snap.voice
+    timeout: 5000
+- assertVisible:
+    id: snap.voice.field
+    text: 'Hello there'
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Hello again
+- assertVisible:
+    id: snap.failed.state.voiceNotUnderstood
+
+# Type it: Add an item, from the dish list.
+- tapOn:
+    id: snap.failed.typeIt
+- extendedWaitUntil:
+    visible:
+      id: snap.add
+    timeout: 3000
+- tapOn:
+    id: snap.add.field
+- inputText: Sal
+- extendedWaitUntil:
+    visible:
+      id: snap.add.suggestion.0
+    timeout: 3000
+- assertVisible:
+    id: snap.add.suggestion.0
+    text: 'Salad\. Counts as: Vegetables'
+- hideKeyboard
+- tapOn:
+    id: snap.add.suggestion.0
+- extendedWaitUntil:
+    visible:
+      id: snap.confirm
+    timeout: 3000
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Salad\. Counts as: Vegetables'
+- takeScreenshot: snap-failed-02-typed-${LANGUAGE}
+- tapOn:
+    id: snap.confirm.looksRight
+- extendedWaitUntil:
+    visible:
+      id: home.toast.snapSaved
+    timeout: 5000
+- assertVisible:
+    id: home.toast.snapSaved
+    text: 'Saved to today\.'

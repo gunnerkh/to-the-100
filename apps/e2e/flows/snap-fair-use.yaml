@@ -1,0 +1,73 @@
+# Snap or say, Plus fair use (founder decision 36; snap-confirm 6; test case 6b): a paid user's 31st read in a local
+# day gets the kind fair-use sheet before the camera or microphone, with no "See Plus" and no upsell.
+# PENDING: the development build's fake client is always Free (apps/mobile/src/snapServices.ts), and 30 reads by
+# hand would take most of an hour. This flow uses the PROPOSED development-only link
+# tothe100://debug/snap-fake?plan=plus&counted=30 (docs/qa/e2e.md, "Snap or say flows", ask 1 for Sulaman), which
+# makes the one fake client a Plus client with 30 counted reads today. When it lands: remove `pending`.
+# Lab report photos (F7, never counted) are not built yet; when they are, add "a lab photo still goes through".
+appId: com.tothe100.app
+name: Snap or say - Plus fair-use sheet on the 31st read (pending the scenario link)
+tags:
+  - snap
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/snap-fake?plan=plus&counted=30
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.takePhoto
+- extendedWaitUntil:
+    visible:
+      id: snap.fairUse
+    timeout: 5000
+- assertVisible:
+    id: snap.fairUse.body
+    text: "You've logged a lot today\\. Photo and voice logging is back tomorrow\\. You can still choose the foods\\."
+- assertVisible:
+    id: snap.fairUse.chooseFoods
+    text: 'Choose foods'
+- assertNotVisible:
+    id: snap.limit
+- assertNotVisible:
+    id: snap.limit.seePlus
+- assertNotVisible:
+    text: '.*Plus.*'
+- assertNotVisible:
+    id: snap.cameraOff
+- takeScreenshot: snap-fair-use-01-sheet-${LANGUAGE}
+- tapOn:
+    id: snap.fairUse.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+# "Say it" gets it too, before the voice screen; "Choose foods" opens the check-in.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.fairUse
+    timeout: 5000
+- assertNotVisible:
+    id: snap.voice
+- tapOn:
+    id: snap.fairUse.chooseFoods
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- tapOn:
+    id: checkIn.sheet.close

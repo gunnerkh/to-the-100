@@ -17,6 +17,9 @@ export type AppTestIds = {
   // `.call`, `.clear`, `.increase`: added by a component to the ID it was given.
   suffixes: ReadonlySet<string>
   prefixes: ReadonlySet<string>
+  // `${base}.option.${option.id}`: a component that takes its ID start from a variable (FoodCard: 'checkIn.food'
+  // or 'weeklyReview.otherDays.open.food'). Matches when the part before the ending is a literal ID start.
+  tails: readonly RegExp[]
 }
 
 const isSourceFile = (name: string): boolean => /\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name)
@@ -41,10 +44,21 @@ export const templateToRegExp = (template: string): RegExp | null => {
   return new RegExp(`^${parts.map(escapeRegExp).join('[a-zA-Z0-9]+')}$`)
 }
 
+/** `${base}.option.${option.id}` gives /\.option\.[a-zA-Z0-9]+$/; anything else gives null. */
+export const templateTail = (template: string): RegExp | null => {
+  const parts = template.split(placeholder)
+  if (parts[0] !== '' || parts.length < 2) return null
+  const rest = parts.slice(1)
+  // Needs a fixed word after the variable start (`${base}.option.…`), so `${a}.${b}` doesn't match everything.
+  if (!/^\.[a-zA-Z0-9]+/.test(rest[0] ?? '')) return null
+  return new RegExp(`${rest.map(escapeRegExp).join('[a-zA-Z0-9]+')}$`)
+}
+
 /** `${testID}.call` gives `.call`; anything else gives null. */
 export const templateSuffix = (template: string): string | null => /^\$\{[^}]*\}((?:\.[a-zA-Z0-9]+)+)$/.exec(template)?.[1] ?? null
 
-const mentionsTestId = (line: string): boolean => /test[iI][dD]/.test(line)
+// testID, but also props named after it: backTestID="snap.edit.back", testIDPrefix.
+const mentionsTestId = (line: string): boolean => /[tT]est[iI][dD]/.test(line)
 
 export const readAppTestIds = (sourceDirectory: string, translationKeys: ReadonlySet<string>): AppTestIds => {
   const lines = sourceFiles(sourceDirectory).flatMap((path) => readFileSync(path, 'utf8').split('\n'))
@@ -52,6 +66,7 @@ export const readAppTestIds = (sourceDirectory: string, translationKeys: Readonl
   const templates: RegExp[] = []
   const suffixes = new Set<string>()
   const prefixes = new Set<string>()
+  const tails: RegExp[] = []
   for (const line of lines) {
     for (const match of line.matchAll(/["']([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)+)["']/g)) {
       const value = match[1] ?? ''
@@ -64,15 +79,21 @@ export const readAppTestIds = (sourceDirectory: string, translationKeys: Readonl
       if (pattern) templates.push(pattern)
       const suffix = templateSuffix(template)
       if (suffix) suffixes.add(suffix)
+      const tail = templateTail(template)
+      if (tail) tails.push(tail)
     }
     for (const match of line.matchAll(/testIDPrefix[=:]\s*["']([^"']+)["']/g)) prefixes.add(match[1] ?? '')
   }
-  return { literals, templates, suffixes, prefixes }
+  return { literals, templates, suffixes, prefixes, tails }
 }
 
 const isDirectId = (ids: AppTestIds, testId: string): boolean => {
   if (ids.literals.has(testId)) return true
   if (ids.templates.some((pattern) => pattern.test(testId))) return true
+  for (const tail of ids.tails) {
+    const match = tail.exec(testId)
+    if (match && ids.literals.has(testId.slice(0, match.index))) return true
+  }
   return ids.prefixes.has(testId.slice(0, testId.lastIndexOf('.')))
 }
 

@@ -1,0 +1,106 @@
+# Snap or say offline (snap-confirm 7.1; test case 7). ANDROID ONLY: Maestro can switch airplane mode on an Android
+# emulator but not on the iOS simulator, so the runner skips flows tagged `offline` on iOS (docs/qa/e2e.md).
+# Airplane mode is switched off again when the flow ends, also when it fails (onFlowComplete), and the runner
+# switches it off once more after the flow.
+# Expected:
+# - Connection lost on the confirm screen (7): nothing changes; "Looks right" saves on the phone ("Saved to today.")
+#   and Home shows its offline note.
+# - Before capture: "Take a photo" and "Say it" stay on screen, each read out with "Needs internet. Unavailable.";
+#   "Choose foods instead" becomes the primary button. Tapping "Take a photo" or "Say it" shows "Photo and voice
+#   logging need internet. You can still choose the foods." and opens neither the camera nor the voice screen.
+# - "Choose foods instead" opens the check-in.
+appId: com.tothe100.app
+name: Snap or say - offline (Android)
+tags:
+  - snap
+  - offline
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- setAirplaneMode: disabled
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+
+# Test case 7: online for the read, offline on the confirm screen.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Lentil soup, bread and a salad
+- assertVisible:
+    id: snap.confirm
+- setAirplaneMode: enabled
+- assertVisible:
+    id: snap.confirm.looksRight
+- assertVisible:
+    id: snap.confirm.item.0
+- tapOn:
+    id: snap.confirm.looksRight
+- extendedWaitUntil:
+    visible:
+      id: home.toast.snapSaved
+    timeout: 5000
+- assertVisible:
+    id: home.toast.snapSaved
+    text: 'Saved to today\.'
+- extendedWaitUntil:
+    visible:
+      id: home.header.offline
+    timeout: 10000
+- takeScreenshot: snap-offline-01-saved-${LANGUAGE}
+
+# Offline before capture.
+- runFlow: subflows/snap-open.yaml
+- assertVisible:
+    id: snap.screen.takePhoto
+    text: 'Take a photo\. Needs internet\. Unavailable\.'
+- assertVisible:
+    id: snap.screen.sayIt
+    text: 'Say it\. Needs internet\. Unavailable\.'
+- assertVisible:
+    id: snap.screen.chooseFoods
+    text: 'Choose foods instead'
+- assertNotVisible:
+    id: snap.screen.offlineLine
+- takeScreenshot: snap-offline-02-choose-${LANGUAGE}
+- tapOn:
+    id: snap.screen.takePhoto
+- extendedWaitUntil:
+    visible:
+      id: snap.screen.offlineLine
+    timeout: 3000
+- assertVisible:
+    id: snap.screen.offlineLine
+    text: 'Photo and voice logging need internet\. You can still choose the foods\.'
+- assertNotVisible:
+    id: snap.cameraOff
+- assertNotVisible:
+    id: snap.checking
+- tapOn:
+    id: snap.screen.sayIt
+- assertVisible:
+    id: snap.screen.offlineLine
+- assertNotVisible:
+    id: snap.voice
+- takeScreenshot: snap-offline-03-line-${LANGUAGE}
+- tapOn:
+    id: snap.screen.chooseFoods
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- tapOn:
+    id: checkIn.sheet.close
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible:
+      id: home.header.offline
+    timeout: 15000

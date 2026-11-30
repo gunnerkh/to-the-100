@@ -1,0 +1,246 @@
+# Snap or say, fixing the AI's list on the confirm screen (snap-confirm 4.2-4.7; test cases 10 and 11), voice path
+# with the fake AI client. "Lentil soup, bread and a salad" gives the same three foods as the photo: Bread (Not sure),
+# Lentil soup, Salad with olive oil.
+# Expected:
+# - "Not sure" first, with "1 item to check" under the AI label.
+# - Remove then Undo (10): the row "Bread removed · Undo" sits in the same place and the check line goes; Undo puts
+#   Bread back in the same place, still "Not sure", and the check line comes back.
+# - Change (4.4): the editor opens inside the sheet with the name filled in; "Done" keeps the change and the item
+#   loses its "Not sure" mark (no more check line).
+# - Add from the dish list (4.6): typing "Porr" suggests "Porridge" with its group; tapping it adds it at the end
+#   of Food, with no AI call.
+# - Everything removed (11): "Nothing left to save..." shows and "Looks right" does not save or close.
+# - Undo one, "Looks right": saved; the check-in has the edited groups (Whole grains from the changed Bread and
+#   Porridge).
+appId: com.tothe100.app
+name: Snap or say - change, remove, undo and add on the confirm screen
+tags:
+  - snap
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Lentil soup, bread and a salad
+- assertVisible:
+    id: snap.confirm.title
+    text: 'What you told us'
+- assertVisible:
+    id: snap.confirm.transcript
+- assertVisible:
+    text: '“Lentil soup, bread and a salad”'
+- assertVisible:
+    text: 'Audio deleted after reading\.'
+- assertNotVisible:
+    id: snap.confirm.thumbnail
+- assertVisible:
+    id: snap.confirm.checkLine
+    text: '1 item to check'
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Bread\. Not sure, check this\. Not in a food group'
+- assertVisible:
+    id: snap.confirm.sayAgain
+    text: 'Say it again'
+
+# Remove, then Undo: same place, "Not sure" kept.
+- tapOn:
+    id: snap.confirm.item.0.remove
+- assertVisible:
+    id: snap.confirm.item.0.removed
+- assertVisible:
+    text: 'Bread removed'
+- assertVisible:
+    id: snap.confirm.item.0.undo
+    text: 'Undo: Bread'
+- assertNotVisible:
+    id: snap.confirm.checkLine
+- assertVisible:
+    id: snap.confirm.item.1.text
+    text: 'Lentil soup\..*'
+    below:
+      id: snap.confirm.item.0.removed
+- takeScreenshot: snap-edit-01-removed-${LANGUAGE}
+- tapOn:
+    id: snap.confirm.item.0.undo
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Bread\. Not sure, check this\. Not in a food group'
+- assertNotVisible:
+    id: snap.confirm.item.0.removed
+- assertVisible:
+    id: snap.confirm.checkLine
+    text: '1 item to check'
+
+# Change: Bread counts as Whole grains. "Done" clears "Not sure".
+- tapOn:
+    id: snap.confirm.item.0.change
+- extendedWaitUntil:
+    visible:
+      id: snap.edit
+    timeout: 3000
+- assertVisible:
+    id: snap.edit.title
+    text: 'Change item'
+- assertVisible:
+    id: snap.edit.name
+    text: 'Bread'
+- assertVisible:
+    id: snap.edit.back
+- scrollUntilVisible:
+    element:
+      id: snap.edit.group.wholeGrains
+- tapOn:
+    id: snap.edit.group.wholeGrains
+- assertVisible:
+    id: snap.edit.group.wholeGrains
+    selected: true
+- takeScreenshot: snap-edit-02-editor-${LANGUAGE}
+- tapOn:
+    id: snap.edit.done
+- extendedWaitUntil:
+    visible:
+      id: snap.confirm.item.0.text
+    timeout: 3000
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Bread\. Counts as: Whole grains'
+- assertNotVisible:
+    id: snap.confirm.checkLine
+
+# Add from the dish list: no AI call, so it works the same on any plan and offline.
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.add
+- tapOn:
+    id: snap.confirm.add
+- extendedWaitUntil:
+    visible:
+      id: snap.add
+    timeout: 3000
+- assertVisible:
+    id: snap.add.section.food
+    selected: true
+- tapOn:
+    id: snap.add.field
+- inputText: Porr
+- extendedWaitUntil:
+    visible:
+      id: snap.add.suggestion.0
+    timeout: 3000
+- assertVisible:
+    id: snap.add.suggestion.0
+    text: 'Porridge\. Counts as: Whole grains'
+- takeScreenshot: snap-edit-03-add-${LANGUAGE}
+- hideKeyboard
+- tapOn:
+    id: snap.add.suggestion.0
+- extendedWaitUntil:
+    visible:
+      id: snap.confirm
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.3
+- assertVisible:
+    id: snap.confirm.item.3.text
+    text: 'Porridge\. Counts as: Whole grains'
+- assertNotVisible:
+    id: snap.confirm.item.4
+
+# Everything removed: the line shows and "Looks right" saves nothing.
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.0
+    direction: UP
+- tapOn:
+    id: snap.confirm.item.0.remove
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.1.remove
+- tapOn:
+    id: snap.confirm.item.1.remove
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.2.remove
+- tapOn:
+    id: snap.confirm.item.2.remove
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.3.remove
+- tapOn:
+    id: snap.confirm.item.3.remove
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.empty
+- assertVisible:
+    id: snap.confirm.empty
+    text: 'Nothing left to save\. Add an item, or close to discard\.'
+- takeScreenshot: snap-edit-04-empty-${LANGUAGE}
+- tapOn:
+    id: snap.confirm.looksRight
+- assertVisible:
+    id: snap.confirm
+- assertVisible:
+    id: snap.confirm.looksRight
+- assertNotVisible:
+    id: home.toast.snapSaved
+
+# Undo Bread and Porridge, then save.
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.0.undo
+    direction: UP
+- tapOn:
+    id: snap.confirm.item.0.undo
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.3.undo
+- tapOn:
+    id: snap.confirm.item.3.undo
+- assertNotVisible:
+    id: snap.confirm.empty
+- tapOn:
+    id: snap.confirm.looksRight
+- extendedWaitUntil:
+    visible:
+      id: home.toast.snapSaved
+    timeout: 5000
+- assertVisible:
+    id: home.toast.snapSaved
+    text: 'Saved to today\.'
+
+# Only the kept items were saved: Whole grains on; Lentil soup and the salad were removed, so no Beans or soy and no
+# Healthy oils.
+- runFlow: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.option.wholeGrains
+- assertVisible:
+    id: checkIn.food.option.wholeGrains
+    selected: true
+- assertVisible:
+    id: checkIn.food.option.beansSoy
+    selected: false
+- assertVisible:
+    id: checkIn.food.option.healthyOils
+    selected: false
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.fromLogs
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

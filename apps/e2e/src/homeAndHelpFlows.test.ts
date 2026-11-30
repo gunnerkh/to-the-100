@@ -66,13 +66,16 @@ describe('Home and Need help flows', () => {
     expect([...homeFlows, ...helpFlows].filter(needsSeedLink).map((flow) => flow.name)).toEqual(['home-score-number.yaml'])
   })
 
-  // Every flow that opens the seed link says so with the `seed` tag, and uses a scenario the app knows.
+  // Every flow that opens a development-only link (tothe100://debug/...) says so with the `seed` tag, and the seed
+  // link uses a scenario the app knows. (The Snap or say scenario link is checked in snapFlows.test.ts.)
   it('open the seed link only from flows tagged seed, with a known scenario', () => {
     const seedLinks = /openLink:\s*tothe100:\/\/debug\/seed-home\?scenario=([A-Za-z0-9]+)/g
+    const debugLinks = /openLink:\s*tothe100:\/\/debug\//
     const mobileSeed = readFileSync(join(mobileSource, 'debugSeed.ts'), 'utf8')
     for (const flow of flows) {
-      const scenarios = [...withSubflows(flow.path, flow.text).join('\n').matchAll(seedLinks)].map((match) => match[1] ?? '')
-      expect(scenarios.length > 0).toBe(needsSeedLink(flow))
+      const text = withSubflows(flow.path, flow.text).join('\n')
+      expect(debugLinks.test(text), flow.name).toBe(needsSeedLink(flow))
+      const scenarios = [...text.matchAll(seedLinks)].map((match) => match[1] ?? '')
       for (const scenario of scenarios) expect(mobileSeed).toMatch(new RegExp(`^  ${scenario}: \\{$`, 'm'))
     }
   })
@@ -244,7 +247,8 @@ describe('Flow helpers', () => {
   })
 
   it('find the IDs the app really sets, and not translation keys', () => {
-    for (const testId of ['tabs.me.needHelp', 'needHelp.line.0.call', 'checkIn.mood.answer.4', 'home.score.state.building']) {
+    // snap.edit.back is also a translation key; it counts because it is set with backTestID="snap.edit.back".
+    for (const testId of ['tabs.me.needHelp', 'needHelp.line.0.call', 'checkIn.mood.answer.4', 'home.score.state.building', 'snap.edit.back']) {
       expect(appHasTestId(appIds, testId), testId).toBe(true)
     }
     for (const testId of ['home.score.building', 'help.trust.heading', 'needHelp.screen.back', 'home.score.nothing']) {

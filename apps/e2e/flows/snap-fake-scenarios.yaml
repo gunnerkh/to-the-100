@@ -1,0 +1,235 @@
+# Snap or say failure states (snap-confirm 2.3, 7.1, 7.2; test case 4a) through the fake AI client's scenarios
+# (apps/mobile/src/fakeAiExtractClient.ts: notFound, couldNotRead, connectionLost, hang).
+# PENDING: the app has no way yet to switch the scenario from outside. This flow uses the PROPOSED development-only
+# link tothe100://debug/snap-fake?scenario=<name> (docs/qa/e2e.md, "Snap or say flows", ask 1 for Sulaman), gated
+# like the seed link (__DEV__ and EXPO_PUBLIC_E2E_SEED=1), which sets the scenario on the app's one fake client and
+# goes to Home. When it lands: remove `pending`, keep `seed`.
+# Expected:
+# - notFound (photo): "We didn't find food or drinks in this photo."; primary "Retake photo", secondary "Choose
+#   foods"; "This doesn't count toward today's AI logs."
+# - couldNotRead (photo): "Couldn't read this photo. Try again in better light, or choose the foods instead.";
+#   "Try again" and "Choose foods"; not counted.
+# - connectionLost (voice): "The connection dropped, so we couldn't read it. Nothing was saved."; "Try again" reads
+#   the same words again without opening "Say it"; not counted.
+# - hang (voice): "Reading what you said…", then after 5 s "Still reading. This can take a few more seconds.";
+#   Cancel goes back to the Snap or say screen. A second hang gives up after 15 s with "Didn't catch that".
+# - None of these counted: three reads still go through afterwards (scenario auto), the 4th gets the limit sheet.
+# The photo comes from the gallery (camera denied), as in snap-photo-gallery.yaml. The AI label stays on top of
+# every failure view; no red and no error icon (checked on the screenshots).
+appId: com.tothe100.app
+name: Snap or say - failure states from the fake AI scenarios (pending the scenario link)
+tags:
+  - snap
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+# Restarting resets the fake client (count 0, scenario auto), so the link comes after it.
+- runFlow:
+    file: subflows/snap-relaunch-camera-off.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+
+# notFound, photo.
+- openLink: tothe100://debug/snap-fake?scenario=notFound
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/snap-open.yaml
+- runFlow: subflows/snap-pick-gallery-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: snap.failed
+    timeout: 20000
+- assertVisible:
+    id: snap.failed.aiLabel
+- assertVisible:
+    id: snap.failed.state.notFound
+    text: "We didn't find food or drinks in this photo\\."
+- assertVisible:
+    id: snap.failed.tryAgain
+    text: 'Retake photo'
+- assertVisible:
+    id: snap.failed.chooseFoods
+    text: 'Choose foods'
+- assertVisible:
+    id: snap.failed.notCounted
+    text: "This doesn't count toward today's AI logs\\."
+- takeScreenshot: snap-fake-01-not-found-${LANGUAGE}
+- tapOn:
+    id: snap.failed.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# couldNotRead, photo.
+- openLink: tothe100://debug/snap-fake?scenario=couldNotRead
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/snap-open.yaml
+- runFlow: subflows/snap-pick-gallery-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: snap.failed
+    timeout: 20000
+- assertVisible:
+    id: snap.failed.state.couldNotRead
+    text: "Couldn't read this photo\\. Try again in better light, or choose the foods instead\\."
+- assertVisible:
+    id: snap.failed.tryAgain
+    text: 'Try again'
+- assertVisible:
+    id: snap.failed.chooseFoods
+- assertVisible:
+    id: snap.failed.notCounted
+- takeScreenshot: snap-fake-02-could-not-read-${LANGUAGE}
+- tapOn:
+    id: snap.failed.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# connectionLost, voice. "Try again" reuses the words: straight to Reading, no "Say it".
+- openLink: tothe100://debug/snap-fake?scenario=connectionLost
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Two beers with friends
+- assertVisible:
+    id: snap.failed.state.dropped
+    text: "The connection dropped, so we couldn't read it\\. Nothing was saved\\."
+- assertVisible:
+    id: snap.failed.tryAgain
+    text: 'Try again'
+- assertVisible:
+    id: snap.failed.chooseFoods
+- assertVisible:
+    id: snap.failed.notCounted
+- takeScreenshot: snap-fake-03-dropped-${LANGUAGE}
+- tapOn:
+    id: snap.failed.tryAgain
+- extendedWaitUntil:
+    visible:
+      id: snap\.(reading|failed)
+    timeout: 5000
+- assertNotVisible:
+    id: snap.voice
+- extendedWaitUntil:
+    visible:
+      id: snap.failed.state.dropped
+    timeout: 20000
+- tapOn:
+    id: snap.failed.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# hang, voice: slow line after 5 s, Cancel; then the 15-second give-up.
+- openLink: tothe100://debug/snap-fake?scenario=hang
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.voice
+    timeout: 5000
+- tapOn:
+    id: snap.voice.field
+- inputText: Two beers with friends
+- hideKeyboard
+- tapOn:
+    id: snap.voice.continue
+- extendedWaitUntil:
+    visible:
+      id: snap.reading.line
+    timeout: 5000
+- assertVisible:
+    id: snap.reading.line
+    text: 'Reading what you said…'
+- extendedWaitUntil:
+    visible:
+      id: snap.reading.slow
+    timeout: 8000
+- assertVisible:
+    id: snap.reading.slow
+    text: 'Still reading\. This can take a few more seconds\.'
+- takeScreenshot: snap-fake-04-slow-${LANGUAGE}
+- tapOn:
+    id: snap.reading.cancel
+- extendedWaitUntil:
+    visible:
+      id: snap.screen.sayIt
+    timeout: 3000
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Two beers with friends
+- assertVisible:
+    id: snap.failed.state.voiceNotUnderstood
+- tapOn:
+    id: snap.failed.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# None of the above counted: three reads still go through, then the limit sheet.
+- openLink: tothe100://debug/snap-fake?scenario=auto
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- repeat:
+    times: 3
+    commands:
+      - runFlow: subflows/snap-open.yaml
+      - tapOn:
+          id: snap.screen.sayIt
+      - runFlow:
+          file: subflows/snap-say.yaml
+          env:
+            TRANSCRIPT: Two beers with friends
+      - assertVisible:
+          id: snap.confirm
+      - tapOn:
+          id: snap.confirm.close
+      - extendedWaitUntil:
+          visible:
+            id: tabs.home
+          timeout: 5000
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.limit
+    timeout: 5000
+- tapOn:
+    id: snap.limit.close

@@ -3,16 +3,17 @@
 //   pnpm e2e:check
 // Without Maestro installed it prints "skipped" and exits 0, unless E2E_REQUIRE_MAESTRO=1 is set.
 // Flows tagged `language`, `needHelp` or `largeText` get the app locale (Android) and `largeText` the 200% text size
-// set around them.
+// set around them. Flows tagged `offline` run on Android only and get airplane mode switched off after them.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { appId, isRunnableByDefault, listFlows, listSubflows, needsSeedLink, setsAndroidAppLocale } from './flows'
+import { appId, isRunnableByDefault, listFlows, listSubflows, needsAirplaneMode, needsSeedLink, setsAndroidAppLocale } from './flows'
 import type { FlowFile } from './flows'
 import {
+  airplaneModeAdbArgs,
   androidFontScaleArgs,
   appLocaleAdbArgs,
   findAdb,
@@ -141,6 +142,11 @@ const runFlow = (maestro: string, flow: FlowFile): number => {
 
   restoreTextSize()
   if (isAndroidLanguageFlow) setAndroidAppLocale(undefined)
+  // The flow switches airplane mode off in onFlowComplete; this is a second guard for the next flow.
+  if (platform === 'android' && needsAirplaneMode(flow)) {
+    const adb = findAdb(lookup)
+    if (adb) run(adb, airplaneModeAdbArgs(values.device, false))
+  }
   return status
 }
 
@@ -156,11 +162,15 @@ const runFlows = (maestro: string): number => {
     .filter((flow) => !nameFilter || flow.name.includes(nameFilter))
   // The seed link does nothing in a release build, so those flows need a development build (--dev-server).
   const hasDevServer = Boolean(values['dev-server'])
-  const skipped = hasDevServer ? [] : matching.filter(needsSeedLink)
-  const flows = matching.filter((flow) => !skipped.includes(flow))
-  for (const flow of skipped) {
-    console.warn(`SKIPPED (not passed) ${flow.name}: needs a development build bundled with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.`)
+  const skipReason = (flow: FlowFile): string | undefined => {
+    if (!hasDevServer && needsSeedLink(flow)) return 'needs a development build bundled with EXPO_PUBLIC_E2E_SEED=1 and --dev-server'
+    // Maestro can switch airplane mode only on Android.
+    if (platform === 'ios' && needsAirplaneMode(flow)) return 'switches airplane mode, Android only'
+    return undefined
   }
+  const skipped = matching.filter((flow) => skipReason(flow) !== undefined)
+  const flows = matching.filter((flow) => !skipped.includes(flow))
+  for (const flow of skipped) console.warn(`SKIPPED (not passed) ${flow.name}: ${skipReason(flow)}.`)
   if (flows.length === 0) {
     console.error('No flows match.')
     return 1
@@ -169,7 +179,7 @@ const runFlows = (maestro: string): number => {
   const results = flows.map((flow) => ({ flow, status: runFlow(maestro, flow) }))
   console.log('\nResults:')
   for (const { flow, status } of results) console.log(`  ${status === 0 ? 'PASS' : 'FAIL'}  ${flow.name}`)
-  for (const flow of skipped) console.log(`  SKIP  ${flow.name} (needs --dev-server)`)
+  for (const flow of skipped) console.log(`  SKIP  ${flow.name} (${skipReason(flow)})`)
   console.log(`Screenshots and logs: ${relative(process.cwd(), outputRoot)}`)
   return results.every(({ status }) => status === 0) ? 0 : 1
 }

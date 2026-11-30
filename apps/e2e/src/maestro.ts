@@ -87,6 +87,20 @@ export const textSizeToRestore = (platform: 'ios' | 'android', reported: string 
   return /^\d+(\.\d+)?$/.test(value) ? value : defaultAndroidFontScale
 }
 
+/**
+ * adb arguments that switch airplane mode off (or on) on an Android emulator. The runner switches it off after every
+ * `offline` flow, as a second guard after the flow's own onFlowComplete, so a failed flow never leaves the emulator
+ * offline for the next one.
+ */
+export const airplaneModeAdbArgs = (device: string | undefined, enabled: boolean): string[] => [
+  ...(device ? ['-s', device] : []),
+  'shell',
+  'cmd',
+  'connectivity',
+  'airplane-mode',
+  enabled ? 'enable' : 'disable',
+]
+
 /** Arguments for `maestro test` on one flow. */
 export const maestroTestArgs = ({ flowPath, platform, device, devServerUrl, outputDir }: MaestroTestOptions): string[] => [
   ...(platform ? ['--platform', platform] : []),

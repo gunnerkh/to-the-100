@@ -1,0 +1,194 @@
+# Snap or say at 200% text in Azerbaijani, the longest strings (snap-confirm 3, 4.2 and 8; test case 12), voice path
+# with the fake AI client. The runner sets the text size for flows tagged `largeText` (docs/qa/e2e.md, section 2).
+# "Salat dostlarla" (ASCII only, so Maestro can type it on Android) gives the three foods and "Dostlarla".
+# Expected:
+# - The AI label is first, then "Yoxlanmalı: 1", then the first item ("Çörək", Not sure, first in Food).
+# - Each chip's "Dəyişin" and "Silin" sit on their own row under the text, not beside it.
+# - The footer keeps "Looks right" and "Yenidən deyin" stacked, never side by side.
+# - A beer added from the dish list ("Piv" gives "Pivə") uses the Azerbaijani default, 0,5 l: "təxminən 2 içki".
+# - The editor, the add view, a removed row and the discard dialog are reachable; a screenshot of each.
+# Maestro cannot see a cut-off word: a person checks the screenshots in apps/e2e/output/snap-large-text/ (PR
+# checklist, "Large text").
+appId: com.tothe100.app
+name: Snap or say - 200% text, Azerbaijani
+tags:
+  - snap
+  - largeText
+env:
+  LANGUAGE: az
+  LOCALE: az_AZ
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/snap-open.yaml
+- assertVisible:
+    id: snap.screen.takePhoto
+- scrollUntilVisible:
+    element:
+      id: snap.screen.chooseFoods
+- takeScreenshot: snap-large-01-choose-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: snap.screen.sayIt
+    direction: UP
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.voice
+    timeout: 5000
+- takeScreenshot: snap-large-02-voice-${LANGUAGE}
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Salat dostlarla
+- assertVisible:
+    id: snap.confirm.title
+    text: 'Bizə dedikləriniz'
+
+# AI label first, then the check line, then the first item.
+- assertVisible:
+    id: snap.confirm.aiLabel
+    text: 'Bunu süni intellekt oxuyub\. Düzgün olub-olmadığını yoxlayın\.'
+- assertVisible:
+    id: snap.confirm.checkLine
+    text: 'Yoxlanmalı: 1'
+    below:
+      id: snap.confirm.aiLabel
+- takeScreenshot: snap-large-03-confirm-top-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.0.remove
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Çörək\. Əmin deyilik, yoxlayın\. Heç bir qida qrupuna aid deyil'
+- assertVisible:
+    id: snap.confirm.item.0
+    below:
+      id: snap.confirm.checkLine
+# The chip's controls are on their own row under the text.
+- assertVisible:
+    id: snap.confirm.item.0.change
+    below:
+      id: snap.confirm.item.0.text
+- assertVisible:
+    id: snap.confirm.item.0.remove
+    below:
+      id: snap.confirm.item.0.text
+- assertNotVisible:
+    id: snap.confirm.item.0.change
+    rightOf:
+      id: snap.confirm.item.0.text
+- takeScreenshot: snap-large-04-first-chip-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.3
+- assertVisible:
+    id: snap.confirm.item.3.text
+    text: 'Dostlarla'
+- takeScreenshot: snap-large-05-chips-${LANGUAGE}
+
+# The footer: both buttons, stacked.
+- assertVisible:
+    id: snap.confirm.looksRight
+- assertVisible:
+    id: snap.confirm.sayAgain
+    below:
+      id: snap.confirm.looksRight
+- assertNotVisible:
+    id: snap.confirm.sayAgain
+    rightOf:
+      id: snap.confirm.looksRight
+
+# The item editor at 200%; back without Done keeps the item as it was.
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.1.change
+    direction: UP
+- tapOn:
+    id: snap.confirm.item.1.change
+- extendedWaitUntil:
+    visible:
+      id: snap.edit
+    timeout: 3000
+- takeScreenshot: snap-large-06-editor-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: snap.edit.group.verySalty
+- takeScreenshot: snap-large-07-editor-groups-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: snap.edit.done
+- tapOn:
+    id: snap.edit.back
+
+# Add a beer from the dish list: the Azerbaijani default container.
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.add
+- tapOn:
+    id: snap.confirm.add
+- extendedWaitUntil:
+    visible:
+      id: snap.add
+    timeout: 3000
+- tapOn:
+    id: snap.add.section.drink
+- tapOn:
+    id: snap.add.field
+- inputText: Piv
+- extendedWaitUntil:
+    visible:
+      id: snap.add.suggestion.0
+    timeout: 3000
+- hideKeyboard
+- takeScreenshot: snap-large-08-add-${LANGUAGE}
+- tapOn:
+    id: snap.add.suggestion.0
+- extendedWaitUntil:
+    visible:
+      id: snap.confirm
+    timeout: 3000
+# Food (3 items), then Drinks (the beer), then Time with people.
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.3.text
+- assertVisible:
+    id: snap.confirm.item.3.text
+    text: 'Pivə × 1\. 500 ml · təxminən 2 içki'
+- assertVisible:
+    id: snap.confirm.section.drink
+- takeScreenshot: snap-large-09-drink-${LANGUAGE}
+
+# A removed row, then the discard dialog (there are edits now).
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.2.remove
+    direction: UP
+- tapOn:
+    id: snap.confirm.item.2.remove
+- assertVisible:
+    id: snap.confirm.item.2.undo
+- takeScreenshot: snap-large-10-removed-${LANGUAGE}
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: snap.discard
+    timeout: 3000
+- assertVisible:
+    id: snap.discard.title
+    text: 'Bu qeyddən imtina edilsin\?'
+- scrollUntilVisible:
+    element:
+      id: snap.discard.discard
+- takeScreenshot: snap-large-11-discard-${LANGUAGE}
+- tapOn:
+    id: snap.discard.discard
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

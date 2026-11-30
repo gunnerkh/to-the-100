@@ -1,0 +1,21 @@
+# Restarts the app, keeping its data, with the camera permission denied, and waits for Home. "Take a photo" then
+# opens the camera-off view (permissions 4.2), whose "Choose from gallery" is the only way a simulator can give
+# the app a photo reliably (docs/qa/e2e.md, "Snap or say flows").
+# The permission is literal: Maestro does not read env values inside `permissions`.
+# Restarting also restarts the fake AI client, so the Free count starts again at 0.
+# Inputs (env): LANGUAGE, LOCALE.
+appId: com.tothe100.app
+---
+- launchApp:
+    stopApp: true
+    clearState: false
+    permissions:
+      camera: deny
+    arguments:
+      AppleLanguages: "(${LANGUAGE})"
+      AppleLocale: ${LOCALE}
+- runFlow: connect-dev-server.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 60000

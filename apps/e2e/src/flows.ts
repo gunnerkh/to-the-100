@@ -10,9 +10,24 @@ export const appId = 'com.tothe100.app'
  * `needHelp` flows depend on the phone's region (the crisis list is chosen by it), so on Android the runner sets
  * the app locale from the flow's LOCALE, as for `language` flows.
  * `seed` flows open the development-only seed link (tothe100://debug/seed-home), which works only in a development
- * build bundled with EXPO_PUBLIC_E2E_SEED=1, so the runner runs them only with --dev-server.
+ * build bundled with EXPO_PUBLIC_E2E_SEED=1, so the runner runs them only with --dev-server. The proposed Snap or say
+ * scenario link (tothe100://debug/snap-fake) is gated the same way and uses the same tag.
+ * `offline` flows switch airplane mode, which Maestro can do only on Android: the runner skips them on iOS and
+ * switches airplane mode off again after them on Android.
  */
-export const knownTags = ['smoke', 'language', 'onboarding', 'checkIn', 'home', 'needHelp', 'largeText', 'seed', 'pending'] as const
+export const knownTags = [
+  'smoke',
+  'language',
+  'onboarding',
+  'checkIn',
+  'home',
+  'needHelp',
+  'snap',
+  'largeText',
+  'seed',
+  'offline',
+  'pending',
+] as const
 
 /** Tags whose flows get the app locale set with adb on Android (iOS uses launch arguments for every flow). */
 export const androidLocaleTags: readonly string[] = ['language', 'largeText', 'needHelp']
@@ -86,6 +101,9 @@ export const isRunnableByDefault = (flow: FlowFile): boolean => !flow.tags.inclu
 
 /** The flow opens the seed link, so it needs a development build (the runner's --dev-server). */
 export const needsSeedLink = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.includes('seed')
+
+/** The flow switches airplane mode (`setAirplaneMode`), which Maestro supports on Android only. */
+export const needsAirplaneMode = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.includes('offline')
 
 /** On Android, the runner sets the per-app locale (language and region) before this flow and resets it after. */
 export const setsAndroidAppLocale = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.some((tag) => androidLocaleTags.includes(tag))

@@ -1,0 +1,159 @@
+# Snap or say: closing the confirm screen (snap-confirm 1.1 and 7.3; test cases 1 and 2), voice path with the fake
+# AI client.
+# Expected:
+# - Close without edits: straight back to Home, no "Discard this log?" dialog, no toast, nothing saved.
+# - Opening the editor and leaving with the back arrow (no "Done") is not an edit: still no dialog.
+# - Close after an edit (a removed item): "Discard this log?" with "Nothing from this will be saved." (voice wording);
+#   "Keep checking" returns to the list with the edit kept; Close again and "Discard" goes back to Home, no toast.
+# - Nothing from either read reached the check-in: no Food chips on, no "From the meals you logged".
+# The dialog never mentions the AI limit (6).
+appId: com.tothe100.app
+name: Snap or say - discard dialog only after an edit
+tags:
+  - snap
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+
+# 1. Close without edits.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Lentil soup, bread and a salad
+- assertVisible:
+    id: snap.confirm.item.0
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- assertNotVisible:
+    id: snap.discard
+- assertNotVisible:
+    id: snap.confirm
+- assertNotVisible:
+    id: home.toast.snapSaved
+
+# 2. Editor opened and left with the back arrow: no change, so no dialog.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Lentil soup, bread and a salad
+- tapOn:
+    id: snap.confirm.item.1.text
+- extendedWaitUntil:
+    visible:
+      id: snap.edit
+    timeout: 3000
+- tapOn:
+    id: snap.edit.back
+- assertVisible:
+    id: snap.confirm.item.1.text
+    text: 'Lentil soup\. Counts as: Beans or soy · Vegetables'
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- assertNotVisible:
+    id: snap.discard
+
+# 3. Close after an edit: the dialog.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Lentil soup, bread and a salad
+- tapOn:
+    id: snap.confirm.item.2.remove
+- assertVisible:
+    id: snap.confirm.item.2.removed
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: snap.discard
+    timeout: 3000
+- assertVisible:
+    id: snap.discard.title
+    text: 'Discard this log\?'
+- assertVisible:
+    text: 'Nothing from this will be saved\.'
+- assertNotVisible:
+    text: '.*AI logs.*'
+- assertVisible:
+    id: snap.discard.keep
+    text: 'Keep checking'
+- assertVisible:
+    id: snap.discard.discard
+    text: 'Discard'
+# "Keep checking" is the primary button, so it comes first.
+- assertVisible:
+    id: snap.discard.discard
+    below:
+      id: snap.discard.keep
+- takeScreenshot: snap-discard-01-dialog-${LANGUAGE}
+- tapOn:
+    id: snap.discard.keep
+- assertNotVisible:
+    id: snap.discard
+- assertVisible:
+    id: snap.confirm.item.2.removed
+- assertVisible:
+    id: snap.confirm.looksRight
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: snap.discard
+    timeout: 3000
+- tapOn:
+    id: snap.discard.discard
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- assertNotVisible:
+    id: snap.confirm
+- assertNotVisible:
+    id: home.toast.snapSaved
+
+# Nothing was saved from any of the three reads.
+- runFlow: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.snapOrSay
+- assertNotVisible:
+    id: checkIn.food.fromLogs
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.option.vegetables
+    direction: UP
+- assertVisible:
+    id: checkIn.food.option.vegetables
+    selected: false
+- assertVisible:
+    id: checkIn.food.option.beansSoy
+    selected: false
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

@@ -1,0 +1,156 @@
+# Snap or say, photo path (snap-confirm 2-4, 7.3; PRD F4), with the development build's fake AI client.
+# A simulator has no camera to drive, so the photo comes from the gallery: the camera permission is denied, "Take a
+# photo" opens the camera-off view (permissions 4.2) and "Choose from gallery" opens the system picker
+# (subflows/snap-pick-gallery-photo.yaml). The camera itself stays on the device test sheet.
+# Expected, on the confirm screen: title "Your meal"; the AI label first, then "1 item to check"; the thumbnail with
+# "Photo deleted after reading."; Food before Drinks; inside Food the "Not sure" item first (Bread), then the AI's
+# order (Lentil soup, Salad with olive oil); Cola under Drinks counts as Sugary drinks; the item below the drop
+# threshold (Sauce, 0.2) is not shown; "Looks right" and "Retake photo" in the footer.
+# After "Looks right": back on Home with the toast "Saved to today.", and today's check-in Food card has the
+# groups from the photo switched on, question 2 answered Yes with Sugary drinks, and "From the meals you logged".
+appId: com.tothe100.app
+name: Snap or say - photo from the gallery, confirm, save to the check-in
+tags:
+  - snap
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow:
+    file: subflows/snap-relaunch-camera-off.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/snap-open.yaml
+- assertVisible:
+    id: snap.screen.title
+    text: 'Snap or say a meal'
+# "Choose foods instead" is always there, so the tap route is never hidden behind the AI (2.2).
+- assertVisible:
+    id: snap.screen.chooseFoods
+- takeScreenshot: snap-photo-01-choose-${LANGUAGE}
+- runFlow: subflows/snap-pick-gallery-photo.yaml
+- extendedWaitUntil:
+    visible:
+      id: snap.confirm
+    timeout: 20000
+
+# Confirm screen, top to bottom.
+- assertVisible:
+    id: snap.confirm.title
+    text: 'Your meal'
+- assertVisible:
+    id: snap.confirm.aiLabel
+    text: 'AI read this\. Check it looks right\.'
+- assertVisible:
+    id: snap.confirm.checkLine
+    text: '1 item to check'
+    below:
+      id: snap.confirm.aiLabel
+- assertVisible:
+    id: snap.confirm.thumbnail
+- assertVisible:
+    text: 'Photo deleted after reading\.'
+- assertVisible:
+    id: snap.confirm.section.food
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Bread\. Not sure, check this\. Not in a food group'
+- assertVisible:
+    id: snap.confirm.item.0.change
+- assertVisible:
+    id: snap.confirm.item.0.remove
+- assertVisible:
+    id: snap.confirm.item.1.text
+    text: 'Lentil soup\. Counts as: Beans or soy · Vegetables'
+- assertVisible:
+    id: snap.confirm.item.1
+    below:
+      id: snap.confirm.item.0
+- takeScreenshot: snap-photo-02-confirm-top-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: snap.confirm.item.3
+- assertVisible:
+    id: snap.confirm.item.2.text
+    text: 'Salad with olive oil\. Counts as: Vegetables · Healthy oils'
+- assertVisible:
+    id: snap.confirm.section.drink
+    below:
+      id: snap.confirm.section.food
+- assertVisible:
+    id: snap.confirm.item.3.text
+    text: 'Cola\. Counts as: Sugary drinks'
+# Below the drop threshold: never shown.
+- assertNotVisible:
+    text: 'Sauce.*'
+- assertNotVisible:
+    id: snap.confirm.item.4
+- assertVisible:
+    id: snap.confirm.add
+- assertVisible:
+    id: snap.confirm.retake
+    text: 'Retake photo'
+- assertVisible:
+    id: snap.confirm.looksRight
+    text: 'Looks right'
+- takeScreenshot: snap-photo-03-confirm-end-${LANGUAGE}
+
+# Save.
+- tapOn:
+    id: snap.confirm.looksRight
+- extendedWaitUntil:
+    visible:
+      id: home.toast.snapSaved
+    timeout: 5000
+- assertVisible:
+    id: home.toast.snapSaved
+    text: 'Saved to today\.'
+- assertNotVisible:
+    id: snap.confirm
+
+# The check-in Food card shows what the log filled in.
+- runFlow: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.fromLogs
+- assertVisible:
+    id: checkIn.food.fromLogs
+    text: 'From the meals you logged'
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.option.vegetables
+    direction: UP
+- assertVisible:
+    id: checkIn.food.option.vegetables
+    selected: true
+- assertVisible:
+    id: checkIn.food.option.beansSoy
+    selected: true
+- assertVisible:
+    id: checkIn.food.option.healthyOils
+    selected: true
+- assertVisible:
+    id: checkIn.food.option.fruit
+    selected: false
+- scrollUntilVisible:
+    element:
+      id: checkIn.food.limit.option.sugaryDrinks
+- assertVisible:
+    id: checkIn.food.limit.answer.yes
+    selected: true
+- assertVisible:
+    id: checkIn.food.limit.option.sugaryDrinks
+    selected: true
+- takeScreenshot: snap-photo-04-check-in-food-${LANGUAGE}
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
