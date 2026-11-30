@@ -1,4 +1,13 @@
-export { appPullTables, createAppSync, parkedEventName, parkedEvents, unparkAfterUpdate } from './appSync'
+export {
+  appPullTables,
+  createAppSync,
+  mealLogSyncTables,
+  onAnyTableChanged,
+  parkedEventName,
+  parkedEvents,
+  unparkAfterUpdate,
+  weeklyReviewSyncTables,
+} from './appSync'
 export type { AppSync, AppSyncBackend, AppSyncDependencies } from './appSync'
 export {
   createOutboxAdapter,

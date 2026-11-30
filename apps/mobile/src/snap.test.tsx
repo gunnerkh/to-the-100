@@ -1,9 +1,11 @@
+import { az, en, ja } from '@tothe100/core-i18n'
 import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { createMemoryAiConsentGate, type MemoryAiConsentGate } from './aiConsentTestHarness'
 import type { AiExtractClient } from './aiExtractClient'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
 import { CheckInSheet, MealLogProvider, SnapScreen } from './components'
+import { aiLogLimits } from './consts'
 import { createFakeAiExtractClient, type FakeAiExtractClient } from './fakeAiExtractClient'
 import type { SnapServices } from './hooks'
 import type { MealLogStore } from './mealLogStore'
@@ -24,11 +26,26 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
 }))
 
-type MemoryMealLogStore = MealLogStore & { records: FoodDayRecord[] }
+type MemoryMealLogStore = MealLogStore & {
+  records: FoodDayRecord[]
+  // Stores a food day as a pull from another phone would, and tells the listeners.
+  pullFromOtherPhone: (record: FoodDayRecord) => void
+}
 
 const createMemoryMealLogStore = (): MemoryMealLogStore => {
+  const listeners = new Set<() => void>()
   const store: MemoryMealLogStore = {
     records: [],
+    pullFromOtherPhone: (record) => {
+      store.records = [...store.records.filter((current) => current.day !== record.day), record]
+      listeners.forEach((listener) => listener())
+    },
+    onExternalChange: (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     loadDays: async (fromDay, toDay) => store.records.filter((record) => record.day >= fromDay && record.day <= toDay),
     addLog: async (day, log) => {
       const current = store.records.find((record) => record.day === day)
@@ -110,6 +127,21 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     expect(handlers.onSeePlus).toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('snap.limit.chooseFoods'))
     expect(handlers.onChooseFoods).toHaveBeenCalled()
+  })
+
+  it('the limit sheet takes both numbers from the limits config, not from the text (decisions 36 and 39)', async () => {
+    for (const resource of [en, az, ja]) {
+      const message = resource.ai.limit.freeReached
+      expect(message).toContain('{count}')
+      expect(message).toContain('{paidCount}')
+      // No limit written into the text ("1日" in Japanese is "a day", not a limit).
+      expect(message).not.toMatch(/3/)
+    }
+    await renderSnap({ client: quotaClient('free', false) })
+    await takePhoto()
+    const body = await screen.findByTestId('snap.limit.body')
+    expect(body).toHaveTextContent(new RegExp(`today's ${aiLogLimits.freeDaily} AI logs`))
+    expect(body).toHaveTextContent(new RegExp(`up to ${aiLogLimits.paidDaily} AI logs a day`))
   })
 
   it('Plus at the fair-use cap: the kind sheet with no "See Plus"', async () => {
@@ -543,5 +575,24 @@ describe('the check-in cards', () => {
     expect(onSnapOrSay).toHaveBeenLastCalledWith('choose')
     await fireEvent.press(screen.getByTestId('checkIn.drinks.voice'))
     expect(onSnapOrSay).toHaveBeenLastCalledWith('voice')
+  })
+
+  it('show a meal logged on another phone once sync pulls it, without a restart', async () => {
+    const { Providers } = setUpCheckIn()
+    const mealStore = createMemoryMealLogStore()
+    await render(
+      <Providers>
+        <MealLogProvider openStore={async () => mealStore}>
+          <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={jest.fn()} />
+        </MealLogProvider>
+      </Providers>,
+    )
+    expect(await screen.findByTestId('checkIn.food.snapOrSay')).toBeTruthy()
+    expect(screen.queryByTestId('checkIn.food.fromLogs')).toBeNull()
+    // Grams and the log count stay on the phone that logged it, so a pulled day has none.
+    await act(async () => {
+      mealStore.pullFromOtherPhone({ id: 'f-other', day: today, goodGroups: ['fruit'], limitGroups: [], source: 'photo', alcoholGrams: 0, logCount: 0, updatedAt: 't' })
+    })
+    expect(await screen.findByTestId('checkIn.food.fromLogs')).toHaveTextContent('From the meals you logged')
   })
 })

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
@@ -241,6 +241,29 @@ describe('Home review card (K1)', () => {
     expect(await screen.findByText('Go to bed at about the same time each night')).toBeTruthy()
     expect(screen.queryByTestId('home.review')).toBeNull()
     expect(screen.getByTestId('home.focus.progress')).toHaveTextContent('Starts tomorrow')
+  })
+
+  it('shows a focus chosen on another phone once sync pulls it, without a restart', async () => {
+    const harness = await renderHome({
+      ...known,
+      seed: async (db) => {
+        await db.run(`INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '${weekStart}', 't', 't')`)
+      },
+    })
+    expect(screen.queryByText('Go to bed at about the same time each night')).toBeNull()
+    // What a pull of the focus table writes, then the change notice.
+    await harness.db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-30', 'sleep', 'sleep.sameBedtime', 't')")
+    await act(async () => harness.pullFromOtherPhone())
+    expect(await screen.findByText('Go to bed at about the same time each night')).toBeTruthy()
+    expect(screen.getByTestId('home.focus.progress')).toHaveTextContent('Starts tomorrow')
+  })
+
+  it('shows weekly answers given on another phone: the review card goes once that week is saved there', async () => {
+    const harness = await renderHome(known)
+    expect(await screen.findByText('Your weekly review is ready · about 1 minute')).toBeTruthy()
+    await harness.db.run(`INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '${weekStart}', 't', 't')`)
+    await act(async () => harness.pullFromOtherPhone())
+    await waitFor(() => expect(screen.queryByTestId('home.review')).toBeNull())
   })
 })
 

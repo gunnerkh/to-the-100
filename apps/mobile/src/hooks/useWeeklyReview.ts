@@ -6,6 +6,7 @@ import type { TypicalDay } from '../consts'
 import { canCalculateScore } from '../onboardingFlow'
 import { emptyLocalState, onboardingStrengthWeekStart, type ReviewLocalState } from '../weeklyReview'
 import type { WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
+import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 import { logStorageFailure } from '../storageFailureLog'
 
@@ -122,6 +123,11 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
       isActive = false
     }
   }, [isReadyToLoad, openStore, services, attempt, setAll, hasConsent, completedAt, onboardingStrength, reviewDay])
+
+  // Sync pulled weekly answers, periodic answers or focus from another phone: the review and Home's focus card
+  // reload quietly, after any answer still being saved here.
+  const loadToday = useCallback((store: WeeklyReviewStore) => store.load(checkInDayFor(services.now())), [services])
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadToday, apply: setAll })
 
   const enqueue = useCallback(
     (write: (store: WeeklyReviewStore) => Promise<void>): Promise<void> => {
