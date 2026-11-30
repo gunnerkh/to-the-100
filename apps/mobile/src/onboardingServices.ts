@@ -11,7 +11,6 @@ import {
 } from '@tothe100/platform-auth'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import {
-  createFoodDayRepository,
   createOnboardingRepository,
   openEncryptedDatabase,
   type SqlDatabase,
@@ -136,9 +135,17 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   })
 }
 
-// Snap or say's confirmed AI meal results (food_days), in the same encrypted database.
-export const openAppMealLogStore = async (): Promise<MealLogStore> =>
-  createMealLogStore(createFoodDayRepository(await openAppDatabase()), { now: () => new Date(), newId: randomUUID })
+// Snap or say's confirmed AI meal results (food_days), in the same encrypted database; synced like check-ins.
+// TODO(Sulaman): reload the Drinks card's "From your logs" line on sync.onTableChanged('food_days', ...).
+export const openAppMealLogStore = async (): Promise<MealLogStore> => {
+  const sync = await openAppSync()
+  return createMealLogStore(sync.foodDays, {
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onSaved: () => sync.request('recordSaved'),
+  })
+}
 
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const db = await openAppDatabase()

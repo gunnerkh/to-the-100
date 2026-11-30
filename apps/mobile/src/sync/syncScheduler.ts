@@ -1,6 +1,7 @@
 import { backoffDelay, isRetryableSyncError, type SyncRunResult } from '@tothe100/platform-sync'
 
-export type SyncTrigger = 'appStart' | 'foreground' | 'checkInSaved' | 'signedIn'
+// `checkInSaved` and `recordSaved` (a meal log, a weekly answer) are debounced the same way.
+export type SyncTrigger = 'appStart' | 'foreground' | 'checkInSaved' | 'recordSaved' | 'signedIn'
 
 type TimerHandle = ReturnType<typeof setTimeout>
 
@@ -113,7 +114,7 @@ export const createSyncScheduler = ({
   return {
     request: (trigger) => {
       if (stopped) return
-      if (trigger === 'checkInSaved') schedule(saveDebounceMs)
+      if (trigger === 'checkInSaved' || trigger === 'recordSaved') schedule(saveDebounceMs)
       else {
         clearPending()
         start()

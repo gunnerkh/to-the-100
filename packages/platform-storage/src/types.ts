@@ -171,6 +171,19 @@ export type FoodDayRecord = {
 }
 
 // One log the user confirmed with "Looks right".
+// A food day in the sync wire format: the backend `food_days` columns only. `alcoholGrams` and `logCount` stay on
+// the phone (the Drinks card's "From your logs" line; apps/backend README, "Food days over sync").
+export type FoodDaySyncRecord = {
+  id: string
+  updatedAt: string
+  deleted: boolean
+  deviceId: string | null
+  day: string
+  goodGroups: readonly string[]
+  limitGroups: readonly string[]
+  source: 'tap' | 'photo' | 'voice'
+}
+
 export type FoodDayLog = {
   goodGroups: readonly string[]
   limitGroups: readonly string[]

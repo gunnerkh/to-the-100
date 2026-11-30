@@ -124,7 +124,7 @@ export const migrations: readonly Migration[] = [
     // `food_days` the AI results; scoring prefers the check-in answer). One record per local day: each confirmed log
     // adds its groups (union) and its grams of alcohol. The photo, audio and transcript are never stored (rule 7).
     // `good_groups`, `limit_groups` and `source` follow the backend `food_days` table. `alcohol_grams` and `log_count`
-    // are local only for now (the Drinks card's "From your logs" line); Hirao and Gunduz decide whether they sync.
+    // stay local only (the Drinks card's "From your logs" line; apps/backend README, "Food days over sync").
     statements: [
       `CREATE TABLE food_days (
         id TEXT PRIMARY KEY NOT NULL,
