@@ -56,6 +56,9 @@ env:
     visible:
       id: home.notBuilt
     timeout: 5000
+# The building card opens Areas to add (hidden marker on the stub, apps/mobile/src/notBuiltTarget.ts).
+- assertVisible:
+    id: home.notBuilt.target.areasToAdd
 - tapOn:
     id: home.notBuilt.back
 - extendedWaitUntil:

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen } from './components'
@@ -210,7 +210,8 @@ describe('Home Today card', () => {
 
   it('shows "Done ›" and the done message after Done', async () => {
     await renderHome({ records: [checkInRecord(today, { mood: 4, doneAt: 'done' })] })
-    expect(screen.getByTestId('home.today.checkInDone').props.children).toBe('Done ›')
+    // The done ID sits on a plain view around the row button (TodayCard.tsx), so the value is inside it.
+    expect(within(screen.getByTestId('home.today.checkInDone')).getByText('Done ›')).toBeTruthy()
     expect(screen.getByText('All done for today. See you tomorrow.')).toBeTruthy()
     expect(screen.queryByTestId('home.today.startCheckIn')).toBeNull()
   })

@@ -21,7 +21,7 @@ apps/e2e/
     home-check-in-done.yaml      Today after Done: done message, "Check-in, done" row, kept after a restart
     home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works
     home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
-    home-score-number.yaml       PENDING: the number after enough check-ins (needs a seed link, section 3)
+    home-score-number.yaml       The number after enough check-ins, seeded with the development-only seed link (section 2)
     needhelp-entry-points.yaml   Opened from the check-in Mood card and from Me; "Very low" never opens it
     needhelp-azerbaijan.yaml     Region AZ: 112, then "Talk to someone you trust", then the directory; no other number
     needhelp-not-covered.yaml    Region not covered (en_DE): local emergency fallback, Call 112, directory
@@ -51,7 +51,7 @@ apps/e2e/
 | onboarding-large-text | onboarding, largeText | Yes | The runner sets 200% text around it (section 2, "Large text"). |
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
-| home-score-number | home, pending | No | A fresh install reaches at most 4 areas on day 1. Waits for a development-only seed link ([section 3](#home-and-need-help-test-ids-sulaman-30-nov-2026), "Open for Sulaman"). |
+| home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
 | needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
 | needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
 | onboarding-consent-declined | onboarding, pending | No (`--include-pending`) | Waits for Sulaman's change: a declined consent leaves out screens 5-7 and "Not now" never gives consent. Remove `pending` when it lands and the flow passes. |
@@ -102,6 +102,38 @@ pnpm e2e:check                                  # syntax check of every flow fil
 Screenshots and logs go to `apps/e2e/output/<flow>/` (git-ignored). For Android development builds, `pnpm android` already runs `adb reverse` for port 8081, so `http://localhost:8081` works there too.
 
 Plain Maestro also works for one flow: `maestro test apps/e2e/flows/smoke-launch.yaml`. To find elements and their IDs on the screen, use `maestro studio` or `maestro hierarchy`.
+
+### Seed link (development builds only)
+
+Some Home states need several days of check-ins, which a fresh install cannot have. A development build can write
+them with a deep link:
+
+```
+tothe100://debug/seed-home?scenario=sixAreas
+```
+
+| Scenario | What it writes (on top of the stored onboarding) | Home shows |
+|---|---|---|
+| `sixAreas` | Onboarding with 4 areas, score consent given, sleep confirmed on the last 4 mornings, food on the last 3 days | The number, "6 of 11 areas measured" |
+| `fiveAreas` | The same without food | "Building your score · add 1 more area" |
+| `checkInDone` | Onboarding with 4 areas, score consent given, today's mood answered and Done | The done state |
+
+The code is `apps/mobile/src/debugSeed.ts` and `src/app/debug/seed-home.tsx`. Onboarding must be finished first
+(`subflows/home-keep-state.yaml` does that); the screen (`debug.seed`) writes the records, reloads the check-in and
+goes to Home, or shows `debug.seed.state.error`.
+
+**It does nothing in a release build.** It runs only when both are true: `__DEV__` (false in every release build)
+and the build-time flag `EXPO_PUBLIC_E2E_SEED=1`, which Metro inlines when it bundles the JavaScript. Otherwise the
+link only opens Home. `apps/mobile/src/debugSeed.test.tsx` proves this (the store is never opened).
+
+To run the `seed` flows, start Metro with the flag and pass `--dev-server`:
+
+```sh
+cd apps/mobile && EXPO_PUBLIC_E2E_SEED=1 pnpm start      # Metro for the development build
+pnpm e2e --platform ios --dev-server http://localhost:8081   # from the repo root, in a second terminal
+```
+
+Flows that open the link carry the tag `seed`; without `--dev-server` the runner skips them and prints SKIP.
 
 ### How the language is set
 
@@ -172,17 +204,20 @@ Already in the app (`apps/mobile`):
 | Home header | `home.header` | `.greeting`, `.date` (default text only), `.offline` (offline note) |
 | Score card | `home.score` | One of `.state.loading`, `.state.off`, `.state.building`, `.state.number` (the card's button, with the screen reader label), `.state.error`; `.ring`, `.number` (number states only; hidden from screen readers, so Maestro may need `includeHiddenElements`-style matching), `.status` (the one status line), `.areas` (third line); links `.seeWhy`, `.seeWhatChanged`, `.howItWorks` (building and consent off) |
 | Review card | `home.review` | Review day only |
-| Today | `home.today` | `.checkInRow` with `.checkInCount` or `.checkInDone` (value), `.sleepRow`, `.stepsRow`, `.checkSettings` (no step data), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay`, `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
+| Today | `home.today` | `.checkInRow` (the row button), wrapped by `.checkInCount` (not done) or `.checkInDone` (done): a plain view around the button, so iOS finds it, `.sleepRow`, `.stepsRow`, `.checkSettings` (no step data), `.startCheckIn` / `.finishCheckIn` / `.doneMessage`, `.snapOrSay`, `.snapPlaceholder` (Snap or say stub), `.state.loading`, `.state.error`, `.tryAgain` |
 | Focus card | `home.focus` | `.title`, `.progress` (focus chosen); `.choose` (no focus) |
 | Your areas | `home.areas` | Group cards `home.areas.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; rows `home.area.<pillarId>` (`activity`, `fitness`, `sleep`, `body`, `food`, `smokeFree`, `alcohol`, `mood`, `familyFriends`, `purpose`, `healthNumbers`) |
 | Toasts | | `home.toast.checkInDone`, `home.toast.changesSaved` |
-| Not built stub | `home.notBuilt` | `.title`, `.back`. Every Home link except the check-in opens it |
+| Not built stub | `home.notBuilt` | `.title`, `.back`, and `home.notBuilt.target.<link>` (an empty view, not an accessibility element): `.target.areasToAdd`, `.howScoreWorks`, `.scoreConsent`, `.whatChanged`, `.whyScoreMoved`, `.weeklyReview`, `.connectedData`, `.focusDetail`, `.focusPicker`, `.target.area.<pillarId>`. Every Home link except the check-in opens it |
+| Seed link | `debug.seed` | `.state.seeding`, `.state.error` (development builds with the seed flag only, section 2) |
 | Need help | `needHelp.screen` | `needHelp.close`, `.title`, `.debugBanner` (development builds), `.footer`; layouts `needHelp.state.lines`, `.state.noVerifiedLine` (Azerbaijan, 5.1), `.state.notCovered` (3.1); `needHelp.emergency.text`, `needHelp.emergency.call`, `.emergency.second` (Japan 110), `.emergency.number` and `.emergency.secondNumber` with `needHelp.noCalls` (device can't call, or a tel:/sms: link failed); `needHelp.lines`, cards `needHelp.line.0` ... `.line.2` with `.number`, `.call`, `.text`, `.chat`; `needHelp.trust`, `.trust.message`; `needHelp.directory`; `needHelp.country.change`, `.country.list`, `.country.option.az` (`jp`, `us`, `gb`, `ie`, `ca`, `au`, `in`, `other`) |
 
 `checkIn.mood.needHelp` (check-in Mood card) and `tabs.me.needHelp` open `needHelp.screen`. The old stub's `needHelp.screen.back` is gone (the screen is a modal with `needHelp.close`).
 
 **How the Home and Need help flows use these IDs** (Malik, 30 Nov 2026):
-- **Children of a button are not visible to Maestro on iOS.** A `Pressable` with an `accessibilityLabel` is one element there, so `home.score.number`, `home.score.status`, `home.score.areas` (inside `home.score.state.*`) and `home.today.checkInCount` / `.checkInDone` (inside `home.today.checkInRow`) cannot be found on iOS. The flows assert the button's label instead (`home.score.state.building` with "To-the-100 score not shown yet. ...", `home.today.checkInRow` with "Check-in, done. Change answers"), which carries the same information and is what a screen reader hears. `assertNotVisible` on those inner IDs is kept only as a second check on Android.
+- **Children of a button are not visible to Maestro on iOS.** A `Pressable` with an `accessibilityLabel` is one element there. Two fixes (Malik, 30 Nov 2026):
+  - `home.today.checkInCount` / `.checkInDone` now sit on a plain view **around** `home.today.checkInRow`, so both platforms find them. The view is not an accessibility element, so a screen reader still stops once, on the row button, and hears its label.
+  - `home.score.number`, `.status` and `.areas` stay inside the score card button (moving them would split the card for screen readers). The flows assert the button's label instead (`home.score.state.number` with "To-the-100 score N out of 100. ... 6 of 11 areas measured."), which carries the same information and is what a screen reader hears. `pnpm test` fails if a flow waits for or asserts these three IDs; `assertNotVisible` on them is allowed as a second check on Android.
 - **Side by side or stacked** is checked with Maestro's relative selectors: at default text `home.today.snapOrSay` is `rightOf` `home.today.startCheckIn` and the button sits `below` `home.today.stepsRow`; at 200% `snapOrSay` is `below` the first button, not `rightOf` it, and `home.today.checkInRow` is `below` both.
 - **Order on Need help** (Azerbaijan: 112, then someone you trust, then the directory) is checked pairwise with `below`, after scrolling the lower element into view; each pair fits on one screen at default text.
 - **Call buttons are never tapped.** The flows check that `needHelp.emergency.call` exists and that its label is the number read digit by digit ("Call 1 1 2", "Zəng edin: 1 1 2"); the `tel:` address itself is covered by the mobile unit tests (`apps/mobile/src/needHelp.ts`, `telUrl`).
@@ -195,9 +230,7 @@ Already in the app (`apps/mobile`):
 Need help: "Change country" is now saved until the user changes it, and unverified lines never show in production ([need-help.md 11](../design/need-help.md#11-team-decisions), tests T14 and T15); `needhelp-change-country.yaml` gets a reopen-and-restart step.
 
 **Open for Sulaman** (Home and Need help):
-- `home-score-number.yaml` needs a way to reach 6 areas on a simulator. Proposal: a development-build-only deep link, for example `tothe100://debug/seed-home?scenario=sixAreas`, that writes the records of `sixAreaRecords` in `apps/mobile/src/home.test.tsx` and does nothing in release builds. Until then the number state is covered by `home.test.tsx` only.
-- `home.notBuilt` does not show which link opened it (`target` is passed but not rendered), so a flow cannot tell "Areas to add" from "How it works". A hidden `home.notBuilt.target` text, or the target in `home.notBuilt.title`'s label, would let the flows check every Home link.
-- The check-in flows' `subflows/check-in-done.yaml` (pending) still asserts `home.today.checkInDone`, which iOS will not find (first point above); switch it to the row label when those flows are matched to the real IDs.
+- Done (Malik, 30 Nov 2026): the seed link (section 2), `home.notBuilt.target.*`, and `home.today.checkInDone` outside the row button; `subflows/check-in-done.yaml` asserts both the ID and the row label.
 
 ## 4. Onboarding test IDs
 
@@ -240,13 +273,60 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 
 ## 6. Known limits
 
-- The flows have been **syntax-checked** with Maestro 2.6.0 but have **not yet run on a simulator or emulator** (first run is the next step; see the PR description). Expect small fixes on the first run, especially the Android tab-label check (`childOf` the tab button) and the per-app language reset.
+- The flows have been **syntax-checked** with Maestro 2.6.0 but have **not yet run on a simulator or emulator**: the first attempt (section 7) stopped at the device setup. Expect small fixes on the first run, especially the Android tab-label check (`childOf` the tab button) and the per-app language reset.
 - On iOS, React Navigation reads each tab as "Home, tab, 1 of 4", with "tab, 1 of 4" always in English, also in Azerbaijani and Japanese. The flow accepts any suffix so it keeps passing when this is fixed (Sulaman and Seima; tracked in the PR).
 - The onboarding flows answer the system Health screen, but only on simulators without health data. Real health data, the profile pre-fill from Health, and turning access off afterwards stay on the [device test sheet](device-test-sheet.md).
 - No default age (an empty birth year until the first tap) is not asserted by the flows: the stepper's empty value is a dash that Maestro reads differently on iOS and Android. It belongs in the mobile unit tests (Sulaman) and is on the device test sheet.
 - 200% text: the flow proves every button is reachable; truncation is judged by a person from the screenshots (section 2, "Large text").
 
-## 7. CI proposal (for the founder)
+## 7. Device run results
+
+### 30 November 2026 (Malik): first device attempt, no flow completed
+
+Setup on the founder's Mac: Xcode 26.4.1, iPhone 17 simulator (iOS 26.4.1), Android emulator `Pixel_7` (API 37,
+Google Play image, arm64), Maestro 2.6, Java from Android Studio. Both apps were **development builds** of branch
+`e2e-helpers-device-run` with Metro started with `EXPO_PUBLIC_E2E_SEED=1`, so that `home-score-number` could run too.
+
+| Step | iOS | Android |
+|---|---|---|
+| Native build | Passed (`expo run:ios`, Debug; `pod install` needs `LANG=en_US.UTF-8`) | Passed (`./gradlew app:assembleDebug`, 13 min) |
+| Install on simulator or emulator | Passed | Passed (`adb install`) |
+| Maestro driver starts | **Failed**: "The test runner hung before establishing connection", `DTServiceHubClient failed to bless service hub`. `DevToolsSecurity -status` says developer mode is disabled | Started on attempt 1; **timed out** on attempt 2 (after a cold restart of the emulator) |
+
+| Flow | iOS | Android |
+|---|---|---|
+| smoke-launch | Not run (driver did not start) | **FAIL, environment**: the emulator showed "Process system isn't responding" (Android's own system process, after the Mac was overloaded by two native builds at once); the app never reached the screen. Screenshot: `apps/e2e/output/smoke-launch/2026-11-30_020539/` (git-ignored, on that Mac only) |
+| All other flows (language, onboarding, home including home-score-number, needhelp) | Not run | Not run |
+
+No flow result says anything about the app yet: every failure above is in the device setup, before our first
+command. Unit and flow checks (`pnpm test`, `pnpm e2e:check`: 36 of 36 files valid) passed.
+
+**What the founder can run** (one time, then the run itself), in a normal Terminal window:
+
+```sh
+# iOS: let Xcode's test tools run without asking for a password (asks for yours once)
+sudo DevToolsSecurity -enable
+open -a Simulator                                   # the Simulator window must be open
+# Android: start the emulator fresh, and nothing else heavy at the same time
+~/Library/Android/sdk/emulator/emulator -avd Pixel_7 -no-snapshot &
+
+# Builds (once per native change), from apps/mobile
+export LANG=en_US.UTF-8 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+pnpm ios            # or: pnpm ios --configuration Release (then skip Metro and --dev-server; home-score-number is skipped)
+pnpm android
+
+# Metro with the seed flag (keep it open), from apps/mobile
+EXPO_PUBLIC_E2E_SEED=1 pnpm start
+
+# The flows, from the repo root, one platform at a time
+MAESTRO_DRIVER_STARTUP_TIMEOUT=240000 pnpm e2e --platform ios --dev-server http://localhost:8081
+MAESTRO_DRIVER_STARTUP_TIMEOUT=240000 pnpm e2e --platform android --device emulator-5554 --dev-server http://localhost:8081
+```
+
+The runner prints PASS or FAIL per flow and keeps screenshots in `apps/e2e/output/<flow>/`. Add a dated table
+here with the result.
+
+## 8. CI proposal (for the founder)
 
 Not set up yet, on purpose: iOS needs macOS runners and every run needs a full native build. The flows run locally until there are real screens worth guarding. Options, cheapest first. Prices are GitHub's list prices for hosted runners at the time of writing (macOS about $0.06 per minute, Linux about $0.006 to $0.008 per minute) and must be checked before deciding; timings are estimates for this app.
 
