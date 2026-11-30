@@ -28,6 +28,7 @@ const remote = (overrides: Partial<CheckInSyncRecord> = {}): CheckInSyncRecord =
   limitAnswer: false,
   limitGroups: null,
   extras: null,
+  doneAt: null,
   ...overrides,
 })
 
@@ -60,6 +61,7 @@ describe('check-in repository: queueing for sync', () => {
       limitAnswer: null,
       limitGroups: null,
       extras: null,
+      doneAt: null,
     })
   })
 
@@ -77,13 +79,45 @@ describe('check-in repository: queueing for sync', () => {
     expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', operation: 'update', record: { mood: 5, deviceId: 'phone-a' } }])
   })
 
-  it('does not queue or restamp a change of local-only fields', async () => {
+  it('does not queue or restamp a change of local-only fields (sleep times)', async () => {
     await repository.putSyncRecords([remote()])
     await repository.saveAnswers(day, { sleepStart: '2026-11-28T23:00:00+01:00' }, options())
-    await repository.setDoneAt(day, '2026-11-29T20:10:00.000Z', options())
 
     expect(await outbox.size()).toBe(0)
-    expect(await repository.loadDay(day)).toMatchObject({ updatedAt: remote().updatedAt, doneAt: '2026-11-29T20:10:00.000Z' })
+    expect(await repository.loadDay(day)).toMatchObject({ updatedAt: remote().updatedAt })
+  })
+
+  it('decision 9: queues Done and undo as updates with doneAt; a call that changes nothing queues nothing', async () => {
+    await repository.putSyncRecords([remote()])
+    await repository.setDoneAt(day, '2026-11-29T20:10:00.000Z', options('2026-11-29T20:10:00.000Z'))
+
+    expect(await outbox.peek(10)).toMatchObject([
+      { id: 'server-1', operation: 'update', record: { doneAt: '2026-11-29T20:10:00.000Z', updatedAt: '2026-11-29T20:10:00.000Z', deviceId: 'phone-a' } },
+    ])
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+    await repository.setDoneAt(day, '2026-11-29T20:10:00.000Z', options())
+    expect(await outbox.size()).toBe(0)
+
+    await repository.setDoneAt(day, null, options('2026-11-29T20:20:00.000Z'))
+    expect(await outbox.peek(10)).toMatchObject([{ operation: 'update', record: { doneAt: null } }])
+  })
+
+  it('decision 9: Done on a new day queues an insert with doneAt', async () => {
+    await repository.setDoneAt(day, '2026-11-29T20:10:00.000Z', options())
+
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'id-1', operation: 'insert', record: { doneAt: '2026-11-29T20:10:00.000Z' } }])
+  })
+
+  it('clearing the last answer clears doneAt and queues it, even when that answer is a sleep time', async () => {
+    await repository.putSyncRecords([remote({ mood: null, moodTags: null, drinks: null, goodGroups: null, limitAnswer: null })])
+    await repository.saveAnswers(day, { sleepEnd: '2026-11-29T07:00:00+01:00' }, options())
+    await repository.setDoneAt(day, '2026-11-29T20:10:00.000Z', options())
+    await outbox.discard([{ table: 'checkins', id: 'server-1' }])
+
+    await repository.saveAnswers(day, { sleepEnd: null }, options('2026-11-29T20:30:00.000Z'))
+
+    expect(await repository.loadDay(day)).toMatchObject({ doneAt: null })
+    expect(await outbox.peek(10)).toMatchObject([{ operation: 'update', record: { doneAt: null } }])
   })
 
   it('queues a delete as a tombstone update', async () => {
@@ -96,15 +130,20 @@ describe('check-in repository: queueing for sync', () => {
 })
 
 describe('check-in repository: sync store', () => {
-  it('writes pulled records and keeps the local-only fields', async () => {
+  it('writes pulled records with their doneAt and keeps the local-only fields', async () => {
     await repository.putSyncRecords([remote()])
-    await repository.setDoneAt(day, '2026-11-29T21:30:00.000Z', options())
-    await repository.putSyncRecords([remote({ mood: 3, updatedAt: '2026-11-29T22:00:00.000000+00:00' })])
+    await repository.saveAnswers(day, { sleepEnd: '2026-11-29T07:00:00+01:00' }, options())
+    const pulled = remote({ mood: 3, doneAt: '2026-11-29T21:30:00.000+00:00', updatedAt: '2026-11-29T22:00:00.000000+00:00' })
+    await repository.putSyncRecords([pulled])
 
-    expect(await repository.loadDay(day)).toMatchObject({ id: 'server-1', mood: 3, moodTags: ['work'], doneAt: '2026-11-29T21:30:00.000Z' })
-    expect((await repository.getSyncRecords(['server-1'])).get('server-1')).toEqual(
-      remote({ mood: 3, updatedAt: '2026-11-29T22:00:00.000000+00:00' }),
-    )
+    expect(await repository.loadDay(day)).toMatchObject({
+      id: 'server-1',
+      mood: 3,
+      moodTags: ['work'],
+      sleepEnd: '2026-11-29T07:00:00+01:00',
+      doneAt: '2026-11-29T21:30:00.000+00:00',
+    })
+    expect((await repository.getSyncRecords(['server-1'])).get('server-1')).toEqual(pulled)
   })
 
   it('keeps tombstones, which the day list leaves out', async () => {
@@ -150,7 +189,8 @@ describe('check-in repository: sync store', () => {
     await repository.setDoneAt(day, '2026-11-29T20:10:00.000Z', options())
 
     await repository.removeRecords(['id-1'])
-    await repository.putSyncRecords([remote({ mood: 4 })])
+    // The server copy carries the pushed doneAt.
+    await repository.putSyncRecords([remote({ mood: 4, doneAt: '2026-11-29T20:10:00.000Z' })])
 
     expect(await repository.loadDay(day)).toMatchObject({
       id: 'server-1',

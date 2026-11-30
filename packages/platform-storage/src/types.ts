@@ -40,6 +40,11 @@ export type StorageErrorCode =
   | 'migrationFailed'
   | 'invalidStoredKey'
   | 'encryptionUnavailable'
+  // Decision 44: an AI-logging grant needs a granted health-data consent first.
+  | 'healthConsentRequired'
+  // Dr. Fatima's ruling (30 Nov 2026): withdrawing the health-data consent must also withdraw AI logging; use
+  // withdrawHealthConsent, which records both rows together.
+  | 'aiWithdrawalRequired'
   | 'openFailed'
 
 // Local profile row (architecture doc, section 5.1). Booleans are stored as 0 or 1.
@@ -79,7 +84,8 @@ export type ConsentSyncRecord = {
   deleted: boolean
   deviceId: string | null
   purpose: string
-  item: null
+  // Only buddy_sharing rows carry an item. The phone does not record those yet and does not store pulled ones.
+  item: string | null
   consentVersion: string
   granted: boolean
   decidedAt: string
@@ -144,7 +150,8 @@ export type SyncOutboxEntry = SyncOutboxKey & {
 }
 
 // A check-in as it syncs (apps/backend README, "Check-in wire format"), camelCase. The local-only columns
-// (sleep times, done time) are not in it and are kept when a pulled record is written.
+// (sleep times) are not in it and are kept when a pulled record is written. `doneAt` syncs since migration 7
+// (architecture 5.3.4 decision 9; backend 20261207100000).
 export type CheckInSyncRecord = {
   id: string
   updatedAt: string
@@ -160,6 +167,8 @@ export type CheckInSyncRecord = {
   limitAnswer: boolean | null
   limitGroups: readonly string[] | null
   extras: readonly string[] | null
+  // When Done was tapped (ISO 8601), null when not done.
+  doneAt: string | null
 }
 
 export type ProfileInput = {

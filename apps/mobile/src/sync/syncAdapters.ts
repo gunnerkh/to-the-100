@@ -1,6 +1,8 @@
 import type {
   CheckInRepository,
   CheckInSyncRecord,
+  ConsentSyncRecord,
+  ConsentSyncRepository,
   FoodDayRepository,
   FoodDaySyncRecord,
   SyncOutboxEntry,
@@ -65,6 +67,32 @@ export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord | nul
     limitAnswer: booleanOrNull(fields.limitAnswer),
     limitGroups: listOrNull(fields.limitGroups),
     extras: listOrNull(fields.extras),
+    // Architecture 5.3.4 decision 9. A server without the column sends nothing: not done.
+    doneAt: stringOrNull(fields.doneAt),
+  }
+}
+
+/**
+ * A consent decision from the server's append-only `consents`. Rows without the decision fields are not stored.
+ * Purpose stays the server's snake_case name here; platform-storage turns it into the app's name when it stores it.
+ */
+export const toConsentSyncRecord = (record: SyncRecord): ConsentSyncRecord | null => {
+  const fields: Record<string, unknown> = record
+  const purpose = stringOrNull(fields.purpose)
+  const consentVersion = stringOrNull(fields.consentVersion)
+  const granted = booleanOrNull(fields.granted)
+  const decidedAt = stringOrNull(fields.decidedAt)
+  if (!purpose || !consentVersion || granted === null || !decidedAt) return null
+  return {
+    id: record.id,
+    updatedAt: record.updatedAt,
+    deleted: record.deleted,
+    deviceId: record.deviceId,
+    purpose,
+    item: stringOrNull(fields.item),
+    consentVersion,
+    granted,
+    decidedAt,
   }
 }
 
@@ -112,16 +140,20 @@ export const localSyncTable = <TRecord extends SyncRecord>(
   listIds: () => repository.listIds(),
 })
 
-/** The tables this app keeps locally: check-ins, food days and the weekly review tables (not its local state). */
+/** The tables this app keeps locally: consents, check-ins, food days and the weekly review tables (not its local state). */
 export const localSyncTables = ({
+  consents,
   checkIns,
   foodDays,
   weekly,
 }: {
+  /** Append-only history: pulled decisions are added, never edited (platform-storage createConsentSyncRepository). */
+  consents?: ConsentSyncRepository
   checkIns: CheckInRepository
   foodDays: FoodDayRepository
   weekly: WeeklySyncRepositories
 }): LocalSyncTables => ({
+  ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
   checkins: localSyncTable(checkIns, toCheckInSyncRecord),
   food_days: localSyncTable(foodDays, toFoodDaySyncRecord),
   weekly_answers: localSyncTable(weekly.weeklyAnswers, toWeeklyAnswersSyncRecord),
