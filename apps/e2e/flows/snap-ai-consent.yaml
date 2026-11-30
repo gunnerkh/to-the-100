@@ -1,0 +1,167 @@
+# AI reading consent (snap-confirm 15; test cases 1-4 and 6 in 15.7), with the fake AI client. A fresh install, so
+# AI reading has never been asked.
+# Expected:
+# - 1: the first tap of "Say it" opens the consent screen before anything else; the placeholders show raw in this
+#   build ({AI_VENDOR_NAME}); "Read more" opens the longer text and its back arrow returns.
+# - 3: ✕ stores nothing and goes back to the Snap or say screen; "Say it" asks again.
+# - 2 and 4: "Choose foods instead" opens the check-in; the next tap asks again (no other reminder anywhere).
+# - 6: Me → Privacy and data shows AI reading Off; the row opens the consent screen (it never flips by itself);
+#   "Agree and continue" turns it On; "Turn off" asks first ("Turn off AI reading?") and turns it Off; the next
+#   "Take a photo" shows the consent screen again.
+# The stored rows and their push to the server are covered by apps/mobile/src/aiConsent.test.ts and the local
+# Supabase test (apps/mobile/src/aiExtract.integration.test.ts).
+appId: com.tothe100.app
+name: Snap or say - AI reading consent, decline, close, turn on and off in Me
+tags:
+  - snap
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow:
+    file: subflows/snap-open.yaml
+    env:
+      AI_CONSENT: ask
+
+# 1: first tap.
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.aiConsent
+    timeout: 5000
+- assertVisible:
+    id: snap.aiConsent.title
+    text: 'Photo and voice logging uses AI'
+- assertNotVisible:
+    id: snap.aiConsent.changed
+- assertNotVisible:
+    id: snap.voice
+- assertVisible:
+    id: snap.aiConsent.agree
+    text: 'Agree and continue'
+- assertVisible:
+    id: snap.aiConsent.decline
+    text: 'Choose foods instead'
+- takeScreenshot: snap-consent-01-screen-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: snap.aiConsent.readMore
+- tapOn:
+    id: snap.aiConsent.readMore
+- extendedWaitUntil:
+    visible:
+      id: snap.aiConsent.more
+    timeout: 3000
+- assertVisible:
+    id: snap.aiConsent.more.title
+    text: 'How AI reading works'
+- tapOn:
+    id: snap.aiConsent.more.back
+- extendedWaitUntil:
+    visible:
+      id: snap.aiConsent.agree
+    timeout: 3000
+
+# 3: ✕ stores nothing.
+- tapOn:
+    id: snap.aiConsent.close
+- extendedWaitUntil:
+    visible:
+      id: snap.screen
+    timeout: 3000
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.aiConsent
+    timeout: 5000
+
+# 2: "Choose foods instead" opens the check-in.
+- tapOn:
+    id: snap.aiConsent.decline
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# 6: Me → Privacy and data.
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: me.privacy.aiReading
+- assertVisible:
+    id: me.privacy.aiReading.off
+    text: 'Off'
+- tapOn:
+    id: me.privacy.aiReading
+- extendedWaitUntil:
+    visible:
+      id: snap.aiConsent
+    timeout: 5000
+- assertVisible:
+    id: snap.aiConsent.decline
+    text: 'Not now'
+- tapOn:
+    id: snap.aiConsent.agree
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.aiReading.on
+    timeout: 5000
+- assertVisible:
+    id: me.privacy.aiReading.on
+    text: 'On'
+- takeScreenshot: snap-consent-02-me-on-${LANGUAGE}
+- tapOn:
+    id: me.privacy.aiReading
+- extendedWaitUntil:
+    visible:
+      id: me.aiOff
+    timeout: 3000
+- assertVisible:
+    id: me.aiOff.title
+    text: 'Turn off AI reading\?'
+- tapOn:
+    id: me.aiOff.confirm
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.aiReading.off
+    timeout: 5000
+
+# 4 and 6: the next AI tap asks again.
+- tapOn:
+    id: tabs.bar.home
+- runFlow:
+    file: subflows/snap-open.yaml
+    env:
+      AI_CONSENT: ask
+- tapOn:
+    id: snap.screen.takePhoto
+- extendedWaitUntil:
+    visible:
+      id: snap.aiConsent
+    timeout: 5000
+- tapOn:
+    id: snap.aiConsent.close
+- extendedWaitUntil:
+    visible:
+      id: snap.screen
+    timeout: 3000
+- tapOn:
+    id: snap.screen.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

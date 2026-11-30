@@ -9,7 +9,7 @@ export type { SyncStateRepository } from './syncStateRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
 export { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
 export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
-export { createOnboardingRepository } from './onboardingRepository'
+export { consentSyncTable, createOnboardingRepository, toConsentSyncRecord } from './onboardingRepository'
 export type { OnboardingRepository } from './onboardingRepository'
 export { defaultDatabaseName, expoSecureKeyStore, openEncryptedDatabase } from './openEncryptedDatabase'
 export type { OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
@@ -23,15 +23,19 @@ export { createFocusRepository, focusSyncTable, toFocusSyncRecord } from './focu
 export type { FocusRepository } from './focusRepository'
 export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'
+export type { SyncedTable } from './syncedTable'
 export type {
   FocusInput,
   FocusRecord,
+  FocusSyncRecord,
   PeriodicAnswer,
   PeriodicAnswerRecord,
+  PeriodicAnswerSyncRecord,
   PeriodicAnswerType,
   RecordChangeHook,
   WeeklyAnswers,
   WeeklyAnswersRecord,
+  WeeklyAnswersSyncRecord,
   WriteOptions,
 } from './types'
 export type {
@@ -39,6 +43,7 @@ export type {
   CheckInRecord,
   CheckInSyncRecord,
   ConsentRecord,
+  ConsentSyncRecord,
   FoodDayLog,
   FoodDayRecord,
   FoodDaySyncRecord,

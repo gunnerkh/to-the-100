@@ -14,11 +14,18 @@ import {
   sessionAccessToken,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
+import { createOnboardingRepository } from '@tothe100/platform-storage'
+import type { RpcCaller } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
+import './nodeFetchTiming'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
 import { fetch as nodeFetch } from 'undici'
+import { createAiConsentGate } from './aiConsent'
 import type { AiExtractRequest } from './aiExtractClient'
+import { healthConsentPurpose } from './consts'
 import { createSupabaseAiExtractClient } from './supabaseAiExtractClient'
+import { createAppSync } from './sync'
+import { openTestDatabase } from './sync/testDatabase'
 
 // platform-auth's index also exports the Keychain store; this test keeps sessions in memory instead.
 jest.mock('expo-secure-store', () => ({}))
@@ -63,7 +70,7 @@ const signedInPhone = async (email: string, hasAiConsent: () => Promise<boolean>
   const auth = createAuthService(client.auth)
   expect(await auth.verifyEmailCode(email, await emailCode(email))).toBe('signedIn')
   const call = createEdgeFunctionCaller({ url: url ?? '', anonKey: anonKey ?? '', accessToken: sessionAccessToken(client.auth), fetch: realFetch })
-  return { auth, ai: createSupabaseAiExtractClient({ call, hasAiConsent }) }
+  return { auth, ai: createSupabaseAiExtractClient({ call, hasAiConsent }), rpc: ((fn, args) => client.rpc(fn, args)) as RpcCaller }
 }
 
 const voice: AiExtractRequest = { kind: 'voice', transcript: 'Lentil soup and a salad', timeZone: 'Asia/Baku', locale: 'en' }
@@ -124,5 +131,62 @@ describeIfStack('AI client against the local edge functions (fake vendor)', () =
       status: 'could_not_read',
       reason: 'unavailable',
     })
+  })
+})
+
+// The consent screen's decision as the app stores it: a local row, queued in the outbox and pushed with the app's own
+// sync (sync_push into public.consents) before the read; the server's version check then accepts it. Development
+// builds record major 0 ("0.1-en"), so the script serves the functions with AI_CONSENT_REQUIRED_MAJOR=0.
+describeIfStack('AI consent from the phone, through the sync outbox, to ai-extract (snap-confirm 15)', () => {
+  const email = `ai-consent-${randomUUID()}@example.test`
+  let userId = ''
+
+  beforeAll(async () => {
+    const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true })
+    if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code})`)
+    userId = data.user.id
+  })
+
+  afterAll(async () => {
+    if (userId) await admin().auth.admin.deleteUser(userId)
+  })
+
+  it('agree: the row reaches the server and the read goes through; turn off: reads are refused again', async () => {
+    const db = await openTestDatabase()
+    const consents = createOnboardingRepository(db)
+    // Sync needs the health-data consent (onboarding screen 3); it is pushed too.
+    await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: 'test-default', granted: true, recordedAt: new Date().toISOString() })
+    const gateRef: { status: () => Promise<string> } = { status: async () => 'needed' }
+    const { auth, ai, rpc } = await signedInPhone(email, async () => (await gateRef.status()) === 'granted')
+    const sync = await createAppSync({
+      db,
+      backend: { auth, rpc },
+      hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
+      allowsProductEvents: async () => false,
+      appVersion: 'test',
+      newId: randomUUID,
+      now: () => new Date(),
+    })
+    sync.stop()
+    const gate = createAiConsentGate({ openConsents: async () => consents, openSync: async () => sync, newId: randomUUID, now: () => new Date() })
+    gateRef.status = gate.status
+
+    // Not asked yet: the phone sends nothing.
+    expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
+
+    await gate.decide(true, 'en')
+    await gate.beforeRead()
+    expect((await sync.outbox.pendingIds('consents')).size).toBe(0)
+    const { data: stored } = await admin().from('consents').select('purpose, consent_version, granted').eq('user_id', userId).eq('purpose', 'ai_logging')
+    expect(stored).toEqual([{ purpose: 'ai_logging', consent_version: '0.1-en', granted: true }])
+    // The fake vendor finds no food in this text: a real answer from ai-extract, not a refusal.
+    expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'not_found' })
+
+    // Withdrawn in Me: the phone stops at once, and the server refuses too once the "no" is pushed.
+    await gate.decide(false, 'en')
+    expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
+    await gate.beforeRead()
+    const { ai: otherPhone } = await signedInPhone(email, async () => true)
+    expect(await otherPhone.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
   })
 })

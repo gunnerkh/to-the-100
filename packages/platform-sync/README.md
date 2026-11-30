@@ -71,7 +71,8 @@ One entry per record, with an operation: `insert` for a record created on this d
 
 ## Not built yet
 
-- Sync for the other tables (profile, consents, food days and the rest): each needs a local table with the sync columns and the four store operations.
+- Sync for the other tables (profile and the rest): each needs a local table with the sync columns and the four store operations.
+- Pulling `consents`. Consent decisions are **pushed only** (Sulaman, 30 Nov 2026): `platform-storage` `recordConsent` queues every new row as an `insert` into `consents` in the same transaction (purpose in the server's snake_case, `consent_version`, `decided_at`), and the app pushes a waiting AI-logging decision before the first AI read (`apps/mobile/src/aiConsent.ts`, snap-confirm 15.1). The accepted rows are not stored back (no local sync table), and another phone's decisions are not pulled: the server's own check (`ai-extract`'s 403 `consent_required`) covers a withdrawal made elsewhere.
 - Carrying the table and reason with `sync_change_parked`: needs two enum-checked columns on `events` (Dr. Fatima to agree first).
 
 ## Round 2 decisions (architecture 5.3.2): all coded

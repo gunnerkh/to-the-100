@@ -194,28 +194,28 @@ export const ja: TranslationResource = {
     close: "閉じる",
     checking: "お待ちください…",
     offline: {
-      button: "インターネットが必要です",
-      line: "写真と声での記録にはインターネットが必要です。食べ物はタップで選べます。",
-      a11yLabel: "{label}。インターネットが必要です。現在使えません。",
+      button: "インターネット接続が必要です",
+      line: "写真と声での記録にはインターネット接続が必要です。食べ物はタップで選べます。",
+      a11yLabel: "{label}。インターネット接続が必要です。現在使えません。",
     },
     // New (Gunduz): Seima to confirm.
     unavailable: {
       line: "写真と声での記録は、この端末ではまだ使えません。食べ物はタップで選べます。",
     },
     cameraOff: {
-      title: "To-the-100のカメラがオフになっています",
-      body: "ギャラリーから写真を選ぶか、食べ物を選んでください。カメラを使うには、端末の設定でオンにしてください。",
-      gallery: "ギャラリーから選ぶ",
+      title: "カメラへのアクセスがオフです",
+      body: "代わりに、アルバムから写真を選ぶか、食べ物を選んで記録できます。カメラを使うには、スマートフォンの設定でオンにしてください。",
+      gallery: "アルバムから選ぶ",
       openSettings: "設定を開く",
       iosPath: "設定 → To-the-100 → カメラ",
       androidPath: "設定 → アプリ → To-the-100 → 権限 → カメラ",
     },
     voice: {
       title: "声で入力",
-      prompt: "食べた物、飲んだ物、したことを教えてください",
+      prompt: "食べたもの、飲んだもの、したことを教えてください",
       examples: "例：「味噌汁とご飯」・「友人とビール2杯」・「40分歩いた」",
-      fieldLabel: "食べた物、飲んだ物、したこと",
-      hint: "キーボードのマイクをタップして話してください。端末が文字にします。",
+      fieldLabel: "食べたもの、飲んだもの、したこと",
+      hint: "キーボードのマイクをタップして話してください。話した言葉が文字になります。",
       empty: "まず話すか、入力してください。",
     },
     reading: {
@@ -225,8 +225,8 @@ export const ja: TranslationResource = {
       cancel: "キャンセル",
     },
     title: {
-      meal: "あなたの食事",
-      drink: "あなたの飲み物",
+      meal: "食事の内容",
+      drink: "飲み物の内容",
       voice: "話した内容",
     },
     aiTag: "AI",
@@ -234,7 +234,7 @@ export const ja: TranslationResource = {
     checkLine: "確認が必要な項目：{count, plural, other {#件}}",
     photoDeleted: "写真は読み取り後に削除されました。",
     audioDeleted: "音声は読み取り後に削除されました。",
-    photoA11yLabel: "あなたの写真",
+    photoA11yLabel: "読み取った写真",
     transcript: "「{text}」",
     section: {
       food: "食べ物",
@@ -246,8 +246,8 @@ export const ja: TranslationResource = {
       countsAs: "{groups}",
       groupSeparator: "・",
       noGroup: "食品グループなし",
-      unsure: "自信がありません・ご確認ください",
-      unsureA11y: "自信がありません。ご確認ください",
+      unsure: "はっきりしません・ご確認ください",
+      unsureA11y: "はっきりしません。ご確認ください",
       change: "変更",
       changeA11yLabel: "{name}を変更",
       remove: "削除",
@@ -282,11 +282,11 @@ export const ja: TranslationResource = {
     },
     activityKind: {
       walk: "散歩",
-      cycling: "サイクリング",
+      cycling: "自転車",
       housework: "家事",
       gardening: "庭仕事",
       swimming: "水泳",
-      strength: "筋トレ",
+      strength: "筋力トレーニング",
       other: "その他",
     },
     people: {
@@ -319,7 +319,7 @@ export const ja: TranslationResource = {
       otherSize: "その他の量",
       otherSizeLabel: "量（ml）",
       strength: "度数",
-      strengthNotSure: "わからない",
+      strengthNotSure: "わかりません",
       howMany: "杯数",
       total: "約{count, plural, other {#ドリンク}}",
       activity: "活動",
@@ -352,7 +352,7 @@ export const ja: TranslationResource = {
   },
   ai: {
     limit: {
-      freeReached: "今日のAI記録（3回）を使い切りました。食べ物を自分で選ぶか、Plusで無制限に記録できます。",
+      freeReached: "今日のAI記録3回分を使い切りました。食べ物はタップで選べます。Plusなら、AI記録を1日30回まで使えます。",
       fairUseReached: "今日はたくさん記録しました。写真と声での記録は明日また使えます。食べ物はタップで選べます。",
     },
     read: {
@@ -369,7 +369,7 @@ export const ja: TranslationResource = {
     checkInRowA11yLabel: '今日のチェック、{value}',
     checkInDoneA11yLabel: '今日のチェック、完了。回答を変更する',
     startCheckIn: 'チェックをはじめる',
-    finishCheckIn: 'チェックを終える',
+    finishCheckIn: 'チェックの続きをする',
     doneMessage: '今日はすべて完了です。また明日。',
     greeting: {
       morning: 'おはようございます',
@@ -377,43 +377,43 @@ export const ja: TranslationResource = {
       evening: 'こんばんは',
       welcomeBack: 'おかえりなさい',
     },
-    offline: 'オフライン・あとで同期します',
+    offline: 'オフライン・接続後に反映します',
     score: {
       label: 'To-the-100スコア',
-      outOf100: '/ 100点',
+      outOf100: '/ 100',
       ringTotal: '/ {total}',
       building: 'スコアを準備中・あと{missing, plural, other {#項目}}を追加',
       baseline: 'はじめの1週間・{day}日目（{total}日中）',
       waiting: {
-        sat: '土曜日のふりかえりのあとに、はじめて比べます',
-        sun: '日曜日のふりかえりのあとに、はじめて比べます',
-        mon: '月曜日のふりかえりのあとに、はじめて比べます',
+        sat: 'はじめての比較は、土曜日のふりかえりのあとです',
+        sun: 'はじめての比較は、日曜日のふりかえりのあとです',
+        mon: 'はじめての比較は、月曜日のふりかえりのあとです',
       },
-      updated: 'スコアの計算を更新しました',
+      updated: 'スコアの計算方法を更新しました',
       seeWhatChanged: '変更点を見る',
       trendUp: '先週より{count}点アップ',
       trendSame: '先週と同じ',
       trendDown: '先週より{count}点ダウン',
       seeWhy: '理由を見る',
       off: 'スコアはオフです・オンにする',
-      areas: '{total}項目中{count}項目・しくみ',
+      areas: '{total}項目中{count}項目・スコアのしくみ',
       howItWorks: 'スコアのしくみ',
       loadingA11yLabel: 'スコアを読み込んでいます',
       a11y: {
         number: 'To-the-100スコア、100点中{score}点。',
         baseline: 'はじめの1週間、{day}日目（{total}日中）。',
         waiting: {
-          sat: '土曜日のふりかえりのあとに、はじめて比べます。',
-          sun: '日曜日のふりかえりのあとに、はじめて比べます。',
-          mon: '月曜日のふりかえりのあとに、はじめて比べます。',
+          sat: 'はじめての比較は、土曜日のふりかえりのあとです。',
+          sun: 'はじめての比較は、日曜日のふりかえりのあとです。',
+          mon: 'はじめての比較は、月曜日のふりかえりのあとです。',
         },
-        updated: 'スコアの計算を更新しました。',
+        updated: 'スコアの計算方法を更新しました。',
         trendUp: '先週より{count}点アップ。',
         trendSame: '先週と同じ。',
         trendDown: '先週より{count}点ダウン。',
         areas: '{total}項目中{count}項目を記録済み。',
         building:
-          'スコアはまだ表示されません。{total}項目中{count}項目を記録済み。あと{missing, plural, other {#項目}}を追加するとスコアが表示されます。',
+          'To-the-100スコアはまだ表示されません。{total}項目中{count}項目を記録済み。あと{missing, plural, other {#項目}}を追加するとスコアが表示されます。',
         off: 'To-the-100スコアはオフです。オンにする',
       },
     },
@@ -424,7 +424,7 @@ export const ja: TranslationResource = {
     },
     sleepLabel: '睡眠',
     sleepValue: '{hours}時間{minutes}分',
-    sleepConfirm: 'チェックで確認',
+    sleepConfirm: '今日のチェックで確認',
     stepsLabel: '歩数',
     stepsValue: '{steps} / {goal}',
     stepsNotInYet: 'まだ届いていません',
@@ -444,7 +444,7 @@ export const ja: TranslationResource = {
       a11yLabel: '今週の目標、{area}。{progress}。',
     },
     areas: {
-      title: 'あなたの項目',
+      title: '項目',
       group: {
         physical: 'からだ',
         dailyHabits: '毎日の習慣',
@@ -914,15 +914,15 @@ export const ja: TranslationResource = {
     emailSignIn: {
       emailLabel: 'メールアドレス',
       sendCode: 'コードを送信',
-      codeSent: '{email} にコードを送信しました。ここに入力してください。',
-      codeLabel: 'メールに記載のコード',
+      codeSent: '{email}宛てにコードを送りました。届いたコードを入力してください。',
+      codeLabel: 'メールに届いたコード',
       verify: 'ログイン',
       resend: '新しいコードを送信',
       invalidEmail: 'メールアドレスを確認して、もう一度お試しください。',
-      rateLimited: '試行回数が多すぎます。数分待ってから、もう一度お試しください。',
-      sendFailed: 'コードを送信できませんでした。接続を確認して、もう一度お試しください。',
+      rateLimited: '何度も試されたため、一時的に使えません。数分待ってから、もう一度お試しください。',
+      sendFailed: 'コードを送れませんでした。インターネット接続を確認して、もう一度お試しください。',
       invalidCode: 'このコードは使えませんでした。確認するか、新しいコードを送信してください。',
-      verifyFailed: 'ログインできませんでした。接続を確認して、もう一度お試しください。',
+      verifyFailed: 'ログインできませんでした。インターネット接続を確認して、もう一度お試しください。',
     },
   },
   // NEEDS NATIVE REVIEW: proposed by Sulaman for the developer-only screen; Seima to check.
@@ -999,6 +999,89 @@ export const ja: TranslationResource = {
     export: {
       title: 'To-the-100 ヘルスデータの確認',
       noDailyValues: '日ごとの値は含まれていません。',
+    },
+  },
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
+  // into `lead` and `body` at the bold words (the full-width colon stays with the lead). `agree` is the button named
+  // in her `statement` draft.
+  // FOR SEIMA (no JA copy in the spec yet, English placeholder): `saveError` and the whole `more` page (translated
+  // with the privacy policy's AI section, 15.6).
+  aiConsent: {
+    title: '写真や声での記録にはAIを使います',
+    intro: '食事の写真、話した内容、検査結果の用紙を読み取るために、AIサービスに送ります。',
+    who: {
+      lead: '読み取る会社：',
+      body: '当社の委託先のAI企業、{AI_VENDOR_NAME}です。読み取りは{AI_REGION}で行います。',
+    },
+    what: {
+      lead: '読み取る内容：',
+      body: '送ったものだけです。食べ物、飲み物、活動、検査結果の用紙の数値を読み取ります。気分や声の調子を判断することはありません。',
+    },
+    kept: {
+      lead: '保存されるもの：',
+      body: '写真・録音・テキストは、読み取り後すぐに削除されます。当社も{AI_VENDOR_NAME}も保存せず、AIの学習にも使いません。保存するのは、ご自身で確認して確定した内容だけです。',
+    },
+    lab: {
+      lead: '検査結果の用紙：',
+      body: 'AIはページ全体を読み取るため、お名前が写ることがあります。撮影の前にお名前を隠すこともできます。保存されるのは、確定した数値だけです。',
+    },
+    choice: {
+      lead: '選べます：',
+      body: 'いつでも、食べ物を選んだり数値を入力したりして記録できます。この設定は、マイページ →「プライバシーとデータ」でいつでもオフにできます。',
+    },
+    readMore: '詳しく見る',
+    statement:
+      '「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙を{AI_VENDOR_NAME}に送って読み取ることに同意します。',
+    agree: '同意して続ける',
+    decline: {
+      lab: '数値を入力する',
+    },
+    changed: 'AIによる読み取りの方法が変わりました。引き続き使うには、内容を確認して、あらためて同意してください。',
+    saveError: "Your choice wasn't saved. Please try again.",
+    more: {
+      title: 'How AI reading works',
+      why: {
+        lead: 'Why we use AI:',
+        body: 'so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.',
+      },
+      sent: {
+        lead: 'What is sent:',
+        body: 'the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
+      },
+      whoWhere: {
+        lead: 'Who and where:',
+        body: '{AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}',
+      },
+      howLong: {
+        lead: 'How long:',
+        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI reads (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
+      },
+      rights: {
+        lead: 'Your rights:',
+        body: "you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.",
+      },
+      legal: {
+        lead: 'Legal basis:',
+        body: 'your explicit consent. {MARKET_LEGAL_LINE}',
+      },
+    },
+  },
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts (snap-confirm 15.6); `title` from her `choice` draft.
+  // FOR SEIMA (English placeholder): `on`, `off`, `loadError`.
+  me: {
+    privacy: {
+      title: 'プライバシーとデータ',
+      aiReading: 'AIによる写真・音声の読み取り',
+      aiReadingHelper: '食事の写真・音声・検査結果の用紙は、{AI_VENDOR_NAME}が読み取ります。',
+      on: 'On',
+      off: 'Off',
+      loadError: "This setting couldn't be loaded.",
+      aiOff: {
+        title: 'AIによる読み取りをオフにしますか？',
+        body: '写真・音声・検査結果の用紙は、読み取りのために送られなくなります。すでに保存した記録はそのまま残ります。食べ物を選んだり、数値を入力したりする記録は引き続き使えます。',
+        confirm: 'オフにする',
+        cancel: 'オンのままにする',
+      },
     },
   },
 }

@@ -4,7 +4,7 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import { createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
-import { createAppSync, parkedEventName, type AppSyncDependencies } from './appSync'
+import { appPullTables, createAppSync, parkedEventName, type AppSyncDependencies } from './appSync'
 import { toCheckInSyncRecord } from './syncAdapters'
 import { openTestDatabase } from './testDatabase'
 
@@ -134,7 +134,7 @@ describe('createAppSync', () => {
     ])
     expect(server.pushes[0]?.p_records[0]?.record).not.toHaveProperty('sleep_start')
     expect(server.pushes[0]?.p_records[0]?.record).not.toHaveProperty('user_id')
-    expect(jest.mocked(server.rpc).mock.calls.filter(([fn]) => fn === 'sync_pull').map(([, args]) => args.p_table)).toEqual(['checkins', 'food_days'])
+    expect(jest.mocked(server.rpc).mock.calls.filter(([fn]) => fn === 'sync_pull').map(([, args]) => args.p_table)).toEqual(appPullTables)
     expect(await sync.outbox.size()).toBe(0)
   })
 
@@ -192,24 +192,54 @@ describe('createAppSync', () => {
     expect(await sync.foodDays.loadDay(day)).toMatchObject({ id: foodRow.id, goodGroups: ['fruit'], alcoholGrams: 0, logCount: 0 })
   })
 
-  it('pulls the weekly review tables only once their repositories are passed', async () => {
-    const memory = () => ({
-      getSyncRecords: jest.fn(async () => new Map()),
-      putSyncRecords: jest.fn(async () => undefined),
-      markDeleted: jest.fn(async () => undefined),
-      removeRecords: jest.fn(async () => undefined),
-      listIds: jest.fn(async () => []),
-    })
-    const weeklyAnswers = memory()
-    const weeklyRow = { id: '33333333-3333-4333-8333-333333333333', week_start: '2026-11-24', social_days: 3, call_share: 0.5, strength_days: null, sitting_hours: 7.5, tv_hours: null, cigarettes: null, completed_at: null, updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
+  it('pulls the weekly review tables into their local tables', async () => {
+    const weeklyRow = { id: '33333333-3333-4333-8333-333333333333', week_start: '2026-11-24', social_days: 3, call_share: 0.5, strength_days: null, sitting_hours: 7.5, tv_hours: null, cigarettes: null, completed_at: '2026-11-30T09:00:00.000Z', updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
+    const weightRow = { id: '44444444-4444-4444-8444-444444444444', answer_type: 'weight', answered_on: '2026-11-29', value: 72.4, item_answers: null, updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
+    const focusRow = { id: '55555555-5555-4555-8555-555555555555', week_start: '2026-12-01', pillar: 'sleep', action: 'sleep.sameBedtime', progress_days: 10, dismissed_pillars: ['activity'], updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
-    const server = fakeRpc({ pulls: [empty, empty, { records: [weeklyRow], next_cursor: 'w1', has_more: false }] })
-    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, weekly: { weeklyAnswers, focus: memory() } })
-    expect(sync.pullTables).toEqual(['checkins', 'food_days', 'weekly_answers', 'focus'])
+    const page = (record: unknown, cursor: string) => ({ records: [record], next_cursor: cursor, has_more: false })
+    const server = fakeRpc({ pulls: [empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), page(focusRow, 'f1')] })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const listener = jest.fn()
+    sync.onTableChanged('focus', listener)
+    expect(sync.pullTables).toEqual(['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus'])
+
     await sync.syncNow()
-    expect(weeklyAnswers.putSyncRecords).toHaveBeenCalledWith([
-      expect.objectContaining({ id: weeklyRow.id, weekStart: '2026-11-24', socialDays: 3, callShare: 0.5, sittingHours: 7.5, strengthDays: null, completedAt: null }),
+    expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
+    expect(await sync.weeklyAnswers.loadWeek('2026-11-24')).toMatchObject({ id: weeklyRow.id, socialDays: 3, callShare: 0.5, sittingHours: 7.5, strengthDays: null, completedAt: weeklyRow.completed_at })
+    expect(await sync.periodicAnswers.listAnswers('2026-11-01')).toMatchObject([{ id: weightRow.id, answerType: 'weight', value: 72.4 }])
+    expect(await sync.focus.listFocus('2026-11-01', '2026-12-31')).toMatchObject([{ id: focusRow.id, pillar: 'sleep', progressDays: 10, dismissedPillars: ['activity'] }])
+    expect(listener).toHaveBeenCalled()
+    // Pulled records are not pushed back.
+    expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('pushes a weekly review save in the wire format, and its delete as a tombstone', async () => {
+    const server = fakeRpc()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
+    await sync.weeklyAnswers.saveAnswers('2026-11-24', { socialDays: 2, callShare: 1 }, options)
+    await sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: '2026-11-30', value: 81.2, itemAnswers: null }, options)
+    await sync.focus.saveFocus({ weekStart: '2026-12-01', pillar: 'activity', action: 'activity.walkAfterDinner', progressDays: 0, dismissedPillars: ['sleep'] }, options)
+
+    await sync.syncNow()
+    const byTable = Object.fromEntries(server.pushes.map((push) => [push.p_table, push.p_records]))
+    expect(byTable.weekly_answers).toEqual([
+      { op: 'insert', record: expect.objectContaining({ week_start: '2026-11-24', social_days: 2, call_share: 1, strength_days: null, completed_at: null, deleted: false }) },
     ])
+    expect(byTable.periodic_answers).toEqual([
+      { op: 'insert', record: expect.objectContaining({ answer_type: 'weight', answered_on: '2026-11-30', value: 81.2, item_answers: null }) },
+    ])
+    expect(byTable.focus).toEqual([
+      { op: 'insert', record: expect.objectContaining({ week_start: '2026-12-01', pillar: 'activity', progress_days: 0, dismissed_pillars: ['sleep'] }) },
+    ])
+    // Never user_id: the server sets it.
+    expect(server.pushes.every((push) => push.p_records.every(({ record }) => !('user_id' in record)))).toBe(true)
+    expect(await sync.outbox.size()).toBe(0)
+
+    await sync.focus.deleteFocus('2026-12-01', { updatedAt: now().toISOString(), deviceId: sync.deviceId })
+    await sync.syncNow()
+    expect(server.pushes.at(-1)).toMatchObject({ p_table: 'focus', p_records: [{ op: 'update', record: { deleted: true, week_start: '2026-12-01' } }] })
   })
 
   it('unparks parked changes once after an app update', async () => {

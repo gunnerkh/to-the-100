@@ -250,3 +250,46 @@ describe('toast after Done', () => {
     expect(await screen.findByTestId('home.toast.changesSaved')).toBeTruthy()
   })
 })
+
+describe('"Saved to today." after a Snap or say log', () => {
+  // Stands in for app/snap.tsx's onSaved, which knows where Snap or say was opened from.
+  const SnapSaved = ({ place }: { place: 'home' | 'checkInSheet' }) => {
+    const { showToast } = useCheckIn()
+    return <Text testID="probe.snapSaved" onPress={() => showToast('snapSaved', place)} />
+  }
+
+  const renderBoth = async (place: 'home' | 'checkInSheet') => {
+    const { Providers } = setUpCheckIn()
+    await render(
+      <Providers>
+        <HomeScreen onOpen={jest.fn()} />
+        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+        <SnapSaved place={place} />
+      </Providers>,
+    )
+    await screen.findByTestId('checkIn.footer.done')
+  }
+
+  it('from the check-in: drawn on the check-in sheet, which is on top, and not on Home under it', async () => {
+    await renderBoth('checkInSheet')
+    await fireEvent.press(screen.getByTestId('probe.snapSaved'))
+    expect(await screen.findByTestId('checkIn.toast.snapSaved')).toHaveTextContent(/Saved to today\./)
+    expect(screen.queryByTestId('home.toast.snapSaved')).toBeNull()
+  })
+
+  it('from Home: drawn on Home only', async () => {
+    await renderBoth('home')
+    await fireEvent.press(screen.getByTestId('probe.snapSaved'))
+    expect(await screen.findByTestId('home.toast.snapSaved')).toBeTruthy()
+    expect(screen.queryByTestId('checkIn.toast.snapSaved')).toBeNull()
+  })
+
+  it('Done on the sheet afterwards puts its own toast back on Home', async () => {
+    await renderBoth('checkInSheet')
+    await fireEvent.press(screen.getByTestId('probe.snapSaved'))
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.4'))
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+    expect(await screen.findByTestId('home.toast.checkInDone')).toBeTruthy()
+    expect(screen.queryByTestId('checkIn.toast.snapSaved')).toBeNull()
+  })
+})

@@ -104,7 +104,7 @@ env:
     timeout: 5000
 - assertVisible:
     id: snap.limit.body
-    text: "You've used today's 3 AI logs\\. Choose the foods instead, or get unlimited logs with Plus\\."
+    text: "You've used today's 3 AI logs\\. Choose the foods instead, or get up to 30 AI logs a day with Plus\\."
 - assertVisible:
     id: snap.limit.chooseFoods
     text: 'Choose foods'

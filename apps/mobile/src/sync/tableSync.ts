@@ -1,8 +1,8 @@
 import type { SyncRecord } from '@tothe100/platform-sync'
 
 /**
- * What a platform-storage repository provides so sync can keep its table (architecture 5.3). The check-in and
- * food-day repositories implement it; the weekly review repositories (platform-storage migration 6) must too.
+ * What a platform-storage repository provides so sync can keep its table (architecture 5.3). The check-in,
+ * food-day and weekly review repositories (weekly answers, periodic answers, focus) implement it.
  *
  * Records are in the wire shape: camelCase fields of the backend table's own columns (platform-sync maps them to
  * snake_case), plus `id`, `updatedAt`, `deleted` and `deviceId`. Local-only columns never appear in them.

@@ -208,6 +208,64 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect((await phoneA.sync.foodDays.loadDay(day))?.alcoholGrams).toBeCloseTo(13.02)
   })
 
+  it('syncs the weekly review (answers, typed weight, focus) to the other phone, then a deleted focus', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const week = '2026-11-23'
+    const focusWeek = '2026-11-30'
+    const options = () => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId })
+
+    await phoneA.sync.weeklyAnswers.saveAnswers(week, { socialDays: 3, callShare: 0.5, sittingHours: 7.5 }, options())
+    await phoneA.sync.weeklyAnswers.markCompleted(week, '2026-11-29T18:00:00.000Z', options())
+    await phoneA.sync.periodicAnswers.saveAnswer({ answerType: 'weight', answeredOn: '2026-11-29', value: 72.4, itemAnswers: null }, options())
+    await phoneA.sync.periodicAnswers.saveAnswer({ answerType: 'who5', answeredOn: '2026-11-29', value: 17, itemAnswers: [4, 3, 3, 4, 3] }, options())
+    await phoneA.sync.focus.saveFocus({ weekStart: focusWeek, pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 10, dismissedPillars: ['activity'] }, options())
+    const pushed = await syncOk(phoneA)
+    expect(pushed.pushed).toBe(4)
+    expect(pushed.parked).toEqual([])
+    expect(await phoneA.sync.outbox.size()).toBe(0)
+
+    const { data: weights, error } = await admin().from('periodic_answers').select('answer_type, value').eq('user_id', userId).eq('answer_type', 'weight')
+    if (error) throw new Error('Could not read the server periodic answers')
+    expect(weights).toEqual([{ answer_type: 'weight', value: 72.4 }])
+
+    await syncUntil(phoneB, async () => (await phoneB.sync.focus.listFocus(focusWeek, focusWeek)).length === 1)
+    const pulledWeek = await phoneB.sync.weeklyAnswers.loadWeek(week)
+    expect(pulledWeek).toMatchObject({ socialDays: 3, callShare: 0.5, sittingHours: 7.5, strengthDays: null })
+    // The server writes timestamptz as "+00:00"; the instant is what matters.
+    expect(new Date(pulledWeek?.completedAt ?? '').toISOString()).toBe('2026-11-29T18:00:00.000Z')
+    expect(await phoneB.sync.periodicAnswers.listAnswers('2026-11-01')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ answerType: 'weight', value: 72.4 }),
+        expect.objectContaining({ answerType: 'who5', value: 17, itemAnswers: [4, 3, 3, 4, 3] }),
+      ]),
+    )
+    expect(await phoneB.sync.focus.listFocus(focusWeek, focusWeek)).toMatchObject([{ pillar: 'sleep', progressDays: 10, dismissedPillars: ['activity'] }])
+
+    await phoneA.sync.focus.deleteFocus(focusWeek, { updatedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+    await syncUntil(phoneB, async () => (await phoneB.sync.focus.listFocus(focusWeek, focusWeek)).length === 0)
+  })
+
+  it('keeps one weekly answers row when both phones answer the same week offline', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const week = '2026-11-16'
+    const options = (phone: Phone) => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phone.sync.deviceId })
+
+    await phoneA.sync.weeklyAnswers.saveAnswers(week, { strengthDays: 1 }, options(phoneA))
+    await phoneB.sync.weeklyAnswers.saveAnswers(week, { strengthDays: 4 }, options(phoneB))
+    await syncOk(phoneA)
+    expect((await syncOk(phoneB)).rekeyed).toHaveLength(1)
+
+    const { data, error } = await admin().from('weekly_answers').select('id, strength_days').eq('user_id', userId).eq('week_start', week).eq('deleted', false)
+    if (error) throw new Error('Could not read the server weekly answers')
+    // Last write wins per row (architecture 5.3.4 decision 7).
+    expect(data).toEqual([{ id: expect.any(String), strength_days: 4 }])
+    await syncUntil(phoneA, async () => (await phoneA.sync.weeklyAnswers.loadWeek(week))?.strengthDays === 4)
+    expect((await phoneA.sync.weeklyAnswers.loadWeek(week))?.id).toBe(data[0]?.id)
+  })
+
   it('sends nothing from a phone without health-data consent, even when signed in', async () => {
     const phoneC = await openPhone('C', email, { consent: false })
     await phoneC.checkIns.saveAnswers('2026-11-28', { mood: 3 })

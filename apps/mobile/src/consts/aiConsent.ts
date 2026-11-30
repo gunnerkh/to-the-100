@@ -1,0 +1,31 @@
+// The AI reading consent text (snap-confirm 15, Dr. Fatima). Its version is stored with every decision as
+// `{major}.{minor}-{language}` ("1.0-az"), which the server's `ai-extract` checks against AI_CONSENT_REQUIRED_MAJOR.
+//
+// The vendor is not chosen yet (PRD open question 6), so the text still has its placeholders. Until they are filled
+// the screen shows the raw tokens (so nobody mistakes it for final text) and the version stays at major 0: a test
+// consent then never counts on a hosted project, where the required major is 1 or more (15.2). When the vendor and
+// counsel lines are filled in here, raise `aiConsentText` to 1.0 in the same change (aiConsent.test.ts checks both).
+// A major change (15.5: new vendor, region, kind of content, retention or use) raises the major and asks everyone
+// again with the "We've changed how AI reading works" line.
+
+export const aiConsentText = { major: 0, minor: 1 } as const
+
+// The values for the ICU placeholders in the `aiConsent.*` and `me.privacy.aiReadingHelper` strings.
+export const aiConsentPlaceholders = {
+  AI_VENDOR_NAME: '{AI_VENDOR_NAME}',
+  AI_VENDOR_ADDRESS: '{AI_VENDOR_ADDRESS}',
+  AI_REGION: '{AI_REGION}',
+  TRANSFER_LINE_IF_NEEDED: '{TRANSFER_LINE_IF_NEEDED}',
+  MARKET_LEGAL_LINE: '{MARKET_LEGAL_LINE}',
+} as const
+
+const consentLanguages = ['en', 'az', 'ja'] as const
+
+export type AiConsentLanguage = (typeof consentLanguages)[number]
+
+// The language part of the version: the language the text was shown in (pseudo-locales count as English).
+export const aiConsentLanguageOf = (language: string): AiConsentLanguage =>
+  consentLanguages.find((known) => language === known || language.startsWith(`${known}-`)) ?? 'en'
+
+export const aiConsentVersionFor = (language: string): string =>
+  `${aiConsentText.major}.${aiConsentText.minor}-${aiConsentLanguageOf(language)}`
