@@ -1,6 +1,9 @@
 # From Home: turns AI reading on in Me → Privacy and data if it is off (snap-confirm 15.4: the row opens the AI
 # consent screen, and only "Agree and continue" turns it on), then goes back to Home. Leaves it alone when it is on.
 # The way a user turns it on without starting a read, so the Snap or say flows can go straight to the camera or voice.
+# Decision 44: when the health-data consent is off (the Snap or say setups decline it in onboarding), the row shows
+# the health-data consent first; this ticks its box and agrees, then agrees to AI reading. In a checkbox market
+# (consent ruling 2: Azerbaijan, so any az_AZ locale) the AI screen has a box too, ticked first.
 appId: com.tothe100.app
 ---
 - tapOn:
@@ -22,8 +25,28 @@ appId: com.tothe100.app
           id: me.privacy.aiReading
       - extendedWaitUntil:
           visible:
-            id: snap.aiConsent
+            id: snap\.(aiConsent|healthConsent)
           timeout: 5000
+      - runFlow:
+          when:
+            visible:
+              id: snap.healthConsent
+          commands:
+            - tapOn:
+                id: snap.healthConsent.checkbox
+            - tapOn:
+                id: snap.healthConsent.agree
+            - extendedWaitUntil:
+                visible:
+                  id: snap.aiConsent
+                timeout: 5000
+      - runFlow:
+          when:
+            visible:
+              id: snap.aiConsent.checkbox
+          commands:
+            - tapOn:
+                id: snap.aiConsent.checkbox
       - tapOn:
           id: snap.aiConsent.agree
       - extendedWaitUntil:

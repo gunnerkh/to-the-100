@@ -215,6 +215,35 @@ describe('createAiConsentGate', () => {
     ])
   })
 
+  it('consent ruling 3 through the gate: withdrawHealth turns both off, grantHealth turns only health back on', async () => {
+    let tick = 0
+    const later = () => new Date(Date.parse('2026-11-30T10:00:00.000Z') + (tick += 1) * 60_000)
+    const azGate = createAiConsentGate({ openConsents: async () => createOnboardingRepository(db), openSync: async () => sync, newId, now: later, region: 'az' })
+    expect(azGate.market).toBe('az')
+    await azGate.decide(true, 'az')
+    expect(await azGate.status()).toBe('granted')
+
+    expect(await azGate.withdrawHealth()).toEqual({ aiWithdrawn: true })
+    expect(await azGate.hasHealthConsent()).toBe(false)
+    expect(await azGate.status()).toBe('needed')
+    const consents = createOnboardingRepository(db)
+    expect(await consents.latestConsent('healthProcessing')).toMatchObject({ granted: false, version: '2026-11-29-az', deviceId: sync.deviceId })
+    expect(await consents.latestConsent(aiLoggingConsentPurpose)).toMatchObject({ granted: false, version: aiConsentVersionFor('az') })
+
+    await azGate.grantHealth()
+    expect(await azGate.hasHealthConsent()).toBe(true)
+    expect(await consents.latestConsent('healthProcessing')).toMatchObject({ granted: true, version: '2026-11-29-az' })
+    // Not restored: the next AI tap shows the AI screen again.
+    expect(await azGate.status()).toBe('needed')
+
+    // Withdrawing again while AI reading is off stores only the health "no".
+    expect(await azGate.withdrawHealth()).toEqual({ aiWithdrawn: false })
+  })
+
+  it('the market comes from the region: unknown is the default market', () => {
+    expect(gate.market).toBe('default')
+  })
+
   it('still stores the decision when sync cannot open (pushed by a later sync)', async () => {
     const withoutSync = createAiConsentGate({
       openConsents: async () => createOnboardingRepository(db),

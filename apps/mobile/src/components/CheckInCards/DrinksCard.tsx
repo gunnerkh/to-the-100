@@ -25,7 +25,7 @@ const drinksFor: Record<DrinksChoice, number> = { none: 0, '1': 1, '2': 2, three
 // 10 g of pure alcohol; larger containers show their count (scoring spec 6.8, glossary G52).
 // TODO(Halimat): drink pictures per language; until then the sizes are text in a "See drink sizes" link.
 export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay, pastDay = false }: CardProps) => {
-  const base = pastDay ? 'weeklyReview.otherDays.open.drinks' : 'checkIn.drinks'
+  const base = pastDay ? 'weeklyReview.otherDays.drinks' : 'checkIn.drinks'
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()

@@ -1,3 +1,5 @@
+import type { ConsentMarket } from './onboarding'
+
 // The AI reading consent text (snap-confirm 15, Dr. Fatima). Its version is stored with every decision as
 // `{major}.{minor}-{language}` ("1.0-az"), which the server's `ai-extract` checks against AI_CONSENT_REQUIRED_MAJOR.
 //
@@ -29,3 +31,16 @@ export const aiConsentLanguageOf = (language: string): AiConsentLanguage =>
 
 export const aiConsentVersionFor = (language: string): string =>
   `${aiConsentText.major}.${aiConsentText.minor}-${aiConsentLanguageOf(language)}`
+
+// Per-market setting (Dr. Fatima's consent ruling, 30 Nov 2026, section 2): where a statement plus "Agree and
+// continue" may not count as explicit consent, the AI screen uses the onboarding T4 pattern instead: one unticked box
+// labelled with the agreement line, the same button, never disabled. On for Azerbaijan until counsel answers
+// (lawyer-questions-azerbaijan.md 7).
+export const aiConsentCheckboxMarkets: Readonly<Record<ConsentMarket, boolean>> = {
+  default: false,
+  eu: false,
+  jp: false,
+  az: true,
+}
+
+export const aiConsentUsesCheckbox = (market: ConsentMarket): boolean => aiConsentCheckboxMarkets[market]

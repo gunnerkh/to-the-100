@@ -33,7 +33,12 @@ const MeScreen = () => {
           {t('help.link')}
         </Text>
       </Pressable>
-      <PrivacySection gate={appAiConsentGate()} onTurnOnAiReading={() => router.push('/ai-consent')} reloadKey={reloadKey} />
+      <PrivacySection
+        gate={appAiConsentGate()}
+        onTurnOnAiReading={() => router.push('/ai-consent')}
+        onTurnOnHealthData={() => router.push('/health-consent')}
+        reloadKey={reloadKey}
+      />
       {__DEV__ ? (
         <Link href="/debug/health" accessibilityRole="link" style={styles.link}>
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkText, { color: themeColors.accent }]}>

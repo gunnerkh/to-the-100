@@ -21,7 +21,7 @@ export type AppTestIds = {
   suffixes: ReadonlySet<string>
   prefixes: ReadonlySet<string>
   // `${base}.option.${option.id}`: a component that takes its ID start from a variable (FoodCard: 'checkIn.food'
-  // or 'weeklyReview.otherDays.open.food'). Matches when the part before the ending is a literal ID start.
+  // or 'weeklyReview.otherDays.food'). Matches when the part before the ending is a literal ID start.
   tails: readonly RegExp[]
 }
 

@@ -1,6 +1,8 @@
 export { CheckInContext, defaultCheckInSettings, historyDayCount, useCheckIn, useCheckInState } from './useCheckIn'
 export type { CheckInContextValue, CheckInScoreState, CheckInSettings, CheckInStatus, CheckInToast, CheckInToastPlace } from './useCheckIn'
 export { useAiReadingSetting } from './useAiReadingSetting'
+export { useHealthDataSetting } from './useHealthDataSetting'
+export type { HealthDataSetting, HealthDataSettingControls } from './useHealthDataSetting'
 export type { AiReadingSetting, AiReadingSettingControls } from './useAiReadingSetting'
 export { useFirstScore } from './useFirstScore'
 export type { FirstScoreState } from './useFirstScore'
