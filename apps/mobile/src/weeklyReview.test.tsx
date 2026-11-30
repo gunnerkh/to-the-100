@@ -1,0 +1,309 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { AccessibilityInfo } from 'react-native'
+import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
+import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
+import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
+
+// React Native's Jest setup reports a font scale of 2; most tests here check the default text size.
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}))
+beforeEach(() => {
+  mockFontScale = 1
+})
+
+const weekStart = '2026-11-23'
+
+// Tobacco, alcohol, body and family from onboarding (4 areas), like Home's tests. Typical day already known, so a
+// normal week is: step 1, social, strength, sitting and TV, fill in other days (no check-ins yet), focus.
+const known: WeeklyReviewSetup = {
+  onboarding: {
+    tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+    alcohol: 'noOrRarely',
+    profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
+    baseline: { ...emptyBaseline, closePeople: '3-5' },
+  },
+  seed: async (db) => {
+    await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('typicalDay', 'mostlySitting', 't')")
+  },
+}
+
+const renderReview = async (setup: WeeklyReviewSetup = known, mode: 'review' | 'edit' = 'review') => {
+  const harness = await setUpWeeklyReview(setup)
+  const onClose = jest.fn()
+  await render(
+    <harness.Providers>
+      <WeeklyReviewScreen mode={mode} onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} />
+    </harness.Providers>,
+  )
+  return { ...harness, onClose }
+}
+
+const loadWeek = (harness: Awaited<ReturnType<typeof setUpWeeklyReview>>) => harness.repositories.weeklyAnswers.loadWeek(weekStart)
+
+describe('weekly review flow', () => {
+  it('opens on step 1 with the time on the step line; nothing on it can be answered', async () => {
+    await renderReview()
+    expect(await screen.findByTestId('weeklyReview.week')).toBeTruthy()
+    expect(screen.getByTestId('weeklyReview.stepLine')).toHaveTextContent('About 1 minute')
+    expect(screen.queryByTestId('weeklyReview.skip')).toBeNull()
+    expect(screen.getByText('Your week')).toBeTruthy()
+  })
+
+  it('test 5: Close at once stores nothing and creates no weekly_answers row', async () => {
+    const harness = await renderReview()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.close'))
+    expect(harness.onClose).toHaveBeenCalledWith(null)
+    expect(await loadWeek(harness)).toBeNull()
+  })
+
+  it('test 6: an untouched social stepper is null, not 0; 0 is stored and hides the follow-up', async () => {
+    const harness = await renderReview()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    expect(await screen.findByTestId('weeklyReview.social')).toBeTruthy()
+    expect(screen.getByTestId('weeklyReview.stepLine')).toHaveTextContent("This week's questions · 1 of 4")
+    await fireEvent.press(screen.getByTestId('weeklyReview.continue'))
+    expect(await screen.findByTestId('weeklyReview.strength')).toBeTruthy()
+    expect(await loadWeek(harness)).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('weeklyReview.back'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.social.days.decrease'))
+    await fireEvent.press(screen.getByTestId('weeklyReview.social.days.decrease'))
+    await fireEvent.press(screen.getByTestId('weeklyReview.social.days.decrease'))
+    await fireEvent.press(screen.getByTestId('weeklyReview.social.days.decrease'))
+    await waitFor(async () => expect(await loadWeek(harness)).toMatchObject({ socialDays: 0, callShare: null }))
+    expect(screen.queryByTestId('weeklyReview.social.answer.half')).toBeNull()
+  })
+
+  it('test 7: social 4 and "About half and half" store 4 and 0.5', async () => {
+    const harness = await renderReview()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    // The first tap jumps to 3 (5.7), then plus moves by one.
+    await fireEvent.press(await screen.findByTestId('weeklyReview.social.days.increase'))
+    await fireEvent.press(screen.getByTestId('weeklyReview.social.days.increase'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.social.answer.half'))
+    await waitFor(async () => expect(await loadWeek(harness)).toMatchObject({ socialDays: 4, callShare: 0.5 }))
+  })
+
+  it('test 8 and 11: sitting answered and TV skipped leaves tv_hours null; Clear sets a value back to null', async () => {
+    const harness = await renderReview()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.sitting.sitting.increase'))
+    await waitFor(async () => expect(await loadWeek(harness)).toMatchObject({ sittingHours: 4, tvHours: null }))
+    await fireEvent.press(screen.getByTestId('weeklyReview.sitting.sitting.clear'))
+    await waitFor(async () => expect(await loadWeek(harness)).toMatchObject({ sittingHours: null }))
+  })
+
+  it('test 9: "Same as last week · 6 hours" shows only when last week has a value, and stores it', async () => {
+    const harness = await renderReview({
+      ...known,
+      seed: async (db) => {
+        await known.seed?.(db)
+        await db.run("INSERT INTO weekly_answers (id, week_start, sitting_hours, updated_at) VALUES ('last', '2026-11-16', 6, 't')")
+      },
+    })
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    expect(await screen.findByText('Same as last week · 6 hours')).toBeTruthy()
+    expect(screen.queryByTestId('weeklyReview.sitting.tv.sameAsLastWeek')).toBeNull()
+    await fireEvent.press(screen.getByTestId('weeklyReview.sitting.sitting.sameAsLastWeek'))
+    await waitFor(async () => expect(await loadWeek(harness)).toMatchObject({ sittingHours: 6 }))
+  })
+
+  it('test 21 and 23: "Save my week" with nothing ticked marks the week done and closes with the toast', async () => {
+    const harness = await renderReview()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    for (let step = 0; step < 4; step += 1) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    expect(await screen.findByTestId('weeklyReview.focus')).toBeTruthy()
+    expect(screen.getByTestId('weeklyReview.stepLine')).toHaveTextContent('Last step')
+    expect(screen.queryByTestId('weeklyReview.skip')).toBeNull()
+    expect(screen.getByTestId('weeklyReview.focus.idea0').props.accessibilityState).toMatchObject({ selected: false })
+    await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+    await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+    expect((await loadWeek(harness))?.completedAt).toBe(reviewSunday.toISOString())
+    // No focus this week and nothing ticked: no focus row.
+    expect(await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')).toEqual([])
+  })
+
+  it('test 22: a ticked idea becomes next week\'s focus (week_start = review day + 1)', async () => {
+    const harness = await renderReview()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    for (let step = 0; step < 4; step += 1) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.otherArea'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.familyFriends'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.idea0'))
+    await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+    await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+    expect(await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')).toMatchObject([
+      { weekStart: '2026-11-30', pillar: 'familyFriends', action: 'familyFriends.callSomeone', progressDays: 0 },
+    ])
+  })
+
+  it('the first review asks "Your typical day" and moves on by itself after an answer', async () => {
+    await renderReview({ ...known, seed: undefined })
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    expect(await screen.findByTestId('weeklyReview.typicalDay')).toBeTruthy()
+    // Answer-button screens have no footer (no screen reader in tests).
+    expect(screen.queryByTestId('weeklyReview.continue')).toBeNull()
+    await fireEvent.press(screen.getByTestId('weeklyReview.typicalDay.option.notWorking'))
+    expect(await screen.findByTestId('weeklyReview.social')).toBeTruthy()
+  })
+
+  it('test 27: with score consent off there is no review', async () => {
+    const harness = await renderReview({ ...known, consent: false })
+    await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith(null))
+    expect(screen.queryByTestId('weeklyReview.week')).toBeNull()
+  })
+
+  it('test 24: "Change answers" opens at the first question with the hint; "Done" closes with "Changes saved."', async () => {
+    const harness = await renderReview(
+      {
+        ...known,
+        seed: async (db) => {
+          await known.seed?.(db)
+          await db.run(`INSERT INTO weekly_answers (id, week_start, social_days, completed_at, updated_at) VALUES ('w', '${weekStart}', 2, 't', 't')`)
+        },
+      },
+      'edit',
+    )
+    expect(await screen.findByTestId('weeklyReview.social')).toBeTruthy()
+    expect(screen.getByTestId('weeklyReview.edit.hint')).toHaveTextContent('You can change these until Sunday.')
+    expect(screen.getByTestId('weeklyReview.social.days.value').props.accessibilityValue).toEqual({ text: '2 days' })
+    await fireEvent.press(screen.getByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.edit.done'))
+    expect(harness.onClose).toHaveBeenCalledWith('changesSaved')
+  })
+})
+
+describe('large text (section 15)', () => {
+  it('Back is the chevron alone, the block name is dropped, and TV appears after sitting has a value', async () => {
+    mockFontScale = 2
+    await renderReview()
+    expect(screen.queryByText('Back')).toBeNull()
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    expect(await screen.findByTestId('weeklyReview.stepLine')).toHaveTextContent('1 of 4')
+    expect(screen.getByTestId('weeklyReview.stepLine').props.accessibilityLabel).toBe("This week's questions · 1 of 4")
+    await fireEvent.press(screen.getByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    expect(await screen.findByTestId('weeklyReview.sitting.sitting.increase')).toBeTruthy()
+    expect(screen.queryByTestId('weeklyReview.sitting.tv.increase')).toBeNull()
+    // Continue with sitting empty shows TV on its own first.
+    await fireEvent.press(screen.getByTestId('weeklyReview.continue'))
+    expect(await screen.findByTestId('weeklyReview.sitting.tv.increase')).toBeTruthy()
+    expect(screen.queryByTestId('weeklyReview.sitting.sitting.increase')).toBeNull()
+  })
+})
+
+describe('Home review card (K1)', () => {
+  const renderHome = async (setup: WeeklyReviewSetup) => {
+    const harness = await setUpWeeklyReview(setup)
+    await render(
+      <harness.Providers>
+        <HomeScreen onOpen={jest.fn()} />
+      </harness.Providers>,
+    )
+    await screen.findByTestId('home.today')
+    return harness
+  }
+
+  it('shows on review day before the review is opened', async () => {
+    await renderHome(known)
+    expect(await screen.findByText('Your weekly review is ready · about 1 minute')).toBeTruthy()
+  })
+
+  it('reads "Finish your weekly review" after the review was opened', async () => {
+    await renderHome({
+      ...known,
+      seed: async (db) => {
+        await db.run(
+          `INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('review', '{"reached":{"weekStart":"${weekStart}","screen":"social"}}', 't')`,
+        )
+      },
+    })
+    expect(await screen.findByText('Finish your weekly review')).toBeTruthy()
+  })
+
+  it('is gone after "Save my week"; the new focus shows "Starts tomorrow"', async () => {
+    await renderHome({
+      ...known,
+      seed: async (db) => {
+        await db.run(`INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '${weekStart}', 't', 't')`)
+        await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-30', 'sleep', 'sleep.sameBedtime', 't')")
+      },
+    })
+    expect(await screen.findByText('Go to bed at about the same time each night')).toBeTruthy()
+    expect(screen.queryByTestId('home.review')).toBeNull()
+    expect(screen.getByTestId('home.focus.progress')).toHaveTextContent('Starts tomorrow')
+  })
+})
+
+describe('skipped week (12.1)', () => {
+  it('test 25: the next check-in shows one extra card, saved to the skipped week', async () => {
+    const harness = await setUpWeeklyReview({ ...known, now: new Date(2026, 10, 30, 15, 0) })
+    await render(
+      <harness.Providers>
+        <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} />
+      </harness.Providers>,
+    )
+    expect(await screen.findByTestId('checkIn.catchUp')).toBeTruthy()
+    expect(screen.getByTestId('checkIn.catchUp.tag')).toHaveTextContent('From your weekly review · week to 29 November')
+    await fireEvent.press(screen.getByTestId('checkIn.catchUp.days.increase'))
+    await waitFor(async () => expect(await harness.repositories.weeklyAnswers.loadWeek(weekStart)).toMatchObject({ socialDays: 3 }))
+    // Not counted in the check-in's answered line.
+    expect(screen.getByText(/^0 of \d+ answered$/)).toBeTruthy()
+  })
+})
+
+describe('score and storage', () => {
+  it('H2: the onboarding strength answer is stored once as the week before the first review week', async () => {
+    const harness = await setUpWeeklyReview({
+      ...known,
+      onboarding: { ...known.onboarding, baseline: { ...emptyBaseline, closePeople: '3-5', strengthDays: '2+' } },
+    })
+    await render(
+      <harness.Providers>
+        <HomeScreen onOpen={jest.fn()} />
+      </harness.Providers>,
+    )
+    await screen.findByTestId('home.today')
+    // Onboarding on Friday 20 November: its review week is 16-22 November, so the row is for 9 November.
+    await waitFor(async () => expect(await harness.repositories.weeklyAnswers.loadWeek('2026-11-09')).toMatchObject({ strengthDays: 2 }))
+  })
+
+  it('weekly answers reach the score through core-scoring (Family and friends from social days)', async () => {
+    await renderReview({
+      ...known,
+      seed: async (db) => {
+        await known.seed?.(db)
+        await db.run("INSERT INTO weekly_answers (id, week_start, social_days, call_share, updated_at) VALUES ('a', '2026-11-16', 5, 0, 't')")
+        await db.run(`INSERT INTO weekly_answers (id, week_start, social_days, call_share, updated_at) VALUES ('b', '${weekStart}', 5, 0, 't')`)
+      },
+    })
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    for (let step = 0; step < 4; step += 1) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.focus.otherArea'))
+    // Family and friends was already measured from onboarding; with two answered weeks it reaches "Great".
+    expect(await screen.findByTestId('weeklyReview.areaPicker.area.familyFriends')).toHaveProp('accessibilityLabel', 'Family and friends, Great')
+  })
+})
+
+describe('screen reader (section 17)', () => {
+  it('answer-button screens never move on by themselves; the footer shows Continue', async () => {
+    const spy = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true)
+    await renderReview({ ...known, seed: undefined })
+    await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+    await fireEvent.press(await screen.findByTestId('weeklyReview.typicalDay.option.onFeet'))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(screen.getByTestId('weeklyReview.typicalDay')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('weeklyReview.continue'))
+    expect(await screen.findByTestId('weeklyReview.social')).toBeTruthy()
+    spy.mockRestore()
+  })
+})

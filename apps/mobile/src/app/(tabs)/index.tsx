@@ -15,6 +15,14 @@ const HomeRoute = () => {
       router.push('/snap')
       return
     }
+    if (link.to === 'weeklyReview') {
+      router.push('/weekly-review')
+      return
+    }
+    if (link.to === 'focusPicker') {
+      router.push('/focus-picker')
+      return
+    }
     router.push({ pathname: '/not-built', params: { target: link.to === 'area' ? `area.${link.pillar}` : link.to } })
   }
 

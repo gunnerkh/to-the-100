@@ -97,8 +97,8 @@ const primaryActionId = (report: HealthCoverageReport): ActionId => {
 const secondaryActionIds = (primary: ActionId): ActionId[] =>
   (['share', 'reload'] as const).filter((id) => id !== primary)
 
-const sourceLines = (t: ReturnType<typeof useTranslation>['t'], sources: readonly HealthDataSource[]) =>
-  sources.length === 0 ? [t('debugHealth.sources.none')] : sources.map((source) => `${source.name} (${source.id})`)
+const sourceLines = (noneLabel: string, sources: readonly HealthDataSource[]) =>
+  sources.length === 0 ? [noneLabel] : sources.map((source) => `${source.name} (${source.id})`)
 
 type ReportViewProps = { report: HealthCoverageReport; actions: Record<ActionId, Action> }
 
@@ -174,13 +174,13 @@ const ReportView = ({ report, actions }: ReportViewProps) => {
 
       <Section title={t('debugHealth.sections.sources')}>
         <BodyText>{t('debugHealth.sources.steps')}</BodyText>
-        {sourceLines(t, report.sources.steps).map((line) => (
+        {sourceLines(t('debugHealth.sources.none'), report.sources.steps).map((line) => (
           <BodyText key={`steps-${line}`} secondary>
             {line}
           </BodyText>
         ))}
         <BodyText>{t('debugHealth.sources.sleep')}</BodyText>
-        {sourceLines(t, report.sources.sleep).map((line) => (
+        {sourceLines(t('debugHealth.sources.none'), report.sources.sleep).map((line) => (
           <BodyText key={`sleep-${line}`} secondary>
             {line}
           </BodyText>

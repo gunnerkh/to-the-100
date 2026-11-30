@@ -32,16 +32,19 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
   const area = t(pillarLabelKeys[focus.pillar])
   const counts = { done: Math.min(focus.daysDone, focus.target), target: focus.target }
   const isReached = focus.daysDone >= focus.target
-  const progress = isReached
-    ? t('home.focus.reached', counts)
-    : focus.startsToday && focus.daysDone === 0
-      ? t('home.focus.startsToday', counts)
-      : t('home.focus.days', counts)
+  const progress = focus.startsTomorrow
+    ? t('home.focus.startsTomorrow')
+    : isReached
+      ? t('home.focus.reached', counts)
+      : focus.startsToday && focus.daysDone === 0
+        ? t('home.focus.startsToday', counts)
+        : t('home.focus.days', counts)
+  const action = focus.actionKey ? t(focus.actionKey) : null
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('home.focus.a11yLabel', { area, progress })}
+      accessibilityLabel={t('home.focus.a11yLabel', { area, progress: action ? `${action}. ${progress}` : progress })}
       onPress={() => onOpen({ to: 'focusDetail' })}
       testID="home.focus"
       style={({ pressed }) => [styles.card, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
@@ -49,10 +52,14 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
       <AppText variant="secondary" testID="home.focus.title">
         {t('home.focus.title', { area })}
       </AppText>
-      {/* TODO(Halimat, Dr. Fatima): the action line ("Walk 20 minutes after lunch") comes from core-content, not built yet. */}
-      <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]}>
-        <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${(counts.done / counts.target) * 100}%` }]} />
-      </View>
+      {/* The action from the draft focus library (consts/weeklyReview.ts) until core-content exists. */}
+      {action ? <AppText testID="home.focus.action">{action}</AppText> : null}
+      {/* K5: "Starts tomorrow" replaces the bar until the focus week starts. */}
+      {focus.startsTomorrow ? null : (
+        <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]}>
+          <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${(counts.done / counts.target) * 100}%` }]} />
+        </View>
+      )}
       <AppText testID="home.focus.progress">{progress}</AppText>
     </Pressable>
   )

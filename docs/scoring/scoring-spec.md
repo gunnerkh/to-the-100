@@ -351,6 +351,9 @@ The full config also holds every rule and table in section 6, under these keys:
 | Smoke-free status points, quit-year bands, home penalty, quit mode (6.3) | `smokeFree` |
 | VO2 max percentile 10 to 75, estimate maximum 2 (6.4) | `fitness.vo2maxPercentile`, `fitness.cardioEstimateMax` |
 | Strength days full at 2 (6.4) | `fitness.strengthDays` |
+| Automatic strength users: a strength workout in the last 28 days (6.4; architecture 5.3.4, H3) | `fitness.automaticWindowDays` |
+| Calls count as half a day; a skipped "in person or by phone?" follow-up scores as 0.5 (6.7; architecture 5.3.4, H1) | `familyFriends.callWeight`, `familyFriends.callShareWhenUnanswered` |
+| Validity of weekly and periodic answers (5): sitting and TV 21 days, the 4-week average, WHO-5 60 days, purpose 122 days (4 months), close people and groups 183 days (6 months), weight 90 days, waist 180 days | `freshness` |
 | Health numbers: 1 point for a recent value, valid 365 days (6.5) | `healthNumbers` |
 | Sleep duration table, regularity points (6.6) | `sleep.duration`, `sleep.regularity` |
 | Social-day bands, close-people points, group points (6.7) | `familyFriends` |

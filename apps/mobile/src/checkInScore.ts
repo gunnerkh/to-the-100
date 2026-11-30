@@ -7,9 +7,11 @@ import {
   restedFromCheckIns,
   sleepFromNightlyHours,
   smokingDaysFromCheckIns,
+  withWeeklyReviewInputs,
   type CheckInDay,
   type ScoreResult,
   type ScoringInput,
+  type WeeklyReviewSources,
 } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInRecord } from '@tothe100/platform-storage'
@@ -67,6 +69,8 @@ export type CheckInScoringContext = {
   // The last 30 local days, oldest first, ending today.
   dateKeys: readonly string[]
   health: HealthCoverageReport | null
+  // Weekly review answers (weekly_answers, periodic_answers), when the review store is open.
+  weekly?: WeeklyReviewSources
 }
 
 export const toCheckInScoringInput = (
@@ -96,4 +100,7 @@ export const calculateCheckInScore = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
   context: CheckInScoringContext,
-): ScoreResult => calculateScore(toCheckInScoringInput(answers, records, context))
+): ScoreResult => {
+  const input = toCheckInScoringInput(answers, records, context)
+  return calculateScore(context.weekly ? withWeeklyReviewInputs(input, context.weekly) : input)
+}

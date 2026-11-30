@@ -4,6 +4,7 @@ import {
   pickFocus,
   scoringConfigV1,
   sleepFromNightlyHours,
+  strengthDaysForOnboardingAnswer,
   tobaccoStatusFor,
   yearsSinceQuitFor,
 } from '@tothe100/core-scoring'
@@ -37,7 +38,7 @@ const tobaccoInput = (tobacco: TobaccoAnswers): ScoringInput['tobacco'] => {
   }
 }
 
-const strengthDays = { '0': 0, '1': 1, '2+': 2 } as const
+
 
 const alcoholInput = (answers: OnboardingAnswers): ScoringInput['alcohol'] => {
   if (answers.alcohol === 'noOrRarely') {
@@ -62,7 +63,7 @@ export type ScoringContext = {
 export const toScoringInput = (answers: OnboardingAnswers, { now, country, health }: ScoringContext): ScoringInput => {
   const { profile, baseline, checkIn } = answers
   const bmi = bodyMassIndex(profile.heightCm, profile.weightKg)
-  const strength = baseline.strengthDays && baseline.strengthDays !== 'notSure' ? strengthDays[baseline.strengthDays] : null
+  const strength = baseline.strengthDays && baseline.strengthDays !== 'notSure' ? strengthDaysForOnboardingAnswer(baseline.strengthDays) : null
   const closePeople = baseline.closePeople && baseline.closePeople !== 'notSure' ? baseline.closePeople : null
 
   return {
@@ -110,7 +111,7 @@ export const knownLines = (result: ScoreResult, limit = 3): KnownLine[] =>
 // One action from the measured area with the most to gain (Home and scoring spec 9).
 export const firstStepPillar = (result: ScoreResult): PillarId | null => pickFocus(result)
 
-const focusPillarFor: Record<MainFocus, PillarId | null> = {
+export const focusPillarFor: Record<MainFocus, PillarId | null> = {
   energy: 'activity',
   sleep: 'sleep',
   stress: 'mood',

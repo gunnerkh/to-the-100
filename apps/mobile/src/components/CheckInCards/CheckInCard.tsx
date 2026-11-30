@@ -49,7 +49,7 @@ export const CheckInCard = ({
           {headerAction}
           {isAnswered ? (
             <TextLink
-              label={t('checkIn.clear')}
+              label={t('common.clear')}
               accessibilityLabel={t('checkIn.clearA11yLabel', { card: cardName })}
               onPress={onClear}
               testID={`${testID}.clear`}

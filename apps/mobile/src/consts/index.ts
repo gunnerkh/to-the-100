@@ -63,6 +63,22 @@ export {
   welcomeBackAfterDays,
 } from './home'
 export type { AreaGroup, AreaGroupId } from './home'
+export {
+  areaPickerOrder,
+  callShareOptions,
+  focusIdeaById,
+  focusLibrary,
+  purposeAnswerOptions,
+  purposeStatementKeys,
+  reviewClosePeopleOptions,
+  reviewSteppers,
+  typicalDayOptions,
+  weeklyReviewConfig,
+  who5AnswerOptions,
+  who5Enabled,
+  who5StatementKeys,
+} from './weeklyReview'
+export type { FocusIdea, ReviewStepperConfig, ReviewStepperId, TypicalDay } from './weeklyReview'
 export { tabs } from './tabs'
 export type { TabDefinition } from './tabs'
 export {

@@ -15,7 +15,9 @@ import {
 import { calculateCheckInScore, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
+import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useOnboarding } from './useOnboarding'
+import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
 export const historyDayCount = 30
@@ -26,7 +28,7 @@ export type CheckInStatus = 'loading' | 'error' | 'ready'
 export type CheckInScoreState = { status: 'loading' } | { status: 'noConsent' } | { status: 'ready'; result: ScoreResult }
 
 // 'snapSaved': "Saved to today." after a Snap or say log (snap-confirm 7.3).
-export type CheckInToast = 'checkInDone' | 'changesSaved' | 'snapSaved'
+export type CheckInToast = 'checkInDone' | 'changesSaved' | 'snapSaved' | 'weekSaved'
 
 // Settings the check-in depends on that have no screen yet.
 export type CheckInSettings = {
@@ -86,6 +88,7 @@ export const useCheckInState = (
   { quitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
   const { status: onboardingStatus, completed, answers, healthConsent, services } = useOnboarding()
+  const weekly = useOptionalWeeklyReview()
   const [status, setStatus] = useState<CheckInStatus>('loading')
   const [records, setRecords] = useState<CheckInRecord[]>([])
   const [dateKeys, setDateKeys] = useState<readonly string[]>([])
@@ -227,10 +230,14 @@ export const useCheckInState = (
     [enqueue, services, setAll],
   )
 
+  // Weekly review answers join the score once the review store is open (weekly review section 10).
+  const weeklyData = weekly?.status === 'ready' ? weekly.data : null
+
   // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).
   const score = useMemo((): CheckInScoreState => {
     if (!hasScoreConsent) return { status: 'noConsent' }
     if (status !== 'ready') return { status: 'loading' }
+    const today = dateKeys.at(-1) ?? checkInDayFor(services.now())
     return {
       status: 'ready',
       result: calculateCheckInScore(answers, records, {
@@ -238,9 +245,10 @@ export const useCheckInState = (
         country: services.region ?? '',
         dateKeys,
         health,
+        weekly: weeklyData ? weeklyScoringSources(weeklyData, today, answers.profile.heightCm) : undefined,
       }),
     }
-  }, [answers, dateKeys, hasScoreConsent, health, records, services, status])
+  }, [answers, dateKeys, hasScoreConsent, health, records, services, status, weeklyData])
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast) => setToast(next), [])

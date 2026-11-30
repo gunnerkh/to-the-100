@@ -1,0 +1,501 @@
+import type { SupportedLanguage } from '@tothe100/core-i18n'
+import { supportedLanguages } from '@tothe100/core-i18n'
+import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { checkInDayFor } from '../../checkInAnswers'
+import { useTranslation } from 'react-i18next'
+import { AccessibilityInfo, ActivityIndicator, BackHandler, findNodeHandle, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
+import {
+  useCheckIn,
+  useIsOffline,
+  useMealLogs,
+  useOnboarding,
+  useReducedMotion,
+  useReviewToday,
+  useScreenReaderEnabled,
+  useThemeColors,
+  useWeeklyReview,
+} from '../../hooks'
+import {
+  blockOf,
+  currentFocusFor,
+  dismissedPillarsFor,
+  inchesToCm,
+  monthOf,
+  poundsToKg,
+  quitOfferFor,
+  reviewMinutesFor,
+  stepLineFor,
+  usesImperial,
+  type ReviewWeek,
+  type ScreenId,
+} from '../../weeklyReview'
+import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { FocusScreen, type FocusPicker, type FocusPickerInput } from './FocusStep'
+import { OtherDaysQuestion } from './OtherDaysQuestion'
+import { ClosePeopleQuestion, GroupsQuestion, MeasureQuestion, PurposeQuestion, Who5Question } from './PeriodicScreens'
+import { CigarettesQuestion, SittingQuestion, SocialQuestion, StrengthQuestion, TypicalDayQuestion } from './QuestionScreens'
+import { ReviewFrame } from './ReviewFrame'
+import { asksCigarettesFor, buildReviewSession, fallbackFocusPillar, type ReviewSession } from './reviewSession'
+import { WeekStep } from './WeekStep'
+
+export type ReviewExit = 'weekSaved' | 'changesSaved' | null
+
+export type WeeklyReviewScreenProps = {
+  // "edit": Progress → "Change answers" (section 11): no step 1, no focus step, "Done" at the end.
+  mode: 'review' | 'edit'
+  onClose: (exit: ReviewExit) => void
+  onNeedHelp: () => void
+  onOpenQuitPlan: () => void
+  onOpenPaywall: () => void
+}
+
+const answerButtonScreens = (screen: ScreenId) =>
+  screen === 'typicalDay' || screen.startsWith('who5') || screen.startsWith('purpose') || screen === 'closePeople' || screen === 'groups'
+
+const itemIndexOf = (screen: ScreenId) => Number(screen.split('.')[1] ?? 0)
+
+const languageOf = (language: string): SupportedLanguage =>
+  (supportedLanguages as readonly string[]).includes(language) ? (language as SupportedLanguage) : 'en'
+
+// The weekly review (docs/design/weekly-review.md 1.0): a pushed screen, one step per screen.
+export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const weekly = useWeeklyReview()
+  const checkIn = useCheckIn()
+  const reviewToday = useReviewToday()
+  const week = props.mode === 'edit' ? reviewToday.editable : (reviewToday.review?.week ?? null)
+  const isUnavailable = weekly.status === 'ready' && checkIn.status === 'ready' && (!reviewToday.hasConsent || !week)
+
+  // Section 14: with consent off (or no review today) a reminder tap or a stale link just goes back to Home.
+  useEffect(() => {
+    if (isUnavailable) props.onClose(null)
+  }, [isUnavailable, props])
+
+  if (weekly.status === 'ready' && checkIn.status === 'ready' && week && reviewToday.onboardingDay) {
+    return <ReviewContent {...props} week={week} onboardingDay={reviewToday.onboardingDay} isFirstReview={reviewToday.review?.isFirst ?? false} />
+  }
+  const failed = weekly.status === 'error' || checkIn.status === 'error'
+  return (
+    <View testID="weeklyReview.screen" style={[styles.centered, { backgroundColor: themeColors.background }]} accessibilityLiveRegion="polite">
+      {failed ? (
+        <>
+          <StatusMessage text={t('weeklyReview.loadError')} testID="weeklyReview.state.error" />
+          <PrimaryButton
+            label={t('common.tryAgain')}
+            onPress={() => {
+              weekly.retry()
+              checkIn.retry()
+            }}
+            testID="weeklyReview.tryAgain"
+          />
+          <TextLink label={t('common.close')} onPress={() => props.onClose(null)} testID="weeklyReview.close" />
+        </>
+      ) : (
+        <>
+          <ActivityIndicator color={themeColors.accent} />
+          <AppText>{t('common.loading')}</AppText>
+        </>
+      )}
+    </View>
+  )
+}
+
+type ReviewContentProps = WeeklyReviewScreenProps & { week: ReviewWeek; onboardingDay: string; isFirstReview: boolean }
+
+const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNeedHelp, onOpenQuitPlan, onOpenPaywall }: ReviewContentProps) => {
+  const { t, i18n } = useTranslation()
+  const weekly = useWeeklyReview()
+  const checkIn = useCheckIn()
+  const mealLogs = useMealLogs()
+  const { answers, services } = useOnboarding()
+  const isOffline = useIsOffline()
+  const isScreenReaderOn = useScreenReaderEnabled()
+  const isReducedMotion = useReducedMotion()
+  const { fontScale } = useWindowDimensions()
+  const isLarge = fontScale >= largeTextFontScale
+  const today = checkInDayFor(services.now())
+  const result = checkIn.score.status === 'ready' ? checkIn.score.result : null
+  // TODO(Sulaman): quit mode (quit date) once the quit plan is built; until then nobody is in quit mode.
+  const quitMode = false
+
+  const [session] = useState<ReviewSession>(() =>
+    buildReviewSession({
+      mode,
+      week,
+      isFirstReview,
+      today,
+      onboardingDay,
+      answers,
+      data: weekly.data,
+      answersFor: checkIn.answersFor,
+      mealLogFor: (day) => mealLogs?.forDay(day) ?? null,
+      health: checkIn.health,
+      result,
+      language: languageOf(i18n.language),
+      isOffline,
+      quitMode,
+    }),
+  )
+  const { screens } = session
+  const [index, setIndex] = useState(session.startIndex)
+  const [showTvAlone, setShowTvAlone] = useState(false)
+  const [savedMeasures, setSavedMeasures] = useState<{ weight: boolean; waist: boolean }>({ weight: false, waist: false })
+  const [quitOfferHidden, setQuitOfferHidden] = useState(false)
+  const stepLineRef = useRef<ViewInstance | null>(null)
+  const commitRef = useRef<(() => void) | null>(null)
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const focusHandle = useRef<FocusPicker | null>(null)
+  const [focusMode, setFocusMode] = useState<FocusPicker['mode']>('ideas')
+  const screen = screens[index] ?? 'week'
+  const record = weekly.data.weeks.find((entry) => entry.weekStart === week.weekStart) ?? null
+  const { updateState } = weekly
+
+  // Saved once when the review opens: the plan (so "Change answers" shows the same screens), the resume point
+  // and "started" for Home's "Finish your weekly review" (K1).
+  useEffect(() => {
+    updateState(() => session.nextState)
+  }, [session, updateState])
+
+  useEffect(() => () => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current)
+  }, [])
+
+  // A new screen puts screen reader focus on its step line (section 3, "Moving on").
+  useEffect(() => {
+    const node = stepLineRef.current ? findNodeHandle(stepLineRef.current) : null
+    if (node) AccessibilityInfo.setAccessibilityFocus(node)
+  }, [index])
+
+  const answer = useCallback((patch: Partial<WeeklyAnswers>) => weekly.answerWeek(week.weekStart, patch), [weekly, week.weekStart])
+
+  const finish = useCallback(async () => {
+    if (mode === 'edit') {
+      onClose('changesSaved')
+      return
+    }
+    onClose('weekSaved')
+  }, [mode, onClose])
+
+  const goTo = useCallback(
+    (next: number) => {
+      setShowTvAlone(false)
+      commitRef.current = null
+      if (next >= screens.length) {
+        void finish()
+        return
+      }
+      setIndex(next)
+      const nextScreen = screens[next]
+      if (mode === 'review' && nextScreen && next > screens.indexOf(weekly.data.state.reached?.screen ?? 'week')) {
+        updateState((state) => ({ ...state, reached: { weekStart: week.weekStart, screen: nextScreen } }))
+      }
+    },
+    [finish, mode, screens, updateState, week.weekStart, weekly.data.state.reached],
+  )
+
+  const next = useCallback(() => {
+    commitRef.current?.()
+    // Section 15: at 150% and up, Continue with sitting empty shows the TV question on its own first.
+    if (screen === 'sitting' && isLarge && !showTvAlone && (record?.sittingHours ?? null) === null) {
+      setShowTvAlone(true)
+      return
+    }
+    goTo(index + 1)
+  }, [goTo, index, isLarge, record, screen, showTvAlone])
+
+  const back = useCallback(() => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    if (index === 0) {
+      onClose(null)
+      return
+    }
+    goTo(index - 1)
+  }, [goTo, index, onClose])
+
+  // Android system back does what Back does.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      back()
+      return true
+    })
+    return () => subscription.remove()
+  }, [back])
+
+  // Answer-button screens move on by themselves after about 300 ms (at once with reduced motion), never with a
+  // screen reader on (the footer shows Continue instead).
+  const answered = useCallback(() => {
+    if (isScreenReaderOn) return
+    if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    advanceTimer.current = setTimeout(() => goTo(index + 1), isReducedMotion ? 0 : weeklyReviewConfig.autoAdvanceMs)
+  }, [goTo, index, isReducedMotion, isScreenReaderOn])
+
+  // WHO-5 and purpose: a draft on the phone until every statement is answered; stored only when complete (6.1, 7).
+  const answerItem = (kind: 'who5' | 'purpose', itemIndex: number, value: number) => {
+    const count = kind === 'who5' ? 5 : 2
+    const draftKey = kind === 'who5' ? 'who5Draft' : 'purposeDraft'
+    const current = weekly.data.state[draftKey]
+    const items = current?.weekStart === week.weekStart ? [...current.answers] : Array.from({ length: count }, () => null)
+    items[itemIndex] = value
+    updateState((state) => ({ ...state, [draftKey]: { weekStart: week.weekStart, answers: items } }))
+    if (items.every((item): item is number => item !== null)) {
+      const total = items.reduce((sum, item) => sum + item, 0)
+      const stored: PeriodicAnswer =
+        kind === 'who5'
+          ? { answerType: 'who5', answeredOn: today, value: total, itemAnswers: items }
+          : { answerType: 'purpose', answeredOn: today, value: Math.round((total / count) * 10) / 10, itemAnswers: items }
+      weekly.savePeriodic(stored)
+    }
+    answered()
+  }
+
+  const draftValue = (kind: 'who5' | 'purpose', itemIndex: number): number | null => {
+    const draft = weekly.data.state[kind === 'who5' ? 'who5Draft' : 'purposeDraft']
+    return draft?.weekStart === week.weekStart ? (draft.answers[itemIndex] ?? null) : null
+  }
+
+  const latestToday = (type: PeriodicAnswer['answerType']) =>
+    weekly.data.periodic.find((entry) => entry.answerType === type && entry.answeredOn === today)?.value ?? null
+
+  const skip = () => {
+    // A skipped WHO-5 statement means no WHO-5 this month (6.1); nothing is stored for a skipped screen.
+    if (screen.startsWith('who5')) updateState((state) => ({ ...state, who5SkippedMonth: monthOf(week.reviewDay), who5Draft: null }))
+    goTo(index + 1)
+  }
+
+  const imperial = usesImperial(services.region)
+  const commitMeasure = (kind: 'weight' | 'waist', value: number) => {
+    const metric = kind === 'weight' ? (imperial ? poundsToKg(value) : value) : imperial ? inchesToCm(value) : value
+    const rounded = Math.round(metric * 10) / 10
+    const valid = kind === 'weight' ? rounded >= 20 && rounded <= 400 : rounded >= 30 && rounded <= 250
+    if (!valid) return
+    weekly.savePeriodic({ answerType: kind, answeredOn: today, value: rounded, itemAnswers: null })
+    setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
+  }
+
+  const pickerInput: FocusPickerInput | null = result
+    ? {
+        result,
+        current: currentFocusFor(weekly.data.focus, week.reviewDay),
+        focusWeekStart: week.focusWeekStart,
+        dismissed: dismissedPillarsFor(weekly.data.focus, week.focusWeekStart),
+        fallbackPillar: fallbackFocusPillar(answers),
+        typicalDay: weekly.data.typicalDay,
+        wheelchair: answers.profile.wheelchair === true,
+      }
+    : null
+
+  const quitOffer =
+    screen === 'cigarettes' && !quitOfferHidden
+      ? quitOfferFor({
+          answer: record?.cigarettes ?? null,
+          weekStart: week.weekStart,
+          weeks: weekly.data.weeks,
+          onboardingPerDay: answers.tobacco.perDay,
+          // Shown today counts as still showing; from tomorrow the 4 weeks apply (Dr. Fatima F3).
+          shownOn: weekly.data.state.quitOfferShownOn === today ? null : weekly.data.state.quitOfferShownOn,
+          today,
+        })
+      : null
+  useEffect(() => {
+    if (quitOffer && weekly.data.state.quitOfferShownOn !== today) updateState((state) => ({ ...state, quitOfferShownOn: today }))
+  }, [quitOffer, today, updateState, weekly.data.state.quitOfferShownOn])
+
+  const step = stepLineFor(screens, index)
+  const block = blockOf(screen)
+  const stepLine =
+    block === 'week'
+      ? t('weeklyReview.step.time', { minutes: reviewMinutesFor(screens) })
+      : block === 'focus'
+        ? t('weeklyReview.step.last')
+        : t(`weeklyReview.step.${block}`, { current: step.current, total: step.total })
+  const shownStepLine = isLarge && block !== 'week' && block !== 'focus' ? t('weeklyReview.step.short', { current: step.current, total: step.total }) : stepLine
+  const isLast = index === screens.length - 1
+  const isQuestion = block !== 'week' && block !== 'focus'
+  const autoAdvances = answerButtonScreens(screen)
+
+  // "Save my week" (section 8): next week's focus, the review marked done, back to Home with the toast.
+  const saveWeek = async () => {
+    const focus = focusHandle.current?.toSave() ?? null
+    try {
+      if (focus) await weekly.saveFocus(focus)
+      await weekly.markCompleted(week.weekStart)
+      // TODO(Gunduz): queue the `weekly_review_completed` product event (no answers in it) once events are local.
+      onClose('weekSaved')
+    } catch {
+      // The save error line is shown from weekly.saveError; the screen stays open.
+    }
+  }
+
+  const focusFooter = { label: t('weeklyReview.focus.save'), onPress: () => void saveWeek(), testID: 'weeklyReview.focus.save' }
+  const footer =
+    screen === 'focus'
+      ? focusFooter
+      : autoAdvances && !isScreenReaderOn
+        ? null
+        : mode === 'edit' && isLast
+          ? { label: t('common.done'), onPress: next, testID: 'weeklyReview.edit.done' }
+          : { label: t('common.continue'), onPress: next, testID: 'weeklyReview.continue' }
+
+  const renderScreen = () => {
+    const questionProps = { week, record, weeks: weekly.data.weeks, answer }
+    const firstQuarterly = screens.find((entry) => blockOf(entry) === 'quarterly') === screen
+    switch (screen) {
+      case 'week':
+        return <WeekStep view={session.weekView} locale={i18n.language} onOpenTeaser={onOpenPaywall} />
+      case 'typicalDay':
+        return (
+          <TypicalDayQuestion
+            value={weekly.data.typicalDay}
+            onSelect={(value) => {
+              weekly.setTypicalDay(value)
+              answered()
+            }}
+          />
+        )
+      case 'social':
+        return <SocialQuestion {...questionProps} />
+      case 'strength':
+        return <StrengthQuestion {...questionProps} />
+      case 'sitting':
+        return <SittingQuestion {...questionProps} notWorking={weekly.data.typicalDay === 'notWorking'} isLarge={isLarge} showTvAlone={showTvAlone} />
+      case 'cigarettes':
+        return (
+          <CigarettesQuestion
+            {...questionProps}
+            start={record?.cigarettes ?? answers.tobacco.perDay ?? 10}
+            quitOffer={asksCigarettesFor(answers, quitMode) ? quitOffer : null}
+            onOpenQuitPlan={onOpenQuitPlan}
+            onHideQuitOffer={() => setQuitOfferHidden(true)}
+          />
+        )
+      case 'otherDays':
+        return <OtherDaysQuestion days={session.otherDays} isDrinker={answers.alcohol === 'yes'} />
+      case 'who5.0':
+      case 'who5.1':
+      case 'who5.2':
+      case 'who5.3':
+      case 'who5.4': {
+        const item = itemIndexOf(screen)
+        return <Who5Question index={item} value={draftValue('who5', item)} onSelect={(value) => answerItem('who5', item, value)} onNeedHelp={onNeedHelp} />
+      }
+      case 'weight':
+        return (
+          <MeasureQuestion
+            kind="weight"
+            unitLabel={t(imperial ? 'weeklyReview.weight.unitLb' : 'weeklyReview.weight.unitKg')}
+            hideNumbers={answers.profile.hideWeight}
+            saved={savedMeasures.weight}
+            showIntro={false}
+            onCommit={(value) => commitMeasure('weight', value)}
+            registerCommit={(commit) => {
+              commitRef.current = commit
+            }}
+          />
+        )
+      case 'purpose.0':
+      case 'purpose.1': {
+        const item = itemIndexOf(screen)
+        return (
+          <PurposeQuestion
+            index={item}
+            value={draftValue('purpose', item)}
+            onSelect={(value) => answerItem('purpose', item, value)}
+            showIntro={firstQuarterly}
+          />
+        )
+      }
+      case 'closePeople':
+        return (
+          <ClosePeopleQuestion
+            value={latestToday('close_people')}
+            showIntro={firstQuarterly}
+            onSelect={(value) => {
+              weekly.savePeriodic({ answerType: 'close_people', answeredOn: today, value, itemAnswers: null })
+              answered()
+            }}
+          />
+        )
+      case 'groups':
+        return (
+          <GroupsQuestion
+            value={latestToday('groups')}
+            showIntro={firstQuarterly}
+            onSelect={(value) => {
+              weekly.savePeriodic({ answerType: 'groups', answeredOn: today, value, itemAnswers: null })
+              answered()
+            }}
+          />
+        )
+      case 'waist':
+        return (
+          <MeasureQuestion
+            kind="waist"
+            unitLabel={t(imperial ? 'weeklyReview.waist.unitIn' : 'weeklyReview.waist.unitCm')}
+            hideNumbers={false}
+            saved={savedMeasures.waist}
+            showIntro={firstQuarterly}
+            onCommit={(value) => commitMeasure('waist', value)}
+            registerCommit={(commit) => {
+              commitRef.current = commit
+            }}
+          />
+        )
+      case 'focus':
+        if (!pickerInput) return <AppText variant="title">{t('weeklyReview.focus.title')}</AppText>
+        return <FocusScreen input={pickerInput} handle={focusHandle} onModeChange={setFocusMode} />
+    }
+  }
+
+  const isAreaPicker = screen === 'focus' && focusMode === 'areas'
+  const rootTestID = {
+    week: 'weeklyReview.week',
+    typicalDay: 'weeklyReview.typicalDay',
+    social: 'weeklyReview.social',
+    strength: 'weeklyReview.strength',
+    sitting: 'weeklyReview.sitting',
+    cigarettes: 'weeklyReview.cigarettes',
+    otherDays: 'weeklyReview.otherDays',
+    weight: 'weeklyReview.weight',
+    closePeople: 'weeklyReview.closePeople',
+    groups: 'weeklyReview.groups',
+    waist: 'weeklyReview.waist',
+    focus: isAreaPicker ? 'weeklyReview.areaPicker' : 'weeklyReview.focus',
+  } as Partial<Record<ScreenId, string>>
+
+  return (
+    <ReviewFrame
+      testID={rootTestID[screen] ?? (screen.startsWith('who5') ? 'weeklyReview.who5' : 'weeklyReview.purpose')}
+      showProgress
+      progress={index / screens.length}
+      progressLabel={t('weeklyReview.progressA11yLabel', { done: index, total: screens.length })}
+      stepLine={isAreaPicker ? null : shownStepLine}
+      stepLineA11yLabel={stepLine}
+      stepLineRef={stepLineRef}
+      hint={mode === 'edit' && index === 0 ? t(`weeklyReview.edit.hint.${answers.rhythm.reviewDay}`) : null}
+      isLarge={isLarge}
+      onBack={isAreaPicker ? () => focusHandle.current?.closeAreas() : back}
+      onClose={() => onClose(null)}
+      onSkip={isQuestion ? skip : undefined}
+      footer={isAreaPicker ? null : footer}
+      answerCount={autoAdvances ? 6 : undefined}
+      saveError={weekly.saveError || checkIn.saveError}
+    >
+      <View style={styles.body}>{renderScreen()}</View>
+    </ReviewFrame>
+  )
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.screenPadding,
+    gap: spacing.card,
+  },
+  body: {
+    gap: spacing.card,
+  },
+})
