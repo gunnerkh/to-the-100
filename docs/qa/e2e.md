@@ -256,7 +256,7 @@ Rules:
 - Segments are camelCase ASCII: start with a lowercase letter or a digit, then letters and digits. No hyphens, underscores, spaces or non-ASCII. 2 to 5 segments.
 - **Never translated and never built from translated text.** IDs name the meaning (`sex.preferNotToSay`), not the label.
 - **Literal in flows.** No variables inside an ID in a flow file, so a search for the ID finds every flow that uses it.
-- The first segment is one of: `tabs`, `onboarding`, `home`, `checkIn`, `snap`, `progress`, `weeklyReview`, `family`, `me`, `paywall`, `quit`, `needHelp`, `permission`, `debug`, `common`. Add a new one here and in `apps/e2e/src/testIds.ts` together.
+- The first segment is one of: `tabs`, `onboarding`, `home`, `area`, `scoreInfo`, `checkIn`, `snap`, `progress`, `weeklyReview`, `family`, `me`, `paywall`, `quit`, `needHelp`, `permission`, `debug`, `common`. Add a new one here and in `apps/e2e/src/testIds.ts` together. `area` (area detail, Why this matters and their sheets) and `scoreInfo` (How your score works) were added on 30 Nov 2026; their IDs are listed in [pillar detail 19](../design/pillar-detail.md#19-test-ids).
 - Common element names, used the same way everywhere: `continue` (primary button), `skip`, `back`, `close`, `title`, `option.<value>` (one of several answers), `state.<name>` (an empty, error or permission state view), `answer.<value>` (one answer of a single question).
 - Option values in IDs are camelCase meanings, with number ranges written like `0to2`, `6to7`, `6plus`.
 - Selection state is checked with `selected: true`, so selectable chips and options must set `accessibilityState={{ selected }}`.
