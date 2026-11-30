@@ -1,0 +1,39 @@
+# On the Snap or say screen, with the camera permission denied (snap-relaunch-camera-off.yaml): "Take a photo" opens
+# the camera-off view, "Choose from gallery" opens the system photo picker, and a photo is picked.
+# A simulator has no real camera to drive, so this is the photo path the flows use. The fake AI client reads every
+# photo as the same lunch (apps/mobile/src/fakeAiExtractClient.ts), so which photo is picked does not matter.
+#
+# The system photo picker is not our screen and has no test IDs. Its photos are matched by their accessibility
+# label, which starts with "Photo" on iOS ("Photo, 30 November, 10:15") and on the Android 13+ picker ("Photo taken
+# on ..."). This is the third place a flow taps by text (docs/qa/e2e.md, section 3); it is `optional` like the
+# other two, and the wait right after it fails the flow if no photo was picked.
+appId: com.tothe100.app
+---
+- addMedia:
+    - ../../assets/meal-photo.png
+- tapOn:
+    id: snap.screen.takePhoto
+- extendedWaitUntil:
+    visible:
+      id: snap.cameraOff
+    timeout: 5000
+- assertVisible:
+    id: snap.cameraOff.openSettings
+- tapOn:
+    id: snap.cameraOff.gallery
+- extendedWaitUntil:
+    visible: "Photo.*"
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "Photo.*"
+    index: 0
+    optional: true
+# Some pickers need a confirming tap after the photo (older Android pickers, "Add" or "Done").
+- tapOn:
+    text: "Add|Done"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: snap\.(reading|confirm)
+    timeout: 15000

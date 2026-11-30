@@ -1,0 +1,17 @@
+# From Home, opens Snap or say with "Snap or say a meal" in Today and waits for the Snap or say screen, or for
+# the Free limit sheet when today's reads are used up (the limit shows before the camera or microphone).
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: home.today.snapOrSay
+- tapOn:
+    id: home.today.snapOrSay
+- extendedWaitUntil:
+    visible:
+      id: snap.screen
+    timeout: 5000

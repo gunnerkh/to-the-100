@@ -1,0 +1,160 @@
+# Snap or say, voice path from the check-in Drinks card microphone (snap-confirm 5; test cases 6c and 8), with the
+# fake AI client. A drinker with score consent, so the check-in has the Drinks card.
+# "Two beers with friends" (English): Beer × 2 at the English default can (330 ml at 5%), about 2.6 drinks, marked
+# "Not sure" because the size was not said; "With friends" under Time with people.
+# Expected:
+# - The microphone opens straight on "Say it", with no Snap or say screen first.
+# - 6c: closing without "Looks right" leaves the Drinks card unanswered and without a "From your logs" line.
+# - 8: changing the size to 500 ml gives "About 4 drinks" (39.5 g) in the editor and "500 ml each · about 4 drinks"
+#   on the chip, without "Not sure"; after "Looks right" the check-in shows "From your logs: about 4 drinks" and
+#   "3 or more" with 4 (the nearest answer).
+appId: com.tothe100.app
+name: Snap or say - two beers by voice from the check-in Drinks card
+tags:
+  - snap
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "true"
+      SMOKER: "false"
+- runFlow: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.voice
+- tapOn:
+    id: checkIn.drinks.voice
+- extendedWaitUntil:
+    visible:
+      id: snap.voice
+    timeout: 5000
+- assertNotVisible:
+    id: snap.screen
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Two beers with friends
+- assertVisible:
+    id: snap.confirm.title
+    text: 'What you told us'
+- assertVisible:
+    text: '“Two beers with friends”'
+- assertVisible:
+    id: snap.confirm.checkLine
+    text: '1 item to check'
+- assertVisible:
+    id: snap.confirm.section.drink
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Beer × 2\. Not sure, check this\. 330 ml each · about 2\.6 drinks'
+- assertVisible:
+    id: snap.confirm.section.people
+    below:
+      id: snap.confirm.section.drink
+- assertVisible:
+    id: snap.confirm.item.1.text
+    text: 'With friends'
+# No food was said, so there is no Food section.
+- assertNotVisible:
+    id: snap.confirm.section.food
+- takeScreenshot: snap-drinks-01-confirm-${LANGUAGE}
+
+# 6c: closed without "Looks right": the Alcohol answer stays empty.
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.voice
+- assertNotVisible:
+    id: checkIn.drinks.fromLogs
+- assertVisible:
+    id: checkIn.drinks.answer.none
+    selected: false
+- assertVisible:
+    id: checkIn.drinks.answer.3plus
+    selected: false
+
+# 8: make them two large ones, then save.
+- tapOn:
+    id: checkIn.drinks.voice
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Two beers with friends
+- tapOn:
+    id: snap.confirm.item.0.change
+- extendedWaitUntil:
+    visible:
+      id: snap.editDrink
+    timeout: 3000
+- assertVisible:
+    id: snap.editDrink.title
+    text: 'Change drink'
+- assertVisible:
+    id: snap.editDrink.kind.beer
+    selected: true
+- assertVisible:
+    id: snap.editDrink.size.330
+    selected: true
+- assertVisible:
+    id: snap.editDrink.count.value
+- tapOn:
+    id: snap.editDrink.size.500
+- scrollUntilVisible:
+    element:
+      id: snap.editDrink.total
+- assertVisible:
+    id: snap.editDrink.total
+    text: 'About 4 drinks'
+- takeScreenshot: snap-drinks-02-editor-${LANGUAGE}
+- tapOn:
+    id: snap.editDrink.done
+- extendedWaitUntil:
+    visible:
+      id: snap.confirm.item.0.text
+    timeout: 3000
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Beer × 2\. 500 ml each · about 4 drinks'
+- assertNotVisible:
+    id: snap.confirm.checkLine
+- tapOn:
+    id: snap.confirm.looksRight
+
+# Back on the check-in, where the microphone was tapped.
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: checkIn.drinks.fromLogs
+- assertVisible:
+    id: checkIn.drinks.fromLogs
+    text: 'From your logs: about 4 drinks'
+- assertVisible:
+    id: checkIn.drinks.answer.3plus
+    selected: true
+# The stepper's number is its accessibility value; the same check as checkin-edit-after-done.yaml (first device run
+# still to confirm Maestro reads the value, not the label "How many", on iOS).
+- assertVisible:
+    id: checkIn.drinks.count.value
+    text: '4'
+- takeScreenshot: snap-drinks-03-check-in-${LANGUAGE}
+# OPEN (Sulaman, docs/qa/e2e.md): the "Saved to today." toast is drawn on Home, under the check-in sheet, so it is
+# not asserted on this path.
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

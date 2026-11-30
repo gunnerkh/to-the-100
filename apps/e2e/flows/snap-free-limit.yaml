@@ -1,0 +1,175 @@
+# Snap or say, Free plan limit (snap-confirm 2.1 check 3 and 6; paywall 3.1; test cases 1, 3, 4, 4a and 4b), with the
+# fake AI client, which counts like the server: Free has 3 counted reads a local day. The count lives in the app's
+# memory, so the app is restarted first (count 0).
+# Reads in this flow:
+#   1. "Two beers with friends", closed without edits          counts (1)  - a discarded result still counts
+#   2. "Hello there", not understood                           no count    - "This doesn't count toward today's AI logs."
+#   3. "Two beers with friends", then "Say it again"           counts (2)
+#   4. "Walked for 40 minutes" (the new read)                  counts (3)  - each new read after "Say it again" counts
+#   5. "Take a photo"                                          the limit sheet, before the camera opens
+# Expected on the limit sheet: the Free text (no number left, no counter anywhere before it), "Choose foods" (primary)
+# and "See Plus"; never on the confirm screen. "Say it" also gets the sheet before the voice screen. "See Plus"
+# opens the paywall (a "not built" stub today); "Choose foods" opens the check-in.
+appId: com.tothe100.app
+name: Snap or say - Free limit sheet before the camera after 3 counted reads
+tags:
+  - snap
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+
+# 1. Counts, though it is closed without saving.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Two beers with friends
+- assertVisible:
+    id: snap.confirm
+# The user never sees a running counter.
+- assertNotVisible:
+    text: '.*AI logs.*'
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# 2. Not understood: doesn't count, and Free users are told so.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Hello there
+- assertVisible:
+    id: snap.failed.state.voiceNotUnderstood
+- assertVisible:
+    id: snap.failed.notCounted
+    text: "This doesn't count toward today's AI logs\\."
+- tapOn:
+    id: snap.failed.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# 3 and 4. A read, then "Say it again" and a new read: both count.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Two beers with friends
+- assertVisible:
+    id: snap.confirm
+- tapOn:
+    id: snap.confirm.sayAgain
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Walked for 40 minutes
+- assertVisible:
+    id: snap.confirm.section.activity
+- assertVisible:
+    id: snap.confirm.item.0.text
+    text: 'Walk\. 40 minutes'
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# 5. The 4th attempt: the limit sheet before the camera.
+- runFlow: subflows/snap-open.yaml
+- assertVisible:
+    id: snap.screen.chooseFoods
+- tapOn:
+    id: snap.screen.takePhoto
+- extendedWaitUntil:
+    visible:
+      id: snap.limit
+    timeout: 5000
+- assertVisible:
+    id: snap.limit.body
+    text: "You've used today's 3 AI logs\\. Choose the foods instead, or get unlimited logs with Plus\\."
+- assertVisible:
+    id: snap.limit.chooseFoods
+    text: 'Choose foods'
+- assertVisible:
+    id: snap.limit.seePlus
+    text: 'See Plus'
+- assertNotVisible:
+    id: snap.cameraOff
+- assertNotVisible:
+    id: snap.reading
+- assertNotVisible:
+    id: snap.fairUse
+- takeScreenshot: snap-limit-01-sheet-${LANGUAGE}
+- tapOn:
+    id: snap.limit.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# "Say it" gets the sheet too, before the voice screen. "See Plus" opens the paywall stub.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.limit
+    timeout: 5000
+- assertNotVisible:
+    id: snap.voice
+- tapOn:
+    id: snap.limit.seePlus
+- extendedWaitUntil:
+    visible:
+      id: home.notBuilt
+    timeout: 5000
+- assertVisible:
+    id: home.notBuilt.target.paywall
+- tapOn:
+    id: home.notBuilt.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# "Choose foods" opens the check-in, where the food can be chosen by tap.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.takePhoto
+- extendedWaitUntil:
+    visible:
+      id: snap.limit
+    timeout: 5000
+- tapOn:
+    id: snap.limit.chooseFoods
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: checkIn.food
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

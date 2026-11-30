@@ -27,8 +27,19 @@ apps/e2e/
     needhelp-not-covered.yaml    Region not covered (en_DE): local emergency fallback, Call 112, directory
     needhelp-change-country.yaml "Change country": Azerbaijan, Japan (119 and 110), another country
     needhelp-large-text.yaml     200% text, Azerbaijani: Me row and Call 112 visible without scrolling
+    snap-photo-gallery.yaml        Photo from the gallery (camera denied): confirm screen, Looks right, toast, check-in Food filled
+    snap-voice-confirm-edits.yaml  Not sure first, remove and Undo, Change, add from the dish list, everything removed, save
+    snap-discard.yaml              Close without edits: no dialog; back arrow is not an edit; after an edit "Discard this log?"
+    snap-voice-drinks.yaml         Drinks card microphone, "Two beers with friends": about 2.6, closed fills nothing, 500 ml: about 4
+    snap-free-limit.yaml           3 counted reads (a discard counts, "not understood" doesn't), then the limit sheet before the camera
+    snap-voice-not-understood.yaml "Didn't catch that", not counted, Try again keeps the words, Type it from the dish list
+    snap-offline.yaml              ANDROID ONLY: offline on the confirm screen still saves; "Needs internet" before capture
+    snap-large-text.yaml           200% text, Azerbaijani: AI label first, chip controls under the text, footer stacked, screenshots
+    snap-fake-scenarios.yaml       PENDING: notFound, couldNotRead, connectionLost, hang (slow line, Cancel, 15 s), none counted
+    snap-fair-use.yaml             PENDING: Plus, 31st read: the fair-use sheet, no "See Plus"
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
+      connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch)
       check-tabs.yaml            Checks the four tabs in one language
       consent-give.yaml          Screen 3: tick the box, Connect, answer the system Health screen
       health-permission.yaml     Allows or denies the system Health screen (iOS sheet, Health Connect)
@@ -36,6 +47,13 @@ apps/e2e/
       complete-onboarding.yaml   Setup only: Welcome to Home quickly, for the language flows
       home-keep-state.yaml       Launch keeping data; finish onboarding only on a fresh install (Home and Need help flows)
       open-need-help-from-me.yaml  Me, then the "Need help?" row (checked visible without scrolling)
+      snap-fresh-user.yaml       Fresh install to Home quickly (English only: clearing data clears the Android app language)
+      snap-relaunch-camera-off.yaml  Restart keeping data, camera permission denied (also resets the fake AI count)
+      snap-open.yaml             Home "Snap or say a meal" to the Snap or say screen
+      snap-say.yaml              On "Say it": types TRANSCRIPT (ASCII only), Continue, waits for confirm, failed or limit
+      snap-pick-gallery-photo.yaml  Take a photo, camera-off view, Choose from gallery, picks a photo in the system picker
+  assets/
+    meal-photo.png               Generated picture of a plate for the gallery (no real photo, no person, no metadata)
   src/
     cli.ts                       Runner behind `pnpm e2e` and `pnpm e2e:check`
     testIds.ts                   The test ID convention, as code
@@ -54,11 +72,19 @@ apps/e2e/
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
 | needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
 | needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
+| snap-photo-gallery, -voice-confirm-edits, -discard, -voice-drinks, -free-limit, -voice-not-understood | snap | Yes | Real IDs from Sulaman's Snap or say (PR #58), the development build's fake AI client. Syntax-checked; first device run still to do. Details: [Snap or say flows](#snap-or-say-flows-malik-30-nov-2026). |
+| snap-offline | snap, offline | Android only | Maestro switches airplane mode only on Android; on iOS the runner prints SKIP. Airplane mode is switched off again by the flow's `onFlowComplete` and once more by the runner. |
+| snap-large-text | snap, largeText | Yes | 200% text in Azerbaijani; a person checks the screenshots for cut-off words. |
+| snap-fake-scenarios, snap-fair-use | snap, seed, pending | No (`--include-pending`, and `--dev-server`) | Wait for the development-only scenario link (ask 1 in [Snap or say flows](#snap-or-say-flows-malik-30-nov-2026)). |
 | onboarding-consent-declined | onboarding, pending | No (`--include-pending`) | Waits for Sulaman's change: a declined consent leaves out screens 5-7 and "Not now" never gives consent. Remove `pending` when it lands and the flow passes. |
 
 **What `pnpm test` checks without a device** (`apps/e2e/src/flows.test.ts`): every flow targets `com.tothe100.app`, has a name and known tags, uses only test IDs that follow [section 3](#3-test-id-convention), refers only to subflows that exist, every onboarding flow ends with `finish-onboarding.yaml` (so flows that keep state find Home), there is a 200% text flow in a language other than English, and the language flows expect exactly the tab titles in `packages/core-i18n`. A copy change in `core-i18n` without the flow change fails here, not on a simulator.
 
 `apps/e2e/src/homeAndHelpFlows.test.ts` adds, for the Home and Need help flows: every ID they select (subflows included) exists in `apps/mobile/src` (literal, `testID` template such as `needHelp.line.${index}`, or `testIDPrefix`), so a renamed ID fails in `pnpm test`; every `text:` they assert matches the real English or Azerbaijani string from `core-i18n`; the Need help flows get the app locale on Android; and **no flow ever taps** `needHelp.emergency.call`, `.emergency.second`, `.line.N.call`, `.text`, `.chat`, `needHelp.trust.message` or `needHelp.directory` (no real call, text, share sheet or browser).
+
+`apps/e2e/src/snapFlows.test.ts` adds, for the Snap or say flows: every ID they select exists in the app; every `text:` they assert is the real string from `core-i18n` (English and Azerbaijani, chip labels built the way `snapText.ts` builds them); nothing waits for an ID that sits inside a labelled button (`snap.confirm.item.N.notSure`, `snap.screen.takePhoto.offline`, `.sayIt.offline`); no flow taps `snap.cameraOff.openSettings` (it leaves the app); only flows tagged `offline` switch airplane mode, and each switches it off in `onFlowComplete`; the proposed scenario link is used only by pending flows and only with scenarios the fake client has; what the flows type is ASCII and is recognised by the fake client's word lists (or, for "Hello there", deliberately not); and the default beer sizes (330 ml EN, 500 ml AZ), beer strength (5%) and Free limit (3) the expected drink counts rest on. A change to the fake client, the drink table or a string fails here first.
+
+The ID reader (`appTestIds.ts`) also counts IDs set through props named after `testID`, such as `backTestID="snap.edit.back"` (it missed them before 30 Nov 2026, because `snap.edit.back` is also a translation key).
 
 **Order and state.** The runner runs flows in file-name order. The onboarding flows clear the app's data first; the language flows keep it (Android needs that for the app language) and finish onboarding if they find the welcome screen. A device left in the middle of onboarding by a failed run makes the language flows fail; reinstall the app or run an onboarding flow first.
 
@@ -100,6 +126,8 @@ pnpm e2e:check                                  # syntax check of every flow fil
 ```
 
 Screenshots and logs go to `apps/e2e/output/<flow>/` (git-ignored). For Android development builds, `pnpm android` already runs `adb reverse` for port 8081, so `http://localhost:8081` works there too.
+
+`pnpm e2e:check` needs Java as well (Maestro is a Java program): set `JAVA_HOME` as in "Install once".
 
 Plain Maestro also works for one flow: `maestro test apps/e2e/flows/smoke-launch.yaml`. To find elements and their IDs on the screen, use `maestro studio` or `maestro hierarchy`.
 
@@ -161,13 +189,20 @@ On Android the runner also sets the flow's app language (as for language flows).
 
 The flow checks that every screen opens and that its buttons can be reached by scrolling (from 150% text the footer scrolls with the content). **It cannot see a cut-off word.** After the run, a person checks the screenshots in `apps/e2e/output/onboarding-large-text/` for truncated or overlapping text and records the result in the PR (PR checklist, "Large text"). On Android, if the screenshots come out in English, clearing the app data also cleared the app language on that emulator; start the emulator in Azerbaijani instead (`maestro start-device --platform android --device-locale az_AZ`).
 
+### Offline (Android only)
+
+Maestro 2.6 switches airplane mode (`setAirplaneMode`) on Android only. Flows tagged `offline` (today `snap-offline.yaml`):
+
+- **iOS:** the runner skips them and prints SKIP. Offline on iOS stays on the [device test sheet](device-test-sheet.md) (turn on airplane mode by hand, then run the same steps).
+- **Android:** the flow switches airplane mode on and off itself and off again in `onFlowComplete` (also when it fails); the runner then runs `adb shell cmd connectivity airplane-mode disable` as a second guard, so the next flow is never offline. With plain `maestro test`, check the emulator is back online afterwards.
+
 ### Later: pseudo-locale runs
 
 Planned for the release screenshot run in the [test strategy](test-strategy.md#1-test-levels-and-tools): a development build started with `EXPO_PUBLIC_PSEUDO_LOCALE=1`.
 
 ## 3. Test ID convention
 
-Maestro finds elements by `testID` (iOS accessibility identifier, Android resource ID). Text changes with language and copy edits; test IDs do not. **Flows select by test ID. Text is only asserted, never used to find an element.** Two exceptions, both screens that are not ours and have no test IDs: the Expo dev menu's English text in `launch-app.yaml`, and the system Health permission screens in `subflows/health-permission.yaml` (English and Japanese on iOS; Android denies with the system Back button, so it works in every language). Both only tap with `optional: true`.
+Maestro finds elements by `testID` (iOS accessibility identifier, Android resource ID). Text changes with language and copy edits; test IDs do not. **Flows select by test ID. Text is only asserted, never used to find an element.** Three exceptions, all screens that are not ours and have no test IDs: the Expo dev menu's English text in `connect-dev-server.yaml`, the system Health permission screens in `subflows/health-permission.yaml` (English and Japanese on iOS; Android denies with the system Back button, so it works in every language), and the system photo picker in `subflows/snap-pick-gallery-photo.yaml` (photos are labelled "Photo, ..." on iOS and "Photo taken on ..." on Android 13+). All only tap with `optional: true`; the photo picker step is followed by a wait for our own `snap.reading` or `snap.confirm`, so a missed photo still fails the flow.
 
 **Format:** `<feature>.<screen>.<element>`, with more segments when needed.
 
@@ -233,6 +268,39 @@ Opened by `home.today.snapOrSay`, `checkIn.food.snapOrSay` and `checkIn.drinks.v
 | Add an item | `snap.add` | `.back`, `.section.food` (`.drink`, `.activity`, `.people`), `.field`, `.needsName`, `.suggestions`, `.suggestion.N`, `.group.<chip id>`, `.add`, `.cancel` |
 | Check-in cards | | `checkIn.food.fromLogs` ("From the meals you logged"), `checkIn.drinks.fromLogs` ("From your logs: about … drinks") |
 
+#### Snap or say flows (Malik, 30 Nov 2026)
+
+Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fake `ai-extract` client in the development build. Not yet run on a simulator (the founder must enable developer mode first, section 7); syntax-checked and checked by `snapFlows.test.ts`.
+
+**What the fake client gives** (`apps/mobile/src/fakeAiExtractClient.ts`), which the flows rely on:
+
+| Input | Result on the confirm screen (English) |
+|---|---|
+| Any photo | Your meal: Food `item.0` Bread (Not sure, not in a food group), `item.1` Lentil soup (Beans or soy · Vegetables), `item.2` Salad with olive oil (Vegetables · Healthy oils); Drinks `item.3` Cola (Sugary drinks). Sauce (0.2) is below the drop threshold and never shown |
+| "Lentil soup, bread and a salad" | What you told us: the same three foods, Bread first |
+| "Two beers with friends" | `item.0` Beer × 2, Not sure (size not said), "330 ml each · about 2.6 drinks"; `item.1` With friends |
+| "Walked for 40 minutes" | `item.0` Walk, 40 minutes |
+| "Salat dostlarla" (AZ) | Çörək (Not sure), Mərci şorbası, Zeytun yağlı salat; Dostlarla |
+| Words with nothing it knows ("Hello there") | Not found, shown as "Didn't catch that" (not counted) |
+
+"Two beers" is **about 2.6 drinks in English**, not "about 2": the English default is a 330 ml can (snap-confirm 5.2 and test case 8). In Azerbaijani the default is 0,5 l, so "iki pivə" would be "hər biri 500 ml · təxminən 4 içki". Changing the English size to 500 ml gives "about 4" (39.5 g), which `snap-voice-drinks.yaml` checks in the editor, on the chip, and as "From your logs: about 4 drinks" with "3 or more" on the check-in.
+
+**How the flows get there, and what they cannot do:**
+- **No camera on a simulator.** `snap-relaunch-camera-off.yaml` restarts the app with the camera permission denied; "Take a photo" then opens the camera-off view and "Choose from gallery" the system picker, where `snap-pick-gallery-photo.yaml` picks the photo it added with `addMedia` (`apps/e2e/assets/meal-photo.png`). The real camera, the iOS camera permission prompt and "Open settings" stay on the device test sheet.
+- **No dictation.** "Say it" types into `snap.voice.field`; the app only ever sends the text (architecture 7.2), so it is the same input. Maestro types ASCII only on Android, so the Azerbaijani flow says "Salat dostlarla" and adds "Pivə" by typing "Piv" in the dish list.
+- **The Free count is in the app's memory** (the fake client is created once per app process). Every flow starts with `launchApp` and `stopApp: true`, so each starts at 0; `snap-free-limit.yaml` reaches the limit with three counted voice reads, no seed link needed.
+- **Failure states.** "Didn't catch that" is reachable now. "We didn't find food or drinks", "Couldn't read this photo", "The connection dropped", "Still reading" after 5 s, Cancel, and the 15-second give-up need the fake client's other scenarios, and the **Plus fair-use sheet** needs a paid plan; the app has no way to set either from outside (ask 1 below). Those two flows are written and `pending`.
+- **Offline** is Android only (section 2, "Offline").
+
+**Test cases in [snap-confirm 11](../design/snap-confirm.md#11-test-cases-for-malik)** covered: 1 and 2 (`snap-discard`), 3, 4, 4a (in part) and 4b (`snap-free-limit`), 6b (`snap-fair-use`, pending), 6c and 8 (`snap-voice-drinks`), 7 (`snap-offline`, Android), 10 and 11 (`snap-voice-confirm-edits`), 12 (`snap-large-text`, screenshots for a person). Not by these flows: 5 (lab report photos are not built), 6 and 6a (time of day and time zones: the fake client's clock and time zone can't be set from a flow; covered by Gunduz's quota tests and the fake client's unit tests), 9 (chuhai is Japanese only; no Japanese snap flow yet), 13 (screen reader: device test sheet), 14 (colour check on screenshots: a person, until an automated check exists).
+
+**Asks for Sulaman** (found while writing the flows; none blocks the runnable flows):
+1. **A development-only scenario link** for the fake client, gated like the seed link (`__DEV__` and `EXPO_PUBLIC_E2E_SEED=1`, a no-op redirect to Home otherwise, a unit test for the release path): `tothe100://debug/snap-fake?scenario=notFound|couldNotRead|connectionLost|hang|auto`, `&plan=plus` and `&counted=N` (N counted reads today). It must act on the one client that `createAppSnapServices` uses (`appClient` in `snapServices.ts`), so the fake also needs a plan setter and a way to add counted reads. Then `snap-fake-scenarios.yaml` and `snap-fair-use.yaml` lose `pending`.
+2. **"Saved to today." on the check-in path.** After "Looks right" from the Food card or the Drinks microphone, the app goes back to the check-in, but the toast is drawn on Home under the check-in sheet, so the user never sees it (snap-confirm 7.3 says the toast shows, then back to where the user started). Either show it over the check-in, or Halimat confirms the "From your logs" line is enough there. `snap-voice-drinks.yaml` does not assert the toast until this is decided.
+3. **"Say it": Continue can sit under the keyboard.** `SnapFrame` has no `KeyboardAvoidingView` and the field is multiline (Return adds a line), so on a phone the footer button may be hidden while typing or dictating, with no obvious way to close the keyboard on iOS. The flows use `hideKeyboard`; please check on a device (iPhone SE size, 200% text).
+4. **"Type it" after "Didn't catch that"** opens "Add an item" empty, not with the words that were said, and Back from there shows an empty confirm list under the label "AI read this. Check it looks right." although the AI read nothing. Halimat to confirm the wording for a typed-only list (a question, not a test failure).
+5. **A drink added by hand from the dish list** ("Pivə", "Beer") has no size, uses the local default, and is not marked "Not sure" (snap-confirm 4.3 and 5.2 say a drink whose size wasn't seen or said is marked; that rule is written for the AI, so this may be intended). Halimat or Dr. Fatima to confirm.
+
 `checkIn.mood.needHelp` (check-in Mood card) and `tabs.me.needHelp` open `needHelp.screen`. The old stub's `needHelp.screen.back` is gone (the screen is a modal with `needHelp.close`).
 
 **How the Home and Need help flows use these IDs** (Malik, 30 Nov 2026):
@@ -290,7 +358,7 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 - Use `optional: true` only for system or dev-tool pop-ups, never for our own screens (it would hide a missing element).
 - Take a screenshot at the end of each screen that is part of the localisation check.
 - Tag new flows (`smoke`, `language`, `onboarding`, `checkIn`, `home`, `needHelp`, or a new tag added to `knownTags` in `apps/e2e/src/flows.ts`). Use `pending` for a flow written before its screen, and remove it when the screen lands.
-- Check-in, snap/say (with the mocked AI), weekly review, paywall, quit mode and buddy invite flows are added with those features, as listed in the [test strategy](test-strategy.md#1-test-levels-and-tools). Home and "Need help?" have theirs (tags `home`, `needHelp`).
+- Check-in, weekly review, paywall, quit mode and buddy invite flows are added with those features, as listed in the [test strategy](test-strategy.md#1-test-levels-and-tools). Home, "Need help?" and Snap or say (with the fake AI client) have theirs (tags `home`, `needHelp`, `snap`).
 - Run `pnpm e2e:check` and `pnpm test` before pushing. In the PR, note which flows you ran, on which simulator or emulator, and the result (PR checklist, "Main flow").
 
 ## 6. Known limits
@@ -300,6 +368,7 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 - The onboarding flows answer the system Health screen, but only on simulators without health data. Real health data, the profile pre-fill from Health, and turning access off afterwards stay on the [device test sheet](device-test-sheet.md).
 - No default age (an empty birth year until the first tap) is not asserted by the flows: the stepper's empty value is a dash that Maestro reads differently on iOS and Android. It belongs in the mobile unit tests (Sulaman) and is on the device test sheet.
 - 200% text: the flow proves every button is reachable; truncation is judged by a person from the screenshots (section 2, "Large text").
+- Snap or say: no real camera, dictation or airplane mode on iOS; the photo comes from the gallery, speech is typed, offline runs on Android only, and the failure states other than "Didn't catch that" wait for the scenario link ([Snap or say flows](#snap-or-say-flows-malik-30-nov-2026)). The stepper value (`checkIn.drinks.count.value`) is an accessibility value; whether Maestro reads it as the element's text on iOS is still to be confirmed on the first run.
 
 ## 7. Device run results
 
