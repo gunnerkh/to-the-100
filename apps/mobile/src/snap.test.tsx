@@ -101,7 +101,7 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     const { capture, handlers } = await renderSnap({ client: quotaClient('free', false) })
     await takePhoto()
     expect(await screen.findByTestId('snap.limit')).toBeTruthy()
-    expect(screen.getByTestId('snap.limit.body')).toHaveTextContent("You've used today's 3 AI logs. Choose the foods instead, or get unlimited logs with Plus.")
+    expect(screen.getByTestId('snap.limit.body')).toHaveTextContent("You've used today's 3 AI logs. Choose the foods instead, or get up to 30 AI logs a day with Plus.")
     expect(capture.takePhoto).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('snap.limit.seePlus'))
     expect(handlers.onSeePlus).toHaveBeenCalled()
