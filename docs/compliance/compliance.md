@@ -241,8 +241,8 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 | 8 | No third-party ad/analytics SDKs; event names reviewed | Tech lead | Open |
 | 9 | AI vendor: region, no retention, no training, accuracy test passed | Tech lead | Open |
 | 10 | All copy checked against the wording table | Product lead + clinical advisor | Open |
-| 11 | Clinical advisors sign off scoring provisional values and crisis flow | Advisors | Open |
-| 12 | Verified crisis-line lists for each launch country | Mental-health advisor | Open |
+| 11 | Clinical advisors sign off scoring provisional values and crisis flow | Advisors | Open. Mental-health advisor budget approved (founder decision 38, 30 Nov 2026), candidates being shortlisted; crisis-flow sign-off (advisor brief D5) blocks beta. Physician advisor budget still open |
+| 12 | Verified crisis-line lists for each launch country | Mental-health advisor | Open. Advisor and paid hours for the Azerbaijani line calls approved (decision 38). **Not a launch blocker for showing help:** until a line is verified, production builds show only the emergency number, "Talk to someone you trust" and the helpline directory ([need help 5.1](../design/need-help.md#51-azerbaijan-in-v1-the-fallback-screen-exactly-dr-fatima-29-nov-2026)). It is a beta blocker for the verified list itself (advisor brief D6) |
 | 13 | Questionnaire licences confirmed (WHO-5, AUDIT-C) | Founder | Open (requests drafted: [licence requests](licence-requests.md)) |
 | 14 | Apple and Google health declarations, privacy labels and data safety forms | Tech lead | Open |
 | 15 | Subscription screens meet EU, Japan and US rules | Product lead + counsel | Open |

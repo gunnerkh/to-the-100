@@ -40,6 +40,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 - [String inventory](localisation/string-inventory.md): every user-facing string with its key, context and English fixes
 - [Native review, batch 1](localisation/native-review-batch-1.md): the first 158 strings for the Azerbaijani and Japanese native reviewers, with the reviewer brief
 - [Native review, batch 2](localisation/native-review-batch-2.md): 311 strings (onboarding as built, paywall and plans, permission screens, glossary G78-G83), plus the locale-file fixes for Sulaman
+- [Native review, batch 3](localisation/native-review-batch-3.md): 226 strings already in the app (Snap or say and AI messages, sign-in and the email code, four new Need help lines, Home), with exact replacement values for Sulaman and new glossary terms G91-G93
 - [Daily check-in strings](localisation/check-in-strings.md): every check-in string in EN, AZ and JA with suggested `checkIn.*` keys, lengths and 200% text risk, plus the onboarding tobacco and alcohol "Why we ask" texts
 - [Hiring and briefing the native reviewers](localisation/reviewer-hiring.md): what to look for, the paid 20-string test, hours for batches 1 and 2, and how comments come back
 

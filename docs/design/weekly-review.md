@@ -7,7 +7,7 @@
 | Entry points | Home review card (review day); the review-day reminder; Progress → Past weekly reviews (continue or change answers) |
 | Related | [PRD F5](../product/prd.md), [scoring spec 5, 6.1, 6.4, 6.7, 6.10, 6.11, 8, 9](../scoring/scoring-spec.md), [glossary](../process/glossary.md) (G40 weekly review, G41 focus), [string inventory 276-305](../localisation/string-inventory.md), [score display rules](score-display-rules.md), [Home](home-and-pillars.md), [daily check-in](daily-check-in.md), [paywall 3.6](paywall.md#3-when-the-paywall-appears) |
 | Data | `weekly_answers`, `periodic_answers`, `focus`, `profile.typical_day`, `checkins`, `health_daily.weight_kg` (migrations in `apps/backend/supabase/migrations`; mapping in [Build notes](#build-notes-for-sulaman)) |
-| Sign-off needed | Kataoka (open questions K1-K7), Hirao (H1-H8), Dr. Fatima (F1-F8), Seima (all strings, section 16), Malik (section 18) |
+| Sign-off needed | Kataoka: **done** (K1-K7 answered as team decisions, 30 Nov 2026; see [Team decisions](#team-decisions)). Still open: Hirao (H1-H8), Dr. Fatima (F1-F8), Seima (all strings, section 16), Malik (section 18) |
 
 ## 1. Rules this screen never breaks
 
@@ -163,8 +163,16 @@ Personal insights are a Plus feature ([paywall 1](paywall.md#1-what-is-paid-and-
 - Never negative: a template is shown only in its positive direction. If the user slept less after alcohol-free days, nothing is shown, and no template may ever read in favour of drinking.
 - Never a number of drinks; never in a notification, a buddy view or a share.
 - Needs at least 14 days of data in the last 28, **at least 4 days in each group** compared (raised from 3, Dr. Fatima F2), and a difference of at least the template's threshold (config). Group values are **medians**, not means, so one odd night can't make the card. Otherwise no card and no placeholder.
-- v1 template (string 280, **changed by Dr. Fatima F2**): **"Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days."** (`weeklyReview.insight.sleepAlcohol`). Rules in [F2](#dr-fatimas-answers-f1-f8-30-nov-2026).
-- Every new template is checked by Dr. Fatima before it ships.
+- **v1 list (team decision K2, 30 Nov 2026): three templates, nothing else.** Template 1 is checked (Dr. Fatima F2); templates 2 and 3 still need her check, and all follow the rules above (at least 4 days per group, medians).
+
+| # | Template (English) | Key | Shown when (last 28 days, config) |
+|---|---|---|---|
+| 1 | Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days. (wording: Dr. Fatima F2) | `weeklyReview.insight.sleepAlcohol` (string 280) | Drinker; at least 3 nights after a day answered "None" and 3 after a day with drinks; sleep from a device or a confirmed morning tap; longer by 20 minutes or more. `{minutes}` rounded to 10 |
+| 2 | You slept 30 minutes longer after days with over 8,000 steps. | `weeklyReview.insight.sleepSteps` **new** | Activity measured; at least 3 nights after days at or over the step goal shown in Home's Steps row (`{steps}`) and 3 after days under it; longer by 20 minutes or more. Not for wheelchair users |
+| 3 | Saturday was usually your most active day. | `weeklyReview.insight.activeWeekday` **new** (`{weekday, select, …}`) | Activity measured; each weekday seen at least twice; that weekday's average steps at least 20% above the user's own daily average |
+
+- One insight per review: the first that qualifies in this order, skipping the one shown last week if another qualifies. Worked out on the phone (works offline, section 13).
+- Adding a template later is a content and copy change that needs Dr. Fatima's check and a line in this table; it never needs a paywall change.
 
 ### 4.3 Plus teaser (Free users)
 
@@ -397,7 +405,7 @@ The score is recalculated on the phone after each saved answer, as after a check
 | Typical day | None | Wording and focus ideas only |
 
 - **Trend:** the next review's step 1 compares with this week's weekly score. A jump caused by a newly measured area shows "See why" in both directions and "New area added" ([score display rules row 8](score-display-rules.md#decision-table)).
-- **Focus:** the suggestion in step 5 uses the score after this review's answers (section 8). The saved focus starts the day after the review day; its progress is counted as Home's focus card counts it (Home open question 2, still open; K6).
+- **Focus:** the suggestion in step 5 uses the score after this review's answers (section 8). The saved focus starts the day after the review day; its progress is counted with the focus-day rule (team decision K6 below).
 
 ## 11. Changing answers after done
 
@@ -406,7 +414,7 @@ The score is recalculated on the phone after each saved answer, as after a check
 - Every screen of the review is there (answered or not), including the monthly and quarterly screens given this week and "Fill in other days".
 - Changes save on tap. The last screen's primary is **"Done"** (`common.done`); it closes with the toast **"Changes saved."** (`common.changesSaved`).
 - The focus is changed from Home's focus card (focus detail, "Change focus"), not here.
-- **Closed halfway, not saved:** Progress shows "This week's review · Continue" at the top of Past weekly reviews during the review window (`weeklyReview.continue` **new**). It opens at the first screen not yet reached. Whether Home's review card should come back after opening is K1.
+- **Closed halfway, not saved:** Progress shows "This week's review · Continue" at the top of Past weekly reviews during the review window (`weeklyReview.continue` **new**). It opens at the first screen not yet reached. On review day, Home's review card also stays until "Save my week", reading "Finish your weekly review" once opened (team decision K1).
 
 ## 12. Skipped or missed week
 
@@ -433,7 +441,7 @@ A review counts as **skipped** when the review window ends without "Save my week
 
 - Same stepper rules as 5.7 (the social follow-up appears on the card). Saves to the **skipped week's** `weekly_answers` row.
 - Sits after the last check-in card, before the Extras row. Optional: it isn't counted in the check-in's "2 of 3 answered" line or Home's question count, like the Extras row. Answered or skipped, it is gone; each question is offered once.
-- Not shown with score consent off. The [daily check-in](daily-check-in.md) spec doesn't list this card yet; this section is the spec for it.
+- Not shown with score consent off. This section is the spec for the card; the [daily check-in](daily-check-in.md#2-layout) layout now lists it (team decision K7).
 
 ## 13. Offline
 
@@ -553,6 +561,9 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks only b
 28. Screen reader on: no auto-advance; "Continue" in the footer; focus starts on the step line; steppers adjustable.
 29. 200% text, AZ, 360 x 800: nothing truncated; social follow-up appears after the stepper; "More answers below" on WHO-5; footer button always visible.
 30. No red or amber anywhere (automated colour check); no "goal", "missed" or praise words in any review string (string scan).
+31. Open the review on review day, Close after step 1: Home shows "Finish your weekly review"; tapping it opens the first screen not yet reached; after "Save my week" the card is gone (K1).
+32. Plus user, 20 days of data, 4 alcohol-free nights averaging 7 h 40 and 4 nights after drinks averaging 7 h: "You slept 40 minutes longer on alcohol-free nights." The reverse data shows no card and no placeholder (K2).
+33. Focus "A 10-minute walk after dinner" (tap type): "Done today" twice on one day counts 1; at 11:00 "Done today" for yesterday counts; at 13:00 yesterday can't be marked (K6).
 
 ## 19. Wireframes
 
@@ -670,13 +681,14 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 
 | # | Question | For |
 |---|---|---|
-| K1 | **Home card after opening without saving.** H8 hides the review card once the review is opened, so someone interrupted after step 1 can only get back through Progress. I recommend keeping the card on review day until "Save my week", reading "Finish your weekly review" once started (`reviewOpenedToday` becomes `reviewSavedToday`). Changes score display rules H8 and Home test 4 | Kataoka |
-| K2 | **Plus teaser in the review** (paywall 3.6): confirm it stays, once a month, never in the first review; and what personal insights contain in v1 (paywall F7). I've specified one template and the rules every insight must follow | Kataoka, Gunduz |
-| K3 | **Sitting and TV input.** Steppers are decided, but even with a typed value and "Same as last week" they are the slowest question. Option to test in the usability round: four range buttons per question that match the scoring bands. I'd test both with 5 people per language before changing anything | Kataoka |
-| K4 | **The focus picker lists measured areas only** (scoring 9). A user who wants "get a blood pressure reading" as a focus can't pick Health numbers until it has data. Fine for v1? | Kataoka |
-| K5 | **Home "Starts tomorrow"** on the focus card after saving on review day (new Home string). Alternative: the new focus starts on the review day itself | Kataoka |
-| K6 | **Focus progress counting** (Home open question 2) is still open; step 1's focus result and "0 days shows no count" depend on it | Kataoka, Hirao |
-| K7 | **The skipped-week extra card** needs a line in the daily check-in spec (I haven't edited that page). Who adds it: you in the next settlements PR, or me with the check-in 1.1 changes? | Kataoka |
+| K1 | ~~Home card after opening without saving.~~ **Decided (Kataoka, 30 Nov):** keep the card on review day until "Save my week"; "Finish your weekly review" once opened (team decision K1) | — |
+| K2 | ~~Plus teaser and what insights contain.~~ **Decided:** the teaser stays as specified; three v1 templates in 4.2 (team decision K2; closes paywall F7). Wording still needs Dr. Fatima (F2) | — |
+| K3 | ~~Sitting and TV input.~~ **Decided:** keep steppers in v1; test range buttons in the usability round (team decision K3) | — |
+| K4 | ~~Focus picker lists measured areas only.~~ **Decided:** yes for v1 (team decision K4) | — |
+| K5 | ~~Home "Starts tomorrow".~~ **Decided:** yes (team decision K5) | — |
+| K6 | ~~Focus progress counting.~~ **Decided:** the focus-day rule in team decision K6; storage is Hirao's call (H9 below) | — |
+| K7 | ~~Skipped-week extra card in the check-in spec.~~ **Decided:** Kataoka added the line to [daily check-in 2](daily-check-in.md#2-layout) in this change; this page stays the spec for the card | — |
+| H9 | **Focus days storage** (from K6): `focus.progress_days` is a count, which can't merge two phones' ticks or tell which days were counted. Proposal: store the counted local dates (`focus.done_days date[]`, union on sync; `progress_days` derived). Your call, with Gunduz for the migration | Hirao, Gunduz |
 | H1 | **`call_share`:** three answers (0, 0.5, 1) instead of two, and `null` (follow-up skipped) scored as 0.5. Alternatives: treat `null` as 0 (all in person) or leave the week unmeasured | Hirao |
 | H2 | **Onboarding strength answer** (0 · 1 · 2+): does it count as one answered week for the 2-week rule, so the first review measures strength days? | Hirao |
 | H3 | **Strength sources:** the 28-day automatic rule, and voice-logged strength sessions vs the weekly answer (answer wins; logged days count when skipped) | Hirao |
@@ -760,3 +772,18 @@ Sources: [WHO-5 (WHO 2024)](https://cdn.who.int/media/docs/default-source/mental
 > **Kataoka, 29 Nov 2026**
 > 1. **Sitting and TV are asked of everyone.** No device measures sitting or TV time reliably on both platforms, so both are self-reported in the weekly review, with or without a watch. Watch stand hours are not used. Details in [scoring spec 6.1](../scoring/scoring-spec.md#61-activity-15). This adds about 10 seconds for watch users; the normal week stays under 1 minute.
 > 2. **The weekly review runs in the baseline week, from onboarding day 3.** A review on day 1 or 2 has almost nothing to show, so it is skipped and the first review moves to the next week. From day 3 it runs, because its questions are the only source for strength days, social days and sitting and TV; skipping the whole first week would delay those areas by a week. The first review is short: no insight, no WHO-5, no quarterly block, plus "Your typical day". This settles open point 1 in [score display rules](score-display-rules.md).
+
+> **Kataoka, 30 Nov 2026: Halimat's K1-K7** (all as Halimat recommended unless said otherwise)
+> 1. **K1: Home's review card stays until "Save my week".** On review day the card shows "Your weekly review is ready · about 1 minute" until the review is opened, then **"Finish your weekly review"** (`home.review.finish` **new**) until it is saved or the review window ends. It opens at the first screen not yet reached (as Progress "Continue"). Reason: someone interrupted after step 1 (a phone call is the common case at 60+) should find the way back on Home, not only in Progress; the weekly review is a P0 retention moment. Local state `reviewOpenedToday` becomes `reviewSavedToday` (plus `reviewStartedToday` for the label). Updated: [score display rules](score-display-rules.md) H8 and rule 9, [Home test 4](home-and-pillars.md#9-test-cases-for-malik).
+> 2. **K2: the teaser stays and insights have a short v1 list.** The Plus teaser stays as in 4.3 and [paywall 3.6](paywall.md#3-when-the-paywall-appears): a text link, at most once a calendar month, never in the first review, hidden offline, never for paid users. Insights in v1 are exactly the three templates in 4.2 (sleep on alcohol-free nights, sleep after active days, most active weekday), under the 4.2 rules. Three is enough to make the paywall row honest for most users after 14 days; more templates wait for real data after launch. The paywall row now says "after 14 days of data". Closes paywall F7. Gunduz: the insight function on the phone (pure function over the day records, with unit tests for each threshold and for "never negative"); Dr. Fatima: wording (F2).
+> 3. **K3: steppers stay for v1.** Sitting and TV keep the stepper with a typed value and "Same as last week". Halimat adds a range-button variant (four buttons per question, matching the scoring bands) to the usability round; 5 people per language try both. We switch only if range buttons are clearly faster with the same answers; the result comes back to Kataoka. No build work on range buttons before then.
+> 4. **K4: the focus picker lists only areas with data.** Scoring 9 suggests from measured areas, and a focus in an area with no data would have no way to count progress. The helper line already says how to add more from Home. A "get a reading" style focus for Health numbers waits for the usability round.
+> 5. **K5: "Starts tomorrow" yes.** A focus saved on review day starts the next day (the focus week is review day + 1 to the next review day), so the review day is never counted twice. Home shows "Starts tomorrow" in place of the bar until then (`home.focus.startsTomorrow`).
+> 6. **K6: focus-day counting rule.** Also closes [Home open question 2](home-and-pillars.md#10-open-questions-home-build).
+>    - A **focus day** is a check-in day (04:00 to 03:59 local, as `checkIn.dayStartsAt`) inside the focus week on which the action was done. Each day counts once, whatever the source; the count never goes above 7.
+>    - Each focus library action has a **check type**. **Automatic** where the phone can see it (for example steps at or over the action's number, a walk of at least the action's minutes from Apple Health or Health Connect, a night in the 7-9 hour band): the day counts when the data arrives. **Tap** for everything else: one **"Done today"** button in focus detail. Automatic actions also show the button, so a missing watch never costs a day.
+>    - "Done today" can also mark **yesterday** until 12:00 (the check-in morning window), and a tap can be undone the same day. No other past days, no reminders about undone days.
+>    - A counted day stays counted, even if the data later changes or disappears (as Home section 5 already says).
+>    - "Reached" is when the count meets the action's target ("5 of 5 days · done for this week"); days after that still count but the line doesn't change. **Focus progress never changes the score** and adds nothing to buddy sharing beyond what `buddy_shared_status` already holds.
+>    - Focus detail (the screen behind the Home focus card, with "Done today" and "Change focus") is in v1 as part of PRD F5. **Halimat** specs it next; **Hirao** decides storage (H9).
+> 7. **K7: the skipped-week card is listed in the daily check-in spec.** I added one line to [daily check-in 2](daily-check-in.md#2-layout) pointing to section 12.1, which stays the spec. No check-in 1.1 needed for it.
