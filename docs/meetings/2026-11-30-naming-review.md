@@ -179,3 +179,7 @@ With a new name, the score label becomes "Your score" or "Hale score". Seima con
 - Approval to register a neutral bundle ID now.
 
 Log the result as decision 41. Decision 10 is "Circles"; the brand was never logged. If the name changes, update PRD section 1.
+
+## Outcome (30 Nov 2026)
+
+The founder chose **Hale** as the working name (decision 41). It becomes final only after the checks in section 7. First icon samples: [design/brand/hale](../design/brand/hale/README.md).
