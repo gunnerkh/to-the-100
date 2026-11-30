@@ -210,4 +210,118 @@ export const migrations: readonly Migration[] = [
       ) STRICT`,
     ],
   },
+  {
+    version: 7,
+    name: 'queue_unsynced_rows_and_checkin_done_at',
+    // One-time local backfill (founder approval 30 Nov 2026). Idempotent: every insert skips a record that already
+    // has an outbox entry, so nothing is queued twice; running it again (it never runs twice: user_version) would add
+    // nothing new. Sequences continue after the current outbox.sequence.
+    //
+    // 1. Weekly answers, periodic answers and focus saved before PR #72 were never queued. A live row with no outbox
+    //    entry whose updated_at is a phone time (ends in "Z") never reached the server (the server's copy, written
+    //    after every push and pull, carries "+00:00"): queue it as an insert.
+    // 2. A row saved before #72 and edited after it was queued as an update, which the server would drop (it has no
+    //    such row) and the phone would then tombstone. For a table this phone never pulled, waiting updates become
+    //    inserts; the server applies an insert of an id the user already has as an update, so this is safe.
+    // 3. Consent decisions saved before PR #73 were never queued: queue every live decision with no outbox entry
+    //    except AI logging (which only exists since #73, queued at save), oldest first, health data before others of
+    //    the same time. Purposes the server takes without an item only. Re-queueing one the server already has is
+    //    harmless: an insert into an append-only table returns the stored row.
+    // 4. Decision 44: an AI-logging grant made without a granted health-data consent at that time is never synced:
+    //    its waiting outbox entry is removed (the row stays as history and never counts, aiLoggingConsentIn).
+    // 5. checkins.done_at syncs (architecture 5.3.4 decision 9): waiting check-in entries get doneAt; a done day with
+    //    no waiting entry is queued (insert if it never reached the server, update otherwise).
+    statements: [
+      // 1. Weekly review rows saved before #72.
+      `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence)
+       SELECT 'weekly_answers', id, 'insert', json_object(
+           'id', id, 'updatedAt', updated_at, 'deleted', json('false'), 'deviceId', device_id, 'weekStart', week_start,
+           'socialDays', social_days, 'callShare', call_share, 'strengthDays', strength_days,
+           'sittingHours', sitting_hours, 'tvHours', tv_hours, 'cigarettes', cigarettes, 'completedAt', completed_at),
+         (SELECT max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
+                     coalesce((SELECT max(sequence) FROM sync_outbox), 0)))
+           + ROW_NUMBER() OVER (ORDER BY updated_at, id)
+       FROM weekly_answers w
+       WHERE deleted = 0 AND updated_at LIKE '%Z'
+         AND NOT EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = 'weekly_answers' AND o.record_id = w.id)`,
+      `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence)
+       SELECT 'periodic_answers', id, 'insert', json_object(
+           'id', id, 'updatedAt', updated_at, 'deleted', json('false'), 'deviceId', device_id,
+           'answerType', answer_type, 'answeredOn', answered_on, 'value', value, 'itemAnswers', json(item_answers)),
+         (SELECT max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
+                     coalesce((SELECT max(sequence) FROM sync_outbox), 0)))
+           + ROW_NUMBER() OVER (ORDER BY updated_at, id)
+       FROM periodic_answers p
+       WHERE deleted = 0 AND updated_at LIKE '%Z'
+         AND NOT EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = 'periodic_answers' AND o.record_id = p.id)`,
+      `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence)
+       SELECT 'focus', id, 'insert', json_object(
+           'id', id, 'updatedAt', updated_at, 'deleted', json('false'), 'deviceId', device_id, 'weekStart', week_start,
+           'pillar', pillar, 'action', action, 'progressDays', progress_days, 'dismissedPillars', json(dismissed_pillars)),
+         (SELECT max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
+                     coalesce((SELECT max(sequence) FROM sync_outbox), 0)))
+           + ROW_NUMBER() OVER (ORDER BY updated_at, id)
+       FROM focus f
+       WHERE deleted = 0 AND updated_at LIKE '%Z'
+         AND NOT EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = 'focus' AND o.record_id = f.id)`,
+      // 2. Waiting updates of tables never pulled on this phone.
+      `UPDATE sync_outbox SET operation = 'insert'
+       WHERE operation = 'update' AND table_name IN ('weekly_answers', 'periodic_answers', 'focus')
+         AND NOT EXISTS (SELECT 1 FROM sync_state s WHERE s.key = 'cursor.' || sync_outbox.table_name)`,
+      // 4. AI-logging grants without a health-data grant at the time: never synced.
+      `DELETE FROM sync_outbox
+       WHERE table_name = 'consents' AND record_id IN (
+         SELECT a.id FROM consents a
+         WHERE a.purpose = 'aiLogging' AND a.granted = 1
+           AND coalesce((SELECT h.granted FROM consents h
+                         WHERE h.purpose = 'healthProcessing' AND h.deleted = 0 AND h.recorded_at <= a.recorded_at
+                         ORDER BY h.recorded_at DESC, h.rowid DESC LIMIT 1), 0) = 0)`,
+      // 3. Consent decisions saved before #73.
+      `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence)
+       SELECT 'consents', id, 'insert', json_object(
+           'id', id, 'updatedAt', recorded_at, 'deleted', json('false'), 'deviceId', device_id, 'purpose', server_purpose,
+           'item', NULL, 'consentVersion', version, 'granted', CASE granted WHEN 1 THEN json('true') ELSE json('false') END,
+           'decidedAt', recorded_at),
+         (SELECT max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
+                     coalesce((SELECT max(sequence) FROM sync_outbox), 0)))
+           + ROW_NUMBER() OVER (ORDER BY recorded_at, CASE purpose WHEN 'healthProcessing' THEN 0 ELSE 1 END, rowid)
+       FROM (
+         SELECT c.*, c.rowid AS rowid, CASE c.purpose
+             WHEN 'account' THEN 'account'
+             WHEN 'healthProcessing' THEN 'health_processing'
+             WHEN 'healthRead' THEN 'health_read'
+             WHEN 'productImprovement' THEN 'product_improvement'
+             WHEN 'marketing' THEN 'marketing'
+           END AS server_purpose
+         FROM consents c
+         WHERE c.deleted = 0 AND c.purpose <> 'aiLogging'
+           AND NOT EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = 'consents' AND o.record_id = c.id)
+       )
+       WHERE server_purpose IS NOT NULL`,
+      // 5. Check-in Done times: waiting entries carry them, done days without a waiting entry are queued.
+      `UPDATE sync_outbox
+       SET record = json_set(record, '$.doneAt', (SELECT c.done_at FROM checkins c WHERE c.id = sync_outbox.record_id))
+       WHERE table_name = 'checkins'`,
+      `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence)
+       SELECT 'checkins', id, CASE WHEN updated_at LIKE '%Z' THEN 'insert' ELSE 'update' END, json_object(
+           'id', id, 'updatedAt', updated_at, 'deleted', json('false'), 'deviceId', device_id, 'day', day,
+           'mood', mood, 'moodTags', json(mood_tags), 'rested', rested, 'drinks', drinks,
+           'smokeFree', CASE smoke_free WHEN 1 THEN json('true') WHEN 0 THEN json('false') END,
+           'goodGroups', json(good_groups),
+           'limitAnswer', CASE limit_answer WHEN 1 THEN json('true') WHEN 0 THEN json('false') END,
+           'limitGroups', json(limit_groups), 'extras', json(extras), 'doneAt', done_at),
+         (SELECT max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
+                     coalesce((SELECT max(sequence) FROM sync_outbox), 0)))
+           + ROW_NUMBER() OVER (ORDER BY updated_at, id)
+       FROM checkins k
+       WHERE deleted = 0 AND done_at IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = 'checkins' AND o.record_id = k.id)`,
+      // The next enqueue continues after the last sequence used.
+      `INSERT INTO sync_state (key, value)
+       SELECT 'outbox.sequence', CAST(max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
+                                         coalesce((SELECT max(sequence) FROM sync_outbox), 0)) AS TEXT)
+       WHERE true
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+    ],
+  },
 ]
