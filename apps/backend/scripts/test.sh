@@ -73,6 +73,8 @@ done
 
 # Needs two real sessions, so it runs outside pgTAP (see the script).
 bash scripts/test-ai-quota-concurrency.sh "$db_container"
+# The purge procedure commits per batch, so it is called outside pgTAP too.
+bash scripts/test-purge-job.sh "$db_container"
 
 echo "@tothe100/backend: checking rollback scripts"
 check_empty_sql="

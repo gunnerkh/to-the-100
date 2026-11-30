@@ -610,3 +610,82 @@ describe('I already have an account (Kataoka, 29 Nov)', () => {
     expect(repository.state?.currentStep).toBe('welcome')
   })
 })
+
+describe('email sign-in with a code (Supabase Auth)', () => {
+  const emailSignIn = (overrides: Partial<NonNullable<OnboardingServices['emailSignIn']>> = {}) => ({
+    sendCode: jest.fn(async () => 'sent' as const),
+    verifyCode: jest.fn(async () => 'signedIn' as const),
+    ...overrides,
+  })
+
+  it('save: sends a code, signs in and finishes onboarding', async () => {
+    const auth = emailSignIn()
+    const { repository, view } = await start({ step: 'save', services: { emailSignIn: auth } })
+
+    await press('onboarding.save.signIn.email')
+    await fireEvent.changeText(screen.getByTestId('onboarding.save.email.address'), 'someone@example.com')
+    await press('onboarding.save.email.sendCode')
+    expect(await screen.findByText('We sent a code to someone@example.com. Enter it here.')).toBeOnTheScreen()
+    await fireEvent.changeText(screen.getByTestId('onboarding.save.email.code'), '123456')
+    await press('onboarding.save.email.verify')
+
+    await screen.findByTestId('tabs.home')
+    expect(view.getPathname()).toBe('/')
+    expect(auth.sendCode).toHaveBeenCalledWith('someone@example.com')
+    expect(auth.verifyCode).toHaveBeenCalledWith('someone@example.com', '123456')
+    expect(repository.state?.completedAt).toEqual(expect.any(String))
+    // The address is not kept with the onboarding answers.
+    expect(JSON.stringify(repository.state)).not.toContain('someone@example.com')
+  })
+
+  it('save: a wrong code keeps the user on the screen with a message', async () => {
+    const auth = emailSignIn({ verifyCode: jest.fn(async () => 'invalidCode' as const) })
+    const { repository } = await start({ step: 'save', services: { emailSignIn: auth } })
+
+    await press('onboarding.save.signIn.email')
+    await fireEvent.changeText(screen.getByTestId('onboarding.save.email.address'), 'someone@example.com')
+    await press('onboarding.save.email.sendCode')
+    await fireEvent.changeText(await screen.findByTestId('onboarding.save.email.code'), '000000')
+    await press('onboarding.save.email.verify')
+
+    expect(await screen.findByText("That code didn't work. Check it, or send a new code.")).toBeOnTheScreen()
+    expect(repository.state?.completedAt).toBeNull()
+  })
+
+  it('save: a code that cannot be sent says so', async () => {
+    await start({ step: 'save', services: { emailSignIn: emailSignIn({ sendCode: jest.fn(async () => 'invalidEmail' as const) }) } })
+
+    await press('onboarding.save.signIn.email')
+    await press('onboarding.save.email.sendCode')
+
+    expect(await screen.findByTestId('onboarding.save.email.error')).toBeOnTheScreen()
+    expect(screen.getByText('Check the email address and try again.')).toBeOnTheScreen()
+  })
+
+  it('save: already signed in, only Continue is left', async () => {
+    const { repository } = await start({ step: 'save', services: { isSignedIn: jest.fn(async () => true) } })
+
+    await screen.findByTestId('onboarding.save.continue')
+    expect(screen.queryByTestId('onboarding.save.signIn.email')).toBeNull()
+    await press('onboarding.save.continue')
+
+    await screen.findByTestId('tabs.home')
+    expect(repository.state?.completedAt).toEqual(expect.any(String))
+  })
+
+  it('I already have an account: signs in, then goes on to the steps (consent comes first)', async () => {
+    const { repository } = await start({ services: { emailSignIn: emailSignIn() } })
+
+    await press('onboarding.welcome.haveAccount')
+    await screen.findByTestId('onboarding.signIn')
+    await press('onboarding.signIn.email')
+    await fireEvent.changeText(screen.getByTestId('onboarding.signIn.emailForm.address'), 'someone@example.com')
+    await press('onboarding.signIn.emailForm.sendCode')
+    await fireEvent.changeText(await screen.findByTestId('onboarding.signIn.emailForm.code'), '123456')
+    await press('onboarding.signIn.emailForm.verify')
+
+    await screen.findByTestId('onboarding.focus')
+    expect(repository.state?.completedAt).toBeNull()
+    expect(repository.consents).toEqual([])
+  })
+})

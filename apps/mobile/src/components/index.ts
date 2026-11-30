@@ -31,3 +31,5 @@ export {
 export { AppText, TextLink } from './OnboardingParts'
 export { PlaceholderScreen } from './PlaceholderScreen'
 export type { PlaceholderScreenProps } from './PlaceholderScreen'
+export { SyncProvider } from './SyncProvider'
+export type { SyncProviderProps } from './SyncProvider'

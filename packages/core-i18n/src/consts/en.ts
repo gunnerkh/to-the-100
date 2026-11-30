@@ -544,6 +544,20 @@ export const en = {
       body: 'Sign in to the account you already have.',
       unavailable: "Signing in isn't ready yet. Go back and tap Continue to start on this phone.",
     },
+    // new (Gunduz): sign-in with a code sent by email (local development and the email option). Seima to add.
+    emailSignIn: {
+      emailLabel: 'Email address',
+      sendCode: 'Send code',
+      codeSent: 'We sent a code to {email}. Enter it here.',
+      codeLabel: 'Code from the email',
+      verify: 'Sign in',
+      resend: 'Send a new code',
+      invalidEmail: 'Check the email address and try again.',
+      rateLimited: 'Too many tries. Wait a few minutes, then try again.',
+      sendFailed: "We couldn't send the code. Check your connection and try again.",
+      invalidCode: "That code didn't work. Check it, or send a new code.",
+      verifyFailed: "We couldn't sign you in. Check your connection and try again.",
+    },
   },
   // Development builds only: the health data check for the device test sheet (docs/qa/device-test-sheet.md).
   debugHealth: {

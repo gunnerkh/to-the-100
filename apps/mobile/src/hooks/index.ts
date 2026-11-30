@@ -11,6 +11,7 @@ export { useHealthCoverageReport } from './useHealthCoverageReport'
 export type { HealthReportState } from './useHealthCoverageReport'
 export { OnboardingContext, useOnboarding, useOnboardingState } from './useOnboarding'
 export type {
+  EmailSignIn,
   OnboardingContextValue,
   OnboardingServices,
   OnboardingStatus,

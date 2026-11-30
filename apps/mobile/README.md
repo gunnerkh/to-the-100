@@ -50,6 +50,33 @@ Translations live in `@tothe100/core-i18n`; the encrypted database in `@tothe100
 
 For the [device test sheet](../../docs/qa/device-test-sheet.md). Open it from the Me tab ("Health data check (testing)") or with `tothe100://debug/health`. Release builds redirect it to Home and hide the link. It shows the permission state, steps and sleep coverage for the last 30 local days with per-day values, the data source apps, the time zone, and a **Share summary** button. The shared text has counts, percentages and app names only: no per-day values, and Apple device names (which can contain a person's name) are replaced by "Apple device".
 
+## Sign-in and sync
+
+Sign-in is Supabase Auth through `@tothe100/platform-auth`; sync is `@tothe100/platform-sync` on top of the outbox and check-in tables in `@tothe100/platform-storage`. The app joins them in `src/sync/`:
+
+| File | What it does |
+|---|---|
+| `syncAdapters.ts` | Wraps the storage repositories as platform-sync's `Outbox` and `SyncStore`. Only `checkins` has a local table so far, so only check-ins are pulled. |
+| `syncScheduler.ts` | When a pass runs: app start, foreground, 2 seconds after a check-in save, after sign-in. One pass at a time, retry with back-off (30 s doubling to 15 min, not for signed-out errors). Never blocks the UI. |
+| `appSync.ts` | Puts it together. **Nothing syncs unless the build has a backend, someone is signed in and the latest health-data consent is a grant**; signing in alone is allowed. Unparks parked changes once per app version, queues `sync_change_parked` (name only, with product-improvement consent only), resets pull cursors when another account signs in. |
+| `components/SyncProvider` | Starts sync on launch and on every return to the foreground; refreshes the session only while the app is in front. |
+
+Saves go to the encrypted database first and are queued in the same transaction, so a check-in works offline and syncs later. When sync writes check-ins from another phone, the check-in state reloads quietly.
+
+Onboarding: "Continue with email" (save screen and "I already have an account") asks for the address, then the code from the email. Apple and Google say "not ready" until the developer accounts exist. After "I already have an account" the user goes through the steps (the consent screen comes first); restoring an account that already has answers is still open. A build without the two `EXPO_PUBLIC_SUPABASE_*` values behaves as before: email is "not ready" too and onboarding finishes on the phone. The Maestro flows use such a build.
+
+### Run it against local Supabase
+
+1. `cd apps/backend && supabase start` (the full stack: API, Auth and Mailpit).
+2. Copy `apps/mobile/.env.example` to `apps/mobile/.env` and fill in `API_URL` and `ANON_KEY` from `supabase status`. Never commit `.env`.
+3. `pnpm ios` (or `pnpm android`; on the emulator either use `http://10.0.2.2:55421` or run `adb reverse tcp:55421 tcp:55421` and keep `127.0.0.1`).
+4. In onboarding, agree to the health-data consent, then "Continue with email". The code arrives in Mailpit at `http://127.0.0.1:55424`. Local Auth sends at most 2 emails an hour (`[auth.rate_limit] email_sent` in `apps/backend/supabase/config.toml`; raise it locally if you need more).
+
+### Two phones on one account
+
+- **Automated (Node, no simulator):** `pnpm --filter @tothe100/mobile test:sync-integration` with the local stack running. Two simulated phones (each with its own SQLite database, outbox and session) sign in to one new account with an email code: a check-in on phone A reaches phone B, then A's delete reaches B; both phones fill in the same day offline and end with one record; a phone without consent sends nothing. About 35 seconds, because the server holds back changes younger than 10 seconds (settle window). The test user is deleted at the end.
+- **Two real simulators:** boot two iOS simulators (for example `xcrun simctl boot "iPhone 16"` and `xcrun simctl boot "iPhone 16 Plus"`), then `pnpm ios --device "iPhone 16"` and `pnpm ios --device "iPhone 16 Plus"`; both use the same Metro server and `.env`. An iOS simulator plus an Android emulator also works (step 3 above). Sign in with the same address on both (two codes from Mailpit). Answer a check-in on one, wait about 10 seconds, bring the other to the foreground: Home's score and Today card use the answers (the "done" time is local, so the other phone shows the day as done only when every card is answered). There is no delete button for a check-in yet, so the delete path is covered only by the automated test.
+
 ## Settings
 
 | Setting | Value | Why |

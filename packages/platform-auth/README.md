@@ -1,0 +1,28 @@
+# @tothe100/platform-auth
+
+Sign-in on Supabase Auth (architecture 8) and the backend client the app uses for Auth and the sync RPCs.
+
+| Export | What it does |
+|---|---|
+| `createBackendClient({ url, anonKey, storage })` | The Supabase client for one regional project. Session persisted to `storage`, no URL session detection (no magic-link deep links in v1). |
+| `readBackendConfig(url, anonKey)` | `null` when either is missing: the build has no backend, so sign-in is "unavailable" and nothing syncs. |
+| `createAuthService(client.auth, { nativeProviders })` | `sendEmailCode`, `verifyEmailCode`, `signInWithProvider`, `hasProvider`, `current`, `onChange`, `signOut`. Results are plain codes. |
+| `createChunkedSessionStorage(store)` | Session storage in chunks of 1800 characters (expo-secure-store warns above 2048 bytes). A missing chunk reads as signed out. |
+| `expoSecureKeyValueStore` | Keychain / Keystore through expo-secure-store, `WHEN_UNLOCKED_THIS_DEVICE_ONLY` (never in iCloud or a backup). |
+
+## Sign-in methods
+
+- **Email code** (works now, also for local development): `sendEmailCode(email)` asks Supabase to email a one-time code (new addresses get an account), `verifyEmailCode(email, code)` signs in. Results: `sent`, `invalidEmail`, `rateLimited`, `failed`; `signedIn`, `invalidCode`, `failed`. On the local stack the email lands in Mailpit (`http://127.0.0.1:55424`); local Auth sends at most 2 emails an hour (`[auth.rate_limit] email_sent` in `apps/backend/supabase/config.toml`).
+- **Sign in with Apple and Google: not set up.** They need the Apple Developer Program and a Google Cloud OAuth client (founder's accounts). The interface is there: pass a `NativeIdTokenProvider` per provider (an ID token from `expo-apple-authentication` or Google Sign-In, with the raw nonce); without one, `signInWithProvider` answers `unavailable` and `hasProvider` is false. Enable the providers in `config.toml` / the dashboard at the same time.
+
+## Rules
+
+- Email addresses, codes, tokens and server messages are never logged or stored by this package (the session itself is in the Keychain).
+- Signing in does not start sync by itself: the app syncs only with the health-data consent (compliance 3.3).
+- The URL and anon key come from build configuration (`apps/mobile/.env.example`), never from code. The anon key is public by design; row-level security protects the data.
+
+## Not built yet
+
+- Apple and Google providers (above).
+- Sign-out in the app (Me tab), and what happens to the local data and outbox on sign-out or when another account signs in (the app resets pull cursors on an account change; see `apps/mobile/src/sync/appSync.ts`).
+- Choosing the regional project from the user's region (architecture 8). One URL per build today.

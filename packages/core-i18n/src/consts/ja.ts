@@ -518,6 +518,20 @@ export const ja: TranslationResource = {
       body: 'お持ちのアカウントにログインします。',
       unavailable: 'ログインはまだご利用いただけません。戻って「次へ」をタップし、このスマートフォンで始めてください。',
     },
+    // NEEDS NATIVE REVIEW: Gunduz's draft for the email code sign-in; Seima to check.
+    emailSignIn: {
+      emailLabel: 'メールアドレス',
+      sendCode: 'コードを送信',
+      codeSent: '{email} にコードを送信しました。ここに入力してください。',
+      codeLabel: 'メールに記載のコード',
+      verify: 'ログイン',
+      resend: '新しいコードを送信',
+      invalidEmail: 'メールアドレスを確認して、もう一度お試しください。',
+      rateLimited: '試行回数が多すぎます。数分待ってから、もう一度お試しください。',
+      sendFailed: 'コードを送信できませんでした。接続を確認して、もう一度お試しください。',
+      invalidCode: 'このコードは使えませんでした。確認するか、新しいコードを送信してください。',
+      verifyFailed: 'ログインできませんでした。接続を確認して、もう一度お試しください。',
+    },
   },
   // NEEDS NATIVE REVIEW: proposed by Sulaman for the developer-only screen; Seima to check.
   debugHealth: {

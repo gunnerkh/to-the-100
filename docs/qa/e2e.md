@@ -250,7 +250,8 @@ The IDs as they are in the onboarding screens (`apps/mobile/src/components/Onboa
 | 8a First check-in | `onboarding.checkIn` | `.continue`, `.skip`. The answers on this screen still carry the `firstScore` prefix: `onboarding.checkIn.mood.1` to `.mood.5`; for drinkers only `onboarding.checkIn.drinks` (block), `.drinks.none`, `.drinks.1`, `.drinks.2`, `.drinks.3plus`, stepper `.drinks.count` |
 | 8b First score | `onboarding.firstScore` | `.score` (ring with a number) or `.building` ("Building your score"), `.state.noConsent` (no consent: no score at all), `.firstStep`; buttons `.makeFocus` and `.chooseLater` when there is a first step, otherwise `.continue`. **No `.skip`** |
 | 9a Rhythm | `onboarding.rhythm` | `.continue`, `.skip`; `.checkInTime.morning`, `.checkInTime.evening`, `.checkInTime.custom`, stepper `.checkInTime.picker`; `.reviewDay.sat`, `.reviewDay.sun`, `.reviewDay.mon`; `.appLock` |
-| 9b Save your score | `onboarding.save` | The sign-in buttons still carry the `rhythm` prefix: `onboarding.save.signIn.apple`, `onboarding.save.signIn.google`, `onboarding.save.signIn.email`. **No `.skip`** |
+| 9b Save your score | `onboarding.save` | The sign-in buttons still carry the `rhythm` prefix: `onboarding.save.signIn.apple`, `onboarding.save.signIn.google`, `onboarding.save.signIn.email`. With a backend in the build, email opens `.email` with `.email.address`, `.email.sendCode`, `.email.code`, `.email.verify`, `.email.resend`, `.email.error`; when already signed in only `.continue` shows. **No `.skip`** |
+| Sign-in ("I already have an account") | `onboarding.signIn` | `.apple`, `.google`, `.email`, `.state.unavailable`; with a backend, email opens `.emailForm` (same children as the save screen's `.email`) and a sign-in continues to `onboarding.focus` |
 
 Elements in the table are written relative to the root: `.why.travel` on Welcome is `onboarding.welcome.why.travel`.
 
