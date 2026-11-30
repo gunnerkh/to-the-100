@@ -1,0 +1,501 @@
+import { pickFocus, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import type { SupportedLanguage } from '@tothe100/core-i18n'
+import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import { addDays, dateOf, isLimitAnswered } from './checkInAnswers'
+import {
+  firstReviewOnboardingDay,
+  focusLibrary,
+  reviewDayOptions,
+  weeklyReviewConfig,
+  who5Enabled,
+  type FocusIdea,
+  type TypicalDay,
+} from './consts'
+import { daysBetween, dayNumber } from './homeState'
+import type { ReviewDay } from './onboardingAnswers'
+
+// The weekly review's display and due rules (docs/design/weekly-review.md 1.0). Pure functions over stored records;
+// nothing here scores anything (core-scoring does). Days are local "YYYY-MM-DD" keys; the review window is the
+// review day's check-in day (04:00 to 03:59), so callers pass checkInDayFor(now) as "today".
+
+// ---- Weeks ------------------------------------------------------------------------------------------------
+
+export type ReviewWeek = {
+  reviewDay: string
+  // Review day − 6 (weekly_answers.week_start).
+  weekStart: string
+  // Review day + 1 (focus.week_start).
+  focusWeekStart: string
+  // The 7 days of the review week, oldest first.
+  days: string[]
+}
+
+const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
+
+export const isReviewDayKey = (day: string, reviewDay: ReviewDay): boolean => dateOf(day).getDay() === weekdayOf(reviewDay)
+
+export const reviewWeekFor = (reviewDayKey: string): ReviewWeek => ({
+  reviewDay: reviewDayKey,
+  weekStart: addDays(reviewDayKey, -6),
+  focusWeekStart: addDays(reviewDayKey, 1),
+  days: Array.from({ length: 7 }, (_, index) => addDays(reviewDayKey, index - 6)),
+})
+
+// The latest review day on or before `day`.
+export const latestReviewDayOnOrBefore = (day: string, reviewDay: ReviewDay): string => {
+  const back = (dateOf(day).getDay() - weekdayOf(reviewDay) + 7) % 7
+  return addDays(day, -back)
+}
+
+// Section "First review": from onboarding day 3. A review day on day 1 or 2 has no review.
+export const isReviewEligible = (reviewDayKey: string, onboardingDay: string): boolean =>
+  dayNumber(onboardingDay, reviewDayKey) >= firstReviewOnboardingDay
+
+export const firstReviewDayFor = (onboardingDay: string, reviewDay: ReviewDay): string => {
+  const candidate = latestReviewDayOnOrBefore(addDays(onboardingDay, firstReviewOnboardingDay - 1 + 6), reviewDay)
+  return isReviewEligible(candidate, onboardingDay) ? candidate : addDays(candidate, 7)
+}
+
+export const isFirstReview = (reviewDayKey: string, onboardingDay: string, reviewDay: ReviewDay): boolean =>
+  reviewDayKey === firstReviewDayFor(onboardingDay, reviewDay)
+
+// H2: the onboarding strength answer is stored for the week before the review week that contains the onboarding day.
+export const onboardingStrengthWeekStart = (onboardingDay: string, reviewDay: ReviewDay): string => {
+  const reviewDayOfWeek = latestReviewDayOnOrBefore(addDays(onboardingDay, 6), reviewDay)
+  return addDays(reviewWeekFor(reviewDayOfWeek).weekStart, -7)
+}
+
+export const monthOf = (day: string): string => day.slice(0, 7)
+
+// ---- Local state ------------------------------------------------------------------------------------------
+
+export type ItemsDraft = { weekStart: string; answers: (number | null)[] }
+
+// Local only (Build notes, gap 2), one JSON document in weekly_review_state.
+export type ReviewLocalState = {
+  who5Draft: ItemsDraft | null
+  purposeDraft: ItemsDraft | null
+  // "YYYY-MM": WHO-5 was skipped in a review this calendar month.
+  who5SkippedMonth: string | null
+  // Day the quit offer was last shown (Dr. Fatima F3: not again for 4 weeks).
+  quitOfferShownOn: string | null
+  teaserShownMonth: string | null
+  // Review day of the last review that showed the quarterly block.
+  lastQuarterlyOn: string | null
+  // The screens planned when this week's review opened, so "Change answers" shows the same ones.
+  plan: { weekStart: string; screens: ScreenId[] } | null
+  // The furthest screen reached, for "Continue" and Home's "Finish your weekly review" (K1).
+  reached: { weekStart: string; screen: ScreenId } | null
+  // Skipped-week questions offered in the check-in (12.1): each once, one a day.
+  catchUp: { weekStart: string; offered: CatchUpQuestion[]; today: { day: string; question: CatchUpQuestion } | null } | null
+  // H2 row written for this onboarding day.
+  onboardingStrengthWritten: boolean
+}
+
+export const emptyLocalState: ReviewLocalState = {
+  who5Draft: null,
+  purposeDraft: null,
+  who5SkippedMonth: null,
+  quitOfferShownOn: null,
+  teaserShownMonth: null,
+  lastQuarterlyOn: null,
+  plan: null,
+  reached: null,
+  catchUp: null,
+  onboardingStrengthWritten: false,
+}
+
+export const parseLocalState = (json: string | null): ReviewLocalState => {
+  if (!json) return emptyLocalState
+  try {
+    const parsed: unknown = JSON.parse(json)
+    return typeof parsed === 'object' && parsed !== null ? { ...emptyLocalState, ...(parsed as Partial<ReviewLocalState>) } : emptyLocalState
+  } catch {
+    return emptyLocalState
+  }
+}
+
+// ---- Screens and the plan ---------------------------------------------------------------------------------
+
+export type ScreenId =
+  | 'week'
+  | 'typicalDay'
+  | 'social'
+  | 'strength'
+  | 'sitting'
+  | 'cigarettes'
+  | 'otherDays'
+  | 'who5.0'
+  | 'who5.1'
+  | 'who5.2'
+  | 'who5.3'
+  | 'who5.4'
+  | 'weight'
+  | 'purpose.0'
+  | 'purpose.1'
+  | 'closePeople'
+  | 'groups'
+  | 'waist'
+  | 'focus'
+
+export type ReviewBlock = 'week' | 'questions' | 'monthly' | 'quarterly' | 'focus'
+
+export const blockOf = (screen: ScreenId): ReviewBlock => {
+  if (screen === 'week') return 'week'
+  if (screen === 'focus') return 'focus'
+  if (screen.startsWith('who5') || screen === 'weight') return 'monthly'
+  if (screen.startsWith('purpose') || screen === 'closePeople' || screen === 'groups' || screen === 'waist') return 'quarterly'
+  return 'questions'
+}
+
+export const who5Screens: ScreenId[] = ['who5.0', 'who5.1', 'who5.2', 'who5.3', 'who5.4']
+
+export type QuarterlyItems = { purpose: boolean; closePeople: boolean; groups: boolean; waist: boolean }
+
+export type ReviewPlanInput = {
+  typicalDayKnown: boolean
+  asksStrength: boolean
+  asksCigarettes: boolean
+  hasOtherDays: boolean
+  monthly: { who5: boolean; weight: boolean }
+  quarterly: QuarterlyItems
+}
+
+// Section 3, "Screen order": only screens that apply; one add-on block per review.
+export const planReview = ({ typicalDayKnown, asksStrength, asksCigarettes, hasOtherDays, monthly, quarterly }: ReviewPlanInput): ScreenId[] => {
+  const hasMonthly = monthly.who5 || monthly.weight
+  const quarterlyScreens: ScreenId[] = hasMonthly
+    ? []
+    : [
+        ...(quarterly.purpose ? (['purpose.0', 'purpose.1'] as const) : []),
+        ...(quarterly.closePeople ? (['closePeople'] as const) : []),
+        ...(quarterly.groups ? (['groups'] as const) : []),
+        ...(quarterly.waist ? (['waist'] as const) : []),
+      ]
+  return [
+    'week',
+    ...(typicalDayKnown ? [] : (['typicalDay'] as const)),
+    'social',
+    ...(asksStrength ? (['strength'] as const) : []),
+    'sitting',
+    ...(asksCigarettes ? (['cigarettes'] as const) : []),
+    ...(hasOtherDays ? (['otherDays'] as const) : []),
+    ...(monthly.who5 ? who5Screens : []),
+    ...(monthly.weight ? (['weight'] as const) : []),
+    ...quarterlyScreens,
+    'focus',
+  ]
+}
+
+// "Change answers" (section 11): the review's question screens, without step 1 and the focus step.
+export const editScreensFor = (planned: readonly ScreenId[]): ScreenId[] => planned.filter((screen) => screen !== 'week' && screen !== 'focus')
+
+export type StepLine = { block: ReviewBlock; current: number; total: number }
+
+// "This week's questions · 2 of 4": the position counts only the block's own screens.
+export const stepLineFor = (screens: readonly ScreenId[], index: number): StepLine => {
+  const screen = screens[index] ?? 'week'
+  const block = blockOf(screen)
+  const inBlock = screens.filter((entry) => blockOf(entry) === block)
+  return { block, current: inBlock.indexOf(screen) + 1, total: inBlock.length }
+}
+
+export const reviewMinutesFor = (screens: readonly ScreenId[]): number => {
+  if (screens.some((screen) => blockOf(screen) === 'quarterly')) return weeklyReviewConfig.minutes.quarterly
+  if (screens.some((screen) => blockOf(screen) === 'monthly')) return weeklyReviewConfig.minutes.monthly
+  return weeklyReviewConfig.minutes.normal
+}
+
+// ---- Due rules ---------------------------------------------------------------------------------------------
+
+const latestOf = (answers: readonly PeriodicAnswerRecord[], type: PeriodicAnswerRecord['answerType']): PeriodicAnswerRecord | null =>
+  answers.filter((answer) => answer.answerType === type).sort((a, b) => b.answeredOn.localeCompare(a.answeredOn))[0] ?? null
+
+const olderThan = (day: string | null, today: string, days: number): boolean => day === null || daysBetween(day, today) > days
+
+export type MonthlyDueInput = {
+  isFirstReview: boolean
+  reviewDay: string
+  language: SupportedLanguage
+  periodic: readonly PeriodicAnswerRecord[]
+  state: ReviewLocalState
+  // Onboarding day, when onboarding had a weight.
+  onboardingWeightDay: string | null
+  // A weight from Apple Health or Health Connect in the smart-scale window. Not read yet (platform-health has no weight).
+  hasSmartScale: boolean
+}
+
+// Section 6: WHO-5 once a calendar month (behind the per-language flag), weight when no smart scale and older than 28 days.
+export const monthlyDueFor = ({ isFirstReview, reviewDay, language, periodic, state, onboardingWeightDay, hasSmartScale }: MonthlyDueInput) => {
+  if (isFirstReview) return { who5: false, weight: false }
+  const month = monthOf(reviewDay)
+  const who5DoneThisMonth = periodic.some((answer) => answer.answerType === 'who5' && monthOf(answer.answeredOn) === month)
+  const who5 = who5Enabled[language] && !who5DoneThisMonth && state.who5SkippedMonth !== month
+  const typedWeightDay = latestOf(periodic, 'weight')?.answeredOn ?? null
+  const latestWeightDay = [typedWeightDay, onboardingWeightDay].filter((day): day is string => day !== null).sort().at(-1) ?? null
+  const weight = !hasSmartScale && olderThan(latestWeightDay, reviewDay, weeklyReviewConfig.weightDueAfterDays)
+  return { who5, weight }
+}
+
+export type QuarterlyDueInput = {
+  reviewDay: string
+  firstReviewDay: string
+  periodic: readonly PeriodicAnswerRecord[]
+  state: ReviewLocalState
+  // Onboarding's close-people answer counts as an answer on the onboarding day.
+  onboardingClosePeopleDay: string | null
+}
+
+// Section 7: every 13 weeks from the first review and from the last quarterly block, items that are due.
+export const quarterlyDueFor = ({ reviewDay, firstReviewDay, periodic, state, onboardingClosePeopleDay }: QuarterlyDueInput): QuarterlyItems => {
+  const none = { purpose: false, closePeople: false, groups: false, waist: false }
+  const everyDays = weeklyReviewConfig.quarterlyEveryWeeks * 7
+  if (daysBetween(firstReviewDay, reviewDay) < everyDays) return none
+  if (state.lastQuarterlyOn !== null && daysBetween(state.lastQuarterlyOn, reviewDay) < everyDays) return none
+  const dayOf = (type: PeriodicAnswerRecord['answerType']) => latestOf(periodic, type)?.answeredOn ?? null
+  const closePeopleDay = [dayOf('close_people'), onboardingClosePeopleDay].filter((day): day is string => day !== null).sort().at(-1) ?? null
+  const waistDay = dayOf('waist')
+  return {
+    purpose: olderThan(dayOf('purpose'), reviewDay, weeklyReviewConfig.purposeDueAfterWeeks * 7),
+    closePeople: olderThan(closePeopleDay, reviewDay, weeklyReviewConfig.closePeopleDueAfterWeeks * 7),
+    groups: olderThan(dayOf('groups'), reviewDay, weeklyReviewConfig.groupsDueAfterWeeks * 7),
+    waist: waistDay !== null && olderThan(waistDay, reviewDay, weeklyReviewConfig.waistDueAfterWeeks * 7),
+  }
+}
+
+// ---- Fill in other days (5.6) ------------------------------------------------------------------------------
+
+const hasAnyAnswer = (record: CheckInRecord | undefined): boolean =>
+  !!record &&
+  [record.mood, record.moodTags, record.rested, record.drinks, record.smokeFree, record.goodGroups, record.limitAnswer, record.extras, record.sleepStart].some(
+    (value) => value !== null,
+  )
+
+export const checkInDaysIn = (days: readonly string[], records: readonly CheckInRecord[]): number =>
+  days.filter((day) => hasAnyAnswer(records.find((record) => record.day === day))).length
+
+export type OtherDaysInput = {
+  week: ReviewWeek
+  today: string
+  onboardingDay: string
+  records: readonly CheckInRecord[]
+  isDrinker: boolean
+}
+
+// Days before today, from the onboarding day, with both food questions unanswered or (drinkers) Alcohol unanswered.
+// Newest first, at most 6. Empty when the week already has 4 or more check-in days.
+export const otherDaysFor = ({ week, today, onboardingDay, records, isDrinker }: OtherDaysInput): string[] => {
+  if (checkInDaysIn(week.days, records) >= weeklyReviewConfig.catchUpBelowCheckInDays) return []
+  return week.days
+    .filter((day) => day >= onboardingDay && day < today)
+    .filter((day) => {
+      const record = records.find((entry) => entry.day === day)
+      const foodEmpty = !record || (record.goodGroups === null && !isLimitAnswered(record))
+      const drinksEmpty = isDrinker && (record?.drinks ?? null) === null
+      return foodEmpty || drinksEmpty
+    })
+    .reverse()
+    .slice(0, weeklyReviewConfig.catchUpMaxDays)
+}
+
+// ---- Step 1: what went well (4.1) --------------------------------------------------------------------------
+
+export type WentWellLine =
+  | { kind: 'smokeFreeDays'; count: number }
+  | { kind: 'stepsDays'; count: number; goal: number }
+  | { kind: 'alcoholFreeDays'; count: number }
+  | { kind: 'vegetableDays'; count: number }
+  | { kind: 'sleepNights'; count: number }
+  | { kind: 'checkInDays'; count: number }
+
+export type WeekFacts = {
+  days: readonly string[]
+  records: readonly CheckInRecord[]
+  // Vegetables from confirmed meal logs, by day.
+  loggedVegetableDays: readonly string[]
+  stepsByDay: ReadonlyMap<string, number>
+  stepGoal: number
+  activityMeasured: boolean
+  sleepHoursByDay: ReadonlyMap<string, number>
+  quitMode: boolean
+  isDrinker: boolean
+}
+
+const countDays = (days: readonly string[], test: (day: string) => boolean) => days.filter(test).length
+
+// The first two lines that qualify, in the spec's order. "New area added" needs weekly score snapshots (not built).
+export const wentWellLines = (facts: WeekFacts): WentWellLine[] => {
+  const recordOf = (day: string) => facts.records.find((record) => record.day === day)
+  const smokeFree = countDays(facts.days, (day) => recordOf(day)?.smokeFree === true)
+  const steps = countDays(facts.days, (day) => (facts.stepsByDay.get(day) ?? 0) >= facts.stepGoal)
+  const alcoholFree = countDays(facts.days, (day) => recordOf(day)?.drinks === 0)
+  const vegetables = countDays(
+    facts.days,
+    (day) => (recordOf(day)?.goodGroups ?? []).includes('vegetables') || facts.loggedVegetableDays.includes(day),
+  )
+  const sleep = countDays(facts.days, (day) => {
+    const hours = facts.sleepHoursByDay.get(day)
+    return hours !== undefined && hours >= 7 && hours <= 9
+  })
+  const checkIns = checkInDaysIn(facts.days, facts.records)
+  const lines: (WentWellLine | null)[] = [
+    facts.quitMode && smokeFree >= 1 ? { kind: 'smokeFreeDays', count: smokeFree } : null,
+    facts.activityMeasured && steps >= 3 ? { kind: 'stepsDays', count: steps, goal: facts.stepGoal } : null,
+    facts.isDrinker && alcoholFree >= 2 ? { kind: 'alcoholFreeDays', count: alcoholFree } : null,
+    vegetables >= 3 ? { kind: 'vegetableDays', count: vegetables } : null,
+    sleep >= 3 ? { kind: 'sleepNights', count: sleep } : null,
+    checkIns >= 4 ? { kind: 'checkInDays', count: checkIns } : null,
+  ]
+  return lines.filter((line): line is WentWellLine => line !== null).slice(0, 2)
+}
+
+// "A quiet week": no check-in answer, no steps and no sleep in the review week.
+export const isQuietWeek = (facts: WeekFacts): boolean =>
+  checkInDaysIn(facts.days, facts.records) === 0 &&
+  facts.days.every((day) => (facts.stepsByDay.get(day) ?? 0) === 0 && !facts.sleepHoursByDay.has(day))
+
+// ---- Questions -------------------------------------------------------------------------------------------
+
+// Section 5.2 / Build notes: call_share is null when social days is 0 (and set back to null when changed to 0).
+export const socialDaysPatch = (socialDays: number | null): Partial<WeeklyAnswers> =>
+  socialDays === 0 || socialDays === null ? { socialDays, callShare: null } : { socialDays }
+
+// "Same as last week · 6 hours": the previous review week's value for this question.
+export const lastWeekValue = (weeks: readonly WeeklyAnswersRecord[], weekStart: string, key: keyof WeeklyAnswers): number | null =>
+  weeks.find((record) => record.weekStart === addDays(weekStart, -7))?.[key] ?? null
+
+export type QuitOfferInput = {
+  answer: number | null
+  weekStart: string
+  weeks: readonly WeeklyAnswersRecord[]
+  onboardingPerDay: number | null
+  shownOn: string | null
+  today: string
+}
+
+// Section 5.5 and Dr. Fatima F3: "zero" at 0, "lower" below the last answered week in 8 weeks (else onboarding),
+// and at most once every 4 weeks from when it was shown.
+export const quitOfferFor = ({ answer, weekStart, weeks, onboardingPerDay, shownOn, today }: QuitOfferInput): 'zero' | 'lower' | null => {
+  if (answer === null) return null
+  if (shownOn !== null && daysBetween(shownOn, today) < weeklyReviewConfig.quitOfferHideWeeks * 7) return null
+  if (answer === 0) return 'zero'
+  const earliest = addDays(weekStart, -weeklyReviewConfig.quitOfferCompareWeeks * 7)
+  const previous = [...weeks]
+    .filter((record) => record.weekStart < weekStart && record.weekStart >= earliest && record.cigarettes !== null)
+    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0]?.cigarettes
+  const compareWith = previous ?? onboardingPerDay
+  return compareWith !== null && compareWith !== undefined && answer < compareWith ? 'lower' : null
+}
+
+// ---- Focus (section 8; architecture 5.3.4 H8) --------------------------------------------------------------
+
+// Home's "this week's focus": the latest live row that started on or before today, at most 10 days back.
+export const currentFocusFor = (rows: readonly FocusRecord[], today: string): FocusRecord | null =>
+  [...rows]
+    .filter((row) => row.weekStart <= today && daysBetween(row.weekStart, today) < weeklyReviewConfig.focusWeekMaxDays)
+    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0] ?? null
+
+// Areas dismissed in the last 4 focus rows are not suggested.
+export const dismissedPillarsFor = (rows: readonly FocusRecord[], beforeWeekStart: string): PillarId[] => [
+  ...new Set(
+    [...rows]
+      .filter((row) => row.weekStart < beforeWeekStart)
+      .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
+      .slice(0, 4)
+      .flatMap((row) => row.dismissedPillars as PillarId[]),
+  ),
+]
+
+// Measured areas a focus can be chosen from, in Home's group order. Current smokers' Smoke-free (quit plan) is left out.
+export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[]): PillarId[] =>
+  order.filter((id) => {
+    const pillar = result.pillars.find((entry) => entry.id === id)
+    return !!pillar && pillar.measured && pillar.level !== 'quitPlan'
+  })
+
+export const suggestedAreaFor = (result: ScoreResult, dismissed: readonly PillarId[], fallback: PillarId | null): PillarId | null =>
+  pickFocus(result, [...dismissed]) ?? fallback
+
+export type IdeaFilter = { typicalDay: TypicalDay | null; wheelchair: boolean; excludeAction: string | null }
+
+export const ideasFor = (pillar: PillarId, { typicalDay, wheelchair, excludeAction }: IdeaFilter): FocusIdea[] =>
+  focusLibrary
+    .filter((entry) => entry.pillar === pillar && entry.id !== excludeAction)
+    .filter((entry) => !(wheelchair && entry.usesSteps))
+    .filter((entry) => !(typicalDay === 'shiftWork' && entry.afterLunch))
+    .slice(0, 3)
+
+export type FocusChoice = { kind: 'idea'; idea: FocusIdea } | { kind: 'keep' } | { kind: 'none' }
+
+// "Save my week" (section 8): the ticked idea, or a copy of this week's focus ("Keep" or nothing ticked), or no row.
+export const focusToSave = (
+  choice: FocusChoice,
+  { focusWeekStart, current, suggested }: { focusWeekStart: string; current: FocusRecord | null; suggested: PillarId | null },
+): FocusInput | null => {
+  const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : current ? { pillar: current.pillar, action: current.action } : null
+  if (!chosen) return null
+  const dismissed = suggested !== null && suggested !== chosen.pillar ? [suggested] : []
+  return { weekStart: focusWeekStart, pillar: chosen.pillar, action: chosen.action, progressDays: 0, dismissedPillars: dismissed }
+}
+
+// ---- Skipped week (section 12) -----------------------------------------------------------------------------
+
+export type CatchUpQuestion = 'social' | 'strength' | 'sitting' | 'cigarettes'
+
+export type SkippedWeekInput = {
+  today: string
+  reviewDay: ReviewDay
+  onboardingDay: string
+  weeks: readonly WeeklyAnswersRecord[]
+}
+
+// The latest review week whose review wasn't saved, for the 6 days after its review day. Older skipped weeks are dropped.
+export const skippedWeekFor = ({ today, reviewDay, onboardingDay, weeks }: SkippedWeekInput): ReviewWeek | null => {
+  const lastReviewDay = latestReviewDayOnOrBefore(addDays(today, -1), reviewDay)
+  if (!isReviewEligible(lastReviewDay, onboardingDay)) return null
+  const week = reviewWeekFor(lastReviewDay)
+  const record = weeks.find((entry) => entry.weekStart === week.weekStart)
+  return record?.completedAt ? null : week
+}
+
+export type CatchUpInput = {
+  week: ReviewWeek
+  today: string
+  weeks: readonly WeeklyAnswersRecord[]
+  state: ReviewLocalState
+  asksStrength: boolean
+  asksCigarettes: boolean
+}
+
+// One question a day, each offered once (12.1). Returns today's question, or null.
+export const catchUpQuestionFor = ({ week, today, weeks, state, asksStrength, asksCigarettes }: CatchUpInput): CatchUpQuestion | null => {
+  const saved = state.catchUp?.weekStart === week.weekStart ? state.catchUp : null
+  if (saved?.today?.day === today) return saved.today.question
+  const record = weeks.find((entry) => entry.weekStart === week.weekStart)
+  const unanswered: CatchUpQuestion[] = [
+    ...(record?.socialDays == null ? (['social'] as const) : []),
+    ...(asksStrength && record?.strengthDays == null ? (['strength'] as const) : []),
+    ...(record?.sittingHours == null && record?.tvHours == null ? (['sitting'] as const) : []),
+    ...(asksCigarettes && record?.cigarettes == null ? (['cigarettes'] as const) : []),
+  ]
+  return unanswered.find((question) => !(saved?.offered ?? []).includes(question)) ?? null
+}
+
+export const withCatchUpOffered = (state: ReviewLocalState, weekStart: string, today: string, question: CatchUpQuestion): ReviewLocalState => {
+  const saved = state.catchUp?.weekStart === weekStart ? state.catchUp : { weekStart, offered: [], today: null }
+  return {
+    ...state,
+    catchUp: { weekStart, offered: [...new Set([...saved.offered, question])], today: { day: today, question } },
+  }
+}
+
+// ---- Units -------------------------------------------------------------------------------------------------
+
+// Regions that use pounds and inches for body measures.
+const imperialRegions = new Set(['US', 'LR', 'MM'])
+
+export const usesImperial = (region: string | null): boolean => region !== null && imperialRegions.has(region.toUpperCase())
+
+export const poundsToKg = (pounds: number): number => pounds * 0.45359237
+
+export const inchesToCm = (inches: number): number => inches * 2.54

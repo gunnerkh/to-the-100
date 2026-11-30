@@ -1,12 +1,20 @@
-import {
-  checkInSyncTable,
-  type CheckInRepository,
-  type CheckInSyncRecord,
-  type SyncOutboxEntry,
-  type SyncOutboxRepository,
-  type SyncStateRepository,
+import type {
+  CheckInRepository,
+  CheckInSyncRecord,
+  FoodDayRepository,
+  FoodDaySyncRecord,
+  SyncOutboxEntry,
+  SyncOutboxRepository,
+  SyncStateRepository,
 } from '@tothe100/platform-storage'
 import { syncTables, type Outbox, type OutboxEntry, type SyncRecord, type SyncStore, type SyncTable } from '@tothe100/platform-sync'
+import type { TableSyncRepository } from './tableSync'
+import {
+  toFocusSyncRecord,
+  toPeriodicAnswerSyncRecord,
+  toWeeklyAnswersSyncRecord,
+  type WeeklySyncRepositories,
+} from './weeklySync'
 
 // platform-storage keeps the SQL, platform-sync the rules; platform packages cannot import each other, so the
 // app joins them here.
@@ -38,14 +46,16 @@ const listOrNull = (value: unknown): string[] | null =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : null
 
 /** A check-in as it came from the server (or the merge) to the local wire shape. Unknown fields are ignored. */
-export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord => {
+export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord | null => {
   const fields: Record<string, unknown> = record
+  const day = stringOrNull(fields.day)
+  if (!day) return null
   return {
     id: record.id,
     updatedAt: record.updatedAt,
     deleted: record.deleted,
     deviceId: record.deviceId,
-    day: stringOrNull(fields.day) ?? '',
+    day,
     mood: numberOrNull(fields.mood),
     moodTags: listOrNull(fields.moodTags),
     rested: numberOrNull(fields.rested),
@@ -58,45 +68,110 @@ export const toCheckInSyncRecord = (record: SyncRecord): CheckInSyncRecord => {
   }
 }
 
-export type SyncStoreAdapterOptions = {
+const foodSources: readonly FoodDaySyncRecord['source'][] = ['tap', 'photo', 'voice']
+
+/** A food day from the server. Records without a day or a known source are not stored. */
+export const toFoodDaySyncRecord = (record: SyncRecord): FoodDaySyncRecord | null => {
+  const fields: Record<string, unknown> = record
+  const day = stringOrNull(fields.day)
+  const source = foodSources.find((known) => known === fields.source)
+  if (!day || !source) return null
+  return {
+    id: record.id,
+    updatedAt: record.updatedAt,
+    deleted: record.deleted,
+    deviceId: record.deviceId,
+    day,
+    goodGroups: listOrNull(fields.goodGroups) ?? [],
+    limitGroups: listOrNull(fields.limitGroups) ?? [],
+    source,
+  }
+}
+
+/** One table with a local copy, typed on the wire side so tables with different record shapes sit in one map. */
+export type LocalSyncTable = {
+  getSyncRecords: (ids: readonly string[]) => Promise<ReadonlyMap<string, SyncRecord>>
+  /** Converts pulled or merged records to the table's shape (dropping ones it cannot hold) and writes them. */
+  putWireRecords: (records: readonly SyncRecord[]) => Promise<void>
+  markDeleted: (ids: readonly string[]) => Promise<void>
+  removeRecords: (ids: readonly string[]) => Promise<void>
+  listIds: () => Promise<readonly string[]>
+}
+
+export type LocalSyncTables = Partial<Record<SyncTable, LocalSyncTable>>
+
+/** Joins a repository with its wire conversion. `fromWire` returns null for a record the table cannot hold. */
+export const localSyncTable = <TRecord extends SyncRecord>(
+  repository: TableSyncRepository<TRecord>,
+  fromWire: (record: SyncRecord) => TRecord | null,
+): LocalSyncTable => ({
+  getSyncRecords: (ids) => repository.getSyncRecords(ids),
+  putWireRecords: (records) => repository.putSyncRecords(records.map(fromWire).filter((record): record is TRecord => record !== null)),
+  markDeleted: (ids) => repository.markDeleted(ids),
+  removeRecords: (ids) => repository.removeRecords(ids),
+  listIds: () => repository.listIds(),
+})
+
+/**
+ * The tables this app keeps locally. Check-ins and food days always; the weekly review tables once their
+ * repositories exist (platform-storage migration 6, Sulaman) and are passed in.
+ */
+export const localSyncTables = ({
+  checkIns,
+  foodDays,
+  weekly = {},
+}: {
   checkIns: CheckInRepository
+  foodDays: FoodDayRepository
+  weekly?: WeeklySyncRepositories
+}): LocalSyncTables => ({
+  checkins: localSyncTable(checkIns, toCheckInSyncRecord),
+  food_days: localSyncTable(foodDays, toFoodDaySyncRecord),
+  ...(weekly.weeklyAnswers ? { weekly_answers: localSyncTable(weekly.weeklyAnswers, toWeeklyAnswersSyncRecord) } : {}),
+  ...(weekly.periodicAnswers ? { periodic_answers: localSyncTable(weekly.periodicAnswers, toPeriodicAnswerSyncRecord) } : {}),
+  ...(weekly.focus ? { focus: localSyncTable(weekly.focus, toFocusSyncRecord) } : {}),
+})
+
+/** The tables to pull: exactly those with a local copy, in the order platform-sync lists them. */
+export const pullTablesFor = (tables: LocalSyncTables): readonly SyncTable[] => syncTables.filter((table) => tables[table] !== undefined)
+
+export type SyncStoreAdapterOptions = {
+  tables: LocalSyncTables
   state: SyncStateRepository
-  /** Called after pulled or pushed records were written, so screens can reload. */
-  onCheckInsWritten?: () => void
+  /** Called after pulled or pushed records of a table were written, so screens can reload. */
+  onWritten?: (table: SyncTable) => void
 }
 
 const cursorKey = (table: SyncTable) => `cursor.${table}`
 const fullPullKey = (table: SyncTable) => `fullPull.${table}`
 
 /**
- * The local copies for platform-sync. Only `checkins` has a local table so far; other tables have no
- * copies (reads are empty, writes are ignored), so they must not be in the pull list yet.
+ * The local copies for platform-sync. Tables without a local copy read as empty and ignore writes, so they must
+ * not be in the pull list (pullTablesFor).
  */
-export const createSyncStoreAdapter = ({ checkIns, state, onCheckInsWritten }: SyncStoreAdapterOptions): SyncStore => {
-  const isCheckIns = (table: SyncTable) => table === checkInSyncTable
-
-  return {
-    getRecords: async (table, ids) => (isCheckIns(table) ? checkIns.getSyncRecords(ids) : new Map()),
-    putRecords: async (table, records) => {
-      if (!isCheckIns(table) || records.length === 0) return
-      await checkIns.putSyncRecords(records.map(toCheckInSyncRecord).filter((record) => record.day !== ''))
-      onCheckInsWritten?.()
-    },
-    markDeleted: async (table, ids) => {
-      if (!isCheckIns(table) || ids.length === 0) return
-      await checkIns.markDeleted(ids)
-      onCheckInsWritten?.()
-    },
-    removeRecords: async (table, ids) => {
-      if (isCheckIns(table)) await checkIns.removeRecords(ids)
-    },
-    getCursor: (table) => state.get(cursorKey(table)),
-    setCursor: (table, cursor) => state.set(cursorKey(table), cursor),
-    listIds: async (table) => (isCheckIns(table) ? checkIns.listIds() : []),
-    getFullPull: async (table) => {
-      const raw = await state.get(fullPullKey(table))
-      return raw === null ? null : { seenIds: JSON.parse(raw) as string[] }
-    },
-    setFullPull: (table, fullPull) => state.set(fullPullKey(table), fullPull === null ? null : JSON.stringify(fullPull.seenIds)),
-  }
-}
+export const createSyncStoreAdapter = ({ tables, state, onWritten }: SyncStoreAdapterOptions): SyncStore => ({
+  getRecords: async (table, ids) => new Map((await tables[table]?.getSyncRecords(ids)) ?? []),
+  putRecords: async (table, records) => {
+    const local = tables[table]
+    if (!local || records.length === 0) return
+    await local.putWireRecords(records)
+    onWritten?.(table)
+  },
+  markDeleted: async (table, ids) => {
+    const local = tables[table]
+    if (!local || ids.length === 0) return
+    await local.markDeleted(ids)
+    onWritten?.(table)
+  },
+  removeRecords: async (table, ids) => {
+    await tables[table]?.removeRecords(ids)
+  },
+  getCursor: (table) => state.get(cursorKey(table)),
+  setCursor: (table, cursor) => state.set(cursorKey(table), cursor),
+  listIds: async (table) => [...((await tables[table]?.listIds()) ?? [])],
+  getFullPull: async (table) => {
+    const raw = await state.get(fullPullKey(table))
+    return raw === null ? null : { seenIds: JSON.parse(raw) as string[] }
+  },
+  setFullPull: (table, fullPull) => state.set(fullPullKey(table), fullPull === null ? null : JSON.stringify(fullPull.seenIds)),
+})

@@ -1,0 +1,162 @@
+import { stepGoalFor, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import type { SupportedLanguage } from '@tothe100/core-i18n'
+import type { CheckInAnswers, CheckInRecord, FoodDayRecord } from '@tothe100/platform-storage'
+import type { HealthCoverageReport } from '@tothe100/platform-health'
+import { nightlyHours } from '../../checkInScore'
+import { focusIdeaById } from '../../consts'
+import { focusPillarFor, missingAreasForNumber } from '../../firstScore'
+import type { OnboardingAnswers } from '../../onboardingAnswers'
+import {
+  currentFocusFor,
+  editScreensFor,
+  firstReviewDayFor,
+  isQuietWeek,
+  monthlyDueFor,
+  monthOf,
+  otherDaysFor,
+  planReview,
+  quarterlyDueFor,
+  wentWellLines,
+  type ReviewLocalState,
+  type ReviewWeek,
+  type ScreenId,
+  type WeekFacts,
+} from '../../weeklyReview'
+import type { WeeklyReviewSnapshot } from '../../weeklyReviewStore'
+import type { ReviewScore, WeekStepView } from './WeekStep'
+
+export type ReviewSessionInput = {
+  mode: 'review' | 'edit'
+  week: ReviewWeek
+  isFirstReview: boolean
+  today: string
+  onboardingDay: string
+  answers: OnboardingAnswers
+  data: WeeklyReviewSnapshot
+  answersFor: (day: string) => CheckInAnswers | null
+  mealLogFor: (day: string) => FoodDayRecord | null
+  health: HealthCoverageReport | null
+  result: ScoreResult | null
+  language: SupportedLanguage
+  isOffline: boolean
+  quitMode: boolean
+}
+
+export type ReviewSession = {
+  screens: ScreenId[]
+  // Saved so "Change answers" shows the same screens, and so the quarterly count restarts (section 7).
+  nextState: ReviewLocalState
+  startIndex: number
+  otherDays: string[]
+  weekView: WeekStepView
+}
+
+const asRecord = (day: string, answers: CheckInAnswers | null): CheckInRecord | null =>
+  answers ? { ...answers, id: '', day, doneAt: null, updatedAt: '' } : null
+
+const scoreFor = (result: ScoreResult | null): ReviewScore | null => {
+  if (!result) return null
+  const counts = { measured: result.measuredCount, total: result.totalPillars }
+  return result.score === null ? { kind: 'building', ...counts, missing: missingAreasForNumber(result) } : { kind: 'number', score: result.score, ...counts }
+}
+
+export const asksCigarettesFor = (answers: OnboardingAnswers, quitMode: boolean): boolean =>
+  answers.tobacco.status === 'yes' && answers.tobacco.products.includes('cigarettes') && !quitMode
+
+// Everything fixed when the review opens: the screens, the resume point and step 1 (section 4: nothing changes under
+// the user's eyes while the review is open).
+export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => {
+  const { mode, week, isFirstReview, today, onboardingDay, answers, data, answersFor, health, result, language } = input
+  const records = week.days.flatMap((day) => {
+    const record = asRecord(day, answersFor(day))
+    return record ? [record] : []
+  })
+  const isDrinker = answers.alcohol === 'yes'
+  const otherDays = otherDaysFor({ week, today, onboardingDay, records, isDrinker })
+  const savedPlan = data.state.plan?.weekStart === week.weekStart ? data.state.plan.screens : null
+
+  const monthly = monthlyDueFor({
+    isFirstReview,
+    reviewDay: week.reviewDay,
+    language,
+    periodic: data.periodic,
+    state: data.state,
+    onboardingWeightDay: answers.profile.weightKg ? onboardingDay : null,
+    // TODO(Sulaman): Health weight (smart scale) once platform-health reads it; until then everyone is asked.
+    hasSmartScale: false,
+  })
+  const quarterly = quarterlyDueFor({
+    reviewDay: week.reviewDay,
+    firstReviewDay: firstReviewDayFor(onboardingDay, answers.rhythm.reviewDay),
+    periodic: data.periodic,
+    state: data.state,
+    onboardingClosePeopleDay: answers.baseline.closePeople && answers.baseline.closePeople !== 'notSure' ? onboardingDay : null,
+  })
+  const planned =
+    savedPlan ??
+    planReview({
+      typicalDayKnown: data.typicalDay !== null,
+      // TODO(Sulaman): hide for automatic users (a strength workout in the last 28 days, H3) once workouts are read.
+      asksStrength: true,
+      asksCigarettes: asksCigarettesFor(answers, input.quitMode),
+      hasOtherDays: otherDays.length > 0,
+      monthly,
+      quarterly,
+    })
+  const showsQuarterly = !savedPlan && planned.some((screen) => screen.startsWith('purpose') || screen === 'closePeople' || screen === 'groups' || screen === 'waist')
+
+  const screens = mode === 'edit' ? editScreensFor(planned) : planned
+  const reached = data.state.reached?.weekStart === week.weekStart ? data.state.reached.screen : null
+  const startIndex = mode === 'review' && reached ? Math.max(0, screens.indexOf(reached)) : 0
+
+  const month = monthOf(today)
+  const showsTeaser = mode === 'review' && !isFirstReview && !input.isOffline && data.state.teaserShownMonth !== month
+  const nightHours = nightlyHours(week.days, records, health)
+  const facts: WeekFacts = {
+    days: week.days,
+    records,
+    loggedVegetableDays: week.days.filter((day) => input.mealLogFor(day)?.goodGroups.includes('vegetables')),
+    stepsByDay: new Map((health?.days ?? []).flatMap((day) => (day.steps === null ? [] : [[day.date, day.steps] as const]))),
+    stepGoal: stepGoalFor(answers.profile.birthYear ? Number(today.slice(0, 4)) - answers.profile.birthYear : null),
+    activityMeasured: result?.pillars.find((pillar) => pillar.id === 'activity')?.measured ?? false,
+    sleepHoursByDay: new Map(week.days.flatMap((day, index) => (nightHours[index] == null ? [] : [[day, nightHours[index] as number] as const]))),
+    quitMode: input.quitMode,
+    isDrinker,
+  }
+  const currentFocus = currentFocusFor(data.focus, week.reviewDay)
+  const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
+  const onboardingFocus = !currentFocus && answers.focusPillar ? answers.focusPillar : null
+  const focusPillar = currentFocus ? currentFocus.pillar : onboardingFocus
+
+  const nextState: ReviewLocalState = {
+    ...data.state,
+    plan: { weekStart: week.weekStart, screens: planned },
+    reached: mode === 'review' ? { weekStart: week.weekStart, screen: reached ?? 'week' } : data.state.reached,
+    lastQuarterlyOn: showsQuarterly ? week.reviewDay : data.state.lastQuarterlyOn,
+    teaserShownMonth: showsTeaser ? month : data.state.teaserShownMonth,
+  }
+
+  return {
+    screens,
+    nextState,
+    startIndex,
+    otherDays,
+    weekView: {
+      score: scoreFor(result),
+      isFirstReview,
+      wentWell: wentWellLines(facts),
+      isQuiet: isQuietWeek(facts),
+      showsTeaser,
+      focus: focusPillar
+        ? {
+            pillar: focusPillar as PillarId,
+            actionKey: focusIdea ? focusIdea.labelKey : null,
+            done: currentFocus?.progressDays ?? 0,
+            target: focusIdea?.targetDays ?? 5,
+          }
+        : null,
+    },
+  }
+}
+
+export const fallbackFocusPillar = (answers: OnboardingAnswers) => (answers.mainFocus ? focusPillarFor[answers.mainFocus] : null)

@@ -16,12 +16,17 @@ export type StepperProps = {
   start: number
   format: (value: number) => string
   testID?: string
+  // Tapping the value opens a number field (weekly review 5.7), so 6.5 hours isn't 13 taps.
+  onValuePress?: () => void
+  valuePressHint?: string
+  // The label stays the screen reader name; hide the visible copy when the screen shows the question above it.
+  showLabel?: boolean
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 // Minus and plus with the value in the middle. Replaces sliders everywhere (design README 3).
-export const Stepper = ({ label, value, onChange, min, max, step, start, format, testID }: StepperProps) => {
+export const Stepper = ({ label, value, onChange, min, max, step, start, format, testID, onValuePress, valuePressHint, showLabel = true }: StepperProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const shown = value === null ? t('common.stepper.notSet') : format(value)
@@ -49,23 +54,26 @@ export const Stepper = ({ label, value, onChange, min, max, step, start, format,
 
   return (
     <View style={styles.container} testID={testID}>
-      <AppText>{label}</AppText>
+      {showLabel ? <AppText>{label}</AppText> : null}
       <View style={styles.row}>
         {stepButton(-1)}
-        <View
+        <Pressable
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={label}
+          accessibilityHint={onValuePress ? valuePressHint : undefined}
           accessibilityValue={{ text: shown }}
-          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-          onAccessibilityAction={onAccessibilityAction}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, ...(onValuePress ? [{ name: 'activate' }] : [])]}
+          onAccessibilityAction={(event) => (event.nativeEvent.actionName === 'activate' ? onValuePress?.() : onAccessibilityAction(event))}
+          onPress={onValuePress}
+          disabled={!onValuePress}
           testID={testID ? `${testID}.value` : undefined}
           style={[styles.value, { backgroundColor: themeColors.surface }]}
         >
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.valueText, { color: themeColors.text }]}>
             {value === null ? '—' : shown}
           </Text>
-        </View>
+        </Pressable>
         {stepButton(1)}
       </View>
     </View>

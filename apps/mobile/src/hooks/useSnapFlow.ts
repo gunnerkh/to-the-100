@@ -1,6 +1,6 @@
 import type { AppLocale, ImageKind } from '@tothe100/core-ai-extraction'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { AiExtractClient, AiExtractRequest, AiExtractResponse, AiLimitKind, AiPlan } from '../aiExtractClient'
+import type { AiExtractClient, AiExtractRequest, AiExtractResponse, AiLimitKind, AiPlan, AiUnavailableReason } from '../aiExtractClient'
 import { snapReading } from '../consts'
 import type { CapturedPhoto, SnapCapture } from '../snapCapture'
 import { toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
@@ -29,6 +29,9 @@ export type SnapPhase =
   | { name: 'choose'; showsOfflineLine: boolean }
   | { name: 'checking'; source: SnapSource }
   | { name: 'limit'; limitKind: AiLimitKind }
+  // AI reading can't be used (no AI-logging consent, signed out, no backend): capture stays closed, "Choose foods"
+  // still works. Nothing was sent or counted.
+  | { name: 'unavailable'; reason: AiUnavailableReason }
   | { name: 'cameraOff' }
   | { name: 'voiceInput'; text: string }
   | { name: 'reading'; source: SnapSource; photo: CapturedPhoto | null; transcript: string | null; isSlow: boolean }
@@ -139,6 +142,10 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         clearTimers()
         controller.current = null
         if (response.status === 'cancelled') return
+        if (response.status === 'unavailable') {
+          setPhase({ name: 'unavailable', reason: response.reason })
+          return
+        }
         if (response.status === 'limit_reached') {
           // The server refused (for example another phone used the last read): the limit sheet, not an error.
           setPhase({ name: 'limit', limitKind: response.limitKind })
@@ -174,6 +181,11 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
       const quota = await services.client.quota(services.timeZone).catch(() => ({ status: 'error' as const }))
       if (quota.status === 'offline') {
         setIfMounted({ name: 'choose', showsOfflineLine: true })
+        return false
+      }
+      // No consent, no session or no backend: the camera and microphone never open (compliance 3.3).
+      if (quota.status === 'unavailable') {
+        setIfMounted({ name: 'unavailable', reason: quota.reason })
         return false
       }
       if (quota.status === 'ok' && isMounted.current) setPlan(quota.quota.plan)

@@ -97,10 +97,12 @@ const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFo
 
   switch (phase.name) {
     case 'choose':
+    case 'unavailable':
       return (
         <ChooseView
           isOffline={isOffline}
-          showsOfflineLine={phase.showsOfflineLine}
+          showsOfflineLine={phase.name === 'choose' && phase.showsOfflineLine}
+          showsUnavailableLine={phase.name === 'unavailable'}
           onTakePhoto={flow.takePhoto}
           onSayIt={flow.sayIt}
           onChooseFoods={onChooseFoods}

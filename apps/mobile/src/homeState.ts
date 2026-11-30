@@ -64,7 +64,7 @@ export type HomeInput = {
   // Row 6: the scoring config changed this user's score by 1 or more in the last 7 days.
   scoringUpdated: boolean
   reviewDay: ReviewDay
-  reviewOpenedToday: boolean
+  reviewSavedToday: boolean
   // The last local date the user was active before today (opened Home or saved something).
   lastActiveDay: string | null
   isOffline: boolean
@@ -105,9 +105,9 @@ export const scoreCardFor = (result: ScoreResult, today: string, input: HomeInpu
 
 const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
 
-// H8 and open point 1: from onboarding day 3, until the review is opened.
-export const isReviewDayFor = (now: Date, today: string, input: Pick<HomeInput, 'onboardingDay' | 'reviewDay' | 'reviewOpenedToday'>): boolean => {
-  if (input.onboardingDay === null || input.reviewOpenedToday) return false
+// H8, open point 1 and K1 (30 Nov): from onboarding day 3, until the review is saved ("Save my week").
+export const isReviewDayFor = (now: Date, today: string, input: Pick<HomeInput, 'onboardingDay' | 'reviewDay' | 'reviewSavedToday'>): boolean => {
+  if (input.onboardingDay === null || input.reviewSavedToday) return false
   if (dayNumber(input.onboardingDay, today) < firstReviewOnboardingDay) return false
   return now.getDay() === weekdayOf(input.reviewDay)
 }

@@ -180,6 +180,34 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect(await phoneA.sync.checkIns.loadDay(day)).toMatchObject({ id: serverId, mood: 5, rested: 3 })
   })
 
+  it('syncs a confirmed meal log (food day) to the other phone, without grams or the log count', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const day = '2026-11-27'
+    const options = { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId }
+
+    await phoneA.sync.foodDays.addLog(day, { goodGroups: ['vegetables'], limitGroups: ['sugaryDrinks'], alcoholGrams: 0, source: 'photo' }, options)
+    await phoneA.sync.foodDays.addLog(day, { goodGroups: ['fruit'], limitGroups: [], alcoholGrams: 13.02, source: 'voice' }, options)
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+
+    const { data, error } = await admin().from('food_days').select('*').eq('user_id', userId).eq('day', day)
+    if (error) throw new Error('Could not read the server food days')
+    expect(data).toHaveLength(1)
+    expect(data[0]).toMatchObject({ good_groups: ['vegetables', 'fruit'], limit_groups: ['sugaryDrinks'], source: 'voice', deleted: false })
+    expect(data[0]).not.toHaveProperty('alcohol_grams')
+
+    await syncUntil(phoneB, async () => (await phoneB.sync.foodDays.loadDay(day)) !== null)
+    expect(await phoneB.sync.foodDays.loadDay(day)).toMatchObject({
+      goodGroups: ['vegetables', 'fruit'],
+      limitGroups: ['sugaryDrinks'],
+      source: 'voice',
+      // Grams and the count stay on phone A.
+      alcoholGrams: 0,
+      logCount: 0,
+    })
+    expect((await phoneA.sync.foodDays.loadDay(day))?.alcoholGrams).toBeCloseTo(13.02)
+  })
+
   it('sends nothing from a phone without health-data consent, even when signed in', async () => {
     const phoneC = await openPhone('C', email, { consent: false })
     await phoneC.checkIns.saveAnswers('2026-11-28', { mood: 3 })

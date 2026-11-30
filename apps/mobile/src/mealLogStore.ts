@@ -1,6 +1,7 @@
 import type { FoodDayLog, FoodDayRecord, FoodDayRepository } from '@tothe100/platform-storage'
 
-// The confirmed AI meal results (`food_days`). Local only: nothing here talks to a server, and nothing is synced yet.
+// The confirmed AI meal results (`food_days`). The repository queues each confirmed log for sync (the day's groups
+// and source only; grams and the log count stay on the phone); `onSaved` asks sync for a pass.
 export type MealLogStore = {
   loadDays: (fromDay: string, toDay: string) => Promise<FoodDayRecord[]>
   addLog: (day: string, log: FoodDayLog) => Promise<FoodDayRecord>
@@ -9,9 +10,16 @@ export type MealLogStore = {
 export type MealLogStoreDependencies = {
   now: () => Date
   newId: () => string
+  // This install's sync device id.
+  deviceId?: string | null
+  onSaved?: () => void
 }
 
-export const createMealLogStore = (repository: FoodDayRepository, { now, newId }: MealLogStoreDependencies): MealLogStore => ({
+export const createMealLogStore = (repository: FoodDayRepository, { now, newId, deviceId, onSaved }: MealLogStoreDependencies): MealLogStore => ({
   loadDays: (fromDay, toDay) => repository.listDays(fromDay, toDay),
-  addLog: (day, log) => repository.addLog(day, log, { updatedAt: now().toISOString(), newId }),
+  addLog: async (day, log) => {
+    const saved = await repository.addLog(day, log, { updatedAt: now().toISOString(), newId, deviceId })
+    onSaved?.()
+    return saved
+  },
 })

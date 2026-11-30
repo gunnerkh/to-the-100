@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1 for founder approval (scope and budget), then sent to candidates |
+| Status | Draft 0.1. **Mental-health advisor approved (founder decision 38, 30 Nov 2026):** budget for one mental-health advisor (sections 3.2 and 4) plus a few paid hours for the Azerbaijani crisis-line calls ([need help 5.2](../design/need-help.md#52-verifying-the-two-azerbaijani-candidates)); rate agreed after 2-3 real quotes within section 6.3. Physician advisor scope and budget still awaiting founder approval |
 | Owner | Dr. Fatima (clinical and compliance); approval: founder |
 | Last updated | 28 November 2026 |
 | Related | [compliance 10](compliance.md#10-advisors-and-governance), [scoring spec 13](../scoring/scoring-spec.md#13-open-items-for-advisor-sign-off), [intended-purpose memo](intended-purpose.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md), [decisions log](../product/decisions-log.md) |
@@ -132,6 +132,6 @@ For each item: the current spec value, my proposed answer, the evidence, the mai
 **Signature:** ______________________ (sign-off covers only the items marked Accept)
 
 ## 8. Open questions for the founder
-1. Approve the scope and the budget range (after real quotes).
+1. Approve the scope and the budget range (after real quotes). **Mental-health advisor: approved (decision 38, 30 Nov 2026).** Physician advisor: still open.
 2. Cash only, or cash plus equity?
 3. Do we look for advisors in Japan and Azerbaijan first (local practice knowledge) or wherever we find the best fit, with Seima's back-translations?

@@ -130,6 +130,31 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     expect(handlers.onChooseFoods).toHaveBeenCalled()
   })
 
+  it('no AI-logging consent: the camera and microphone never open, nothing is read, "Choose foods" stays', async () => {
+    const extract = jest.fn(async () => ({ status: 'not_found' as const }))
+    const client: AiExtractClient = { quota: async () => ({ status: 'unavailable', reason: 'consent_required' }), extract }
+    const { capture, handlers } = await renderSnap({ client })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.screen.unavailableLine')).toHaveTextContent(/Photo and voice logging aren't ready on this phone yet\./)
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    expect(screen.queryByTestId('snap.voice')).toBeNull()
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    expect(extract).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.screen.chooseFoods'))
+    expect(handlers.onChooseFoods).toHaveBeenCalled()
+  })
+
+  it('the server refuses the read (its own consent check): the same "not ready" line, not an error', async () => {
+    const client: AiExtractClient = {
+      quota: async () => ({ status: 'ok', quota: { plan: 'free', limitKind: 'free_daily', canRead: true } }),
+      extract: async () => ({ status: 'unavailable', reason: 'consent_required' }),
+    }
+    await renderSnap({ client })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.screen.unavailableLine')).toBeTruthy()
+    expect(screen.queryByTestId('snap.failed')).toBeNull()
+  })
+
   it('camera off: the gallery or the foods instead (permissions 4.2)', async () => {
     const { capture } = await renderSnap({ capture: createCapture({ status: 'denied' }) })
     await takePhoto()

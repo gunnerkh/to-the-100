@@ -34,6 +34,10 @@ export const en = {
     loading: 'Loading…',
     // new
     close: 'Close',
+    // Shared by the check-in and the weekly review (moved from checkIn.*)
+    done: 'Done',
+    changesSaved: 'Changes saved.',
+    clear: 'Clear',
     stepper: {
       decrease: 'Less: {label}',
       increase: 'More: {label}',
@@ -74,9 +78,7 @@ export const en = {
       title: 'Check-in',
       closeA11yLabel: 'Close check-in',
     },
-    done: 'Done',
     doneToast: 'Check-in done. See you tomorrow.',
-    changesSaved: 'Changes saved.',
     progress: '{answered} of {total} answered',
     progressA11yLabel: '{answered} of {total} questions answered',
     nothingAnswered: 'Answer any question to save it, or close to come back later.',
@@ -84,7 +86,6 @@ export const en = {
     loadError: "Your check-in can't be opened right now. Try again.",
     editHint: 'You can change these until tomorrow morning.',
     editHintMorning: 'You can change these until {time}.',
-    clear: 'Clear',
     clearA11yLabel: 'Clear {card} answer',
     cardName: {
       sleep: 'sleep',
@@ -194,6 +195,11 @@ export const en = {
       button: "Needs internet",
       line: "Photo and voice logging need internet. You can still choose the foods.",
       a11yLabel: "{label}. Needs internet. Unavailable.",
+    },
+    // AI reading can't be used on this phone yet (no AI-logging consent, signed out or no backend). New (Gunduz): Seima
+    // and Halimat to confirm.
+    unavailable: {
+      line: "Photo and voice logging aren't ready on this phone yet. You can still choose the foods.",
     },
     cameraOff: {
       title: "The camera is off for To-the-100",
@@ -415,6 +421,8 @@ export const en = {
     review: {
       card: 'Your weekly review is ready · about 1 minute',
       a11yLabel: 'Your weekly review is ready, about 1 minute',
+      // new (K1): once the review was opened, until it is saved
+      finish: 'Finish your weekly review',
     },
     sleepLabel: 'Sleep',
     sleepValue: '{hours} h {minutes} min',
@@ -433,6 +441,8 @@ export const en = {
       days: '{done} of {target} days',
       startsToday: '{done} of {target} days · starts today',
       reached: '{done} of {target} days · done for this week',
+      // new (K5): a focus saved on review day starts the next day
+      startsTomorrow: 'Starts tomorrow',
       pick: 'Pick one small step for this week.',
       choose: 'Choose a focus',
       a11yLabel: "This week's focus, {area}. {progress}.",
@@ -453,6 +463,221 @@ export const en = {
     notBuilt: {
       title: "This part isn't built yet",
       body: 'It comes in a later build.',
+    },
+  },
+  // Weekly review (docs/design/weekly-review.md 1.0, Halimat; Dr. Fatima's F1-F8; Kataoka's K1-K7). Keys marked new
+  // in the spec are not in the string inventory yet (Seima to add and confirm).
+  weeklyReview: {
+    closeA11yLabel: 'Close review',
+    progressA11yLabel: '{done} of {total} screens done',
+    loadError: "Your weekly review can't be opened right now. Try again.",
+    saveError: "Your last answer wasn't saved. Try again.",
+    step: {
+      time: 'About {minutes, plural, one {# minute} other {# minutes}}',
+      questions: "This week's questions · {current} of {total}",
+      monthly: 'Monthly questions · {current} of {total}',
+      quarterly: 'Every 3 months · {current} of {total}',
+      last: 'Last step',
+      // From 150% text the block name is dropped; the screen reader still reads the full line
+      short: '{current} of {total}',
+    },
+    week: {
+      title: 'Your week',
+      firstWeek: "Your first week · here's your baseline",
+      wentWell: 'What went well',
+      quiet: "A quiet week. That's okay.",
+      insightTeaser: 'See a personal insight here each week with Plus',
+      smokeFreeDays: '{count, plural, one {# smoke-free day this week} other {# smoke-free days this week}}',
+      // {steps} is already formatted for the language ("8,000")
+      stepsDays: 'Over {steps} steps on {count} of 7 days',
+      alcoholFreeDays: '{count, plural, one {# alcohol-free day this week} other {# alcohol-free days this week}}',
+      vegetableDays: 'Vegetables on {count, plural, one {# day} other {# days}}',
+      sleepNights: '7 to 9 hours of sleep on {count, plural, one {# night} other {# nights}}',
+      checkInDays: 'Check-ins on {count, plural, one {# day} other {# days}}',
+    },
+    typicalDay: {
+      title: 'Your typical day',
+      helper: "This helps us ask the right questions. It doesn't change your score.",
+      sitting: 'Mostly sitting',
+      onFeet: 'Mostly standing or walking',
+      physical: 'Physically hard work',
+      shift: 'Shift or night work',
+      notWorking: 'Not working right now',
+    },
+    value: {
+      days: '{count, plural, one {# day} other {# days}}',
+      hours: '{count, plural, one {# hour} other {# hours}}',
+      cigarettes: '{count, plural, one {# cigarette} other {# cigarettes}}',
+    },
+    sameAsLastWeek: 'Same as last week · {value}',
+    typeValueHint: 'Type a number',
+    stepperLabel: {
+      socialDays: 'Days with a real conversation',
+      strengthDays: 'Days with strength exercise',
+      sittingHours: 'Hours sitting a day',
+      tvHours: 'Hours of TV or videos a day',
+      cigarettes: 'Cigarettes a day',
+    },
+    q: {
+      conversationDays: 'On how many days this week did you have a real conversation with someone you care about?',
+      inPersonOrPhone: 'Mostly in person, or by phone or video?',
+      inPerson: 'In person',
+      halfAndHalf: 'About half and half',
+      byPhone: 'By phone or video',
+      strengthDays: 'On how many days this week did you do strength exercise?',
+      strengthHelper: 'For example weights, resistance bands, exercises like push-ups and squats, or heavy gardening such as digging.',
+      sittingHours: 'On a typical day this week, how many hours did you sit, not counting work?',
+      sittingHoursAll: 'On a typical day this week, how many hours did you sit?',
+      sittingHelper: 'Include time at home, in the car and on transport.',
+      screenHours: 'And how many hours a day of TV or videos?',
+      cigarettes: 'About how many cigarettes a day this week?',
+      quitOffer: 'Fewer cigarettes than last time. Would a quit plan help?',
+      quitOfferZero: 'No cigarettes this week. Would a quit plan help you stay smoke-free?',
+      quitOfferOpen: 'See the quit plan',
+      missedDays: 'Fill in other days this week?',
+    },
+    otherDays: {
+      helper: "Only if you remember. Days you leave empty don't lower your score.",
+      add: 'Add',
+      added: 'Added',
+      rowAddA11yLabel: '{date}, add food and drinks',
+      rowAddedA11yLabel: '{date}, added',
+      foodQuestion: 'What did you eat that day?',
+      limitQuestion: 'Any of these that day?',
+      drinksTitle: 'Alcohol that day',
+    },
+    // LICENSED TEXT (WHO-5, WHO 2024 English original). Shown only where weeklyReview.who5Enabled is on for the
+    // language; off everywhere until the licence is signed (licence-requests.md). Never shortened or reordered.
+    who5: {
+      instruction:
+        'Please indicate for each of the five statements which is closest to how you have been feeling over the last two weeks.',
+      timeFrame: 'Over the last two weeks',
+      statement1: 'I have felt cheerful and in good spirits',
+      statement2: 'I have felt calm and relaxed',
+      statement3: 'I have felt active and vigorous',
+      statement4: 'I woke up feeling fresh and rested',
+      statement5: 'My daily life has been filled with things that interest me',
+      answer5: 'All of the time',
+      answer4: 'Most of the time',
+      answer3: 'More than half of the time',
+      answer2: 'Less than half of the time',
+      answer1: 'Some of the time',
+      answer0: 'At no time',
+    },
+    weight: {
+      title: 'Your weight',
+      unitKg: 'kg',
+      unitLb: 'lb',
+    },
+    waist: {
+      title: 'Your waist',
+      unitCm: 'cm',
+      unitIn: 'in',
+    },
+    quarterly: {
+      intro: 'A few questions we ask every 3 months.',
+      purposeHelper: 'How true is this for you?',
+      purpose1: 'I have a clear sense of purpose in my life',
+      purpose2: 'Most days I do things that feel meaningful to me',
+      purposeAnswer1: 'Not really',
+      purposeAnswer2: 'A little',
+      purposeAnswer3: 'Mostly',
+      purposeAnswer4: 'Completely',
+      closePeople: 'How many people could you count on if you had a problem?',
+      closePeople0: '0',
+      closePeople1to2: '1 or 2',
+      closePeople3to5: '3 to 5',
+      closePeople6plus: '6 or more',
+      groups: 'Are you part of a club, team, volunteer group, class or community that meets regularly?',
+    },
+    focus: {
+      title: "Next week's focus",
+      ideasFor: 'Ideas for {area}',
+      keep: "Keep this week's focus",
+      otherArea: 'Choose another area',
+      save: 'Save my week',
+      saveFocus: 'Save',
+      savedToast: { sat: 'Week saved. See you next Saturday.', sun: 'Week saved. See you next Sunday.', mon: 'Week saved. See you next Monday.' },
+    },
+    areaPicker: {
+      title: 'Choose an area',
+      helper: 'Only areas with data are listed. You can add more from Home.',
+    },
+    edit: {
+      open: 'Change answers',
+      hint: { sat: 'You can change these until Saturday.', sun: 'You can change these until Sunday.', mon: 'You can change these until Monday.' },
+    },
+    thisWeek: "This week's review",
+    continue: 'Continue',
+    moreBelow: 'More answers below',
+    answerA11yLabel: '{label}, {position} of {count}',
+    catchUp: {
+      // {date} is already formatted ("29 November")
+      tag: 'From your weekly review · week to {date}',
+      conversationDays: 'On how many days last week did you have a real conversation with someone you care about?',
+      strengthDays: 'On how many days last week did you do strength exercise?',
+      sittingHours: 'Last week, on a typical day, how many hours did you sit, not counting work?',
+      screenHours: 'And how many hours a day of TV or videos?',
+      cigarettes: 'About how many cigarettes a day last week?',
+    },
+  },
+  // Focus library (scoring spec 9: "a short list of starter actions in the content file"). Draft ideas until
+  // core-content exists; Halimat and Dr. Fatima to review. Ids are stored in focus.action, never this text.
+  focusIdea: {
+    activity: {
+      walkAfterDinner: 'A 10-minute walk after dinner',
+      walkAfterLunch: 'Walk 20 minutes after lunch',
+      moveEveryHour: 'Get up and move for a few minutes every hour',
+    },
+    food: {
+      vegetablesTwice: 'Vegetables at two meals a day',
+      fruitSnack: 'Fruit instead of a sweet snack',
+      waterNotSugary: 'Water or tea instead of a sugary drink',
+    },
+    fitness: {
+      strengthTwice: 'Strength exercise on 2 days',
+      chairStands: '10 sit-to-stands from a chair each morning',
+      gardening: 'Heavy gardening or digging on 2 days',
+    },
+    sleep: {
+      sameBedtime: 'Go to bed at about the same time each night',
+      screensOff: 'No screens for 30 minutes before bed',
+      morningLight: '10 minutes outside in the morning',
+    },
+    familyFriends: {
+      callSomeone: 'Call someone you care about',
+      meetSomeone: 'Meet a friend or relative in person',
+      trySomething: 'Try a club, class or group',
+    },
+    alcohol: {
+      oneMoreFreeDay: 'One more alcohol-free day this week',
+      smallerGlass: 'Choose a smaller glass',
+      waterBetween: 'A glass of water between drinks',
+    },
+    body: {
+      halfPlateVegetables: 'Fill half your plate with vegetables',
+      eatSlowly: 'Eat slowly, away from screens',
+      walkAfterMeal: 'A short walk after your main meal',
+    },
+    mood: {
+      quietMinutes: 'Five quiet minutes for yourself each day',
+      outdoors: 'Some time outdoors every day',
+      goodThing: 'Write down one good thing each evening',
+    },
+    purpose: {
+      enjoyTime: 'Time for something you enjoy',
+      helpSomeone: 'Do something kind for someone',
+      lookForward: 'Plan one thing to look forward to',
+    },
+    healthNumbers: {
+      bloodPressure: 'Check your blood pressure once this week',
+      bookCheck: 'Book a check with your doctor or nurse',
+      writeDown: 'Write down your latest test results',
+    },
+    smokeFree: {
+      cravingPlan: 'Plan what to do when a craving comes',
+      smokeFreeHome: 'Keep your home smoke-free',
+      tellSomeone: "Tell someone you're staying smoke-free",
     },
   },
   // Need help? (docs/design/need-help.md 0.4, section 7.1: EN approved by Dr. Fatima). Keys marked new are not in 7.1.

@@ -23,8 +23,9 @@ type GoodChip = GoodGroup | 'none'
 // Groups from meals confirmed by Snap or say are already written into the answers when the log is saved; the note
 // "From the meals you logged" says where they came from (daily check-in card D).
 // TODO(Halimat): chip icons and "What counts?" examples.
-export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay }: CardProps) => {
+export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay, pastDay = false }: CardProps) => {
   const { t } = useTranslation()
+  const base = pastDay ? 'weeklyReview.otherDays.open.food' : 'checkIn.food'
   const { fontScale } = useWindowDimensions()
   const loggedDay = useMealLogs()?.forDay(day) ?? null
   const hasLoggedGroups = (loggedDay?.goodGroups.length ?? 0) + (loggedDay?.limitGroups.length ?? 0) > 0
@@ -43,8 +44,8 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
   return (
     <CheckInCard
       eyebrow={dayTag}
-      title={t(isYesterday ? 'checkIn.food.questionYesterday' : 'checkIn.food.question')}
-      testID="checkIn.food"
+      title={t(pastDay ? 'weeklyReview.otherDays.foodQuestion' : isYesterday ? 'checkIn.food.questionYesterday' : 'checkIn.food.question')}
+      testID={base}
       cardName={t('checkIn.cardName.food')}
       isAnswered={isCardAnswered('food', answers)}
       onClear={() => onAnswer(clearPatch.food)}
@@ -56,20 +57,20 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
           ...goodGroupOptions.map((option) => ({
             value: option.value,
             label: t(option.labelKey),
-            testID: `checkIn.food.option.${option.id}`,
+            testID: `${base}.option.${option.id}`,
           })),
-          { value: 'none', label: t('checkIn.food.noneOfThese'), testID: 'checkIn.food.option.noneOfThese' },
+          { value: 'none', label: t('checkIn.food.noneOfThese'), testID: `${base}.option.noneOfThese` },
         ]}
         selected={goodSelected}
         onToggle={(chip) => onAnswer({ goodGroups: toggleGoodGroup(answers.goodGroups, chip) })}
       />
       <View style={styles.question}>
-        <AppText variant="question">{t(isYesterday ? 'checkIn.food.limitQuestionYesterday' : 'checkIn.food.limitQuestion')}</AppText>
+        <AppText variant="question">{t(pastDay ? 'weeklyReview.otherDays.limitQuestion' : isYesterday ? 'checkIn.food.limitQuestionYesterday' : 'checkIn.food.limitQuestion')}</AppText>
         <AppText variant="secondary">{t('checkIn.food.limitHelper')}</AppText>
         <SingleChoice<'yes' | 'no'>
           options={[
-            { value: 'yes', label: t('common.yes'), testID: 'checkIn.food.limit.answer.yes' },
-            { value: 'no', label: t('common.no'), testID: 'checkIn.food.limit.answer.no' },
+            { value: 'yes', label: t('common.yes'), testID: `${base}.limit.answer.yes` },
+            { value: 'no', label: t('common.no'), testID: `${base}.limit.answer.no` },
           ]}
           selected={anyLimit}
           onSelect={(value) => {
@@ -88,7 +89,7 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
               options={limitGroupOptions.map((option) => ({
                 value: option.value,
                 label: t(option.labelKey),
-                testID: `checkIn.food.limit.option.${option.id}`,
+                testID: `${base}.limit.option.${option.id}`,
               }))}
               selected={(answers.limitGroups ?? []) as LimitGroup[]}
               onToggle={(group) => answerLimit(toggleLimitGroup(answers, group))}
@@ -97,11 +98,11 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
         ) : null}
       </View>
       {hasLoggedGroups ? (
-        <AppText variant="secondary" testID="checkIn.food.fromLogs">
+        <AppText variant="secondary" testID={`${base}.fromLogs`}>
           {t('checkIn.food.fromPhotos')}
         </AppText>
       ) : null}
-      <SecondaryButton label={t('checkIn.food.snapOrSay')} onPress={() => onSnapOrSay?.('choose')} testID="checkIn.food.snapOrSay" />
+      {pastDay ? null : <SecondaryButton label={t('checkIn.food.snapOrSay')} onPress={() => onSnapOrSay?.('choose')} testID={`${base}.snapOrSay`} />}
     </CheckInCard>
   )
 }

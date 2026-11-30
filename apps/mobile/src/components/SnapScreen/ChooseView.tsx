@@ -10,6 +10,9 @@ export type ChooseViewProps = {
   isOffline: boolean
   // "Photo and voice logging need internet…", after a tap while offline.
   showsOfflineLine: boolean
+  // "Photo and voice logging aren't ready…": AI reading can't be used (no AI-logging consent, signed out, no
+  // backend). Capture stays closed; "Choose foods instead" becomes the main button.
+  showsUnavailableLine: boolean
   onTakePhoto: () => void
   onSayIt: () => void
   onChooseFoods: () => void
@@ -56,15 +59,16 @@ const CaptureButton = ({ label, icon, isOffline, onPress, testID }: CaptureButto
 }
 
 // The Snap or say screen (snap-confirm 2.2): "Take a photo", "Say it", and always "Choose foods instead".
-export const ChooseView = ({ isOffline, showsOfflineLine, onTakePhoto, onSayIt, onChooseFoods, onClose }: ChooseViewProps) => {
+export const ChooseView = ({ isOffline, showsOfflineLine, showsUnavailableLine, onTakePhoto, onSayIt, onChooseFoods, onClose }: ChooseViewProps) => {
   const { t } = useTranslation()
+  const choosesFoodsFirst = isOffline || showsUnavailableLine
   return (
     <SnapFrame
       title={t('snap.screen.title')}
       onClose={onClose}
       testID="snap.screen"
       footer={
-        isOffline ? (
+        choosesFoodsFirst ? (
           <PrimaryButton label={t('snap.chooseFoodsInstead')} onPress={onChooseFoods} testID="snap.screen.chooseFoods" />
         ) : (
           <TextLink label={t('snap.chooseFoodsInstead')} onPress={onChooseFoods} testID="snap.screen.chooseFoods" />
@@ -75,6 +79,7 @@ export const ChooseView = ({ isOffline, showsOfflineLine, onTakePhoto, onSayIt, 
       <CaptureButton label={t('snap.sayIt')} icon="mic-outline" isOffline={isOffline} onPress={onSayIt} testID="snap.screen.sayIt" />
       <AppText variant="secondary">{t('snap.screen.intro')}</AppText>
       {showsOfflineLine ? <StatusMessage text={t('snap.offline.line')} testID="snap.screen.offlineLine" /> : null}
+      {showsUnavailableLine ? <StatusMessage text={t('snap.unavailable.line')} testID="snap.screen.unavailableLine" /> : null}
     </SnapFrame>
   )
 }

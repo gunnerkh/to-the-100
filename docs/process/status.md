@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 30 November 2026 (PRs #48-#53 merged; Kataoka's 30 Nov team decisions; three founder decisions pending; week plan for 30 Nov - 6 Dec rewritten; weekly review stories added). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 30 November 2026, evening (PRs #54-#59 merged; founder decisions 37-39 recorded; weekly review K1-K7 decided; week plan for 1-7 Dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Where we are
 - Specs are done: PRD, decisions log, scoring spec, design specs and wireframes (Home, onboarding, check-in, weekly review, paywall, Need help, permissions), compliance (with lawyer question lists, intended-purpose memo, advisor brief, licence requests), architecture, PR checklist, glossary, string inventory, native review batch 1, test strategy, device test sheet, e2e guide, AI labelling guide, team.
@@ -14,7 +14,8 @@ Last updated: 30 November 2026 (PRs #48-#53 merged; Kataoka's 30 Nov team decisi
   - Merged: **#24–#29** (spec settlements, database tests in CI and platform-sync, native review batch 1, paywall/Need help/permission specs, Maestro setup, onboarding flow) and **#30–#38**: #30 Hirao's sync decisions (delete wins), #31 founder decisions 26–30, #32 crisis wording and paywall price rules (Dr. Fatima), #33 Home state priority table and Snap or say confirm screen (Halimat), #34 native review batch 2, #36 sync push/pull RPCs and sync client (Gunduz), #37 onboarding fixes (consent rulings, Hirao's review, test IDs, text fixes), #38 onboarding Maestro flows (Malik; replaces auto-closed #35). PRs #1–#22 were merged or closed earlier.
   - Merged since: up to **#47**, including #43 check-in strings in EN/AZ/JA and the reviewer hiring guide (Seima), #44 check-in answers on the `checkins` table and the server-side free AI log limit (Gunduz), #45 string checks (translations, health words, AZ endings) and check-in e2e flows (Malik), #46 check-in spec 1.0 and the Home-with-score build spec (Halimat), #47 daily check-in sheet and Home Today card (Sulaman).
   - Merged since: **#48–#53**, #48 final AZ and JA for the "Why we ask" texts (Seima), #49 founder decisions 34-36 and the third-round team decisions (Kataoka), #50 sync follow-ups with all seven 5.3.2 decisions in code (Hirao), #51 Home with a score and the Need help screen (Sulaman), #52 `ai-extract` and `quota` edge functions, the Plus fair-use cap and the vendor check (Gunduz), #53 Home and Need help Maestro flows (Malik).
-  - Open: Kataoka's PR for the 30 Nov team decisions, the weekly review stories and this status update (this change).
+  - Merged since: **#54–#59**, including #55 Need help country choice persists, release builds hide unverified lines, weekly review stories and status update (Kataoka's 30 Nov team decisions), #56 weekly review build spec 1.0 with wireframes (Halimat), #57 end-to-end sync: sign-in, Supabase transport, outbox, purge job (Gunduz), #58 Snap or say: capture, reading, confirm screen and saving (Sulaman), #59 dev seed link, iOS test-ID fix, first simulator run attempt (Malik).
+  - Open: Kataoka's PR for founder decisions 37-39, weekly review K1-K7, stories 0.2 and this status update (this change).
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
@@ -49,7 +50,7 @@ The founder said "agree with all 3". Recorded as decisions 31-33 in `docs/produc
 The founder said "agree with all 3". Recorded as decisions 34-36 in `docs/product/decisions-log.md`; the PRD and specs are updated.
 1. **Home buttons** (34): "Start check-in" and "Snap or say a meal" side by side at default text, half width each (Halimat's spec, Home 4.2); stacked at 150% and up.
 2. **"Why we ask"** (35): Dr. Fatima's English for tobacco and alcohol ("Not using tobacco or nicotine is one of the habits linked to a longer, healthier life. …" / "Drinking little or no alcohol is one of the habits linked to a longer, healthier life. …"); then Seima localises AZ and JA and Dr. Fatima re-checks (onboarding screens 5 and 6).
-3. **Plus fair use** (36): 30 AI reads a day on paid plans, kind message when reached, reviewed after launch (snap-confirm 6, paywall 1 and 11). Open: may the paywall still say "Unlimited" (paywall F9, Dr. Fatima).
+3. **Plus fair use** (36): 30 AI reads a day on paid plans, kind message when reached, reviewed after launch (snap-confirm 6, paywall 1 and 11). The "Unlimited" wording question (paywall F9) was settled by decision 39.
 
 **Team decisions by Kataoka, third round (29 Nov),** written into the specs:
 - Free AI limit: also a ceiling of 6 counted reads in any 24 hours; a read across midnight counts on the day it started (snap-confirm 6 and 14, paywall 1 and 11, PRD F4).
@@ -66,40 +67,51 @@ The founder said "agree with all 3". Recorded as decisions 34-36 in `docs/produc
 - Need help: unverified crisis lines stay hidden in production builds, with no flag, setting or remote switch to show them; development builds only, under the banner (`docs/design/need-help.md` rule 6 and 11, test T15).
 - Malik's three test asks accepted (`docs/qa/e2e.md` section 3): the development-only seed link (handler registered only in `__DEV__`, **never in a production build**, unit test for the release path); `home.notBuilt` shows its target; the iOS test-ID fix in `subflows/check-in-done.yaml` (assert the row label).
 
-## Founder decisions pending (asked 30 Nov, not yet answered)
-Not recorded in the decisions log until the founder answers. Kataoka's recommendation for each:
-1. **Plus 24-hour ceiling and reads before upgrading.** Recommendation: on paid plans, also a ceiling of 60 counted reads in any 24 hours (the same idea as Free's 6, so changing time zones can't add reads); counted reads made on Free earlier that day count toward the day's 30 (one counter, no reset on upgrade; a user who upgrades after 3 reads has 27 left).
-2. **Mental-health advisor budget.** Recommendation: approve the budget in `docs/compliance/advisor-brief.md` for one mental-health advisor now, plus a few hours for the Azerbaijani line calls (need-help 5.2). Without this, no crisis line is verified and production shows only emergency numbers, "someone you trust" and the directory.
-3. **Paywall wording: "Up to 30 AI reads a day" instead of "Unlimited".** Recommendation: yes. It is true, matches decision 36 and avoids an "Unlimited" claim with a cap in the terms (paywall F9; Dr. Fatima's view to be added).
+## Founder decisions, 30 Nov 2026, round 10 (done)
+The founder agreed with all three recommendations. Recorded as decisions 37-39 in `docs/product/decisions-log.md`; the PRD, paywall, snap-confirm, architecture and compliance docs are updated.
+1. **Paid AI limits** (37): paid plans also have a ceiling of 60 counted AI reads in any 24 hours; Free reads counted earlier the same day count toward the 30 after upgrading (one counter, no reset). Gunduz updates `ai_log_reserve`; Malik adds snap-confirm tests 6d and 6e.
+2. **Mental-health advisor** (38): budget approved for one mental-health advisor plus a few paid hours for the Azerbaijani line calls. Until a line is verified, production shows only the emergency number, "Talk to someone you trust" and the directory. The physician advisor's budget is still open.
+3. **Paywall wording** (39): "Up to 30 AI reads a day" instead of "Unlimited" (paywall F9 closed). Small follow-up question for the founder: may the user-facing strings say "AI logs" (the app's term, glossary G49) instead of "AI reads", so one sheet never mixes the two? Specs use "AI reads" until answered.
 
-## Week plan, 30 Nov - 6 Dec (Kataoka)
+**Team decisions by Kataoka (30 Nov, evening): Halimat's weekly review K1-K7,** written into `docs/design/weekly-review.md` (Team decisions), the stories (0.2) and the linked specs:
+- K1: Home's review card stays on review day until "Save my week" ("Finish your weekly review" once opened). Score display rules H8 and rule 9 and Home test 4 updated.
+- K2: the Plus teaser stays; v1 insights are three templates (sleep on alcohol-free nights, sleep after active days, most active weekday) under the 4.2 rules. Closes paywall F7; Dr. Fatima checks wording (F2).
+- K3: steppers stay for sitting and TV; range buttons are tested in the usability round.
+- K4: the focus picker lists only areas with data.
+- K5: "Starts tomorrow" yes.
+- K6: focus-day rule: once per check-in day; automatic where the phone can measure the action, plus a "Done today" tap in focus detail for every action; yesterday until 12:00; counted days stay counted; never changes the score. Closes Home open question 2. New H9 for Hirao: store counted dates, not just a count. Halimat specs focus detail.
+- K7: the skipped-review extra card is now listed in `docs/design/daily-check-in.md` section 2.
 
-Delivered so far this week: #43–#53 (check-in, Home with a score, Need help, AI edge functions and fair-use cap, sync follow-ups, Home and Need help flows). Still to do: run onboarding, the check-in and the Maestro flows on a real iPhone and Android phone (needs the developer accounts).
+## Week plan, 1-7 Dec (Kataoka)
+
+Delivered last week: #43–#59 (check-in, Home with a score, Need help, AI edge functions and fair-use cap, sync end to end with sign-in and the purge job, Snap or say screens, weekly review spec 1.0, dev seed link and first simulator run). Still to do: run onboarding, the check-in and the Maestro flows on a real iPhone and Android phone (needs the developer accounts).
 
 | Who | Task | Done means |
 |---|---|---|
-| **Sulaman** | Snap or say screens, with a fake AI vendor | Camera, voice and "Type it" capture and the confirm screen from `docs/design/snap-confirm.md`, running against a fake vendor (fixed results, error, nothing found, fair-use and Free-limit replies) so no real vendor or account is needed; counted vs not-counted reads as in snap-confirm 6; test IDs under `snap.*`; also the saved "Change country" (need-help 11) and Malik's two small asks (e2e section 3); Hirao approves; local checks pass |
-| **Gunduz** | Supabase transport, sign-in and the purge job | The app talks to local Supabase for sync and the AI functions (no more stubs); email sign-in working end to end on local Supabase with a test account (Apple and Google wait for the developer accounts); the 35-day `ai_log_attempts` purge job with a pgTAP test; `apps/backend/README.md` no longer says "proposed"; **Hirao reviews**; database tests pass locally |
-| **Hirao** | Reviews; open sync and scoring readings | Gunduz's transport and sign-in PR reviewed (security and RLS); Sulaman's snap or say PR reviewed; the Food "both halves" reading of scoring spec 4 confirmed in writing |
-| **Malik** | Dev seed link, iOS test-ID fix, all flows on simulators | The development-only seed link (never in production, unit test for the release path) so `home-score-number.yaml` runs; the iOS test-ID fix in `subflows/check-in-done.yaml`; **every Maestro flow run on an iOS simulator and an Android emulator**, results written in the PR (pass, fail, fixes) |
-| **Halimat** | Weekly review build spec 1.0 | `docs/design/weekly-review.md` at 1.0: every step, state and string key, test IDs under `weeklyReview.*`, 200% text frames; she tells Kataoka of any change to the stories' behaviour |
-| **Kataoka** | Weekly review stories; decisions; next task list | `docs/product/stories/weekly-review.md` (done in this PR, then aligned with Halimat's 1.0); the three pending founder decisions recorded when answered; next task list ready for the 14 Dec meeting |
-| **Dr. Fatima** | Lifeline link | The Lifeline link on the Need help cards checked against the service's own page and recorded with source and date in need-help 5 and `crisisLines.v1` (still `verified: false` until the advisor signs off); her view on paywall F9 |
-| **Seima** | Carry on from last week | "Why we ask" AZ and JA and the fair-use sheet text, if not merged yet; then strings for snap or say as Sulaman builds them |
+| **Sulaman** | Build the weekly review | Steps 1-5 from `docs/design/weekly-review.md` 1.0 and stories WR1-WR10 (0.2): Home card incl. "Finish your weekly review" (K1), questions with the stepper rules, monthly (weight; WHO-5 behind its flag, off) and quarterly blocks, focus picker with only areas with data, "Starts tomorrow", the skipped-week extra card in the check-in, edit after done; answers saved on the phone (new local tables); test IDs under `weeklyReview.*`; spec interim rules where H1-H9 are open; Hirao approves; local checks pass. Insights (K2) and focus detail (WR11) come next week |
+| **Gunduz** | Real `ai-extract` transport in the app; sync for weekly answers and focus | The app calls the real `ai-extract` and `quota` functions on local Supabase instead of Sulaman's fake vendor (fake kept for tests), including the decision 37 rules in `ai_log_reserve` (60 in 24 hours for paid plans, one counter per local day across upgrades) with pgTAP tests; `weekly_answers`, `periodic_answers` and `focus` in the sync client and local SQLite, with `completed_at` if Hirao agrees (H5); **Hirao reviews**; database tests pass locally |
+| **Hirao** | Sign-out and account switch; Halimat's H1-H8 (and new H9) | Written decisions on sign-out (what stays on the phone, what is wiped, unsynced outbox) and switching accounts on one phone, in the architecture doc; answers to weekly review H1-H9 in that doc's open questions, so Sulaman and Gunduz can drop the interim rules; Gunduz's and Sulaman's PRs reviewed |
+| **Malik** | Maestro flows for Snap or say | Flows (tag `snap`) for photo, voice and "Type it" against the fake vendor: confirm and save, discard counts, error doesn't count, Free limit sheet, fair-use sheet, tests 6d/6e where the fake allows; run on an iOS simulator and an Android emulator, results in the PR |
+| **Seima** | Review the new AZ and JA strings | AZ and JA for the Snap or say, sign-in and Need help strings that landed in #55, #57 and #58, through the glossary workflow, plus the four keys changed by decision 39 (limit sheet, paywall cell, benefit line, success line); string checks pass |
+| **Dr. Fatima** | AI-logging consent text; weekly review F1-F8 | The AI-logging consent screen text (permissions 4.1) checked against compliance and the EU AI Act label, with her changes written in; answers to weekly review F1-F8 (WHO-5 order and AZ version, insight wording incl. the three K2 templates, quit offer, "in a crisis", purpose answers, strength helper, other tobacco, alcohol-free line); shortlist of mental-health advisor candidates with Kataoka (decision 38) |
+| **Halimat** | Focus detail spec | Focus detail screen (behind the Home focus card): "Done today" incl. yesterday until 12:00, undo, "Change focus", states and test IDs, per K6; paywall wireframes updated for decision 39 |
+| **Kataoka** | Decisions, stories, next task list | Founder's answers recorded; WR11 refined with Halimat's focus detail; next task list ready for the 14 Dec meeting |
 
 **Founder this week:**
-1. **Developer accounts** (Apple Developer and Google Play). This blocks real-phone tests, the paywall (store products and the trial), Sign in with Apple, notifications (push) and the store listings. Apple enrolment as an organisation can take days, so start first.
-2. **Google Cloud project** (for Google sign-in and Android set-up).
-3. **Answer the 3 pending decisions** above.
+1. **Developer accounts** (Apple Developer and Google Play). Still the top blocker: real-phone tests, the paywall (store products and the trial), Sign in with Apple, push notifications and store listings. Apple enrolment as an organisation can take days.
+2. **`sudo DevToolsSecurity -enable`** on the Mac (one command in Terminal), so Malik's simulator runs and the iOS test tools don't stop at a permission prompt.
+3. **Google Cloud project** (for Google sign-in and Android set-up).
 4. **Lawyer lists:** send the Azerbaijan questions to 2-3 lawyers (decision 30; hire one by 12 Dec), then Dr. Fatima's Japan, EU and California counsel list.
-5. **Controller details** for the privacy policy (legal entity name, address, contact email).
-6. **Native reviewers:** hire the AZ and JA reviewers (decision 33) with Seima's hiring guide (`docs/localisation/reviewer-hiring.md`).
+5. **Advisor hiring** (decision 38): pick the mental-health advisor from Dr. Fatima's and Kataoka's shortlist after 2-3 quotes; also decide on the physician advisor's budget (still open).
+6. **Controller details** for the privacy policy, and the **native reviewers** (decision 33) if not hired yet.
+7. One small answer: "AI logs" or "AI reads" in the paywall strings (decision 39 note).
 
 **Small follow-ups:**
 - Code comments in `tools/ai-eval/src/config.ts` still call the micro-F1 bar "founder-pending"; update with the next ai-eval change: decided, point estimate (Gunduz).
 - **Privacy policy:** add the 35-day retention of `private.ai_log_attempts` (AI read counts, no content) (Dr. Fatima; team decision above).
 - `en.ts` still has the old "Why we ask" English ("Being smoke-free is…", "How much you drink is…"); Seima replaces it with the decision 35 wording in her AZ/JA PR.
-- `apps/backend/README.md` still calls the 35-day purge "proposed"; Gunduz updates it with the purge-job PR this week.
+- `apps/backend/README.md` called the 35-day purge "proposed"; check it was updated in #57 (Gunduz).
+- Decision 39 leftovers: the string inventory (rows 205 and 340), native review batch 1 rows 118 and 134 and batch 2 rows 159 and 188 still carry the "unlimited" English (Seima, with her AZ/JA PR); the paywall wireframes still show "Unlimited" (Halimat). The specs win until then.
 - `docs/qa/e2e.md` says there is no in-app language setting yet; add the language-switch flow once Sulaman builds onboarding T7 (Malik).
 - Old agent worktrees in `.claude/worktrees/` belong to merged PRs and can be removed with `git worktree remove` after a quick check that none has uncommitted work.
 
@@ -107,20 +119,20 @@ Delivered so far this week: #43–#53 (check-in, Home with a score, Need help, A
 - "I already have an account" when the account has no saved onboarding answers yet (Hirao, Sulaman).
 - Open questions from Halimat (#33), Dr. Fatima (#32) and Seima (#34) not covered by the team decisions above (Kataoka).
 - Does a confirmed logged drink change an onboarding non-drinker's Alcohol status? (snap-confirm open question 6; Dr. Fatima, Hirao).
-- Paywall F9: may "Unlimited" stay with the 30-a-day fair-use cap (Dr. Fatima). Now also pending founder decision 3 above ("Up to 30 AI reads a day").
+- Weekly review H1-H9 (Hirao, this week) and F1-F8 (Dr. Fatima, this week).
 - Need help: the automatic sheet for explicit self-harm language is not built yet; it is a launch blocker, including for the onboarding "Something else" text field (Sulaman, TODO in `NeedHelpScreen.tsx`).
 
 ## Waiting on the founder
 **Decisions** (recommendations in the 28 Nov minutes):
-1. Clinical advisors: approve `docs/compliance/advisor-brief.md` and budget, contract two.
+1. Clinical advisors: the mental-health advisor is approved (decision 38); still to decide the physician advisor's budget, then contract both.
 2. Sign the WHO-5 and AUDIT-C licence emails (`docs/compliance/licence-requests.md`).
 3. Budget for usability test incentives (the native reviewers are approved, decision 33).
 4. Brand direction, including how "To-the-100" reads in AZ and JA.
 5. Hosting: decided after the Azerbaijani lawyer's advice (decision 30). Lawyer hired by 12 Dec.
 
-Also the three pending decisions of 30 Nov (section "Founder decisions pending" above); pending decision 2 is part of item 1.
+Also the small "AI logs" or "AI reads" wording question (decision 39 note).
 
-**Set-up tasks:** Apple and Google developer accounts (this week; blocking real-phone tests, paywall, Sign in with Apple, notifications, store listings); Google Cloud project (this week); AI vendor accounts with Gunduz (decision 32); lawyer question lists (this week); privacy-policy controller details (this week); hire the two native reviewers with Seima (decision 33, this week); EAS organisation, bundle ID (placeholder `com.tothe100.app`), legal entity; 6-8 test phones (incl. Azerbaijan and Japan); first 50 meal photos with consent and no faces.
+**Set-up tasks:** Apple and Google developer accounts (this week; blocking real-phone tests, paywall, Sign in with Apple, notifications, store listings); `sudo DevToolsSecurity -enable` on the Mac (this week); Google Cloud project (this week); mental-health advisor hiring (decision 38); AI vendor accounts with Gunduz (decision 32); lawyer question lists (this week); privacy-policy controller details (this week); hire the two native reviewers with Seima (decision 33, this week); EAS organisation, bundle ID (placeholder `com.tothe100.app`), legal entity; 6-8 test phones (incl. Azerbaijan and Japan); first 50 meal photos with consent and no faces.
 
 When the founder decides, Kataoka records it in `docs/product/decisions-log.md` and updates the PRD through a PR.
 

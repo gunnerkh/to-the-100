@@ -127,6 +127,34 @@ Rules:
   insert is a `conflict` today; architecture 5.3.2 (PR #40) changes that to adopting it into the
   live row.
 
+## Food days over sync
+
+`food_days` (AI meal results the user confirmed) syncs like check-ins: `sync_push('food_days')`
+and `sync_pull('food_days')`, one live row per user and day (natural key `{day}`), wire fields
+`day`, `good_groups`, `limit_groups`, `source` (`tap`, `photo`, `voice`). The phone queues the
+record in the same transaction as each confirmed log (an insert for the day's first log, an
+update after that) and pulls `food_days` on every pass.
+
+**`alcohol_grams` and `log_count` stay on the phone** (Hirao's note; decided here, no
+migration). They only feed the Drinks card's "From your logs" line on the phone that took the
+log, and the Alcohol answer itself syncs in `checkins.drinks` once the user confirms it. Syncing
+them would need a sum across phones that a last-write-wins record cannot give. A pulled record
+keeps the local values; a pulled record that replaces a local one for the same day takes them
+over. Known limit: two phones that both log meals on the same day before syncing keep the groups
+of the last phone to push (whole-record last write wins); the check-in answer, which scoring
+prefers, is unaffected.
+
+## Weekly review over sync (prepared)
+
+`weekly_answers`, `periodic_answers` and `focus` have their wire records and pull conversions in
+`apps/mobile/src/sync/weeklySync.ts` and the repository contract in `tableSync.ts`. They sync as
+soon as the local tables (platform-storage migration 6, Sulaman) pass their repositories to
+`createAppSync({ weekly })`. Migration `20261205100000_weekly_answers_completed_at.sql` adds
+`weekly_answers.completed_at` (when "Save my week" was tapped; null = not saved), so a second
+phone knows the review is done (weekly review H5, **Hirao to confirm**). Test:
+`supabase/tests/10_weekly_answers_completed_at.test.sql`. Rollback drops the column (the server
+copy of the done times only).
+
 ## Free AI log limit (server only)
 
 Rule (snap-confirm 6, paywall 11): Free users get 3 AI logs per local day. A read counts when it
@@ -252,6 +280,17 @@ Order: parse, verify the session (user id from the token only), check `ai_loggin
 | 499 | `cancelled` (phone disconnected before the result) | no | nothing |
 | 400 / 401 / 403 / 405 / 413 / 503 | `bad_request` / `unauthorized` / `consent_required` / ... / `too_large` / `ai_unavailable` | nothing reserved | |
 
+**Consent rule** (compliance 3.3, snap-confirm 15): the caller's latest `ai_logging` decision
+(read as the user, so row-level security applies) must be a grant **and** its `consent_version`
+(`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
+`AI_CONSENT_REQUIRED_MAJOR` (server config, default 1). A lower major, or a version in another
+shape, is the same 403 `consent_required`. Code and tests: `functions/_shared/aiConsent.ts`.
+
+**The app** (`apps/mobile/src/supabaseAiExtractClient.ts`) calls both functions with the session
+token through `platform-auth` `createEdgeFunctionCaller`, and sends nothing (not even `quota`)
+unless its own latest local AI-logging consent is a grant. 401, 403 `consent_required` and 503
+`ai_unavailable` map to an "unavailable" state that keeps the camera and microphone closed.
+
 Responses carry `messageKey` values (`ai.limit.freeReached`, `ai.limit.fairUseReached`,
 `ai.read.couldNotRead`, `ai.read.nothingFound`); the copy lives in `core-i18n` (Seima). Item
 confidence thresholds: "Not sure" under 0.6, hidden under 0.3 (`AI_UNSURE_THRESHOLD`,
@@ -340,7 +379,12 @@ environment with real users.
   written. `delete-account` must also delete the auth user and the RevenueCat subscriber link.
 - **`ai-extract` and `quota` are tested with the fake vendor and an in-memory counter only**;
   they have not run in the Supabase edge runtime (`supabase functions serve`) or against a real
-  vendor. The first deploy must confirm that the bundler picks up
+  vendor. The app's end-to-end test is written (`apps/mobile`, `pnpm test:ai-integration`:
+  quota with a real session, the server's 403 without its consent copy, refunded "not found"
+  reads, signed out) but **cannot run yet**: Supabase CLI 2.78's edge runtime refuses
+  `functions/deno.lock` ("Unsupported lockfile version '5'", written by Deno 2.5+), even with
+  another `--import-map`. Upgrade the CLI (v3) or regenerate the lockfile with the runtime's Deno,
+  then run it. The first deploy must confirm that the bundler picks up
   `packages/core-ai-extraction` through `supabase/functions/deno.json` (it lives outside
   `supabase/functions`); if not, copy it in a build step.
 - **Not modelled yet:** the `subscriptions` history and family groups (F14; only the resulting
@@ -353,5 +397,6 @@ environment with real users.
   owner's local date.
 - **Sync:** tested end to end for check-ins with real Auth sessions through the API gateway
   (`apps/mobile`, `pnpm test:sync-integration`: two phones on one account, a check-in and its
-  delete, the same day on both phones, no consent). The other tables are not synced by the app
-  yet.
+  delete, the same day on both phones, a confirmed meal log as a food day, no consent). The
+  weekly review tables wait for their local repositories; `consents` is not pushed by the app
+  yet, so the server's `ai_logging` consent check refuses every read (see `ai-extract`).
