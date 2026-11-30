@@ -69,5 +69,5 @@ export const setUpWeeklyReview = async ({
       </WeeklyReviewProvider>
     </OnboardingTestProviders>
   )
-  return { db, repositories, checkInStore, Providers }
+  return { db, repositories, checkInStore, onboardingRepository: repository, Providers }
 }

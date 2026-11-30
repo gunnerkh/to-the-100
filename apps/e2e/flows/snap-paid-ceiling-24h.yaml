@@ -1,19 +1,18 @@
 # Snap or say, the paid ceiling of 60 counted reads in any 24 hours (snap-confirm 6; founder decision 37; test 6d):
 # Plus, 30 counted reads at 22:00 in one time zone, then the phone moves to a time zone where it is already the next
 # day. The new local day allows 30 more; the 61st read within 24 hours gets the fair-use sheet (no "See Plus").
-# PENDING, NEEDS THE BACKEND: the ceiling is enforced by the server (`ai_log_reserve`, `fair_use` reason; Gunduz),
-# and Maestro cannot change the time zone on iOS. A development build can only check the fake client's copy of the
-# rule, through the PROPOSED link tothe100://debug/snap-fake?plan=plus&countedYesterday=30 (docs/qa/e2e.md, "Snap or
-# say flows", ask 1 for Sulaman): a Plus client with 30 counted reads within the last 24 hours that fall on the
-# previous local day, which is what the time zone change produces. The release check is the same steps against a
-# local Supabase with the real client and a Plus test account, with the zone changed on an Android emulator
-# (`adb shell cmd alarm set-timezone`), or on a device (device test sheet).
+# Against a development build this checks the fake client's copy of the rule, through the development-only link
+# tothe100://debug/snap-fake?plan=plus&countedYesterday=30 (apps/mobile/src/snapFakeLink.ts): a Plus client with 30
+# counted reads 1 ms before today's local midnight, within the last 24 hours but on the previous local day, which is
+# what the time zone change produces. Maestro cannot change the time zone on iOS, so the link stands in for it.
+# RELEASE CHECK STILL OWED (tag `backend`): the ceiling is enforced by the server (`ai_log_reserve`, `fair_use`
+# reason; Gunduz). Run the same steps against a local Supabase with the real client and a Plus test account, with the
+# zone changed on an Android emulator (`adb shell cmd alarm set-timezone`), or on a device (device test sheet).
 appId: com.tothe100.app
-name: Snap or say - Plus, 30 reads then a time zone change, 30 more, the 61st gets the fair-use sheet (pending, needs the backend)
+name: Snap or say - Plus, 30 reads then a time zone change, 30 more, the 61st gets the fair-use sheet (fake client)
 tags:
   - snap
   - seed
-  - pending
   - backend
 env:
   LANGUAGE: en

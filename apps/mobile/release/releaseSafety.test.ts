@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
+import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
 
@@ -61,6 +62,8 @@ const releaseProfiles = ['preview', 'production'] as const
 
 // EXPO_PUBLIC_* values that switch on development-only behaviour.
 const debugFlags = ['EXPO_PUBLIC_E2E_SEED', 'EXPO_PUBLIC_PSEUDO_LOCALE']
+// EXPO_PUBLIC_* values that are build configuration, not debug switches.
+const configurationFlags = ['EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_SUPABASE_URL']
 
 describe('eas.json release profiles', () => {
   it.each(releaseProfiles)('%s is a release build: no development client, no debug configuration', (name) => {
@@ -106,6 +109,13 @@ describe('dev seed and debug deep links (tothe100://debug/...)', () => {
     expect(isDebugSeedEnabled({ isDev: false, seedFlag: '1' })).toBe(false)
   })
 
+  // A new EXPO_PUBLIC_* switch must be added to `debugFlags` (kept out of the release profiles above) or, if it is
+  // build configuration, to `configurationFlags`: an unlisted one fails here.
+  it('the app reads no EXPO_PUBLIC_* value this test does not know', () => {
+    const flagsRead = new Set(shippedSources.flatMap((path) => [...read(path).matchAll(/process\.env\.(EXPO_PUBLIC_[A-Z0-9_]+)/g)].map((match) => match[1])))
+    expect([...flagsRead].sort()).toEqual([...debugFlags, ...configurationFlags].sort())
+  })
+
   const debugRoutes = sourceFilesUnder(join(srcRoot, 'app', 'debug'))
   const releaseGuard = /if \(!(__DEV__|isDebugSeedEnabled\(appSeedFlags\(\)\))\) \{\s*return <Redirect href="\/" \/>/
 
@@ -128,6 +138,34 @@ describe('dev seed and debug deep links (tothe100://debug/...)', () => {
   })
 })
 
+// The reviewDay seed moves the app's clock (src/devClock.ts) and the onboarding day (src/debugSeedServices.ts).
+describe('dev clock (reviewDay seed)', () => {
+  const dayMs = 24 * 60 * 60 * 1000
+  const moved = createDevClock({ storage: { read: () => String(6 * dayMs), write: () => undefined } })
+
+  it('a release build keeps the real clock even when the seed flag was bundled', () => {
+    const services = { now: () => new Date(0) }
+    expect(withDevClock(services, { isDev: false, seedFlag: '1' }, moved)).toBe(services)
+  })
+
+  it('the app gets the dev clock only through withAppDevClock, gated by the seed flags', () => {
+    const callers = shippedSources.filter((path) => /\bwithDevClock\(/.test(read(path))).map(shortPath)
+    expect(callers).toEqual([join('src', 'debugSeedServices.ts')])
+    expect(read(join(srcRoot, 'debugSeedServices.ts'))).toContain('withDevClock(services, appSeedFlags(), appDevClock)')
+    expect(read(join(srcRoot, 'app', '_layout.tsx'))).toContain('withAppDevClock(createAppOnboardingServices())')
+  })
+
+  it('only the seed link moves the clock or the onboarding day', () => {
+    const users = shippedSources
+      .filter((path) => !path.endsWith('debugSeedServices.ts'))
+      .filter((path) => /\b(appDevClock|moveAppOnboardingFinish)\b/.test(read(path)))
+      .map(shortPath)
+    expect(users).toEqual([join('src', 'app', 'debug', 'seed-home.tsx')])
+    const movers = shippedSources.filter((path) => /\.setOffsetMs\(/.test(read(path))).map(shortPath)
+    expect(movers).toEqual([join('src', 'components', 'DebugSeedScreen', 'DebugSeedScreen.tsx')])
+  })
+})
+
 describe('fake AI client', () => {
   it('a release build without a backend gets the unavailable client, not the fake', async () => {
     const client = chooseAppAiClient({ backend: null, isDevelopment: false, hasAiConsent: async () => true })
@@ -137,6 +175,19 @@ describe('fake AI client', () => {
   it('only the client chooser imports the fake', () => {
     const importers = shippedSources.filter((path) => /fakeAiExtractClient'/.test(read(path))).map(shortPath)
     expect(importers).toEqual([join('src', 'supabaseAiExtractClient.ts')])
+  })
+
+  // tothe100://debug/snap-fake (src/snapFakeLink.ts) switches the plan, adds counted reads and sets the scenario.
+  it('only the snap-fake link changes the fake client, and only its debug route reaches the app client', () => {
+    const switches = shippedSources.filter((path) => /\.(setPlan|addCountedReads|setScenario)\(/.test(read(path))).map(shortPath)
+    expect(switches).toEqual([join('src', 'snapFakeLink.ts')])
+    const linkUsers = shippedSources.filter((path) => /snapFakeLink'/.test(read(path))).map(shortPath)
+    expect(linkUsers).toEqual([join('src', 'components', 'DebugSnapFakeScreen', 'DebugSnapFakeScreen.tsx')])
+    const clientUsers = shippedSources
+      .filter((path) => !path.endsWith('snapServices.ts'))
+      .filter((path) => /\bappAiClient\b/.test(read(path)))
+      .map(shortPath)
+    expect(clientUsers).toEqual([join('src', 'app', 'debug', 'snap-fake.tsx')])
   })
 
   it('every app call to the chooser passes the build flag', () => {

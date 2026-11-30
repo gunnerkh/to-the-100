@@ -1,9 +1,7 @@
 # Snap or say failure states (snap-confirm 2.3, 7.1, 7.2; test case 4a) through the fake AI client's scenarios
 # (apps/mobile/src/fakeAiExtractClient.ts: notFound, couldNotRead, connectionLost, hang).
-# PENDING: the app has no way yet to switch the scenario from outside. This flow uses the PROPOSED development-only
-# link tothe100://debug/snap-fake?scenario=<name> (docs/qa/e2e.md, "Snap or say flows", ask 1 for Sulaman), gated
-# like the seed link (__DEV__ and EXPO_PUBLIC_E2E_SEED=1), which sets the scenario on the app's one fake client and
-# goes to Home. When it lands: remove `pending`, keep `seed`.
+# The development-only link tothe100://debug/snap-fake?scenario=<name> (apps/mobile/src/snapFakeLink.ts), gated like
+# the seed link (__DEV__ and EXPO_PUBLIC_E2E_SEED=1), sets the scenario on the app's one fake client and goes to Home.
 # Expected:
 # - notFound (photo): "We didn't find food or drinks in this photo."; primary "Retake photo", secondary "Choose
 #   foods"; "This doesn't count toward today's AI logs."
@@ -17,11 +15,10 @@
 # The photo comes from the gallery (camera denied), as in snap-photo-gallery.yaml. The AI label stays on top of
 # every failure view; no red and no error icon (checked on the screenshots).
 appId: com.tothe100.app
-name: Snap or say - failure states from the fake AI scenarios (pending the scenario link)
+name: Snap or say - failure states from the fake AI scenarios
 tags:
   - snap
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

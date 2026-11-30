@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native'
 import { checkInDayFor } from '../../checkInAnswers'
 import type { CheckInStore } from '../../checkInStore'
 import { spacing } from '../../consts'
-import { isSeedScenarioName, seedRecordsFor, seedScenarios } from '../../debugSeed'
+import { isSeedScenarioName, seedClockOffsetMs, seedOnboardingFinishFor, seedRecordsFor, seedScenarioOf } from '../../debugSeed'
+import type { DevClock } from '../../devClock'
 import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
 import { AppText, StatusMessage } from '../OnboardingParts'
 
@@ -14,13 +15,18 @@ export type DebugSeedScreenProps = {
   openCheckInStore: () => Promise<CheckInStore>
   // Called once the records are stored and the check-in has reloaded them.
   onFinished: () => void
+  // The dev clock behind `services.now()` (devClock.ts). Without it, a scenario that moves the clock (`reviewDay`)
+  // fails and the others leave the clock alone.
+  clock?: Pick<DevClock, 'realNow' | 'offsetMs' | 'setOffsetMs'>
+  // Rewrites when onboarding finished (debugSeedServices.ts). Needed by `reviewDay` only.
+  moveOnboardingFinish?: (completedAt: string) => Promise<void>
 }
 
 type Phase = 'seeding' | 'error'
 
 // Writes a seed scenario (debugSeed.ts) and hands back to Home. The route renders this only in a development build
 // bundled with EXPO_PUBLIC_E2E_SEED=1. Needs a finished onboarding (the check-in is not loaded before that).
-export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished }: DebugSeedScreenProps) => {
+export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished, clock, moveOnboardingFinish }: DebugSeedScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const onboarding = useOnboarding()
@@ -28,7 +34,7 @@ export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished }: Debu
   const [phase, setPhase] = useState<Phase>('seeding')
   const hasStarted = useRef(false)
   const isReady = onboarding.status === 'ready'
-  const { completed, update, recordHealthConsent, services } = onboarding
+  const { completed, update, recordHealthConsent, services, retry: reloadOnboarding } = onboarding
   const { retry } = checkIn
 
   useEffect(() => {
@@ -38,23 +44,53 @@ export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished }: Debu
       setPhase('error')
       return
     }
+    const chosen = seedScenarioOf(scenario)
+    const review = chosen.reviewDay
+    if (review && (!clock || !moveOnboardingFinish)) {
+      setPhase('error')
+      return
+    }
     const seed = async () => {
-      const chosen = seedScenarios[scenario]
-      update((answers) => ({ ...answers, ...chosen.onboarding }))
+      // The clock first: every day below is counted from the app's (moved) today.
+      const hadOffset = (clock?.offsetMs() ?? 0) !== 0
+      if (clock) clock.setOffsetMs(seedClockOffsetMs(scenario, clock.realNow()))
+      update((answers) => ({
+        ...answers,
+        ...chosen.onboarding,
+        ...(review ? { rhythm: { ...answers.rhythm, reviewDay: review.day } } : {}),
+      }))
       // Queued after the answers above, so once it resolves both are stored.
       await recordHealthConsent(chosen.healthConsent)
       const now = services.now()
+      const today = checkInDayFor(now)
+      const finishedAt = seedOnboardingFinishFor(scenario, today)
+      if (finishedAt && moveOnboardingFinish) await moveOnboardingFinish(finishedAt)
       const store = await openCheckInStore()
-      for (const record of seedRecordsFor(scenario, checkInDayFor(now), now)) {
+      for (const record of seedRecordsFor(scenario, today, now)) {
         await store.saveAnswers(record.day, record.answers)
         if (record.doneAt) await store.setDoneAt(record.day, record.doneAt)
       }
-      // Reload from the database, so Home shows exactly what is stored.
+      // Reload from the database, so Home shows exactly what is stored. A moved clock or onboarding day reloads
+      // onboarding too, which reloads the check-in and the weekly review for the new today.
+      if (finishedAt || hadOffset || (clock?.offsetMs() ?? 0) !== 0) reloadOnboarding()
       retry()
       onFinished()
     }
     seed().catch(() => setPhase('error'))
-  }, [isReady, completed, scenario, update, recordHealthConsent, services, openCheckInStore, retry, onFinished])
+  }, [
+    isReady,
+    completed,
+    scenario,
+    update,
+    recordHealthConsent,
+    services,
+    openCheckInStore,
+    retry,
+    reloadOnboarding,
+    onFinished,
+    clock,
+    moveOnboardingFinish,
+  ])
 
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background }]} testID="debug.seed">

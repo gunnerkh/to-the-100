@@ -1,16 +1,14 @@
 # Snap or say, Plus fair use (founder decision 36; snap-confirm 6; test case 6b): a paid user's 31st read in a local
 # day gets the kind fair-use sheet before the camera or microphone, with no "See Plus" and no upsell.
-# PENDING: the development build's fake client is always Free (apps/mobile/src/snapServices.ts), and 30 reads by
-# hand would take most of an hour. This flow uses the PROPOSED development-only link
-# tothe100://debug/snap-fake?plan=plus&counted=30 (docs/qa/e2e.md, "Snap or say flows", ask 1 for Sulaman), which
-# makes the one fake client a Plus client with 30 counted reads today. When it lands: remove `pending`.
+# The development build's fake client starts Free (apps/mobile/src/snapServices.ts), and 30 reads by hand would take
+# most of an hour, so this flow uses the development-only link tothe100://debug/snap-fake?plan=plus&counted=30
+# (apps/mobile/src/snapFakeLink.ts), which makes the one fake client a Plus client with 30 counted reads today.
 # Lab report photos (F7, never counted) are not built yet; when they are, add "a lab photo still goes through".
 appId: com.tothe100.app
-name: Snap or say - Plus fair-use sheet on the 31st read (pending the scenario link)
+name: Snap or say - Plus fair-use sheet on the 31st read
 tags:
   - snap
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

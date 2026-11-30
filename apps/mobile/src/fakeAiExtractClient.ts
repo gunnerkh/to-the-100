@@ -29,6 +29,11 @@ export type FakeAiExtractClient = AiExtractClient & {
   // Counted reads so far (start times), for tests and the debug screen.
   countedReads: () => number
   setScenario: (scenario: FakeScenario) => void
+  // Development-only link tothe100://debug/snap-fake (snapFakeLink.ts). A plan change keeps the reads already
+  // counted: one counter per local day whatever the plan (snap-confirm 6, "Upgrading during the day").
+  setPlan: (plan: AiPlan) => void
+  // Adds `count` counted reads started at `at`, on that time's local day in `timeZone`.
+  addCountedReads: (count: number, at: Date, timeZone: string) => void
 }
 
 const limits = { freeDaily: 3, freeRolling24h: 6, paidDaily: 30, paidRolling24h: 60 } as const
@@ -169,7 +174,7 @@ const wait = (ms: number, signal: AbortSignal): Promise<void> =>
   })
 
 export const createFakeAiExtractClient = ({
-  plan = 'free',
+  plan: initialPlan = 'free',
   scenario: initialScenario = 'auto',
   delayMs = 1200,
   now = () => new Date(),
@@ -177,27 +182,28 @@ export const createFakeAiExtractClient = ({
   // Start time and local day of every counted read.
   const counted: { at: number; day: string }[] = []
   let scenario = initialScenario
-  const isPaid = plan !== 'free'
-  const limitKind: AiLimitKind = isPaid ? 'fair_use' : 'free_daily'
+  let plan = initialPlan
+  const isPaid = () => plan !== 'free'
+  const limitKind = (): AiLimitKind => (isPaid() ? 'fair_use' : 'free_daily')
 
   const canRead = (timeZone: string, at: Date): boolean => {
     const day = localDayOf(at, timeZone)
     const today = counted.filter((read) => read.day === day).length
     const lastDay = counted.filter((read) => at.getTime() - read.at < dayMs).length
-    return isPaid
+    return isPaid()
       ? today < limits.paidDaily && lastDay < limits.paidRolling24h
       : today < limits.freeDaily && lastDay < limits.freeRolling24h
   }
 
   const quota = async (timeZone: string): Promise<QuotaResult> => ({
     status: 'ok',
-    quota: { plan, limitKind, canRead: canRead(timeZone, now()) },
+    quota: { plan, limitKind: limitKind(), canRead: canRead(timeZone, now()) },
   })
 
   const extract: AiExtractClient['extract'] = async (request, signal): Promise<AiExtractResponse> => {
     const startedAt = now()
     // The server reserves at the start, so a read across midnight counts on the day it started.
-    if (!canRead(request.timeZone, startedAt)) return { status: 'limit_reached', limitKind }
+    if (!canRead(request.timeZone, startedAt)) return { status: 'limit_reached', limitKind: limitKind() }
     try {
       if (scenario === 'hang') await wait(10 * 60 * 1000, signal)
       else if (delayMs > 0) await wait(delayMs, signal)
@@ -225,6 +231,12 @@ export const createFakeAiExtractClient = ({
     countedReads: () => counted.length,
     setScenario: (next) => {
       scenario = next
+    },
+    setPlan: (next) => {
+      plan = next
+    },
+    addCountedReads: (count, at, timeZone) => {
+      for (let index = 0; index < count; index += 1) counted.push({ at: at.getTime(), day: localDayOf(at, timeZone) })
     },
   }
 }

@@ -10,13 +10,13 @@ export const appId = 'com.tothe100.app'
  * `needHelp` flows depend on the phone's region (the crisis list is chosen by it), so on Android the runner sets
  * the app locale from the flow's LOCALE, as for `language` flows.
  * `seed` flows open the development-only seed link (tothe100://debug/seed-home), which works only in a development
- * build bundled with EXPO_PUBLIC_E2E_SEED=1, so the runner runs them only with --dev-server. The proposed Snap or say
+ * build bundled with EXPO_PUBLIC_E2E_SEED=1, so the runner runs them only with --dev-server. The Snap or say
  * scenario link (tothe100://debug/snap-fake) is gated the same way and uses the same tag.
  * `offline` flows switch airplane mode, which Maestro can do only on Android: the runner skips them on iOS and
  * switches airplane mode off again after them on Android.
  * `backend` flows check a rule the server enforces (for example the AI read limits in `ai_log_reserve`); against a
- * development build they can only check the fake client's copy of it, so they stay `pending` until they run
- * against a local backend.
+ * development build they check the fake client's copy of it (through the snap-fake link, so they are also `seed`),
+ * and the same steps are still owed against a local backend as the release check (each flow says how).
  */
 export const knownTags = [
   'smoke',
