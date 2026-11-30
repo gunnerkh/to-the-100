@@ -1,0 +1,78 @@
+# Snap or say, upgrade during the day (snap-confirm 6 "Upgrading during the day"; founder decision 37; test case 6e):
+# Free, 3 counted reads, then the user upgrades to Plus (or starts the free month) the same day. There is one counter
+# per local day whatever the plan, so 27 more reads go through and the 31st counted read of the day gets the
+# fair-use sheet (no "See Plus"). No screen ever shows how many reads are left.
+# PENDING, NEEDS THE BACKEND: the real rule lives on the server (`ai_log_reserve` counts per user and local day
+# regardless of plan; Gunduz). A development build has the fake client, which is always Free and has no upgrade, so
+# this flow uses the PROPOSED development-only link tothe100://debug/snap-fake?plan=plus (docs/qa/e2e.md, "Snap or
+# say flows", ask 1 for Sulaman), which must switch the one fake client to Plus WITHOUT resetting today's count.
+# That only checks the app against the fake client's copy of the rule. The release check is the same steps against
+# a local Supabase with the real client and a test account upgraded through a sandbox purchase (not automatable on a
+# simulator today; device test sheet until then).
+appId: com.tothe100.app
+name: Snap or say - Free to Plus the same day, 27 more reads, then the fair-use sheet (pending, needs the backend)
+tags:
+  - snap
+  - seed
+  - pending
+  - backend
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+
+# Free: 3 counted reads, then the limit sheet before the microphone.
+- repeat:
+    times: 3
+    commands:
+      - runFlow: subflows/snap-counted-read.yaml
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.limit
+    timeout: 5000
+- tapOn:
+    id: snap.limit.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# Upgrade the same day: today's 3 reads still count toward the 30.
+- openLink: tothe100://debug/snap-fake?plan=plus
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- repeat:
+    times: 27
+    commands:
+      - runFlow: subflows/snap-counted-read.yaml
+
+# The 31st counted read of the day: the fair-use sheet, not the Free limit sheet.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.fairUse
+    timeout: 5000
+- assertVisible:
+    id: snap.fairUse.body
+    text: "You've logged a lot today\\. Photo and voice logging is back tomorrow\\. You can still choose the foods\\."
+- assertNotVisible:
+    id: snap.limit
+- assertNotVisible:
+    id: snap.voice
+- assertNotVisible:
+    text: '.*Plus.*'
+- takeScreenshot: snap-upgrade-same-day-fair-use-${LANGUAGE}
+- tapOn:
+    id: snap.fairUse.close

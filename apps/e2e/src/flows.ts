@@ -14,6 +14,9 @@ export const appId = 'com.tothe100.app'
  * scenario link (tothe100://debug/snap-fake) is gated the same way and uses the same tag.
  * `offline` flows switch airplane mode, which Maestro can do only on Android: the runner skips them on iOS and
  * switches airplane mode off again after them on Android.
+ * `backend` flows check a rule the server enforces (for example the AI read limits in `ai_log_reserve`); against a
+ * development build they can only check the fake client's copy of it, so they stay `pending` until they run
+ * against a local backend.
  */
 export const knownTags = [
   'smoke',
@@ -23,9 +26,11 @@ export const knownTags = [
   'home',
   'needHelp',
   'snap',
+  'weeklyReview',
   'largeText',
   'seed',
   'offline',
+  'backend',
   'pending',
 ] as const
 

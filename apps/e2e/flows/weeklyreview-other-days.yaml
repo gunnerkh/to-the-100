@@ -1,0 +1,128 @@
+# Weekly review, "Fill in other days" (weekly review 5.6; test case 14).
+# Shown when the review week has fewer than 4 check-in days. Expected:
+#   - Title "Fill in other days this week?" and "Only if you remember. Days you leave empty don't lower your score."
+#   - Up to 6 day rows, newest first, never today ("Sunday 6 December, add food and drinks"); no 7th row.
+#   - A row opens in place with the check-in's Food questions for that day ("What did you eat that day?", "Any of
+#     these that day?") and, for drinkers, "Alcohol that day"; no mood, sleep or smoke-free question.
+#   - Answers save on tap; the row then reads "added" (not tapped yet: see "NOT TAPPED YET" below). One day open at
+#     a time: opening another closes the first.
+#   - Continue leaves at any time; after Close and "Finish your weekly review" the review reopens here.
+# What is written to `checkins` (only the touched columns) is covered by Sulaman's unit tests.
+# PENDING: needs the proposed review-day seed (subflows/weeklyreview-seed.yaml).
+appId: com.tothe100.app
+name: Weekly review - fill in other days (pending the review-day seed)
+tags:
+  - weeklyReview
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/weeklyreview-seed.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/weeklyreview-open.yaml
+- runFlow: subflows/weeklyreview-to-other-days.yaml
+
+- assertVisible:
+    id: weeklyReview.stepLine
+    text: "This week's questions · [4-6] of [4-6]"
+- assertVisible:
+    id: weeklyReview.skip
+- assertVisible:
+    text: 'Fill in other days this week\?'
+- assertVisible:
+    text: "Only if you remember\\. Days you leave empty don't lower your score\\."
+# Rows are dates ("Sunday 6 December" in en-GB), newest first; at most 6.
+- assertVisible:
+    id: weeklyReview.otherDays.day0
+    text: '[A-Z][a-z]+day,? .+, add food and drinks'
+- assertNotVisible:
+    id: weeklyReview.otherDays.day6
+- assertNotVisible:
+    id: weeklyReview.otherDays.open
+- assertVisible:
+    id: weeklyReview.continue
+- takeScreenshot: weeklyreview-other-days-01-list-${LANGUAGE}
+
+# Open the newest day: the check-in's Food questions for that day and, for a drinker, Alcohol; nothing else.
+# NOT TAPPED YET: the answer chips inside an open day have 6-segment IDs
+# (`weeklyReview.otherDays.open.food.option.vegetables`, `.open.food.limit.answer.no`, `.open.drinks.answer.none`),
+# which the test ID convention (docs/qa/e2e.md 3: 2 to 5 segments) does not allow, so `pnpm test` rejects them. When
+# they are renamed (proposed: `weeklyReview.otherDays.food.option.<group>`, `.otherDays.limit.answer.yes|no`,
+# `.otherDays.drinks.answer.<value>`), add: tick Vegetables, "No" to the limit question, "None" for Alcohol, the row
+# reads "<date>, added", the next day opens with nothing ticked, and the row is still "added" after Close.
+- tapOn:
+    id: weeklyReview.otherDays.day0
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.otherDays.open.food
+    timeout: 3000
+- assertVisible:
+    id: weeklyReview.otherDays.open
+- assertVisible:
+    text: 'What did you eat that day\?'
+- assertVisible:
+    text: 'Vegetables'
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.otherDays.open.drinks
+- assertVisible:
+    text: 'Alcohol that day'
+- takeScreenshot: weeklyreview-other-days-02-open-${LANGUAGE}
+# Nothing answered: the row still says "add".
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.otherDays.day0
+    direction: UP
+- assertVisible:
+    id: weeklyReview.otherDays.day0
+    text: '[A-Z][a-z]+day,? .+, add food and drinks'
+
+# One day open at a time: opening the next day closes the first; tapping it again closes it.
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.otherDays.day1
+- tapOn:
+    id: weeklyReview.otherDays.day1
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.otherDays.open.food
+    timeout: 3000
+- tapOn:
+    id: weeklyReview.otherDays.day1
+- assertNotVisible:
+    id: weeklyReview.otherDays.open
+
+# Close and come back: the review reopens here, with the same list.
+- tapOn:
+    id: weeklyReview.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- assertVisible:
+    id: home.review
+    text: 'Finish your weekly review'
+- runFlow: subflows/weeklyreview-open.yaml
+- assertVisible:
+    id: weeklyReview.otherDays
+- assertVisible:
+    id: weeklyReview.otherDays.day0
+    text: '[A-Z][a-z]+day,? .+, add food and drinks'
+# Continue goes on to the focus step.
+- tapOn:
+    id: weeklyReview.continue
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

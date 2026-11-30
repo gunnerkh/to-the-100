@@ -44,7 +44,7 @@ const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
 const fakeClient = readFileSync(join(mobileSource, 'fakeAiExtractClient.ts'), 'utf8')
 const snapConsts = readFileSync(join(mobileSource, 'consts', 'snap.ts'), 'utf8')
 
-const pendingFlows = ['snap-fair-use.yaml', 'snap-fake-scenarios.yaml']
+const pendingFlows = ['snap-fair-use.yaml', 'snap-fake-scenarios.yaml', 'snap-paid-ceiling-24h.yaml', 'snap-upgrade-same-day.yaml']
 
 describe('Snap or say flows', () => {
   it('cover photo, voice, edits, discard, limits, failures, offline and 200% text', () => {
@@ -55,7 +55,9 @@ describe('Snap or say flows', () => {
       'snap-free-limit.yaml',
       'snap-large-text.yaml',
       'snap-offline.yaml',
+      'snap-paid-ceiling-24h.yaml',
       'snap-photo-gallery.yaml',
+      'snap-upgrade-same-day.yaml',
       'snap-voice-confirm-edits.yaml',
       'snap-voice-drinks.yaml',
       'snap-voice-not-understood.yaml',
@@ -63,10 +65,17 @@ describe('Snap or say flows', () => {
   })
 
   // The scenario switch for the fake client is not in the app yet (ask 1 for Sulaman). Only the flows that need it
-  // wait for it; when it lands, remove `pending` from both and this list becomes empty.
+  // wait for it; when it lands, remove `pending` from the fake-client flows. Tests 6d and 6e (tag `backend`) stay
+  // pending until they run against a local backend: the server enforces those limits, the fake client only copies them.
   it('wait only for the scenario link; everything else runs by default', () => {
     expect(snapFlows.filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)).toEqual(pendingFlows)
     expect(snapFlows.filter(needsSeedLink).map((flow) => flow.name)).toEqual(pendingFlows)
+  })
+
+  it('mark the server-enforced limits (tests 6d and 6e) as needing the backend, and keep them pending', () => {
+    const backendFlows = snapFlows.filter((flow) => flow.tags.includes('backend'))
+    expect(backendFlows.map((flow) => flow.name)).toEqual(['snap-paid-ceiling-24h.yaml', 'snap-upgrade-same-day.yaml'])
+    for (const flow of backendFlows) expect(isRunnableByDefault(flow), flow.name).toBe(false)
   })
 
   it.each(snapFlows.map((flow) => [flow.name, flow] as const))('%s selects only test IDs the app sets (apps/mobile/src)', (_name, flow) => {
@@ -133,13 +142,15 @@ describe('The proposed Snap or say scenario link', () => {
     for (const { flow } of links) expect(isRunnableByDefault(flow), flow.name).toBe(false)
   })
 
-  it('asks only for scenarios the fake client has, the Plus plan and a read count', () => {
+  // countedYesterday=N (test 6d): N counted reads within the last 24 hours that fall on the previous local day, the
+  // state a time zone change leaves behind.
+  it('asks only for scenarios the fake client has, the Plus plan and read counts', () => {
     expect(fakeScenarios).toEqual(['auto', 'notFound', 'couldNotRead', 'connectionLost', 'hang'])
     for (const { query } of links) {
       for (const [name, value] of new URLSearchParams(query)) {
         if (name === 'scenario') expect(fakeScenarios).toContain(value)
         else if (name === 'plan') expect(value).toBe('plus')
-        else if (name === 'counted') expect(value).toMatch(/^\d+$/)
+        else if (name === 'counted' || name === 'countedYesterday') expect(value).toMatch(/^\d+$/)
         else throw new Error(`Unknown snap-fake parameter ${name}`)
       }
     }
@@ -323,6 +334,14 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
   'snap-fair-use.yaml': {
     language: 'en',
     texts: (t) => [t('ai.limit.fairUseReached'), t('snap.chooseFoods')],
+  },
+  'snap-paid-ceiling-24h.yaml': {
+    language: 'en',
+    texts: (t) => [t('ai.limit.fairUseReached')],
+  },
+  'snap-upgrade-same-day.yaml': {
+    language: 'en',
+    texts: (t) => [t('ai.limit.fairUseReached')],
   },
 }
 

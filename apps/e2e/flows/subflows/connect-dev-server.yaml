@@ -8,6 +8,16 @@ appId: com.tothe100.app
       true: ${typeof DEV_SERVER_URL !== 'undefined' && DEV_SERVER_URL !== ''}
     commands:
       - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}
+      # Right after a cold start the launcher can drop the link and stay on its server list (seen on the Android
+      # emulator, 30 Nov 2026: Metro got no request). If the list is still there, send the link once more. The
+      # launcher's own English text, matched here only.
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - runFlow:
+          when:
+            visible: "(DEVELOPMENT SERVERS|Development servers)"
+          commands:
+            - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}
       # The first launch of a development build shows the dev menu introduction. That is the dev client's own
       # English text, so it is matched by text here and nowhere else.
       - runFlow:
@@ -15,3 +25,11 @@ appId: com.tothe100.app
             visible: "This is the developer menu.*"
           commands:
             - tapOn: "Continue"
+      # Expo SDK 58 on Android leaves the full dev menu open after that "Continue" (seen 30 Nov 2026), covering
+      # the app. System Back closes it.
+      - runFlow:
+          when:
+            platform: Android
+            visible: "Toggle performance monitor"
+          commands:
+            - pressKey: back
