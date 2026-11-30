@@ -17,7 +17,7 @@ import { randomUUID } from 'node:crypto'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
 import { fetch as nodeFetch } from 'undici'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
-import { healthConsentPurpose } from '../consts'
+import { aiLoggingConsentPurpose, healthConsentPurpose } from '../consts'
 import { createAppSync, type AppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -86,7 +86,10 @@ const openPhone = async (name: string, email: string, { consent = true } = {}): 
   })
   sync.stop()
   const checkIns = createCheckInStore(sync.checkIns, { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId })
-  return { name, db, sync, checkIns }
+  const phone = { name, db, sync, checkIns }
+  // The health-data consent recorded in onboarding reaches the server first, so the counts below are the test's own.
+  if (consent) await syncOk(phone)
+  return phone
 }
 
 const syncOk = async (phone: Phone) => {
@@ -264,6 +267,52 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect(data).toEqual([{ id: expect.any(String), strength_days: 4 }])
     await syncUntil(phoneA, async () => (await phoneA.sync.weeklyAnswers.loadWeek(week))?.strengthDays === 4)
     expect((await phoneA.sync.weeklyAnswers.loadWeek(week))?.id).toBe(data[0]?.id)
+  })
+
+  it('consents: phone B pulls phone A\'s AI decision and the health-off cascade; done_at syncs (decisions 44 and 9)', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const consentsA = createOnboardingRepository(phoneA.db)
+    const consentsB = createOnboardingRepository(phoneB.db)
+    const day = '2026-11-26'
+
+    await consentsA.recordConsent({ id: randomUUID(), purpose: aiLoggingConsentPurpose, version: '0.1-en', granted: true, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
+    await phoneA.checkIns.saveAnswers(day, { mood: 3 })
+    await phoneA.sync.checkIns.setDoneAt(day, '2026-11-26T21:00:00.000Z', { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId })
+    const pushed = await syncOk(phoneA)
+    expect(pushed.rejected).toEqual([])
+
+    await syncUntil(phoneB, async () => (await consentsB.aiLoggingConsent())?.granted === true && (await phoneB.sync.checkIns.loadDay(day)) !== null)
+    expect(await consentsB.aiLoggingConsent()).toMatchObject({ granted: true, version: '0.1-en', deviceId: phoneA.sync.deviceId })
+    expect(new Date((await phoneB.sync.checkIns.loadDay(day))?.doneAt ?? '').toISOString()).toBe('2026-11-26T21:00:00.000Z')
+    // Pulled decisions are history on B, not B's own changes.
+    expect(await phoneB.sync.outbox.size()).toBe(0)
+
+    // Undo Done on B reaches A.
+    await phoneB.sync.checkIns.setDoneAt(day, null, { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneB.sync.deviceId })
+    await syncOk(phoneB)
+    await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(day))?.doneAt === null)
+
+    // A turns the health-data consent off: AI logging goes off too, and B sees both.
+    await consentsA.withdrawHealthConsent({ version: 'test', recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
+    // Without the consent A pushes only its waiting consent rows: both reach the server, nothing is pulled.
+    const { data: before } = await admin().from('consents').select('id').eq('user_id', userId)
+    expect(await syncOk(phoneA)).toMatchObject({ pushed: 2, rejected: [] })
+    const { data: after } = await admin().from('consents').select('id').eq('user_id', userId)
+    expect((after ?? []).length - (before ?? []).length).toBe(2)
+
+    await syncUntil(phoneB, async () => !(await consentsB.hasHealthConsent()))
+    expect(await consentsB.aiLoggingConsent()).toMatchObject({ granted: false })
+
+    // Decision 44 on the server: an AI grant pushed while the latest health-data decision is "no" is refused.
+    const sneaky = randomUUID()
+    await phoneB.sync.outbox.enqueue(
+      'consents',
+      { id: sneaky, updatedAt: new Date().toISOString(), deleted: false, deviceId: null, purpose: 'ai_logging', item: null, consentVersion: '0.1-en', granted: true, decidedAt: new Date().toISOString() },
+      'insert',
+    )
+    const refused = await phoneB.sync.syncNow()
+    expect(refused).toMatchObject({ rejected: [{ table: 'consents', id: sneaky, reason: 'forbidden' }] })
   })
 
   it('sends nothing from a phone without health-data consent, even when signed in', async () => {

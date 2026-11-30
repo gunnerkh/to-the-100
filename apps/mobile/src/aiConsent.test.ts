@@ -64,6 +64,10 @@ beforeEach(async () => {
     scheduler: { timers: { setTimeout: () => 0 as unknown as ReturnType<typeof setTimeout>, clearTimeout: () => undefined } },
   })
   gate = createAiConsentGate({ openConsents: async () => createOnboardingRepository(db), openSync: async () => sync, newId, now })
+  // Decision 44: the health-data consent comes first. Granted in onboarding and already on the server (not queued).
+  await db.run(
+    "INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at) VALUES ('health', 'healthProcessing', '2026-11-29-eu', 1, '2026-11-30T09:00:00.000Z', '2026-11-30T09:00:00.000Z')",
+  )
 })
 
 afterEach(() => sync.stop())
@@ -111,6 +115,7 @@ describe('createAiConsentGate', () => {
       version: aiConsentVersionFor('az'),
       granted: true,
       recordedAt: '2026-11-30T10:00:00.000Z',
+      deviceId: sync.deviceId,
     })
     expect(await sync.outbox.pendingIds('consents')).toEqual(new Set([expect.any(String)]))
   })
@@ -161,7 +166,7 @@ describe('createAiConsentGate', () => {
     expect(await gate.status()).toBe('needed')
     await gate.beforeRead()
     expect(server.pushes[0]?.p_records.map(({ record }) => record.granted)).toEqual([true, false])
-    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 2 })
+    expect(await db.getFirst("SELECT count(*) AS rows FROM consents WHERE purpose = 'aiLogging'")).toEqual({ rows: 2 })
   })
 
   it('a grant of an older major is "changed" (asked again with the changed line)', async () => {
@@ -174,6 +179,40 @@ describe('createAiConsentGate', () => {
     })
     await gate.decide(true, 'en')
     expect(await later.status()).toBe('changed')
+  })
+
+  it('decision 44: without the health-data consent, a grant is refused and nothing is stored or queued', async () => {
+    await db.run("DELETE FROM consents WHERE id = 'health'")
+    expect(await gate.hasHealthConsent()).toBe(false)
+
+    await expect(gate.decide(true, 'en')).rejects.toMatchObject({ code: 'healthConsentRequired' })
+    expect(await gate.status()).toBe('needed')
+    expect((await sync.outbox.pendingIds('consents')).size).toBe(0)
+  })
+
+  it('decision 44: withdrawing the health-data consent turns AI reading off; health back on does not restore it', async () => {
+    const consents = createOnboardingRepository(db)
+    await gate.decide(true, 'en')
+    expect(await gate.status()).toBe('granted')
+
+    expect(await consents.withdrawHealthConsent({ version: '2026-11-29-eu', recordedAt: '2026-11-30T11:00:00.000Z', deviceId: sync.deviceId, newId })).toEqual({
+      aiWithdrawn: true,
+    })
+    expect(await gate.hasHealthConsent()).toBe(false)
+    expect(await gate.status()).toBe('needed')
+
+    await consents.recordConsent({ id: newId(), purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt: '2026-11-30T12:00:00.000Z' })
+    expect(await gate.hasHealthConsent()).toBe(true)
+    expect(await gate.status()).toBe('needed')
+
+    // Both rows of the cascade reach the server, health first.
+    await sync.syncNow()
+    expect(server.pushes.flatMap(({ p_records }) => p_records.map(({ record }) => `${String(record.purpose)}:${String(record.granted)}`))).toEqual([
+      'ai_logging:true',
+      'health_processing:false',
+      'ai_logging:false',
+      'health_processing:true',
+    ])
   })
 
   it('still stores the decision when sync cannot open (pushed by a later sync)', async () => {

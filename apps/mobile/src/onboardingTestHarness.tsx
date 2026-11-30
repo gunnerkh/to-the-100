@@ -46,6 +46,14 @@ export const createMemoryRepository = (initial: OnboardingState | null = null): 
       repository.consents.push(consent)
     },
     latestConsent: async (purpose) => repository.consents.filter((consent) => consent.purpose === purpose).at(-1) ?? null,
+    hasHealthConsent: async () => (await repository.latestConsent(healthConsentPurpose))?.granted === true,
+    aiLoggingConsent: () => repository.latestConsent('aiLogging'),
+    withdrawHealthConsent: async ({ version, recordedAt, newId }) => {
+      const ai = await repository.latestConsent('aiLogging')
+      repository.consents.push({ id: newId(), purpose: healthConsentPurpose, version, granted: false, recordedAt })
+      if (ai?.granted) repository.consents.push({ id: newId(), purpose: 'aiLogging', version: ai.version, granted: false, recordedAt })
+      return { aiWithdrawn: ai?.granted === true }
+    },
     saveProfile: async (profile) => {
       repository.profile = profile
     },
