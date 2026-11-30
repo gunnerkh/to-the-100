@@ -4,8 +4,8 @@
 #   - Up to 6 day rows, newest first, never today ("Sunday 6 December, add food and drinks"); no 7th row.
 #   - A row opens in place with the check-in's Food questions for that day ("What did you eat that day?", "Any of
 #     these that day?") and, for drinkers, "Alcohol that day"; no mood, sleep or smoke-free question.
-#   - Answers save on tap; the row then reads "added" (not tapped yet: see "NOT TAPPED YET" below). One day open at
-#     a time: opening another closes the first.
+#   - Answers save on tap; the row then reads "added" and stays "added" after Close. One day open at a time: opening
+#     another closes the first, and the next day opens with nothing ticked.
 #   - Continue leaves at any time; after Close and "Finish your weekly review" the review reopens here.
 # What is written to `checkins` (only the touched columns) is covered by Sulaman's unit tests.
 # Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml). Tag `seed`: development build with
@@ -49,38 +49,51 @@ env:
 - takeScreenshot: weeklyreview-other-days-01-list-${LANGUAGE}
 
 # Open the newest day: the check-in's Food questions for that day and, for a drinker, Alcohol; nothing else.
-# NOT TAPPED YET: the answer chips inside an open day have 6-segment IDs
-# (`weeklyReview.otherDays.open.food.option.vegetables`, `.open.food.limit.answer.no`, `.open.drinks.answer.none`),
-# which the test ID convention (docs/qa/e2e.md 3: 2 to 5 segments) does not allow, so `pnpm test` rejects them. When
-# they are renamed (proposed: `weeklyReview.otherDays.food.option.<group>`, `.otherDays.limit.answer.yes|no`,
-# `.otherDays.drinks.answer.<value>`), add: tick Vegetables, "No" to the limit question, "None" for Alcohol, the row
-# reads "<date>, added", the next day opens with nothing ticked, and the row is still "added" after Close.
+# Answer chips inside an open day (5 segments, docs/qa/e2e.md 3): `weeklyReview.otherDays.food.option.<group>`,
+# `.otherDays.limit.answer.yes|no`, `.otherDays.limit.option.<group>`, `.otherDays.drinks.answer.<value>`.
 - tapOn:
     id: weeklyReview.otherDays.day0
 - extendedWaitUntil:
     visible:
-      id: weeklyReview.otherDays.open.food
+      id: weeklyReview.otherDays.food
     timeout: 3000
 - assertVisible:
     id: weeklyReview.otherDays.open
 - assertVisible:
     text: 'What did you eat that day\?'
 - assertVisible:
+    id: weeklyReview.otherDays.food.option.vegetables
     text: 'Vegetables'
+- takeScreenshot: weeklyreview-other-days-02-open-${LANGUAGE}
+# Answers save on tap: Vegetables, "No" to the limit question, "None" for Alcohol.
+- tapOn:
+    id: weeklyReview.otherDays.food.option.vegetables
 - scrollUntilVisible:
     element:
-      id: weeklyReview.otherDays.open.drinks
+      id: weeklyReview.otherDays.limit.answer.no
+- tapOn:
+    id: weeklyReview.otherDays.limit.answer.no
+- assertNotVisible:
+    id: weeklyReview.otherDays.limit.option.processedMeat
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.otherDays.drinks
 - assertVisible:
     text: 'Alcohol that day'
-- takeScreenshot: weeklyreview-other-days-02-open-${LANGUAGE}
-# Nothing answered: the row still says "add".
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.otherDays.drinks.answer.none
+- tapOn:
+    id: weeklyReview.otherDays.drinks.answer.none
+- takeScreenshot: weeklyreview-other-days-03-answered-${LANGUAGE}
+# The row now reads "added".
 - scrollUntilVisible:
     element:
       id: weeklyReview.otherDays.day0
     direction: UP
 - assertVisible:
     id: weeklyReview.otherDays.day0
-    text: '[A-Z][a-z]+day,? .+, add food and drinks'
+    text: '[A-Z][a-z]+day,? .+, added'
 
 # One day open at a time: opening the next day closes the first; tapping it again closes it.
 - scrollUntilVisible:
@@ -90,8 +103,15 @@ env:
     id: weeklyReview.otherDays.day1
 - extendedWaitUntil:
     visible:
-      id: weeklyReview.otherDays.open.food
+      id: weeklyReview.otherDays.food
     timeout: 3000
+# The next day opens with nothing ticked; the first day's row is still "added".
+- assertVisible:
+    id: weeklyReview.otherDays.food.option.vegetables
+    selected: false
+- assertVisible:
+    id: weeklyReview.otherDays.day0
+    text: '[A-Z][a-z]+day,? .+, added'
 - tapOn:
     id: weeklyReview.otherDays.day1
 - assertNotVisible:
@@ -112,7 +132,7 @@ env:
     id: weeklyReview.otherDays
 - assertVisible:
     id: weeklyReview.otherDays.day0
-    text: '[A-Z][a-z]+day,? .+, add food and drinks'
+    text: '[A-Z][a-z]+day,? .+, added'
 # Continue goes on to the focus step.
 - tapOn:
     id: weeklyReview.continue

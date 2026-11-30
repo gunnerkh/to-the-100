@@ -1,10 +1,10 @@
-import { fireEvent, render as renderView, screen } from '@testing-library/react-native'
+import { fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
-import { AiConsentScreen, PrivacySection } from './components'
+import { AiConsentScreen, HealthConsentScreen, PrivacySection } from './components'
 
 // Me → Privacy and data and the consent screen opened from it (snap-confirm 15.4).
 
@@ -22,7 +22,7 @@ const render = (element: ReactElement) => renderView(element, { wrapper: Provide
 describe('Me → Privacy and data: AI reading', () => {
   const renderSection = async (gate = createMemoryAiConsentGate('granted'), reloadKey = 0) => {
     const onTurnOn = jest.fn()
-    const view = await render(<PrivacySection gate={gate} onTurnOnAiReading={onTurnOn} reloadKey={reloadKey} />)
+    const view = await render(<PrivacySection gate={gate} onTurnOnAiReading={onTurnOn} onTurnOnHealthData={jest.fn()} reloadKey={reloadKey} />)
     await screen.findByTestId('me.privacy.aiReading')
     return { gate, onTurnOn, view }
   }
@@ -85,7 +85,7 @@ describe('Me → Privacy and data: AI reading', () => {
     const gate = createMemoryAiConsentGate('needed')
     const { view } = await renderSection(gate, 0)
     gate.current = 'granted'
-    await view.rerender(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} reloadKey={1} />)
+    await view.rerender(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={1} />)
     expect(await screen.findByTestId('me.privacy.aiReading.on')).toBeTruthy()
   })
 
@@ -97,7 +97,7 @@ describe('Me → Privacy and data: AI reading', () => {
       if (fails) throw new Error('locked')
       return status()
     }
-    await render(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} reloadKey={0} />)
+    await render(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={0} />)
     expect(await screen.findByTestId('me.privacy.state.error')).toHaveTextContent(/This setting couldn't be loaded\./)
     fails = false
     await fireEvent.press(screen.getByTestId('me.privacy.tryAgain'))
@@ -110,7 +110,7 @@ describe('the consent screen from Me', () => {
     const gate = createMemoryAiConsentGate('needed')
     const onDone = jest.fn()
     await render(<AiConsentScreen gate={gate} onDone={onDone} />)
-    expect(screen.getByTestId('snap.aiConsent.decline')).toHaveTextContent('Not now')
+    expect(await screen.findByTestId('snap.aiConsent.decline')).toHaveTextContent('Not now')
     await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
     expect(gate.decisions).toEqual([{ granted: true, language: 'en' }])
     expect(onDone).toHaveBeenCalled()
@@ -120,7 +120,7 @@ describe('the consent screen from Me', () => {
     const gate = createMemoryAiConsentGate('needed')
     const onDone = jest.fn()
     await render(<AiConsentScreen gate={gate} onDone={onDone} />)
-    await fireEvent.press(screen.getByTestId('snap.aiConsent.close'))
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.close'))
     expect(gate.decisions).toEqual([])
     expect(onDone).toHaveBeenCalledTimes(1)
     await fireEvent.press(screen.getByTestId('snap.aiConsent.decline'))
@@ -138,8 +138,142 @@ describe('the consent screen from Me', () => {
     gate.failNextDecide()
     const onDone = jest.fn()
     await render(<AiConsentScreen gate={gate} onDone={onDone} />)
-    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.agree'))
     expect(await screen.findByTestId('snap.aiConsent.saveError')).toBeTruthy()
     expect(onDone).not.toHaveBeenCalled()
+  })
+})
+
+// Dr. Fatima's consent ruling (30 Nov 2026), section 3: turning the health-data consent off turns AI reading off too,
+// and turning it back on never restores AI reading.
+describe('Me → Privacy and data: health information (the health-off cascade)', () => {
+  const renderSection = async (gate = createMemoryAiConsentGate('granted')) => {
+    const onTurnOnHealthData = jest.fn()
+    const view = await render(
+      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={onTurnOnHealthData} reloadKey={0} />,
+    )
+    await screen.findByTestId('me.privacy.healthData')
+    return { gate, onTurnOnHealthData, view }
+  }
+
+  it('shows the row with its state in words and its helper line', async () => {
+    await renderSection()
+    expect(screen.getByTestId('me.privacy.healthData')).toHaveTextContent(/Health information for your score/)
+    expect(screen.getByTestId('me.privacy.healthData.on')).toHaveTextContent('On')
+    expect(screen.getByText('Used only to build your score and suggestions.')).toBeTruthy()
+    expect(screen.getByTestId('me.privacy.healthData').props.accessibilityRole).toBe('switch')
+  })
+
+  it('turning off asks first, with the AI line while AI reading is on; "Keep on" changes nothing', async () => {
+    const { gate } = await renderSection()
+    await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
+    expect(await screen.findByTestId('me.healthOff')).toBeTruthy()
+    expect(screen.getByTestId('me.healthOff.title')).toHaveTextContent('Turn off use of your health information?')
+    expect(screen.getByTestId('me.healthOff.body')).toHaveTextContent(
+      "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
+    )
+    expect(screen.getByTestId('me.healthOff.aiLine')).toHaveTextContent('AI reading of photos and voice will turn off too.')
+    await fireEvent.press(screen.getByTestId('me.healthOff.cancel'))
+    expect(screen.queryByTestId('me.healthOff')).toBeNull()
+    expect(gate.healthDecisions).toEqual([])
+    expect(screen.getByTestId('me.privacy.healthData.on')).toBeTruthy()
+    expect(screen.getByTestId('me.privacy.aiReading.on')).toBeTruthy()
+  })
+
+  it('without AI reading, the dialog has no AI line', async () => {
+    await renderSection(createMemoryAiConsentGate('needed'))
+    await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
+    expect(await screen.findByTestId('me.healthOff')).toBeTruthy()
+    expect(screen.queryByTestId('me.healthOff.aiLine')).toBeNull()
+  })
+
+  it('"Turn off" withdraws health and AI reading together; both rows show Off', async () => {
+    const { gate } = await renderSection()
+    await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
+    await fireEvent.press(await screen.findByTestId('me.healthOff.confirm'))
+    expect(await screen.findByTestId('me.privacy.healthData.off')).toHaveTextContent('Off')
+    expect(await screen.findByTestId('me.privacy.aiReading.off')).toHaveTextContent('Off')
+    expect(gate.healthDecisions).toEqual([false])
+    expect(gate.decisions).toEqual([{ granted: false, language: 'cascade' }])
+    expect(await gate.status()).toBe('needed')
+  })
+
+  it('a "Turn off" that could not be stored keeps the dialog open with an error line and changes nothing', async () => {
+    const gate = createMemoryAiConsentGate('granted')
+    gate.failNextDecide()
+    await renderSection(gate)
+    await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
+    await fireEvent.press(await screen.findByTestId('me.healthOff.confirm'))
+    expect(await screen.findByTestId('me.healthOff.saveError')).toBeTruthy()
+    expect(screen.getByTestId('me.privacy.healthData.on')).toBeTruthy()
+    expect(gate.hasHealth).toBe(true)
+  })
+
+  it('when off, a tap opens the health-data consent screen and never flips the row by itself', async () => {
+    const { gate, onTurnOnHealthData } = await renderSection(createMemoryAiConsentGate('needed', { hasHealth: false }))
+    expect(screen.getByTestId('me.privacy.healthData.off')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
+    expect(onTurnOnHealthData).toHaveBeenCalled()
+    expect(gate.healthDecisions).toEqual([])
+  })
+})
+
+describe('the health-data consent screen from Me', () => {
+  it('agreeing (box ticked) turns health on and never turns AI reading back on', async () => {
+    const gate = createMemoryAiConsentGate('granted')
+    await gate.withdrawHealth()
+    const onDone = jest.fn()
+    await render(<HealthConsentScreen gate={gate} onDone={onDone} />)
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    expect(onDone).toHaveBeenCalled()
+    expect(gate.hasHealth).toBe(true)
+    expect(await gate.status()).toBe('needed')
+    expect(gate.decisions.filter((decision) => decision.granted)).toEqual([])
+  })
+
+  it('unticked: "Tick the box to continue."; "Not now" stores a "no"; ✕ stores nothing', async () => {
+    const gate = createMemoryAiConsentGate('needed', { hasHealth: false })
+    const onDone = jest.fn()
+    await render(<HealthConsentScreen gate={gate} onDone={onDone} />)
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    expect(await screen.findByTestId('snap.healthConsent.tickBoxError')).toHaveTextContent(/Tick the box to continue\./)
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.close'))
+    expect(gate.healthDecisions).toEqual([])
+    expect(onDone).toHaveBeenCalledTimes(1)
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.decline'))
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(2))
+    expect(gate.healthDecisions).toEqual([false])
+  })
+})
+
+describe('the AI consent screen from Me without the health-data consent (decision 44)', () => {
+  it('shows the health-data screen first, then the AI screen', async () => {
+    const gate = createMemoryAiConsentGate('needed', { hasHealth: false })
+    const onDone = jest.fn()
+    await render(<AiConsentScreen gate={gate} onDone={onDone} />)
+    expect(await screen.findByTestId('snap.healthConsent')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(gate.healthDecisions).toEqual([true])
+    expect(gate.decisions).toEqual([{ granted: true, language: 'en' }])
+  })
+
+  it('declining health closes with no AI screen and no AI row', async () => {
+    const gate = createMemoryAiConsentGate('needed', { hasHealth: false })
+    const onDone = jest.fn()
+    await render(<AiConsentScreen gate={gate} onDone={onDone} />)
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.decline'))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
+    expect(gate.decisions).toEqual([])
+  })
+
+  it('in Azerbaijan the AI screen uses the checkbox', async () => {
+    await render(<AiConsentScreen gate={createMemoryAiConsentGate('needed', { market: 'az' })} onDone={jest.fn()} />)
+    expect(await screen.findByTestId('snap.aiConsent.checkbox')).toBeTruthy()
   })
 })

@@ -25,7 +25,10 @@ type GoodChip = GoodGroup | 'none'
 // TODO(Halimat): chip icons and "What counts?" examples.
 export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay, pastDay = false }: CardProps) => {
   const { t } = useTranslation()
-  const base = pastDay ? 'weeklyReview.otherDays.open.food' : 'checkIn.food'
+  // Past days in the weekly review (5.6) keep every ID within 5 segments (docs/qa/e2e.md 3): the limit question
+  // there is `weeklyReview.otherDays.limit.*`, not `weeklyReview.otherDays.food.limit.*`.
+  const base = pastDay ? 'weeklyReview.otherDays.food' : 'checkIn.food'
+  const limitBase = pastDay ? 'weeklyReview.otherDays.limit' : 'checkIn.food.limit'
   const { fontScale } = useWindowDimensions()
   const loggedDay = useMealLogs()?.forDay(day) ?? null
   const hasLoggedGroups = (loggedDay?.goodGroups.length ?? 0) + (loggedDay?.limitGroups.length ?? 0) > 0
@@ -69,8 +72,8 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
         <AppText variant="secondary">{t('checkIn.food.limitHelper')}</AppText>
         <SingleChoice<'yes' | 'no'>
           options={[
-            { value: 'yes', label: t('common.yes'), testID: `${base}.limit.answer.yes` },
-            { value: 'no', label: t('common.no'), testID: `${base}.limit.answer.no` },
+            { value: 'yes', label: t('common.yes'), testID: `${limitBase}.answer.yes` },
+            { value: 'no', label: t('common.no'), testID: `${limitBase}.answer.no` },
           ]}
           selected={anyLimit}
           onSelect={(value) => {
@@ -89,7 +92,7 @@ export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout,
               options={limitGroupOptions.map((option) => ({
                 value: option.value,
                 label: t(option.labelKey),
-                testID: `${base}.limit.option.${option.id}`,
+                testID: `${limitBase}.option.${option.id}`,
               }))}
               selected={(answers.limitGroups ?? []) as LimitGroup[]}
               onToggle={(group) => answerLimit(toggleLimitGroup(answers, group))}

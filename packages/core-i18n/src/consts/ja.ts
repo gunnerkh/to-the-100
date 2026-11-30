@@ -1029,8 +1029,15 @@ export const ja: TranslationResource = {
       body: 'いつでも、食べ物を選んだり数値を入力したりして記録できます。この設定は、マイページ →「プライバシーとデータ」でいつでもオフにできます。',
     },
     readMore: '詳しく見る',
+    // FOR SEIMA: the English changed (consent ruling 4: ", which can show health information," added). This is the
+    // old translation; please update it.
     statement:
       '「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
+    // FOR SEIMA: English copies of new keys (consent ruling 2, Halimat's final English); please translate.
+    // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
+    statementCheckbox:
+      'I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+    tickBoxError: 'Tick the box to continue.',
     agree: '同意して続ける',
     decline: {
       lab: '数値を入力する',
@@ -1075,6 +1082,17 @@ export const ja: TranslationResource = {
       on: 'オン',
       off: 'オフ',
       loadError: 'この設定を読み込めませんでした。',
+      // FOR SEIMA: English copies of new keys (consent ruling 3, Halimat's final English); please translate.
+      healthData: 'Health information for your score',
+      healthDataHelper: 'Used only to build your score and suggestions.',
+      healthOff: {
+        title: 'Turn off use of your health information?',
+        body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
+        // Its own paragraph, only while AI reading is on.
+        aiLine: 'AI reading of photos and voice will turn off too.',
+        confirm: 'Turn off',
+        cancel: 'Keep on',
+      },
       aiOff: {
         title: 'AIによる読み取りをオフにしますか？',
         body: '写真・音声・検査結果の用紙は、読み取りのために送られなくなります。すでに保存した記録はそのまま残ります。食べ物を選んだり数値を入力したりして、これまでどおり記録できます。',

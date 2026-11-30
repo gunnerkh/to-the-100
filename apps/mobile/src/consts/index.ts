@@ -115,5 +115,5 @@ export {
   softDrinkChoices,
 } from './snap'
 export type { DishEntry, SnapLanguage } from './snap'
-export { aiConsentLanguageOf, aiConsentPlaceholders, aiConsentText, aiConsentVersionFor } from './aiConsent'
+export { aiConsentCheckboxMarkets, aiConsentLanguageOf, aiConsentPlaceholders, aiConsentText, aiConsentUsesCheckbox, aiConsentVersionFor } from './aiConsent'
 export type { AiConsentLanguage } from './aiConsent'

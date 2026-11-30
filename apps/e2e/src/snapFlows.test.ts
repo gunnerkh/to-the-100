@@ -367,6 +367,9 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
       t('me.privacy.on'),
       t('me.privacy.off'),
       t('me.privacy.aiOff.title'),
+      t('aiConsent.tickBoxError'),
+      t('me.privacy.healthOff.title'),
+      t('me.privacy.healthOff.aiLine'),
     ],
   },
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text } from 'react-native'
 import { aiConsentPlaceholders } from '../../consts'
-import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { AppText, ConsentCheckbox, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { SnapFrame } from './SnapFrame'
 
 // Which secondary button the screen shows (snap-confirm 15.2): "Choose foods instead" from Snap or say and the
@@ -18,6 +18,9 @@ const moreParagraphs = ['why', 'sent', 'whoWhere', 'howLong', 'rights', 'legal']
 export type AiConsentViewProps = {
   // After a major version change: the "We've changed how AI reading works" line first (15.5).
   isChanged: boolean
+  // The per-market checkbox variant (consent ruling 2; on for Azerbaijan): one unticked box labelled with the
+  // agreement line instead of the statement, and the same button, never disabled.
+  usesCheckbox: boolean
   decline: AiConsentDecline
   // While the decision is being stored; taps are ignored meanwhile.
   isSaving: boolean
@@ -39,13 +42,24 @@ const Paragraph = ({ lead, body, testID }: { lead: string; body: string; testID:
 )
 
 // The AI reading consent (snap-confirm 15.2, Dr. Fatima): a full-height sheet before anything is captured or sent.
-// Nothing is pre-selected and there is no checkbox: the agreement line says what "Agree and continue" means, and it
-// sits in the sticky footer with the buttons, so it is always seen with them, also at 200% text (15.7).
-export const AiConsentView = ({ isChanged, decline, isSaving, hasSaveError, onAgree, onDecline, onClose }: AiConsentViewProps) => {
+// Nothing is pre-selected: the agreement line says what "Agree and continue" means, and it sits in the sticky footer
+// directly above the button, so it is visible whenever the button can be tapped, also at 200% text (15.7, consent
+// ruling 2). In a checkbox market the line is the box's label, in the same place; tapping the button unticked shows
+// "Tick the box to continue.", and the secondary button is a "no" whether the box is ticked or not.
+export const AiConsentView = ({ isChanged, usesCheckbox, decline, isSaving, hasSaveError, onAgree, onDecline, onClose }: AiConsentViewProps) => {
   const { t } = useTranslation()
   const [showsMore, setShowsMore] = useState(false)
+  const [isTicked, setIsTicked] = useState(false)
+  const [showTickError, setShowTickError] = useState(false)
   const whenIdle = (action: () => void) => () => {
     if (!isSaving) action()
+  }
+  const agree = () => {
+    if (usesCheckbox && !isTicked) {
+      setShowTickError(true)
+      return
+    }
+    onAgree()
   }
 
   if (showsMore) {
@@ -76,8 +90,21 @@ export const AiConsentView = ({ isChanged, decline, isSaving, hasSaveError, onAg
       footer={
         <>
           {hasSaveError ? <StatusMessage text={t('aiConsent.saveError')} testID="snap.aiConsent.saveError" /> : null}
-          <AppText testID="snap.aiConsent.statement">{t('aiConsent.statement', aiConsentPlaceholders)}</AppText>
-          <PrimaryButton label={t('aiConsent.agree')} onPress={whenIdle(onAgree)} testID="snap.aiConsent.agree" />
+          {showTickError ? <StatusMessage text={t('aiConsent.tickBoxError')} testID="snap.aiConsent.tickBoxError" /> : null}
+          {usesCheckbox ? (
+            <ConsentCheckbox
+              label={t('aiConsent.statementCheckbox', aiConsentPlaceholders)}
+              isChecked={isTicked}
+              testID="snap.aiConsent.checkbox"
+              onToggle={() => {
+                setIsTicked((ticked) => !ticked)
+                setShowTickError(false)
+              }}
+            />
+          ) : (
+            <AppText testID="snap.aiConsent.statement">{t('aiConsent.statement', aiConsentPlaceholders)}</AppText>
+          )}
+          <PrimaryButton label={t('aiConsent.agree')} onPress={whenIdle(agree)} testID="snap.aiConsent.agree" />
           <SecondaryButton label={t(declineLabelKey[decline])} onPress={whenIdle(onDecline)} testID="snap.aiConsent.decline" />
         </>
       }

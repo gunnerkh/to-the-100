@@ -1,6 +1,10 @@
-# AI reading consent (snap-confirm 15; test cases 1-4 and 6 in 15.7), with the fake AI client. A fresh install, so
-# AI reading has never been asked.
+# AI reading consent (snap-confirm 15; test cases 1-4, 6 and 12 in 15.7; decision 44; Dr. Fatima's consent ruling,
+# 30 Nov 2026), with the fake AI client. A fresh install that declined the health-data consent in onboarding, so
+# neither consent is on.
 # Expected:
+# - 12 (decision 44): the first tap of "Say it" opens the health-data consent before the AI one. "Not now" goes back
+#   to the Snap or say screen with no AI screen. Unticked, "Agree and continue" shows "Tick the box to continue.";
+#   ticked, it opens the AI consent screen.
 # - 1: the first tap of "Say it" opens the consent screen before anything else; the placeholders show raw in this
 #   build ({AI_VENDOR_NAME}); "Read more" opens the longer text and its back arrow returns.
 # - 3: ✕ stores nothing and goes back to the Snap or say screen; "Say it" asks again.
@@ -8,10 +12,13 @@
 # - 6: Me → Privacy and data shows AI reading Off; the row opens the consent screen (it never flips by itself);
 #   "Agree and continue" turns it On; "Turn off" asks first ("Turn off AI reading?") and turns it Off; the next
 #   "Take a photo" shows the consent screen again.
+# - Consent ruling 3: with AI reading on, turning the health information row off asks first, with "AI reading of
+#   photos and voice will turn off too."; "Turn off" turns both rows Off. Turning health back on (its consent screen)
+#   leaves AI reading Off, and the next AI tap shows only the AI screen.
 # The stored rows and their push to the server are covered by apps/mobile/src/aiConsent.test.ts and the local
 # Supabase test (apps/mobile/src/aiExtract.integration.test.ts).
 appId: com.tothe100.app
-name: Snap or say - AI reading consent, decline, close, turn on and off in Me
+name: Snap or say - health-data then AI reading consent, decline, close, turn on and off in Me
 tags:
   - snap
 env:
@@ -28,9 +35,47 @@ env:
     env:
       AI_CONSENT: ask
 
-# 1: first tap.
+# 12: first tap, without the health-data consent: that screen first. "Not now" goes back, no AI screen.
 - tapOn:
     id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.healthConsent
+    timeout: 5000
+- assertNotVisible:
+    id: snap.aiConsent
+- assertVisible:
+    id: snap.healthConsent.decline
+    text: 'Not now'
+- takeScreenshot: snap-consent-00-health-${LANGUAGE}
+- tapOn:
+    id: snap.healthConsent.decline
+- extendedWaitUntil:
+    visible:
+      id: snap.screen
+    timeout: 3000
+- assertNotVisible:
+    id: snap.aiConsent
+- assertNotVisible:
+    id: snap.voice
+# Again: unticked, the button explains; ticked, the AI screen follows.
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.healthConsent
+    timeout: 5000
+- tapOn:
+    id: snap.healthConsent.agree
+- assertVisible:
+    id: snap.healthConsent.tickBoxError
+    text: 'Tick the box to continue\.'
+- tapOn:
+    id: snap.healthConsent.checkbox
+- tapOn:
+    id: snap.healthConsent.agree
+
+# 1: the AI screen.
 - extendedWaitUntil:
     visible:
       id: snap.aiConsent
@@ -140,7 +185,61 @@ env:
       id: me.privacy.aiReading.off
     timeout: 5000
 
-# 4 and 6: the next AI tap asks again.
+# Consent ruling 3: AI reading on again, then health off turns both off.
+- tapOn:
+    id: me.privacy.aiReading
+- extendedWaitUntil:
+    visible:
+      id: snap.aiConsent
+    timeout: 5000
+- tapOn:
+    id: snap.aiConsent.agree
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.aiReading.on
+    timeout: 5000
+- assertVisible:
+    id: me.privacy.healthData.on
+- tapOn:
+    id: me.privacy.healthData
+- extendedWaitUntil:
+    visible:
+      id: me.healthOff
+    timeout: 3000
+- assertVisible:
+    id: me.healthOff.title
+    text: 'Turn off use of your health information\?'
+- assertVisible:
+    id: me.healthOff.aiLine
+    text: 'AI reading of photos and voice will turn off too\.'
+- takeScreenshot: snap-consent-03-health-off-${LANGUAGE}
+- tapOn:
+    id: me.healthOff.confirm
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData.off
+    timeout: 5000
+- assertVisible:
+    id: me.privacy.aiReading.off
+# Health back on: its consent screen; AI reading stays off.
+- tapOn:
+    id: me.privacy.healthData
+- extendedWaitUntil:
+    visible:
+      id: snap.healthConsent
+    timeout: 5000
+- tapOn:
+    id: snap.healthConsent.checkbox
+- tapOn:
+    id: snap.healthConsent.agree
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData.on
+    timeout: 5000
+- assertVisible:
+    id: me.privacy.aiReading.off
+
+# 4 and 6: the next AI tap asks again, with only the AI screen (health is on).
 - tapOn:
     id: tabs.bar.home
 - runFlow:
@@ -153,6 +252,8 @@ env:
     visible:
       id: snap.aiConsent
     timeout: 5000
+- assertNotVisible:
+    id: snap.healthConsent
 - tapOn:
     id: snap.aiConsent.close
 - extendedWaitUntil:
