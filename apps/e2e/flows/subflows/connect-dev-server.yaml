@@ -11,15 +11,29 @@ appId: com.tothe100.app
       # Right after a cold start the launcher can drop the link and stay on its server list (seen on the Android
       # emulator, 30 Nov 2026: Metro got no request). If the list is still there, send the link once more. The
       # launcher's own English text, matched here only.
-      - waitForAnimationToEnd:
-          timeout: 3000
-      - runFlow:
-          when:
+      # On a cold start after clearing the data (Android API 37, 1 Dec 2026) the screen stays blank for several
+      # seconds before the server list draws, so a fixed 3-second wait checked too early and never resent the link
+      # (finding F3 in docs/qa/e2e-run-2026-12-01.md). Wait for the list itself; when the link worked it never
+      # shows and this wait just ends.
+      - extendedWaitUntil:
+          visible: "(DEVELOPMENT SERVERS|Development servers)"
+          timeout: 10000
+          optional: true
+      - repeat:
+          times: 3
+          while:
             visible: "(DEVELOPMENT SERVERS|Development servers)"
           commands:
             - openLink: tothe100://expo-development-client/?url=${encodeURIComponent(DEV_SERVER_URL)}
-      # The first launch of a development build shows the dev menu introduction. That is the dev client's own
-      # English text, so it is matched by text here and nowhere else.
+            - waitForAnimationToEnd:
+                timeout: 5000
+      # The first launch of a development build shows the dev menu introduction once the bundle has loaded. That
+      # is the dev client's own English text, so it is matched by text here and nowhere else. Optional: it does
+      # not show again until the app's data is cleared.
+      - extendedWaitUntil:
+          visible: "This is the developer menu.*"
+          timeout: 15000
+          optional: true
       - runFlow:
           when:
             visible: "This is the developer menu.*"

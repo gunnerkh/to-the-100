@@ -14,10 +14,16 @@ appId: com.tothe100.app
     commands:
       - tapOn:
           id: home.today.startCheckIn
+      - extendedWaitUntil:
+          visible:
+            id: checkIn.sheet
+          timeout: 5000
+# Only when the sheet is not open yet: after the tap above, "Start check-in" is hidden by the sheet, so checking
+# for it again ran this branch too and scrolled for the row behind the sheet (finding F5, e2e-run-2026-12-01.md).
 - runFlow:
     when:
       notVisible:
-        id: home.today.startCheckIn
+        id: checkIn.sheet
     commands:
       - scrollUntilVisible:
           element:

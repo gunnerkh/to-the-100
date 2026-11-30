@@ -95,9 +95,11 @@ env:
 - assertVisible:
     id: needHelp.emergency.call
     text: 'Call (1 1 9|119)'
+# The button's accessibility label reads the number digit by digit ("Call 1 1 0 (police)"), and that label is
+# what Maestro reads on Android (finding F4, e2e-run-2026-12-01.md); the visible text is "Call 110 (police)".
 - assertVisible:
     id: needHelp.emergency.second
-    text: 'Call 110 \(police\)'
+    text: 'Call (1 1 0|110) \(police\)'
 - assertVisible:
     id: needHelp.emergency.second
     below:

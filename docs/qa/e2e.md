@@ -434,6 +434,13 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 
 ## 7. Device run results
 
+### 1 December 2026 (Malik): Android, 14 of 37 pass
+
+Full record: [e2e-run-2026-12-01.md](e2e-run-2026-12-01.md). A1 is fixed. New app bugs: A2 (plural strings unformatted on
+Android) and A3 (AI consent without the health-data consent). Flow fixes F3-F5 are in `connect-dev-server.yaml`,
+`needhelp-change-country.yaml` and `open-check-in.yaml`. The emulator was shut down during the run, so the fixes and the
+`reviewDay` flows still need a device run.
+
 ### 30 November 2026, second attempt (Malik): no flow completed
 
 Full record: [e2e-run-2026-11-30.md](e2e-run-2026-11-30.md). iOS: the Maestro driver still does not start from an agent session (`DTServiceHubClient failed to bless service hub`, developer mode now on). Android: the emulator, driver and Metro work, but every fresh install stops on "Your answers can't be opened right now" (the encrypted database does not open), so every flow fails at its first wait.
