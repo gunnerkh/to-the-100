@@ -1,0 +1,105 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config'
+import { appVariantFrom, bundleIdFor, localBundleId, storeBundleIdProblem } from './appIdentity'
+
+const companyId = 'com.acme.longevity'
+
+describe('appVariantFrom', () => {
+  it('is local when APP_VARIANT is unset or empty', () => {
+    expect(appVariantFrom(undefined)).toBe('local')
+    expect(appVariantFrom('')).toBe('local')
+  })
+
+  it.each(['development', 'preview', 'production'] as const)('reads %s', (variant) => {
+    expect(appVariantFrom(variant)).toBe(variant)
+  })
+
+  it('refuses an unknown variant instead of guessing', () => {
+    expect(() => appVariantFrom('release')).toThrow('APP_VARIANT')
+  })
+})
+
+describe('storeBundleIdProblem (decision 43)', () => {
+  it('accepts a neutral company reverse-domain ID', () => {
+    expect(storeBundleIdProblem(companyId)).toBeNull()
+  })
+
+  it.each([
+    [undefined, 'not set'],
+    ['', 'not set'],
+    ['TODO_FOUNDER_COMPANY_REVERSE_DOMAIN', 'reverse-domain'],
+    ['com.acme', null],
+    ['acme', 'reverse-domain'],
+    ['com.acme.long-evity', 'reverse-domain'],
+    ['com.acme.1app', 'reverse-domain'],
+    [localBundleId, 'tothe100'],
+    ['com.acme.tothe100', 'tothe100'],
+    ['com.hale.app', 'hale'],
+    ['com.example.app', 'example'],
+    ['com.placeholder.app', 'placeholder'],
+  ])('%s', (bundleId, problem) => {
+    const result = storeBundleIdProblem(bundleId)
+    if (problem === null) expect(result).toBeNull()
+    else expect(result).toContain(problem)
+  })
+})
+
+describe('bundleIdFor', () => {
+  it('keeps the local ID for local builds, so the Maestro appId keeps working', () => {
+    expect(bundleIdFor('local', undefined)).toBe(localBundleId)
+  })
+
+  it('uses the company ID as is for preview and production', () => {
+    expect(bundleIdFor('preview', companyId)).toBe(companyId)
+    expect(bundleIdFor('production', companyId)).toBe(companyId)
+  })
+
+  it('adds .dev for the development profile, so it installs next to the beta', () => {
+    expect(bundleIdFor('development', companyId)).toBe(`${companyId}.dev`)
+  })
+
+  it.each(['development', 'preview', 'production'] as const)('stops a %s build that still has the placeholder', (variant) => {
+    expect(() => bundleIdFor(variant, 'TODO_FOUNDER_COMPANY_REVERSE_DOMAIN')).toThrow(`Cannot build the ${variant} profile`)
+    expect(() => bundleIdFor(variant, undefined)).toThrow('not set')
+    expect(() => bundleIdFor(variant, localBundleId)).toThrow('tothe100')
+  })
+})
+
+describe('app.config.ts', () => {
+  const savedEnv = { ...process.env }
+  afterEach(() => {
+    process.env = { ...savedEnv }
+  })
+
+  const loadConfig = (env: Record<string, string | undefined>): ExpoConfig => {
+    process.env = { ...savedEnv, ...env }
+    // Loaded fresh, as `eas build` does, so the profile's env is read.
+    let config: ExpoConfig | undefined
+    jest.isolateModules(() => {
+      const { default: createConfig } = jest.requireActual<{ default: (context: ConfigContext) => ExpoConfig }>('../app.config')
+      config = createConfig({ config: {} } as ConfigContext)
+    })
+    if (!config) throw new Error('app.config.ts returned nothing')
+    return config
+  }
+
+  it('gives iOS and Android the same ID from one value', () => {
+    const config = loadConfig({ APP_VARIANT: 'production', APP_BUNDLE_ID: companyId })
+    expect(config.ios?.bundleIdentifier).toBe(companyId)
+    expect(config.android?.package).toBe(companyId)
+  })
+
+  it('keeps the local ID without APP_VARIANT', () => {
+    const config = loadConfig({ APP_VARIANT: undefined, APP_BUNDLE_ID: undefined })
+    expect(config.ios?.bundleIdentifier).toBe(localBundleId)
+    expect(config.android?.package).toBe(localBundleId)
+  })
+
+  it('refuses a production config without the company ID', () => {
+    expect(() => loadConfig({ APP_VARIANT: 'production', APP_BUNDLE_ID: undefined })).toThrow('not set')
+  })
+
+  it('does not rename the app (display name, scheme and slug stay)', () => {
+    const config = loadConfig({ APP_VARIANT: 'production', APP_BUNDLE_ID: companyId })
+    expect([config.name, config.slug, config.scheme]).toEqual(['To-the-100', 'tothe100', 'tothe100'])
+  })
+})

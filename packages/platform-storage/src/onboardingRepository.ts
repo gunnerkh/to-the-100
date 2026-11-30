@@ -1,4 +1,24 @@
-import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase } from './types'
+import { enqueueSyncChange } from './syncOutboxRepository'
+import type { ConsentRecord, ConsentSyncRecord, OnboardingState, ProfileInput, SqlDatabase } from './types'
+
+// The server table consent decisions are pushed to (platform-sync syncTables). Append-only there too.
+export const consentSyncTable = 'consents'
+
+// "aiLogging" -> "ai_logging": the app names purposes in camelCase, the server's CHECK list in snake_case.
+const toServerPurpose = (purpose: string) => purpose.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
+
+// A stored decision in the server's wire shape (camelCase; platform-sync maps it to snake_case).
+export const toConsentSyncRecord = (consent: ConsentRecord): ConsentSyncRecord => ({
+  id: consent.id,
+  updatedAt: consent.recordedAt,
+  deleted: false,
+  deviceId: consent.deviceId ?? null,
+  purpose: toServerPurpose(consent.purpose),
+  item: null,
+  consentVersion: consent.version,
+  granted: consent.granted,
+  decidedAt: consent.recordedAt,
+})
 
 type ConsentRow = {
   id: string
@@ -28,7 +48,8 @@ const toConsentRecord = (row: ConsentRow): ConsentRecord => ({
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
   saveState: (state: OnboardingState) => Promise<void>
-  // Appends a decision; earlier decisions stay in the table as history.
+  // Appends a decision; earlier decisions stay in the table as history. The row and its outbox entry (an insert
+  // into the server's `consents`) commit together, so a decision always reaches the server with the next sync.
   recordConsent: (consent: ConsentRecord) => Promise<void>
   // The latest decision for a purpose, or null if the user was never asked.
   latestConsent: (purpose: string) => Promise<ConsentRecord | null>
@@ -60,10 +81,21 @@ export const createOnboardingRepository = (db: SqlDatabase): OnboardingRepositor
     ),
 
   recordConsent: (consent) =>
-    db.run(
-      'INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [consent.id, consent.purpose, consent.version, toFlag(consent.granted), consent.recordedAt, consent.recordedAt],
-    ),
+    db.transaction(async (transaction) => {
+      await transaction.run(
+        'INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [
+          consent.id,
+          consent.purpose,
+          consent.version,
+          toFlag(consent.granted),
+          consent.recordedAt,
+          consent.recordedAt,
+          consent.deviceId ?? null,
+        ],
+      )
+      await enqueueSyncChange(transaction, consentSyncTable, toConsentSyncRecord(consent), 'insert')
+    }),
 
   latestConsent: async (purpose) => {
     const row = await db.getFirst<ConsentRow>(

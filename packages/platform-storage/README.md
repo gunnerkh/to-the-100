@@ -40,7 +40,7 @@ A stored key in the wrong format throws `invalidStoredKey`. It is never silently
 
 Tables so far: `profile` (version 1); `consents` and `onboarding_state` (version 2). `consents` is append-only: each decision is a new row with the consent text version and a timestamp (compliance 3.3). `onboarding_state` is one row with the onboarding answers as JSON; it stays on the phone and is not synced. `checkins` (version 3) holds the daily check-in answers. `food_days` (version 4) holds the AI meal results the user confirmed with "Looks right" (one row per day: groups are joined, grams of alcohol added; `alcohol_grams` and `log_count` are local only for now); `createFoodDayRepository(db)` gives `loadDay`, `listDays` and `addLog`.
 
-`createOnboardingRepository(db)` gives typed reads and writes for onboarding: `loadState`, `saveState`, `recordConsent`, `latestConsent`, `saveProfile`. Columns follow section 5.1 of the architecture doc, plus the sync fields `updated_at`, `deleted` and `device_id`.
+`createOnboardingRepository(db)` gives typed reads and writes for onboarding: `loadState`, `saveState`, `recordConsent`, `latestConsent`, `saveProfile`. Columns follow section 5.1 of the architecture doc, plus the sync fields `updated_at`, `deleted` and `device_id`. `recordConsent` appends the row and, in the same transaction, queues it in `sync_outbox` as an insert into the server's append-only `consents` (`toConsentSyncRecord`: purpose in snake_case, `consentVersion`, `decidedAt`, `item: null`).
 
 `checkins` (version 3) holds one live record per local day. `sync_outbox` and `sync_state` (version 4) are the sync queue and the sync bookkeeping; both stay on the phone.
 

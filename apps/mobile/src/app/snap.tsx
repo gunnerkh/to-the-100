@@ -22,7 +22,8 @@ const SnapRoute = () => {
       // TODO(Sulaman): the paywall is not built; the stub says so.
       onSeePlus={() => router.replace({ pathname: '/not-built', params: { target: 'paywall' } })}
       onSaved={() => {
-        showToast('snapSaved')
+        // From the check-in, "Saved to today." shows on the sheet the user goes back to, not on Home under it.
+        showToast('snapSaved', isFromCheckIn ? 'checkInSheet' : 'home')
         router.back()
       }}
     />

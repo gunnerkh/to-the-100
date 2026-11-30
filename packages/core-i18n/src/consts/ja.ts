@@ -1001,4 +1001,87 @@ export const ja: TranslationResource = {
       noDailyValues: '日ごとの値は含まれていません。',
     },
   },
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
+  // into `lead` and `body` at the bold words (the full-width colon stays with the lead). `agree` is the button named
+  // in her `statement` draft.
+  // FOR SEIMA (no JA copy in the spec yet, English placeholder): `saveError` and the whole `more` page (translated
+  // with the privacy policy's AI section, 15.6).
+  aiConsent: {
+    title: '写真や声での記録にはAIを使います',
+    intro: '食事の写真、話した内容、検査結果の用紙を読み取るために、AIサービスに送ります。',
+    who: {
+      lead: '読み取る会社：',
+      body: '当社の委託先のAI企業、{AI_VENDOR_NAME}です。読み取りは{AI_REGION}で行います。',
+    },
+    what: {
+      lead: '読み取る内容：',
+      body: '送ったものだけです。食べ物、飲み物、活動、検査結果の用紙の数値を読み取ります。気分や声の調子を判断することはありません。',
+    },
+    kept: {
+      lead: '保存されるもの：',
+      body: '写真・録音・テキストは、読み取り後すぐに削除されます。当社も{AI_VENDOR_NAME}も保存せず、AIの学習にも使いません。保存するのは、ご自身で確認して確定した内容だけです。',
+    },
+    lab: {
+      lead: '検査結果の用紙：',
+      body: 'AIはページ全体を読み取るため、お名前が写ることがあります。撮影の前にお名前を隠すこともできます。保存されるのは、確定した数値だけです。',
+    },
+    choice: {
+      lead: '選べます：',
+      body: 'いつでも、食べ物を選んだり数値を入力したりして記録できます。この設定は、マイページ →「プライバシーとデータ」でいつでもオフにできます。',
+    },
+    readMore: '詳しく見る',
+    statement:
+      '「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙を{AI_VENDOR_NAME}に送って読み取ることに同意します。',
+    agree: '同意して続ける',
+    decline: {
+      lab: '数値を入力する',
+    },
+    changed: 'AIによる読み取りの方法が変わりました。引き続き使うには、内容を確認して、あらためて同意してください。',
+    saveError: "Your choice wasn't saved. Please try again.",
+    more: {
+      title: 'How AI reading works',
+      why: {
+        lead: 'Why we use AI:',
+        body: 'so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.',
+      },
+      sent: {
+        lead: 'What is sent:',
+        body: 'the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
+      },
+      whoWhere: {
+        lead: 'Who and where:',
+        body: '{AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}',
+      },
+      howLong: {
+        lead: 'How long:',
+        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI reads (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
+      },
+      rights: {
+        lead: 'Your rights:',
+        body: "you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.",
+      },
+      legal: {
+        lead: 'Legal basis:',
+        body: 'your explicit consent. {MARKET_LEGAL_LINE}',
+      },
+    },
+  },
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts (snap-confirm 15.6); `title` from her `choice` draft.
+  // FOR SEIMA (English placeholder): `on`, `off`, `loadError`.
+  me: {
+    privacy: {
+      title: 'プライバシーとデータ',
+      aiReading: 'AIによる写真・音声の読み取り',
+      aiReadingHelper: '食事の写真・音声・検査結果の用紙は、{AI_VENDOR_NAME}が読み取ります。',
+      on: 'On',
+      off: 'Off',
+      loadError: "This setting couldn't be loaded.",
+      aiOff: {
+        title: 'AIによる読み取りをオフにしますか？',
+        body: '写真・音声・検査結果の用紙は、読み取りのために送られなくなります。すでに保存した記録はそのまま残ります。食べ物を選んだり、数値を入力したりする記録は引き続き使えます。',
+        confirm: 'オフにする',
+        cancel: 'オンのままにする',
+      },
+    },
+  },
 }

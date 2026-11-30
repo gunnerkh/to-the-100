@@ -49,6 +49,7 @@ const pendingFlows = ['snap-fair-use.yaml', 'snap-fake-scenarios.yaml']
 describe('Snap or say flows', () => {
   it('cover photo, voice, edits, discard, limits, failures, offline and 200% text', () => {
     expect(snapFlows.map((flow) => flow.name)).toEqual([
+      'snap-ai-consent.yaml',
       'snap-discard.yaml',
       'snap-fair-use.yaml',
       'snap-fake-scenarios.yaml',
@@ -323,6 +324,19 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
   'snap-fair-use.yaml': {
     language: 'en',
     texts: (t) => [t('ai.limit.fairUseReached'), t('snap.chooseFoods')],
+  },
+  'snap-ai-consent.yaml': {
+    language: 'en',
+    texts: (t) => [
+      t('aiConsent.title'),
+      t('aiConsent.agree'),
+      t('snap.chooseFoodsInstead'),
+      t('aiConsent.more.title'),
+      t('common.notNow'),
+      t('me.privacy.on'),
+      t('me.privacy.off'),
+      t('me.privacy.aiOff.title'),
+    ],
   },
 }
 

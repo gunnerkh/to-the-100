@@ -8,10 +8,12 @@ export type ToastProps = {
   text: string
   onHide: () => void
   testID: string
+  // Distance from the bottom edge, to sit above a footer; the default suits Home.
+  bottom?: number
 }
 
 // A small message at the bottom that goes by itself. Read out once; no animation, so nothing to reduce.
-export const Toast = ({ text, onHide, testID }: ToastProps) => {
+export const Toast = ({ text, onHide, testID, bottom = spacing.section }: ToastProps) => {
   const themeColors = useThemeColors()
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export const Toast = ({ text, onHide, testID }: ToastProps) => {
     <View
       accessibilityLiveRegion="polite"
       testID={testID}
-      style={[styles.toast, { backgroundColor: themeColors.surface, borderColor: themeColors.border }]}
+      style={[styles.toast, { bottom, backgroundColor: themeColors.surface, borderColor: themeColors.border }]}
     >
       <Ionicons name="checkmark-circle" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.text, { color: themeColors.text }]}>
@@ -39,7 +41,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     start: spacing.screenPadding,
     end: spacing.screenPadding,
-    bottom: spacing.section,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,

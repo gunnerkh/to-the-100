@@ -30,6 +30,10 @@ export type CheckInScoreState = { status: 'loading' } | { status: 'noConsent' } 
 // 'snapSaved': "Saved to today." after a Snap or say log (snap-confirm 7.3).
 export type CheckInToast = 'checkInDone' | 'changesSaved' | 'snapSaved' | 'weekSaved'
 
+// Where the toast is drawn: on Home, or on the check-in sheet when that sheet is on top (a Snap or say log saved
+// from the check-in Food or Drinks card), so it never sits hidden under the sheet.
+export type CheckInToastPlace = 'home' | 'checkInSheet'
+
 // Settings the check-in depends on that have no screen yet.
 export type CheckInSettings = {
   // Quit mode's quit date, "YYYY-MM-DD"; null when quit mode is off.
@@ -58,7 +62,8 @@ export type CheckInContextValue = {
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
   toast: CheckInToast | null
-  showToast: (toast: CheckInToast) => void
+  toastPlace: CheckInToastPlace
+  showToast: (toast: CheckInToast, place?: CheckInToastPlace) => void
   dismissToast: () => void
   retry: () => void
 }
@@ -95,6 +100,7 @@ export const useCheckInState = (
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
   const [saveError, setSaveError] = useState(false)
   const [toast, setToast] = useState<CheckInToast | null>(null)
+  const [toastPlace, setToastPlace] = useState<CheckInToastPlace>('home')
   const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<CheckInStore | null>(null)
   const recordsRef = useRef<CheckInRecord[]>([])
@@ -224,6 +230,7 @@ export const useCheckInState = (
       const doneTime = services.now().toISOString()
       await enqueue((store) => store.setDoneAt(plan.checkInDay, doneTime))
       setAll(recordsRef.current.map((record) => (record.day === plan.checkInDay ? { ...record, doneAt: doneTime } : record)))
+      setToastPlace('home')
       setToast(wasDone ? 'changesSaved' : 'checkInDone')
       return true
     },
@@ -251,11 +258,14 @@ export const useCheckInState = (
   }, [answers, dateKeys, hasScoreConsent, health, records, services, status, weeklyData])
 
   const dismissToast = useCallback(() => setToast(null), [])
-  const showToast = useCallback((next: CheckInToast) => setToast(next), [])
+  const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
+    setToastPlace(place)
+    setToast(next)
+  }, [])
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   return useMemo(
-    () => ({ status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, showToast, dismissToast, retry }),
-    [status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, toastPlace, showToast, dismissToast, retry],
   )
 }

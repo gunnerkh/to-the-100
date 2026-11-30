@@ -1,0 +1,94 @@
+import type { ConsentRecord, OnboardingRepository } from '@tothe100/platform-storage'
+import type { Outbox } from '@tothe100/platform-sync'
+import { aiConsentText, aiConsentVersionFor, aiLoggingConsentPurpose } from './consts'
+
+// The AI reading consent gate (snap-confirm 15; compliance 3.3). Check 1 before anything is captured or sent: the
+// latest local `aiLogging` decision must be a grant at the current text's major version. Every decision is a new
+// row (the table is append-only) and goes to the server through the sync outbox, so `ai-extract` sees the same
+// answer; a decision still waiting in the outbox is pushed before the first read (15.1).
+
+// granted: the latest decision is a grant of the current major (or a later one).
+// changed: the latest decision is a grant of an older major; asked again with the "We've changed…" line (15.5).
+// needed: never asked, declined ("Choose foods instead", "Not now") or withdrawn in Me.
+export type AiConsentStatus = 'granted' | 'needed' | 'changed'
+
+export type AiConsentGate = {
+  status: () => Promise<AiConsentStatus>
+  // Stores the decision on the phone at once, with the version of the text shown in `language`, and asks sync to
+  // push it. Throws when the row could not be stored (nothing changed then).
+  decide: (granted: boolean, language: string) => Promise<void>
+  // Before an AI read: pushes a decision still waiting in the outbox, so the server has it before `ai-extract`.
+  // Never throws: offline or a failed push leaves the read to the server's own answer.
+  beforeRead: () => Promise<void>
+}
+
+export type AiConsentSync = {
+  deviceId: string
+  outbox: Pick<Outbox, 'pendingIds'>
+  syncNow: () => Promise<unknown>
+  request: (trigger: 'recordSaved') => void
+}
+
+export type AiConsentGateDependencies = {
+  openConsents: () => Promise<Pick<OnboardingRepository, 'recordConsent' | 'latestConsent'>>
+  // Null when sync cannot open (the decision still counts on the phone; it is pushed by a later sync).
+  openSync: () => Promise<AiConsentSync | null>
+  newId: () => string
+  now: () => Date
+  currentMajor?: number
+}
+
+const consentsTable = 'consents'
+
+const versionPattern = /^(\d{1,4})\.(\d{1,4})-[a-z]{2}$/
+
+// The major of a `{major}.{minor}-{language}` version, or null for any other shape (the same rule as the server).
+export const consentMajorOf = (version: string): number | null => {
+  const match = versionPattern.exec(version)
+  return match ? Number(match[1]) : null
+}
+
+export const aiConsentStatusFor = (
+  latest: Pick<ConsentRecord, 'granted' | 'version'> | null,
+  currentMajor: number = aiConsentText.major,
+): AiConsentStatus => {
+  if (!latest || !latest.granted) return 'needed'
+  const major = consentMajorOf(latest.version)
+  return major !== null && major >= currentMajor ? 'granted' : 'changed'
+}
+
+const openSyncSafely = async (openSync: AiConsentGateDependencies['openSync']): Promise<AiConsentSync | null> => {
+  try {
+    return await openSync()
+  } catch {
+    return null
+  }
+}
+
+export const createAiConsentGate = ({ openConsents, openSync, newId, now, currentMajor = aiConsentText.major }: AiConsentGateDependencies): AiConsentGate => ({
+  status: async () => aiConsentStatusFor(await (await openConsents()).latestConsent(aiLoggingConsentPurpose), currentMajor),
+
+  decide: async (granted, language) => {
+    const consents = await openConsents()
+    const sync = await openSyncSafely(openSync)
+    await consents.recordConsent({
+      id: newId(),
+      purpose: aiLoggingConsentPurpose,
+      version: aiConsentVersionFor(language),
+      granted,
+      recordedAt: now().toISOString(),
+      deviceId: sync?.deviceId ?? null,
+    })
+    sync?.request('recordSaved')
+  },
+
+  beforeRead: async () => {
+    try {
+      const sync = await openSync()
+      if (!sync || (await sync.outbox.pendingIds(consentsTable)).size === 0) return
+      await sync.syncNow()
+    } catch {
+      // Offline or the push failed: the server answers `consent_required` if it really has no grant.
+    }
+  },
+})
