@@ -33,6 +33,7 @@ Maestro flows live in `apps/e2e`; run them with `pnpm e2e --platform ios|android
 ```
 app.config.ts        App config (bundle ID, targets, plugins)
 eas.json             EAS Build profiles: development, development-simulator, preview, production
+release/             Bundle ID rules (appIdentity.ts) and the release-safety check (pnpm release:check)
 src/app/             Expo Router routes (default exports are required here)
   _layout.tsx        Root: i18n provider, status bar
   (tabs)/            Home (index), Progress, Family, Me
@@ -90,7 +91,7 @@ Onboarding: "Continue with email" (save screen and "I already have an account") 
 
 ## What is placeholder
 
-- **Bundle ID `com.tothe100.app`** for both iOS and Android (`app.config.ts`, marked `TODO(founder)`). It is not registered anywhere. It cannot be changed after the first store release, so confirm it before then.
+- **Bundle ID.** Store builds take one neutral, company-based ID from `APP_BUNDLE_ID` in `eas.json` (decision 43); it is still the placeholder `TODO_FOUNDER_COMPANY_REVERSE_DOMAIN`, so every EAS build stops until the founder gives the company domain. Local builds and the Maestro flows use `com.tothe100.app`, which is never registered. See `release/appIdentity.ts` and [the first-build runbook](../../docs/process/first-testflight.md).
 - Tab screens show only a title. Theme colours and sizes in `src/consts/theme.ts` are stand-ins until `platform-ui` exists.
 - Tab icons are Ionicons outlines; Halimat to confirm.
 - App icon and splash screen are Expo defaults.

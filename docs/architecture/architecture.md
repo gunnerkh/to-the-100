@@ -501,12 +501,21 @@ CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and o
 
 Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`.
 
-EAS preview builds on main are planned, not set up yet.
+EAS build profiles are set up (13.1); builds run by hand, not from CI.
 
 ## 13. Environments and release
 - Environments: local (Supabase CLI), staging (EU), production (EU, plus any regional project).
 - EAS Build for store builds; EAS Update for JavaScript-only fixes. A scoring config change ships as a new config version with release notes in Progress.
 - Feature flags for snap/say, quit mode and family, so they can be switched off per market.
+
+### 13.1 Release builds (30 Nov 2026, Hirao)
+
+Runbook: [first internal build](../process/first-testflight.md).
+
+- **Profiles** (`apps/mobile/eas.json`): `development` (development client, internal), `development-simulator`, `preview` (release build, internal distribution) and `production` (release build for TestFlight and Play internal testing, then the stores). Each sets `APP_VARIANT` and its EAS environment; build numbers are kept on EAS and raised by `autoIncrement` on preview and production.
+- **Bundle ID** (founder decision 43): one value, `APP_BUNDLE_ID` in `eas.json` (`build.base.env`), used for both the iOS bundle ID and the Android package; `development` adds `.dev`. `apps/mobile/release/appIdentity.ts` refuses any EAS build whose ID is missing, the placeholder, not a lower-case reverse-domain ID, or contains "tothe100" or "hale". Local builds (no `APP_VARIANT`) keep `com.tothe100.app`, which is never registered, so the Maestro flows' `appId` stays as it is (we chose this over making the flows read the ID: the flows run only on local builds, and it keeps e2e files untouched).
+- **Release safety** (`apps/mobile/release/releaseSafety.test.ts`, part of `pnpm test`, alone with `pnpm --filter @tothe100/mobile release:check`, and run by EAS after install): preview and production must be release builds without debug flags (`EXPO_PUBLIC_E2E_SEED`, `EXPO_PUBLIC_PSEUDO_LOCALE`) or secrets in `eas.json`; every route under `src/app/debug` must redirect home unless `__DEV__` (or the seed check); the fake AI client is imported only by the chooser and chosen only with `__DEV__`; Need help? shows unverified crisis lines only with `__DEV__`, and while no line is verified every country shows the emergency number and the directory (decision 42).
+- **Secrets** live in EAS only: signing credentials (managed by EAS), the App Store Connect API key and the Play service account key. The two `EXPO_PUBLIC_SUPABASE_*` values are EAS environment variables once a hosted project exists; the first beta has none (decision 30), so it runs on the phone only.
 
 ## 14. Effort estimate (rough)
 

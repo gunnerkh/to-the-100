@@ -6,12 +6,17 @@
   "build": {
     "base": {
       "node": "22.13.0",
-      "pnpm": "10.33.4"
+      "pnpm": "10.33.4",
+      "env": {
+        "APP_BUNDLE_ID": "TODO_FOUNDER_COMPANY_REVERSE_DOMAIN"
+      }
     },
     "development": {
       "extends": "base",
+      "environment": "development",
       "developmentClient": true,
       "distribution": "internal",
+      "env": { "APP_VARIANT": "development" },
       "android": { "buildType": "apk" }
     },
     "development-simulator": {
@@ -20,15 +25,24 @@
     },
     "preview": {
       "extends": "base",
+      "environment": "preview",
       "distribution": "internal",
+      "autoIncrement": true,
+      "env": { "APP_VARIANT": "preview" },
       "android": { "buildType": "apk" }
     },
     "production": {
       "extends": "base",
-      "autoIncrement": true
+      "environment": "production",
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": { "APP_VARIANT": "production" },
+      "android": { "buildType": "app-bundle" }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": { "track": "internal", "releaseStatus": "draft" }
+    }
   }
 }

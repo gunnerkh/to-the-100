@@ -1,0 +1,83 @@
+# First internal build: TestFlight and Play internal testing
+
+Owner: Hirao. Written 30 Nov 2026. The first beta is **internal only**: the team and the founder, no paywall (founder decision 42). Build profiles are in `apps/mobile/eas.json`; the bundle ID logic is in `apps/mobile/release/appIdentity.ts`.
+
+## 1. What the founder provides
+
+| Item | Why | Secret? |
+|---|---|---|
+| Company reverse-domain ID, for example `com.<company>.<neutral word>` (decision 43: no "To-the-100", no "Hale") | iOS bundle ID and Android package. **It can never change after the first upload.** | No. Goes in `eas.json` (`build.base.env.APP_BUNDLE_ID`) by PR |
+| Apple Developer Program (organisation) and access to App Store Connect | TestFlight | - |
+| Google Play Console (organisation) | Internal testing | - |
+| Expo account and an organisation for the app | EAS Build and Submit | - |
+| App Store Connect API key (Issuer ID, Key ID, `.p8` file), role App Manager | `eas submit` to TestFlight | **Yes.** Upload to EAS only |
+| Google Play service account JSON key with release rights for this app | `eas submit` to Play | **Yes.** Upload to EAS only |
+| Tester list: name and email for each person (Apple ID email for iOS, Google account for Android) | Internal testers | Personal data: keep it in the consoles, not in the repo |
+
+Nothing secret goes into the repo. Signing keys (Apple distribution certificate and profile, Android upload keystore) are created and kept by EAS (`eas credentials`). The two API keys above go into EAS through `eas credentials` or the first `eas submit`. Server keys (Supabase service role, AI vendor keys) never go into the app or EAS at all.
+
+**Backend for the first beta: none.** Until the Azerbaijani lawyer decides hosting (decision 30) there is no hosted Supabase, so leave `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` unset. The app then works on the phone only: sign-in says "not ready", nothing syncs and Snap or say reports that reading is unavailable. When a hosted project exists, add the two values as EAS environment variables (`eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value ... --visibility plaintext`, same for the anon key with `--visibility sensitive`, and the same for `preview`).
+
+## 2. App Store Connect (founder)
+
+1. Certificates, Identifiers & Profiles: nothing to do by hand. The first `eas build` registers the bundle ID and turns on the HealthKit capability from the app config.
+2. My Apps, **+ New App**: iOS, a working name (the store name can change later), primary language English (U.K.) or (U.S.), the bundle ID from step 1, SKU (any internal code).
+3. Users and Access: add each tester as a user (role "Developer" or "Marketing" is enough). Internal testers must be App Store Connect users; up to 100.
+4. Users and Access, Integrations, App Store Connect API: create the key with role App Manager. Download the `.p8` once.
+5. TestFlight: create an internal group "Team", add the users, turn on automatic distribution. Internal builds need no Beta App Review.
+6. Export compliance appears on the first build. Our encryption (SQLCipher, HTTPS) protects only the user's own data, which is normally exempt; Dr. Fatima confirms before you answer (see `apps/mobile/README.md`).
+
+## 3. Google Play Console (founder)
+
+1. **Create app**: a working name, default language, App, Free, accept the declarations.
+2. Testing, **Internal testing**, Testers: create an email list "Team" with the testers' Google accounts (up to 100). Copy the opt-in link for them.
+3. Setup, App integrity: keep **Play App Signing** on (the default). EAS's keystore becomes the upload key.
+4. Setup, API access: create a service account in Google Cloud, invite it in Play Console with "Release to testing tracks" for this app, download its JSON key.
+5. Play may ask for app content items (privacy policy URL, data safety, health permissions declaration for Health Connect) before a release can roll out. Dr. Fatima has the privacy policy draft (`docs/compliance/privacy-policy-health-connect.md`).
+
+## 4. Commands (Hirao or Sulaman, on a Mac)
+
+One time:
+
+```sh
+npm install -g eas-cli
+eas login
+cd apps/mobile
+eas init                      # links the EAS project; commit the projectId it writes (PR)
+# set APP_BUNDLE_ID in eas.json (PR), then:
+pnpm --filter @tothe100/mobile release:check
+```
+
+Each beta build (from `apps/mobile`, on an up-to-date `main`):
+
+```sh
+eas build --platform ios --profile production
+eas submit --platform ios --profile production --latest       # first time: asks for the API key and stores it
+eas build --platform android --profile production
+```
+
+**Android, first build only:** Google does not accept the first upload through the API. Download the `.aab` from the EAS build page and upload it by hand in Play Console, Internal testing, Create new release. From the second build on:
+
+```sh
+eas submit --platform android --profile production --latest   # goes to the internal track as a draft
+```
+
+Then in Play Console, open the draft release and roll it out to internal testing. The production profile raises the build number by itself (`autoIncrement`, numbers kept on EAS); raise `version` in `app.config.ts` only for a new marketing version.
+
+Every EAS build runs the release-safety check after install (`eas-build-post-install`) and stops if it fails. `app.config.ts` also stops any EAS build whose `APP_BUNDLE_ID` is missing, the placeholder or not neutral.
+
+The `preview` profile makes an internal APK (Android) or ad hoc build (iOS, needs each iPhone registered with `eas device:create`). Use it for a quick Android check; for iPhones TestFlight is simpler.
+
+## 5. Check on the first build (Malik leads, everyone helps)
+
+- [ ] Installs from TestFlight and from the Play opt-in link; the name under the icon is "To-the-100".
+- [ ] Version 0.1.0 with build number 1 or higher; the bundle ID in App Store Connect and Play matches `APP_BUNDLE_ID`.
+- [ ] Onboarding runs to Home; answers survive closing and reopening the app.
+- [ ] Me tab has **no** "Health data check (testing)" link.
+- [ ] Opening `tothe100://debug/health` and `tothe100://debug/seed-home?scenario=sixAreas` (from Notes or a message) only goes to Home.
+- [ ] Need help? shows the emergency number and the helpline directory only: no crisis-line cards and no debug banner, for Japan, the UK, the US and Azerbaijan (decision 42).
+- [ ] Snap or say does not return made-up results (no fake AI): with no backend it says reading is unavailable.
+- [ ] No paywall: "See Plus" leads to the "not built" screen.
+- [ ] Apple Health and Health Connect ask for steps and sleep with our text, in EN, AZ and JA.
+- [ ] Dark mode and 200% text on one screen of each tab.
+- [ ] No crash in a 10-minute session on one iPhone and one mid-range Android phone; note the phones in the release notes.
