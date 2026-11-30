@@ -3,6 +3,8 @@ export type { AuthClient, AuthServiceOptions } from './authService'
 export { createChunkedSessionStorage, defaultChunkSize } from './chunkedSessionStorage'
 export { createBackendClient, readBackendConfig, sessionStorageKey } from './createBackendClient'
 export type { BackendClientOptions, BackendConfig } from './createBackendClient'
+export { createEdgeFunctionCaller, sessionAccessToken } from './edgeFunctionCaller'
+export type { EdgeFunctionCaller, EdgeFunctionCallerOptions, EdgeFunctionReply } from './edgeFunctionCaller'
 export { expoSecureKeyValueStore } from './expoSecureKeyValueStore'
 export type {
   AuthService,

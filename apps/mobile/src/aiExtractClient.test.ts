@@ -26,10 +26,16 @@ describe('ai-extract wire format', () => {
   })
 
   it('treats anything unexpected as "couldn\'t read", never as a result', () => {
-    expect(parseExtractResponse(503, { status: 'ai_unavailable' })).toEqual({ status: 'could_not_read', reason: 'unavailable' })
-    expect(parseExtractResponse(403, { status: 'consent_required' })).toEqual({ status: 'could_not_read', reason: 'unavailable' })
+    expect(parseExtractResponse(502, null)).toEqual({ status: 'could_not_read', reason: 'unavailable' })
+    expect(parseExtractResponse(403, { status: 'forbidden' })).toEqual({ status: 'could_not_read', reason: 'unavailable' })
     expect(parseExtractResponse(200, 'not json')).toEqual({ status: 'could_not_read', reason: 'unavailable' })
     expect(parseExtractResponse(200, { status: 'ok', result: { imageKind: 'cake', items: [] } })).toEqual({ status: 'could_not_read', reason: 'invalid_response' })
+  })
+
+  it('maps refusals before any read to "unavailable" (no session, no consent, no vendor)', () => {
+    expect(parseExtractResponse(401, { status: 'unauthorized' })).toEqual({ status: 'unavailable', reason: 'signed_out' })
+    expect(parseExtractResponse(403, { status: 'consent_required' })).toEqual({ status: 'unavailable', reason: 'consent_required' })
+    expect(parseExtractResponse(503, { status: 'ai_unavailable' })).toEqual({ status: 'unavailable', reason: 'not_configured' })
   })
 
   it('reads the quota answer', () => {
@@ -38,7 +44,8 @@ describe('ai-extract wire format', () => {
       quota: { plan: 'free', limitKind: 'free_daily', canRead: false },
     })
     expect(parseQuotaResponse(200, { status: 'ok', plan: 'plus', limitKind: 'fair_use', canRead: true })).toMatchObject({ quota: { plan: 'plus' } })
-    expect(parseQuotaResponse(401, { status: 'unauthorized' })).toEqual({ status: 'error' })
+    expect(parseQuotaResponse(401, { status: 'unauthorized' })).toEqual({ status: 'unavailable', reason: 'signed_out' })
+    expect(parseQuotaResponse(500, null)).toEqual({ status: 'error' })
   })
 })
 

@@ -195,6 +195,11 @@ export const en = {
       line: "Photo and voice logging need internet. You can still choose the foods.",
       a11yLabel: "{label}. Needs internet. Unavailable.",
     },
+    // AI reading can't be used on this phone yet (no AI-logging consent, signed out or no backend). New (Gunduz): Seima
+    // and Halimat to confirm.
+    unavailable: {
+      line: "Photo and voice logging aren't ready on this phone yet. You can still choose the foods.",
+    },
     cameraOff: {
       title: "The camera is off for To-the-100",
       body: "You can choose a photo from your gallery or choose the foods instead. To use the camera, turn it on in your phone's settings.",

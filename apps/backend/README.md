@@ -252,6 +252,17 @@ Order: parse, verify the session (user id from the token only), check `ai_loggin
 | 499 | `cancelled` (phone disconnected before the result) | no | nothing |
 | 400 / 401 / 403 / 405 / 413 / 503 | `bad_request` / `unauthorized` / `consent_required` / ... / `too_large` / `ai_unavailable` | nothing reserved | |
 
+**Consent rule** (compliance 3.3, snap-confirm 15): the caller's latest `ai_logging` decision
+(read as the user, so row-level security applies) must be a grant **and** its `consent_version`
+(`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
+`AI_CONSENT_REQUIRED_MAJOR` (server config, default 1). A lower major, or a version in another
+shape, is the same 403 `consent_required`. Code and tests: `functions/_shared/aiConsent.ts`.
+
+**The app** (`apps/mobile/src/supabaseAiExtractClient.ts`) calls both functions with the session
+token through `platform-auth` `createEdgeFunctionCaller`, and sends nothing (not even `quota`)
+unless its own latest local AI-logging consent is a grant. 401, 403 `consent_required` and 503
+`ai_unavailable` map to an "unavailable" state that keeps the camera and microphone closed.
+
 Responses carry `messageKey` values (`ai.limit.freeReached`, `ai.limit.fairUseReached`,
 `ai.read.couldNotRead`, `ai.read.nothingFound`); the copy lives in `core-i18n` (Seima). Item
 confidence thresholds: "Not sure" under 0.6, hidden under 0.3 (`AI_UNSURE_THRESHOLD`,
@@ -340,7 +351,12 @@ environment with real users.
   written. `delete-account` must also delete the auth user and the RevenueCat subscriber link.
 - **`ai-extract` and `quota` are tested with the fake vendor and an in-memory counter only**;
   they have not run in the Supabase edge runtime (`supabase functions serve`) or against a real
-  vendor. The first deploy must confirm that the bundler picks up
+  vendor. The app's end-to-end test is written (`apps/mobile`, `pnpm test:ai-integration`:
+  quota with a real session, the server's 403 without its consent copy, refunded "not found"
+  reads, signed out) but **cannot run yet**: Supabase CLI 2.78's edge runtime refuses
+  `functions/deno.lock` ("Unsupported lockfile version '5'", written by Deno 2.5+), even with
+  another `--import-map`. Upgrade the CLI (v3) or regenerate the lockfile with the runtime's Deno,
+  then run it. The first deploy must confirm that the bundler picks up
   `packages/core-ai-extraction` through `supabase/functions/deno.json` (it lives outside
   `supabase/functions`); if not, copy it in a build step.
 - **Not modelled yet:** the `subscriptions` history and family groups (F14; only the resulting

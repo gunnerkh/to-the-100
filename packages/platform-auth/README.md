@@ -8,6 +8,7 @@ Sign-in on Supabase Auth (architecture 8) and the backend client the app uses fo
 | `readBackendConfig(url, anonKey)` | `null` when either is missing: the build has no backend, so sign-in is "unavailable" and nothing syncs. |
 | `createAuthService(client.auth, { nativeProviders })` | `sendEmailCode`, `verifyEmailCode`, `signInWithProvider`, `hasProvider`, `current`, `onChange`, `signOut`. Results are plain codes. |
 | `createChunkedSessionStorage(store)` | Session storage in chunks of 1800 characters (expo-secure-store warns above 2048 bytes). A missing chunk reads as signed out. |
+| `createEdgeFunctionCaller({ url, anonKey, accessToken })` | POSTs JSON to `<url>/functions/v1/<name>` with the session's access token (`sessionAccessToken(client.auth)`). Answers `answered` (HTTP status and parsed JSON), `signedOut` (nothing sent), `offline` or `aborted`. Used by the app's AI client for `quota` and `ai-extract`. |
 | `expoSecureKeyValueStore` | Keychain / Keystore through expo-secure-store, `WHEN_UNLOCKED_THIS_DEVICE_ONLY` (never in iCloud or a backup). |
 
 ## Sign-in methods

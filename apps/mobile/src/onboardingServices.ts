@@ -2,9 +2,12 @@ import {
   createAuthService,
   createBackendClient,
   createChunkedSessionStorage,
+  createEdgeFunctionCaller,
   expoSecureKeyValueStore,
   readBackendConfig,
+  sessionAccessToken,
   type AuthService,
+  type EdgeFunctionCaller,
 } from '@tothe100/platform-auth'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import {
@@ -28,7 +31,14 @@ import { createAppSync, type AppSync } from './sync'
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
 
-type AppBackend = { auth: AuthService; rpc: RpcCaller; startAutoRefresh: () => void; stopAutoRefresh: () => void }
+type AppBackend = {
+  auth: AuthService
+  rpc: RpcCaller
+  // Edge functions (`quota`, `ai-extract`) as the signed-in user.
+  callFunction: EdgeFunctionCaller
+  startAutoRefresh: () => void
+  stopAutoRefresh: () => void
+}
 
 // The backend comes from build configuration (apps/mobile/.env.example). Without it the app works on the
 // phone only: sign-in answers "unavailable" and nothing syncs.
@@ -47,6 +57,7 @@ export const appBackend = (): AppBackend | null => {
   backend = {
     auth: createAuthService(client.auth),
     rpc: (fn, args) => client.rpc(fn, args),
+    callFunction: createEdgeFunctionCaller({ ...backendConfig, accessToken: sessionAccessToken(client.auth) }),
     startAutoRefresh: () => void client.auth.startAutoRefresh(),
     stopAutoRefresh: () => void client.auth.stopAutoRefresh(),
   }
@@ -79,7 +90,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
 let openingDatabase: Promise<SqlDatabase> | null = null
 
 // One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again.
-const openAppDatabase = (): Promise<SqlDatabase> => {
+export const openAppDatabase = (): Promise<SqlDatabase> => {
   openingDatabase ??= openEncryptedDatabase().then(
     ({ db }) => db,
     (error: unknown) => {
