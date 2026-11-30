@@ -2,10 +2,10 @@
  * @jest-environment node
  */
 import type { AuthService } from '@tothe100/platform-auth'
-import { createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createOnboardingRepository, createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import { appPullTables, createAppSync, parkedEventName, type AppSyncDependencies } from './appSync'
-import { toCheckInSyncRecord } from './syncAdapters'
+import { toCheckInSyncRecord, toConsentSyncRecord } from './syncAdapters'
 import { openTestDatabase } from './testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -115,6 +115,31 @@ describe('createAppSync', () => {
     expect(server.rpc).not.toHaveBeenCalled()
   })
 
+  it('without health-data consent pushes only waiting consent decisions (the withdrawal and its AI cascade) and pulls nothing', async () => {
+    const server = fakeRpc()
+    let health = true
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => health })
+    const consents = createOnboardingRepository(db)
+    await consents.recordConsent({ id: 'h1', purpose: 'healthProcessing', version: 'v', granted: true, recordedAt: '2026-11-30T08:00:00.000Z' })
+    await consents.recordConsent({ id: 'a1', purpose: 'aiLogging', version: '1.0-en', granted: true, recordedAt: '2026-11-30T08:01:00.000Z' })
+    await sync.syncNow()
+    server.pushes.length = 0
+    jest.mocked(server.rpc).mockClear()
+
+    await saveMood(sync, 3)
+    await consents.withdrawHealthConsent({ version: 'v', recordedAt: '2026-11-30T09:00:00.000Z', newId })
+    health = false
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 2 })
+    expect(server.pushes.map(({ p_table, p_records }) => ({ p_table, granted: p_records.map(({ record }) => [record.purpose, record.granted]) }))).toEqual([
+      { p_table: 'consents', granted: [['health_processing', false], ['ai_logging', false]] },
+    ])
+    expect(jest.mocked(server.rpc).mock.calls.filter(([fn]) => fn === 'sync_pull')).toEqual([])
+    // The check-in waits for the consent.
+    expect(await sync.outbox.size()).toBe(1)
+    expect(await sync.syncNow()).toBe('notAllowed')
+  })
+
   it('pushes the queued check-in in the wire format and pulls only the tables with a local copy', async () => {
     const server = fakeRpc()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
@@ -139,7 +164,7 @@ describe('createAppSync', () => {
   })
 
   it('tells listeners when sync wrote check-ins', async () => {
-    const server = fakeRpc({ pulls: [{ records: [serverRow('11111111-1111-4111-8111-111111111111')], next_cursor: 'c1', has_more: false }] })
+    const server = fakeRpc({ pulls: [{ records: [], next_cursor: null, has_more: false }, { records: [serverRow('11111111-1111-4111-8111-111111111111', { done_at: '2026-11-30T09:30:00+00:00' })], next_cursor: 'c1', has_more: false }] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onCheckInsChanged(listener)
@@ -147,12 +172,12 @@ describe('createAppSync', () => {
     await sync.syncNow()
 
     expect(listener).toHaveBeenCalled()
-    expect(await sync.checkIns.loadDay(day)).toMatchObject({ id: '11111111-1111-4111-8111-111111111111', mood: 4 })
+    expect(await sync.checkIns.loadDay(day)).toMatchObject({ id: '11111111-1111-4111-8111-111111111111', mood: 4, doneAt: '2026-11-30T09:30:00+00:00' })
   })
 
   it('pulls everything again when another account signs in on this phone', async () => {
     const auth = fakeAuth('user-1')
-    const server = fakeRpc({ pulls: [{ records: [], next_cursor: 'cursor-of-user-1', has_more: false }] })
+    const server = fakeRpc({ pulls: [{ records: [], next_cursor: null, has_more: false }, { records: [], next_cursor: 'cursor-of-user-1', has_more: false }] })
     const sync = await open({ backend: { auth, rpc: server.rpc } })
     await sync.syncNow()
     await sync.syncNow()
@@ -160,6 +185,56 @@ describe('createAppSync', () => {
     await sync.syncNow()
 
     expect(server.pullCursors.filter(({ table }) => table === 'checkins').map(({ cursor }) => cursor)).toEqual([null, 'cursor-of-user-1', null])
+  })
+
+  it('pulls consent decisions as history: a second phone sees the AI decision, nothing is pushed back', async () => {
+    const consentRow = (id: string, purpose: string, granted: boolean, decidedAt: string, version: string) => ({
+      id, purpose, item: null, consent_version: version, granted, decided_at: decidedAt,
+      updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'phone-1',
+    })
+    const page = {
+      records: [
+        consentRow('66666666-6666-4666-8666-666666666661', 'health_processing', true, '2026-11-30T08:00:00+00:00', '2026-11-29-eu'),
+        consentRow('66666666-6666-4666-8666-666666666662', 'ai_logging', true, '2026-11-30T08:01:00+00:00', '1.0-en'),
+        { ...consentRow('66666666-6666-4666-8666-666666666663', 'buddy_sharing', true, '2026-11-30T08:02:00+00:00', '1.0-en'), item: 'score' },
+      ],
+      next_cursor: 'k1',
+      has_more: false,
+    }
+    const server = fakeRpc({ pulls: [page] })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const listener = jest.fn()
+    sync.onTableChanged('consents', listener)
+
+    await sync.syncNow()
+
+    const consents = createOnboardingRepository(db)
+    expect(await consents.hasHealthConsent()).toBe(true)
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: '66666666-6666-4666-8666-666666666662', granted: true, version: '1.0-en', recordedAt: '2026-11-30T08:01:00.000Z' })
+    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 2 })
+    expect(listener).toHaveBeenCalled()
+    expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('pushes a consent decision and keeps the local row unchanged when the server copy comes back', async () => {
+    const server = fakeRpc()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const consents = createOnboardingRepository(db)
+    await consents.recordConsent({ id: '77777777-7777-4777-8777-777777777771', purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt: '2026-11-30T09:00:00.000Z' })
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
+    expect(server.pushes[0]).toMatchObject({ p_table: 'consents', p_records: [{ op: 'insert', record: { purpose: 'health_processing', decided_at: '2026-11-30T09:00:00.000Z' } }] })
+    expect(await consents.latestConsent('healthProcessing')).toMatchObject({ recordedAt: '2026-11-30T09:00:00.000Z', granted: true })
+    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 1 })
+  })
+
+  it('decision 9: pushes Done with done_at', async () => {
+    const server = fakeRpc()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await sync.checkIns.setDoneAt(day, '2026-11-30T21:00:00.000Z', { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+
+    await sync.syncNow()
+    expect(server.pushes[0]?.p_records[0]?.record).toMatchObject({ day, done_at: '2026-11-30T21:00:00.000Z' })
   })
 
   it('pushes a confirmed meal log as a food day, without grams or the log count', async () => {
@@ -183,7 +258,7 @@ describe('createAppSync', () => {
   it('stores a pulled food day and tells its listeners', async () => {
     const foodRow = { id: '22222222-2222-4222-8222-222222222222', day, good_groups: ['fruit'], limit_groups: [], source: 'photo', updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
-    const server = fakeRpc({ pulls: [empty, { records: [foodRow], next_cursor: 'f1', has_more: false }] })
+    const server = fakeRpc({ pulls: [empty, empty, { records: [foodRow], next_cursor: 'f1', has_more: false }] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('food_days', listener)
@@ -198,11 +273,11 @@ describe('createAppSync', () => {
     const focusRow = { id: '55555555-5555-4555-8555-555555555555', week_start: '2026-12-01', pillar: 'sleep', action: 'sleep.sameBedtime', progress_days: 10, dismissed_pillars: ['activity'], updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
     const page = (record: unknown, cursor: string) => ({ records: [record], next_cursor: cursor, has_more: false })
-    const server = fakeRpc({ pulls: [empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), page(focusRow, 'f1')] })
+    const server = fakeRpc({ pulls: [empty, empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), page(focusRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus'])
+    expect(sync.pullTables).toEqual(['consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -306,6 +381,22 @@ describe('toCheckInSyncRecord', () => {
       limitAnswer: null,
       limitGroups: null,
       extras: null,
+      doneAt: null,
     })
+  })
+
+  it('decision 9: keeps doneAt', () => {
+    expect(toCheckInSyncRecord({ id: 'a', updatedAt: 'u', deleted: false, deviceId: null, day, doneAt: '2026-11-30T21:00:00+00:00' } as never)).toMatchObject({
+      doneAt: '2026-11-30T21:00:00+00:00',
+    })
+  })
+})
+
+describe('toConsentSyncRecord', () => {
+  it('keeps the decision fields; a row without them is not stored', () => {
+    const row = { id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', granted: true, decidedAt: 't', userId: 'x' }
+    expect(toConsentSyncRecord(row as never)).toEqual({ id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', granted: true, decidedAt: 't' })
+    expect(toConsentSyncRecord({ ...row, granted: 'yes' } as never)).toBeNull()
+    expect(toConsentSyncRecord({ ...row, decidedAt: undefined } as never)).toBeNull()
   })
 })

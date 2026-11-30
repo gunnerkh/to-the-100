@@ -21,7 +21,8 @@ type CheckInRow = {
   device_id: string | null
 }
 
-type LocalOnlyColumns = Pick<CheckInRow, 'sleep_start' | 'sleep_end' | 'done_at'>
+// sleep_start and sleep_end stay on the phone. done_at syncs (architecture 5.3.4 decision 9).
+type LocalOnlyColumns = Pick<CheckInRow, 'sleep_start' | 'sleep_end'>
 
 export type SaveCheckInOptions = {
   updatedAt: string
@@ -39,8 +40,8 @@ export type CheckInRepository = {
   // Writes only the answers in `answers`; the others keep their stored value. Called on every tap.
   // When this leaves every answer empty, the day is no longer "done". Queues the record for sync.
   saveAnswers: (day: string, answers: Partial<CheckInAnswers>, options: SaveCheckInOptions) => Promise<void>
-  // Done tapped (a time) or undone (null). Local only: queued for sync only when it creates the record.
-  // Does not change updated_at.
+  // Done tapped (a time) or undone (null). Queued for sync like an answer (decision 9); a call that changes
+  // nothing queues nothing.
   setDoneAt: (day: string, doneAt: string | null, options: SaveCheckInOptions) => Promise<void>
   // Deletes the day's record (a tombstone, so other devices learn about it) and queues the delete.
   deleteDay: (day: string, options: Omit<SaveCheckInOptions, 'newId'>) => Promise<void>
@@ -108,6 +109,9 @@ const fromJson = (value: string | null): string[] | null => {
   return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : null
 }
 
+// The stored value of an answer column, null when not answered.
+const recordValue = (row: CheckInRow, key: keyof CheckInAnswers): SqlValue => row[columns[key]]
+
 const fromFlag = (value: 0 | 1 | null): boolean | null => (value === null ? null : value === 1)
 
 const toRecord = (row: CheckInRow): CheckInRecord => ({
@@ -128,7 +132,7 @@ const toRecord = (row: CheckInRow): CheckInRecord => ({
   updatedAt: row.updated_at,
 })
 
-// The wire record, in the same shape as the backfill in migration 4.
+// The wire record, in the same shape as the backfills in migrations 4 and 7.
 const toCheckInSyncRecord = (row: CheckInRow): CheckInSyncRecord => ({
   id: row.id,
   updatedAt: row.updated_at,
@@ -144,6 +148,7 @@ const toCheckInSyncRecord = (row: CheckInRow): CheckInSyncRecord => ({
   limitAnswer: fromFlag(row.limit_answer),
   limitGroups: fromJson(row.limit_groups),
   extras: fromJson(row.extras),
+  doneAt: row.done_at,
 })
 
 const selectColumns = `id, day, ${Object.values(columns).join(', ')}, done_at, updated_at, deleted, device_id`
@@ -186,14 +191,15 @@ const upsertSyncRecord = (db: SqlDatabase, record: CheckInSyncRecord, carried: L
      VALUES (?, ?, ${placeholders(wireKeys.length)}, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET day = excluded.day, ${Object.values(wireColumns)
        .map((column) => `${column} = excluded.${column}`)
-       .join(', ')}, updated_at = excluded.updated_at, deleted = excluded.deleted, device_id = excluded.device_id`,
+       .join(', ')}, done_at = excluded.done_at, updated_at = excluded.updated_at, deleted = excluded.deleted,
+       device_id = excluded.device_id`,
     [
       record.id,
       record.day,
       ...wireValues(record),
       carried?.sleep_start ?? null,
       carried?.sleep_end ?? null,
-      carried?.done_at ?? null,
+      record.doneAt,
       record.updatedAt,
       record.deleted ? 1 : 0,
       record.deviceId,
@@ -244,7 +250,11 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
         const { id, created } = await ensureRecord(transaction, day, options)
         // Sleep times are local only: a tap that changes only them has nothing new for the server, and keeps
         // updated_at, which then still holds the server's time for the merge (platform-sync README, clock skew).
-        const queues = created || keys.some((key) => key in wireColumns)
+        // Unless it clears the last answer, which clears done_at (synced) too.
+        const before = await rowById(transaction, id)
+        const doneCleared =
+          before?.done_at != null && answerKeys.every((key) => (answers[key] !== undefined ? answers[key] : recordValue(before, key)) === null)
+        const queues = created || doneCleared || keys.some((key) => key in wireColumns)
         const device = queues ? deviceAssignment(options.deviceId) : { sql: [], values: [] }
         const stamp = queues ? { sql: ['updated_at = ?'], values: [options.updatedAt] } : { sql: [], values: [] }
         // CHECKs run on the finished row, so "No" can clear limit_groups and set limit_answer in one write.
@@ -270,10 +280,17 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
 
     setDoneAt: (day, doneAt, options) =>
       db.transaction(async (transaction) => {
-        // done_at is local only, so updated_at is left alone (see saveAnswers).
         const { id, created } = await ensureRecord(transaction, day, options)
-        await transaction.run('UPDATE checkins SET done_at = ? WHERE id = ?', [doneAt, id])
-        if (created) await queueRow(transaction, id, 'insert')
+        const before = await rowById(transaction, id)
+        if (!created && before?.done_at === doneAt) return
+        const device = deviceAssignment(options.deviceId)
+        await transaction.run(`UPDATE checkins SET ${['done_at = ?', 'updated_at = ?', ...device.sql].join(', ')} WHERE id = ?`, [
+          doneAt,
+          options.updatedAt,
+          ...device.values,
+          id,
+        ])
+        await queueRow(transaction, id, created ? 'insert' : 'update')
       }),
 
     deleteDay: (day, options) =>
@@ -314,7 +331,7 @@ export const createCheckInRepository = (db: SqlDatabase): CheckInRepository => {
         for (const id of ids) {
           const row = await rowById(transaction, id)
           if (!row) continue
-          const carried: LocalOnlyColumns = { sleep_start: row.sleep_start, sleep_end: row.sleep_end, done_at: row.done_at }
+          const carried: LocalOnlyColumns = { sleep_start: row.sleep_start, sleep_end: row.sleep_end }
           await transaction.run(
             'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
             [carryKey(row.day), JSON.stringify(carried)],

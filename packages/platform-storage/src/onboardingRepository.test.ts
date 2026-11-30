@@ -41,6 +41,8 @@ describe('onboarding state', () => {
   })
 })
 
+const healthGrant = (id: string, recordedAt: string) => ({ id, purpose: 'healthProcessing', version: '2026-11-29-eu', granted: true, recordedAt })
+
 describe('consents', () => {
   it('returns null when the user was never asked', async () => {
     expect(await repository.latestConsent('healthProcessing')).toBeNull()
@@ -57,11 +59,13 @@ describe('consents', () => {
       version: 'v1-eu',
       granted: false,
       recordedAt: '2026-11-29T10:05:00.000Z',
+      deviceId: null,
     })
     expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 3 })
   })
 
   it('queues each decision for the server as an insert into consents, in the wire shape', async () => {
+    await repository.recordConsent(healthGrant('h1', '2026-11-30T08:00:00.000Z'))
     await repository.recordConsent({
       id: 'c1',
       purpose: 'aiLogging',
@@ -72,7 +76,7 @@ describe('consents', () => {
     })
     await repository.recordConsent({ id: 'c2', purpose: 'aiLogging', version: '1.0-az', granted: false, recordedAt: '2026-11-30T09:05:00.000Z' })
 
-    const outbox = await createSyncOutboxRepository(db).peek(10)
+    const outbox = (await createSyncOutboxRepository(db).peek(10)).slice(1)
     expect(outbox.map(({ table, id, operation }) => ({ table, id, operation }))).toEqual([
       { table: 'consents', id: 'c1', operation: 'insert' },
       { table: 'consents', id: 'c2', operation: 'insert' },
@@ -100,13 +104,13 @@ describe('consents', () => {
   })
 
   it('stores neither the row nor the outbox entry when the write fails', async () => {
-    await repository.recordConsent({ id: 'dup', purpose: 'aiLogging', version: '1.0-en', granted: true, recordedAt: 't1' })
+    await repository.recordConsent({ id: 'dup', purpose: 'aiLogging', version: '1.0-en', granted: false, recordedAt: 't1' })
     await expect(
       repository.recordConsent({ id: 'dup', purpose: 'aiLogging', version: '1.0-en', granted: false, recordedAt: 't2' }),
     ).rejects.toThrow()
 
     expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 1 })
-    expect((await createSyncOutboxRepository(db).peek(10)).map((entry) => entry.record.granted)).toEqual([true])
+    expect((await createSyncOutboxRepository(db).peek(10)).map((entry) => entry.record.granted)).toEqual([false])
   })
 
   it('rejects a consent row without a version', async () => {

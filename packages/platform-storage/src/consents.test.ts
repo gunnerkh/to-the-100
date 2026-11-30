@@ -1,0 +1,230 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { openMemoryDatabase } from '../testing/testDatabase'
+import { createConsentSyncRepository, type ConsentSyncRepository } from './consents'
+import { migrations } from './consts/migrations'
+import { createOnboardingRepository, type OnboardingRepository } from './onboardingRepository'
+import { runMigrations } from './runMigrations'
+import { StorageError } from './StorageError'
+import { createSyncOutboxRepository, type SyncOutboxRepository } from './syncOutboxRepository'
+import type { ConsentSyncRecord, SqlDatabase } from './types'
+
+let db: SqlDatabase
+let consents: OnboardingRepository
+let sync: ConsentSyncRepository
+let outbox: SyncOutboxRepository
+let ids = 0
+const newId = () => `new-${(ids += 1)}`
+
+const decision = (id: string, purpose: string, granted: boolean, recordedAt: string, version = purpose === 'aiLogging' ? '1.0-en' : '2026-11-29-eu') => ({
+  id,
+  purpose,
+  version,
+  granted,
+  recordedAt,
+})
+
+const pulled = (overrides: Partial<ConsentSyncRecord>): ConsentSyncRecord => ({
+  id: 'p1',
+  updatedAt: '2026-11-30T09:00:01.123456+00:00',
+  deleted: false,
+  deviceId: 'phone-b',
+  purpose: 'health_processing',
+  item: null,
+  consentVersion: '2026-11-29-eu',
+  granted: true,
+  decidedAt: '2026-11-30T09:00:00.000000+00:00',
+  ...overrides,
+})
+
+const errorCode = async (promise: Promise<unknown>) => {
+  try {
+    await promise
+  } catch (error) {
+    return error instanceof StorageError ? error.code : 'other'
+  }
+  return 'none'
+}
+
+beforeEach(async () => {
+  ids = 0
+  db = await openMemoryDatabase()
+  await runMigrations(db, migrations)
+  consents = createOnboardingRepository(db)
+  sync = createConsentSyncRepository(db)
+  outbox = createSyncOutboxRepository(db)
+})
+
+describe('decision 44: AI logging needs the health-data consent first', () => {
+  it('refuses an AI grant without a health-data consent: nothing saved, nothing queued', async () => {
+    expect(await consents.hasHealthConsent()).toBe(false)
+    expect(await errorCode(consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T09:00:00.000Z')))).toBe('healthConsentRequired')
+
+    expect(await consents.latestConsent('aiLogging')).toBeNull()
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('refuses an AI grant after the health-data consent was declined', async () => {
+    await consents.recordConsent(decision('h1', 'healthProcessing', false, '2026-11-30T08:00:00.000Z'))
+    expect(await errorCode(consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T09:00:00.000Z')))).toBe('healthConsentRequired')
+  })
+
+  it('accepts an AI decline without a health-data consent', async () => {
+    await consents.recordConsent(decision('a1', 'aiLogging', false, '2026-11-30T09:00:00.000Z'))
+    expect(await consents.latestConsent('aiLogging')).toMatchObject({ granted: false })
+  })
+
+  it('accepts health then AI, queued in that order', async () => {
+    await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T09:00:00.000Z'))
+    await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T09:00:00.000Z'))
+
+    expect(await consents.hasHealthConsent()).toBe(true)
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'a1', granted: true })
+    expect((await outbox.peek(10)).map((entry) => entry.record.purpose)).toEqual(['health_processing', 'ai_logging'])
+  })
+
+  it('an AI grant saved before decision 44 without a health-data consent never counts, even after health is granted', async () => {
+    // Written directly, as an app version before this change could.
+    await db.run(
+      "INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at) VALUES ('old', 'aiLogging', '1.0-en', 1, '2026-11-30T07:00:00.000Z', '2026-11-30T07:00:00.000Z')",
+    )
+    await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
+
+    expect(await consents.latestConsent('aiLogging')).toMatchObject({ id: 'old', granted: true })
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'old', granted: false })
+  })
+})
+
+describe('withdrawing the health-data consent withdraws AI logging (Dr. Fatima, 30 Nov 2026)', () => {
+  beforeEach(async () => {
+    await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
+    await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T08:01:00.000Z', '1.2-az'))
+    await outbox.discard([
+      { table: 'consents', id: 'h1' },
+      { table: 'consents', id: 'a1' },
+    ])
+  })
+
+  it('records health "no" and AI "no" together, with the AI text version, queued health first', async () => {
+    const result = await consents.withdrawHealthConsent({ version: '2026-11-29-az', recordedAt: '2026-11-30T10:00:00.000Z', deviceId: 'phone-a', newId })
+
+    expect(result).toEqual({ aiWithdrawn: true })
+    expect(await consents.hasHealthConsent()).toBe(false)
+    expect(await consents.latestConsent('aiLogging')).toMatchObject({ id: 'new-2', granted: false, version: '1.2-az', deviceId: 'phone-a' })
+    expect((await outbox.peek(10)).map(({ id, operation, record }) => ({ id, operation, purpose: record.purpose, granted: record.granted }))).toEqual([
+      { id: 'new-1', operation: 'insert', purpose: 'health_processing', granted: false },
+      { id: 'new-2', operation: 'insert', purpose: 'ai_logging', granted: false },
+    ])
+    // History is kept.
+    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 4 })
+  })
+
+  it('records only the health "no" when AI logging is already off', async () => {
+    await consents.recordConsent(decision('a2', 'aiLogging', false, '2026-11-30T09:00:00.000Z'))
+    await outbox.discard([{ table: 'consents', id: 'a2' }])
+
+    expect(await consents.withdrawHealthConsent({ version: 'v', recordedAt: '2026-11-30T10:00:00.000Z', newId })).toEqual({ aiWithdrawn: false })
+    expect((await outbox.peek(10)).map((entry) => entry.record.purpose)).toEqual(['health_processing'])
+  })
+
+  it('refuses a plain health "no" while AI logging is on, so the cascade cannot be skipped', async () => {
+    expect(await errorCode(consents.recordConsent(decision('h2', 'healthProcessing', false, '2026-11-30T10:00:00.000Z')))).toBe('aiWithdrawalRequired')
+    expect(await consents.hasHealthConsent()).toBe(true)
+    expect(await outbox.size()).toBe(0)
+  })
+
+  it('turning health back on does not bring AI logging back', async () => {
+    await consents.withdrawHealthConsent({ version: 'v', recordedAt: '2026-11-30T10:00:00.000Z', newId })
+    await consents.recordConsent(decision('h3', 'healthProcessing', true, '2026-11-30T11:00:00.000Z'))
+
+    expect(await consents.hasHealthConsent()).toBe(true)
+    expect(await consents.aiLoggingConsent()).toMatchObject({ granted: false })
+  })
+
+  it('rolls both rows back when one fails', async () => {
+    await db.run(
+      "INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at) VALUES ('taken', 'x', 'v', 1, 't', 't')",
+    )
+    const ids = ['fresh', 'taken']
+    await expect(consents.withdrawHealthConsent({ version: 'v', recordedAt: '2026-11-30T10:00:00.000Z', newId: () => ids.shift() ?? 'x' })).rejects.toThrow()
+
+    expect(await consents.hasHealthConsent()).toBe(true)
+    expect(await consents.latestConsent('aiLogging')).toMatchObject({ id: 'a1', granted: true })
+    expect(await outbox.size()).toBe(0)
+  })
+})
+
+describe('consent pull (append-only history)', () => {
+  it('adds pulled decisions as history in the phone form, without queueing them', async () => {
+    await sync.putSyncRecords([
+      pulled({ id: 'p2', purpose: 'ai_logging', consentVersion: '1.0-ja', decidedAt: '2026-11-30T09:05:00.5+00:00' }),
+      pulled({ id: 'p1' }),
+    ])
+
+    expect(await consents.latestConsent('healthProcessing')).toEqual({
+      id: 'p1',
+      purpose: 'healthProcessing',
+      version: '2026-11-29-eu',
+      granted: true,
+      recordedAt: '2026-11-30T09:00:00.000Z',
+      deviceId: 'phone-b',
+    })
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'p2', granted: true, recordedAt: '2026-11-30T09:05:00.500Z' })
+    expect(await outbox.size()).toBe(0)
+    expect((await sync.getSyncRecords(['p1'])).get('p1')).toMatchObject({ purpose: 'health_processing', updatedAt: '2026-11-30T09:00:01.123456+00:00' })
+  })
+
+  it('a newer decision from another phone wins; an older one is kept as history only', async () => {
+    await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
+    await consents.recordConsent(decision('a1', 'aiLogging', true, '2026-11-30T08:01:00.000Z'))
+
+    await sync.putSyncRecords([pulled({ id: 'old', purpose: 'ai_logging', granted: false, consentVersion: '1.0-en', decidedAt: '2026-11-30T07:00:00+00:00' })])
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'a1', granted: true })
+
+    await sync.putSyncRecords([pulled({ id: 'newer', purpose: 'ai_logging', granted: false, consentVersion: '1.0-en', decidedAt: '2026-11-30T09:00:00+00:00' })])
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'newer', granted: false })
+    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 4 })
+  })
+
+  it('never edits a row already on the phone', async () => {
+    await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
+    await sync.putSyncRecords([pulled({ id: 'h1', granted: false, decidedAt: '2026-11-30T12:00:00+00:00' })])
+
+    expect(await consents.latestConsent('healthProcessing')).toMatchObject({ id: 'h1', granted: true, recordedAt: '2026-11-30T08:00:00.000Z' })
+  })
+
+  it('decision 44: a pulled AI grant without a health-data grant at that time is not stored', async () => {
+    await sync.putSyncRecords([
+      pulled({ id: 'ai-early', purpose: 'ai_logging', consentVersion: '1.0-en', decidedAt: '2026-11-30T08:00:00+00:00' }),
+      pulled({ id: 'h-later', decidedAt: '2026-11-30T09:00:00+00:00' }),
+    ])
+
+    expect(await sync.listIds()).toEqual(['h-later'])
+  })
+
+  it('a health grant and an AI grant made at the same moment are stored health first', async () => {
+    await sync.putSyncRecords([
+      pulled({ id: 'ai', purpose: 'ai_logging', consentVersion: '1.0-en', decidedAt: '2026-11-30T09:00:00+00:00' }),
+      pulled({ id: 'h', decidedAt: '2026-11-30T09:00:00+00:00' }),
+    ])
+
+    expect(await consents.aiLoggingConsent()).toMatchObject({ id: 'ai', granted: true })
+  })
+
+  it('does not store buddy-sharing rows (item), tombstones or rows without a time', async () => {
+    await sync.putSyncRecords([
+      pulled({ id: 'buddy', purpose: 'buddy_sharing', item: 'score' }),
+      pulled({ id: 'gone', deleted: true }),
+      pulled({ id: 'bad', decidedAt: 'not a time' }),
+    ])
+
+    expect(await sync.listIds()).toEqual([])
+  })
+
+  it('never deletes or removes a decision', async () => {
+    await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-11-30T08:00:00.000Z'))
+    await sync.markDeleted(['h1'])
+    await sync.removeRecords(['h1'])
+
+    expect(await consents.hasHealthConsent()).toBe(true)
+  })
+})

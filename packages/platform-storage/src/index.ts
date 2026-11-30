@@ -9,7 +9,15 @@ export type { SyncStateRepository } from './syncStateRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
 export { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
 export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
-export { consentSyncTable, createOnboardingRepository, toConsentSyncRecord } from './onboardingRepository'
+export { createOnboardingRepository } from './onboardingRepository'
+export {
+  aiLoggingConsentPurpose,
+  consentSyncTable,
+  createConsentSyncRepository,
+  healthConsentPurpose,
+  toConsentSyncRecord,
+} from './consents'
+export type { ConsentSyncRepository, WithdrawHealthConsentInput } from './consents'
 export type { OnboardingRepository } from './onboardingRepository'
 export { defaultDatabaseName, expoSecureKeyStore, openEncryptedDatabase } from './openEncryptedDatabase'
 export type { OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'

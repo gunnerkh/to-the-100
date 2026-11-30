@@ -1,32 +1,14 @@
-import { enqueueSyncChange } from './syncOutboxRepository'
-import type { ConsentRecord, ConsentSyncRecord, OnboardingState, ProfileInput, SqlDatabase } from './types'
+import {
+  aiLoggingConsentIn,
+  latestConsentIn,
+  recordConsentIn,
+  withdrawHealthConsentIn,
+  healthConsentPurpose,
+  type WithdrawHealthConsentInput,
+} from './consents'
+import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase } from './types'
 
-// The server table consent decisions are pushed to (platform-sync syncTables). Append-only there too.
-export const consentSyncTable = 'consents'
-
-// "aiLogging" -> "ai_logging": the app names purposes in camelCase, the server's CHECK list in snake_case.
-const toServerPurpose = (purpose: string) => purpose.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
-
-// A stored decision in the server's wire shape (camelCase; platform-sync maps it to snake_case).
-export const toConsentSyncRecord = (consent: ConsentRecord): ConsentSyncRecord => ({
-  id: consent.id,
-  updatedAt: consent.recordedAt,
-  deleted: false,
-  deviceId: consent.deviceId ?? null,
-  purpose: toServerPurpose(consent.purpose),
-  item: null,
-  consentVersion: consent.version,
-  granted: consent.granted,
-  decidedAt: consent.recordedAt,
-})
-
-type ConsentRow = {
-  id: string
-  purpose: string
-  version: string
-  granted: 0 | 1
-  recorded_at: string
-}
+export { consentSyncTable, toConsentSyncRecord } from './consents'
 
 type OnboardingStateRow = {
   current_step: string
@@ -37,22 +19,25 @@ type OnboardingStateRow = {
 
 const toFlag = (value: boolean): 0 | 1 => (value ? 1 : 0)
 
-const toConsentRecord = (row: ConsentRow): ConsentRecord => ({
-  id: row.id,
-  purpose: row.purpose,
-  version: row.version,
-  granted: row.granted === 1,
-  recordedAt: row.recorded_at,
-})
-
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
   saveState: (state: OnboardingState) => Promise<void>
   // Appends a decision; earlier decisions stay in the table as history. The row and its outbox entry (an insert
   // into the server's `consents`) commit together, so a decision always reaches the server with the next sync.
+  // Decision 44: throws StorageError 'healthConsentRequired' (nothing stored) for an AI-logging grant without a
+  // granted health-data consent, and 'aiWithdrawalRequired' for a health-data "no" while AI logging is on (use
+  // withdrawHealthConsent).
   recordConsent: (consent: ConsentRecord) => Promise<void>
   // The latest decision for a purpose, or null if the user was never asked.
   latestConsent: (purpose: string) => Promise<ConsentRecord | null>
+  // The latest health-data decision is a grant. Sync, Snap or say and the AI consent screen ask this first.
+  hasHealthConsent: () => Promise<boolean>
+  // The AI-logging decision in force under decision 44: the latest one, reported as not granted when the
+  // health-data consent is off now or was off when it was granted. Null if never asked.
+  aiLoggingConsent: () => Promise<ConsentRecord | null>
+  // Turns the health-data consent off and, when AI logging is on, AI logging too, in one transaction (Dr. Fatima's
+  // ruling, 30 Nov 2026). Turning health back on later does not turn AI logging on again.
+  withdrawHealthConsent: (input: WithdrawHealthConsentInput) => Promise<{ aiWithdrawn: boolean }>
   // Inserts or replaces the single local profile.
   saveProfile: (profile: ProfileInput, updatedAt: string) => Promise<void>
 }
@@ -80,31 +65,15 @@ export const createOnboardingRepository = (db: SqlDatabase): OnboardingRepositor
       [state.currentStep, state.answers, state.completedAt, state.updatedAt],
     ),
 
-  recordConsent: (consent) =>
-    db.transaction(async (transaction) => {
-      await transaction.run(
-        'INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [
-          consent.id,
-          consent.purpose,
-          consent.version,
-          toFlag(consent.granted),
-          consent.recordedAt,
-          consent.recordedAt,
-          consent.deviceId ?? null,
-        ],
-      )
-      await enqueueSyncChange(transaction, consentSyncTable, toConsentSyncRecord(consent), 'insert')
-    }),
+  recordConsent: (consent) => recordConsentIn(db, consent),
 
-  latestConsent: async (purpose) => {
-    const row = await db.getFirst<ConsentRow>(
-      `SELECT id, purpose, version, granted, recorded_at FROM consents
-       WHERE purpose = ? AND deleted = 0 ORDER BY recorded_at DESC, rowid DESC LIMIT 1`,
-      [purpose],
-    )
-    return row ? toConsentRecord(row) : null
-  },
+  latestConsent: (purpose) => latestConsentIn(db, purpose),
+
+  hasHealthConsent: async () => (await latestConsentIn(db, healthConsentPurpose))?.granted === true,
+
+  aiLoggingConsent: () => aiLoggingConsentIn(db),
+
+  withdrawHealthConsent: (input) => withdrawHealthConsentIn(db, input),
 
   saveProfile: (profile, updatedAt) =>
     db.run(

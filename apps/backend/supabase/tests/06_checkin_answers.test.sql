@@ -58,7 +58,7 @@ select is(
                      "fishSeafood", "healthyOils"],
      "limit_answer": true,
      "limit_groups": ["processedMeat", "sugaryDrinks", "friedOrFastFood", "sweetsPastries", "verySalty"],
-     "extras": ["waterGoal", "timeOutdoors"], "deleted": false, "device_id": "phone-a"}$$::jsonb,
+     "extras": ["waterGoal", "timeOutdoors"], "done_at": null, "deleted": false, "device_id": "phone-a"}$$::jsonb,
   'the stored row is the pushed record, field for field (drinks above 3 is kept as the real count)');
 
 -- Only the mood card answered: everything else must stay null, never "no" or "none".
@@ -147,7 +147,7 @@ select is(
   $${"id": "c0000000-0000-0000-0000-000000000001", "day": "2026-11-20", "mood": 4,
      "mood_tags": null, "rested": 3, "drinks": 2, "smoke_free": true,
      "good_groups": ["vegetables", "fishSeafood"], "limit_answer": true,
-     "limit_groups": ["sweetsPastries"], "extras": ["sunscreen"], "deleted": false,
+     "limit_groups": ["sweetsPastries"], "extras": ["sunscreen"], "done_at": null, "deleted": false,
      "device_id": "phone-a"}$$::jsonb,
   'a pulled check-in has every answer field in snake_case, without user_id');
 

@@ -20,6 +20,7 @@ export const createMemoryAiConsentGate = (initial: AiConsentStatus = 'granted'):
       shouldFail = true
     },
     status: async () => gate.current,
+    hasHealthConsent: async () => true,
     decide: async (granted, language) => {
       if (shouldFail) {
         shouldFail = false

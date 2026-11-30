@@ -75,11 +75,18 @@ const signedInPhone = async (email: string, hasAiConsent: () => Promise<boolean>
 
 const voice: AiExtractRequest = { kind: 'voice', transcript: 'Lentil soup and a salad', timeZone: 'Asia/Baku', locale: 'en' }
 
-const grantServerConsent = async (userId: string) => {
+// Written with the service role, which skips the database's health-first check: the tests below set up states the
+// app cannot make, to check that ai-extract itself asks for both consents (decision 44).
+const recordServerConsent = async (userId: string, purpose: 'ai_logging' | 'health_processing', granted: boolean) => {
   const { error } = await admin()
     .from('consents')
-    .insert({ user_id: userId, purpose: 'ai_logging', consent_version: '1.0-en', granted: true, decided_at: new Date().toISOString() })
+    .insert({ user_id: userId, purpose, consent_version: purpose === 'ai_logging' ? '1.0-en' : 'test-default', granted, decided_at: new Date().toISOString() })
   if (error) throw new Error(`Could not record the server consent (${error.code})`)
+}
+
+const grantServerConsent = async (userId: string) => {
+  await recordServerConsent(userId, 'health_processing', true)
+  await recordServerConsent(userId, 'ai_logging', true)
 }
 
 describeIfStack('AI client against the local edge functions (fake vendor)', () => {
@@ -106,6 +113,12 @@ describeIfStack('AI client against the local edge functions (fake vendor)', () =
     expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
   })
 
+  it('decision 44: an AI grant without the health-data consent is refused with 403', async () => {
+    await recordServerConsent(userId, 'ai_logging', true)
+    const { ai } = await signedInPhone(email, async () => true)
+    expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
+  })
+
   it('with consent, the fake vendor finds no food: "not found", not counted', async () => {
     await grantServerConsent(userId)
     const { ai } = await signedInPhone(email, async () => true)
@@ -116,6 +129,15 @@ describeIfStack('AI client against the local edge functions (fake vendor)', () =
     }
     // Four refunded reads: Free still has all 3.
     expect(await ai.quota('Asia/Baku')).toMatchObject({ status: 'ok', quota: { canRead: true } })
+  })
+
+  it('health-data consent withdrawn: refused at once, even before the AI withdrawal arrives (Dr. Fatima, 30 Nov 2026)', async () => {
+    await grantServerConsent(userId)
+    await recordServerConsent(userId, 'health_processing', false)
+    const { ai } = await signedInPhone(email, async () => true)
+    expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'unavailable', reason: 'consent_required' })
+    // Health back on alone is enough here only because this test never recorded the AI "no"; the phone always does.
+    await recordServerConsent(userId, 'health_processing', true)
   })
 
   it('signed out: nothing is sent', async () => {
