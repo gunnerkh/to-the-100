@@ -13,13 +13,13 @@
 #   - Back keeps every answer; Close keeps them and Home reads "Finish your weekly review".
 # What is stored (null vs 0) is covered by Sulaman's unit tests (apps/mobile/src/weeklyReview.test.tsx); the flow
 # checks what the user sees of it.
-# PENDING: needs the proposed review-day seed (subflows/weeklyreview-seed.yaml).
+# Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml). Tag `seed`: development build with
+# EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
-name: Weekly review - this week's questions, steppers, follow-up, Clear and Back (pending the review-day seed)
+name: Weekly review - this week's questions, steppers, follow-up, Clear and Back
 tags:
   - weeklyReview
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

@@ -7,8 +7,8 @@ import { appHasTestId, readAppTestIds } from './appTestIds'
 import { extractSubflowFiles, extractTestIds, flowMatchesText, isRunnableByDefault, listFlows, needsSeedLink, type FlowFile } from './flows'
 
 // Weekly review flows (docs/qa/e2e.md, "Weekly review flows"). These run in `pnpm test`, without Maestro: every ID
-// a flow selects exists in the app, every text it asserts is the real core-i18n string, and the flows that need the
-// proposed review-day seed stay pending until the app has it.
+// a flow selects exists in the app, every text it asserts is the real core-i18n string, and the flows that need a
+// review day reach it through the `reviewDay` seed scenario the app has (apps/mobile/src/debugSeed.ts).
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const flowsDirectory = join(packageRoot, 'flows')
 const mobileSource = join(packageRoot, '..', 'mobile', 'src')
@@ -32,6 +32,7 @@ const idsUsedBy = (flow: FlowFile): string[] => [...new Set(withSubflows(flow.pa
 
 const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
 const usesReviewDaySeed = (flow: FlowFile) => fullText(flow).includes('seed-home?scenario=reviewDay')
+const mobileSeed = readFileSync(join(mobileSource, 'debugSeed.ts'), 'utf8')
 
 describe('Weekly review flows', () => {
   it('cover the Home card, the questions, other days, the focus picker and Starts tomorrow', () => {
@@ -45,11 +46,23 @@ describe('Weekly review flows', () => {
   })
 
   // A fresh install is on onboarding day 1, and the review starts on day 3 on a review day: only a seed reaches it.
-  it('wait for the proposed review-day seed, except the focus picker, which runs now with sixAreas', () => {
-    const pending = reviewFlows.filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)
-    expect(pending).toEqual(reviewFlows.filter(usesReviewDaySeed).map((flow) => flow.name))
-    expect(pending).not.toContain('weeklyreview-focus-picker.yaml')
+  // The `reviewDay` scenario moves the development build's clock to the next Sunday and onboarding 6 days back.
+  it('all run by default with the seed link; every flow but the focus picker uses the reviewDay scenario', () => {
+    expect(mobileSeed).toMatch(/^ {2}reviewDay: \{$/m)
+    expect(reviewFlows.filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)).toEqual([])
+    expect(reviewFlows.filter(usesReviewDaySeed).map((flow) => flow.name)).toEqual([
+      'weeklyreview-home-card.yaml',
+      'weeklyreview-other-days.yaml',
+      'weeklyreview-questions.yaml',
+      'weeklyreview-starts-tomorrow.yaml',
+    ])
     for (const flow of reviewFlows) expect(needsSeedLink(flow), flow.name).toBe(true)
+  })
+
+  // The seed's review day is Sunday; the toast after "Save my week" names it.
+  it('expect the review day the seed sets', () => {
+    expect(mobileSeed).toMatch(/reviewDay: \{ day: 'sun', onboardingDaysAgo: 6 \}/)
+    expect(flowNamed('weeklyreview-starts-tomorrow.yaml').text).toContain('See you next (Saturday|Sunday|Monday)')
   })
 
   it.each(reviewFlows.map((flow) => [flow.name, flow] as const))('%s selects only test IDs the app sets (apps/mobile/src)', (_name, flow) => {

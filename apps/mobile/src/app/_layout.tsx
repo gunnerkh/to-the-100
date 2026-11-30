@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useMemo } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { CheckInProvider, MealLogProvider, OnboardingProvider, SyncProvider, WeeklyReviewProvider } from '../components'
+import { withAppDevClock } from '../debugSeedServices'
 import { i18n } from '../i18n'
 import {
   appLifecycle,
@@ -16,7 +17,8 @@ import {
 
 // Expo Router requires a default export for route files; everything else in the app uses named exports.
 const RootLayout = () => {
-  const services = useMemo(() => createAppOnboardingServices(), [])
+  // The dev clock (debugSeedServices.ts) only in a development build bundled with EXPO_PUBLIC_E2E_SEED=1.
+  const services = useMemo(() => withAppDevClock(createAppOnboardingServices()), [])
 
   return (
     <I18nextProvider i18n={i18n}>

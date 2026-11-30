@@ -62,7 +62,8 @@ const appHasAiConsent = async (): Promise<boolean> => (await appAiConsentGate().
 
 let appClient: AiExtractClient | null = null
 
-const appAiClient = (): AiExtractClient => {
+// Exported for the development-only snap-fake link (app/debug/snap-fake.tsx), which switches this same client.
+export const appAiClient = (): AiExtractClient => {
   appClient ??= chooseAppAiClient({ backend: appBackend(), isDevelopment: __DEV__, hasAiConsent: appHasAiConsent })
   return appClient
 }

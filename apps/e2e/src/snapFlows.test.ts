@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createI18n, en, flattenKeys, type SupportedLanguage, type TranslationKey } from '@tothe100/core-i18n'
@@ -42,9 +42,11 @@ const idsUsedBy = (flow: FlowFile): string[] => [...new Set(withSubflows(flow.pa
 
 const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
 const fakeClient = readFileSync(join(mobileSource, 'fakeAiExtractClient.ts'), 'utf8')
+const snapFakeLink = readFileSync(join(mobileSource, 'snapFakeLink.ts'), 'utf8')
 const snapConsts = readFileSync(join(mobileSource, 'consts', 'snap.ts'), 'utf8')
 
-const pendingFlows = ['snap-fair-use.yaml', 'snap-fake-scenarios.yaml', 'snap-paid-ceiling-24h.yaml', 'snap-upgrade-same-day.yaml']
+// The flows that open the development-only snap-fake link (apps/mobile/src/app/debug/snap-fake.tsx).
+const linkFlows = ['snap-fair-use.yaml', 'snap-fake-scenarios.yaml', 'snap-paid-ceiling-24h.yaml', 'snap-upgrade-same-day.yaml']
 
 describe('Snap or say flows', () => {
   it('cover photo, voice, edits, discard, limits, failures, offline and 200% text', () => {
@@ -65,18 +67,22 @@ describe('Snap or say flows', () => {
     ])
   })
 
-  // The scenario switch for the fake client is not in the app yet (ask 1 for Sulaman). Only the flows that need it
-  // wait for it; when it lands, remove `pending` from the fake-client flows. Tests 6d and 6e (tag `backend`) stay
-  // pending until they run against a local backend: the server enforces those limits, the fake client only copies them.
-  it('wait only for the scenario link; everything else runs by default', () => {
-    expect(snapFlows.filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)).toEqual(pendingFlows)
-    expect(snapFlows.filter(needsSeedLink).map((flow) => flow.name)).toEqual(pendingFlows)
+  // The flows that switch the fake client need a development build with the seed flag (tag `seed`, --dev-server).
+  it('all run by default; only the snap-fake link flows need the development build', () => {
+    expect(snapFlows.filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)).toEqual([])
+    expect(snapFlows.filter(needsSeedLink).map((flow) => flow.name)).toEqual(linkFlows)
   })
 
-  it('mark the server-enforced limits (tests 6d and 6e) as needing the backend, and keep them pending', () => {
+  // Tests 6d and 6e: the server enforces these limits (`ai_log_reserve`); against a development build the flows check
+  // the fake client's copy of them. The `backend` tag marks that the release check against a local Supabase with a
+  // Plus test account is still owed (docs/qa/e2e.md, "Weekly review flows", ask 3).
+  it('mark the server-enforced limits (tests 6d and 6e) as owing the backend check, and run them on the fake', () => {
     const backendFlows = snapFlows.filter((flow) => flow.tags.includes('backend'))
     expect(backendFlows.map((flow) => flow.name)).toEqual(['snap-paid-ceiling-24h.yaml', 'snap-upgrade-same-day.yaml'])
-    for (const flow of backendFlows) expect(isRunnableByDefault(flow), flow.name).toBe(false)
+    for (const flow of backendFlows) {
+      expect(needsSeedLink(flow), flow.name).toBe(true)
+      expect(flow.text, flow.name).toMatch(/RELEASE CHECK/)
+    }
   })
 
   it.each(snapFlows.map((flow) => [flow.name, flow] as const))('%s selects only test IDs the app sets (apps/mobile/src)', (_name, flow) => {
@@ -130,17 +136,20 @@ describe('Offline Snap or say flows', () => {
   )
 })
 
-// The proposed development-only link that switches the fake client (docs/qa/e2e.md, "Snap or say flows", ask 1).
-describe('The proposed Snap or say scenario link', () => {
+// The development-only link that switches the fake client (docs/qa/e2e.md, "Snap or say flows", ask 1).
+describe('The Snap or say scenario link', () => {
   const links = snapFlows.flatMap((flow) =>
     [...flow.text.matchAll(/openLink:\s*tothe100:\/\/debug\/snap-fake\?(\S+)/g)].map((match) => ({ flow, query: match[1] ?? '' })),
   )
   const scenarioType = /export type FakeScenario = ([^\n]+)/.exec(fakeClient)?.[1] ?? ''
   const fakeScenarios = [...scenarioType.matchAll(/'([a-zA-Z]+)'/g)].map((match) => match[1] ?? '')
 
-  it('is used only by pending flows until the app has it', () => {
+  it('exists in the app, and its scenarios are exactly the fake client ones', () => {
     expect(links.length).toBeGreaterThan(0)
-    for (const { flow } of links) expect(isRunnableByDefault(flow), flow.name).toBe(false)
+    expect(existsSync(join(mobileSource, 'app', 'debug', 'snap-fake.tsx'))).toBe(true)
+    const linkScenarios = /export const snapFakeScenarios = \[([^\]]+)\]/.exec(snapFakeLink)?.[1] ?? ''
+    expect([...linkScenarios.matchAll(/'([a-zA-Z]+)'/g)].map((match) => match[1] ?? '')).toEqual(fakeScenarios)
+    for (const parameter of ["'scenario'", "'plan'", "'counted'", "'countedYesterday'"]) expect(snapFakeLink).toContain(parameter)
   })
 
   // countedYesterday=N (test 6d): N counted reads within the last 24 hours that fall on the previous local day, the

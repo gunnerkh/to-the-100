@@ -6,14 +6,13 @@
 #   - Close on step 1 keeps the card and it reads "Finish your weekly review".
 #   - Tapping it opens the first screen not yet reached; answers given before are kept (Back shows them ticked).
 #   - Back on step 1 returns to Home. The card goes only after "Save my week" (weeklyreview-starts-tomorrow.yaml).
-# PENDING: needs the proposed review-day seed (subflows/weeklyreview-seed.yaml). Checked on Android by moving the
-# emulator clock instead (docs/qa/e2e-run-2026-11-30.md).
+# Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml). Tag `seed`: development build with
+# EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
-name: Weekly review - Home card, Close and Finish your weekly review (pending the review-day seed)
+name: Weekly review - Home card, Close and Finish your weekly review
 tags:
   - weeklyReview
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

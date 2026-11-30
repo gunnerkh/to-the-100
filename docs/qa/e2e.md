@@ -35,15 +35,15 @@ apps/e2e/
     snap-voice-not-understood.yaml "Didn't catch that", not counted, Try again keeps the words, Type it from the dish list
     snap-offline.yaml              ANDROID ONLY: offline on the confirm screen still saves; "Needs internet" before capture
     snap-large-text.yaml           200% text, Azerbaijani: AI label first, chip controls under the text, footer stacked, screenshots
-    snap-fake-scenarios.yaml       PENDING: notFound, couldNotRead, connectionLost, hang (slow line, Cancel, 15 s), none counted
-    snap-fair-use.yaml             PENDING: Plus, 31st read: the fair-use sheet, no "See Plus"
-    snap-paid-ceiling-24h.yaml     PENDING, BACKEND: test 6d, Plus, 30 reads then a time zone change, 30 more, the 61st: fair-use sheet
-    snap-upgrade-same-day.yaml     PENDING, BACKEND: test 6e, Free 3 reads, upgrade, 27 more, the 31st: fair-use sheet, no count shown
+    snap-fake-scenarios.yaml       SEED: notFound, couldNotRead, connectionLost, hang (slow line, Cancel, 15 s), none counted
+    snap-fair-use.yaml             SEED: Plus, 31st read: the fair-use sheet, no "See Plus"
+    snap-paid-ceiling-24h.yaml     SEED, BACKEND: test 6d, Plus, 30 reads then a time zone change, 30 more, the 61st: fair-use sheet
+    snap-upgrade-same-day.yaml     SEED, BACKEND: test 6e, Free 3 reads, upgrade, 27 more, the 31st: fair-use sheet, no count shown
     weeklyreview-focus-picker.yaml    Home "Choose a focus": nothing ticked, single choice, Choose an area and Back, Save with nothing, then "starts today"
-    weeklyreview-home-card.yaml       PENDING: review card, step 1, Close, "Finish your weekly review", reopens at the first screen not reached
-    weeklyreview-questions.yaml       PENDING: typical day, social stepper and follow-up, 0 and Clear, strength Skip, sitting 6.5, Back keeps answers
-    weeklyreview-other-days.yaml      PENDING: "Fill in other days": rows newest first, one open at a time, reopens there (answer taps wait for an ID rename)
-    weeklyreview-starts-tomorrow.yaml PENDING: focus step, Save my week, toast, review card gone, focus card "Starts tomorrow" after a restart
+    weeklyreview-home-card.yaml       SEED: review card, step 1, Close, "Finish your weekly review", reopens at the first screen not reached
+    weeklyreview-questions.yaml       SEED: typical day, social stepper and follow-up, 0 and Clear, strength Skip, sitting 6.5, Back keeps answers
+    weeklyreview-other-days.yaml      SEED: "Fill in other days": rows newest first, one open at a time, reopens there (answer taps wait for an ID rename)
+    weeklyreview-starts-tomorrow.yaml SEED: focus step, Save my week, toast, review card gone, focus card "Starts tomorrow" after a restart
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
       connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch)
@@ -60,7 +60,7 @@ apps/e2e/
       snap-say.yaml              On "Say it": types TRANSCRIPT (ASCII only), Continue, waits for confirm, failed or limit
       snap-pick-gallery-photo.yaml  Take a photo, camera-off view, Choose from gallery, picks a photo in the system picker
       snap-counted-read.yaml     One counted voice read ("Walked for 40 minutes"), closed; checks no count is shown
-      weeklyreview-seed.yaml     PROPOSED: fresh install, then the review-day seed (tothe100://debug/seed-home?scenario=reviewDay)
+      weeklyreview-seed.yaml     fresh install, then the review-day seed (tothe100://debug/seed-home?scenario=reviewDay)
       weeklyreview-open.yaml     Home review card to the review screen it opens on
       weeklyreview-to-other-days.yaml  Step 1, typical day, Skip on each question, to "Fill in other days"
   assets/
@@ -86,17 +86,17 @@ apps/e2e/
 | snap-photo-gallery, -voice-confirm-edits, -discard, -voice-drinks, -free-limit, -voice-not-understood | snap | Yes | Real IDs from Sulaman's Snap or say (PR #58), the development build's fake AI client. Syntax-checked; first device run still to do. Details: [Snap or say flows](#snap-or-say-flows-malik-30-nov-2026). |
 | snap-offline | snap, offline | Android only | Maestro switches airplane mode only on Android; on iOS the runner prints SKIP. Airplane mode is switched off again by the flow's `onFlowComplete` and once more by the runner. |
 | snap-large-text | snap, largeText | Yes | 200% text in Azerbaijani; a person checks the screenshots for cut-off words. |
-| snap-fake-scenarios, snap-fair-use | snap, seed, pending | No (`--include-pending`, and `--dev-server`) | Wait for the development-only scenario link (ask 1 in [Snap or say flows](#snap-or-say-flows-malik-30-nov-2026)). |
-| snap-paid-ceiling-24h, snap-upgrade-same-day | snap, seed, pending, backend | No | Tests 6d and 6e of snap-confirm 11. The limits are enforced by the server (`ai_log_reserve`); against a development build they can only check the fake client's copy, through the proposed snap-fake link (`plan=plus`, `countedYesterday=N`). Release check: local Supabase, real client, Plus test account. Details: [Weekly review flows](#weekly-review-flows-malik-30-nov-2026). |
+| snap-fake-scenarios, snap-fair-use | snap, seed | Only with `--dev-server` | Use the development-only snap-fake link (section 2, "Snap or say scenario link"). |
+| snap-paid-ceiling-24h, snap-upgrade-same-day | snap, seed, backend | Only with `--dev-server` | Tests 6d and 6e of snap-confirm 11, against the fake client's copy of the limits through the snap-fake link (`plan=plus`, `countedYesterday=N`). The limits are enforced by the server (`ai_log_reserve`), so the release check is still owed: local Supabase, real client, Plus test account (Gunduz). Details: [Weekly review flows](#weekly-review-flows-malik-30-nov-2026). |
 | weeklyreview-focus-picker | weeklyReview, seed | Only with `--dev-server` | Runs now: fresh install, then the `sixAreas` seed. |
-| weeklyreview-home-card, -questions, -other-days, -starts-tomorrow | weeklyReview, seed, pending | No | Need the proposed `reviewDay` seed scenario (ask 1 in [Weekly review flows](#weekly-review-flows-malik-30-nov-2026)). |
+| weeklyreview-home-card, -questions, -other-days, -starts-tomorrow | weeklyReview, seed | Only with `--dev-server` | Use the `reviewDay` seed scenario, which moves the development build's clock to the next Sunday (section 2, "Seed link"). |
 | onboarding-consent-declined | onboarding, pending | No (`--include-pending`) | Waits for Sulaman's change: a declined consent leaves out screens 5-7 and "Not now" never gives consent. Remove `pending` when it lands and the flow passes. |
 
 **What `pnpm test` checks without a device** (`apps/e2e/src/flows.test.ts`): every flow targets `com.tothe100.app`, has a name and known tags, uses only test IDs that follow [section 3](#3-test-id-convention), refers only to subflows that exist, every onboarding flow ends with `finish-onboarding.yaml` (so flows that keep state find Home), there is a 200% text flow in a language other than English, and the language flows expect exactly the tab titles in `packages/core-i18n`. A copy change in `core-i18n` without the flow change fails here, not on a simulator.
 
 `apps/e2e/src/homeAndHelpFlows.test.ts` adds, for the Home and Need help flows: every ID they select (subflows included) exists in `apps/mobile/src` (literal, `testID` template such as `needHelp.line.${index}`, or `testIDPrefix`), so a renamed ID fails in `pnpm test`; every `text:` they assert matches the real English or Azerbaijani string from `core-i18n`; the Need help flows get the app locale on Android; and **no flow ever taps** `needHelp.emergency.call`, `.emergency.second`, `.line.N.call`, `.text`, `.chat`, `needHelp.trust.message` or `needHelp.directory` (no real call, text, share sheet or browser).
 
-`apps/e2e/src/snapFlows.test.ts` adds, for the Snap or say flows: every ID they select exists in the app; every `text:` they assert is the real string from `core-i18n` (English and Azerbaijani, chip labels built the way `snapText.ts` builds them); nothing waits for an ID that sits inside a labelled button (`snap.confirm.item.N.notSure`, `snap.screen.takePhoto.offline`, `.sayIt.offline`); no flow taps `snap.cameraOff.openSettings` (it leaves the app); only flows tagged `offline` switch airplane mode, and each switches it off in `onFlowComplete`; the proposed scenario link is used only by pending flows and only with scenarios the fake client has; what the flows type is ASCII and is recognised by the fake client's word lists (or, for "Hello there", deliberately not); and the default beer sizes (330 ml EN, 500 ml AZ), beer strength (5%) and Free limit (3) the expected drink counts rest on. A change to the fake client, the drink table or a string fails here first.
+`apps/e2e/src/snapFlows.test.ts` adds, for the Snap or say flows: every ID they select exists in the app; every `text:` they assert is the real string from `core-i18n` (English and Azerbaijani, chip labels built the way `snapText.ts` builds them); nothing waits for an ID that sits inside a labelled button (`snap.confirm.item.N.notSure`, `snap.screen.takePhoto.offline`, `.sayIt.offline`); no flow taps `snap.cameraOff.openSettings` (it leaves the app); only flows tagged `offline` switch airplane mode, and each switches it off in `onFlowComplete`; the scenario link exists in the app and its scenarios are exactly the fake client's; what the flows type is ASCII and is recognised by the fake client's word lists (or, for "Hello there", deliberately not); and the default beer sizes (330 ml EN, 500 ml AZ), beer strength (5%) and Free limit (3) the expected drink counts rest on. A change to the fake client, the drink table or a string fails here first.
 
 The ID reader (`appTestIds.ts`) also counts IDs set through props named after `testID`, such as `backTestID="snap.edit.back"` (it missed them before 30 Nov 2026, because `snap.edit.back` is also a translation key).
 
@@ -159,6 +159,16 @@ tothe100://debug/seed-home?scenario=sixAreas
 | `sixAreas` | Onboarding with 4 areas, score consent given, sleep confirmed on the last 4 mornings, food on the last 3 days | The number, "6 of 11 areas measured" |
 | `fiveAreas` | The same without food | "Building your score · add 1 more area" |
 | `checkInDone` | Onboarding with 4 areas, score consent given, today's mood answered and Done | The done state |
+| `reviewDay` | Review day Sunday and **the app's clock moved forward to the next Sunday** (0 to 6 days); onboarding moved to 6 days before that Sunday; 4 areas, non-smoker, drinker, score consent given; sleep 2 days ago, sleep and food yesterday (2 check-in days) | "Your weekly review is ready · about 1 minute" (the first review; "Fill in other days" lists 6 days) |
+
+**The `reviewDay` clock.** The weekly review runs only on the review day, and the iOS simulator follows the Mac's
+clock, so this scenario moves the app's "now" (`services.now()`) forward by whole days, keeping the time of day
+(`apps/mobile/src/devClock.ts`). The offset is kept in a small key-value file (`tothe100-dev-clock.db`, the number
+only) so a restart keeps it; a fresh install (clearing the app's data) or any other seed scenario sets it back to the
+real time. Store timestamps (`updated_at`) and the fake AI client keep the real time. The scenario also rewrites
+`onboarding_state.completed_at`, which the app otherwise never moves. A release build never reads the file:
+`withAppDevClock` returns the services untouched unless the seed is enabled, which
+`apps/mobile/release/releaseSafety.test.ts` checks.
 
 The code is `apps/mobile/src/debugSeed.ts` and `src/app/debug/seed-home.tsx`. Onboarding must be finished first
 (`subflows/home-keep-state.yaml` does that); the screen (`debug.seed`) writes the records, reloads the check-in and
@@ -167,6 +177,21 @@ goes to Home, or shows `debug.seed.state.error`.
 **It does nothing in a release build.** It runs only when both are true: `__DEV__` (false in every release build)
 and the build-time flag `EXPO_PUBLIC_E2E_SEED=1`, which Metro inlines when it bundles the JavaScript. Otherwise the
 link only opens Home. `apps/mobile/src/debugSeed.test.tsx` proves this (the store is never opened).
+
+### Snap or say scenario link (development builds only)
+
+```
+tothe100://debug/snap-fake?scenario=notFound|couldNotRead|connectionLost|hang|auto&plan=plus&counted=N&countedYesterday=N
+```
+
+Every value is optional, but at least one is needed; anything unknown shows `debug.snapFake.state.error` and changes
+nothing. `plan=plus` makes the app's one fake AI client Plus and keeps today's count (test 6e); `counted=N` adds N
+counted reads now (test 6b); `countedYesterday=N` adds N counted reads 1 ms before today's local midnight, within the
+last 24 hours but on the previous local day, which is what a time zone change leaves (test 6d); `scenario` sets how
+the next reads end. Then it goes to Home. The fake client lives in the app's memory, so open the link after any
+restart. It needs a development build **without** a backend configured (with `EXPO_PUBLIC_SUPABASE_URL` set the app
+uses the real client and the link shows the error). Gated like the seed link; the code is
+`apps/mobile/src/snapFakeLink.ts` and `src/app/debug/snap-fake.tsx`, tested in `src/snapFakeLink.test.tsx`.
 
 To run the `seed` flows, start Metro with the flag and pass `--dev-server`:
 
@@ -259,6 +284,7 @@ Already in the app (`apps/mobile`):
 | Toasts | | `home.toast.checkInDone`, `home.toast.changesSaved`, `home.toast.snapSaved` ("Saved to today.") |
 | Not built stub | `home.notBuilt` | `.title`, `.back`, and `home.notBuilt.target.<link>` (an empty view, not an accessibility element): `.target.areasToAdd`, `.howScoreWorks`, `.scoreConsent`, `.whatChanged`, `.whyScoreMoved`, `.weeklyReview`, `.connectedData`, `.focusDetail`, `.focusPicker`, `.target.area.<pillarId>`. Every Home link except the check-in opens it |
 | Seed link | `debug.seed` | `.state.seeding`, `.state.error` (development builds with the seed flag only, section 2) |
+| Snap or say scenario link | `debug.snapFake` | `.state.applying`, `.state.error` (development builds with the seed flag only, section 2) |
 | Need help | `needHelp.screen` | `needHelp.close`, `.title`, `.debugBanner` (development builds), `.footer`; layouts `needHelp.state.lines`, `.state.noVerifiedLine` (Azerbaijan, 5.1), `.state.notCovered` (3.1); `needHelp.emergency.text`, `needHelp.emergency.call`, `.emergency.second` (Japan 110), `.emergency.number` and `.emergency.secondNumber` with `needHelp.noCalls` (device can't call, or a tel:/sms: link failed); `needHelp.lines`, cards `needHelp.line.0` ... `.line.2` with `.number`, `.call`, `.text`, `.chat`; `needHelp.trust`, `.trust.message`; `needHelp.directory`; `needHelp.country.change`, `.country.list`, `.country.option.az` (`jp`, `us`, `gb`, `ie`, `ca`, `au`, `in`, `other`) |
 
 ### Snap or say test IDs (Sulaman, 30 Nov 2026)
@@ -310,13 +336,13 @@ Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fa
 - **No camera on a simulator.** `snap-relaunch-camera-off.yaml` restarts the app with the camera permission denied; "Take a photo" then opens the camera-off view and "Choose from gallery" the system picker, where `snap-pick-gallery-photo.yaml` picks the photo it added with `addMedia` (`apps/e2e/assets/meal-photo.png`). The real camera, the iOS camera permission prompt and "Open settings" stay on the device test sheet.
 - **No dictation.** "Say it" types into `snap.voice.field`; the app only ever sends the text (architecture 7.2), so it is the same input. Maestro types ASCII only on Android, so the Azerbaijani flow says "Salat dostlarla" and adds "Pivə" by typing "Piv" in the dish list.
 - **The Free count is in the app's memory** (the fake client is created once per app process). Every flow starts with `launchApp` and `stopApp: true`, so each starts at 0; `snap-free-limit.yaml` reaches the limit with three counted voice reads, no seed link needed.
-- **Failure states.** "Didn't catch that" is reachable now. "We didn't find food or drinks", "Couldn't read this photo", "The connection dropped", "Still reading" after 5 s, Cancel, and the 15-second give-up need the fake client's other scenarios, and the **Plus fair-use sheet** needs a paid plan; the app has no way to set either from outside (ask 1 below). Those two flows are written and `pending`.
+- **Failure states.** "Didn't catch that" is reachable now. "We didn't find food or drinks", "Couldn't read this photo", "The connection dropped", "Still reading" after 5 s, Cancel, and the 15-second give-up need the fake client's other scenarios, and the **Plus fair-use sheet** needs a paid plan: both are set with the snap-fake link (ask 1 below, done 30 Nov 2026), in `snap-fake-scenarios.yaml` and `snap-fair-use.yaml` (tag `seed`).
 - **Offline** is Android only (section 2, "Offline").
 
-**Test cases in [snap-confirm 11](../design/snap-confirm.md#11-test-cases-for-malik)** covered: 1 and 2 (`snap-discard`), 3, 4, 4a (in part) and 4b (`snap-free-limit`), 6b (`snap-fair-use`, pending), 6c and 8 (`snap-voice-drinks`), 7 (`snap-offline`, Android), 10 and 11 (`snap-voice-confirm-edits`), 12 (`snap-large-text`, screenshots for a person). Not by these flows: 5 (lab report photos are not built), 6 and 6a (time of day and time zones: the fake client's clock and time zone can't be set from a flow; covered by Gunduz's quota tests and the fake client's unit tests), 9 (chuhai is Japanese only; no Japanese snap flow yet), 13 (screen reader: device test sheet), 14 (colour check on screenshots: a person, until an automated check exists).
+**Test cases in [snap-confirm 11](../design/snap-confirm.md#11-test-cases-for-malik)** covered: 1 and 2 (`snap-discard`), 3, 4, 4a (in part) and 4b (`snap-free-limit`), 6b (`snap-fair-use`), 6d (`snap-paid-ceiling-24h`) and 6e (`snap-upgrade-same-day`) against the fake client, 6c and 8 (`snap-voice-drinks`), 7 (`snap-offline`, Android), 10 and 11 (`snap-voice-confirm-edits`), 12 (`snap-large-text`, screenshots for a person). Not by these flows: 5 (lab report photos are not built), 6 and 6a (time of day and time zones: the fake client's clock and time zone can't be set from a flow; covered by Gunduz's quota tests and the fake client's unit tests), 9 (chuhai is Japanese only; no Japanese snap flow yet), 13 (screen reader: device test sheet), 14 (colour check on screenshots: a person, until an automated check exists).
 
 **Asks for Sulaman** (found while writing the flows; none blocks the runnable flows):
-1. **A development-only scenario link** for the fake client, gated like the seed link (`__DEV__` and `EXPO_PUBLIC_E2E_SEED=1`, a no-op redirect to Home otherwise, a unit test for the release path): `tothe100://debug/snap-fake?scenario=notFound|couldNotRead|connectionLost|hang|auto`, `&plan=plus` and `&counted=N` (N counted reads today). It must act on the one client that `createAppSnapServices` uses (`appClient` in `snapServices.ts`), so the fake also needs a plan setter and a way to add counted reads. Then `snap-fake-scenarios.yaml` and `snap-fair-use.yaml` lose `pending`.
+1. **Done (Malik, 30 Nov 2026, with the founder's approval):** `tothe100://debug/snap-fake` (section 2, "Snap or say scenario link"). The ask was: **a development-only scenario link** for the fake client, gated like the seed link (`__DEV__` and `EXPO_PUBLIC_E2E_SEED=1`, a no-op redirect to Home otherwise, a unit test for the release path): `tothe100://debug/snap-fake?scenario=notFound|couldNotRead|connectionLost|hang|auto`, `&plan=plus` and `&counted=N` (N counted reads today). It must act on the one client that `createAppSnapServices` uses (`appClient` in `snapServices.ts`), so the fake also needs a plan setter and a way to add counted reads. Then `snap-fake-scenarios.yaml` and `snap-fair-use.yaml` lose `pending`.
 2. **"Saved to today." on the check-in path.** Done (Sulaman, 30 Nov 2026): from the Food card or the Drinks microphone the toast is drawn on the check-in sheet, above its footer (`checkIn.toast.snapSaved`), and not on Home under it. `snap-voice-drinks.yaml` asserts it.
 3. **"Say it": Continue can sit under the keyboard.** `SnapFrame` has no `KeyboardAvoidingView` and the field is multiline (Return adds a line), so on a phone the footer button may be hidden while typing or dictating, with no obvious way to close the keyboard on iOS. The flows use `hideKeyboard`; please check on a device (iPhone SE size, 200% text).
 4. **"Type it" after "Didn't catch that"** opens "Add an item" empty, not with the words that were said, and Back from there shows an empty confirm list under the label "AI read this. Check it looks right." although the AI read nothing. Halimat to confirm the wording for a typed-only list (a question, not a test failure).
@@ -344,16 +370,16 @@ Need help: "Change country" is now saved until the user changes it, and unverifi
 
 ### Weekly review flows (Malik, 30 Nov 2026)
 
-Five flows (tag `weeklyReview`) against Sulaman's screens from PR #64, plus tests 6d and 6e of [snap-confirm 11](../design/snap-confirm.md#11-test-cases-for-malik). `apps/e2e/src/weeklyReviewFlows.test.ts` checks in `pnpm test` that every ID they select exists in the app, every text they assert is the real English string, and that only the flows needing the proposed seed are pending. Device results: [e2e-run-2026-11-30.md](e2e-run-2026-11-30.md).
+Five flows (tag `weeklyReview`) against Sulaman's screens from PR #64, plus tests 6d and 6e of [snap-confirm 11](../design/snap-confirm.md#11-test-cases-for-malik). `apps/e2e/src/weeklyReviewFlows.test.ts` checks in `pnpm test` that every ID they select exists in the app, every text they assert is the real English string, and that the flows needing a review day use the `reviewDay` seed. Device results: [e2e-run-2026-11-30.md](e2e-run-2026-11-30.md).
 
-**Why four of them are pending.** The review exists only on the user's review day (Saturday, Sunday or Monday) from onboarding day 3 ([weekly review 2](../design/weekly-review.md#2-weeks-days-and-when-the-review-runs)). A fresh install is always on day 1, and no seed scenario moves the onboarding day, so a simulator cannot reach the review today. The iOS simulator follows the Mac's clock; only an Android emulator can be moved in time (`adb shell cmd alarm set-time`), which is not a way to run the suite.
+**How four of them reach the review.** The review exists only on the user's review day (Saturday, Sunday or Monday) from onboarding day 3 ([weekly review 2](../design/weekly-review.md#2-weeks-days-and-when-the-review-runs)). A fresh install is always on day 1, and the iOS simulator follows the Mac's clock, so these four flows use the `reviewDay` seed scenario (section 2, "Seed link"), which moves the development build's clock to the next Sunday and onboarding 6 days back. Until 30 Nov 2026 they were `pending`; they have not run on a device with the seed yet (Android waits for bug A1).
 
 [Weekly review test cases](../design/weekly-review.md#18-test-cases-for-malik) covered: 2 (in part: first review, typical day first, no teaser), 6 and 7 as the user sees them (follow-up only from 1 day; set back to 0 it goes; back to 1 nothing ticked), 10 (6.5 typed, English), 11, 14 (rows, newest first, at most 6; answering waits for ask 2), 21 (nothing pre-selected), 22 (in part: Choose an area and Back), 23 and 31. What is stored (null vs 0, `call_share`, `checkins` columns) stays with Sulaman's unit tests (`apps/mobile/src/weeklyReview.test.tsx`).
 
 **Asks** (none blocks the runnable flows):
-1. **Sulaman: a `reviewDay` seed scenario** for `tothe100://debug/seed-home`, gated like the others. It must give, on any real weekday: onboarding finished 6 days before the app's today; today is the review day (review days are Sat, Sun or Mon only, so this needs a development-only clock offset through `services.now()` or equivalent); first review, nothing answered, no focus row; 4 onboarding areas as `sixAreas` (Family and friends from close people), non-smoker, **drinker**; fewer than 4 check-in days in the review week. Then the four flows lose `pending` and `proposedSeedScenarios` in `homeAndHelpFlows.test.ts` becomes empty.
+1. **Done (Malik, 30 Nov 2026, with the founder's approval).** The ask was: **a `reviewDay` seed scenario** for `tothe100://debug/seed-home`, gated like the others. It must give, on any real weekday: onboarding finished 6 days before the app's today; today is the review day (review days are Sat, Sun or Mon only, so this needs a development-only clock offset through `services.now()` or equivalent); first review, nothing answered, no focus row; 4 onboarding areas as `sixAreas` (Family and friends from close people), non-smoker, **drinker**; fewer than 4 check-in days in the review week. Then the four flows lose `pending` and `proposedSeedScenarios` in `homeAndHelpFlows.test.ts` becomes empty.
 2. **Sulaman, Hirao: past-day chip IDs have 6 segments.** FoodCard and DrinksCard in "Fill in other days" use `weeklyReview.otherDays.open.food.option.<group>`, `.open.food.limit.answer.yes|no`, `.open.food.limit.option.<group>`, `.open.drinks.answer.<value>`; section 3 allows 2 to 5 segments, so no flow can select them (`pnpm test` rejects them). Weekly review build notes also spec them this way. Proposed: `weeklyReview.otherDays.food.option.<group>`, `.otherDays.limit.answer.yes|no`, `.otherDays.limit.option.<group>`, `.otherDays.drinks.answer.<value>`. Then `weeklyreview-other-days.yaml` adds the answer taps described in its comments.
-3. **Sulaman: the snap-fake link (Snap or say ask 1) also needs** `plan=plus` that keeps today's count (test 6e) and `countedYesterday=N` (test 6d). Gunduz: tests 6d and 6e against a local Supabase with a Plus test account, as the release check.
+3. **The snap-fake link with `plan=plus` (keeps today's count, test 6e) and `countedYesterday=N` (test 6d): done (Malik, 30 Nov 2026).** Still open, Gunduz: tests 6d and 6e against a local Supabase with a Plus test account, as the release check.
 
 The ID reader (`appTestIds.ts`) now also reads `` `weeklyReview.focus.idea${index}` `` (a placeholder inside the last segment) and `` `${testID}.${direction === 1 ? 'increase' : 'decrease'}` `` (both words), so stepper buttons such as `weeklyReview.social.days.increase` count as existing IDs.
 
@@ -394,7 +420,7 @@ Elements in the table are written relative to the root: `.why.travel` on Welcome
 - Use `optional: true` only for system or dev-tool pop-ups, never for our own screens (it would hide a missing element).
 - Take a screenshot at the end of each screen that is part of the localisation check.
 - Tag new flows (`smoke`, `language`, `onboarding`, `checkIn`, `home`, `needHelp`, or a new tag added to `knownTags` in `apps/e2e/src/flows.ts`). Use `pending` for a flow written before its screen, and remove it when the screen lands.
-- Check-in, paywall, quit mode and buddy invite flows are added with those features, as listed in the [test strategy](test-strategy.md#1-test-levels-and-tools). Home, "Need help?", Snap or say (with the fake AI client) and the weekly review have theirs (tags `home`, `needHelp`, `snap`, `weeklyReview`). Tag `backend` marks a flow that checks a rule the server enforces; it stays `pending` until it runs against a local backend.
+- Check-in, paywall, quit mode and buddy invite flows are added with those features, as listed in the [test strategy](test-strategy.md#1-test-levels-and-tools). Home, "Need help?", Snap or say (with the fake AI client) and the weekly review have theirs (tags `home`, `needHelp`, `snap`, `weeklyReview`). Tag `backend` marks a flow that checks a rule the server enforces: against a development build it checks the fake client's copy, and the same steps are still owed against a local backend as the release check.
 - Run `pnpm e2e:check` and `pnpm test` before pushing. In the PR, note which flows you ran, on which simulator or emulator, and the result (PR checklist, "Main flow").
 
 ## 6. Known limits
@@ -431,6 +457,8 @@ Google Play image, arm64), Maestro 2.6, Java from Android Studio. Both apps were
 
 No flow result says anything about the app yet: every failure above is in the device setup, before our first
 command. Unit and flow checks (`pnpm test`, `pnpm e2e:check`: 36 of 36 files valid) passed.
+
+**Step-by-step for iOS from a normal Terminal window: [ios-maestro-from-terminal.md](ios-maestro-from-terminal.md)** (30 Nov 2026; the agent session cannot start the iOS driver, finding E1).
 
 **What the founder can run** (one time, then the run itself), in a normal Terminal window:
 

@@ -1,6 +1,6 @@
 # Snap or say, "Didn't catch that" (snap-confirm 7.2), the one failure state the fake AI client gives without a
 # switch: words with no food, drink, activity or people in them are "not found", which the voice path shows as not
-# understood. The other failure states need the fake-scenario link (snap-fake-scenarios.yaml, pending).
+# understood. The other failure states use the fake-scenario link (snap-fake-scenarios.yaml).
 # Expected: the AI label still on top; "Didn't catch that. Try again or type it."; Free users see "This doesn't count
 # toward today's AI logs." (never how many are left); no error icon or red (checked on the screenshot).
 # "Try again" opens "Say it" with the words kept; "Type it" opens "Add an item" (no AI call), and a dish from the
