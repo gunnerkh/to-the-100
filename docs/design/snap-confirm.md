@@ -381,7 +381,7 @@ A bottom sheet at full height (it opens on top of the Snap or say screen, so it 
 
 **Checkbox variant (per-market setting, on for Azerbaijan until counsel answers [AZ question 7](../compliance/lawyer-questions-azerbaijan.md)):** the onboarding T4 pattern. The agreement line becomes the label of **one unticked checkbox** in the same footer place. "Agree and continue" looks the same and is **never disabled**; tapping it unticked shows "Tick the box to continue." (the onboarding string) and moves focus to the box. A ticked box followed by the secondary action (or close) counts as declined, exactly as in 15.3. The setting is per market, not per app language, so an Azerbaijani-language user elsewhere and an English-language user in Azerbaijan follow the market (Sulaman, ruling change 3). Everywhere else there is no checkbox.
 
-**Statement text:** the ruling (change 4) adds the words "which can show health information" after "lab reports"; Halimat updates `aiConsent.statement` and Seima the AZ and JA drafts in 15.6. The UK reading needs the line to name health information.
+**Statement text:** the ruling (change 4) adds the words "which can show health information" after "lab reports"; Halimat's final wording is in the table below and in [other screens, Consent ruling copy](other-screens.md); Seima updates the AZ and JA drafts in 15.6. The UK reading needs the line to name health information.
 
 **Turning the health-data consent off (cascade; ruling 3):** in Me → Privacy and data, turning off the health-data consent also stores an `ai_logging` row with `granted = false` (same moment, same outbox push, the health row first). Its existing dialog adds one line: "AI reading of photos and voice will turn off too." (Halimat writes the key; Seima translates). From then on everything in 15.4 "Turn off" applies to AI reading too: in-flight results are dropped, nothing is sent. **Turning the health-data consent back on never restores AI reading:** the AI row stays off, and the next tap of an AI feature runs the 15.1 order again: the AI consent screen, preceded by the health-data screen if that consent is off at the time. (The ruling says "shows both screens"; read here as "each missing consent is asked again, health first", since re-asking a consent the user just gave adds nothing. Dr. Fatima to confirm.)
 
@@ -395,7 +395,9 @@ A bottom sheet at full height (it opens on top of the Snap or say screen, so it 
 | `aiConsent.lab` | **Lab reports:** the AI sees the whole page, which may show your name. You can cover it before you take the photo. Only the numbers you confirm are saved. |
 | `aiConsent.choice` | **Your choice:** you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data. |
 | `aiConsent.readMore` | Read more |
-| `aiConsent.statement` | By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.statement` | By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.statementCheckbox` | I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. (Checkbox variant, Azerbaijan.) |
+| `aiConsent.tickBoxError` | Tick the box to continue. |
 | `aiConsent.agree` (string 273, exists) | Agree and continue |
 | `aiConsent.decline.food` = `snap.chooseFoodsInstead` | Choose foods instead (from Snap or say and from the gallery) |
 | `aiConsent.decline.drinks` = `common.notNow` | Not now (from the Drinks card microphone; returns to the card) |
