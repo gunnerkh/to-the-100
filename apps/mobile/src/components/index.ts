@@ -36,8 +36,15 @@ export { AppText, TextLink } from './OnboardingParts'
 export { PlaceholderScreen } from './PlaceholderScreen'
 export { PrivacySection } from './PrivacySection'
 export type { PrivacySectionProps } from './PrivacySection'
-export { AiConsentScreen, AiConsentView, SnapScreen } from './SnapScreen'
-export type { AiConsentDecline, AiConsentScreenProps, AiConsentViewProps, SnapScreenProps } from './SnapScreen'
+export { AiConsentScreen, AiConsentView, HealthConsentScreen, HealthConsentView, SnapScreen } from './SnapScreen'
+export type {
+  AiConsentDecline,
+  AiConsentScreenProps,
+  AiConsentViewProps,
+  HealthConsentScreenProps,
+  HealthConsentViewProps,
+  SnapScreenProps,
+} from './SnapScreen'
 export type { PlaceholderScreenProps } from './PlaceholderScreen'
 export { CatchUpCard, FocusPickerScreen, ReviewProgressEntry, WeeklyReviewScreen } from './WeeklyReviewScreen'
 export type { ReviewExit, WeeklyReviewScreenProps } from './WeeklyReviewScreen'

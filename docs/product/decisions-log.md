@@ -134,6 +134,14 @@ The founder agreed with Kataoka's recommendations for the next batch.
 | 45 | Hale name checks | **Approved to start:** native-speaker checks (AZ and JA), the domain and handle search, and Malik's 5-second user test. **The trademark lawyer is hired after 2-3 quotes.** | The checks listed in [naming review 7](../meetings/2026-11-30-naming-review.md). Hale stays the working name (decision 41) until they pass. |
 | 46 | AI vendor account | **Google Cloud Vertex AI, in an EU region, with no data retention, within the decision 32 budget.** | The founder creates the account and keeps the keys out of chat and the repo. Gunduz builds the Claude-on-Vertex adapter once the founder says the account is ready. |
 
+## Round 15: area detail and "How your score works" (30 Nov 2026)
+
+The founder approved Kataoka's answers K1-K6 to the open questions in the F8 build spec ([area detail 23](../design/pillar-detail.md#23-open-questions)).
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 47 | Area detail (F8) open questions K1-K6 | **K1:** area detail shows the area's weight ("worth up to 15 of the 100 points") and the user's points within the area ("11 of 15"). The area's contribution to today's total stays in Progress → Why my score moved. **K2:** "Make it my focus" in the middle of a week opens a confirm sheet; the new focus counts from today with its normal target, and days already counted for the old focus stay counted in its history. **K3:** the Me row "Method and sources" is renamed "How your score works" and opens the in-app screen. **K4:** the public method page moves to Coming soon; the "Full method and sources" link is hidden in V1. **K5:** current smokers see no points in Smoke-free (only "Points start from your quit date…"); the score still counts 0 there. **K6:** the quit-mode row on Home opens Smoke-free area detail, which has "Open your quit plan". | K1: the contribution changes when another area is added, which reads as the area changing by itself. K2: a shortened target would be a second number to explain. K4: the in-app screen and Why this matters already list the weights and sources; Hirao builds the page in `apps/web` after the P0s, reading the same content file, and the link comes back then. Added to the PRD's Coming soon list. K5: "0 of 13" in a smoker's biggest area reads as a verdict (UX review finding 4); **Dr. Fatima co-signs** the wording before it ships. K6: one row, one destination for everyone, at the cost of one extra tap for daily quit-plan users. Halimat applies K1-K6 to the [area detail spec](../design/pillar-detail.md); Sulaman builds; Malik covers them in its test cases. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
@@ -147,7 +155,7 @@ The founder agreed with Kataoka's recommendations for the next batch.
 - Quit-smoking mode
 - Simple buddy: invite 1-5 family or friends, see progress, preset cheers
 - Extras as badges and ticks
-- Methodology page; always-visible "Need help?" with verified crisis lines per country
+- In-app "How your score works" screen (the public web method page is Coming soon, decision 47); always-visible "Need help?" with verified crisis lines per country
 - Individual plan ($5/month or $39/year) and family plan ($8/month or $59/year, up to 5 people including the payer); first month free as the store's 1-month trial on both plans (decision 26)
 - Phones without Health Connect (for example Huawei without Google services) are not supported: clear message, manual entry (decision 28)
 - App lock, neutral notifications, in-app account deletion; one nudge a day
@@ -163,6 +171,7 @@ The founder agreed with Kataoka's recommendations for the next batch.
 - Ramadan / fasting mode
 - Huawei support (an adapter for phones without Health Connect; decision 28)
 - Portion sizes for food (v1 records only yes/no per food group; team decision, 29 Nov 2026)
+- Public method page on the web (`apps/web`); the "Full method and sources" link is hidden until it exists. Hirao builds it after the P0s (decision 47)
 
 **Still to decide in design:** how the one score, daily progress and pillar groups look on screen (decision 3).
 

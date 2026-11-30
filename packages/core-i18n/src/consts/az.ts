@@ -1030,8 +1030,15 @@ export const az: TranslationResource = {
       body: 'əvəzində həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz.',
     },
     readMore: 'Ətraflı',
+    // FOR SEIMA: the English changed (consent ruling 4: ", which can show health information," added). This is the
+    // old translation; please update it.
     statement:
       '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+    // FOR SEIMA: English copies of new keys (consent ruling 2, Halimat's final English); please translate.
+    // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
+    statementCheckbox:
+      'I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+    tickBoxError: 'Tick the box to continue.',
     agree: 'Razıyam, davam edin',
     decline: {
       lab: 'Əvəzində rəqəmləri yazın',
@@ -1076,6 +1083,17 @@ export const az: TranslationResource = {
       on: 'Açıq',
       off: 'Bağlı',
       loadError: 'Bu ayarı yükləmək mümkün olmadı.',
+      // FOR SEIMA: English copies of new keys (consent ruling 3, Halimat's final English); please translate.
+      healthData: 'Health information for your score',
+      healthDataHelper: 'Used only to build your score and suggestions.',
+      healthOff: {
+        title: 'Turn off use of your health information?',
+        body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
+        // Its own paragraph, only while AI reading is on.
+        aiLine: 'AI reading of photos and voice will turn off too.',
+        confirm: 'Turn off',
+        cancel: 'Keep on',
+      },
       aiOff: {
         title: 'Süni intellektlə oxuma söndürülsün?',
         body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',

@@ -1,6 +1,6 @@
 import { az, en, ja } from '@tothe100/core-i18n'
 import type { FoodDayRecord } from '@tothe100/platform-storage'
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createMemoryAiConsentGate, type MemoryAiConsentGate } from './aiConsentTestHarness'
 import type { AiExtractClient } from './aiExtractClient'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
@@ -97,7 +97,8 @@ const renderSnap = async ({ client, capture = createCapture(), startWith = 'choo
       </MealLogProvider>
     </Providers>,
   )
-  await screen.findByTestId(startWith === 'choose' ? 'snap.screen.takePhoto' : consent.current === 'granted' ? 'snap.voice' : 'snap.aiConsent')
+  const firstVoiceScreen = !consent.hasHealth ? 'snap.healthConsent' : consent.current === 'granted' ? 'snap.voice' : 'snap.aiConsent'
+  await screen.findByTestId(startWith === 'choose' ? 'snap.screen.takePhoto' : firstVoiceScreen)
   return { fake, capture, store, mealStore, handlers, consent }
 }
 
@@ -594,5 +595,153 @@ describe('the check-in cards', () => {
       mealStore.pullFromOtherPhone({ id: 'f-other', day: today, goodGroups: ['fruit'], limitGroups: [], source: 'photo', alcoholGrams: 0, logCount: 0, updatedAt: 't' })
     })
     expect(await screen.findByTestId('checkIn.food.fromLogs')).toHaveTextContent('From the meals you logged')
+  })
+})
+
+// Decision 44 and Dr. Fatima's consent ruling (30 Nov 2026): the health-data consent comes before the AI one.
+describe('health-data consent first (decision 44)', () => {
+  const noHealth = () => createMemoryAiConsentGate('needed', { hasHealth: false })
+
+  it('"Take a photo" without the health-data consent: the health-data screen first, nothing captured or sent', async () => {
+    const quota = jest.fn(async () => ({ status: 'ok' as const, quota: { plan: 'free' as const, limitKind: 'free_daily' as const, canRead: true } }))
+    const consent = noHealth()
+    const { capture } = await renderSnap({ consent, client: { quota, extract: async () => ({ status: 'not_found' }) } })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.healthConsent')).toBeTruthy()
+    expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
+    expect(screen.getByTestId('snap.healthConsent.decline')).toHaveTextContent('Not now')
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    expect(quota).not.toHaveBeenCalled()
+  })
+
+  it('agreeing (box ticked) stores the health-data grant, then shows the AI screen; agreeing there opens the camera', async () => {
+    const consent = noHealth()
+    const { capture } = await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+    expect(consent.healthDecisions).toEqual([true])
+    expect(consent.decisions).toEqual([])
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(consent.decisions).toEqual([{ granted: true, language: 'en' }])
+    expect(capture.takePhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('the button is never disabled: unticked, it shows "Tick the box to continue." and stores nothing', async () => {
+    const consent = noHealth()
+    await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.agree'))
+    expect(await screen.findByTestId('snap.healthConsent.tickBoxError')).toHaveTextContent(/Tick the box to continue\./)
+    expect(consent.healthDecisions).toEqual([])
+    expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
+  })
+
+  it('"Not now" (even with the box ticked) stores a health-data "no", shows no AI screen and goes back to Snap or say', async () => {
+    const consent = noHealth()
+    const { capture, handlers } = await renderSnap({ consent })
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.decline'))
+    expect(await screen.findByTestId('snap.screen.takePhoto')).toBeTruthy()
+    expect(consent.healthDecisions).toEqual([false])
+    expect(consent.decisions).toEqual([])
+    expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
+    expect(handlers.onChooseFoods).not.toHaveBeenCalled()
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+  })
+
+  it('✕ stores nothing and goes back to Snap or say', async () => {
+    const consent = noHealth()
+    await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.close'))
+    expect(await screen.findByTestId('snap.screen.takePhoto')).toBeTruthy()
+    expect(consent.healthDecisions).toEqual([])
+  })
+
+  it('from the Drinks card microphone: the health-data screen first; "Not now" goes back to the card', async () => {
+    const consent = noHealth()
+    const { handlers } = await renderSnap({ startWith: 'voice', consent })
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.decline'))
+    await waitFor(() => expect(handlers.onClose).toHaveBeenCalled())
+    expect(consent.healthDecisions).toEqual([false])
+    expect(consent.decisions).toEqual([])
+  })
+
+  it('from the gallery (camera off): the same order', async () => {
+    const consent = createMemoryAiConsentGate('granted')
+    const { capture } = await renderSnap({ consent, capture: createCapture({ status: 'denied' }) })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.cameraOff')).toBeTruthy()
+    // Health turned off elsewhere (Me) before the gallery tap: AI reading went off with it.
+    await consent.withdrawHealth()
+    await fireEvent.press(screen.getByTestId('snap.cameraOff.gallery'))
+    expect(await screen.findByTestId('snap.healthConsent')).toBeTruthy()
+    expect(capture.choosePhoto).not.toHaveBeenCalled()
+  })
+
+  it('health turned back on: the next AI tap shows only the AI screen (AI reading was not restored)', async () => {
+    const consent = createMemoryAiConsentGate('granted')
+    await consent.withdrawHealth()
+    await consent.grantHealth()
+    await renderSnap({ consent })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+    expect(screen.queryByTestId('snap.healthConsent')).toBeNull()
+  })
+})
+
+describe('AI consent checkbox variant (consent ruling 2, Azerbaijan)', () => {
+  const azGate = () => createMemoryAiConsentGate('needed', { market: 'az' })
+
+  it('one unticked box labelled with the agreement line, in the footer above the button; no plain statement', async () => {
+    await renderSnap({ consent: azGate() })
+    await takePhoto()
+    const box = await screen.findByTestId('snap.aiConsent.checkbox')
+    expect(box.props.accessibilityState).toMatchObject({ checked: false })
+    expect(box).toHaveTextContent(/I agree that To-the-100 sends .*, which can show health information, to \{AI_VENDOR_NAME\} to be read, as described above\./)
+    expect(screen.queryByTestId('snap.aiConsent.statement')).toBeNull()
+  })
+
+  it('tapping "Agree and continue" unticked shows "Tick the box to continue." and stores nothing', async () => {
+    const consent = azGate()
+    const { capture } = await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.aiConsent.tickBoxError')).toHaveTextContent(/Tick the box to continue\./)
+    expect(consent.decisions).toEqual([])
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+  })
+
+  it('ticked, the button stores the grant and opens the camera', async () => {
+    const consent = azGate()
+    const { capture } = await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(consent.decisions).toEqual([{ granted: true, language: 'en' }])
+    expect(capture.takePhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('ticked, then the secondary button: counts as declined', async () => {
+    const consent = azGate()
+    const { handlers } = await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.decline'))
+    await waitFor(() => expect(handlers.onChooseFoods).toHaveBeenCalled())
+    expect(consent.decisions).toEqual([{ granted: false, language: 'en' }])
+  })
+
+  it('other markets keep the statement above the button and no box', async () => {
+    await renderSnap({ consent: createMemoryAiConsentGate('needed', { market: 'eu' }) })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.aiConsent.statement')).toHaveTextContent(/which can show health information/)
+    expect(screen.queryByTestId('snap.aiConsent.checkbox')).toBeNull()
   })
 })

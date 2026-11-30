@@ -57,11 +57,51 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); export my data; delete my account.
 6. Notifications: daily check-in time, weekly review day, nudge on or off, quit reminders. Shows "Reminders are off in your phone's settings" when the permission is off.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
-8. How your score works (G46): opens the in-app method screen, which links to the full public method page and opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); was "Method and sources", open question K3 for Kataoka).
+8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
 9. Language and units.
 10. Help and contact; About; Terms.
 
 **Delete account:** two steps ("Delete everything?" then confirm). Explains what is deleted and that it can't be undone; cancels subscription guidance link to the app store.
+
+### Consent ruling copy (Halimat, 30 Nov 2026)
+
+From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) ("Required changes" 3 and 4), approved by the founder. Sulaman takes the English from here; Seima does AZ and JA (ruling change 5). All lines are LEGAL: final wording waits for counsel, like the rest of [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026). Kataoka: snap-confirm 15.2's `aiConsent.statement` row needs the same new text.
+
+**1. AI consent agreement line (changed).** Key `aiConsent.statement` (exists in `en.ts`, replace the value). The quotes are the curly ones already in `en.ts`:
+
+> By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.
+
+- Placement (ruling 2): in the **sticky footer, directly above "Agree and continue"**, so it is visible whenever the button can be tapped, at every text size. At 200% the footer grows (line, then button, then the secondary button); the paragraphs above scroll. The line is body text (17 pt), not secondary size.
+- Test ID unchanged: `snap.aiConsent.statement`.
+
+**1a. Checkbox variant (markets that need it; on for Azerbaijan).** New keys, same pattern as onboarding T4. Ticking is the act here, so the label drops "By tapping …"; Dr. Fatima to confirm:
+
+| Key | English |
+|---|---|
+| `aiConsent.statementCheckbox` (new) | I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.tickBoxError` (new) | Tick the box to continue. |
+
+- One unticked box in the sticky footer, the label as its text, whole row 48 pt tall and tappable. The button is never disabled; tapping it unticked shows `aiConsent.tickBoxError` under the box (announced). Ticked, then the secondary action: stored as declined (ruling 2).
+- Suggested test IDs: `snap.aiConsent.checkbox`, `snap.aiConsent.tickBoxError`.
+
+**2. Turning off the health-data consent (new dialog).** Me → Privacy and data gets a row for the onboarding screen 3 consent, next to the AI reading row. No dialog for it exists yet in `en.ts`, so all keys are new. The AI line is Dr. Fatima's exact wording; the other lines are mine, for Dr. Fatima (HW) and Seima.
+
+| Key | English |
+|---|---|
+| `me.privacy.healthData` (new, row) | Health information for your score |
+| `me.privacy.healthDataHelper` (new, row helper) | Used only to build your score and suggestions. (Same words as onboarding screen 3's `consent.pointUse`, so Seima can reuse the translation.) |
+| `me.privacy.healthOff.title` (new) | Turn off use of your health information? |
+| `me.privacy.healthOff.body` (new) | Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me. |
+| **`me.privacy.healthOff.aiLine` (new, ruling 3)** | **AI reading of photos and voice will turn off too.** |
+| `me.privacy.healthOff.confirm` (new) | Turn off |
+| `me.privacy.healthOff.cancel` (new) | Keep on |
+
+- Row state words reuse `me.privacy.on` / `me.privacy.off`.
+- "What you've already saved stays" matches the AI dialog; Dr. Fatima to confirm it against [score display rules open question 4](score-display-rules.md) (what happens to check-in answers without this consent).
+- `aiLine` is a **separate paragraph after the body**, shown **only when AI reading is On** (if it's already off the line would say nothing true). Same dialog style as "Turn off AI reading?": no red, primary "Turn off", secondary "Keep on".
+- "Turn off" stores the health-data consent `granted = false` **and**, if AI reading was on, an `ai_logging` row `granted = false` at the current AI consent version, at once, on the phone, then syncs both (ruling 3). The AI reading row then shows "Off".
+- **Turning health back on doesn't turn AI reading back on.** The toggle opens onboarding screen 3's consent (never flips silently); after it, AI reading stays Off, and the next AI tap shows both screens in order (decision 44).
+- Suggested test IDs (Malik to add to e2e 3 with the build): row `me.privacy.healthData` with `.on` / `.off`; dialog root `me.healthOff` with `.title`, `.body`, `.aiLine`, `.confirm`, `.cancel`, `.saveError`.
 
 ## Need help?
 

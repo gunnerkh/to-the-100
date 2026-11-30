@@ -1,6 +1,14 @@
 import type { ConsentRecord, OnboardingRepository } from '@tothe100/platform-storage'
 import type { Outbox } from '@tothe100/platform-sync'
-import { aiConsentText, aiConsentVersionFor, aiLoggingConsentPurpose } from './consts'
+import {
+  aiConsentText,
+  aiConsentVersionFor,
+  aiLoggingConsentPurpose,
+  consentMarketFor,
+  consentVersionFor,
+  healthConsentPurpose,
+  type ConsentMarket,
+} from './consts'
 
 // The AI reading consent gate (snap-confirm 15; compliance 3.3). Check 1 before anything is captured or sent: the
 // latest local `aiLogging` decision must be a grant at the current text's major version. Every decision is a new
@@ -13,6 +21,9 @@ import { aiConsentText, aiConsentVersionFor, aiLoggingConsentPurpose } from './c
 export type AiConsentStatus = 'granted' | 'needed' | 'changed'
 
 export type AiConsentGate = {
+  // The consent market from the device region: the health-data text's version and whether the AI screen uses the
+  // checkbox variant (consent ruling 2: on for Azerbaijan).
+  market: ConsentMarket
   // Decision 44: 'needed' whenever the health-data consent is off, or was off when the AI grant was made.
   status: () => Promise<AiConsentStatus>
   // Decision 44: Snap or say asks for the health-data consent first when this is false, then the AI consent.
@@ -24,6 +35,12 @@ export type AiConsentGate = {
   // Before an AI read: pushes a decision still waiting in the outbox, so the server has it before `ai-extract`.
   // Never throws: offline or a failed push leaves the read to the server's own answer.
   beforeRead: () => Promise<void>
+  // Decision 44, from Snap or say and Me: stores a health-data grant (the onboarding text's version for the market)
+  // and asks sync to push it. Never turns AI reading back on (consent ruling 3).
+  grantHealth: () => Promise<void>
+  // Health-data "no" (Snap or say's health screen declined, or Me → turn off). Stores health "no" and, when AI reading
+  // was on, AI "no" in one transaction (consent ruling 3). Throws when nothing could be stored.
+  withdrawHealth: () => Promise<{ aiWithdrawn: boolean }>
 }
 
 export type AiConsentSync = {
@@ -34,12 +51,16 @@ export type AiConsentSync = {
 }
 
 export type AiConsentGateDependencies = {
-  openConsents: () => Promise<Pick<OnboardingRepository, 'recordConsent' | 'aiLoggingConsent' | 'hasHealthConsent'>>
+  openConsents: () => Promise<
+    Pick<OnboardingRepository, 'recordConsent' | 'aiLoggingConsent' | 'hasHealthConsent' | 'withdrawHealthConsent'>
+  >
   // Null when sync cannot open (the decision still counts on the phone; it is pushed by a later sync).
   openSync: () => Promise<AiConsentSync | null>
   newId: () => string
   now: () => Date
   currentMajor?: number
+  // The device region (ISO 3166 code), null when unknown.
+  region?: string | null
 }
 
 const consentsTable = 'consents'
@@ -69,32 +90,71 @@ const openSyncSafely = async (openSync: AiConsentGateDependencies['openSync']): 
   }
 }
 
-export const createAiConsentGate = ({ openConsents, openSync, newId, now, currentMajor = aiConsentText.major }: AiConsentGateDependencies): AiConsentGate => ({
-  status: async () => aiConsentStatusFor(await (await openConsents()).aiLoggingConsent(), currentMajor),
+export const createAiConsentGate = ({
+  openConsents,
+  openSync,
+  newId,
+  now,
+  currentMajor = aiConsentText.major,
+  region = null,
+}: AiConsentGateDependencies): AiConsentGate => {
+  const market = consentMarketFor(region)
+  return {
+    market,
 
-  hasHealthConsent: async () => (await openConsents()).hasHealthConsent(),
+    status: async () => aiConsentStatusFor(await (await openConsents()).aiLoggingConsent(), currentMajor),
 
-  decide: async (granted, language) => {
-    const consents = await openConsents()
-    const sync = await openSyncSafely(openSync)
-    await consents.recordConsent({
-      id: newId(),
-      purpose: aiLoggingConsentPurpose,
-      version: aiConsentVersionFor(language),
-      granted,
-      recordedAt: now().toISOString(),
-      deviceId: sync?.deviceId ?? null,
-    })
-    sync?.request('recordSaved')
-  },
+    hasHealthConsent: async () => (await openConsents()).hasHealthConsent(),
 
-  beforeRead: async () => {
-    try {
-      const sync = await openSync()
-      if (!sync || (await sync.outbox.pendingIds(consentsTable)).size === 0) return
-      await sync.syncNow()
-    } catch {
-      // Offline or the push failed: the server answers `consent_required` if it really has no grant.
-    }
-  },
-})
+    decide: async (granted, language) => {
+      const consents = await openConsents()
+      const sync = await openSyncSafely(openSync)
+      await consents.recordConsent({
+        id: newId(),
+        purpose: aiLoggingConsentPurpose,
+        version: aiConsentVersionFor(language),
+        granted,
+        recordedAt: now().toISOString(),
+        deviceId: sync?.deviceId ?? null,
+      })
+      sync?.request('recordSaved')
+    },
+
+    beforeRead: async () => {
+      try {
+        const sync = await openSync()
+        if (!sync || (await sync.outbox.pendingIds(consentsTable)).size === 0) return
+        await sync.syncNow()
+      } catch {
+        // Offline or the push failed: the server answers `consent_required` if it really has no grant.
+      }
+    },
+
+    grantHealth: async () => {
+      const consents = await openConsents()
+      const sync = await openSyncSafely(openSync)
+      await consents.recordConsent({
+        id: newId(),
+        purpose: healthConsentPurpose,
+        version: consentVersionFor(market),
+        granted: true,
+        recordedAt: now().toISOString(),
+        deviceId: sync?.deviceId ?? null,
+      })
+      sync?.request('recordSaved')
+    },
+
+    withdrawHealth: async () => {
+      const consents = await openConsents()
+      const sync = await openSyncSafely(openSync)
+      const result = await consents.withdrawHealthConsent({
+        version: consentVersionFor(market),
+        recordedAt: now().toISOString(),
+        deviceId: sync?.deviceId ?? null,
+        newId,
+      })
+      sync?.request('recordSaved')
+      return result
+    },
+  }
+}

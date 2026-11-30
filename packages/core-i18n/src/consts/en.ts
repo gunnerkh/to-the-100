@@ -1066,8 +1066,13 @@ export const en = {
       body: 'you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data.',
     },
     readMore: 'Read more',
+    // Consent ruling 2 and 4: names health information (UK ICO); sits in the sticky footer above the button.
     statement:
-      'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports to {AI_VENDOR_NAME} to be read, as described above.',
+      'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+    // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
+    statementCheckbox:
+      'I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+    tickBoxError: 'Tick the box to continue.',
     agree: 'Agree and continue',
     decline: {
       lab: 'Type the numbers instead',
@@ -1113,6 +1118,17 @@ export const en = {
       on: 'On',
       off: 'Off',
       loadError: "This setting couldn't be loaded.",
+      // Consent ruling 3 (Halimat's final English, docs/design/other-screens.md "Consent ruling copy").
+      healthData: 'Health information for your score',
+      healthDataHelper: 'Used only to build your score and suggestions.',
+      healthOff: {
+        title: 'Turn off use of your health information?',
+        body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
+        // Its own paragraph, only while AI reading is on.
+        aiLine: 'AI reading of photos and voice will turn off too.',
+        confirm: 'Turn off',
+        cancel: 'Keep on',
+      },
       aiOff: {
         title: 'Turn off AI reading?',
         body: "Photos, voice and lab reports won't be sent for reading. What you've already saved stays. You can still choose foods and type numbers.",

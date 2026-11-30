@@ -7,7 +7,23 @@
 | Entry points | Home: Your areas rows, Health numbers row, Today's Sleep and Steps rows, score card ("How it works"). Me: "How your score works". Progress: Why my score moved (when Progress is built). Deep links (section 2.3) |
 | Related | [PRD F8, F2, F5, F7, F9, F13](../product/prd.md), [scoring spec 3-10](../scoring/scoring-spec.md), [score display rules](score-display-rules.md), [Home build spec 6](home-and-pillars.md#6-your-areas-the-pillar-row-slot-f), [weekly review 8 (focus picker) and K6 (focus days)](weekly-review.md), [Need help 2](need-help.md#2-how-to-reach-it), [compliance 2.2, 2.3, 6.3, 6.4](../compliance/compliance.md), [glossary](../process/glossary.md) (G03, G04, G24-G27, G42, G46, G53, G59-G63), [string inventory 252-268](../localisation/string-inventory.md), [e2e test IDs](../qa/e2e.md#3-test-id-convention) |
 | Data | `ScoreResult` and `PillarResult` from `@tothe100/core-scoring` (per-component `earned`/`max`), the input builder's windows, `focus`, `weekly_answers`, `periodic_answers`, `checkins`, `health_daily`, health number readings, profile (hide weight numbers, quit mode), score consent |
-| Sign-off needed | Kataoka (open questions K1-K6), Dr. Fatima (F1-F8, and every string marked HW), Seima (all strings; AZ and JA), Malik (sections 19 and 22), Hirao (build note 20.3, progress counts) |
+| Sign-off needed | Dr. Fatima (F4, F7, F9 before release, and every string marked HW), Seima (all strings; AZ and JA), Malik (sections 19 and 22), Hirao (build note 20.3, progress counts). Kataoka's K1-K6 and Dr. Fatima's F1, F2, F3, F5, F6, F8: resolved, see below |
+
+> **Founder decisions K1-K6, 30 Nov 2026** (Kataoka's questions, section 23):
+> - **K1:** area detail shows the area's weight ("worth up to 15 of the 100 points") and the user's points in the area ("11 of 15"); never the area's contribution to today's total (section 8).
+> - **K2:** "Make it my focus" mid-week opens the confirm sheet; the new focus counts from today with its normal target; days already counted for the old focus stay counted (section 13).
+> - **K3:** the Me row is renamed "How your score works" and opens the in-app screen ([other screens, Me row 8](other-screens.md#me-tab)).
+> - **K4:** the public method page moves to Coming soon. The "Full method and sources" link is **hidden in v1** (section 14.1 row 11).
+> - **K5:** current smokers see no points lines in Smoke-free (section 11). **Co-signed by Dr. Fatima (1 Dec 2026)** on one condition: How your score works says Smoke-free counts 0 until the quit date (section 14.3).
+> - **K6:** the Home Smoke-free row in quit mode opens Smoke-free area detail, which has "Open your quit plan" (section 2.1).
+
+> **Dr. Fatima's answers, 1 Dec 2026** ([f8-and-consent-answers-2026-12-01](../compliance/f8-and-consent-answers-2026-12-01.md), PR #85). F4, F7 and F9 stay open until before release.
+> - **F1:** the research word "Good" becomes **"Moderate"** (`scoreInfo.evidence.moderate`), always after "Research:" so it can't read as "moderate drinking" (sections 12, 14.2).
+> - **F2:** new `scoreInfo.whatItIsnt` text (section 14.1 row 3).
+> - **F3:** no Body idea when BMI is under 18.5, or under 22 from age 65; unknown age uses the under-65 rule. Never show BMI, waist-to-height, VO2 max or an imported cardio-fitness grade (sections 5.3, 9.4, 9.8).
+> - **F5:** agreed. Never "safe", "within limits" or "moderate drinking"; the limit is "the score's weekly line" (section 9.7).
+> - **F6:** agreed. Also, Home's Today Sleep and Steps rows are hidden when score consent is off ([score display rules H1](score-display-rules.md#priority-table); section 2.1).
+> - **F8:** new home lines and focus idea (section 11).
 
 "Pillar" is an internal word (glossary G05). On screen it is always **area**. This spec calls the screen **area detail**; code may keep `pillar` in names and keys.
 
@@ -29,12 +45,13 @@
 |---|---|---|
 | Home, Your areas | Area row `home.area.<pillarId>` (all 11, including `healthNumbers`) | Area detail for that area |
 | Home, Health numbers row card | The row (same `home.area.healthNumbers`) | Area detail: Health numbers |
-| Home, Smoke-free row with "Quit plan ›" or "Quit plan · day 12 ›" | `home.area.smokeFree` | Area detail: Smoke-free (quit plan state, section 11). Always area detail, never the quit plan screen directly, so the row does one thing for everyone |
+| Home, Smoke-free row with "Quit plan ›" or "Quit plan · day 12 ›" | `home.area.smokeFree` | Area detail: Smoke-free (quit plan state, section 11). Always area detail, never the quit plan screen directly, so the row does one thing for everyone (K6, decided). The quit plan is one tap further, through "Open your quit plan" |
 | Home, Today, Sleep row | `home.today.sleepRow` | Area detail: Sleep (except "Confirm in check-in", which opens the check-in, Home 4.1) |
 | Home, Today, Steps row | `home.today.stepsRow` | Area detail: Activity ("Check settings" still opens Me → Connected data) |
+| | | With score consent off, both Today rows are **hidden** (F6; [score display rules H1](score-display-rules.md#priority-table)), so with consent off area detail is reached only from Me → How your score works |
 | Home, score card | Whole card, "How it works" | How your score works (Home 3.3; building state: the card opens Areas to add, the separate "How it works" link opens How your score works) |
 | Home, score card | "See what changed" | How your score works, scrolled to What changed this week |
-| Me | **New row "How your score works"** (G46), in place of "Method and sources" (row 8, [other screens](other-screens.md#me-tab)) | How your score works. From there, every area row opens its area detail, so area detail is reachable from Me in two taps, also when Home hides the areas (score consent off) |
+| Me | **Row "How your score works"** (G46), renamed from "Method and sources" (row 8, [other screens](other-screens.md#me-tab); K3, decided) | How your score works. From there, every area row opens its area detail, so area detail is reachable from Me in two taps, also when Home hides the areas (score consent off) |
 | How your score works | Area row `scoreInfo.area.<pillarId>` | Area detail |
 | Area detail | "Why this matters" | Why this matters screen for that area (section 12) |
 | Area detail | "How your score works" | How your score works |
@@ -130,7 +147,7 @@ Areas made of one answer (Smoke-free, Body, Purpose, Health numbers, and Family 
 
 - **Loading (S0):** skeleton of the header, the next step card and two rows, for up to 1 second; screen reader "Loading {area}" (`pillar.detail.loadingA11y`). Never a 0 or an empty level.
 - **Error** (the stored result can't be read): "Couldn't load this area. Try again." (`pillar.detail.error`) with "Try again" (`common.tryAgain`). Back still works. Mood keeps Need help? above it.
-- **Offline:** everything works (all data and scoring are on the phone). Only links to the web change: source links on Why this matters and "Full method and sources" show "Needs internet" (`snap.offline.needsInternet` pattern; key `pillar.why.needsInternet`) and do nothing when tapped. No "Offline" banner on these screens (Home owns it).
+- **Offline:** everything works (all data and scoring are on the phone). Only links to the web change: source links on Why this matters (and "Full method and sources", once the public page exists; hidden in v1, K4) show "Needs internet" (`snap.offline.needsInternet` pattern; key `pillar.why.needsInternet`) and do nothing when tapped. No "Offline" banner on these screens (Home owns it).
 - **App lock:** hidden in the app switcher like every screen.
 
 ## 5. Your next step
@@ -173,7 +190,7 @@ Worked out when the screen opens, in this order:
 4. **No idea fits:** "Nothing to change here right now." (`pillar.detail.nothingToChange`). No button.
 
 Area exceptions:
-- **Body:** ideas are food and activity habits, never weight loss (compliance 6.3). If BMI is under 18.5 (any age) the Body card shows rule 4's line and no idea. Open question F3.
+- **Body:** ideas are food and activity habits, never weight loss (compliance 6.3). **No idea when the BMI is in a band the scoring config scores lower for being low** (F3, Dr. Fatima, 1 Dec 2026): under 18.5 before age 65, under 22 from age 65. No birth year: the under-65 rule. Then the Body card shows rule 4's line ("Nothing to change here right now.") and no button. Read the cut-offs from the scoring config's BMI bands, not from constants in the screen.
 - **Health numbers:** section 10.
 - **Smoke-free:** section 11.
 - **Mood:** ideas are practices ("Five quiet minutes for yourself each day"), never about the mood answers. The card never mentions mood level.
@@ -240,7 +257,7 @@ Small text (secondary size, at least 15 pt), after everything else. Heading "Poi
 6. **Latest data:** "Latest data: {when}" (`pillar.detail.latest`): "today at 09:12", "yesterday", or a date (`pillar.detail.when.*`). It is the time of the newest input in this area, not of the recalculation.
 7. Links (each 48 pt tall): **"Why this matters"** (`pillar.detail.whyMatters`) → section 12; **"How your score works"** (`scoreInfo.title`) → section 14.
 
-**What "share of the score" means here (decision, open question K1):** the area's weight ("worth up to 15 of the 100 points") and the user's points inside the area ("11 of 15"). We do **not** show the area's contribution to today's total (`100 × fraction × weight ÷ Σ measured weights`, scoring spec 8): it changes when another area is added, which reads as the area changing by itself. That figure stays in Progress → Why my score moved, as changes only.
+**What "share of the score" means here (K1, decided by the founder on 30 Nov 2026):** the area's weight ("worth up to 15 of the 100 points") and the user's points inside the area ("11 of 15"). We do **not** show the area's contribution to today's total (`100 × fraction × weight ÷ Σ measured weights`, scoring spec 8): it changes when another area is added, which reads as the area changing by itself. That figure stays in Progress → Why my score moved, as changes only.
 
 **Rounding.** Area points: `earned` rounded half up to a whole number; `max` is always whole. Part points: whole numbers by the **largest remainder** method so the part lines add up exactly to the area line shown. Never decimals, never a minus sign.
 
@@ -286,7 +303,7 @@ Section 11.
 | `strength` (3) | Strength days | `weeklyReview.q.strengthHelper` (exists) | "{avg} days a week on average, last 4 weeks" | Weekly review gap, plus "Add" when this week isn't answered yet |
 
 - `functional` (2) is coming soon: not shown here; listed in How your score works with "Coming soon".
-- No VO2 max value or percentile is shown (it would read as a fitness grade against other people); open question F3 covers it with Body.
+- **Never shown (F3, Dr. Fatima, 1 Dec 2026):** a VO2 max value or percentile, or a cardio-fitness grade imported from Apple Health or Health Connect ("Low", "Below average", "Above average" and the like). Only the date measured. These read as a fitness grade against other people.
 
 ### 9.5 Sleep (`sleep`, 8)
 
@@ -314,7 +331,8 @@ Status lines quote the user's answer and add nothing. "0" stays "Your answer: 0"
 |---|---|---|---|
 | `pattern` (6) | Drinks in the last 7 days | `checkIn.drinks.helper` (exists, 10 g) | Drinker: "{drinks, plural, one {# drink} other {# drinks}}, {days, plural, one {# day} other {# days}} answered" · Non-drinker from onboarding: "You told us you don't drink" (`pillar.alcohol.pattern.nonDrinker`) |
 
-- Never shows the weekly limit, a heavy-day line or "over". Those numbers are in How your score works only (open question F5).
+- Never shows the weekly limit, a heavy-day line or "over" (F5, agreed by Dr. Fatima, 1 Dec 2026; also fine on a shared phone with app lock off).
+- **Words (F5):** never "safe", "within limits" or "moderate drinking" in any alcohol string (and, as above, never "over"). Where any copy has to refer to the weekly number, it is **"the score's weekly line"**: it is the score's rule, not a health threshold.
 - Non-drinkers: no "Your data" list, never an alcohol-free count, never asked why (compliance 6.4).
 
 ### 9.8 Body (`body`, 6)
@@ -324,7 +342,7 @@ Status lines quote the user's answer and add nothing. "0" stays "Your answer: 0"
 | `bmi` (3) | Weight and height | — | "{weight} · added {date}" · Hide weight numbers: "Added {date}" (`pillar.body.bmi.statusHidden`) | "Add" (weight); no height: "Add your height in Profile" (`pillar.body.bmi.gapHeight`) |
 | `waistToHeight` (3) | Waist | "Measured around your middle, level with your belly button" | "{waist} · added {date}" · hidden: "Added {date}" | "Add" (waist) |
 
-- **Never shown:** BMI, the waist-to-height ratio, a band, "healthy weight", "overweight", a target weight. With "Hide weight numbers" on, no weight or waist number appears anywhere on these screens.
+- **Never shown (F3 confirmed by Dr. Fatima, 1 Dec 2026):** BMI, the waist-to-height ratio, a band, "healthy weight", "overweight", "underweight", a target weight. With "Hide weight numbers" on, no weight or waist number appears anywhere on these screens.
 - Pregnancy note: not in v1 scope (scoring spec 10, "to design"); not on this screen.
 
 ### 9.9 Mood (`mood`, 6)
@@ -393,9 +411,15 @@ Order of missing numbers: blood pressure, blood sugar, cholesterol.
 | **Quit mode, date passed** | Outline pill "Quit plan · day 12" (`home.areas.quitPlanDay`, Home 6) | "Day {day} of your quit plan." (`pillar.smokeFree.quitDay`) + "Open your quit plan" | Same | All lines (counts as quit under 1 year, scoring 6.3) |
 | Tobacco question skipped (S3) | "Not added yet" | 5.1 | Gap | Not counted line |
 
+**No points for current smokers (K5, decided 30 Nov 2026; co-signed by Dr. Fatima on 1 Dec 2026).** In the two S2 rows without a passed quit date, slot G shows no area points, counted-parts or part lines: "0 of 13" in the user's biggest area reads as a verdict. The score itself still counts 0 for the area; only the display changes. **Condition of the co-sign:** How your score works says so for everyone (section 14.3, `scoreInfo.smokeFreeQuit`), so the 0 is never hidden from the method.
+
 **What counts rows for Smoke-free:**
 - `tobaccoStatus` name "Tobacco and nicotine"; status by answer (`pillar.smokeFree.tobaccoStatus.status.*`): never "Never used tobacco or nicotine" · quit "Quit {years, plural, one {# year} other {# years}} ago" · quit under a year "Quit less than a year ago" · vape "Vapes only, no tobacco" · current "Currently smoking" · quit mode "Quit plan · day {day}".
-- Home line (`pillar.smokeFree.home.*`): "No one smokes inside your home" / "Someone smokes inside your home" / not answered: no line. HW (open question F8).
+- Home line (`pillar.smokeFree.home.*`, Dr. Fatima's wording, F8, 1 Dec 2026): "Your answer: no one smokes inside your home" (`.noOne`) / "Your answer: someone smokes inside your home" (`.someone`) / not answered: no line. Quoting it as the user's answer keeps it a fact they gave, not a judgement of anyone at home.
+
+**Smoke-free home focus idea (F8).** `focusIdea.smokeFree.smokeFreeHome` = "Talk with the people you live with about smoking outside". It replaces the draft "Keep your home smoke-free" and is offered only when the home answer is "someone".
+- **Focus-day counting check** ([weekly review K6](weekly-review.md)): it is a one-off conversation, not something done every day, and the phone can't see it. So in the focus library it has **check type Tap and a target of 1 day**: "Done today" once gives "1 of 1 day · done for this week" (`home.focus.reached`). With the usual 5-day target the user would be asked to have the same talk five times, or the focus would never be reached, which reads as failing. A mid-week change (section 13, K2) keeps this action's own target of 1, so K2's "normal target" rule still holds. Hirao: the library's per-action target must allow 1. **Seima and Sulaman:** `home.focus.days` and `home.focus.reached` are "{done} of {target} days…" today, which would show "1 of 1 days"; they need an ICU plural on `target` (`{target, plural, one {…day} other {…days}}`) before this idea ships.
+- The idea never names who smokes and never mentions health effects on others (no "second-hand smoke" line on this card).
 - No "Your data" list (the quit plan screen has the days count).
 - Never "addiction", "treatment", "therapy", "cure" (compliance 2.2 rule 6, G53).
 
@@ -406,7 +430,7 @@ Order of missing numbers: blood pressure, blood sugar, cholesterol.
 | Top bar | Back | — |
 | Title | "Why {area} matters" | `pillar.why.title` (AZ: `{area}` must not take a suffix; Seima) |
 | Why text | 1-3 sentences per area (table below) | `pillar.<pillarId>.why` **HW** |
-| Research line | "Research: Strong" / "Good" / "Early" with the one-line meaning (section 14.2) | `scoreInfo.evidence.label`, `scoreInfo.evidence.<level>`, `scoreInfo.evidence.<level>.meaning` |
+| Research line | "Research: Strong" / "Research: Moderate" / "Research: Early" with the one-line meaning (section 14.2) | `scoreInfo.evidence.label`, `scoreInfo.evidence.<level>`, `scoreInfo.evidence.<level>.meaning` |
 | Sources heading | "Sources" | `pillar.why.sourcesTitle` |
 | Source list | One row per study: authors, year, journal (never translated); tapping opens the DOI in the in-app browser; offline: "Needs internet" under the list | From the content file (build note 20.4) |
 | Link | "How your score works" | `scoreInfo.title` |
@@ -417,28 +441,29 @@ Order of missing numbers: blood pressure, blood sugar, cholesterol.
 |---|---|---|---|
 | Activity | Moving more during the day, including walking, is linked to a longer, healthier life. The gain is biggest for the first few thousand steps, then levels off, so you don't need extreme amounts. | Strong | Ekelund et al., BMJ 2019; Paluch et al., Lancet Public Health 2022 |
 | Fitness and strength | Good fitness and regular strength exercise are linked to a longer, healthier life, at every age. | Strong | Mandsager et al., JAMA Netw Open 2018; Momma et al., Br J Sports Med 2022 |
-| Sleep | Sleeping about 7 to 8 hours, at regular times, is linked to a longer, healthier life. | Good | Cappuccio et al., Sleep 2010 |
-| Body | Your waist and weight compared with your height are linked to long-term health. The ranges are wider from age 65. | Good | Global BMI Mortality Collaboration, Lancet 2016 |
-| Food | Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions. | Good | Shan et al., JAMA Intern Med 2023 |
+| Sleep | Sleeping about 7 to 8 hours, at regular times, is linked to a longer, healthier life. | Moderate | Cappuccio et al., Sleep 2010 |
+| Body | Your waist and weight compared with your height are linked to long-term health. The ranges are wider from age 65. | Moderate | Global BMI Mortality Collaboration, Lancet 2016 |
+| Food | Eating more vegetables, fruit, whole grains, beans, nuts and fish, and fewer processed and very salty foods, is linked to a longer, healthier life. We count food groups, not calories or portions. | Moderate | Shan et al., JAMA Intern Med 2023 |
 | Smoke-free | Being smoke-free is the habit most strongly linked to a longer, healthier life. After quitting, the points rise each year. | Strong | Jha et al., NEJM 2013; Lloyd-Jones et al., Circulation 2022 (Life's Essential 8, for vaping) |
-| Alcohol | Less alcohol is linked to a longer, healthier life. No alcohol gets full points. | Good | Zhao et al., JAMA Netw Open 2023 |
-| Mood | Feeling well most days, and having ways to look after yourself, is linked to a longer, healthier life. The app never labels your mood. | Good | Cuijpers et al., Am J Psychiatry 2014 (open question F4) |
-| Family and friends | Regular contact with people you care about is linked to a longer, healthier life. | Good | Wang et al., Nat Hum Behav 2023; Holt-Lunstad et al., PLoS Med 2010 |
+| Alcohol | Less alcohol is linked to a longer, healthier life. No alcohol gets full points. | Moderate | Zhao et al., JAMA Netw Open 2023 |
+| Mood | Feeling well most days, and having ways to look after yourself, is linked to a longer, healthier life. The app never labels your mood. | Moderate | Cuijpers et al., Am J Psychiatry 2014 (open question F4) |
+| Family and friends | Regular contact with people you care about is linked to a longer, healthier life. | Moderate | Wang et al., Nat Hum Behav 2023; Holt-Lunstad et al., PLoS Med 2010 |
 | Purpose | Having a sense of purpose is linked to a longer, healthier life. The research is still early, so this area has 3 points. | Early | Alimujiang et al., JAMA Netw Open 2019 |
 | Health numbers | Knowing your blood pressure, blood sugar and cholesterol helps you and your doctor look after your health. The app never judges the numbers: you tell us if they're in the range your doctor gave you. | Strong | Lloyd-Jones et al., Circulation 2022 (Life's Essential 8) |
 
-No hazard ratios, percentages or "years" anywhere in the app copy; numbers from studies stay on the public method page.
+No hazard ratios, percentages or "years" anywhere in the app copy; numbers from studies stay out of the app (the public method page, Coming soon after v1, may carry them).
 
 ## 13. "Make it my focus"
 
-- **No focus this week:** tapping saves this action as this week's focus at once (`focus` row for the current focus week: `pillar` = this area, `action` = the idea id, counted days start today, K6 rules). Toast: "This week's focus: {action}" (`pillar.detail.focusSavedToast`), announced, at least 4 seconds. The card switches to 5.3 rule 1.
+- **No focus this week:** tapping saves this action as this week's focus at once (`focus` row for the current focus week: `pillar` = this area, `action` = the idea id, counted days start today, [weekly review](weekly-review.md) K6 focus-day rules). Toast: "This week's focus: {action}" (`pillar.detail.focusSavedToast`), announced, at least 4 seconds. The card switches to 5.3 rule 1.
 - **A focus exists this week:** a bottom sheet first (`area.changeFocus`):
   - Title "Change this week's focus?" (`pillar.changeFocus.title`)
   - Body "Your new focus starts today. Days already counted for {currentAction} stay counted." (`pillar.changeFocus.body`)
   - Primary "Change focus" (`pillar.changeFocus.confirm`); secondary "Keep current focus" (`pillar.changeFocus.keep`). Close ✕ = keep.
   - Confirm: same save and toast as above; the previous area goes into `dismissed_pillars` only if it was the weekly suggestion (weekly review 8 rule).
 - **Review day after "Save my week"** (next week's focus already saved): the sheet says "Your new focus starts tomorrow." (`pillar.changeFocus.bodyTomorrow`) and replaces next week's row instead.
-- Never changes the score. Never shown with score consent off (S1 has no next step). Exact counting for a mid-week change is open question K2; build it as written until then.
+- **Counting a mid-week change (K2, decided 30 Nov 2026):** the new focus counts from today with its **normal target** (for example "0 of 5 days" with 4 days left), never a target cut to the days left, so there is no second number to explain. Days already counted for the old focus stay counted in its history.
+- Never changes the score. Never shown with score consent off (S1 has no next step).
 
 ## 14. How your score works (methodology screen)
 
@@ -450,7 +475,7 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 |---|---|---|---|
 | 1 | Measured line | "{count} of 11 areas measured." (G04); fewer than 6: "{count} of 11 areas measured. Add {missing} more to see your score." · Score off: "Your score is off · Turn it on" (link, same as Home) | `scoreInfo.measuredCount`, `scoreInfo.measuredBuilding` (plural), `home.score.off` |
 | 2 | What it is | Heading "What the score is". "Your To-the-100 score adds up 11 habit areas linked to a longer, healthier life. Each area's points are based on published research." | `scoreInfo.whatItIsTitle`, `scoreInfo.intro` (**changed**: inventory 253 fixed English) |
-| 3 | What it isn't | Heading "What it isn't". "It's a habits score, not a medical test. It doesn't diagnose anything, and it isn't a forecast of how long you'll live. Talk to your doctor if you have questions about your health." | `scoreInfo.whatItIsntTitle`, `scoreInfo.whatItIsnt` **HW** (open question F2) |
+| 3 | What it isn't | Heading "What it isn't". "It's a habits score, not a medical test. It doesn't diagnose anything or predict how long you'll live. Talk to your doctor if you have questions about your health." | `scoreInfo.whatItIsntTitle`, `scoreInfo.whatItIsnt` (Dr. Fatima's wording, F2, 1 Dec 2026) |
 | 4 | How it adds up | Heading "How it adds up". Line "Points for each area, out of 100:". Then four group blocks in Home order, each a heading with its total, then its area rows (14.3) | `scoreInfo.addsUpTitle`, `scoreInfo.addsUpLine`, `scoreInfo.groupPoints` ("{group} · {points} points", inventory 254 fixed) |
 | 5 | Extras line | "Extras, like water or sunscreen, earn ticks only. They never add or take away points." | `scoreInfo.extras` |
 | 6 | Areas you haven't added | Heading "Areas you haven't added". "Areas you haven't added don't lower your score. It's based only on the areas you've added. You need at least 6 to see a number." | `scoreInfo.missingTitle`, `scoreInfo.measured` (**changed**: inventory 255, `{count}` removed, moved to section 1), `scoreInfo.minimum` |
@@ -458,7 +483,7 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 | 8 | How strong the research is | Heading "How strong the research is". "Each area shows how much research links it to a longer, healthier life. It describes the studies, not you." Then the three words and meanings (14.2) | `scoreInfo.evidenceTitle`, `scoreInfo.evidenceIntro`, 14.2 keys **HW** |
 | 9 | When it changes | Heading "When your score changes". "Your score is worked out on your phone when you open the app and after you add something. Your first 7 days build your baseline. After that, it's compared with your last weekly review day." | `scoreInfo.updatesTitle`, `scoreInfo.updates` |
 | 10 | What changed this week | Only when something changed in the last 7 days (14.4). Heading "What changed this week" | `scoreInfo.whatChanged` (inventory 257, now a heading) |
-| 11 | Links | "Full method and sources" (public page, in-app browser, in the app language; offline: "Needs internet") | `scoreInfo.methodLink` (inventory 256) |
+| 11 | Links | **Hidden in v1** (K4: the public method page is Coming soon). When the page exists: "Full method and sources" (public page, in-app browser, in the app language; offline: "Needs internet"). Gate it on a method page URL being set in the content file, so it appears without an app change | `scoreInfo.methodLink` (inventory 256; keep the key, not shown in v1) |
 | 12 | Version line | "Method version {version} · {date}" (secondary), from the scoring config | `scoreInfo.version` |
 | 13 | Footer | "A habits score, not a medical test." | `scoreInfo.footer` (inventory 258, G62, exists in batch 1) |
 
@@ -467,11 +492,12 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 | Level | Word on screen | Meaning line | Keys |
 |---|---|---|---|
 | `strong` | Strong | "Many large studies over many years point the same way." | `scoreInfo.evidence.strong`, `.strong.meaning` |
-| `good` | Good | "Large studies point the same way, with some open questions." | `scoreInfo.evidence.good`, `.good.meaning` |
+| `moderate` | Moderate | "Large studies point the same way, with some open questions." | `scoreInfo.evidence.moderate`, `.moderate.meaning` (was `good`; F1) |
 | `early` | Early | "Fewer studies so far, so the area has fewer points." | `scoreInfo.evidence.early`, `.early.meaning` |
 
 - Shown as "Research: Strong" (`scoreInfo.evidence.label`, "Research: {level}"). Plain text, no pill, no colour, no stars or bars, so it can't be confused with a level word.
-- **"Good" is also a level word (G25).** To keep them apart, the evidence word is always preceded by "Research:" and never sits in a pill. Seima: AZ and JA must use a different root from the level word (for example JA level 「順調」, research 「中程度」 or similar). Open question F1.
+- **"Moderate", not "Good" (F1, Dr. Fatima, 1 Dec 2026).** "Good" is a level word (G25), so the middle research word is "Moderate". It is **never shown without "Research:" in front**, so it can't read as "moderate drinking" (on the Alcohol line it reads "Research: Moderate"). Never in a pill. Seima: AZ and JA must use a root different from the level word "Good" (G25) and from any word for moderate drinking (for example JA research 「中程度」, never 「適度」).
+- The per-area mapping (section 12 table) is accepted: Strong for Activity, Fitness and strength, Smoke-free, Health numbers; Moderate for Food, Sleep, Body, Alcohol, Mood, Family and friends; Early for Purpose.
 - Proposed mapping per area: section 12 table. It's a design draft for Dr. Fatima and the advisors; it lives in the content file, not in code.
 
 ### 14.3 Group blocks and area rows
@@ -479,6 +505,7 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 - Group heading (header role): "Physical · 39 points", "Daily habits · 34 points", "Mind and people · 17 points", "Health numbers · 10 points" (G20-G23).
 - Area rows under it, in Home order, each **one button** (48 pt or more) to that area's detail: line 1 area name (body); line 2 secondary "Up to {weight} points · Research: {level}" (`scoreInfo.areaRow`). Chevron at the end (decorative).
 - Fitness and strength adds a third line: "Functional test (2 points): coming soon" (`scoreInfo.fitnessComingSoon`).
+- **Smoke-free adds a third line (K5 condition, Dr. Fatima, 1 Dec 2026):** "For people who smoke, this area counts 0 points until their quit date. After that, points rise each year." (`scoreInfo.smokeFreeQuit`, HW for Dr. Fatima's wording check). It is general method text, the same for every user, so the screen still shows nobody's own state. It is the one place the 0 is said, because area detail hides the points for current smokers (section 11).
 - No user levels or points in these rows (this screen explains the method; Home and area detail show the user's state). Rows look the same in every state.
 
 ### 14.4 What changed this week
@@ -501,7 +528,7 @@ Items from the last 7 days, newest first, each one line:
 | Score with a number | As 14.1 |
 | Fewer than 6 areas | Section 1 uses the building line |
 | Score consent off | Section 1 is "Your score is off · Turn it on"; section 10 hidden; everything else unchanged (it's general information). Area rows still open area detail (S1 state) |
-| Offline | Unchanged; "Full method and sources" and source links show "Needs internet" |
+| Offline | Unchanged (no web link on this screen in v1, K4) |
 | Loading | Never: all content ships with the app and the config |
 
 ## 15. Large text (150% and up, checked at 200%)
@@ -541,7 +568,7 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 
 ### 16.2 How your score works reading order
 
-Back · title (heading) · measured line · each section heading followed by its text · group headings · area rows ("Activity. Up to 15 points. Research: strong. Button.", `scoreInfo.areaRowA11y`) · level lines ("Getting started: under 45% of the area's points.") · What changed items · "Full method and sources, link" · version line · footer.
+Back · title (heading) · measured line · each section heading followed by its text · group headings · area rows ("Activity. Up to 15 points. Research: strong. Button.", `scoreInfo.areaRowA11y`) · level lines ("Getting started: under 45% of the area's points.") · What changed items · ("Full method and sources, link", not in v1) · version line · footer.
 
 ### 16.3 Other rules
 
@@ -561,7 +588,7 @@ Allow 40% extra for Azerbaijani; Japanese line height 1.6, breaks only between p
 | Building line | 2 of 4 days so far. Activity joins your score at 4. | "2/4 gün" pattern; "{area} sahəsi…" | 「4日中2日。4日になると活動量がスコアに加わります。」 (draft) | Wraps |
 | Not added (G27) | Not added yet | Hələ əlavə olunmayıb (+54%) | まだ追加していません | Level line wraps |
 | Gap helper | Parts you haven't added don't lower this area. | Long (+50%) | 「追加していない項目があっても、この項目は下がりません。」: 項目 is also "area" (G04); Seima to pick a word for "part" that isn't 項目 | Wraps |
-| Evidence word | Research: Good | Must not reuse "Yaxşı" (G25) | Must not reuse 「順調」 (G25) | Plain text |
+| Evidence word | Research: Moderate | Must not reuse "Yaxşı" (G25) or a word for moderate drinking | Must not reuse 「順調」 (G25) or 「適度」 | Plain text |
 | Why lines | 1-3 sentences | +40-60% | 2-4 lines | Wrap freely |
 | Health numbers target line (G60) | In the target range your doctor gave you: Yes | "Həkiminizin dediyi aralıqdadır: Bəli" (never "norma") | 「医師から言われた範囲内：はい」 (never 目標) | Wraps |
 | Change focus body | Your new focus starts today. Days already counted for {action} stay counted. | `{action}` mid-sentence: put it after a colon in AZ | Quote the action in 「」 | Sheet scrolls at 200% |
@@ -631,12 +658,13 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 
 1. All **N** and **C** keys above and in sections 5, 9-14 (about 150 strings with the 11 why lines).
 2. **High:** the evidence words (must not reuse level words, 14.2); the gap helper "part" word in JA (not 項目); `pillar.detail.weight` and `buildingLine` with `{area}` (AZ suffix rule); `pillar.healthNumbers.targetLine` (AZ never "norma"; JA never 目標).
-3. **Dr. Fatima first (HW), then Seima:** the 11 why lines, `scoreInfo.whatItIsnt`, `scoreInfo.evidence.*`, `pillar.smokeFree.home.*`, `pillar.healthNumbers.askDoctor`, `pillar.alcohol.pattern.nonDrinker`.
-4. Inventory updates: 253 and 255 changed, 262 and 263 retired, 265 and 266 split.
+3. **Dr. Fatima first (HW), then Seima:** the 11 why lines (F9), `pillar.healthNumbers.askDoctor` (F7), `pillar.alcohol.pattern.nonDrinker`, `scoreInfo.smokeFreeQuit` (new, K5 condition).
+4. **Approved English, ready for Seima (Dr. Fatima, 1 Dec 2026):** `scoreInfo.whatItIsnt` (F2), `scoreInfo.evidence.*` with `moderate` replacing `good` (F1), `pillar.smokeFree.home.noOne` / `.someone` (F8), `focusIdea.smokeFree.smokeFreeHome` (F8). Also the plural fix on `home.focus.days` / `.reached` (section 11).
+5. Inventory updates: 253 and 255 changed, 262 and 263 retired, 265 and 266 split.
 
 ## 19. Test IDs
 
-Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments: `area` and `scoreInfo`.** Malik and Sulaman add them to the list in e2e 3 and to `apps/e2e/src/testIds.ts` in the build PR. Placeholders only in the last segment (so `appTestIds.ts` can read them).
+Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments: `area` and `scoreInfo`**, registered in e2e 3 and `apps/e2e/src/testIds.ts` (Halimat, 30 Nov 2026). Placeholders only in the last segment (so `appTestIds.ts` can read them).
 
 | Screen | Root | Elements |
 |---|---|---|
@@ -652,7 +680,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments
 | Change focus sheet | `area.changeFocus` | `area.changeFocus.confirm`, `.keep`, `.close` |
 | Why this matters | `area.why` | `area.why.title`, `area.why.text`, `area.why.evidence`, `area.why.source0` … `.source2`, `area.why.needsInternet`, `area.why.howScoreWorks` |
 | Toast | | `home.toast.focusSaved` (shown over area detail; shared toast host) |
-| How your score works | `scoreInfo.screen` | `scoreInfo.back`, `scoreInfo.screen.title`, `scoreInfo.measured`, `scoreInfo.turnOn` (score off); sections `scoreInfo.section.whatItIs`, `.whatItIsnt`, `.addsUp`, `.extras`, `.missing`, `.levels`, `.evidence`, `.updates`, `.whatChanged`; groups `scoreInfo.group.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; area rows `scoreInfo.area.<pillarId>`; `scoreInfo.whatChanged.item0` …; `scoreInfo.methodLink`, `scoreInfo.methodOffline`, `scoreInfo.version`, `scoreInfo.footer` |
+| How your score works | `scoreInfo.screen` | `scoreInfo.back`, `scoreInfo.screen.title`, `scoreInfo.screen.measured`, `scoreInfo.turnOn` (score off); sections `scoreInfo.section.whatItIs`, `.whatItIsnt`, `.addsUp`, `.extras`, `.missing`, `.levels`, `.evidence`, `.updates`, `.whatChanged`; groups `scoreInfo.group.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; area rows `scoreInfo.area.<pillarId>`; `scoreInfo.whatChanged.item0` …; `scoreInfo.screen.version`, `scoreInfo.screen.footer`. Not in v1 (K4): `scoreInfo.screen.methodLink`, `scoreInfo.screen.methodOffline`. **No test ID may equal a translation key** (`scoreInfo.measured`, `.version`, `.footer`, `.methodLink` are keys): the ID reader in `apps/e2e/src/appTestIds.ts` skips such literals unless the line says `testID` |
 | Me | | `tabs.me.howScoreWorks` (the new row) |
 
 Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://area/<pillarId>`; assert `area.detail.pillar.<pillarId>` and one `area.detail.state.*`.
@@ -662,11 +690,11 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 1. **Routes:** section 2.3. `HomeScreen`'s `open` pushes `/area/{pillar}`, `/how-score-works` and `/how-score-works?section=whatChanged` instead of the stub. Me gets the row.
 2. **One source of truth:** read the stored `ScoreResult` (the same one Home shows); never call the engine with different inputs here. Points come from `PillarResult.components[].earned`/`max`; state from `measured` and the 4.1 table.
 3. **Progress counts (new, Hirao and Gunduz):** the input builder already counts days, nights, taps and weeks for the minimum-data rules. Expose them per pillar, for example `pillarProgress(pillarId): { have: number; need: number; unit: 'days' | 'nights' | 'taps' | 'weeks' } | null`, built from the same windows and `minimumData` config, with unit tests at 0, need − 1 and need.
-4. **Content file** (with the scoring config, versioned like it): per area the evidence level, the why key, 1-3 sources (authors, year, journal, DOI); `scoreChanges.<version>` release lines; method page URL per language. The public method page (Kataoka K4) reads the same file.
+4. **Content file** (with the scoring config, versioned like it): per area the evidence level, the why key, 1-3 sources (authors, year, journal, DOI); `scoreChanges.<version>` release lines; an optional method page URL per language, empty in v1 (K4: the public page is Coming soon; while it's empty, How your score works shows no link). When the page is built, it reads the same file.
 5. **Not in this build:** a picker for the Mood practice (the gap shows without a link); the cut-down counter on Smoke-free; Progress links. Each is a follow-up, not a blocker.
 6. **Data lists (section 7)** come from the local tables: `health_daily` (steps, sleep), `checkins` (food, drinks), `weekly_answers` (strength, social), practice days. Days and weeks use the check-in day (04:00) and the review week, as everywhere else.
 7. **Units and formats:** `Intl.NumberFormat`, `Intl.DateTimeFormat`, `Intl.ListFormat` in the app language and region; durations "7 h 10 min" from the existing `home.sleepValue` pattern.
-8. **Focus save** (section 13) writes the `focus` row through the same function as the focus picker, so K6 counting and `dismissed_pillars` stay in one place.
+8. **Focus save** (section 13) writes the `focus` row through the same function as the focus picker, so focus-day counting (weekly review K6) and `dismissed_pillars` stay in one place.
 9. **Text sizes:** `maxFontSizeMultiplier` as on Home; pill and list layouts switch at font scale 1.5.
 
 ## 21. Acceptance criteria
@@ -676,14 +704,15 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 3. Area detail shows, in order: name and level line, (Mood) Need help?, the next step card, What counts, Your data (when it has values), Points and sources.
 4. Each of the states S1-S6 (and Smoke-free S2, Health numbers) shows exactly what sections 4.2, 10 and 11 say, for every area where it can happen.
 5. No missing value is ever shown as 0, "no data", "missing" or with a warning; every gap has the "don't lower" line.
-6. No red or amber, no level without its word, no BMI, ratio, VO2 max value, mood average, WHO-5 result, drink limit or health-number interpretation anywhere on these screens.
+6. No red or amber, no level without its word, no BMI, ratio, VO2 max value, imported cardio-fitness grade, mood average, WHO-5 result, drink limit or health-number interpretation anywhere on these screens.
 7. Area points shown equal `PillarResult.earned` rounded; part lines add up to the area line exactly.
 8. At most one primary button on each screen; How your score works has none.
 9. At 200% text on 390 x 844 and 360 x 800 (EN, AZ, JA): the next step card and its button are on area detail's first screen (Mood: Need help? and the card title); nothing truncates on either screen.
 10. Screen reader reads both screens in the section 16 order, with the labels given; every control is labelled.
-11. With score consent off, area detail shows no level, points, data or next step, and How your score works still explains the method.
+11. With score consent off, area detail shows no level, points, data or part statuses, and no next step (F6, confirmed); Home hides the Today Sleep and Steps rows; How your score works still explains the method.
 12. Every string is a key with English copy; Dr. Fatima has signed off every HW string before release.
 13. Offline, both screens work; only web links show "Needs internet".
+14. In v1, How your score works has no "Full method and sources" link (K4).
 
 ## 22. Test cases (for Malik)
 
@@ -700,42 +729,42 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 11. Part points: seed an area whose parts round awkwardly (3.4 + 3.4 + 3.4 = 10.2): area "10 of …", parts 4 + 3 + 3 (largest remainder), never 3 + 3 + 3.
 12. Area with all points: "You have all {n} points in this area.", no primary button.
 13. Measured area, no focus this week: "Make it my focus" saves, toast "This week's focus: …", card shows "This week's focus" and "0 of 5 days" with "See your focus"; Home focus card shows the new focus.
-14. Measured area, another focus this week: the change sheet opens; "Keep current focus" changes nothing; "Change focus" saves; days counted for the old focus stay in its history.
+14. Measured area, another focus this week: the change sheet opens; "Keep current focus" changes nothing; "Change focus" saves; days counted for the old focus stay in its history; the new focus shows its normal target from today ("0 of 5 days"), not one cut to the days left (K2).
 15. Review day after "Save my week": the sheet says "starts tomorrow" and next week's focus row changes, not this week's.
 16. Mood: Need help? is the first control after the header in every state (including score off and error); no mood average or faces list anywhere; AZ: no Wellbeing questions row.
 17. Body with "Hide weight numbers": no weight or waist number, "Added {date}" only, Points replaced by the hidden line; level pill still shown.
-18. Body with BMI under 18.5: next step "Nothing to change here right now.", no idea, no button.
+18. Body with BMI under 18.5 (age 40): next step "Nothing to change here right now.", no idea, no button. Same for BMI 21 at age 67. BMI 21 at age 50, and BMI 21 with no birth year: an idea shows (F3).
 19. Health numbers, blood pressure only, answer "Not sure": row shows value, "Measured …", target line "Not sure", "Ask your doctor what your target is."; next step "Add your blood sugar from a recent test…"; no colour, range or "high/low" (string scan).
 20. Change the target answer from the row: sheet with three answers; choose "Yes"; points rise; the row says "Yes".
 21. Blood pressure reading 13 months old: "Last added {month year}. Add a reading from this year."; not counted.
 22. Current smoker: pill "Quit plan", "Start a quit plan" primary, no points lines, "Points start from your quit date…". Vape only: level pill and "A quit plan works for vaping too…". Quit mode day 12: "Day 12 of your quit plan." and "Open your quit plan".
 23. Non-drinker: "You told us you don't drink"; no data list; no alcohol-free count.
-24. Score consent off: Sleep row on Home opens Sleep with no level, "Your score is off" card with "Turn it on" link, no data, Points shows the weight line only; Turn it on → consent → back to Sleep in its normal state.
-25. How your score works: four groups with 39 · 34 · 17 · 10, eleven area rows with "Up to … points · Research: …", Fitness shows "Functional test (2 points): coming soon"; level lines; footer "A habits score, not a medical test."
+24. Score consent off: Home shows no Today Sleep or Steps row (`home.today.sleepRow`, `home.today.stepsRow` not visible). Me → How your score works → `scoreInfo.area.sleep` opens Sleep with no level, "Your score is off" card with "Turn it on" link, no data, Points shows the weight line only; Turn it on → consent → back to Sleep in its normal state.
+25. How your score works: four groups with 39 · 34 · 17 · 10, eleven area rows with "Up to … points · Research: …", Fitness shows "Functional test (2 points): coming soon"; Smoke-free shows "For people who smoke, this area counts 0 points until their quit date…" (K5 condition); the middle research word is "Research: Moderate", never "Good" (F1); "What it isn't" reads "…doesn't diagnose anything or predict how long you'll live…" (F2); level lines; footer "A habits score, not a medical test."
 26. Fewer than 6 areas: How your score works line "5 of 11 areas measured. Add 1 more to see your score."
 27. Scoring config update within 7 days: Home "See what changed" opens How your score works scrolled to What changed this week with the release lines. Older than 7 days: section hidden, screen opens at the top.
-28. Airplane mode: both screens work; "Full method and sources" and source links show "Needs internet" and don't open anything.
+28. Airplane mode: both screens work; source links on Why this matters show "Needs internet" and don't open anything. How your score works has no "Full method and sources" link at all in v1 (K4; `scoreInfo.screen.methodLink` not visible, online or offline).
 29. 200% text, AZ and JA, 360 x 800 and 390 x 844: Fitness and strength, Health numbers and Mood area details: name wraps, next step button on the first screen (Mood: card title), no truncation; How your score works group headings wrap.
 30. VoiceOver and TalkBack: order and labels as in section 16; part rows read as one element; focus returns to the next step card after an Add flow.
-31. String scan over `pillar.*` and `scoreInfo.*` in all three languages: no "missing", "no data", "high", "low", "normal", "abnormal", "predict", "risk", disease names, "goal", "please", "!"; AZ no "norma", JA no 目標 in health-number strings.
+31. String scan over `pillar.*` and `scoreInfo.*` in all three languages: no "missing", "no data", "high", "low", "normal", "abnormal", "predict", "risk", disease names, "goal", "please", "!"; in alcohol strings no "safe", "within limits", "moderate drinking" (F5); "Moderate" only right after "Research:" (F1); AZ no "norma", JA no 目標 in health-number strings.
 32. Automated colour check: no red or amber on either screen.
 
 ## 23. Open questions
 
 | # | Question | For |
 |---|---|---|
-| K1 | **"Share of the score"** is shown as the area's weight ("worth up to 15 of the 100 points") and points inside the area ("11 of 15"). The contribution to today's total (which changes when other areas are added) is not shown, and stays in Why my score moved. Agree? | Kataoka |
-| K2 | **"Make it my focus" mid-week** (section 13): replace this week's focus from today with a confirm sheet; days already counted for the old focus stay counted in its history; the new focus counts from today with its normal target (for example "0 of 5 days" with 4 days left). Alternative: cap the target at the days left. I recommend the normal target, because a shortened target is a second number to explain | Kataoka |
-| K3 | **Me row:** rename "Method and sources" (other screens, Me row 8) to "How your score works" and open the in-app screen, which links to the full public page. This is also how area detail is reached when Home hides the areas (consent off). I've updated [other screens](other-screens.md#me-tab) to match; confirm | Kataoka |
-| K4 | **Public method page:** who builds it (`apps/web`), its URL per language, and when. Until it exists, the "Full method and sources" link is hidden (the in-app screen and Why this matters already list weights and sources) | Kataoka |
-| K5 | **Current smokers see no points** in Smoke-free (only "Points start from your quit date…"), because "0 of 13" in the user's biggest area reads as a verdict (UX review finding 4). The score itself still counts 0 there. Agree? | Kataoka, Dr. Fatima |
-| K6 | **Quit mode row on Home** opens Smoke-free area detail (with "Open your quit plan") rather than the quit plan screen, so the row does one thing for everyone. One extra tap for daily quit-plan users. Agree, or open the quit plan directly in quit mode? | Kataoka |
-| F1 | **Evidence words and mapping** (12 and 14.2): Strong / Good / Early with their meaning lines, and the per-area mapping (Strong: Activity, Fitness and strength, Smoke-free, Health numbers; Good: Food, Sleep, Body, Alcohol, Mood, Family and friends; Early: Purpose). Is "Good" acceptable given the level word clash, or should it be "Moderate"? | Dr. Fatima (advisors to confirm the mapping) |
-| F2 | **"What it isn't"** says "it isn't a forecast of how long you'll live". Is naming lifespan in a denial acceptable, or should it be only "It's a habits score, not a medical test. It doesn't diagnose anything."? | Dr. Fatima |
-| F3 | **Body and Fitness:** (a) Body offers food and activity ideas as next steps (never weight loss) except when BMI is under 18.5; is 18.5 the right line for 65+ too (the 65+ BMI bands score under 22 lower)? (b) We never show BMI, waist-to-height ratio or a VO2 max value or percentile; the weight and waist values only when not hidden. Agree? | Dr. Fatima |
-| F4 | **Mood:** no mood history on area detail (only counts and practice days); and the Mood source is a depression study (Cuijpers 2014). Is that citation acceptable on the sources list, or should Mood cite a wellbeing study instead? | Dr. Fatima |
-| F5 | **Alcohol:** area detail lists drinks per day and the 7-day total, and never the weekly limit or a heavy-day line (those are only on the method page). Acceptable on a shared phone with app lock off? | Dr. Fatima |
-| F6 | **Score consent off:** area detail shows no personal data at all (no level, points, data list or part statuses), only the method. Home's Today rows still show steps and sleep. Is that the right line, or may the data list show too? | Dr. Fatima |
-| F7 | **Health numbers:** the "Not sure" helper "Ask your doctor what your target is." and the expired line "Last added {month year}. Add a reading from this year." | Dr. Fatima |
-| F8 | **Smoke-free home line:** "Someone smokes inside your home" as a plain status, with "Keep your home smoke-free" as the next step. The smoker may be someone else; is this fair, or should the next step be left out? | Dr. Fatima |
-| F9 | **The 11 why lines** in section 12 | Dr. Fatima |
+| K1 | **Resolved (founder, 30 Nov 2026).** Show the area's weight ("worth up to 15 of the 100 points") and the user's points in the area ("11 of 15"); not the contribution to today's total, which stays in Why my score moved. Section 8 | — |
+| K2 | **Resolved (founder, 30 Nov 2026).** Mid-week "Make it my focus" opens the confirm sheet; the new focus counts from today with its normal target; old days stay counted. Section 13 | — |
+| K3 | **Resolved (founder, 30 Nov 2026).** The Me row is renamed "How your score works" and opens the in-app screen. [Other screens](other-screens.md#me-tab), section 2.1 | — |
+| K4 | **Resolved (founder, 30 Nov 2026).** The public method page moves to Coming soon; the "Full method and sources" link is hidden in v1. Sections 14.1, 20.4 | — |
+| K5 | **Resolved (founder, 30 Nov 2026; co-signed by Dr. Fatima, 1 Dec 2026).** Current smokers see no points in Smoke-free, only "Points start from your quit date…". The score still counts 0 there, and How your score works says so (the co-sign condition, section 14.3). Section 11 | — |
+| K6 | **Resolved (founder, 30 Nov 2026).** The quit-mode row on Home opens Smoke-free area detail, with "Open your quit plan". Section 2.1 | — |
+| F1 | **Resolved (Dr. Fatima, 1 Dec 2026).** "Good" becomes "Moderate" (`scoreInfo.evidence.moderate`), always after "Research:". Mapping as drafted. Sections 12, 14.2 | — |
+| F2 | **Resolved (Dr. Fatima, 1 Dec 2026).** "It's a habits score, not a medical test. It doesn't diagnose anything or predict how long you'll live. Talk to your doctor if you have questions about your health." Section 14.1 | — |
+| F3 | **Resolved (Dr. Fatima, 1 Dec 2026).** No Body idea under BMI 18.5, or under 22 from age 65 (unknown age: under-65 rule). Never BMI, waist-to-height, VO2 max or an imported cardio-fitness grade. Sections 5.3, 9.4, 9.8 | — |
+| F4 | **Mood:** no mood history on area detail (only counts and practice days); and the Mood source is a depression study (Cuijpers 2014). Is that citation acceptable on the sources list, or should Mood cite a wellbeing study instead? | Dr. Fatima, before release |
+| F5 | **Resolved (Dr. Fatima, 1 Dec 2026).** Agreed. Never "safe", "within limits" or "moderate drinking"; the weekly number is "the score's weekly line". Section 9.7 | — |
+| F6 | **Resolved (Dr. Fatima, 1 Dec 2026).** Agreed: no personal data on area detail with consent off. Home's Today Sleep and Steps rows are hidden too ([score display rules H1](score-display-rules.md#priority-table)). Sections 2.1, 22 test 24 | — |
+| F7 | **Health numbers:** the "Not sure" helper "Ask your doctor what your target is." and the expired line "Last added {month year}. Add a reading from this year." | Dr. Fatima, before release |
+| F8 | **Resolved (Dr. Fatima, 1 Dec 2026).** Home lines "Your answer: someone smokes inside your home" / "Your answer: no one smokes inside your home"; focus idea "Talk with the people you live with about smoking outside" (tap, target 1 day, so it works with focus-day counting). Section 11 | — |
+| F9 | **The 11 why lines** in section 12 | Dr. Fatima, before release |

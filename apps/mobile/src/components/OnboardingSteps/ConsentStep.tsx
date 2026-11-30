@@ -1,33 +1,19 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { healthConnectInstallUrl } from '@tothe100/platform-health'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { consentCheckboxKeys, consentMarketFor, spacing } from '../../consts'
-import { useHealthConnection, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
+import { useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
 import {
   AppText,
   ConsentCheckbox,
-  Disclosure,
+  HealthConsentDetails,
+  HealthConsentPoints,
   OnboardingScreen,
   PrimaryButton,
   SecondaryButton,
   StatusMessage,
 } from '../OnboardingParts'
-
-type PointProps = { icon: 'heart-outline' | 'ban-outline' | 'trash-outline'; text: string }
-
-const Point = ({ icon, text }: PointProps) => {
-  const themeColors = useThemeColors()
-  return (
-    <View style={styles.point}>
-      <Ionicons name={icon} size={26} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-      <View style={styles.pointText}>
-        <AppText>{text}</AppText>
-      </View>
-    </View>
-  )
-}
 
 // Screen 3 (compliance 3.3): the health-data consent comes first and is separate from terms. Only
 // "Connect" with the box ticked gives consent; "Not now" always stores a decline, ticked box or not
@@ -132,11 +118,7 @@ export const ConsentStep = () => {
         </>
       }
     >
-      <View style={styles.points}>
-        <Point icon="heart-outline" text={t('onboarding.consent.pointUse')} />
-        <Point icon="ban-outline" text={t('onboarding.consent.pointAds')} />
-        <Point icon="trash-outline" text={t('onboarding.consent.pointDelete')} />
-      </View>
+      <HealthConsentPoints />
       <View style={styles.consent}>
         <ConsentCheckbox
           label={t(consentCheckboxKeys[market])}
@@ -153,12 +135,7 @@ export const ConsentStep = () => {
         {showSaveError ? (
           <StatusMessage text={t('onboarding.consent.saveError')} testID="onboarding.consent.saveError" />
         ) : null}
-        <Disclosure label={t('common.readMore')} testID="onboarding.consent.readMore">
-          <AppText>{t('onboarding.consent.details.what')}</AppText>
-          <AppText>{t('onboarding.consent.details.where')}</AppText>
-          <AppText>{t('onboarding.consent.details.howLong')}</AppText>
-          <AppText>{t('onboarding.consent.details.rights')}</AppText>
-        </Disclosure>
+        <HealthConsentDetails testID="onboarding.consent.readMore" />
       </View>
       {phase === 'connecting' ? <StatusMessage text={t('common.loading')} /> : null}
     </OnboardingScreen>
@@ -166,17 +143,6 @@ export const ConsentStep = () => {
 }
 
 const styles = StyleSheet.create({
-  points: {
-    gap: spacing.card,
-  },
-  point: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.card,
-  },
-  pointText: {
-    flex: 1,
-  },
   consent: {
     gap: spacing.item,
   },

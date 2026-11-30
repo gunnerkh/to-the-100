@@ -5,9 +5,11 @@ import { useCheckIn, useIsOffline, useMealLogs, useSnapFlow, useThemeColors, typ
 import { snapLanguageOf } from '../../snapDrinks'
 import type { SnapItem, SnapSource } from '../../snapItems'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { aiConsentUsesCheckbox } from '../../consts'
 import { AiConsentView } from './AiConsentView'
 import { ChooseView } from './ChooseView'
 import { ConfirmView } from './ConfirmView'
+import { HealthConsentView } from './HealthConsentView'
 import { CameraOffView, CheckingView, FailedView, LimitView, ReadingView, VoiceInputView } from './StateViews'
 
 export type SnapScreenProps = {
@@ -114,6 +116,7 @@ const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFo
       return (
         <AiConsentView
           isChanged={phase.isChanged}
+          usesCheckbox={aiConsentUsesCheckbox(services.consent.market)}
           // From the Drinks card microphone: "Not now" goes back to the card; otherwise the Food card chips.
           decline={startWith === 'voice' ? 'notNow' : 'chooseFoods'}
           isSaving={phase.isSaving}
@@ -121,6 +124,19 @@ const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFo
           onAgree={flow.agreeToAi}
           onDecline={() => void flow.declineAi().then(startWith === 'voice' ? onClose : onChooseFoods)}
           // ✕ stores nothing and goes back to where the user was: the Snap or say screen, or the Drinks card.
+          onClose={startWith === 'voice' ? onClose : flow.backToChoose}
+        />
+      )
+    case 'healthConsent':
+      return (
+        <HealthConsentView
+          market={services.consent.market}
+          isSaving={phase.isSaving}
+          hasSaveError={phase.hasSaveError}
+          onAgree={flow.agreeToHealth}
+          // Declined: no AI screen; back to where the user was (consent ruling 3): the Snap or say screen, or the
+          // Drinks card. ✕ does the same without storing anything.
+          onDecline={() => void flow.declineHealth().then(startWith === 'voice' ? onClose : flow.backToChoose)}
           onClose={startWith === 'voice' ? onClose : flow.backToChoose}
         />
       )

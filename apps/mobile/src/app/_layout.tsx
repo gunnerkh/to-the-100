@@ -35,6 +35,8 @@ const RootLayout = () => {
                   <Stack.Screen name="need-help" options={{ presentation: 'fullScreenModal' }} />
                   {/* The AI reading consent from Me (snap-confirm 15.4); Snap or say shows it inside its own modal. */}
                   <Stack.Screen name="ai-consent" options={{ presentation: 'fullScreenModal' }} />
+                  {/* The health-data consent from Me when it is off (consent ruling 3). */}
+                  <Stack.Screen name="health-consent" options={{ presentation: 'fullScreenModal' }} />
                   {/* Pushed screens without the tab bar (weekly review section 3). Back is handled inside, step by
                       step, so the edge swipe is off rather than leaving the whole review. */}
                   <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />
