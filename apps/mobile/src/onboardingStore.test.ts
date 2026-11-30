@@ -1,3 +1,4 @@
+import { createHealthConsentChanges } from './healthConsentChanges'
 import { emptyAnswers } from './onboardingAnswers'
 import { createOnboardingStore } from './onboardingStore'
 import { createMemoryRepository } from './onboardingTestHarness'
@@ -26,6 +27,33 @@ describe('createOnboardingStore', () => {
 
   it('has no decision before the user is asked', async () => {
     expect((await createStore().store.load()).healthConsent).toBeNull()
+  })
+
+  it('reads the health-data decision alone, for a reload after a change outside onboarding (bug A4)', async () => {
+    const { store, repository } = createStore()
+    expect(await store.loadHealthConsent()).toBeNull()
+    repository.consents.push({ id: 'me', purpose: 'healthProcessing', version: 'v1', granted: false, recordedAt: 't' })
+    expect(await store.loadHealthConsent()).toBe('declined')
+  })
+
+  it('passes on changes to the health-data decision made outside onboarding; none without a source', () => {
+    const changes = createHealthConsentChanges()
+    const store = createOnboardingStore(createMemoryRepository(), {
+      consentPurpose: 'healthProcessing',
+      now: () => new Date(),
+      newId: () => 'id',
+      region: null,
+      language: 'en',
+      onHealthConsentChanged: changes.subscribe,
+    })
+    const listener = jest.fn()
+    const unsubscribe = store.onExternalChange?.(listener)
+    changes.notify()
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe?.()
+    changes.notify()
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(createStore().store.onExternalChange).toBeUndefined()
   })
 
   it('keeps the first completion time on later saves', async () => {

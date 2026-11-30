@@ -1,0 +1,279 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { createI18n } from '@tothe100/core-i18n'
+import {
+  createCheckInRepository,
+  createFoodDayRepository,
+  createOnboardingRepository,
+  type ConsentRecord,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
+import { useState, type ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { Text } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { createAiConsentGate, type AiConsentGate } from './aiConsent'
+import { addDays } from './checkInAnswers'
+import { createCheckInStore } from './checkInStore'
+import { CheckInProvider, HealthConsentScreen, HomeScreen, MealLogProvider, OnboardingProvider, PrivacySection } from './components'
+import { aiLoggingConsentPurpose, healthConsentPurpose } from './consts'
+import { createHealthConsentChanges } from './healthConsentChanges'
+import { useCheckIn, useMealLogs, type OnboardingServices } from './hooks'
+import { createMealLogStore } from './mealLogStore'
+import { emptyAnswers, emptyBaseline, emptyTobacco, serializeAnswers } from './onboardingAnswers'
+import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
+import { createOnboardingStore } from './onboardingStore'
+import type { SnapItem } from './snapItems'
+import { openTestDatabase } from './sync/testDatabase'
+
+// Bug A4: a health-data grant or withdrawal in Me reaches Home, the check-in and meal logs in the same session, on a
+// real (sql.js) database, with Home and Me → Privacy and data on screen together.
+
+// Monday 30 November 2026, 15:00; onboarding finished on 20 November; the review day is Monday, so the review card
+// shows while the score is on.
+const now = new Date(2026, 10, 30, 15, 0)
+const today = '2026-11-30'
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
+}))
+
+const safeAreaMetrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }
+
+const twoBeers: SnapItem = {
+  id: 'beer',
+  section: 'drink',
+  name: 'Beer',
+  goodGroups: [],
+  limitGroups: [],
+  drink: { kind: 'beer', volumeMl: 330, count: 2, strengthPercent: null },
+  activity: null,
+  people: null,
+  notSure: false,
+  notSureReason: null,
+  removed: false,
+}
+
+const sleepNight = (offset: number) => ({
+  sleepStart: new Date(2026, 10, 29 + offset, 23, 0).toISOString(),
+  sleepEnd: new Date(2026, 10, 30 + offset, 7, 0).toISOString(),
+})
+
+let ids = 0
+const newId = () => `id-${(ids += 1)}`
+
+const consentRow = (purpose: string, version: string, granted: boolean): ConsentRecord => ({
+  id: newId(),
+  purpose,
+  version,
+  granted,
+  recordedAt: '2026-11-20T10:00:00.000Z',
+})
+
+// A drinker who finished onboarding with health data connected, the health-data consent and AI reading both on,
+// and sleep answered on four mornings (enough areas for a score).
+const seedDatabase = async (db: SqlDatabase) => {
+  const onboarding = createOnboardingRepository(db)
+  await onboarding.saveState({
+    currentStep: 'save',
+    answers: serializeAnswers({
+      ...emptyAnswers,
+      alcohol: 'yes',
+      healthConnection: 'connected',
+      tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+      profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
+      baseline: { ...emptyBaseline, closePeople: '3-5' },
+      rhythm: { ...emptyAnswers.rhythm, reviewDay: 'mon' },
+    }),
+    completedAt: '2026-11-20T10:00:00.000Z',
+    updatedAt: '2026-11-20T10:00:00.000Z',
+  })
+  await onboarding.recordConsent(consentRow(healthConsentPurpose, '2026-11-29-eu', true))
+  await onboarding.recordConsent(consentRow(aiLoggingConsentPurpose, '1.0-en', true))
+  const checkIns = createCheckInRepository(db)
+  for (const offset of [-3, -2, -1, 0]) {
+    await checkIns.saveAnswers(addDays(today, offset), sleepNight(offset), { updatedAt: now.toISOString(), newId })
+  }
+}
+
+// What the check-in and meal logs see, for the assertions, plus a way to confirm a log as Snap or say does.
+let confirmLog: ((items: readonly SnapItem[]) => Promise<void>) | null = null
+const Probe = () => {
+  const checkIn = useCheckIn()
+  const mealLogs = useMealLogs()
+  confirmLog = mealLogs?.status === 'ready' ? (items) => mealLogs.confirm(today, items, 'voice', 'en') : null
+  return <Text testID="probe.health">{checkIn.status !== 'ready' ? 'loading' : checkIn.health ? 'read' : 'none'}</Text>
+}
+
+// Home and Me → Privacy and data in one session; "turn on" opens the health-data consent screen from Me.
+const Session = ({ gate }: { gate: AiConsentGate }) => {
+  const [isConsentOpen, setIsConsentOpen] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const closeConsent = () => {
+    setIsConsentOpen(false)
+    setReloadKey((value) => value + 1)
+  }
+  return (
+    <>
+      <HomeScreen onOpen={jest.fn()} />
+      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={() => setIsConsentOpen(true)} reloadKey={reloadKey} />
+      {isConsentOpen ? <HealthConsentScreen gate={gate} onDone={closeConsent} /> : null}
+      <Probe />
+    </>
+  )
+}
+
+const renderSession = async () => {
+  const db = await openTestDatabase()
+  await seedDatabase(db)
+  const changes = createHealthConsentChanges()
+  const gate = createAiConsentGate({
+    openConsents: async () => createOnboardingRepository(db),
+    openSync: async () => null,
+    newId,
+    now: () => now,
+    region: 'GB',
+    onHealthConsentChanged: changes.notify,
+  })
+  const healthAdapter = createFakeHealthAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] })
+  const services: OnboardingServices = createFakeServices({ now: () => now, healthAdapter })
+  const checkInRepository = createCheckInRepository(db)
+  const foodDays = createFoodDayRepository(db)
+
+  const Providers = ({ children }: { children: ReactNode }) => (
+    <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+      <I18nextProvider i18n={createI18n({ language: 'en' })}>
+        <OnboardingProvider
+          openStore={async () =>
+            createOnboardingStore(createOnboardingRepository(db), {
+              consentPurpose: healthConsentPurpose,
+              now: () => now,
+              newId,
+              region: 'GB',
+              language: 'en',
+              onHealthConsentChanged: changes.subscribe,
+            })
+          }
+          services={services}
+        >
+          <CheckInProvider openStore={async () => createCheckInStore(checkInRepository, { now: () => now, newId })}>
+            <MealLogProvider openStore={async () => createMealLogStore(foodDays, { now: () => now, newId })}>{children}</MealLogProvider>
+          </CheckInProvider>
+        </OnboardingProvider>
+      </I18nextProvider>
+    </SafeAreaProvider>
+  )
+
+  await render(
+    <Providers>
+      <Session gate={gate} />
+    </Providers>,
+  )
+  await screen.findByTestId('home.today')
+  await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('read'))
+  await screen.findByTestId('me.privacy.healthData.on')
+  await waitFor(() => expect(confirmLog).not.toBeNull())
+  return { db, gate, healthAdapter, checkInRepository }
+}
+
+const turnHealthOff = async () => {
+  await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
+  await fireEvent.press(await screen.findByTestId('me.healthOff.confirm'))
+  await screen.findByTestId('me.privacy.healthData.off')
+}
+
+const turnHealthOn = async () => {
+  await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
+  await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+  await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+  await screen.findByTestId('me.privacy.healthData.on')
+}
+
+const expectScoreOn = () => {
+  expect(screen.queryByTestId('home.score.state.off')).toBeNull()
+  expect(screen.getByTestId('home.areas')).toBeTruthy()
+  expect(screen.getByTestId('home.focus')).toBeTruthy()
+  expect(screen.getByTestId('home.review')).toBeTruthy()
+}
+
+// "Looks right" in Snap or say: stores the log and writes the day's check-in answers.
+const confirmTwoBeers = async () => {
+  await act(async () => {
+    await confirmLog?.([twoBeers])
+  })
+}
+
+beforeEach(() => {
+  confirmLog = null
+})
+
+describe('health-data consent changes reach Home, the check-in and meal logs at once (bug A4)', () => {
+  it('"Turn off" in Me: Home shows the score off with no areas, focus or review card, in the same session', async () => {
+    await renderSession()
+    expectScoreOn()
+
+    await turnHealthOff()
+
+    expect(await screen.findByTestId('home.score.state.off')).toBeTruthy()
+    expect(screen.queryByTestId('home.score.number', { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByTestId('home.areas')).toBeNull()
+    expect(screen.queryByTestId('home.focus')).toBeNull()
+    expect(screen.queryByTestId('home.review')).toBeNull()
+  })
+
+  it('after "Turn off" the check-in stops reading Health Connect', async () => {
+    const { healthAdapter } = await renderSession()
+
+    await turnHealthOff()
+
+    await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('none'))
+    const readsAfterOff = (healthAdapter.getPermissionStatus as jest.Mock).mock.calls.length
+    // Reloading the check-in (here: a confirmed log rewrites today's answers) reads nothing more.
+    await confirmTwoBeers()
+    expect((healthAdapter.getPermissionStatus as jest.Mock).mock.calls.length).toBe(readsAfterOff)
+    expect(healthAdapter.readDailySteps).toHaveBeenCalledTimes(1)
+  })
+
+  it('after "Turn off" a confirmed log writes no drinks answer; the food day itself is still kept', async () => {
+    const { db, checkInRepository } = await renderSession()
+
+    await turnHealthOff()
+    await waitFor(() => expect(confirmLog).not.toBeNull())
+    await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('none'))
+    await confirmTwoBeers()
+
+    expect((await checkInRepository.loadDay(today))?.drinks ?? null).toBeNull()
+    expect((await createFoodDayRepository(db).listDays(today, today))[0]?.alcoholGrams).toBeGreaterThan(0)
+  })
+
+  it('turning it back on shows the score again at once, and AI reading stays off (decision 44)', async () => {
+    const { gate, healthAdapter } = await renderSession()
+    expect(await gate.status()).toBe('granted')
+
+    await turnHealthOff()
+    await screen.findByTestId('home.score.state.off')
+    expect(await gate.status()).toBe('needed')
+
+    await turnHealthOn()
+
+    await waitFor(() => expect(screen.queryByTestId('home.score.state.off')).toBeNull())
+    await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('read'))
+    expectScoreOn()
+    expect(healthAdapter.readDailySteps).toHaveBeenCalledTimes(2)
+    expect(await gate.status()).toBe('needed')
+    expect(screen.getByTestId('me.privacy.aiReading.off')).toBeTruthy()
+  })
+
+  it('a log confirmed after turning back on writes the drinks answer again', async () => {
+    const { checkInRepository } = await renderSession()
+
+    await turnHealthOff()
+    await screen.findByTestId('home.score.state.off')
+    await turnHealthOn()
+    await waitFor(() => expect(screen.getByTestId('probe.health')).toHaveTextContent('read'))
+    await waitFor(() => expect(confirmLog).not.toBeNull())
+    await confirmTwoBeers()
+
+    await waitFor(async () => expect((await checkInRepository.loadDay(today))?.drinks).toBeGreaterThan(0))
+  })
+})

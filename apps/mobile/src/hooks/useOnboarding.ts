@@ -6,6 +6,7 @@ import { emptyAnswers, type ConsentDecision, type OnboardingAnswers } from '../o
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
 import { firstStep, type OnboardingSnapshot, type OnboardingStore } from '../onboardingStore'
 import { logStorageFailure } from '../storageFailureLog'
+import { useExternalReload } from './useExternalReload'
 
 export type SignInProvider = 'apple' | 'google' | 'email'
 
@@ -39,7 +40,8 @@ export type OnboardingStatus = 'loading' | 'error' | 'ready'
 export type OnboardingContextValue = {
   status: OnboardingStatus
   answers: OnboardingAnswers
-  // The latest health-data decision, read from the consents table (null: not asked yet).
+  // The latest health-data decision, read from the consents table (null: not asked yet). Read again whenever it
+  // changes outside onboarding (the store's onExternalChange), so it is never a stale copy.
   healthConsent: ConsentDecision | null
   currentStep: OnboardingStep
   completed: boolean
@@ -170,6 +172,11 @@ export const useOnboardingState = (
     setSnapshot(finished)
     setCompletedAt((current) => current ?? services.now().toISOString())
   }, [enqueueStrict, services])
+
+  // A health-data grant or withdrawal outside onboarding (Me, Snap or say, the consent screens, another phone): read
+  // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4).
+  const loadHealthConsent = useCallback((store: OnboardingStore) => store.loadHealthConsent(), [])
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHealthConsent, apply: setHealthConsent })
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 

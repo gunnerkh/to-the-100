@@ -61,6 +61,9 @@ export type AiConsentGateDependencies = {
   currentMajor?: number
   // The device region (ISO 3166 code), null when unknown.
   region?: string | null
+  // Called once a health-data grant or withdrawal is stored, so screens that read the decision (Home, the check-in,
+  // meal logs) read the consents table again in the same session (bug A4).
+  onHealthConsentChanged?: () => void
 }
 
 const consentsTable = 'consents'
@@ -97,6 +100,7 @@ export const createAiConsentGate = ({
   now,
   currentMajor = aiConsentText.major,
   region = null,
+  onHealthConsentChanged = () => undefined,
 }: AiConsentGateDependencies): AiConsentGate => {
   const market = consentMarketFor(region)
   return {
@@ -141,6 +145,7 @@ export const createAiConsentGate = ({
         recordedAt: now().toISOString(),
         deviceId: sync?.deviceId ?? null,
       })
+      onHealthConsentChanged()
       sync?.request('recordSaved')
     },
 
@@ -153,6 +158,7 @@ export const createAiConsentGate = ({
         deviceId: sync?.deviceId ?? null,
         newId,
       })
+      onHealthConsentChanged()
       sync?.request('recordSaved')
       return result
     },

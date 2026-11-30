@@ -23,6 +23,7 @@ import { getLocales } from 'expo-localization'
 import { Linking } from 'react-native'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
+import { createHealthConsentChanges } from './healthConsentChanges'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
@@ -173,6 +174,28 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
   )
 }
 
+// Health-data grants and withdrawals made outside onboarding. The app's consent gate (aiConsentServices.ts) notifies
+// it; the onboarding provider listens, so Home, the check-in and meal logs follow the change at once (bug A4).
+export const appHealthConsentChanges = createHealthConsentChanges()
+
+// A local grant or withdrawal, or a decision pulled from another phone. Without sync only the local one is heard.
+const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
+  const unsubscribeLocal = appHealthConsentChanges.subscribe(listener)
+  let unsubscribePull: (() => void) | null = null
+  let isActive = true
+  openAppSync().then(
+    (sync) => {
+      if (isActive) unsubscribePull = sync.onTableChanged('consents', listener)
+    },
+    () => undefined,
+  )
+  return () => {
+    isActive = false
+    unsubscribeLocal()
+    unsubscribePull?.()
+  }
+}
+
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const db = await openAppDatabase()
   return createOnboardingStore(createOnboardingRepository(db), {
@@ -181,6 +204,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     newId: randomUUID,
     region: deviceRegion(),
     language: i18n.language,
+    onHealthConsentChanged: onAppHealthConsentChanged,
   })
 }
 
