@@ -20,6 +20,14 @@ Last updated: 30 November 2026, late (PRs #60-#66 merged; founder decision 40 re
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
+## Android device run, 1 Dec 2026 (Malik)
+First full Maestro run since A1 was fixed: fresh development build of `main` at #83, Pixel_7 emulator (API 37).
+Full record: `docs/qa/e2e-run-2026-12-01.md`.
+- **14 of 37 flows pass.** A1 is confirmed fixed: a fresh install opens onboarding (migration 7 included). Passing: smoke, the three language flows, four onboarding flows, home-consent-off, -large-text, -score-number, needhelp-large-text, -not-covered, weeklyreview-focus-picker.
+- **New app bugs (Sulaman):** **A2**, blocking: on Android every plural string shows its raw ICU text ("add {missing, plural, …}"); likely Hermes has no `Intl.PluralRules`, and i18next-icu hides the error. **A3**, blocking Snap or say: without the health-data consent, Me → AI reading → "Agree" only says "Your choice wasn't saved" (decision 44 from #83, no UI for it yet), and there is no way to give the health-data consent after onboarding.
+- **Flow bugs fixed on branch `malik-android-run-2`:** dev launcher link on a cold start (F3, in part), the 110 button label (F4), `open-check-in.yaml` running both branches (F5).
+- **Not finished:** the emulator was shut down from outside at about 23:27, so the weekly review `reviewDay` flows and a rerun with the fixes did not happen. The 8 newly runnable flows: focus-picker passes; the four `reviewDay` flows stopped on the environment, the four snap seed flows on A3. Pending flows (`checkin-*`, consent-declined) were not run. The snap flows' setup user must give the health-data consent once Sulaman's consent screens land (Malik).
+
 ## Founder decisions, 29 Nov 2026 (done)
 The founder agreed to all five recommendations. Recorded as decisions 26-30 in `docs/product/decisions-log.md`; the PRD and specs are updated.
 1. **Free month** (26): the app store's own 1-month trial, also on the family plan; no extra free-month offer after sign-in. Paywall option S chosen, option G removed.
