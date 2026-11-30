@@ -7,6 +7,7 @@ import {
   type ItemsOutput,
 } from '@tothe100/core-ai-extraction'
 import type { AiExtractClient, AiExtractResponse, AiLimitKind, AiPlan, QuotaResult } from './aiExtractClient'
+import { aiLogLimits } from './consts'
 
 // For tests and development builds with no backend configured (the real client is supabaseAiExtractClient.ts,
 // chosen by chooseAppAiClient): an `AiExtractClient` that never leaves the phone. It
@@ -36,7 +37,7 @@ export type FakeAiExtractClient = AiExtractClient & {
   addCountedReads: (count: number, at: Date, timeZone: string) => void
 }
 
-const limits = { freeDaily: 3, freeRolling24h: 6, paidDaily: 30, paidRolling24h: 60 } as const
+const limits = aiLogLimits
 
 const dayMs = 24 * 60 * 60 * 1000
 

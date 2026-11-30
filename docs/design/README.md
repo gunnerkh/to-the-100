@@ -14,7 +14,8 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Onboarding](onboarding.md) | 9 first-run screens, consent, sign-in |
 | [Daily check-in and snap/say](daily-check-in.md) | Check-in, photo and voice logging entry |
 | [Snap or say confirm screen](snap-confirm.md) | AI result as item chips, "Not sure" items, change, remove, add, drinks (10 g), free-plan counter, offline and error states |
-| [Home, pillars and progress](home-and-pillars.md) | Home, How your score works, pillar detail, Areas to add, Progress tab |
+| [Home, pillars and progress](home-and-pillars.md) | Home, Areas to add, Progress tab |
+| [Area detail and How your score works](pillar-detail.md) | Build spec 1.0 for PRD F8: area (pillar) detail for all 11 areas in every state (not added, building, partial, full, score off, quit plan), health numbers rows, "Make it my focus", Why this matters, the How your score works method screen with research words, strings, test IDs and test cases |
 | [Weekly review](weekly-review.md) | Weekly review, monthly and quarterly add-ons, focus picker |
 | [Family, quit mode and Me](other-screens.md) | Family tab, buddy invite, quit mode, Me |
 | [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (the store's 1-month trial, decision 26), restore, family plan, subscription states in Me |

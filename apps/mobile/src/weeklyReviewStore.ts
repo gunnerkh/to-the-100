@@ -34,6 +34,8 @@ export type WeeklyReviewStore = {
   saveFocus: (focus: FocusInput) => Promise<void>
   saveState: (state: ReviewLocalState) => Promise<void>
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
+  // Sync wrote weekly answers, periodic answers or focus from another phone. Returns an unsubscribe function.
+  onExternalChange?: (listener: () => void) => () => void
 }
 
 export type WeeklyReviewRepositories = {
@@ -48,6 +50,7 @@ export type WeeklyReviewStoreDependencies = {
   newId: () => string
   deviceId?: string
   onSaved?: () => void
+  onExternalChange?: WeeklyReviewStore['onExternalChange']
 }
 
 const stateKey = 'review'
@@ -61,7 +64,7 @@ const isTypicalDay = (value: string | null): value is TypicalDay => typicalDayOp
 
 export const createWeeklyReviewStore = (
   { weeklyAnswers, periodicAnswers, focus, state }: WeeklyReviewRepositories,
-  { now, newId, deviceId, onSaved }: WeeklyReviewStoreDependencies,
+  { now, newId, deviceId, onSaved, onExternalChange }: WeeklyReviewStoreDependencies,
 ): WeeklyReviewStore => {
   const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
   const andNotify = async (write: Promise<void>) => {
@@ -85,5 +88,6 @@ export const createWeeklyReviewStore = (
     saveFocus: (input) => andNotify(focus.saveFocus(input, options())),
     saveState: (next) => state.set(stateKey, JSON.stringify(next), now().toISOString()),
     setTypicalDay: (typicalDay) => state.setTypicalDay(typicalDay, now().toISOString()),
+    onExternalChange,
   }
 }

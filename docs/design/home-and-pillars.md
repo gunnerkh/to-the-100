@@ -226,23 +226,12 @@ At 200% text nothing changes from the accepted large-text layout: "Start check-i
 | 5 | **Greeting hours** in section 2 (morning from 05:00) | Seima (AZ and JA greetings by time of day) |
 
 ## How your score works
-- Title "How your score works".
-- Paragraph: "Your score adds up 11 habit areas linked to a longer, healthier life. Each area has points based on research."
-- Groups with maximum points (Physical 39 · Daily habits 34 · Mind and people 17 · Health numbers 10), each expandable to its pillars and points.
-- "X of 11 areas measured. Areas you haven't added don't lower your score; your score is worked out from the areas you have."
-- Links: "Full method and sources" (public methodology page, generated from the scoring config) · "What changed this week".
-- Footer: "A habits score, not a medical test."
+
+Moved to its build spec: **[Area detail and How your score works, section 14](pillar-detail.md#14-how-your-score-works-methodology-screen)** (30 Nov 2026). Changes from the draft that was here: groups are always open (no expanding), each area row shows its points and research word and opens the area detail, new sections "What it isn't", "Levels", "How strong the research is" and "When your score changes", and the measured line moved to the top.
 
 ## Pillar detail
-Order (next step first, numbers last):
-1. Back link, pillar name, level label (or "Not added yet").
-2. Mood only: "Need help?" button at the very top.
-3. **Your next step card:** one action ("Add one strength session this week") + primary "Make it my focus" (or "Add now" if not measured).
-4. **What counts:** 2-3 plain lines ("Steps each day · Active minutes · Time sitting").
-5. **This week:** a small chart or list of the inputs (for example daily steps for 7 days); no targets shown in red.
-6. Small text: "11 of 15 points" · "From: phone steps and your check-ins · updated today" · "Why this matters · sources".
-7. Smoke-free for current smokers: replaces sections 3-5 with the quit plan entry ("Start a quit plan" / "Not now").
-8. Health numbers detail: three rows (blood pressure, sugar, cholesterol) each with the last date entered, "In my doctor's target range: Yes / No / Not sure", and "Add a reading" (number pad, voice or lab photo). No interpretation text.
+
+Moved to its build spec: **[Area detail and How your score works, sections 2-13](pillar-detail.md)** (30 Nov 2026). Changes from the draft that was here: "This week" is now "Your data" with a period per list (some areas use 4 weeks or 30 days) and lists, not charts; points sit in a final "Points" section with one line per part and the area's weight; the Smoke-free quit plan entry has no "Not now" (Back does that); Health numbers rows are in [section 10](pillar-detail.md#10-health-numbers).
 
 ## Areas to add flows
 Each missing item opens the shortest possible input:

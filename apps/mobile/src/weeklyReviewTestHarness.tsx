@@ -61,7 +61,16 @@ export const setUpWeeklyReview = async ({
     focus: createFocusRepository(db),
     state: createWeeklyReviewStateRepository(db),
   }
-  const store = createWeeklyReviewStore(repositories, { now: () => now, newId: () => `w-${(ids += 1)}` })
+  // Stands in for sync: `pullFromOtherPhone` tells the store's listeners, as a pull of the review's tables does.
+  const listeners = new Set<() => void>()
+  const onExternalChange = (listener: () => void) => {
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+    }
+  }
+  const pullFromOtherPhone = () => listeners.forEach((listener) => listener())
+  const store = createWeeklyReviewStore(repositories, { now: () => now, newId: () => `w-${(ids += 1)}`, onExternalChange })
   const Providers = ({ children }: { children: ReactNode }) => (
     <OnboardingTestProviders repository={repository} services={services} language={language}>
       <WeeklyReviewProvider openStore={async () => store}>
@@ -69,5 +78,5 @@ export const setUpWeeklyReview = async ({
       </WeeklyReviewProvider>
     </OnboardingTestProviders>
   )
-  return { db, repositories, checkInStore, onboardingRepository: repository, Providers }
+  return { db, repositories, checkInStore, onboardingRepository: repository, Providers, pullFromOtherPhone }
 }

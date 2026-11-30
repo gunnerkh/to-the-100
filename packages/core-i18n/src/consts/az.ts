@@ -352,7 +352,7 @@ export const az: TranslationResource = {
   },
   ai: {
     limit: {
-      freeReached: "Bugünkü 3 süni intellekt qeydindən istifadə etdiniz. Yeməkləri yenə də özünüz seçə bilərsiniz. Plus tarifində isə gündə 30 süni intellekt qeydinədək mümkündür.",
+      freeReached: "Bugünkü {count} süni intellekt qeydindən istifadə etdiniz. Yeməkləri yenə də özünüz seçə bilərsiniz. Plus tarifində isə gündə {paidCount} süni intellekt qeydinədək mümkündür.",
       fairUseReached: "Bu gün çox qeyd etdiniz. Şəkil və səslə qeyd sabah yenə mümkün olacaq. Yeməkləri yenə də özünüz seçə bilərsiniz.",
     },
     read: {
@@ -1004,9 +1004,8 @@ export const az: TranslationResource = {
     },
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
-  // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft.
-  // FOR SEIMA (no AZ copy in the spec yet, English placeholder): `saveError` and the whole `more` page (translated
-  // with the privacy policy's AI section, 15.6).
+  // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft. Seima reviewed them
+  // (30 Nov 2026) and translated `saveError` and the `more` page; the `more` text goes into the privacy policy's AI section.
   aiConsent: {
     title: 'Şəkil və ya səslə qeyd süni intellektlə işləyir',
     intro: 'Yemək şəkillərinizi, dediklərinizi və analiz cavablarınızı oxumaq üçün onları süni intellekt xidmətinə göndəririk.',
@@ -1020,7 +1019,7 @@ export const az: TranslationResource = {
     },
     kept: {
       lead: 'Nə saxlanılır:',
-      body: 'şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Nə biz, nə də {AI_VENDOR_NAME} onu saxlamır və o, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.',
+      body: 'şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Onu nə biz saxlayırıq, nə də {AI_VENDOR_NAME} şirkəti. O, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.',
     },
     lab: {
       lead: 'Analiz cavabları:',
@@ -1028,58 +1027,58 @@ export const az: TranslationResource = {
     },
     choice: {
       lead: 'Seçim sizindir:',
-      body: 'həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz.',
+      body: 'əvəzində həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz.',
     },
     readMore: 'Ətraflı',
     statement:
-      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunması üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
     agree: 'Razıyam, davam edin',
     decline: {
       lab: 'Əvəzində rəqəmləri yazın',
     },
     changed: 'Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin.',
-    saveError: "Your choice wasn't saved. Please try again.",
+    saveError: 'Seçiminiz yadda saxlanılmadı. Yenidən cəhd edin.',
     more: {
-      title: 'How AI reading works',
+      title: 'Süni intellektlə oxuma necə işləyir',
       why: {
-        lead: 'Why we use AI:',
-        body: 'so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.',
+        lead: 'Niyə süni intellektdən istifadə edirik:',
+        body: 'yeməyi, içkini və ya analiz cavabını bir neçə saniyəyə qeyd edə bilməyiniz üçün. Süni intellektlə oxuma istəyə bağlıdır: istənilən qeydi toxunaraq və ya yazaraq da əlavə edə bilərsiniz.',
       },
       sent: {
-        lead: 'What is sent:',
-        body: 'the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
+        lead: 'Nə göndərilir:',
+        body: 'şəkil və ya fayl, yaxud səs yazısı və tətbiqin dili. Adınız, e-poçtunuz, balınız, Apple Health və ya Health Connect məlumatlarınız göndərilmir. Analiz cavabının şəklində kağızda yazılan hər şey görünür.',
       },
       whoWhere: {
-        lead: 'Who and where:',
-        body: '{AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}',
+        lead: 'Kim və harada:',
+        body: '{AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. Bu şirkət sorğunuzu {AI_REGION} ərazisində, məlumatların emalı haqqında müqavilə əsasında emal edir. Müqavilə başqa heç bir istifadəyə icazə vermir. {TRANSFER_LINE_IF_NEEDED}',
       },
       howLong: {
-        lead: 'How long:',
-        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI reads (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
+        lead: 'Nə qədər:',
+        body: 'şəkil, səs yazısı və ya fayl oxunandan dərhal sonra, adətən bir dəqiqə ərzində, həm serverlərimizdən, həm də {AI_VENDOR_NAME} şirkətində silinir. Hesabınızda yalnız təsdiqlədiyiniz məlumatlar saxlanılır. Analiz cavabının faylını saxlamağı seçsəniz, o, siz silənə qədər hesabınızda şifrələnmiş şəkildə qalır. Süni intellekt qeydlərinin sayını gündəlik limitlər və dəstək sualları üçün 35 gün saxlayırıq: tarix, növ, tarifiniz və oxumanın uğurlu olub-olmadığı. Məzmunu isə heç vaxt saxlamırıq.',
       },
       rights: {
-        lead: 'Your rights:',
-        body: "you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.",
+        lead: 'Hüquqlarınız:',
+        body: 'bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz. Söndürdüyünüz andan yeni heç nə oxunmur; artıq oxunanlar isə bununla ləğv olunmur. Təsdiqlədiyiniz qeydlər siz onları və ya hesabınızı silənə qədər qalır.',
       },
       legal: {
-        lead: 'Legal basis:',
-        body: 'your explicit consent. {MARKET_LEGAL_LINE}',
+        lead: 'Hüquqi əsas:',
+        body: 'açıq razılığınız. {MARKET_LEGAL_LINE}',
       },
     },
   },
-  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts (snap-confirm 15.6); `title` from her `choice` draft.
-  // FOR SEIMA (English placeholder): `on`, `off`, `loadError`.
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts (snap-confirm 15.6), reviewed by Seima; `title` from her `choice`
+  // draft. `on`, `off` and `loadError` by Seima.
   me: {
     privacy: {
       title: 'Məxfilik və məlumatlar',
       aiReading: 'Şəkil və səsin süni intellektlə oxunması',
       aiReadingHelper: 'Yemək şəkillərini, səsi və analiz cavablarını {AI_VENDOR_NAME} şirkəti oxuyur.',
-      on: 'On',
-      off: 'Off',
-      loadError: "This setting couldn't be loaded.",
+      on: 'Açıq',
+      off: 'Bağlı',
+      loadError: 'Bu ayarı yükləmək mümkün olmadı.',
       aiOff: {
         title: 'Süni intellektlə oxuma söndürülsün?',
-        body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri seçə və rəqəmləri yaza bilərsiniz.',
+        body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
       },

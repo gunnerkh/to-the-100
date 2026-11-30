@@ -5,6 +5,7 @@ import { consentMarketFor, consentVersionFor, healthConsentPurpose } from '../co
 import { emptyAnswers, type ConsentDecision, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
 import { firstStep, type OnboardingSnapshot, type OnboardingStore } from '../onboardingStore'
+import { logStorageFailure } from '../storageFailureLog'
 
 export type SignInProvider = 'apple' | 'google' | 'email'
 
@@ -94,8 +95,9 @@ export const useOnboardingState = (
         setHealthConsent(storedConsent)
         setCompletedAt(storedCompletedAt)
         setStatus('ready')
-      } catch {
-        // Storage errors are not logged: they can carry details of the stored answers.
+      } catch (error) {
+        // Logged in development builds only, without key material; release builds show the error state alone.
+        logStorageFailure('onboarding', error)
         if (isActive) setStatus('error')
       }
     }
