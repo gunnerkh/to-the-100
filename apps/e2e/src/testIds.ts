@@ -8,6 +8,8 @@ export const testIdFeatures = [
   'tabs',
   'onboarding',
   'home',
+  'area',
+  'scoreInfo',
   'checkIn',
   'snap',
   'progress',
