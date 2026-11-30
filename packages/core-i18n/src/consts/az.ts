@@ -1003,4 +1003,86 @@ export const az: TranslationResource = {
       noDailyValues: 'Günlük dəyərlər daxil edilməyib.',
     },
   },
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
+  // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft.
+  // FOR SEIMA (no AZ copy in the spec yet, English placeholder): `saveError` and the whole `more` page (translated
+  // with the privacy policy's AI section, 15.6).
+  aiConsent: {
+    title: 'Şəkil və ya səslə qeyd süni intellektlə işləyir',
+    intro: 'Yemək şəkillərinizi, dediklərinizi və analiz cavablarınızı oxumaq üçün onları süni intellekt xidmətinə göndəririk.',
+    who: {
+      lead: 'Kim oxuyur:',
+      body: 'bizim üçün işləyən süni intellekt şirkəti, {AI_VENDOR_NAME}. Oxunma yeri: {AI_REGION}.',
+    },
+    what: {
+      lead: 'Nəyi oxuyur:',
+      body: 'yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı və ya səsinizin tonunu heç vaxt qiymətləndirmir.',
+    },
+    kept: {
+      lead: 'Nə saxlanılır:',
+      body: 'şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Nə biz, nə də {AI_VENDOR_NAME} onu saxlamır və o, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.',
+    },
+    lab: {
+      lead: 'Analiz cavabları:',
+      body: 'süni intellekt bütün səhifəni görür, orada adınız ola bilər. Şəkli çəkməzdən əvvəl adınızı örtə bilərsiniz. Yalnız təsdiqlədiyiniz rəqəmlər saxlanılır.',
+    },
+    choice: {
+      lead: 'Seçim sizindir:',
+      body: 'həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz.',
+    },
+    readMore: 'Ətraflı',
+    statement:
+      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunması üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+    agree: 'Razıyam, davam edin',
+    decline: {
+      lab: 'Əvəzində rəqəmləri yazın',
+    },
+    changed: 'Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin.',
+    saveError: "Your choice wasn't saved. Please try again.",
+    more: {
+      title: 'How AI reading works',
+      why: {
+        lead: 'Why we use AI:',
+        body: 'so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.',
+      },
+      sent: {
+        lead: 'What is sent:',
+        body: 'the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
+      },
+      whoWhere: {
+        lead: 'Who and where:',
+        body: '{AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}',
+      },
+      howLong: {
+        lead: 'How long:',
+        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI reads (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
+      },
+      rights: {
+        lead: 'Your rights:',
+        body: "you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.",
+      },
+      legal: {
+        lead: 'Legal basis:',
+        body: 'your explicit consent. {MARKET_LEGAL_LINE}',
+      },
+    },
+  },
+  // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts (snap-confirm 15.6); `title` from her `choice` draft.
+  // FOR SEIMA (English placeholder): `on`, `off`, `loadError`.
+  me: {
+    privacy: {
+      title: 'Məxfilik və məlumatlar',
+      aiReading: 'Şəkil və səsin süni intellektlə oxunması',
+      aiReadingHelper: 'Yemək şəkillərini, səsi və analiz cavablarını {AI_VENDOR_NAME} şirkəti oxuyur.',
+      on: 'On',
+      off: 'Off',
+      loadError: "This setting couldn't be loaded.",
+      aiOff: {
+        title: 'Süni intellektlə oxuma söndürülsün?',
+        body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri seçə və rəqəmləri yaza bilərsiniz.',
+        confirm: 'Söndürün',
+        cancel: 'Açıq saxlayın',
+      },
+    },
+  },
 }

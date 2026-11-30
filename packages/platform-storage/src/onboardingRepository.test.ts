@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { migrations } from './consts/migrations'
-import { createOnboardingRepository } from './onboardingRepository'
+import { createOnboardingRepository, toConsentSyncRecord } from './onboardingRepository'
+import { createSyncOutboxRepository } from './syncOutboxRepository'
 import type { OnboardingRepository } from './onboardingRepository'
 import { runMigrations } from './runMigrations'
 import { openMemoryDatabase } from '../testing/testDatabase'
@@ -58,6 +59,54 @@ describe('consents', () => {
       recordedAt: '2026-11-29T10:05:00.000Z',
     })
     expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 3 })
+  })
+
+  it('queues each decision for the server as an insert into consents, in the wire shape', async () => {
+    await repository.recordConsent({
+      id: 'c1',
+      purpose: 'aiLogging',
+      version: '1.0-az',
+      granted: true,
+      recordedAt: '2026-11-30T09:00:00.000Z',
+      deviceId: 'phone-1',
+    })
+    await repository.recordConsent({ id: 'c2', purpose: 'aiLogging', version: '1.0-az', granted: false, recordedAt: '2026-11-30T09:05:00.000Z' })
+
+    const outbox = await createSyncOutboxRepository(db).peek(10)
+    expect(outbox.map(({ table, id, operation }) => ({ table, id, operation }))).toEqual([
+      { table: 'consents', id: 'c1', operation: 'insert' },
+      { table: 'consents', id: 'c2', operation: 'insert' },
+    ])
+    expect(outbox[0]?.record).toEqual({
+      id: 'c1',
+      updatedAt: '2026-11-30T09:00:00.000Z',
+      deleted: false,
+      deviceId: 'phone-1',
+      purpose: 'ai_logging',
+      item: null,
+      consentVersion: '1.0-az',
+      granted: true,
+      decidedAt: '2026-11-30T09:00:00.000Z',
+    })
+    expect(outbox[1]?.record).toMatchObject({ granted: false, deviceId: null })
+    expect(await db.getFirst('SELECT device_id FROM consents WHERE id = ?', ['c1'])).toEqual({ device_id: 'phone-1' })
+  })
+
+  it('maps every camelCase purpose to the server name', () => {
+    const base = { id: 'x', version: 'v', granted: true, recordedAt: 't' }
+    expect(toConsentSyncRecord({ ...base, purpose: 'healthProcessing' }).purpose).toBe('health_processing')
+    expect(toConsentSyncRecord({ ...base, purpose: 'productImprovement' }).purpose).toBe('product_improvement')
+    expect(toConsentSyncRecord({ ...base, purpose: 'account' }).purpose).toBe('account')
+  })
+
+  it('stores neither the row nor the outbox entry when the write fails', async () => {
+    await repository.recordConsent({ id: 'dup', purpose: 'aiLogging', version: '1.0-en', granted: true, recordedAt: 't1' })
+    await expect(
+      repository.recordConsent({ id: 'dup', purpose: 'aiLogging', version: '1.0-en', granted: false, recordedAt: 't2' }),
+    ).rejects.toThrow()
+
+    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 1 })
+    expect((await createSyncOutboxRepository(db).peek(10)).map((entry) => entry.record.granted)).toEqual([true])
   })
 
   it('rejects a consent row without a version', async () => {

@@ -1,0 +1,38 @@
+# From Home: turns AI reading on in Me → Privacy and data if it is off (snap-confirm 15.4: the row opens the AI
+# consent screen, and only "Agree and continue" turns it on), then goes back to Home. Leaves it alone when it is on.
+# The way a user turns it on without starting a read, so the Snap or say flows can go straight to the camera or voice.
+appId: com.tothe100.app
+---
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+# The row appears once the setting is read from the phone's database.
+- scrollUntilVisible:
+    element:
+      id: me.privacy.aiReading
+- runFlow:
+    when:
+      visible:
+        id: me.privacy.aiReading.off
+    commands:
+      - tapOn:
+          id: me.privacy.aiReading
+      - extendedWaitUntil:
+          visible:
+            id: snap.aiConsent
+          timeout: 5000
+      - tapOn:
+          id: snap.aiConsent.agree
+      - extendedWaitUntil:
+          visible:
+            id: me.privacy.aiReading.on
+          timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

@@ -1,17 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Link, useRouter } from 'expo-router'
+import { Link, useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text } from 'react-native'
-import { PlaceholderScreen } from '../../components'
+import { appAiConsentGate } from '../../aiConsentServices'
+import { PlaceholderScreen, PrivacySection } from '../../components'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
 // Me is still a placeholder. "Need help?" is already here, as the first row (need-help.md 2: row 2, under the
-// name and plan, which don't exist yet). The health data check link exists only in development builds.
+// name and plan, which don't exist yet), then Privacy and data with the AI reading row (snap-confirm 15.4). The
+// health data check link exists only in development builds.
 const MeScreen = () => {
   const { t } = useTranslation()
   const router = useRouter()
   const themeColors = useThemeColors()
+  // Read the AI reading row again whenever Me comes back into view (after the consent screen).
+  const [reloadKey, setReloadKey] = useState(0)
+  useFocusEffect(useCallback(() => setReloadKey((value) => value + 1), []))
 
   return (
     <PlaceholderScreen titleKey="tabs.me" testID="tabs.me">
@@ -27,6 +33,7 @@ const MeScreen = () => {
           {t('help.link')}
         </Text>
       </Pressable>
+      <PrivacySection gate={appAiConsentGate()} onTurnOnAiReading={() => router.push('/ai-consent')} reloadKey={reloadKey} />
       {__DEV__ ? (
         <Link href="/debug/health" accessibilityRole="link" style={styles.link}>
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkText, { color: themeColors.accent }]}>

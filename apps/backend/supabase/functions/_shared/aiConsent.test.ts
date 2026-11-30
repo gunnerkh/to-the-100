@@ -27,6 +27,16 @@ Deno.test('the required major is config: default 1, a bad value fails start-up',
   assertThrows(() => aiConsentRequiredMajorFrom(() => 'two'))
 })
 
+Deno.test('0 (the test consent text of development builds) is accepted only with the local fake vendor', () => {
+  const env = (values: Record<string, string>) => (name: string) => values[name]
+  assertEquals(aiConsentRequiredMajorFrom(env({ AI_CONSENT_REQUIRED_MAJOR: '0', AI_ALLOW_FAKE_VENDOR: '1' })), 0)
+  assertThrows(() => aiConsentRequiredMajorFrom(env({ AI_CONSENT_REQUIRED_MAJOR: '0', AI_ALLOW_FAKE_VENDOR: '' })))
+  assertThrows(() => aiConsentRequiredMajorFrom(env({ AI_CONSENT_REQUIRED_MAJOR: '0', AI_ALLOW_FAKE_VENDOR: 'true' })))
+  // A test text recorded as "0.1-en" passes there, and never where the required major is 1.
+  assertEquals(satisfiesAiConsent({ granted: true, consent_version: '0.1-en' }, 0), true)
+  assertEquals(satisfiesAiConsent({ granted: true, consent_version: '0.1-en' }, 1), false)
+})
+
 const env = { url: 'http://db.test', anonKey: 'anon', serviceRoleKey: 'service' }
 
 const withToken = () => new Request('http://fn.test/ai-extract', { method: 'POST', headers: { authorization: 'Bearer user-token' } })

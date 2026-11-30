@@ -34,7 +34,7 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
   const { services, answers } = useOnboarding()
-  const { status, toast, dismissToast } = useCheckIn()
+  const { status, toast, toastPlace, dismissToast } = useCheckIn()
   const home = useHomeView()
   const isLarge = home.layout === 'large'
   const locale = localeFor(i18n.language, services.region)
@@ -60,7 +60,8 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
         {home.showAreas && home.result ? <AreasSection result={home.result} onOpen={onOpen} /> : null}
       </ScrollView>
-      {toast ? (
+      {/* A toast for the check-in sheet is drawn there, on top (CheckInSheet), not here under it. */}
+      {toast && toastPlace === 'home' ? (
         <Toast
           // "Week saved. See you next Sunday." uses the user's review day (weekly review section 8).
           text={toast === 'weekSaved' ? t(`weeklyReview.focus.savedToast.${answers.rhythm.reviewDay}`) : t(toastTextKey[toast])}
