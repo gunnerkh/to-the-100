@@ -1,35 +1,80 @@
+import {
+  createAuthService,
+  createBackendClient,
+  createChunkedSessionStorage,
+  expoSecureKeyValueStore,
+  readBackendConfig,
+  type AuthService,
+} from '@tothe100/platform-auth'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import {
-  createCheckInRepository,
   createFoodDayRepository,
   createOnboardingRepository,
   openEncryptedDatabase,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
+import type { RpcCaller } from '@tothe100/platform-sync'
+import Constants from 'expo-constants'
 import { randomUUID } from 'expo-crypto'
 import { getLocales } from 'expo-localization'
 import { Linking } from 'react-native'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
-import { healthConsentPurpose } from './consts'
+import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
+import { createAppSync, type AppSync } from './sync'
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
 
-// The real services for the app. Nothing here sends onboarding answers off the phone.
-export const createAppOnboardingServices = (): OnboardingServices => ({
-  healthAdapter: createHealthAdapter(),
-  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  region: deviceRegion(),
-  now: () => new Date(),
-  openUrl: (url) => Linking.openURL(url),
-  // TODO(Sulaman): ask through platform-notifications (expo-notifications, local only) once it exists.
-  requestNotificationPermission: async () => undefined,
-  // TODO(Gunduz): Supabase Auth (Apple, Google, email magic link). Until then onboarding ends on the phone.
-  signIn: async () => 'unavailable',
-})
+type AppBackend = { auth: AuthService; rpc: RpcCaller; startAutoRefresh: () => void; stopAutoRefresh: () => void }
+
+// The backend comes from build configuration (apps/mobile/.env.example). Without it the app works on the
+// phone only: sign-in answers "unavailable" and nothing syncs.
+// TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8).
+const backendConfig = readBackendConfig(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+
+let backend: AppBackend | null | undefined
+
+export const appBackend = (): AppBackend | null => {
+  if (backend !== undefined) return backend
+  if (!backendConfig) {
+    backend = null
+    return backend
+  }
+  const client = createBackendClient({ ...backendConfig, storage: createChunkedSessionStorage(expoSecureKeyValueStore) })
+  backend = {
+    auth: createAuthService(client.auth),
+    rpc: (fn, args) => client.rpc(fn, args),
+    startAutoRefresh: () => void client.auth.startAutoRefresh(),
+    stopAutoRefresh: () => void client.auth.stopAutoRefresh(),
+  }
+  return backend
+}
+
+// The real services for the app. Onboarding answers stay on the phone; only signing in talks to the backend.
+export const createAppOnboardingServices = (): OnboardingServices => {
+  const auth = appBackend()?.auth ?? null
+  return {
+    healthAdapter: createHealthAdapter(),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    region: deviceRegion(),
+    now: () => new Date(),
+    openUrl: (url) => Linking.openURL(url),
+    // TODO(Sulaman): ask through platform-notifications (expo-notifications, local only) once it exists.
+    requestNotificationPermission: async () => undefined,
+    // Apple and Google need the developer accounts (platform-auth README); until then they are unavailable.
+    // A failed provider sign-in is treated like an unavailable one: onboarding finishes on the phone.
+    signIn: async (provider) => {
+      if (!auth || provider === 'email') return 'unavailable'
+      const result = await auth.signInWithProvider(provider)
+      return result === 'failed' ? 'unavailable' : result
+    },
+    emailSignIn: auth ? { sendCode: auth.sendEmailCode, verifyCode: auth.verifyEmailCode } : null,
+    isSignedIn: async () => (auth ? (await auth.current()).userId !== null : false),
+  }
+}
 
 let openingDatabase: Promise<SqlDatabase> | null = null
 
@@ -45,8 +90,40 @@ const openAppDatabase = (): Promise<SqlDatabase> => {
   return openingDatabase
 }
 
-export const openAppCheckInStore = async (): Promise<CheckInStore> =>
-  createCheckInStore(createCheckInRepository(await openAppDatabase()), { now: () => new Date(), newId: randomUUID })
+let openingSync: Promise<AppSync> | null = null
+
+// Sync for the whole app (architecture 5.3). Consent is read from the local consents table before every pass.
+export const openAppSync = (): Promise<AppSync> => {
+  openingSync ??= (async () => {
+    const db = await openAppDatabase()
+    const consents = createOnboardingRepository(db)
+    const server = appBackend()
+    return createAppSync({
+      db,
+      backend: server ? { auth: server.auth, rpc: server.rpc } : null,
+      hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
+      allowsProductEvents: async () => (await consents.latestConsent(productEventsConsentPurpose))?.granted === true,
+      appVersion: Constants.expoConfig?.version ?? '0.0.0',
+      newId: randomUUID,
+      now: () => new Date(),
+    })
+  })().catch((error: unknown) => {
+    openingSync = null
+    throw error
+  })
+  return openingSync
+}
+
+export const openAppCheckInStore = async (): Promise<CheckInStore> => {
+  const sync = await openAppSync()
+  return createCheckInStore(sync.checkIns, {
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onSaved: () => sync.request('checkInSaved'),
+    onExternalChange: sync.onCheckInsChanged,
+  })
+}
 
 // Snap or say's confirmed AI meal results (food_days), in the same encrypted database.
 export const openAppMealLogStore = async (): Promise<MealLogStore> =>
@@ -61,4 +138,10 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     region: deviceRegion(),
     language: i18n.language,
   })
+}
+
+// App lifecycle hooks for the sync provider: the session refreshes only while the app is in front.
+export const appLifecycle = {
+  onForeground: () => appBackend()?.startAutoRefresh(),
+  onBackground: () => appBackend()?.stopAutoRefresh(),
 }

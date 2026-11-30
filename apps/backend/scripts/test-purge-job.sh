@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Runs the purge procedure for real (it commits after each batch, so pgTAP's one transaction
+# cannot call it): two expired tombstones, one young tombstone, one live row and one old AI read
+# attempt; batch size 1, so the batch loop runs more than once. Called by scripts/test.sh with the
+# database container's name. It commits a test user and deletes it again (cascade) on exit.
+set -euo pipefail
+
+db_container="$1"
+user_id="ffffffff-0000-4000-8000-00000000d0d0"
+
+psql_local() {
+  docker exec -i "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -X "$@"
+}
+
+cleanup() {
+  psql_local -c "delete from auth.users where id = '${user_id}'" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+cleanup
+
+psql_local -c "
+  insert into auth.users (id, email) values ('${user_id}', 'purge@example.test');
+  alter table public.checkins disable trigger set_updated_at;
+  insert into public.checkins (user_id, day, deleted, updated_at) values
+    ('${user_id}', '2026-09-01', true, now() - interval '40 days'),
+    ('${user_id}', '2026-09-02', true, now() - interval '31 days'),
+    ('${user_id}', '2026-09-03', true, now() - interval '2 days'),
+    ('${user_id}', '2026-09-04', false, now() - interval '90 days');
+  alter table public.checkins enable trigger set_updated_at;
+  insert into private.ai_log_attempts (user_id, local_day, kind, plan, counts, status, created_at)
+  values ('${user_id}', '2026-09-01', 'meal_photo', 'free', true, 'succeeded', now() - interval '40 days');" >/dev/null
+
+psql_local -c "call private.purge_expired_rows(1)" >/dev/null
+
+left="$(psql_local -At -c "
+  select string_agg(day::text || ':' || deleted::text, ',' order by day) from public.checkins where user_id = '${user_id}'")"
+attempts="$(psql_local -At -c "select count(*) from private.ai_log_attempts where user_id = '${user_id}'")"
+
+if [ "$left" = "2026-09-03:true,2026-09-04:false" ] && [ "$attempts" = "0" ]; then
+  echo "ok   purge job (expired tombstones and AI read attempts deleted in batches; young tombstone and live row kept)"
+else
+  echo "FAIL purge job: check-ins left '${left}', attempts left ${attempts} (expected '2026-09-03:true,2026-09-04:false', 0)"
+  exit 1
+fi

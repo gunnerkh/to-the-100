@@ -1,0 +1,192 @@
+/**
+ * @jest-environment node
+ */
+// Two simulated phones on one account, against the local Supabase stack: real Auth (email code), the real
+// sync_push and sync_pull RPCs, the real outbox, sync store and check-in repository on an in-memory SQLite
+// database per phone. Run with `pnpm --filter @tothe100/mobile test:sync-integration` (needs `supabase start`
+// in apps/backend). Skipped in the normal test run.
+import { createClient } from '@supabase/supabase-js'
+import {
+  createAuthService,
+  createBackendClient,
+  createChunkedSessionStorage,
+  type SecureKeyValueStore,
+} from '@tothe100/platform-auth'
+import { createOnboardingRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { randomUUID } from 'node:crypto'
+// The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
+import { fetch as nodeFetch } from 'undici'
+import { createCheckInStore, type CheckInStore } from '../checkInStore'
+import { healthConsentPurpose } from '../consts'
+import { createAppSync, type AppSync } from './appSync'
+import { openTestDatabase } from './testDatabase'
+
+// platform-auth's index also exports the Keychain store; this test keeps sessions in memory instead.
+jest.mock('expo-secure-store', () => ({}))
+
+const url = process.env.SYNC_TEST_SUPABASE_URL
+const anonKey = process.env.SYNC_TEST_ANON_KEY
+const serviceRoleKey = process.env.SYNC_TEST_SERVICE_ROLE_KEY
+const describeIfStack = url && anonKey && serviceRoleKey ? describe : describe.skip
+
+// sync_pull holds rows back until they are older than the settle window (10 s, sync_settle_window()).
+const settleWindowMs = 10_000
+
+const memoryKeyStore = (): SecureKeyValueStore => {
+  const items = new Map<string, string>()
+  return {
+    getItem: async (key) => items.get(key) ?? null,
+    setItem: async (key, value) => {
+      items.set(key, value)
+    },
+    removeItem: async (key) => {
+      items.delete(key)
+    },
+  }
+}
+
+type Phone = { name: string; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore }
+
+const realFetch = nodeFetch as unknown as typeof fetch
+
+const admin = () =>
+  createClient(url ?? '', serviceRoleKey ?? '', { global: { fetch: realFetch }, auth: { persistSession: false, autoRefreshToken: false } })
+
+// The code the email would carry, from the admin API instead of the mail catcher.
+const emailCode = async (email: string): Promise<string> => {
+  const { data, error } = await admin().auth.admin.generateLink({ type: 'magiclink', email })
+  if (error || !data.properties.email_otp) throw new Error('Could not create a sign-in code')
+  return data.properties.email_otp
+}
+
+const openPhone = async (name: string, email: string, { consent = true } = {}): Promise<Phone> => {
+  const client = createBackendClient({
+    url: url ?? '',
+    anonKey: anonKey ?? '',
+    storage: createChunkedSessionStorage(memoryKeyStore()),
+    autoRefreshToken: false,
+    fetch: realFetch,
+  })
+  const auth = createAuthService(client.auth)
+  expect(await auth.verifyEmailCode(email, await emailCode(email))).toBe('signedIn')
+
+  const db = await openTestDatabase()
+  const consents = createOnboardingRepository(db)
+  if (consent) {
+    await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: 'test', granted: true, recordedAt: new Date().toISOString() })
+  }
+  const sync = await createAppSync({
+    db,
+    backend: { auth, rpc: (fn, args) => client.rpc(fn, args) },
+    hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
+    allowsProductEvents: async () => false,
+    appVersion: 'test',
+    newId: randomUUID,
+    now: () => new Date(),
+  })
+  sync.stop()
+  const checkIns = createCheckInStore(sync.checkIns, { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId })
+  return { name, db, sync, checkIns }
+}
+
+const syncOk = async (phone: Phone) => {
+  const result = await phone.sync.syncNow()
+  if (result === 'notAllowed' || result.status !== 'complete') throw new Error(`${phone.name}: sync did not complete`)
+  return result
+}
+
+// Syncs until the check (a pull result) holds, for at most the settle window plus a margin.
+const syncUntil = async (phone: Phone, check: () => Promise<boolean>) => {
+  const deadline = Date.now() + settleWindowMs + 8000
+  for (;;) {
+    await syncOk(phone)
+    if (await check()) return
+    if (Date.now() > deadline) throw new Error(`${phone.name}: the change did not arrive`)
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
+}
+
+const serverRows = async (userId: string) => {
+  const { data, error } = await admin().from('checkins').select('id, day, mood, deleted').eq('user_id', userId).order('day')
+  if (error) throw new Error('Could not read the server rows')
+  return data
+}
+
+describeIfStack('sync between two phones on one account (local Supabase)', () => {
+  const email = `two-phones-${randomUUID()}@example.test`
+  let userId = ''
+
+  beforeAll(async () => {
+    const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true })
+    if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code} ${error?.name})`)
+    userId = data.user.id
+  })
+
+  afterAll(async () => {
+    // Cascades to every synced row of the user.
+    if (userId) await admin().auth.admin.deleteUser(userId)
+  })
+
+  it('syncs a check-in from phone A to phone B, then the delete', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const day = '2026-11-30'
+
+    await phoneA.checkIns.saveAnswers(day, { mood: 4, goodGroups: ['vegetables'], drinks: 0, sleepEnd: '2026-11-30T07:00:00+01:00' })
+    const pushed = await syncOk(phoneA)
+    expect(pushed.pushed).toBe(1)
+    expect(await phoneA.sync.outbox.size()).toBe(0)
+
+    const [onServer] = await serverRows(userId)
+    expect(onServer).toMatchObject({ day, mood: 4, deleted: false })
+    const recordId = onServer?.id ?? ''
+
+    await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay(day)) !== null)
+    expect(await phoneB.sync.checkIns.loadDay(day)).toMatchObject({
+      id: recordId,
+      mood: 4,
+      goodGroups: ['vegetables'],
+      drinks: 0,
+      // Local-only fields never leave phone A.
+      sleepEnd: null,
+    })
+
+    await phoneA.sync.checkIns.deleteDay(day, { updatedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+    expect(await serverRows(userId)).toMatchObject([{ id: recordId, deleted: true }])
+
+    await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay(day)) === null)
+    expect((await phoneB.sync.checkIns.getSyncRecords([recordId])).get(recordId)).toMatchObject({ deleted: true, mood: 4 })
+  })
+
+  it('keeps one record when both phones fill in the same day offline', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const day = '2026-11-29'
+
+    await phoneA.checkIns.saveAnswers(day, { mood: 2 })
+    await phoneB.checkIns.saveAnswers(day, { mood: 5, rested: 3 })
+
+    await syncOk(phoneA)
+    const second = await syncOk(phoneB)
+    expect(second.rekeyed).toHaveLength(1)
+
+    const live = (await serverRows(userId)).filter((row) => row.day === day && !row.deleted)
+    expect(live).toHaveLength(1)
+    const serverId = live[0]?.id
+    expect(await phoneB.sync.checkIns.loadDay(day)).toMatchObject({ id: serverId, mood: 5, rested: 3 })
+
+    await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(day))?.mood === 5)
+    expect(await phoneA.sync.checkIns.loadDay(day)).toMatchObject({ id: serverId, mood: 5, rested: 3 })
+  })
+
+  it('sends nothing from a phone without health-data consent, even when signed in', async () => {
+    const phoneC = await openPhone('C', email, { consent: false })
+    await phoneC.checkIns.saveAnswers('2026-11-28', { mood: 3 })
+
+    expect(await phoneC.sync.syncNow()).toBe('notAllowed')
+    expect((await serverRows(userId)).filter((row) => row.day === '2026-11-28')).toEqual([])
+    // Still queued on the phone, for when consent is given.
+    expect(await phoneC.sync.outbox.size()).toBe(1)
+  })
+})

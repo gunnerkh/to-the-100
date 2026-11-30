@@ -1,22 +1,36 @@
 import { useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOnboarding, type SignInProvider } from '../../hooks'
 import { AppText, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
+import { EmailSignInForm } from './EmailSignInForm'
 
 // Screen 9b: save your score. Sign-in is the last step, after the first score (PRD F1); until then the data
 // stays on the phone. Apple first on iOS, Google first on Android (wireframe O9b).
-// TODO(Gunduz): Supabase Auth is not built. The injected signIn returns "unavailable" and onboarding
-// finishes on the phone only.
+// Apple and Google answer "unavailable" until the developer accounts exist (platform-auth); email works when
+// the build has a backend. "Unavailable" finishes onboarding on the phone only. Signing in does not start
+// sync by itself: nothing syncs without the health-data consent.
 export const SaveStep = () => {
   const { t } = useTranslation()
   const router = useRouter()
   const { services, complete } = useOnboarding()
   const [showSaveError, setShowSaveError] = useState(false)
+  const [showEmailForm, setShowEmailForm] = useState(false)
+  const [isSignedIn, setIsSignedIn] = useState(false)
   const isIos = services.healthAdapter.platform === 'ios'
 
-  const signIn = async (provider: SignInProvider) => {
-    if ((await services.signIn(provider)) === 'cancelled') return
+  // Signed in already ("I already have an account" before the steps): only finishing is left.
+  useEffect(() => {
+    let isActive = true
+    void services.isSignedIn().then((signedIn) => {
+      if (isActive) setIsSignedIn(signedIn)
+    })
+    return () => {
+      isActive = false
+    }
+  }, [services])
+
+  const finish = async () => {
     try {
       await complete()
     } catch {
@@ -27,9 +41,26 @@ export const SaveStep = () => {
     router.replace('/')
   }
 
+  const signIn = async (provider: SignInProvider) => {
+    if (provider === 'email' && services.emailSignIn) {
+      setShowEmailForm(true)
+      return
+    }
+    if ((await services.signIn(provider)) === 'cancelled') return
+    await finish()
+  }
+
   const apple = { label: t('onboarding.save.apple'), onPress: () => void signIn('apple'), testID: 'onboarding.save.signIn.apple' }
   const google = { label: t('onboarding.save.google'), onPress: () => void signIn('google'), testID: 'onboarding.save.signIn.google' }
   const [first, second] = isIos ? [apple, google] : [google, apple]
+
+  const providerButtons = (
+    <>
+      <PrimaryButton {...first} />
+      <SecondaryButton {...second} />
+      <SecondaryButton label={t('onboarding.save.email')} onPress={() => void signIn('email')} testID="onboarding.save.signIn.email" />
+    </>
+  )
 
   return (
     <OnboardingScreen
@@ -38,18 +69,19 @@ export const SaveStep = () => {
       title={t('onboarding.save.title')}
       footer={
         <>
-          <PrimaryButton {...first} />
-          <SecondaryButton {...second} />
-          <SecondaryButton
-            label={t('onboarding.save.email')}
-            onPress={() => void signIn('email')}
-            testID="onboarding.save.signIn.email"
-          />
+          {isSignedIn ? (
+            <PrimaryButton label={t('common.continue')} onPress={() => void finish()} testID="onboarding.save.continue" />
+          ) : showEmailForm ? null : (
+            providerButtons
+          )}
           <AppText variant="secondary">{t('onboarding.save.storageNote')}</AppText>
         </>
       }
     >
       <AppText>{t('onboarding.save.body')}</AppText>
+      {showEmailForm && services.emailSignIn && !isSignedIn ? (
+        <EmailSignInForm emailSignIn={services.emailSignIn} onSignedIn={() => void finish()} testID="onboarding.save.email" />
+      ) : null}
       {showSaveError ? <StatusMessage text={t('onboarding.save.finishError')} testID="onboarding.save.finishError" /> : null}
     </OnboardingScreen>
   )

@@ -79,6 +79,8 @@ export const createFakeServices = (overrides: Partial<OnboardingServices> = {}):
   openUrl: jest.fn(async () => undefined),
   requestNotificationPermission: jest.fn(async () => undefined),
   signIn: jest.fn(async () => 'unavailable' as const),
+  emailSignIn: null,
+  isSignedIn: jest.fn(async () => false),
   ...overrides,
 })
 

@@ -103,6 +103,47 @@ export type CheckInRecord = CheckInAnswers & {
   updatedAt: string
 }
 
+// Sync (platform-sync contracts, kept structurally the same here: platform packages do not import each other).
+export type SyncOperation = 'insert' | 'update'
+
+// A record as queued for the server: the sync fields plus the table's own wire fields, camelCase.
+export type SyncPayload = {
+  id: string
+  updatedAt: string
+  deleted: boolean
+  deviceId: string | null
+  [field: string]: unknown
+}
+
+export type SyncOutboxKey = { table: string; id: string }
+
+export type SyncOutboxEntry = SyncOutboxKey & {
+  record: SyncPayload
+  operation: SyncOperation
+  sequence: number
+  rejections: number
+  parked: boolean
+}
+
+// A check-in as it syncs (apps/backend README, "Check-in wire format"), camelCase. The local-only columns
+// (sleep times, done time) are not in it and are kept when a pulled record is written.
+export type CheckInSyncRecord = {
+  id: string
+  updatedAt: string
+  deleted: boolean
+  deviceId: string | null
+  day: string
+  mood: number | null
+  moodTags: readonly string[] | null
+  rested: number | null
+  drinks: number | null
+  smokeFree: boolean | null
+  goodGroups: readonly string[] | null
+  limitAnswer: boolean | null
+  limitGroups: readonly string[] | null
+  extras: readonly string[] | null
+}
+
 export type ProfileInput = {
   id: string
   birthYear: number | null

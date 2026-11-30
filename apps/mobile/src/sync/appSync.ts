@@ -1,0 +1,184 @@
+import type { AuthService } from '@tothe100/platform-auth'
+import {
+  createCheckInRepository,
+  createSyncOutboxRepository,
+  createSyncStateRepository,
+  type CheckInRepository,
+  type SqlDatabase,
+  type SyncStateRepository,
+} from '@tothe100/platform-storage'
+import {
+  createSupabaseTransport,
+  createSyncClient,
+  isRetryableSyncError,
+  type Outbox,
+  type PushRejection,
+  type RpcCaller,
+  type SyncRunResult,
+  type SyncTable,
+} from '@tothe100/platform-sync'
+import { createOutboxAdapter, createSyncStoreAdapter } from './syncAdapters'
+import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
+
+/** Tables with a local copy. Others follow as their repositories get sync support. */
+export const appPullTables: readonly SyncTable[] = ['checkins']
+
+export const parkedEventName = 'sync_change_parked'
+
+export type AppSyncBackend = {
+  auth: AuthService
+  rpc: RpcCaller
+}
+
+export type AppSyncDependencies = {
+  db: SqlDatabase
+  /** `null` when this build has no backend configured: nothing syncs, and nothing is sent anywhere. */
+  backend: AppSyncBackend | null
+  /** The latest local health-data consent is a grant (compliance 3.3). Without it nothing syncs. */
+  hasHealthConsent: () => Promise<boolean>
+  /** The latest product-improvement consent is a grant; product events are only queued then. */
+  allowsProductEvents: () => Promise<boolean>
+  appVersion: string
+  newId: () => string
+  now: () => Date
+  scheduler?: Partial<Omit<SyncSchedulerOptions, 'run' | 'canSync' | 'onResult'>>
+}
+
+export type AppSync = {
+  request: (trigger: SyncTrigger) => void
+  /** Called after sync wrote check-ins, so the check-in screens can reload. Returns an unsubscribe. */
+  onCheckInsChanged: (listener: () => void) => () => void
+  deviceId: string
+  checkIns: CheckInRepository
+  outbox: Outbox
+  /** One pass now, for tests and debug screens. Respects the same consent and sign-in rules. */
+  syncNow: () => Promise<SyncRunResult | 'notAllowed'>
+  stop: () => void
+  scheduler: SyncScheduler
+}
+
+const unparkedVersionKey = 'unparkedForVersion'
+const syncedUserKey = 'syncedUserId'
+
+/**
+ * Parked changes get another chance after an app update (architecture 5.3.2, decision 5): the new
+ * version may accept what the old one sent wrongly. Once per version.
+ */
+export const unparkAfterUpdate = async (state: SyncStateRepository, outbox: Outbox, appVersion: string) => {
+  if ((await state.get(unparkedVersionKey)) === appVersion) return
+  await outbox.unparkAll()
+  await state.set(unparkedVersionKey, appVersion)
+}
+
+/**
+ * Pull cursors belong to one account. When another account signs in on this phone, pull everything again.
+ * TODO(Hirao): local records of the earlier account are still on the phone and would be pushed to the new
+ * one; decide sign-out behaviour (wipe or keep) before shared phones are supported.
+ */
+const resetCursorsOnAccountChange = async (state: SyncStateRepository, userId: string) => {
+  const previous = await state.get(syncedUserKey)
+  if (previous === userId) return
+  if (previous !== null) {
+    for (const table of appPullTables) {
+      await state.set(`cursor.${table}`, null)
+      await state.set(`fullPull.${table}`, null)
+    }
+  }
+  await state.set(syncedUserKey, userId)
+}
+
+/**
+ * The neutral `sync_change_parked` event (architecture 5.3.2, decision 5). The events table has no
+ * properties column, so only the name, time and app version are sent: never the table, reason, ids or
+ * values. Queued only with product-improvement consent; the server refuses events without it anyway.
+ */
+export const parkedEvents = (
+  parked: readonly PushRejection[],
+  { newId, now, appVersion, deviceId }: Pick<AppSyncDependencies, 'newId' | 'now' | 'appVersion'> & { deviceId: string },
+) =>
+  parked.map(() => {
+    const at = now().toISOString()
+    return {
+      id: newId(),
+      updatedAt: at,
+      deleted: false,
+      deviceId,
+      name: parkedEventName,
+      occurredAt: at,
+      appVersion: appVersion.slice(0, 16),
+    }
+  })
+
+export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
+  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now } = dependencies
+  const state = createSyncStateRepository(db)
+  const checkIns = createCheckInRepository(db)
+  const outbox = createOutboxAdapter(createSyncOutboxRepository(db))
+  const deviceId = await state.deviceId(newId)
+  const listeners = new Set<() => void>()
+
+  await unparkAfterUpdate(state, outbox, appVersion)
+
+  const store = createSyncStoreAdapter({
+    checkIns,
+    state,
+    onCheckInsWritten: () => listeners.forEach((listener) => listener()),
+  })
+
+  const client = backend
+    ? createSyncClient({
+        transport: createSupabaseTransport(backend.rpc),
+        outbox,
+        store,
+        pullTables: appPullTables,
+        retry: { isRetryable: isRetryableSyncError },
+      })
+    : null
+
+  const canSync = async (): Promise<boolean> => {
+    if (!backend || !client) return false
+    const { userId } = await backend.auth.current()
+    if (!userId || !(await hasHealthConsent())) return false
+    await resetCursorsOnAccountChange(state, userId)
+    return true
+  }
+
+  const recordParked = async (result: SyncRunResult) => {
+    if (result.parked.length === 0 || !(await allowsProductEvents())) return
+    for (const event of parkedEvents(result.parked, { newId, now, appVersion, deviceId })) {
+      await outbox.enqueue('events', event, 'insert')
+    }
+  }
+
+  const run = async (): Promise<SyncRunResult> => {
+    if (!client) throw new Error('No backend configured')
+    return client.sync()
+  }
+
+  const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync, onResult: recordParked })
+  const stopAuth = backend?.auth.onChange(({ userId }) => {
+    if (userId) scheduler.request('signedIn')
+  })
+
+  return {
+    request: scheduler.request,
+    onCheckInsChanged: (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    deviceId,
+    checkIns,
+    outbox,
+    syncNow: async () => {
+      if (!(await canSync())) return 'notAllowed'
+      const result = await run()
+      await recordParked(result)
+      return result
+    },
+    stop: () => {
+      scheduler.stop()
+      stopAuth?.()
+    },
+    scheduler,
+  }
+}

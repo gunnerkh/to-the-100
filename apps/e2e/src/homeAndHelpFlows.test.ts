@@ -11,6 +11,7 @@ import {
   flowMatchesText,
   isRunnableByDefault,
   listFlows,
+  needsSeedLink,
   setsAndroidAppLocale,
   type FlowFile,
 } from './flows'
@@ -59,9 +60,40 @@ describe('Home and Need help flows', () => {
     ])
   })
 
-  it('run by default, except the number flow, which waits for a way to seed several days of check-ins', () => {
+  it('all run by default; only the number flow needs the seed link (development build, --dev-server)', () => {
     const pending = [...homeFlows, ...helpFlows].filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)
-    expect(pending).toEqual(['home-score-number.yaml'])
+    expect(pending).toEqual([])
+    expect([...homeFlows, ...helpFlows].filter(needsSeedLink).map((flow) => flow.name)).toEqual(['home-score-number.yaml'])
+  })
+
+  // Every flow that opens the seed link says so with the `seed` tag, and uses a scenario the app knows.
+  it('open the seed link only from flows tagged seed, with a known scenario', () => {
+    const seedLinks = /openLink:\s*tothe100:\/\/debug\/seed-home\?scenario=([A-Za-z0-9]+)/g
+    const mobileSeed = readFileSync(join(mobileSource, 'debugSeed.ts'), 'utf8')
+    for (const flow of flows) {
+      const scenarios = [...withSubflows(flow.path, flow.text).join('\n').matchAll(seedLinks)].map((match) => match[1] ?? '')
+      expect(scenarios.length > 0).toBe(needsSeedLink(flow))
+      for (const scenario of scenarios) expect(mobileSeed).toMatch(new RegExp(`^  ${scenario}: \\{$`, 'm'))
+    }
+  })
+
+  // iOS reads a button with a label as one element and hides what is inside it, so these IDs can never be found
+  // there (docs/qa/e2e.md, "How the Home and Need help flows use these IDs"). A flow may only check they are absent
+  // (a second check on Android); what they show is asserted through the button's label.
+  it('never wait for or assert IDs that sit inside a labelled button', () => {
+    const insideButtons = ['home.score.number', 'home.score.status', 'home.score.areas']
+    for (const flow of flows) {
+      const text = withSubflows(flow.path, flow.text).join('\n')
+      const lines = text.split('\n')
+      // The command or condition right above `id:` (one or two lines up) must be a "not visible" one.
+      const positive = lines.flatMap((line, index) => {
+        const testId = /^\s*id:\s*(\S+)\s*$/.exec(line)?.[1]
+        if (!testId) return []
+        const above = lines.slice(Math.max(0, index - 2), index).join('\n')
+        return /\b(assertNotVisible|notVisible):/.test(above) ? [] : [testId]
+      })
+      expect(positive.filter((testId) => insideButtons.includes(testId))).toEqual([])
+    }
   })
 
   it('have a 200% text flow for Home and for Need help, in Azerbaijani', () => {

@@ -1,0 +1,98 @@
+import type { CheckInAnswers } from '@tothe100/platform-storage'
+import { addDays } from './checkInAnswers'
+import { emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+
+// Development-only test data for the Maestro flows (docs/qa/e2e.md, "Seed link"):
+//   tothe100://debug/seed-home?scenario=sixAreas
+// writes local records so a simulator reaches a Home state that needs several days of check-ins. It runs only when
+// BOTH are true:
+//   - `__DEV__` (a development build; false in every release build), and
+//   - the build-time flag EXPO_PUBLIC_E2E_SEED=1 (Metro inlines it when it bundles, so a build without it has "").
+// Anything else and the link opens Home without touching the data.
+
+export type SeedFlags = {
+  isDev: boolean
+  // The value of EXPO_PUBLIC_E2E_SEED when the JavaScript was bundled.
+  seedFlag: string | undefined
+}
+
+export const seedFlagValue = '1'
+
+/** True only in a development build bundled with EXPO_PUBLIC_E2E_SEED=1. */
+export const isDebugSeedEnabled = ({ isDev, seedFlag }: SeedFlags): boolean => isDev && seedFlag === seedFlagValue
+
+// Read where it is used, as a plain `process.env.EXPO_PUBLIC_...` member: that is the form Expo inlines at build time.
+export const appSeedFlags = (): SeedFlags => ({ isDev: __DEV__, seedFlag: process.env.EXPO_PUBLIC_E2E_SEED })
+
+export type SeedDay = {
+  // Days before the check-in day: 0 is today, 3 is three days ago.
+  daysAgo: number
+  // A confirmed night (23:00 to 07:00) for that morning.
+  sleep: boolean
+  answers: Partial<CheckInAnswers>
+  done: boolean
+}
+
+export type SeedScenario = {
+  // Merged into the onboarding answers that are already stored.
+  onboarding: Partial<OnboardingAnswers>
+  // Stored as a new consent decision (score and health data). True for every scenario that shows a score.
+  healthConsent: boolean
+  days: SeedDay[]
+}
+
+// Tobacco, alcohol, body and family and friends from onboarding: 4 areas (same as apps/mobile/src/home.test.tsx).
+const fourAreas: Partial<OnboardingAnswers> = {
+  tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+  alcohol: 'noOrRarely',
+  profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
+  baseline: { ...emptyBaseline, closePeople: '3-5' },
+}
+
+const foodAnswers: Partial<CheckInAnswers> = { goodGroups: ['vegetables', 'fruit', 'fishSeafood'], limitAnswer: false }
+
+const lastFourDays = [3, 2, 1, 0]
+
+export const seedScenarios = {
+  // 4 areas from onboarding, sleep on the last 4 mornings, food on the last 3 days: 6 of 11, the number shows.
+  sixAreas: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: lastFourDays.map((daysAgo) => ({ daysAgo, sleep: true, answers: daysAgo <= 2 ? foodAnswers : {}, done: false })),
+  },
+  // 4 areas from onboarding and sleep on the last 4 mornings: 5 of 11, "add 1 more area".
+  fiveAreas: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: lastFourDays.map((daysAgo) => ({ daysAgo, sleep: true, answers: {}, done: false })),
+  },
+  // Today's check-in answered (mood) and done; nothing else. For Home's "After Done" state without the sheet.
+  checkInDone: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: [{ daysAgo: 0, sleep: false, answers: { mood: 4 }, done: true }],
+  },
+} satisfies Record<string, SeedScenario>
+
+export type SeedScenarioName = keyof typeof seedScenarios
+
+export const isSeedScenarioName = (value: unknown): value is SeedScenarioName =>
+  typeof value === 'string' && Object.hasOwn(seedScenarios, value)
+
+// A confirmed night for the morning of `day`: 23:00 the evening before to 07:00, local time (8 hours).
+const sleepNightFor = (day: string): Pick<CheckInAnswers, 'sleepStart' | 'sleepEnd'> => {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  return {
+    sleepStart: new Date(year, month - 1, date - 1, 23, 0).toISOString(),
+    sleepEnd: new Date(year, month - 1, date, 7, 0).toISOString(),
+  }
+}
+
+export type SeedRecord = { day: string; answers: Partial<CheckInAnswers>; doneAt: string | null }
+
+/** The check-in records a scenario writes, for the check-in day `today` ("YYYY-MM-DD"), oldest first. */
+export const seedRecordsFor = (name: SeedScenarioName, today: string, now: Date): SeedRecord[] =>
+  seedScenarios[name].days.map(({ daysAgo, sleep, answers, done }) => {
+    const day = addDays(today, -daysAgo)
+    return { day, answers: { ...(sleep ? sleepNightFor(day) : {}), ...answers }, doneAt: done ? now.toISOString() : null }
+  })

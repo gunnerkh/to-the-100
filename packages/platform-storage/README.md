@@ -42,6 +42,15 @@ Tables so far: `profile` (version 1); `consents` and `onboarding_state` (version
 
 `createOnboardingRepository(db)` gives typed reads and writes for onboarding: `loadState`, `saveState`, `recordConsent`, `latestConsent`, `saveProfile`. Columns follow section 5.1 of the architecture doc, plus the sync fields `updated_at`, `deleted` and `device_id`.
 
+`checkins` (version 3) holds one live record per local day. `sync_outbox` and `sync_state` (version 4) are the sync queue and the sync bookkeeping; both stay on the phone.
+
+### Sync
+
+- **`sync_outbox`**: one row per record waiting to be pushed, with the record as it should be on the server (wire fields only, camelCase JSON), the operation, a sequence and the rejection count. `createSyncOutboxRepository(db)` implements platform-sync's `Outbox` contract (same rules as its memory outbox); the app wraps it, because platform packages do not import each other. Migration 4 queues every live check-in saved before sync existed as an insert.
+- **`sync_state`**: key-value rows for pull cursors, full re-pull state, the outbox sequence and this install's device id (`createSyncStateRepository(db).deviceId(newId)`; random, not linked to the hardware).
+- **Check-ins:** `saveAnswers` queues the record in the **same transaction** as the write: an insert for a day created now, an update otherwise (a waiting insert stays an insert). Sleep times and the done time are local only: changing only them queues nothing and leaves `updated_at` alone, so it still holds the server's time for the merge. `deleteDay` writes a tombstone and queues it. For the sync store: `getSyncRecords`, `putSyncRecords` (keeps the local-only fields; a pulled live record for a day that has another live local record is skipped while that one has unpushed changes, otherwise the local one becomes a tombstone), `markDeleted`, `removeRecords` (a rekeyed insert: its local-only fields carry over to the server record for that day) and `listIds`.
+- Nothing here talks to a network. Records leave the phone only through platform-sync, and the app runs that only after sign-in and with the health-data consent.
+
 ## Tests
 
 `pnpm test` runs the migration runner and the key logic against real SQLite compiled to WebAssembly (`sql.js`) behind the same `SqlDatabase` interface. That build has **no SQLCipher**, so encryption itself is not covered by these tests.
@@ -61,3 +70,4 @@ The native side cannot be checked in CI or on a laptop. On a development build (
 ## Not done yet
 
 - Repositories (typed read/write helpers per table), the other tables in section 5.1, and wiping the database and key for account deletion.
+- Sync for the other tables (only `checkins` queues and accepts pulled records so far).

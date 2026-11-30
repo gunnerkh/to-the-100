@@ -26,6 +26,7 @@ export {
   drinksStepperStart,
   eveningCheckInTime,
   healthConsentPurpose,
+  productEventsConsentPurpose,
   levelLabelKeys,
   mainFocusOptions,
   moodFaceOptions,

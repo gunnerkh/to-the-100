@@ -1,0 +1,122 @@
+import type {
+  AuthService,
+  AuthSnapshot,
+  NativeIdTokenProvider,
+  NativeProvider,
+  SendEmailCodeResult,
+  VerifyEmailCodeResult,
+} from './types'
+
+type AuthErrorLike = { status?: number; code?: string }
+
+type SessionLike = { user: { id: string } } | null
+
+/**
+ * The part of `SupabaseClient['auth']` this package uses. Kept narrow so tests can pass a fake;
+ * the real client satisfies it.
+ */
+export type AuthClient = {
+  signInWithOtp: (credentials: { email: string; options?: { shouldCreateUser?: boolean } }) => Promise<{
+    error: AuthErrorLike | null
+  }>
+  verifyOtp: (params: { email: string; token: string; type: 'email' }) => Promise<{
+    data: { session: SessionLike }
+    error: AuthErrorLike | null
+  }>
+  signInWithIdToken: (credentials: { provider: NativeProvider; token: string; nonce?: string }) => Promise<{
+    data: { session: SessionLike }
+    error: AuthErrorLike | null
+  }>
+  getSession: () => Promise<{ data: { session: SessionLike } }>
+  onAuthStateChange: (callback: (event: string, session: SessionLike) => void) => {
+    data: { subscription: { unsubscribe: () => void } }
+  }
+  signOut: () => Promise<{ error: AuthErrorLike | null }>
+}
+
+export type AuthServiceOptions = {
+  /** ID-token sources for Sign in with Apple and Google. Leave out a provider that is not set up. */
+  nativeProviders?: Partial<Record<NativeProvider, NativeIdTokenProvider>>
+}
+
+// A light check only; Supabase Auth checks the address properly.
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+const otpPattern = /^\d{6,10}$/
+
+const snapshotOf = (session: SessionLike): AuthSnapshot => ({ userId: session?.user.id ?? null })
+
+const sendResultFor = (error: AuthErrorLike): SendEmailCodeResult => {
+  if (error.status === 429 || error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') {
+    return 'rateLimited'
+  }
+  if (error.code === 'email_address_invalid' || error.code === 'validation_failed') return 'invalidEmail'
+  return 'failed'
+}
+
+const verifyResultFor = (error: AuthErrorLike): VerifyEmailCodeResult =>
+  error.code === 'otp_expired' || error.code === 'otp_disabled' || error.status === 403 || error.status === 400
+    ? 'invalidCode'
+    : 'failed'
+
+/**
+ * Sign-in on top of Supabase Auth (architecture 8): an emailed one-time code for local
+ * development and as the fallback, Sign in with Apple and Google through ID tokens later.
+ * Results are plain codes; email addresses, tokens and server messages are never logged here.
+ */
+export const createAuthService = (auth: AuthClient, options: AuthServiceOptions = {}): AuthService => {
+  const nativeProviders = options.nativeProviders ?? {}
+
+  return {
+    sendEmailCode: async (email) => {
+      const address = email.trim()
+      if (!emailPattern.test(address)) return 'invalidEmail'
+      try {
+        const { error } = await auth.signInWithOtp({ email: address, options: { shouldCreateUser: true } })
+        return error ? sendResultFor(error) : 'sent'
+      } catch {
+        return 'failed'
+      }
+    },
+
+    verifyEmailCode: async (email, code) => {
+      const token = code.replace(/\s/g, '')
+      if (!otpPattern.test(token)) return 'invalidCode'
+      try {
+        const { data, error } = await auth.verifyOtp({ email: email.trim(), token, type: 'email' })
+        if (error) return verifyResultFor(error)
+        return data.session ? 'signedIn' : 'failed'
+      } catch {
+        return 'failed'
+      }
+    },
+
+    // TODO(Gunduz): Sign in with Apple (expo-apple-authentication) and Google Sign-In need the Apple
+    // Developer and Google Cloud accounts. Pass their NativeIdTokenProvider here once they exist.
+    signInWithProvider: async (provider) => {
+      const source = nativeProviders[provider]
+      if (!source) return 'unavailable'
+      try {
+        const token = await source.getIdToken()
+        if (token === 'cancelled') return 'cancelled'
+        const { data, error } = await auth.signInWithIdToken({ provider, token: token.idToken, nonce: token.nonce })
+        return !error && data.session ? 'signedIn' : 'failed'
+      } catch {
+        return 'failed'
+      }
+    },
+
+    hasProvider: (provider) => nativeProviders[provider] !== undefined,
+
+    current: async () => snapshotOf((await auth.getSession()).data.session),
+
+    onChange: (listener) => {
+      const { data } = auth.onAuthStateChange((_event, session) => listener(snapshotOf(session)))
+      return () => data.subscription.unsubscribe()
+    },
+
+    signOut: async () => {
+      await auth.signOut()
+    },
+  }
+}

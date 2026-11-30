@@ -1,3 +1,4 @@
+import type { SendEmailCodeResult, VerifyEmailCodeResult } from '@tothe100/platform-auth'
 import type { HealthAdapter } from '@tothe100/platform-health'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { consentMarketFor, consentVersionFor, healthConsentPurpose } from '../consts'
@@ -7,8 +8,14 @@ import { firstStep, type OnboardingSnapshot, type OnboardingStore } from '../onb
 
 export type SignInProvider = 'apple' | 'google' | 'email'
 
-// "unavailable": sign-in is not built yet, so the data stays on the phone (onboarding rules).
+// "unavailable": this sign-in is not set up in this build, so the data stays on the phone (onboarding rules).
 export type SignInResult = 'signedIn' | 'cancelled' | 'unavailable'
+
+// Sign-in with a code sent by email (Supabase Auth through platform-auth).
+export type EmailSignIn = {
+  sendCode: (email: string) => Promise<SendEmailCodeResult>
+  verifyCode: (email: string, code: string) => Promise<VerifyEmailCodeResult>
+}
 
 // Platform services the onboarding screens use, injected so tests can pass fakes.
 export type OnboardingServices = {
@@ -18,7 +25,12 @@ export type OnboardingServices = {
   now: () => Date
   openUrl: (url: string) => Promise<void>
   requestNotificationPermission: () => Promise<void>
+  // Apple and Google; "email" answers "unavailable" when emailSignIn is null.
   signIn: (provider: SignInProvider) => Promise<SignInResult>
+  // null when this build has no backend: the email button then behaves like the other unavailable ones.
+  emailSignIn: EmailSignIn | null
+  // Whether a session is stored (any provider). Always false without a backend.
+  isSignedIn: () => Promise<boolean>
 }
 
 export type OnboardingStatus = 'loading' | 'error' | 'ready'

@@ -83,6 +83,42 @@ export const migrations: readonly Migration[] = [
   },
   {
     version: 4,
+    name: 'create_sync_outbox_and_state',
+    statements: [
+      // Local changes waiting to be pushed (platform-sync Outbox contract): one row per record, the record as
+      // it should be on the server (wire fields only, camelCase JSON). `sequence` grows on every enqueue.
+      `CREATE TABLE sync_outbox (
+        table_name TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        operation TEXT NOT NULL CHECK (operation IN ('insert', 'update')),
+        record TEXT NOT NULL CHECK (json_valid(record)),
+        sequence INTEGER NOT NULL UNIQUE,
+        rejections INTEGER NOT NULL DEFAULT 0 CHECK (rejections >= 0),
+        parked INTEGER NOT NULL DEFAULT 0 CHECK (parked IN (0, 1)),
+        PRIMARY KEY (table_name, record_id)
+      ) STRICT`,
+      // Pull cursors, full re-pull state, the device id and the outbox sequence. Never synced.
+      `CREATE TABLE sync_state (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
+      ) STRICT`,
+      // Check-ins saved before sync existed were never pushed: queue them as inserts. Same fields as
+      // toCheckInSyncRecord in checkInRepository.ts.
+      `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence)
+       SELECT 'checkins', id, 'insert', json_object(
+           'id', id, 'updatedAt', updated_at, 'deleted', json('false'), 'deviceId', device_id, 'day', day,
+           'mood', mood, 'moodTags', json(mood_tags), 'rested', rested, 'drinks', drinks,
+           'smokeFree', CASE smoke_free WHEN 1 THEN json('true') WHEN 0 THEN json('false') END,
+           'goodGroups', json(good_groups),
+           'limitAnswer', CASE limit_answer WHEN 1 THEN json('true') WHEN 0 THEN json('false') END,
+           'limitGroups', json(limit_groups), 'extras', json(extras)),
+         ROW_NUMBER() OVER (ORDER BY updated_at, id)
+       FROM checkins WHERE deleted = 0`,
+      `INSERT INTO sync_state (key, value) SELECT 'outbox.sequence', CAST(COUNT(*) AS TEXT) FROM sync_outbox`,
+    ],
+  },
+  {
+    version: 5,
     name: 'create_food_days',
     // AI meal results the user confirmed with "Looks right" (snap-confirm 14: `checkins` holds the user's answers,
     // `food_days` the AI results; scoring prefers the check-in answer). One record per local day: each confirmed log

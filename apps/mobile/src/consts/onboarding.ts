@@ -134,6 +134,9 @@ export const reviewDayOptions = [
 // Health-data consent (compliance 3.3). The version names the exact text shown; change it whenever
 // the consent text changes so the new text is asked for again.
 export const healthConsentPurpose = 'healthProcessing'
+// Product-improvement consent (compliance 3.6), off by default and not asked yet. Product events, such as
+// sync_change_parked, are queued only while its latest decision is a grant.
+export const productEventsConsentPurpose = 'productImprovement'
 export const healthConsentTextVersion = '2026-11-29'
 
 // EU and EEA countries get the GDPR Art. 9 wording, Japan the APPI wording, Azerbaijan its own.

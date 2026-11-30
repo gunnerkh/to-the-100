@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.4, 29 Nov 2026. English wording approved by Dr. Fatima (section 7.1); H1, H2, H3 (EN), H4, H5 decided; Azerbaijan fallback screen and the verification steps for its candidate lines added (5.1, 5.2). **Still needs the mental-health advisor's sign-off, native review of AZ and JA, and a human check of every number before build.** Review notes: [crisis and paywall review](../compliance/crisis-and-paywall-review.md) |
+| Status | Draft 0.4, 29 Nov 2026. English wording approved by Dr. Fatima (section 7.1); H1, H2, H3 (EN), H4, H5 decided; Azerbaijan fallback screen and the verification steps for its candidate lines added (5.1, 5.2). Team decisions of 30 Nov in section 11 (saved country choice; unverified lines never in production). **Still needs the mental-health advisor's sign-off, native review of AZ and JA, and a human check of every number before build.** Review notes: [crisis and paywall review](../compliance/crisis-and-paywall-review.md) |
 | Owner | Halimat (layout, states), Dr. Fatima (wording, trigger rules, crisis lines) |
 | Related | [PRD F13](../product/prd.md), [compliance 2.2 and 6.1](../compliance/compliance.md#61-mental-health-and-crisis), [glossary G44](../process/glossary.md#6-navigation-and-screens), [string inventory 364-368](../localisation/string-inventory.md), [daily check-in](daily-check-in.md), [wireframes](wireframes/paywall-help-permissions.html) |
 
@@ -15,7 +15,7 @@
 3. **Works offline and without signing in.** Numbers and text ship with the app and are cached; calling uses the phone's dialler.
 4. **Nothing is sent anywhere.** No buddy, family member, server or advisor is told that the screen opened. No notification follows it. No follow-up questions.
 5. **Calm, not alarming.** No red, no warning icons, no sirens, no flashing. The emergency button uses the normal primary style.
-6. **Every number is verified** by the mental-health advisor before it ships, and re-checked every 3 months (compliance 6.1). Until then, every number below is marked **(verify)** and the build shows a debug banner "Crisis list not verified" in non-production builds.
+6. **Every number is verified** by the mental-health advisor before it ships, and re-checked every 3 months (compliance 6.1). Until then, every number below is marked **(verify)** and the build shows a debug banner "Crisis list not verified" in non-production builds. **Production builds never show an unverified line** (team decision, 30 Nov, section 11).
 
 ## 2. How to reach it
 
@@ -60,7 +60,7 @@ What the screen does **not** have: a mood question, the score, tips, articles, b
 - If the app language and country differ, the card shows the service's language ("In German").
 - Country not in our list, or unknown: the emergency block says "Call your local emergency number." plus one line, "In many countries this is 112.", and the button reads "Call 112" and dials 112 (112 is routed to emergency services on most mobile networks worldwide, **(verify for the countries where most fallback users are)**). The "Talk to someone" section is replaced by a secondary button **"Find a helpline in your country"** with the line "Opens findahelpline.com in your browser." under it.
 - **Directory (H4 decided, pending the advisor):** [Find A Helpline](https://findahelpline.com/) (run by ThroughLine, partnered with IASP, which describes it as a global directory of verified helplines; free to use). Open `https://findahelpline.com/countries/{iso2}` when the country is known, otherwise the home page. It opens in the system browser, not an in-app web view, with no extra parameters, so no app or user identifier goes to the site. Re-check that the link still works at every 3-monthly crisis-list review.
-- A "Change country" text link at the bottom lets the user see another country's list (for someone travelling, or helping a parent abroad).
+- A "Change country" text link at the bottom lets the user see another country's list (for someone travelling, or helping a parent abroad). **The chosen country is saved on the phone and used every time the screen opens, until the user changes it again** (team decision, 30 Nov; section 11). "Change country" then also offers "Use my phone's region" to go back to automatic. The choice is a local setting only: it is not synced, not sent to the server and not counted in any metric.
 
 ## 4. Automatic opening on explicit self-harm language
 
@@ -275,3 +275,16 @@ Notes for reviewers:
 | H5 | Should a 2-minute breathing exercise appear on this screen? | **Decided 29 Nov: no** (section 3) |
 | H6 | Azerbaijan: is there any verified adult line we can add, or is 112 plus "someone you trust" the v1 answer? | **v1 answer: 112 plus "someone you trust" plus the directory link**, laid out exactly as in 5.1. No verified adult line found on 29 Nov. The two candidates go through the 5.2 steps (two calls by an Azerbaijani-speaking person named by the advisor, plus a current source or written confirmation, plus the advisor's sign-off). Founder: budget a few advisor hours for this. Open: whether to add 103 (ambulance) as a second button (5.2 step E) |
 | H7 | JA: is 「困ったときは」 the right entry label next to mood faces 「とてもつらい」? (glossary G28, G44) | Dr. Fatima accepts both (7.1 notes); JA reviewer to confirm the label doesn't read as a FAQ link |
+
+## 11. Team decisions
+
+> **Kataoka, 30 Nov 2026** (after PR #51 and Malik's flows in PR #53)
+> 1. **"Change country" is saved until the user changes it.** Someone helping a parent in Azerbaijan from abroad, or living in one country with a phone set to another region, should not have to pick the country again in a hard moment. The choice is kept on the phone (local setting, not synced, no event) and used on every later open, manual or automatic, until the user picks another country or "Use my phone's region". Today the choice lasts only while the screen is open (`NeedHelpScreen.tsx`, component state); **Sulaman** changes this in a small PR, and Malik extends `needhelp-change-country.yaml` to reopen the screen and check the saved country. Test T14 below.
+> 2. **Unverified crisis lines stay hidden in production builds.** Rule 6 and 5.1 stand as written: production builds read only `crisisLines.v1` entries with `verified: true`. Development builds may show the drafts under the "Crisis list not verified" banner (`showUnverified={__DEV__}`), and nothing else. There is no setting, flag, remote config or test switch that shows unverified numbers in a production or store build, including TestFlight and Play internal testing builds made from the release configuration. Today every entry is unverified, so production builds show the 5.1 layout for Azerbaijan and the 3.1 fallback for every other country until the mental-health advisor verifies lines.
+>
+> Added test:
+>
+> | # | Case | Expected |
+> |---|---|---|
+> | T14 | "Change country" to Japan, close the screen, open it again (from Me, then from the Mood card), then restart the app | Japan's layout each time; after "Use my phone's region", the phone's region again |
+> | T15 | Release build, any region | No entry with `verified: false` on screen; no debug banner |

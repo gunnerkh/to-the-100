@@ -1,7 +1,11 @@
 export { migrations } from './consts/migrations'
 export { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
-export { createCheckInRepository } from './checkInRepository'
+export { checkInSyncTable, createCheckInRepository } from './checkInRepository'
 export type { CheckInRepository, SaveCheckInOptions } from './checkInRepository'
+export { createSyncOutboxRepository } from './syncOutboxRepository'
+export type { SyncOutboxRepository } from './syncOutboxRepository'
+export { createSyncStateRepository } from './syncStateRepository'
+export type { SyncStateRepository } from './syncStateRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
 export { createFoodDayRepository } from './foodDayRepository'
 export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
@@ -14,6 +18,7 @@ export { StorageError } from './StorageError'
 export type {
   CheckInAnswers,
   CheckInRecord,
+  CheckInSyncRecord,
   ConsentRecord,
   FoodDayLog,
   FoodDayRecord,
@@ -28,4 +33,8 @@ export type {
   SqlParams,
   SqlValue,
   StorageErrorCode,
+  SyncOperation,
+  SyncOutboxEntry,
+  SyncOutboxKey,
+  SyncPayload,
 } from './types'

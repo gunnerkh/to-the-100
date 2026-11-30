@@ -141,6 +141,25 @@ export const useCheckInState = (
     }
   }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll])
 
+  // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
+  useEffect(() => {
+    const store = storeRef.current
+    if (status !== 'ready' || !store?.onExternalChange) return undefined
+    let isActive = true
+    const unsubscribe = store.onExternalChange(() => {
+      void writeQueue.current
+        .then(() => store.loadDays(dateKeys))
+        .then((loaded) => {
+          if (isActive) setAll(loaded)
+        })
+        .catch(() => undefined)
+    })
+    return () => {
+      isActive = false
+      unsubscribe()
+    }
+  }, [status, dateKeys, setAll])
+
   const checkInDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
   const answersFor = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])
 

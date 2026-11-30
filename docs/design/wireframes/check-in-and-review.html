@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>To-the-100 · Check-in, confirm sheet and weekly review wireframes · v0.1</title>
+<title>To-the-100 · Check-in, confirm sheet and weekly review wireframes · v0.2 (weekly review 1.0)</title>
 <style>
 /* ---------- Page (annotation layer, not app UI) ---------- */
 :root{--ink:#1f2328;--muted:#545a61;--box:#eceef1;--line:#c4c9cf;--fill:#5f6670;--track:#d3d7dc;--good:#dbe5f4;--great:#dbeee0;--start:#e4e6e9;--annot:#a3128f}
@@ -146,6 +146,23 @@ p{margin:0}
 .field span{font-size:var(--body);font-weight:400;color:var(--muted)}
 .keypad{position:absolute;left:0;right:0;bottom:0;height:291px;background:#d1d4d9;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 6px 40px;z-index:4}
 .keypad i{background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:24px}
+
+/* ---------- Weekly review 1.0 (spec 3, 5.7, 8) ---------- */
+.obtop .x{margin-inline-start:4px}
+.steprow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px}
+.steprow .skip{font-size:var(--body);color:var(--ink);min-height:48px}
+.mini2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin:0}
+.mini2 .lk{margin:0}
+.ans.two{line-height:1.3}
+.ring.seg::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(transparent 0 30.7deg,var(--box) 30.7deg 32.727deg)}
+.ring.seg b{font-size:calc(var(--num) * .8)}
+.toast{position:absolute;left:16px;right:16px;bottom:120px;background:#2f3337;color:#fff;border-radius:12px;padding:12px 16px;font-size:var(--body);line-height:1.3;z-index:7}
+.under .toast{bottom:40px}
+.openday{border:2px solid #2f3337;border-radius:12px;padding:12px;margin:4px 0 8px;background:#fff}
+.openday .q{margin:8px 0}
+.lvl{font-size:var(--sec);padding:2px 10px;border-radius:12px;background:var(--good);white-space:nowrap}
+.lvl.st{background:var(--start)}.lvl.gr{background:var(--great)}
+.ja .stmt,.ja .q{line-height:1.6}
 </style>
 </head>
 <body>
@@ -159,7 +176,8 @@ p{margin:0}
   <span><span class="tag fail">Fails</span> breaks an acceptance rule</span>
   <span><span class="tag lang">Language test</span> draft translation</span>
 </div>
-<p class="lead"><a href="#checkin">1. Daily check-in</a> · <a href="#sheet">2. Snap/say confirm sheet</a> · <a href="#review">3. Weekly review</a> (<a href="#normal">normal</a>, <a href="#monthly">monthly</a>, <a href="#quarterly">quarterly</a>) · <a href="#open">4. Open questions</a></p>
+<p class="lead"><b>30 Nov 2026 (weekly review 1.0):</b> section 3 now follows <code>docs/design/weekly-review.md</code> 1.0: Close ✕ in the top row, Skip at the end of the step line, step lines in words per block, three answers for "in person or by phone", official WHO-5 answer order, the closing line in a toast. New build frames in <a href="#build">3d</a>. Sections 1 and 2 are unchanged (the check-in and confirm sheet specs win there).</p>
+<p class="lead"><a href="#checkin">1. Daily check-in</a> · <a href="#sheet">2. Snap/say confirm sheet</a> · <a href="#review">3. Weekly review</a> (<a href="#normal">normal</a>, <a href="#monthly">monthly</a>, <a href="#quarterly">quarterly</a>, <a href="#build">1.0 build frames</a>) · <a href="#open">4. Open questions</a></p>
 
 <!-- =========================================================
      1. DAILY CHECK-IN
@@ -575,7 +593,7 @@ p{margin:0}
      3. WEEKLY REVIEW
      ========================================================= -->
 <h2 class="sec" id="review">3. Weekly review</h2>
-<p class="lead">A pushed screen without the tab bar, one step per screen, sticky footer with one primary button. "Skip" appears only on question steps. The step line says how far along the user is in words ("2 of 3"), not only with the bar. The weekly action is always called <b>focus</b>, as on Home (glossary G41): Step 5 is "Next week's focus", never "goal".</p>
+<p class="lead">A pushed screen without the tab bar, one step per screen, sticky footer with one primary button. Top row: Back, progress bar, Close ✕. "Skip" sits at the end of the step line on question screens only. The step line says where the user is in words ("This week's questions · 2 of 4", "Monthly questions · 1 of 6", "Last step"), not only with the bar. The weekly action is always called <b>focus</b>, as on Home (glossary G41): Step 5 is "Next week's focus", never "goal".</p>
 
 <h3 class="sub" id="normal">3a. Normal week (about 1 minute, 3 steps)</h3>
 <div class="frames">
@@ -586,8 +604,8 @@ p{margin:0}
 <div class="phone ios">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:33%"></i></span></div>
-    <p class="step">1 of 3 · about 1 minute</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:33%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">About 1 minute</p>
     <p class="obt">Your week</p>
     <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p></div></section>
     <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
@@ -612,8 +630,8 @@ p{margin:0}
 <div class="phone and">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:33%"></i></span></div>
-    <p class="step">1 of 3 · about 1 minute</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:33%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">About 1 minute</p>
     <p class="obt">Your week</p>
     <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p></div></section>
     <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
@@ -635,8 +653,8 @@ p{margin:0}
 <div class="phone ios t2">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:33%"></i></span></div>
-    <p class="step">1 of 3</p>
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:33%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">About 1 minute</p>
     <p class="obt">Your week</p>
     <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p></div></section>
     <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
@@ -648,7 +666,7 @@ p{margin:0}
   <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
 </div>
 <ul class="notes">
-<li>Large-text changes: Back becomes the chevron alone (screen reader still says "Back"), the step line drops "about 1 minute", the score card stacks as on Home.</li>
+<li>Large-text changes: Back becomes the chevron alone (screen reader still says "Back"), the score card stacks as on Home. Step 1's line is only "About 1 minute", so it stays (1.0: block names are dropped on question screens only).</li>
 <li>First screen shows the score and the start of "What went well". The rest is about 2-3 screens; Continue is always reachable, so a quick user isn't forced to scroll.</li>
 </ul>
 </figure>
@@ -659,8 +677,8 @@ p{margin:0}
 <div class="phone and t2">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:33%"></i></span></div>
-    <p class="step">1 of 3</p>
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:33%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">About 1 minute</p>
     <p class="obt">Your week</p>
     <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div><span class="oo">out of 100</span></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&uarr;</span> 3 higher than last week</p></div></section>
     <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
@@ -682,19 +700,20 @@ p{margin:0}
 <div class="phone ios">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:66%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">2 of 3</p>
-    <p class="stmt" data-k="stmt" data-l="Question">On how many days did you have a real conversation with someone you care about?</p>
-    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="One fewer day">&minus;</span><span>4 days</span><span class="sb" role="button" aria-label="One more day">+</span></div>
-    <p class="q">Mostly in person or by phone?</p>
-    <div class="yn" data-k="mode" data-l="In person / phone"><span class="ans on">In person</span><span class="ans">By phone or video</span></div>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:66%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>This week's questions · 1 of 2</span><span class="skip">Skip</span></p>
+    <p class="stmt" data-k="stmt" data-l="Question">On how many days this week did you have a real conversation with someone you care about?</p>
+    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="Less: days">&minus;</span><span>4 days</span><span class="sb" role="button" aria-label="More: days">+</span></div>
+    <p class="mini2"><span class="lk">Same as last week · 3 days</span><span class="lk">Clear</span></p>
+    <p class="q">Mostly in person, or by phone or video?</p>
+    <div data-k="mode" data-l="In person / half / phone"><span class="ans on">In person</span><span class="ans">About half and half</span><span class="ans" data-k="mlast" data-l="By phone or video">By phone or video</span></div>
   </div>
   <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
 </div>
 <ul class="notes">
-<li>Stepper 0-7, 56 pt buttons, value in words ("4 days"). Starts empty ("—"), not at 0, so an untouched stepper is "not answered".</li>
-<li>Normal weeks show 2-4 such questions, one per screen; the step line stays "2 of 3" and the bar moves within it.</li>
-<li>"By phone or video" is my wording (most calls with family abroad are video); Seima to confirm.</li>
+<li>Spec 1.0 (5.2, 5.7): stepper 0-7 starts at "—"; the first tap jumps to 3; tapping the value opens the number pad. "Same as last week" and "Clear" are text buttons.</li>
+<li>Follow-up has three stacked answers (call share 0, 0.5, 1). Hidden when the stepper is 0.</li>
+<li>Step line in words per block, with Skip at its end. Close ✕ in the top row.</li>
 </ul>
 </figure>
 
@@ -704,12 +723,12 @@ p{margin:0}
 <div class="phone and t2">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:66%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">2 of 3</p>
-    <p class="stmt" data-k="stmt" data-l="Question">On how many days did you have a real conversation with someone you care about?</p>
-    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="One fewer day">&minus;</span><span>4 days</span><span class="sb" role="button" aria-label="One more day">+</span></div>
-    <p class="q">Mostly in person or by phone?</p>
-    <div class="yn" data-k="mode" data-l="In person / phone"><span class="ans on">In person</span><span class="ans">By phone or video</span></div>
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:66%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>1 of 2</span><span class="skip">Skip</span></p>
+    <p class="stmt" data-k="stmt" data-l="Question">On how many days this week did you have a real conversation with someone you care about?</p>
+    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="Less: days">&minus;</span><span>4 days</span><span class="sb" role="button" aria-label="More: days">+</span></div>
+    <p class="q">Mostly in person, or by phone or video?</p>
+    <div data-k="mode" data-l="In person / half / phone"><span class="ans on">In person</span><span class="ans">About half and half</span><span class="ans">By phone or video</span></div>
   </div>
   <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
 </div>
@@ -725,25 +744,25 @@ p{margin:0}
 <div class="phone ios">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:100%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">3 of 3</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:100%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">Last step</p>
     <p class="obt">Next week's focus</p>
     <p class="small" style="margin-bottom:12px">Ideas for Activity</p>
     <div data-k="opts" data-l="Choices">
       <span class="ans on">A 10-minute walk after dinner</span>
       <span class="ans">Take the stairs once a day</span>
       <span class="ans">Stand up for 5 minutes every hour</span>
-      <span class="ans">Keep this week's focus: walk 20 minutes after lunch</span>
+      <span class="ans two"><span><b>Keep this week's focus</b><br>Walk 20 minutes after lunch</span></span>
     </div>
     <p class="lk">Choose another area</p>
   </div>
-  <div class="ft"><span class="btn pri" data-k="save" data-l="Save my week">Save my week</span><p class="ftnote">See you next Sunday.</p></div>
+  <div class="ft"><span class="btn pri" data-k="save" data-l="Save my week">Save my week</span></div>
 </div>
 <ul class="notes">
-<li>Title from glossary G41 ("focus"); "goal" is not used anywhere in the review now.</li>
+<li>Title from glossary G41 ("focus"); "goal" is not used anywhere in the review.</li>
 <li>"Ideas for Activity" replaces "the pillar with the most points to gain", which users must never see. No points here.</li>
-<li>Nothing is pre-selected. If the user taps "Save my week" without choosing, this week's focus is kept. Skip does the same.</li>
-<li>"See you next Sunday." follows the user's review day.</li>
+<li>Shown with one idea ticked by the user. Nothing is pre-selected: saving with nothing ticked keeps this week's focus. No Skip on this step (1.0).</li>
+<li>"Week saved. See you next Sunday." is a toast after saving, at every text size (1.0); the footer keeps one button.</li>
 </ul>
 </figure>
 
@@ -753,22 +772,22 @@ p{margin:0}
 <div class="phone ios t2">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:100%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">3 of 3</p>
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:100%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">Last step</p>
     <p class="obt">Next week's focus</p>
     <p class="small" style="margin-bottom:12px">Ideas for Activity</p>
     <div data-k="opts" data-l="Choices">
       <span class="ans on">A 10-minute walk after dinner</span>
       <span class="ans">Take the stairs once a day</span>
       <span class="ans">Stand up for 5 minutes every hour</span>
-      <span class="ans">Keep this week's focus: walk 20 minutes after lunch</span>
+      <span class="ans two"><span><b>Keep this week's focus</b><br>Walk 20 minutes after lunch</span></span>
     </div>
     <p class="lk">Choose another area</p>
   </div>
   <div class="ft"><span class="btn pri" data-k="save" data-l="Save my week">Save my week</span></div>
 </div>
 <ul class="notes">
-<li>Each choice wraps to 2-3 lines. The first two or three fit; the rest scroll. "See you next Sunday." moves to the confirmation toast at large text so the footer stays one button.</li>
+<li>Each choice wraps to 2-3 lines. The first two or three fit; the rest scroll. The closing line is in the toast at every size.</li>
 </ul>
 </figure>
 </div>
@@ -783,21 +802,23 @@ p{margin:0}
 <div class="phone ios">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:40%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">Monthly questions · 1 of 6</p>
-    <p class="small" style="margin-top:12px">Five quick questions about the last two weeks.</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:40%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>Monthly questions · 1 of 6</span><span class="skip">Skip</span></p>
+    <p class="small" style="margin-top:12px">5 quick questions about the last 2 weeks.</p>
+    <p class="small" style="margin-top:8px">Over the last two weeks</p>
     <p class="stmt" data-k="stmt" data-l="Statement">I have felt cheerful and in good spirits</p>
-    <span class="ans">At no time</span>
-    <span class="ans">Some of the time</span>
-    <span class="ans">Less than half of the time</span>
-    <span class="ans">More than half of the time</span>
+    <span class="ans">All of the time</span>
     <span class="ans">Most of the time</span>
-    <span class="ans" data-k="last" data-l="Last answer">All of the time</span>
+    <span class="ans">More than half of the time</span>
+    <span class="ans">Less than half of the time</span>
+    <span class="ans">Some of the time</span>
+    <span class="ans" data-k="last" data-l="Last answer">At no time</span>
   </div>
 </div>
 <ul class="notes">
 <li>Change from spec: the intro is a line on the first statement, not its own screen. One tap fewer; the intro line shows only on statement 1.</li>
 <li>All six answers visible without scrolling, so no answer is favoured by position.</li>
+<li>1.0: answers in the official WHO-5 order (All of the time first; Dr. Fatima F1 to confirm per language); the official time frame above every statement; a "Need help?" link at the bottom of every WHO-5 screen (not drawn here, below the last answer).</li>
 <li>"1 of 6" counts the 5 statements plus weight (users without a smart scale).</li>
 </ul>
 </figure>
@@ -808,15 +829,15 @@ p{margin:0}
 <div class="phone and">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:48%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">Monthly questions · 2 of 6</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:48%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>Monthly questions · 2 of 6</span><span class="skip">Skip</span></p>
     <p class="stmt" data-k="stmt" data-l="Statement">I have felt calm and relaxed</p>
-    <span class="ans">At no time</span>
-    <span class="ans">Some of the time</span>
-    <span class="ans on">Less than half of the time</span>
-    <span class="ans">More than half of the time</span>
+    <span class="ans">All of the time</span>
     <span class="ans">Most of the time</span>
-    <span class="ans" data-k="last" data-l="Last answer">All of the time</span>
+    <span class="ans">More than half of the time</span>
+    <span class="ans on">Less than half of the time</span>
+    <span class="ans">Some of the time</span>
+    <span class="ans" data-k="last" data-l="Last answer">At no time</span>
   </div>
 </div>
 <ul class="notes">
@@ -831,15 +852,15 @@ p{margin:0}
 <div class="phone ios t2">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:48%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">2 of 6</p>
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:48%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>2 of 6</span><span class="skip">Skip</span></p>
     <p class="stmt" data-k="stmt" data-l="Statement">I have felt calm and relaxed</p>
-    <span class="ans">At no time</span>
-    <span class="ans">Some of the time</span>
-    <span class="ans">Less than half of the time</span>
-    <span class="ans">More than half of the time</span>
+    <span class="ans">All of the time</span>
     <span class="ans">Most of the time</span>
-    <span class="ans" data-k="last" data-l="Last answer">All of the time</span>
+    <span class="ans">More than half of the time</span>
+    <span class="ans">Less than half of the time</span>
+    <span class="ans">Some of the time</span>
+    <span class="ans" data-k="last" data-l="Last answer">At no time</span>
   </div>
 </div>
 <ul class="notes">
@@ -854,15 +875,15 @@ p{margin:0}
 <div class="phone and t2">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:48%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">2 of 6</p>
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:48%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>2 of 6</span><span class="skip">Skip</span></p>
     <p class="stmt" data-k="stmt" data-l="Statement">I have felt calm and relaxed</p>
-    <span class="ans">At no time</span>
-    <span class="ans">Some of the time</span>
-    <span class="ans">Less than half of the time</span>
-    <span class="ans">More than half of the time</span>
+    <span class="ans">All of the time</span>
     <span class="ans">Most of the time</span>
-    <span class="ans" data-k="last" data-l="Last answer">All of the time</span>
+    <span class="ans">More than half of the time</span>
+    <span class="ans">Less than half of the time</span>
+    <span class="ans">Some of the time</span>
+    <span class="ans" data-k="last" data-l="Last answer">At no time</span>
   </div>
 </div>
 <ul class="notes">
@@ -877,8 +898,8 @@ p{margin:0}
 <div class="phone ios">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:80%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">Monthly questions · 6 of 6</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:80%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>Monthly questions · 6 of 6</span><span class="skip">Skip</span></p>
     <p class="obt">Your weight</p>
     <div class="field" data-k="field" data-l="Weight field"><b>72.5</b><span>kg</span></div>
     <p class="lk">Why we ask</p>
@@ -903,9 +924,9 @@ p{margin:0}
 <div class="phone ios">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:40%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">Every 3 months · 1 of 4</p>
-    <p class="small" style="margin-top:12px">A few questions we ask a few times a year.</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:40%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>Every 3 months · 1 of 4</span><span class="skip">Skip</span></p>
+    <p class="small" style="margin-top:12px">A few questions we ask every 3 months.</p>
     <p class="stmt" data-k="stmt" data-l="Statement">I have a clear sense of purpose in my life</p>
     <span class="ans">Not really</span>
     <span class="ans">Somewhat</span>
@@ -915,8 +936,8 @@ p{margin:0}
 </div>
 <ul class="notes">
 <li>Statements and answers are provisional (scoring spec 6.11). "Strongly" doesn't fit a statement about yourself; I suggest "Very much". Kataoka and Dr. Fatima to decide.</li>
-<li>"1 of 4" counts purpose (2), close people and groups. Waist and "Your typical day" add to it when they apply.</li>
-<li>The intro line is mine; Seima to confirm.</li>
+<li>"1 of 4" counts purpose (2), close people and groups. Waist adds one when it applies (Q7). Each item has its own due rule (spec 7), so some quarters are shorter.</li>
+<li>Intro line final English in spec 1.0 (`weeklyReview.quarterly.intro`); Seima for AZ and JA.</li>
 </ul>
 </figure>
 
@@ -926,8 +947,8 @@ p{margin:0}
 <div class="phone and">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:50%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">Every 3 months · 2 of 4</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:50%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>Every 3 months · 2 of 4</span><span class="skip">Skip</span></p>
     <p class="stmt" data-k="stmt" data-l="Statement">Most days I do things that feel meaningful to me</p>
     <span class="ans">Not really</span>
     <span class="ans on">Somewhat</span>
@@ -946,8 +967,8 @@ p{margin:0}
 <div class="phone ios t2">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:40%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">1 of 4</p>
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:40%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>1 of 4</span><span class="skip">Skip</span></p>
     <p class="stmt" data-k="stmt" data-l="Statement">I have a clear sense of purpose in my life</p>
     <span class="ans">Not really</span>
     <span class="ans">Somewhat</span>
@@ -966,8 +987,8 @@ p{margin:0}
 <div class="phone and t2">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:50%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">2 of 4</p>
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:50%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>2 of 4</span><span class="skip">Skip</span></p>
     <p class="stmt" data-k="stmt" data-l="Statement">Most days I do things that feel meaningful to me</p>
     <span class="ans">Not really</span>
     <span class="ans on">Somewhat</span>
@@ -986,8 +1007,8 @@ p{margin:0}
 <div class="phone ios">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="sa">
-    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:70%"></i></span><span class="skip">Skip</span></div>
-    <p class="step">Every 3 months · 3 of 4</p>
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:70%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>Every 3 months · 3 of 4</span><span class="skip">Skip</span></p>
     <p class="stmt" data-k="stmt" data-l="Statement">How many people could you call in a crisis?</p>
     <span class="ans">0</span>
     <span class="ans">1 or 2</span>
@@ -1002,6 +1023,373 @@ p{margin:0}
 </figure>
 </div>
 
+<h3 class="sub" id="build">3d. Build frames for spec 1.0</h3>
+<p class="lead">Frames for the states and screens that 1.0 adds or defines (weekly-review.md sections 2-15). Same scale and meter as above. Copy is final English; AZ and JA frames are length tests with drafts for Seima.</p>
+<div class="frames">
+
+<!-- R9 first review -->
+<figure>
+<figcaption><b>R9 · First review · Your week · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:16%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">About 1 minute</p>
+    <p class="obt">Your week</p>
+    <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:64"><div><b>64</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Your first week · here's your baseline</p></div></section>
+    <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Over 8,000 steps on 4 of 7 days</span></div></section>
+    <section class="card" data-k="focusres" data-l="Focus result"><p class="s">This week's focus · Activity</p><p class="b">Walk 20 minutes after lunch</p><div class="bar"><i style="width:60%"></i></div><p class="s">3 of 5 days</p></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>Review on onboarding day 5. No trend (baseline line instead), no "One thing we noticed", no Plus teaser, no monthly or quarterly block.</li>
+<li>Focus from onboarding screen 8. "Your typical day" is the next screen.</li>
+</ul>
+</figure>
+
+<!-- R10 fewer than 6 -->
+<figure>
+<figcaption><b>R10 · Your week · fewer than 6 areas · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:16%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">About 1 minute</p>
+    <p class="obt">Your week</p>
+    <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring seg" style="--p:45.45"><div><b>5</b><small>of 11</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Building your score · add 1 more area</p></div></section>
+    <section class="card" data-k="well" data-l="What went well"><h2>What went well</h2>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Check-ins on 5 days</span></div></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>Same ring and line as Home row 2. No number anywhere, including the screen reader label. The card is not a button in the review.</li>
+<li>No focus card: "Choose later" was picked on onboarding screen 8.</li>
+</ul>
+</figure>
+
+<!-- R11 quiet week -->
+<figure>
+<figcaption><b>R11 · Your week · quiet week · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:16%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">About 1 minute</p>
+    <p class="obt">Your week</p>
+    <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>out of 100</small></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx"><span aria-hidden="true">&rarr;</span> Same as last week</p></div></section>
+    <section class="card" data-k="quiet" data-l="Quiet week"><p class="tx">A quiet week. That's okay.</p></section>
+    <section class="card" data-k="focusres" data-l="Focus result, 0 days"><p class="s">This week's focus · Sleep</p><p class="b">Lights out by 23:00</p></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>No check-in answers, steps or sleep this week: the quiet line replaces "What went well" and the insight.</li>
+<li>Focus with 0 days counted: the action only, no bar, no "0 of 5".</li>
+</ul>
+</figure>
+
+<!-- R12 typical day -->
+<figure>
+<figcaption><b>R12 · Your typical day · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:30%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>This week's questions · 1 of 4</span><span class="skip">Skip</span></p>
+    <p class="obt">Your typical day</p>
+    <p class="small" style="margin-bottom:12px">This helps us ask the right questions. It doesn't change your score.</p>
+    <span class="ans">Mostly sitting</span>
+    <span class="ans">Mostly standing or walking</span>
+    <span class="ans">Physically hard work</span>
+    <span class="ans">Shift or night work</span>
+    <span class="ans" data-k="last" data-l="Last answer">Not working right now</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Answer buttons: a tap ticks and moves on after about 300 ms. No footer. With a screen reader on, a Continue footer appears and nothing moves by itself.</li>
+<li>Stored on <code>profile.typical_day</code>; not scored.</li>
+</ul>
+</figure>
+
+<!-- R13 sitting and TV default -->
+<figure>
+<figcaption><b>R13 · Sitting and TV · Android 360 · default</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:55%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>This week's questions · 3 of 4</span><span class="skip">Skip</span></p>
+    <p class="q" data-k="q1" data-l="Sitting question">On a typical day this week, how many hours did you sit, not counting work?</p>
+    <p class="small">Include time at home, in the car and on transport.</p>
+    <div class="stepper" data-k="st1" data-l="Sitting stepper"><span class="sb" role="button" aria-label="Less: sitting hours">&minus;</span><span>5 hours</span><span class="sb" role="button" aria-label="More: sitting hours">+</span></div>
+    <p class="mini2"><span class="lk">Same as last week · 6 hours</span><span class="lk">Clear</span></p>
+    <p class="q" data-k="q2" data-l="TV question">And how many hours a day of TV or videos?</p>
+    <div class="stepper" data-k="st2" data-l="TV stepper"><span class="sb" role="button" aria-label="Less: TV hours">&minus;</span><span>&mdash;</span><span class="sb" role="button" aria-label="More: TV hours">+</span></div>
+    <p class="mini2" data-k="same2" data-l="Same as last week (TV)"><span class="lk">Same as last week · 2 hours</span></p>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>Both questions on one screen at default text. Each half is stored on its own; TV still "—" here (not answered).</li>
+<li>Tapping "5 hours" opens the number pad (6.5 is 1 tap and 3 keys, not 6 taps). First +/− tap from "—" jumps to 4 h (sitting) or 2 h (TV).</li>
+<li>Check the meter: the TV "Same as last week" may sit just above the footer on 360 dp.</li>
+</ul>
+</figure>
+
+<!-- R14 sitting 200% -->
+<figure>
+<figcaption><b>R14 · Sitting and TV · iPhone · 200%</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios t2">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back" aria-label="Back">&lsaquo;</span><span class="prog"><i style="width:55%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>3 of 4</span><span class="skip">Skip</span></p>
+    <p class="q" data-k="q1" data-l="Sitting question">On a typical day this week, how many hours did you sit, not counting work?</p>
+    <div class="stepper" data-k="st1" data-l="Sitting stepper"><span class="sb" role="button" aria-label="Less: sitting hours">&minus;</span><span>5 hours</span><span class="sb" role="button" aria-label="More: sitting hours">+</span></div>
+    <span class="lk" style="display:flex">Same as last week · 6 hours</span>
+    <p class="q" data-k="q2" data-l="TV question (appears after sitting)">And how many hours a day of TV or videos?</p>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>From 150%: the TV question appears only after sitting has a value, and the screen scrolls to it. The helper line moves under the stepper (below the fold here).</li>
+<li>"Same as last week" and "Clear" become full-width text buttons, one per row.</li>
+</ul>
+</figure>
+
+<!-- R15 strength -->
+<figure>
+<figcaption><b>R15 · Strength days · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:45%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>This week's questions · 2 of 4</span><span class="skip">Skip</span></p>
+    <p class="stmt" data-k="stmt" data-l="Question">On how many days this week did you do strength exercise?</p>
+    <p class="small">For example weights, resistance bands, or exercises like push-ups and squats.</p>
+    <p class="tx" style="margin-top:12px" data-k="logged" data-l="Logged note">You logged strength exercise on 2 days.</p>
+    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="Less: days">&minus;</span><span>&mdash;</span><span class="sb" role="button" aria-label="More: days">+</span></div>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>Only for users with no strength workout from Health in 28 days. The logged note is information; the stepper still starts at "—".</li>
+<li>Answered: the answer is the week's value. Skipped: the 2 logged days count (Hirao H3).</li>
+</ul>
+</figure>
+
+<!-- R16 cigarettes -->
+<figure>
+<figcaption><b>R16 · Cigarettes with the quit offer · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:65%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>This week's questions · 4 of 4</span><span class="skip">Skip</span></p>
+    <p class="stmt" data-k="stmt" data-l="Question">About how many cigarettes a day this week?</p>
+    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="Less: cigarettes">&minus;</span><span>8 cigarettes</span><span class="sb" role="button" aria-label="More: cigarettes">+</span></div>
+    <p class="mini2"><span class="lk">Same as last week · 10 cigarettes</span><span class="lk">Clear</span></p>
+    <section class="card" data-k="offer" data-l="Quit offer" style="margin-top:8px"><p class="tx">You're smoking less than last time. Would a quit plan help?</p>
+      <span class="btn sbtn" style="margin-top:12px">See the quit plan</span><p class="lk" style="justify-content:center">Not now</p></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>Offer in place, no dialog, no colour, announced by the screen reader. "Not now" hides it for 4 weeks. Not scored.</li>
+<li>One primary button: the offer's button is secondary.</li>
+</ul>
+</figure>
+
+<!-- R17 fill in other days -->
+<figure>
+<figcaption><b>R17 · Fill in other days · iPhone 390 · default</b><span class="tag rec">Recommended</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:72%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>This week's questions · 4 of 4</span><span class="skip">Skip</span></p>
+    <p class="obt" style="margin-bottom:4px">Fill in other days this week?</p>
+    <p class="small" style="margin-bottom:8px">Only if you remember. Days you leave empty don't lower your score.</p>
+    <div class="kvrow"><span>Friday 27 November</span><span class="lk">Add</span></div>
+    <div class="kvrow" style="border-bottom:0"><span class="b">Thursday 26 November</span></div>
+    <div class="openday" data-k="open" data-l="Open day">
+      <p class="q">What did you eat that day?</p>
+      <div class="chips"><span class="chip on">Vegetables</span><span class="chip">Fruit</span><span class="chip on">Whole grains</span><span class="chip">Beans or soy</span><span class="chip">None of these</span></div>
+      <p class="q">Any of these that day?</p>
+      <div class="yn"><span class="ans">Yes</span><span class="ans">No</span></div>
+    </div>
+    <div class="kvrow" data-k="added" data-l="Added row"><span>Tuesday 24 November</span><span>Added &#10003;</span></div>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Continue</span></div>
+</div>
+<ul class="notes">
+<li>One day open at a time; same chips and rules as check-in card D (Alcohol "that day" follows for drinkers, below the fold). Answers save to that day.</li>
+<li>Chip list shortened in this frame; the build shows all 7 and "None of these".</li>
+<li>Never mood, sleep or smoke-free for past days. Optional; outside the 1-minute budget.</li>
+</ul>
+</figure>
+
+<!-- R18 choose an area -->
+<figure>
+<figcaption><b>R18 · Choose an area · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:100%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step">Last step</p>
+    <p class="obt" style="margin-bottom:4px">Choose an area</p>
+    <p class="small" style="margin-bottom:8px">Only areas with data are listed. You can add more from Home.</p>
+    <section class="card" data-k="g1" data-l="Physical"><h2>Physical</h2>
+      <div class="li"><span class="lab">Activity</span><span class="lvl">Good</span></div>
+      <div class="li"><span class="lab">Fitness and strength</span><span class="lvl st">Getting started</span></div>
+      <div class="li"><span class="lab">Sleep</span><span class="lvl gr">&#10003; Great</span></div></section>
+    <section class="card" data-k="g2" data-l="Daily habits"><h2>Daily habits</h2>
+      <div class="li"><span class="lab">Food</span><span class="lvl">Good</span></div>
+      <div class="li"><span class="lab">Alcohol</span><span class="lvl gr">&#10003; Great</span></div></section>
+    <section class="card" data-k="g3" data-l="Mind and people"><h2>Mind and people</h2>
+      <div class="li"><span class="lab">Mood</span><span class="lvl">Good</span></div>
+      <div class="li"><span class="lab">Family and friends</span><span class="lvl st">Getting started</span></div></section>
+  </div>
+</div>
+<ul class="notes">
+<li>Measured areas only, in Home's group order; level words with tints, never points. A tap returns to the focus step with "Ideas for {area}". No footer.</li>
+<li>Current smokers: Smoke-free is not listed.</li>
+</ul>
+</figure>
+
+<!-- R19 change answers -->
+<figure>
+<figcaption><b>R19 · Change answers (after done) · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:100%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>This week's questions · 3 of 3</span><span class="skip">Skip</span></p>
+    <p class="small" data-k="hint" data-l="Edit hint">You can change these until Sunday.</p>
+    <p class="q">On a typical day this week, how many hours did you sit, not counting work?</p>
+    <div class="stepper"><span class="sb" role="button" aria-label="Less: sitting hours">&minus;</span><span>5 hours</span><span class="sb" role="button" aria-label="More: sitting hours">+</span></div>
+    <p class="mini2"><span class="lk">Clear</span></p>
+    <p class="q">And how many hours a day of TV or videos?</p>
+    <div class="stepper"><span class="sb" role="button" aria-label="Less: TV hours">&minus;</span><span>2.5 hours</span><span class="sb" role="button" aria-label="More: TV hours">+</span></div>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="done" data-l="Done">Done</span></div>
+</div>
+<ul class="notes">
+<li>Opened from Progress → Past weekly reviews → this week → "Change answers". No step 1, no focus step. Answers in place.</li>
+<li>Last screen's primary is "Done"; it closes with the toast "Changes saved."</li>
+</ul>
+</figure>
+
+<!-- R20 AZ -->
+<figure>
+<figcaption><b>R20 · Your week · Azerbaijani · Android 360 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone and" lang="az">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Geri</span><span class="prog"><i style="width:16%"></i></span><span class="x" role="button" aria-label="İcmalı bağlayın">&#10005;</span></div>
+    <p class="step">Təxminən 1 dəqiqə</p>
+    <p class="obt">Həftəniz</p>
+    <section class="card score" data-k="score" data-l="Score card"><div class="ringrow"><div class="ring" style="--p:68"><div><b>68</b><small>100-dən</small></div></div></div><div class="txt"><p class="b">To-the-100 balı</p><p class="tx"><span aria-hidden="true">&uarr;</span> Keçən həftədən 3 bal çox</p></div></section>
+    <section class="card" data-k="well" data-l="What went well"><h2>Nə yaxşı alındı</h2>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">5/7 gün: 8 000 addımdan çox</span></div>
+      <div class="li"><span class="tick on">&#10003;</span><span class="lab">Bu həftə spirtli içkisiz 3 gün</span></div></section>
+    <section class="card" data-k="focusres" data-l="Focus result"><p class="s">Həftənin hədəfi · Hərəkət</p><p class="b">Nahardan sonra 20 dəqiqə gəzinti</p><div class="bar"><i style="width:80%"></i></div><p class="s">4/5 gün</p></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">Davam edin</span></div>
+</div>
+<ul class="notes">
+<li>Drafts (not glossary unless G02, G08, G09, G41, G75). No suffix on any placeholder: "5/7 gün", "4/5 gün", "8 000 addımdan" (suffix on the noun).</li>
+<li>Check the meter: the focus card should still start above the footer on 360 dp.</li>
+</ul>
+</figure>
+
+<!-- R21 JA -->
+<figure>
+<figcaption><b>R21 · Social days · Japanese · iPhone 390 · default</b><span class="tag lang">Language test</span></figcaption>
+<div class="phone ios ja" lang="ja">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; 戻る</span><span class="prog"><i style="width:40%"></i></span><span class="x" role="button" aria-label="ふりかえりを閉じる">&#10005;</span></div>
+    <p class="step steprow"><span>今週の質問・1/2</span><span class="skip">スキップ</span></p>
+    <p class="stmt" data-k="stmt" data-l="Question">今週、大切な人とじっくり話した日は何日ありましたか？</p>
+    <div class="stepper" data-k="stepper" data-l="Stepper"><span class="sb" role="button" aria-label="減らす：日数">&minus;</span><span>4日</span><span class="sb" role="button" aria-label="増やす：日数">+</span></div>
+    <p class="mini2"><span class="lk">先週と同じ・3日</span><span class="lk">取り消す</span></p>
+    <p class="q">主に会って？それとも電話やビデオで？</p>
+    <div data-k="mode" data-l="Follow-up"><span class="ans on">会って</span><span class="ans">半々くらい</span><span class="ans" data-k="mlast" data-l="Last answer">電話やビデオで</span></div>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="cont" data-l="Continue">次へ</span></div>
+</div>
+<ul class="notes">
+<li>Drafts for Seima (G08 「先週と同じ」, G75 「次へ」「スキップ」 from the glossary). Line height 1.6, phrase breaks; 「4日」 never splits.</li>
+<li>All three follow-up answers fit above the footer at default.</li>
+</ul>
+</figure>
+
+<!-- Q6 groups -->
+<figure>
+<figcaption><b>Q6 · Groups · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:85%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>Every 3 months · 4 of 4</span><span class="skip">Skip</span></p>
+    <p class="stmt" data-k="stmt" data-l="Statement">Are you part of a club, team, volunteer group, class or community that meets regularly?</p>
+    <span class="ans">Yes</span>
+    <span class="ans" data-k="last" data-l="Last answer">No</span>
+  </div>
+</div>
+<ul class="notes">
+<li>Answer buttons stacked full width (not side by side) so both stay 56 pt tall when they wrap in AZ.</li>
+<li>Stored as <code>periodic_answers</code> 'groups', 1 or 0.</li>
+</ul>
+</figure>
+
+<!-- Q7 waist -->
+<figure>
+<figcaption><b>Q7 · Waist · iPhone 390 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone ios">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="obtop"><span class="back">&lsaquo; Back</span><span class="prog"><i style="width:92%"></i></span><span class="x" role="button" aria-label="Close review">&#10005;</span></div>
+    <p class="step steprow"><span>Every 3 months · 5 of 5</span><span class="skip">Skip</span></p>
+    <p class="obt">Your waist</p>
+    <div class="illo">Where to measure (illustration)</div>
+    <div class="field" data-k="field" data-l="Waist field" style="margin-top:12px"><b>88</b><span>cm</span></div>
+    <span class="btn pri" data-k="cont" data-l="Continue" style="margin-top:8px">Continue</span>
+  </div>
+  <div class="keypad" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>.</i><i>0</i><i>&#9003;</i></div>
+</div>
+<ul class="notes">
+<li>Only for users who added a waist before, when the latest is older than 22 weeks. No comparison, no ratio shown.</li>
+<li>Continue sits above the system number pad, as on M5.</li>
+</ul>
+</figure>
+
+<!-- C7 catch-up card -->
+<figure>
+<figcaption><b>C7 · Check-in with the weekly extra card (skipped review) · Android 360 · default</b><span class="tag spec">As specified</span></figcaption>
+<div class="phone and">
+  <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
+  <div class="sa">
+    <div class="shtop"><span class="x" role="button" aria-label="Close">&#10005;</span><p class="shtitle">Check-in</p></div>
+    <section class="card" data-k="food" data-l="Food card (answered)"><h2>What did you eat today?</h2>
+      <div class="chips"><span class="chip on">Vegetables</span><span class="chip on">Fish or seafood</span></div></section>
+    <section class="card" data-k="extra" data-l="Weekly extra card"><p class="s" style="margin-bottom:6px">From your weekly review · week to 29 November</p>
+      <h2>On how many days last week did you have a real conversation with someone you care about?</h2>
+      <div class="stepper"><span class="sb" role="button" aria-label="Less: days">&minus;</span><span>&mdash;</span><span class="sb" role="button" aria-label="More: days">+</span></div></section>
+  </div>
+  <div class="ft"><span class="btn pri" data-k="done" data-l="Done">Done</span><p class="ftnote">3 of 3 answered</p></div>
+</div>
+<ul class="notes">
+<li>After the last check-in card, before Extras. Not counted in "3 of 3 answered" or Home's question count. One question a day for the 6 days after a skipped review.</li>
+<li>Saves to the skipped week's <code>weekly_answers</code> row. Hidden with score consent off. Earlier cards are scrolled off in this frame.</li>
+</ul>
+</figure>
+</div>
+
 <!-- =========================================================
      4. OPEN QUESTIONS
      ========================================================= -->
@@ -1012,7 +1400,10 @@ p{margin:0}
 <li><b>Sulaman:</b> face labels wrap by word only (no hyphenation) and use phrase breaks in Japanese; check-in auto-scroll to the next card after its last answer; WHO-5 auto-advance about 300 ms after a tap; sheet opens at full height from 150% text.</li>
 <li><b>Malik:</b> large-text checks: all five faces reachable at 200% on 360 dp; AI label never truncated in Azerbaijani; "More answers below" shown on WHO-5 at 200%.</li>
 </ul>
-<p class="lead" style="margin-top:24px;font-size:14px">Not drawn yet: Card A (sleep confirm), Card E (quit mode), the Extras row, the "3 AI logs used" and error states of the sheet, the review's "first week" and "quiet week" states, typical day and waist. Next round.</p>
+<ul class="lead">
+<li><b>Weekly review 1.0:</b> the open questions K1-K7, H1-H8 and F1-F8 are in <code>docs/design/weekly-review.md</code> ("Open questions"). The frames that depend on them: R5 and R21 (three follow-up answers, H1), M1-M4 (answer order, F1), Q1-Q4 (purpose answers, F5), Q5 ("in a crisis", F4), R15 (logged strength, H3).</li>
+</ul>
+<p class="lead" style="margin-top:24px;font-size:14px">Not drawn yet: Card A (sleep confirm), Card E (quit mode), the Extras row, the "3 AI logs used" and error states of the sheet. Weekly review states without their own frame (build from the spec): the Plus insight teaser line, the WHO-5 "Need help?" link and screen-reader Continue footer, the 200% "More answers below" line, and the saved toast on Home.</p>
 </div>
 
 <script>
