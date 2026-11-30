@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Hale app icon v1, iOS light (direction D, blue sky). Full bleed: iOS applies the corner mask. -->
+  <rect width="1024" height="1024" fill="#DCEBF7"/>
+  <!-- Track: full ring -->
+  <circle cx="512" cy="512" r="307.2" fill="none" stroke="#C9DCEE" stroke-width="81.92"/>
+  <!-- Progress arc: 68%, clockwise from 12 o'clock, rounded caps -->
+  <path d="M512 204.8 A307.2 307.2 0 1 1 234.04 642.8" fill="none" stroke="#BD5D14" stroke-width="81.92" stroke-linecap="round"/>
+  <!-- Sun -->
+  <circle cx="512" cy="512" r="133.12" fill="#F2B544"/>
+</svg>

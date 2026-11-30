@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Hale app icon v1, Android adaptive foreground (108 dp canvas). Transparent background.
+       Artwork is the iOS geometry scaled to 2/3 around the centre: outer edge of the ring at radius 232 px,
+       inside the 66 dp safe circle (radius 313 px) so no launcher mask clips it. -->
+  <circle cx="512" cy="512" r="204.8" fill="none" stroke="#C9DCEE" stroke-width="54.61"/>
+  <path d="M512 307.2 A204.8 204.8 0 1 1 326.69 599.2" fill="none" stroke="#BD5D14" stroke-width="54.61" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="88.75" fill="#F2B544"/>
+</svg>

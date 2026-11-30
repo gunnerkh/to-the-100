@@ -56,3 +56,4 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Meetings
 - [28 November 2026: team review](meetings/2026-11-28-team-review.md): minutes, founder decisions needed and the 2-week plan (30 Nov - 13 Dec)
+- [30 November 2026: naming review](meetings/2026-11-30-naming-review.md): should we rename "To-the-100"? Shortlist (Hale, Ippo, Tend, Yuzu), checks to run, and founder decision 41

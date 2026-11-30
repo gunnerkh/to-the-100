@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Hale app icon v1, iOS dark (direction G, evening). Transparent background: iOS draws its own dark backdrop. -->
+  <circle cx="512" cy="512" r="307.2" fill="none" stroke="#2E3A5A" stroke-width="81.92"/>
+  <path d="M512 204.8 A307.2 307.2 0 1 1 234.04 642.8" fill="none" stroke="#F0A04B" stroke-width="81.92" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="133.12" fill="#FFD36B"/>
+</svg>
