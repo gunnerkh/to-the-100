@@ -57,7 +57,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); export my data; delete my account.
 6. Notifications: daily check-in time, weekly review day, nudge on or off, quit reminders. Shows "Reminders are off in your phone's settings" when the permission is off.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
-8. Method and sources (public methodology page).
+8. How your score works (G46): opens the in-app method screen, which links to the full public method page and opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); was "Method and sources", open question K3 for Kataoka).
 9. Language and units.
 10. Help and contact; About; Terms.
 
