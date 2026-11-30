@@ -85,11 +85,15 @@ env:
     text: 'Check-in, \d+ questions?'
 - assertNotVisible:
     id: home.today.doneMessage
-# Snap or say is a stub that says so in place.
+# Snap or say opens its own screen; closing it saves nothing and returns to Home.
 - tapOn:
     id: home.today.snapOrSay
 - assertVisible:
-    id: home.today.snapPlaceholder
+    id: snap.screen.takePhoto
+- tapOn:
+    id: snap.screen.close
+- assertVisible:
+    id: home.today.snapOrSay
 
 # Focus card and Your areas are shown with consent, whatever the score state.
 - scrollUntilVisible:

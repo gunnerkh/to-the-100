@@ -7,7 +7,12 @@ import {
   type AuthService,
 } from '@tothe100/platform-auth'
 import { createHealthAdapter } from '@tothe100/platform-health'
-import { createOnboardingRepository, openEncryptedDatabase, type SqlDatabase } from '@tothe100/platform-storage'
+import {
+  createFoodDayRepository,
+  createOnboardingRepository,
+  openEncryptedDatabase,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
 import { randomUUID } from 'expo-crypto'
@@ -17,6 +22,7 @@ import { createCheckInStore, type CheckInStore } from './checkInStore'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
+import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { createAppSync, type AppSync } from './sync'
 
@@ -118,6 +124,10 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
     onExternalChange: sync.onCheckInsChanged,
   })
 }
+
+// Snap or say's confirmed AI meal results (food_days), in the same encrypted database.
+export const openAppMealLogStore = async (): Promise<MealLogStore> =>
+  createMealLogStore(createFoodDayRepository(await openAppDatabase()), { now: () => new Date(), newId: randomUUID })
 
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const db = await openAppDatabase()

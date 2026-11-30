@@ -1,0 +1,284 @@
+import type { AppLocale, ImageKind } from '@tothe100/core-ai-extraction'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { AiExtractClient, AiExtractRequest, AiExtractResponse, AiLimitKind, AiPlan } from '../aiExtractClient'
+import { snapReading } from '../consts'
+import type { CapturedPhoto, SnapCapture } from '../snapCapture'
+import { toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
+
+// Snap or say, from the first tap to the confirm screen (snap-confirm 2, 6 and 7). Counting is the server's job;
+// the phone only asks `quota` first so the limit sheet shows before the camera opens, never after the work.
+
+export type SnapServices = {
+  client: AiExtractClient
+  capture: SnapCapture
+  timeZone: string
+  newId: () => string
+}
+
+export type SnapFailure =
+  // Photo unreadable, vendor error or the 15-second time-out (7.2).
+  | 'couldNotRead'
+  // Voice not understood, or nothing found in what was said (7.2).
+  | 'voiceNotUnderstood'
+  // "We didn't find food or drinks in this photo." (7.2)
+  | 'notFound'
+  // The connection dropped while reading (7.1).
+  | 'dropped'
+
+export type SnapPhase =
+  | { name: 'choose'; showsOfflineLine: boolean }
+  | { name: 'checking'; source: SnapSource }
+  | { name: 'limit'; limitKind: AiLimitKind }
+  | { name: 'cameraOff' }
+  | { name: 'voiceInput'; text: string }
+  | { name: 'reading'; source: SnapSource; photo: CapturedPhoto | null; transcript: string | null; isSlow: boolean }
+  | {
+      name: 'confirm'
+      source: SnapSource
+      imageKind: ImageKind
+      photo: CapturedPhoto | null
+      transcript: string | null
+      items: SnapItem[]
+    }
+  | { name: 'failed'; source: SnapSource; reason: SnapFailure; photo: CapturedPhoto | null; transcript: string | null }
+
+export type SnapFlow = {
+  phase: SnapPhase
+  // From the last `quota` answer; null until it arrives. Only Free users see "This doesn't count…".
+  plan: AiPlan | null
+  takePhoto: () => void
+  // From the camera-off view: the system photo picker, no camera permission needed.
+  choosePhoto: () => void
+  sayIt: () => void
+  readTranscript: (text: string) => void
+  cancelReading: () => void
+  // "Try again" on a failed read.
+  tryAgain: () => void
+  backToChoose: () => void
+}
+
+export type SnapFlowOptions = {
+  services: SnapServices
+  isOffline: boolean
+  locale: AppLocale
+  // Opens straight to the voice screen (the Drinks card microphone).
+  startWith?: 'choose' | 'voice'
+}
+
+type ReadInput = { source: 'photo'; photo: CapturedPhoto } | { source: 'voice'; transcript: string }
+
+const failureFor = (source: SnapSource, response: AiExtractResponse): SnapFailure => {
+  if (response.status === 'connection_lost') return 'dropped'
+  if (response.status === 'not_found') return source === 'photo' ? 'notFound' : 'voiceNotUnderstood'
+  return source === 'photo' ? 'couldNotRead' : 'voiceNotUnderstood'
+}
+
+export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' }: SnapFlowOptions): SnapFlow => {
+  const [phase, setPhase] = useState<SnapPhase>(() =>
+    startWith === 'voice' && !isOffline ? { name: 'checking', source: 'voice' } : { name: 'choose', showsOfflineLine: false },
+  )
+  // Each read gets a number; an answer for an older read (cancelled or timed out) is ignored.
+  const readNumber = useRef(0)
+  const controller = useRef<AbortController | null>(null)
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const isMounted = useRef(true)
+  const [plan, setPlan] = useState<AiPlan | null>(null)
+
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+  }
+
+  const stopReading = useCallback(() => {
+    readNumber.current += 1
+    clearTimers()
+    controller.current?.abort()
+    controller.current = null
+  }, [])
+
+  useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
+      stopReading()
+    }
+  }, [stopReading])
+
+  const setIfMounted = (next: SnapPhase) => {
+    if (isMounted.current) setPhase(next)
+  }
+
+  const read = useCallback(
+    (input: ReadInput) => {
+      stopReading()
+      const number = readNumber.current
+      const abort = new AbortController()
+      controller.current = abort
+      const photo = input.source === 'photo' ? input.photo : null
+      const transcript = input.source === 'voice' ? input.transcript : null
+      const isCurrent = () => isMounted.current && readNumber.current === number
+      setPhase({ name: 'reading', source: input.source, photo, transcript, isSlow: false })
+      timers.current = [
+        setTimeout(() => {
+          if (isCurrent()) setPhase((current) => (current.name === 'reading' ? { ...current, isSlow: true } : current))
+        }, snapReading.slowAfterMs),
+        // After 15 seconds the read is given up; the server finishes it as not counted.
+        setTimeout(() => {
+          if (!isCurrent()) return
+          stopReading()
+          setPhase({ name: 'failed', source: input.source, reason: input.source === 'photo' ? 'couldNotRead' : 'voiceNotUnderstood', photo, transcript })
+        }, snapReading.timeoutMs),
+      ]
+      const request: AiExtractRequest =
+        input.source === 'photo'
+          ? { kind: 'meal_photo', image: { mimeType: input.photo.mimeType, base64: input.photo.base64 }, timeZone: services.timeZone, locale }
+          : { kind: 'voice', transcript: input.transcript, timeZone: services.timeZone, locale }
+
+      const finish = (response: AiExtractResponse) => {
+        if (!isCurrent()) return
+        clearTimers()
+        controller.current = null
+        if (response.status === 'cancelled') return
+        if (response.status === 'limit_reached') {
+          // The server refused (for example another phone used the last read): the limit sheet, not an error.
+          setPhase({ name: 'limit', limitKind: response.limitKind })
+          return
+        }
+        if (response.status === 'ok') {
+          setPhase({
+            name: 'confirm',
+            source: input.source,
+            imageKind: response.result.imageKind,
+            photo,
+            transcript,
+            items: toSnapItems(response.result.items, services.newId),
+          })
+          return
+        }
+        setPhase({ name: 'failed', source: input.source, reason: failureFor(input.source, response), photo, transcript })
+      }
+      services.client.extract(request, abort.signal).then(finish, () => finish({ status: 'connection_lost' }))
+    },
+    [locale, services, stopReading],
+  )
+
+  // Check 2 and 3 of snap-confirm 2.1: online, then the limit. A failed quota call lets the read go ahead;
+  // the server still refuses over the limit.
+  const checkBefore = useCallback(
+    async (source: SnapSource): Promise<boolean> => {
+      if (isOffline) {
+        setPhase({ name: 'choose', showsOfflineLine: true })
+        return false
+      }
+      setPhase({ name: 'checking', source })
+      const quota = await services.client.quota(services.timeZone).catch(() => ({ status: 'error' as const }))
+      if (quota.status === 'offline') {
+        setIfMounted({ name: 'choose', showsOfflineLine: true })
+        return false
+      }
+      if (quota.status === 'ok' && isMounted.current) setPlan(quota.quota.plan)
+      if (quota.status === 'ok' && !quota.quota.canRead) {
+        setIfMounted({ name: 'limit', limitKind: quota.quota.limitKind })
+        return false
+      }
+      return isMounted.current
+    },
+    [isOffline, services],
+  )
+
+  const capturePhoto = useCallback(
+    async (how: 'camera' | 'gallery') => {
+      const result = how === 'camera' ? await services.capture.takePhoto() : await services.capture.choosePhoto()
+      if (!isMounted.current) return
+      if (result.status === 'ok') {
+        read({ source: 'photo', photo: result.photo })
+        return
+      }
+      if (result.status === 'denied') {
+        setPhase({ name: 'cameraOff' })
+        return
+      }
+      if (result.status === 'failed') {
+        setPhase({ name: 'failed', source: 'photo', reason: 'couldNotRead', photo: null, transcript: null })
+        return
+      }
+      setPhase({ name: 'choose', showsOfflineLine: false })
+    },
+    [read, services],
+  )
+
+  const takePhoto = useCallback(() => {
+    void (async () => {
+      if (await checkBefore('photo')) await capturePhoto('camera')
+    })()
+  }, [capturePhoto, checkBefore])
+
+  const choosePhoto = useCallback(() => {
+    void (async () => {
+      if (await checkBefore('photo')) await capturePhoto('gallery')
+    })()
+  }, [capturePhoto, checkBefore])
+
+  const openVoice = useCallback(
+    (text: string) => {
+      void (async () => {
+        if (await checkBefore('voice')) setIfMounted({ name: 'voiceInput', text })
+      })()
+    },
+    [checkBefore],
+  )
+
+  const sayIt = useCallback(() => openVoice(''), [openVoice])
+
+  // The Drinks card microphone opens straight on the voice screen, after the same checks.
+  const startedVoice = useRef(false)
+  useEffect(() => {
+    if (startWith !== 'voice' || startedVoice.current) return
+    startedVoice.current = true
+    if (isOffline) setPhase({ name: 'choose', showsOfflineLine: true })
+    else openVoice('')
+  }, [isOffline, openVoice, startWith])
+
+  const readTranscript = useCallback(
+    (text: string) => {
+      const transcript = text.trim()
+      if (transcript.length === 0) return
+      if (isOffline) {
+        setPhase({ name: 'choose', showsOfflineLine: true })
+        return
+      }
+      // TODO(Sulaman), LAUNCH BLOCKER with Need help (Dr. Fatima, PR #51): check the transcript against the
+      // on-phone self-harm phrase list first and open Need help (snap-confirm 7.3, architecture 7.4).
+      read({ source: 'voice', transcript })
+    },
+    [isOffline, read],
+  )
+
+  const cancelReading = useCallback(() => {
+    // Before the result, Cancel doesn't count (the server finishes the read as cancelled).
+    stopReading()
+    setPhase({ name: 'choose', showsOfflineLine: false })
+  }, [stopReading])
+
+  const tryAgain = useCallback(() => {
+    if (phase.name !== 'failed') return
+    if (phase.reason === 'dropped') {
+      // Reuses the photo or text still in memory; no new capture (7.1).
+      if (phase.photo) read({ source: 'photo', photo: phase.photo })
+      else if (phase.transcript) read({ source: 'voice', transcript: phase.transcript })
+      return
+    }
+    if (phase.source === 'voice') {
+      openVoice(phase.transcript ?? '')
+      return
+    }
+    takePhoto()
+  }, [openVoice, phase, read, takePhoto])
+
+  const backToChoose = useCallback(() => {
+    stopReading()
+    setPhase({ name: 'choose', showsOfflineLine: false })
+  }, [stopReading])
+
+  return { phase, plan, takePhoto, choosePhoto, sayIt, readTranscript, cancelReading, tryAgain, backToChoose }
+}

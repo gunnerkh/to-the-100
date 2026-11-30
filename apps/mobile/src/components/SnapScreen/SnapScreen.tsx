@@ -1,0 +1,167 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { useCheckIn, useIsOffline, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
+import { snapLanguageOf } from '../../snapDrinks'
+import type { SnapItem, SnapSource } from '../../snapItems'
+import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { ChooseView } from './ChooseView'
+import { ConfirmView } from './ConfirmView'
+import { CameraOffView, CheckingView, FailedView, LimitView, ReadingView, VoiceInputView } from './StateViews'
+
+export type SnapScreenProps = {
+  services: SnapServices
+  // "voice" from the check-in Drinks card microphone; otherwise the Snap or say screen first.
+  startWith?: 'choose' | 'voice'
+  onClose: () => void
+  // "Choose foods" / "Choose foods instead": the check-in Food card chips.
+  onChooseFoods: () => void
+  // The paywall, from the Free limit sheet only.
+  onSeePlus: () => void
+  // After "Looks right" saved the log.
+  onSaved: () => void
+}
+
+// Snap or say (docs/design/snap-confirm.md 0.3). Needs CheckInProvider and MealLogProvider above it: a confirmed log
+// is written to the day's check-in and to `food_days`.
+export const SnapScreen = (props: SnapScreenProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const checkIn = useCheckIn()
+  const mealLogs = useMealLogs()
+  const status = checkIn.status === 'ready' && mealLogs ? mealLogs.status : checkIn.status
+
+  if (status === 'ready') return <SnapScreenContent {...props} />
+  return (
+    <View testID="snap.screen" style={[styles.centered, { backgroundColor: themeColors.background }]} accessibilityLiveRegion="polite">
+      {status === 'loading' ? (
+        <>
+          <ActivityIndicator color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+          <AppText>{t('common.loading')}</AppText>
+        </>
+      ) : (
+        <>
+          <StatusMessage text={t('checkIn.loadError')} testID="snap.screen.state.error" />
+          <PrimaryButton
+            label={t('common.tryAgain')}
+            onPress={() => {
+              checkIn.retry()
+              mealLogs?.retry()
+            }}
+            testID="snap.screen.tryAgain"
+          />
+          <TextLink label={t('common.close')} onPress={props.onClose} testID="snap.screen.close" />
+        </>
+      )}
+    </View>
+  )
+}
+
+const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFoods, onSeePlus, onSaved }: SnapScreenProps) => {
+  const { i18n } = useTranslation()
+  const checkIn = useCheckIn()
+  const mealLogs = useMealLogs()
+  const isOffline = useIsOffline()
+  const flow = useSnapFlow({ services, isOffline, locale: snapLanguageOf(i18n.language), startWith })
+  // The check-in day when the screen opened (04:00-03:59): a read across midnight still lands on that day.
+  const [day] = useState(checkIn.checkInDay)
+  // "Type it" after a voice read that wasn't understood: the add view, no AI (snap-confirm 7.2).
+  const [isTyping, setIsTyping] = useState(false)
+  const { phase } = flow
+
+  const save = async (items: SnapItem[], source: SnapSource) => {
+    if (!mealLogs) throw new Error('MealLogProvider is missing')
+    await mealLogs.confirm(day, items, source, i18n.language)
+    onSaved()
+  }
+
+  if (isTyping) {
+    return (
+      <ConfirmView
+        source="voice"
+        imageKind="meal"
+        photo={null}
+        transcript={null}
+        initialItems={[]}
+        newId={services.newId}
+        onLooksRight={(items) => save(items, 'voice')}
+        onRedo={() => {
+          setIsTyping(false)
+          flow.sayIt()
+        }}
+        onDiscard={onClose}
+        startsAdding
+      />
+    )
+  }
+
+  switch (phase.name) {
+    case 'choose':
+      return (
+        <ChooseView
+          isOffline={isOffline}
+          showsOfflineLine={phase.showsOfflineLine}
+          onTakePhoto={flow.takePhoto}
+          onSayIt={flow.sayIt}
+          onChooseFoods={onChooseFoods}
+          onClose={onClose}
+        />
+      )
+    case 'checking':
+      return <CheckingView onClose={onClose} />
+    case 'limit':
+      return <LimitView limitKind={phase.limitKind} onChooseFoods={onChooseFoods} onSeePlus={onSeePlus} onClose={onClose} />
+    case 'cameraOff':
+      return (
+        <CameraOffView
+          onChooseFoods={onChooseFoods}
+          onGallery={flow.choosePhoto}
+          onOpenSettings={() => void services.capture.openSettings().catch(() => undefined)}
+          onClose={onClose}
+        />
+      )
+    case 'voiceInput':
+      return <VoiceInputView initialText={phase.text} onRead={flow.readTranscript} onBack={flow.backToChoose} onClose={onClose} />
+    case 'reading':
+      return (
+        <ReadingView source={phase.source} photo={phase.photo} transcript={phase.transcript} isSlow={phase.isSlow} onCancel={flow.cancelReading} />
+      )
+    case 'failed':
+      return (
+        <FailedView
+          reason={phase.reason}
+          plan={flow.plan}
+          onTryAgain={flow.tryAgain}
+          onChooseFoods={onChooseFoods}
+          onTypeIt={() => setIsTyping(true)}
+          onClose={onClose}
+        />
+      )
+    case 'confirm':
+      return (
+        <ConfirmView
+          // A new read starts a fresh list.
+          key={phase.items.map((item) => item.id).join('.')}
+          source={phase.source}
+          imageKind={phase.imageKind}
+          photo={phase.photo}
+          transcript={phase.transcript}
+          initialItems={phase.items}
+          newId={services.newId}
+          onLooksRight={(items) => save(items, phase.source)}
+          onRedo={phase.source === 'photo' ? flow.takePhoto : flow.sayIt}
+          onDiscard={onClose}
+        />
+      )
+  }
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    padding: 16,
+  },
+})

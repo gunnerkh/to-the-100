@@ -7,6 +7,8 @@ export type { SyncOutboxRepository } from './syncOutboxRepository'
 export { createSyncStateRepository } from './syncStateRepository'
 export type { SyncStateRepository } from './syncStateRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
+export { createFoodDayRepository } from './foodDayRepository'
+export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
 export { createOnboardingRepository } from './onboardingRepository'
 export type { OnboardingRepository } from './onboardingRepository'
 export { defaultDatabaseName, expoSecureKeyStore, openEncryptedDatabase } from './openEncryptedDatabase'
@@ -18,6 +20,8 @@ export type {
   CheckInRecord,
   CheckInSyncRecord,
   ConsentRecord,
+  FoodDayLog,
+  FoodDayRecord,
   Migration,
   MigrationResult,
   OnboardingState,

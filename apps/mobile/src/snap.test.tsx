@@ -1,0 +1,403 @@
+import type { FoodDayRecord } from '@tothe100/platform-storage'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import type { AiExtractClient } from './aiExtractClient'
+import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
+import { CheckInSheet, MealLogProvider, SnapScreen } from './components'
+import { createFakeAiExtractClient, type FakeAiExtractClient } from './fakeAiExtractClient'
+import type { SnapServices } from './hooks'
+import type { MealLogStore } from './mealLogStore'
+import type { CaptureResult, SnapCapture } from './snapCapture'
+
+// Snap or say (docs/design/snap-confirm.md 0.3), with the fake ai-extract client and a fake camera.
+// Monday 30 November 2026, 15:00: the check-in day is 2026-11-30.
+const today = '2026-11-30'
+
+let mockIsOnline = true
+jest.mock('expo-network', () => ({
+  useNetworkState: () => ({ isConnected: mockIsOnline, isInternetReachable: mockIsOnline }),
+}))
+
+// React Native's Jest setup reports a font scale of 2; these tests check the default text size.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
+}))
+
+type MemoryMealLogStore = MealLogStore & { records: FoodDayRecord[] }
+
+const createMemoryMealLogStore = (): MemoryMealLogStore => {
+  const store: MemoryMealLogStore = {
+    records: [],
+    loadDays: async (fromDay, toDay) => store.records.filter((record) => record.day >= fromDay && record.day <= toDay),
+    addLog: async (day, log) => {
+      const current = store.records.find((record) => record.day === day)
+      const next: FoodDayRecord = {
+        id: current?.id ?? `f-${day}`,
+        day,
+        goodGroups: [...new Set([...(current?.goodGroups ?? []), ...log.goodGroups])],
+        limitGroups: [...new Set([...(current?.limitGroups ?? []), ...log.limitGroups])],
+        source: log.source,
+        alcoholGrams: (current?.alcoholGrams ?? 0) + log.alcoholGrams,
+        logCount: (current?.logCount ?? 0) + 1,
+        updatedAt: 't',
+      }
+      store.records = [...store.records.filter((record) => record.day !== day), next]
+      return next
+    },
+  }
+  return store
+}
+
+const photo: CaptureResult = { status: 'ok', photo: { uri: 'file:///meal.jpg', base64: 'aGVsbG8=', mimeType: 'image/jpeg' } }
+
+const createCapture = (result: CaptureResult = photo) => ({
+  takePhoto: jest.fn(async (): Promise<CaptureResult> => result),
+  choosePhoto: jest.fn(async (): Promise<CaptureResult> => photo),
+  openSettings: jest.fn(async () => undefined),
+})
+
+type Setup = {
+  client?: AiExtractClient
+  capture?: SnapCapture & ReturnType<typeof createCapture>
+  startWith?: 'choose' | 'voice'
+  checkIn?: CheckInSetup
+}
+
+const renderSnap = async ({ client, capture = createCapture(), startWith = 'choose', checkIn = {} }: Setup = {}) => {
+  const fake: FakeAiExtractClient = createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) })
+  const { Providers, store } = setUpCheckIn(checkIn)
+  const mealStore = createMemoryMealLogStore()
+  let ids = 0
+  const services: SnapServices = { client: client ?? fake, capture, timeZone: 'Asia/Baku', newId: () => `item-${(ids += 1)}` }
+  const handlers = { onClose: jest.fn(), onChooseFoods: jest.fn(), onSeePlus: jest.fn(), onSaved: jest.fn() }
+  await render(
+    <Providers>
+      <MealLogProvider openStore={async () => mealStore}>
+        <SnapScreen services={services} startWith={startWith} {...handlers} />
+      </MealLogProvider>
+    </Providers>,
+  )
+  await screen.findByTestId(startWith === 'voice' ? 'snap.voice' : 'snap.screen.takePhoto')
+  return { fake, capture, store, mealStore, handlers }
+}
+
+const quotaClient = (plan: 'free' | 'plus', canRead: boolean): AiExtractClient => ({
+  quota: async () => ({ status: 'ok', quota: { plan, limitKind: plan === 'free' ? 'free_daily' : 'fair_use', canRead } }),
+  extract: async () => ({ status: 'not_found' }),
+})
+
+const takePhoto = async () => {
+  await fireEvent.press(screen.getByTestId('snap.screen.takePhoto'))
+}
+
+const todaysCheckIn = (store: MemoryCheckInStore) => store.records.find((record) => record.day === today)
+
+beforeEach(() => {
+  mockIsOnline = true
+})
+
+describe('before the camera opens (snap-confirm 2.1, 6)', () => {
+  it('Free with no reads left: the limit sheet, and the camera never opens', async () => {
+    const { capture, handlers } = await renderSnap({ client: quotaClient('free', false) })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.limit')).toBeTruthy()
+    expect(screen.getByTestId('snap.limit.body')).toHaveTextContent("You've used today's 3 AI logs. Choose the foods instead, or get unlimited logs with Plus.")
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.limit.seePlus'))
+    expect(handlers.onSeePlus).toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.limit.chooseFoods'))
+    expect(handlers.onChooseFoods).toHaveBeenCalled()
+  })
+
+  it('Plus at the fair-use cap: the kind sheet with no "See Plus"', async () => {
+    const { capture } = await renderSnap({ client: quotaClient('plus', false) })
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    expect(await screen.findByTestId('snap.fairUse')).toBeTruthy()
+    expect(screen.getByTestId('snap.fairUse.body')).toHaveTextContent(/back tomorrow/)
+    expect(screen.queryByTestId('snap.limit.seePlus')).toBeNull()
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+  })
+
+  it('offline: the buttons say "Needs internet", a tap explains, and "Choose foods instead" is the primary', async () => {
+    mockIsOnline = false
+    const { capture, handlers } = await renderSnap()
+    expect(screen.getByTestId('snap.screen.takePhoto.offline')).toHaveTextContent('Needs internet')
+    expect(screen.getByTestId('snap.screen.takePhoto').props.accessibilityLabel).toBe('Take a photo. Needs internet. Unavailable.')
+    await takePhoto()
+    expect(screen.getByTestId('snap.screen.offlineLine')).toHaveTextContent(/Photo and voice logging need internet\. You can still choose the foods\./)
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.screen.chooseFoods'))
+    expect(handlers.onChooseFoods).toHaveBeenCalled()
+  })
+
+  it('camera off: the gallery or the foods instead (permissions 4.2)', async () => {
+    const { capture } = await renderSnap({ capture: createCapture({ status: 'denied' }) })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.cameraOff')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('snap.cameraOff.openSettings'))
+    expect(capture.openSettings).toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.cameraOff.gallery'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(capture.choosePhoto).toHaveBeenCalled()
+  })
+})
+
+describe('the confirm screen (snap-confirm 3-5)', () => {
+  it('shows the AI label first, the check line, one chip per item, and hides items under the drop threshold', async () => {
+    await renderSnap()
+    await takePhoto()
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(screen.getByTestId('snap.confirm.title')).toHaveTextContent('Your meal')
+    expect(screen.getByTestId('snap.confirm.aiLabel')).toHaveTextContent(/AI read this\. Check it looks right\./)
+    expect(screen.getByTestId('snap.confirm.checkLine')).toHaveTextContent('1 item to check')
+    expect(screen.getByText('Photo deleted after reading.')).toBeTruthy()
+    // "Not sure" first in its section, marked with words (and a dashed border), never colour alone.
+    expect(screen.getByTestId('snap.confirm.item.0')).toHaveTextContent(/Bread/)
+    expect(screen.getByTestId('snap.confirm.item.0.notSure')).toHaveTextContent(/Not sure · check this/)
+    expect(screen.getByTestId('snap.confirm.item.0').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ borderStyle: 'dashed' })]))
+    expect(screen.getByTestId('snap.confirm.item.0.text').props.accessibilityLabel).toBe('Bread. Not sure, check this. Not in a food group')
+    expect(screen.getByText('Counts as: Beans or soy · Vegetables')).toBeTruthy()
+    expect(screen.getByText('Counts as: Sugary drinks')).toBeTruthy()
+    expect(screen.queryByText('Sauce')).toBeNull()
+    expect(screen.getByTestId('snap.confirm.item.0.remove').props.accessibilityLabel).toBe('Remove Bread')
+  })
+
+  it('"Looks right" writes the food answers to today\'s check-in and keeps the AI result in food_days', async () => {
+    const { store, mealStore, handlers, fake } = await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    expect(handlers.onSaved).toHaveBeenCalled()
+    expect(todaysCheckIn(store)).toMatchObject({
+      goodGroups: ['beansLentilsSoy', 'vegetables', 'healthyOils'],
+      limitAnswer: true,
+      limitGroups: ['sugaryDrinks'],
+      // A cola is not alcohol: the Alcohol answer stays unanswered.
+      drinks: null,
+    })
+    expect(mealStore.records).toEqual([
+      expect.objectContaining({ day: today, goodGroups: ['beansLentilsSoy', 'vegetables', 'healthyOils'], source: 'photo', logCount: 1 }),
+    ])
+    expect(fake.countedReads()).toBe(1)
+  })
+
+  it('closing without edits saves nothing and asks nothing; the read still counted (test case 1, 6c)', async () => {
+    const { store, mealStore, handlers, fake } = await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await fireEvent.press(screen.getByTestId('snap.confirm.close'))
+    expect(handlers.onClose).toHaveBeenCalled()
+    expect(screen.queryByTestId('snap.discard')).toBeNull()
+    expect(todaysCheckIn(store)).toBeUndefined()
+    expect(mealStore.records).toEqual([])
+    expect(fake.countedReads()).toBe(1)
+  })
+
+  it('remove shows "… removed · Undo" in place; Undo brings the item back with its "Not sure" mark (test case 10)', async () => {
+    const { handlers } = await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.remove'))
+    expect(screen.getByTestId('snap.confirm.item.0.removed')).toHaveTextContent(/Bread removed/)
+    expect(screen.getByTestId('snap.confirm.item.0.undo')).toHaveTextContent('Undo')
+    expect(screen.queryByTestId('snap.confirm.checkLine')).toBeNull()
+    // After an edit, closing asks first (test case 2).
+    await fireEvent.press(screen.getByTestId('snap.confirm.close'))
+    expect(screen.getByTestId('snap.discard.title')).toHaveTextContent('Discard this log?')
+    expect(screen.getByText('Nothing from this photo will be saved.')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('snap.discard.keep'))
+    expect(handlers.onClose).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.undo'))
+    expect(screen.getByTestId('snap.confirm.item.0.notSure')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('snap.confirm.close'))
+    await fireEvent.press(screen.getByTestId('snap.discard.discard'))
+    expect(handlers.onClose).toHaveBeenCalled()
+  })
+
+  it('with every item removed, "Looks right" stays and says why; nothing is saved (test case 11)', async () => {
+    const { store, handlers } = await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    for (let index = 0; index < 4; index += 1) await fireEvent.press(screen.getByTestId(`snap.confirm.item.${index}.remove`))
+    expect(screen.getByTestId('snap.confirm.empty')).toHaveTextContent('Nothing left to save. Add an item, or close to discard.')
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    expect(handlers.onSaved).not.toHaveBeenCalled()
+    expect(todaysCheckIn(store)).toBeUndefined()
+  })
+
+  it('changes a food item\'s groups in the editor; "Done" clears "Not sure"', async () => {
+    const { store } = await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.change'))
+    expect(screen.getByTestId('snap.edit.title')).toHaveTextContent('Change item')
+    await fireEvent.press(screen.getByTestId('snap.edit.group.wholeGrains'))
+    await fireEvent.press(screen.getByTestId('snap.edit.done'))
+    expect(screen.queryByTestId('snap.confirm.item.0.notSure')).toBeNull()
+    expect(screen.getByText('Counts as: Whole grains')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    expect(todaysCheckIn(store)?.goodGroups).toContain('wholeGrains')
+  })
+
+  it('adds a dish from the on-phone list without calling the AI', async () => {
+    const fake = createFakeAiExtractClient({ delayMs: 0 })
+    const extract = jest.spyOn(fake, 'extract')
+    await renderSnap({ client: fake })
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    const callsBefore = extract.mock.calls.length
+    await fireEvent.press(screen.getByTestId('snap.confirm.add'))
+    await fireEvent.changeText(screen.getByTestId('snap.add.field'), 'nut')
+    await fireEvent.press(screen.getByTestId('snap.add.suggestion.0'))
+    expect(screen.getByText('Nuts')).toBeTruthy()
+    expect(screen.getByText('Counts as: Nuts or seeds')).toBeTruthy()
+    expect(extract.mock.calls.length).toBe(callsBefore)
+  })
+})
+
+describe('voice and drinks (snap-confirm 5; test case 8)', () => {
+  const sayTwoBeers = async () => {
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    await fireEvent.changeText(await screen.findByTestId('snap.voice.field'), 'Two beers with friends')
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+    await screen.findByTestId('snap.confirm')
+  }
+
+  it('"Two beers": Beer × 2, 330 ml each, about 2.6 drinks, marked "Not sure"', async () => {
+    await renderSnap()
+    await sayTwoBeers()
+    expect(screen.getByTestId('snap.confirm.title')).toHaveTextContent('What you told us')
+    expect(screen.getByText('“Two beers with friends”')).toBeTruthy()
+    expect(screen.getByText('Audio deleted after reading.')).toBeTruthy()
+    expect(screen.getByTestId('snap.confirm.item.0')).toHaveTextContent(/Beer × 2/)
+    expect(screen.getByText('330 ml each · about 2.6 drinks')).toBeTruthy()
+    expect(screen.getByTestId('snap.confirm.item.0.notSure')).toBeTruthy()
+    expect(screen.getByTestId('snap.confirm.section.people')).toHaveTextContent(/With friends/)
+  })
+
+  it('500 ml in the drink editor gives about 4; "Looks right" fills the Alcohol answer only then', async () => {
+    const { store, mealStore } = await renderSnap()
+    await sayTwoBeers()
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.change'))
+    await fireEvent.press(screen.getByTestId('snap.editDrink.size.500'))
+    expect(screen.getByTestId('snap.editDrink.total')).toHaveTextContent('About 4 drinks')
+    await fireEvent.press(screen.getByTestId('snap.editDrink.done'))
+    expect(screen.getByText('500 ml each · about 4 drinks')).toBeTruthy()
+    expect(todaysCheckIn(store)).toBeUndefined()
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    expect(todaysCheckIn(store)?.drinks).toBe(4)
+    expect(mealStore.records[0]?.alcoholGrams).toBeCloseTo(39.45, 2)
+    expect(mealStore.records[0]?.source).toBe('voice')
+  })
+
+  it('the card answer wins: a drink answer the user already gave is not overwritten', async () => {
+    const { store } = await renderSnap({ checkIn: { records: [checkInRecord(today, { drinks: 1 })] } })
+    await sayTwoBeers()
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    expect(todaysCheckIn(store)?.drinks).toBe(1)
+  })
+
+  it('a non-drinker gets no Alcohol answer from a log', async () => {
+    const { store, mealStore } = await renderSnap({ checkIn: { onboarding: { alcohol: 'noOrRarely' } } })
+    await sayTwoBeers()
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    expect(todaysCheckIn(store)?.drinks ?? null).toBeNull()
+    expect(mealStore.records[0]?.alcoholGrams).toBeGreaterThan(0)
+  })
+
+  it('the Drinks card microphone opens straight on the voice screen', async () => {
+    await renderSnap({ startWith: 'voice' })
+    expect(screen.getByTestId('snap.voice.title')).toHaveTextContent('Say it')
+  })
+})
+
+describe('reads that fail do not count (snap-confirm 6, 7)', () => {
+  it('"no food found": says so, tells Free users it doesn\'t count, and offers a retake', async () => {
+    const fake = createFakeAiExtractClient({ delayMs: 0, scenario: 'notFound' })
+    const { capture } = await renderSnap({ client: fake })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.failed.state.notFound')).toHaveTextContent("We didn't find food or drinks in this photo.")
+    expect(screen.getByTestId('snap.failed.aiLabel')).toBeTruthy()
+    expect(screen.getByTestId('snap.failed.notCounted')).toHaveTextContent("This doesn't count toward today's AI logs.")
+    expect(fake.countedReads()).toBe(0)
+    fake.setScenario('auto')
+    await fireEvent.press(screen.getByTestId('snap.failed.tryAgain'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(capture.takePhoto).toHaveBeenCalledTimes(2)
+  })
+
+  it('a dropped connection: "Try again" reuses the photo in memory, no new capture', async () => {
+    const fake = createFakeAiExtractClient({ delayMs: 0, scenario: 'connectionLost' })
+    const { capture } = await renderSnap({ client: fake })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.failed.state.dropped')).toHaveTextContent("The connection dropped, so we couldn't read it. Nothing was saved.")
+    fake.setScenario('auto')
+    await fireEvent.press(screen.getByTestId('snap.failed.tryAgain'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(capture.takePhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('voice not understood: "Type it" opens "Add an item"', async () => {
+    await renderSnap({ client: createFakeAiExtractClient({ delayMs: 0, scenario: 'couldNotRead' }) })
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    await fireEvent.changeText(await screen.findByTestId('snap.voice.field'), 'lentil soup')
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+    expect(await screen.findByTestId('snap.failed.state.voiceNotUnderstood')).toHaveTextContent("Didn't catch that. Try again or type it.")
+    await fireEvent.press(screen.getByTestId('snap.failed.typeIt'))
+    expect(screen.getByTestId('snap.add')).toBeTruthy()
+  })
+
+  it('"Still reading" after 5 seconds, "Couldn\'t read" after 15, and Cancel goes back without a count', async () => {
+    jest.useFakeTimers()
+    try {
+      const fake = createFakeAiExtractClient({ delayMs: 0, scenario: 'hang' })
+      await renderSnap({ client: fake })
+      await takePhoto()
+      expect(await screen.findByTestId('snap.reading.line')).toHaveTextContent('Reading your meal…')
+      await act(async () => {
+        jest.advanceTimersByTime(5_000)
+      })
+      expect(screen.getByTestId('snap.reading.slow')).toHaveTextContent('Still reading. This can take a few more seconds.')
+      await act(async () => {
+        jest.advanceTimersByTime(10_000)
+      })
+      expect(screen.getByTestId('snap.failed.state.couldNotRead')).toBeTruthy()
+      expect(fake.countedReads()).toBe(0)
+      await fireEvent.press(screen.getByTestId('snap.failed.close'))
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('Cancel while reading returns to the Snap or say screen', async () => {
+    const fake = createFakeAiExtractClient({ delayMs: 0, scenario: 'hang' })
+    await renderSnap({ client: fake })
+    await takePhoto()
+    await screen.findByTestId('snap.reading')
+    await fireEvent.press(screen.getByTestId('snap.reading.cancel'))
+    expect(await screen.findByTestId('snap.screen.takePhoto')).toBeTruthy()
+    expect(fake.countedReads()).toBe(0)
+  })
+})
+
+describe('the check-in cards', () => {
+  it('open Snap or say, and say where logged answers came from', async () => {
+    const { Providers } = setUpCheckIn()
+    const mealStore = createMemoryMealLogStore()
+    await mealStore.addLog(today, { goodGroups: ['vegetables'], limitGroups: [], alcoholGrams: 26.04, source: 'voice' })
+    const onSnapOrSay = jest.fn()
+    await render(
+      <Providers>
+        <MealLogProvider openStore={async () => mealStore}>
+          <CheckInSheet onClose={jest.fn()} onNeedHelp={jest.fn()} onSnapOrSay={onSnapOrSay} />
+        </MealLogProvider>
+      </Providers>,
+    )
+    expect(await screen.findByTestId('checkIn.food.fromLogs')).toHaveTextContent('From the meals you logged')
+    expect(screen.getByTestId('checkIn.drinks.fromLogs')).toHaveTextContent('From your logs: about 2.6 drinks')
+    await fireEvent.press(screen.getByTestId('checkIn.food.snapOrSay'))
+    expect(onSnapOrSay).toHaveBeenLastCalledWith('choose')
+    await fireEvent.press(screen.getByTestId('checkIn.drinks.voice'))
+    expect(onSnapOrSay).toHaveBeenLastCalledWith('voice')
+  })
+})

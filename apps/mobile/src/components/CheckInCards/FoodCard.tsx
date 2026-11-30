@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import {
@@ -12,7 +11,8 @@ import {
   type LimitGroup,
 } from '../../checkInAnswers'
 import { goodGroupOptions, largestTextFontScale, limitGroupOptions, spacing } from '../../consts'
-import { AppText, MultiChoice, SecondaryButton, SingleChoice, StatusMessage } from '../OnboardingParts'
+import { useMealLogs } from '../../hooks'
+import { AppText, MultiChoice, SecondaryButton, SingleChoice } from '../OnboardingParts'
 import { CheckInCard } from './CheckInCard'
 import type { CardProps } from './types'
 
@@ -20,11 +20,14 @@ type GoodChip = GoodGroup | 'none'
 
 // Card D (always; a day card). Yes or no per food group, no portions. Nothing is pre-ticked: an untouched question
 // stays "not answered". The two questions are stored separately; "Yes" counts only once a chip says which foods.
-// TODO(Halimat): chip icons, "What counts?" examples, and pre-fill from confirmed meal logs (Snap or say).
-export const FoodCard = ({ answers, onAnswer, onFinished, dayTag, onLayout, headerRef }: CardProps) => {
+// Groups from meals confirmed by Snap or say are already written into the answers when the log is saved; the note
+// "From the meals you logged" says where they came from (daily check-in card D).
+// TODO(Halimat): chip icons and "What counts?" examples.
+export const FoodCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay }: CardProps) => {
   const { t } = useTranslation()
   const { fontScale } = useWindowDimensions()
-  const [showsSnapPlaceholder, setShowsSnapPlaceholder] = useState(false)
+  const loggedDay = useMealLogs()?.forDay(day) ?? null
+  const hasLoggedGroups = (loggedDay?.goodGroups.length ?? 0) + (loggedDay?.limitGroups.length ?? 0) > 0
   const isYesterday = dayTag !== undefined
   const goodSelected: GoodChip[] =
     answers.goodGroups === null ? [] : answers.goodGroups.length === 0 ? ['none'] : (answers.goodGroups as GoodGroup[])
@@ -93,8 +96,12 @@ export const FoodCard = ({ answers, onAnswer, onFinished, dayTag, onLayout, head
           </>
         ) : null}
       </View>
-      <SecondaryButton label={t('checkIn.food.snapOrSay')} onPress={() => setShowsSnapPlaceholder(true)} testID="checkIn.food.snapOrSay" />
-      {showsSnapPlaceholder ? <StatusMessage text={t('checkIn.food.snapComingSoon')} testID="checkIn.food.snapPlaceholder" /> : null}
+      {hasLoggedGroups ? (
+        <AppText variant="secondary" testID="checkIn.food.fromLogs">
+          {t('checkIn.food.fromPhotos')}
+        </AppText>
+      ) : null}
+      <SecondaryButton label={t('checkIn.food.snapOrSay')} onPress={() => onSnapOrSay?.('choose')} testID="checkIn.food.snapOrSay" />
     </CheckInCard>
   )
 }

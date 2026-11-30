@@ -1,0 +1,252 @@
+import type { ImageKind } from '@tothe100/core-ai-extraction'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { AccessibilityInfo, findNodeHandle, Image, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { largeTextFontScale, radius, spacing } from '../../consts'
+import type { CapturedPhoto } from '../../snapCapture'
+import {
+  itemsToCheck,
+  liveItems,
+  replaceItem,
+  sectionsOf,
+  setRemoved,
+  titleKeyFor,
+  type SnapItem,
+  type SnapSource,
+} from '../../snapItems'
+import { AppText, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
+import { AddItemView } from './AddItemView'
+import { AiLabel } from './AiLabel'
+import { DiscardDialog } from './DiscardDialog'
+import { DrinkEditor } from './DrinkEditor'
+import { ItemChip } from './ItemChip'
+import { ItemEditor } from './ItemEditor'
+import { SnapFrame } from './SnapFrame'
+
+export type ConfirmViewProps = {
+  source: SnapSource
+  imageKind: ImageKind
+  photo: CapturedPhoto | null
+  transcript: string | null
+  initialItems: SnapItem[]
+  newId: () => string
+  // "Looks right". Rejects when the write fails; the screen stays open and says so.
+  onLooksRight: (items: SnapItem[]) => Promise<void>
+  // "Retake photo" or "Say it again": a new read (the replaced result has already counted).
+  onRedo: () => void
+  // Closes without saving anything (rule 1).
+  onDiscard: () => void
+  // "Type it" after a voice read that wasn't understood opens straight on "Add an item".
+  startsAdding?: boolean
+}
+
+type SubView = { name: 'list' } | { name: 'edit'; id: string } | { name: 'add' }
+
+const sectionTitleKey = {
+  food: 'snap.section.food',
+  drink: 'snap.section.drinks',
+  activity: 'snap.section.activity',
+  people: 'snap.section.people',
+} as const
+
+const focusOn = (ref: { current: ViewInstance | null }) => {
+  const node = ref.current ? findNodeHandle(ref.current) : null
+  if (node) AccessibilityInfo.setAccessibilityFocus(node)
+}
+
+// The confirm screen (snap-confirm 3-7). Nothing is saved until "Looks right"; closing in any way discards.
+export const ConfirmView = ({
+  source,
+  imageKind,
+  photo,
+  transcript,
+  initialItems,
+  newId,
+  onLooksRight,
+  onRedo,
+  onDiscard,
+  startsAdding = false,
+}: ConfirmViewProps) => {
+  const { t } = useTranslation()
+  const { fontScale } = useWindowDimensions()
+  const [items, setItems] = useState<SnapItem[]>(initialItems)
+  const [view, setView] = useState<SubView>(startsAdding ? { name: 'add' } : { name: 'list' })
+  const [hasEdits, setHasEdits] = useState(false)
+  const [showsDiscard, setShowsDiscard] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [lastRemovedId, setLastRemovedId] = useState<string | null>(null)
+  const undoRef = useRef<ViewInstance | null>(null)
+  const emptyRef = useRef<ViewInstance | null>(null)
+  const isLarge = fontScale >= largeTextFontScale
+  const live = liveItems(items)
+  const toCheck = itemsToCheck(items)
+
+  useEffect(() => {
+    if (lastRemovedId) requestAnimationFrame(() => focusOn(undoRef))
+  }, [lastRemovedId])
+
+  const change = (next: SnapItem[]) => {
+    setItems(next)
+    setHasEdits(true)
+    setSaveFailed(false)
+  }
+
+  const close = () => {
+    // Close without edits discards straight away; after an edit, one small dialog (snap-confirm 7.3).
+    if (hasEdits) setShowsDiscard(true)
+    else onDiscard()
+  }
+
+  const looksRight = async () => {
+    if (live.length === 0) {
+      // Never greyed out: it points to the line that says why (snap-confirm 4.7).
+      requestAnimationFrame(() => focusOn(emptyRef))
+      return
+    }
+    if (isSaving) return
+    setIsSaving(true)
+    try {
+      await onLooksRight(items)
+    } catch {
+      setSaveFailed(true)
+      setIsSaving(false)
+    }
+  }
+
+  if (view.name === 'add') {
+    return (
+      <AddItemView
+        newId={newId}
+        onBack={() => setView({ name: 'list' })}
+        onAdd={(item, opensEditor) => {
+          change([...items, item])
+          setView(opensEditor ? { name: 'edit', id: item.id } : { name: 'list' })
+        }}
+      />
+    )
+  }
+
+  if (view.name === 'edit') {
+    const item = items.find((entry) => entry.id === view.id)
+    if (item) {
+      const editorProps = {
+        item,
+        onBack: () => setView({ name: 'list' }),
+        onDone: (next: SnapItem) => {
+          change(replaceItem(items, next))
+          setView({ name: 'list' })
+        },
+        onRemove: () => {
+          change(setRemoved(items, item.id, true))
+          setLastRemovedId(item.id)
+          setView({ name: 'list' })
+        },
+      }
+      return item.section === 'drink' ? <DrinkEditor {...editorProps} /> : <ItemEditor {...editorProps} />
+    }
+  }
+
+  const thumbnail = photo ? (
+    <View style={styles.source}>
+      <Image
+        source={{ uri: photo.uri }}
+        accessibilityLabel={t('snap.photoA11yLabel')}
+        style={[styles.thumbnail, isLarge && styles.thumbnailSmall]}
+        testID="snap.confirm.thumbnail"
+      />
+      <AppText variant="secondary">{t('snap.photoDeleted')}</AppText>
+    </View>
+  ) : null
+
+  let itemIndex = 0
+  const sections = sectionsOf(items).map(({ section, items: sectionItems }) => (
+    <View key={section} style={styles.section} testID={`snap.confirm.section.${section}`}>
+      <AppText variant="question">{t(sectionTitleKey[section])}</AppText>
+      {sectionItems.map((item) => {
+        const index = itemIndex
+        itemIndex += 1
+        return (
+          <ItemChip
+            key={item.id}
+            item={item}
+            index={index}
+            fontScale={fontScale}
+            onChange={() => setView({ name: 'edit', id: item.id })}
+            onRemove={() => {
+              change(setRemoved(items, item.id, true))
+              setLastRemovedId(item.id)
+            }}
+            onUndo={() => {
+              change(setRemoved(items, item.id, false))
+              setLastRemovedId(null)
+            }}
+            undoRef={item.id === lastRemovedId ? undoRef : undefined}
+          />
+        )
+      })}
+    </View>
+  ))
+
+  return (
+    <SnapFrame
+      title={t(titleKeyFor(source, imageKind))}
+      onClose={close}
+      testID="snap.confirm"
+      footer={
+        showsDiscard ? (
+          <DiscardDialog source={source} onKeep={() => setShowsDiscard(false)} onDiscard={onDiscard} />
+        ) : (
+          <>
+            {saveFailed ? <StatusMessage text={t('snap.error.saveFailed')} testID="snap.confirm.saveError" /> : null}
+            <PrimaryButton label={t('common.looksRight')} onPress={() => void looksRight()} testID="snap.confirm.looksRight" />
+            <SecondaryButton
+              label={t(source === 'photo' ? 'snap.retake' : 'snap.sayAgain')}
+              onPress={onRedo}
+              testID={source === 'photo' ? 'snap.confirm.retake' : 'snap.confirm.sayAgain'}
+            />
+          </>
+        )
+      }
+    >
+      <AiLabel testID="snap.confirm.aiLabel" />
+      {toCheck > 0 ? <AppText testID="snap.confirm.checkLine">{t('snap.checkLine', { count: toCheck })}</AppText> : null}
+      {transcript ? (
+        <View style={styles.source} testID="snap.confirm.transcript">
+          <AppText>{t('snap.transcript', { text: transcript })}</AppText>
+          <AppText variant="secondary">{t('snap.audioDeleted')}</AppText>
+        </View>
+      ) : null}
+      {isLarge ? null : thumbnail}
+      {sections}
+      {live.length === 0 ? (
+        <View ref={emptyRef} accessible accessibilityLiveRegion="polite" testID="snap.confirm.empty">
+          <AppText>{t('snap.empty')}</AppText>
+        </View>
+      ) : null}
+      <SecondaryButton label={t('snap.add.button')} onPress={() => setView({ name: 'add' })} testID="snap.confirm.add" />
+      {isLarge ? thumbnail : null}
+    </SnapFrame>
+  )
+}
+
+const styles = StyleSheet.create({
+  section: {
+    gap: spacing.item,
+  },
+  source: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.item,
+  },
+  thumbnail: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.button,
+  },
+  thumbnailSmall: {
+    width: 56,
+    height: 56,
+  },
+})

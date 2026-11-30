@@ -13,6 +13,10 @@ import { Toast } from './Toast'
 import { TodayCard } from './TodayCard'
 import type { OpenHomeLink } from './types'
 
+// Toasts on Home: check-in Done, changed answers, and a saved Snap or say log.
+const toastTextKey = { checkInDone: 'checkIn.doneToast', changesSaved: 'checkIn.changesSaved', snapSaved: 'snap.saved' } as const
+const toastTestId = { checkInDone: 'home.toast.checkInDone', changesSaved: 'home.toast.changesSaved', snapSaved: 'home.toast.snapSaved' } as const
+
 export type HomeScreenProps = {
   onOpen: OpenHomeLink
 }
@@ -53,9 +57,9 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
       </ScrollView>
       {toast ? (
         <Toast
-          text={t(toast === 'checkInDone' ? 'checkIn.doneToast' : 'checkIn.changesSaved')}
+          text={t(toastTextKey[toast])}
           onHide={dismissToast}
-          testID={toast === 'checkInDone' ? 'home.toast.checkInDone' : 'home.toast.changesSaved'}
+          testID={toastTestId[toast]}
         />
       ) : null}
     </View>

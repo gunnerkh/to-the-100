@@ -28,8 +28,12 @@ export {
   TobaccoStep,
   WelcomeStep,
 } from './OnboardingSteps'
+export { MealLogProvider } from './MealLogProvider'
+export type { MealLogProviderProps } from './MealLogProvider'
 export { AppText, TextLink } from './OnboardingParts'
 export { PlaceholderScreen } from './PlaceholderScreen'
+export { SnapScreen } from './SnapScreen'
+export type { SnapScreenProps } from './SnapScreen'
 export type { PlaceholderScreenProps } from './PlaceholderScreen'
 export { SyncProvider } from './SyncProvider'
 export type { SyncProviderProps } from './SyncProvider'

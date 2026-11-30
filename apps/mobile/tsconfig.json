@@ -6,6 +6,7 @@
     "noImplicitOverride": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["jest"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "app.config.ts", "expo-env.d.ts"]

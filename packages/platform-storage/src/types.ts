@@ -154,3 +154,26 @@ export type ProfileInput = {
   language: string | null
   hideWeight: boolean
 }
+
+// Confirmed AI meal results for one local day (architecture 5.1 `food_days`; snap-confirm 14). Chip IDs as in
+// `CheckInAnswers`. `alcoholGrams` is unrounded grams of pure alcohol from confirmed drinks (snap-confirm 5.1).
+export type FoodDayRecord = {
+  id: string
+  day: string
+  goodGroups: readonly string[]
+  limitGroups: readonly string[]
+  // Where the latest confirmed log came from.
+  source: 'tap' | 'photo' | 'voice'
+  alcoholGrams: number
+  // How many logs were confirmed that day.
+  logCount: number
+  updatedAt: string
+}
+
+// One log the user confirmed with "Looks right".
+export type FoodDayLog = {
+  goodGroups: readonly string[]
+  limitGroups: readonly string[]
+  alcoholGrams: number
+  source: 'photo' | 'voice'
+}

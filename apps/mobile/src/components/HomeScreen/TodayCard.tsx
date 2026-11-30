@@ -95,7 +95,6 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen }: TodayCardPro
   const themeColors = useThemeColors()
   const checkIn = useCheckIn()
   const [cardWidth, setCardWidth] = useState<number | null>(null)
-  const [showsSnapPlaceholder, setShowsSnapPlaceholder] = useState(false)
   const isLarge = layout === 'large'
 
   if (checkIn.status === 'loading') {
@@ -142,11 +141,10 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen }: TodayCardPro
       <View style={isSideBySide ? styles.buttonRow : styles.buttonStack}>
         <View style={[isSideBySide && styles.half, styles.doneSlot]}>{primary}</View>
         <View style={isSideBySide && styles.half}>
-          {/* Always secondary and never hidden, offline included (build spec 4.2). Snap or say is not built yet. */}
-          <SecondaryButton label={t('home.snapOrSay')} onPress={() => setShowsSnapPlaceholder(true)} testID="home.today.snapOrSay" />
+          {/* Always secondary and never hidden, offline included (build spec 4.2): Snap or say shows its own offline state. */}
+          <SecondaryButton label={t('home.snapOrSay')} onPress={open({ to: 'snapOrSay' })} testID="home.today.snapOrSay" />
         </View>
       </View>
-      {showsSnapPlaceholder ? <StatusMessage text={t('home.snapComingSoon')} testID="home.today.snapPlaceholder" /> : null}
     </View>
   )
 
