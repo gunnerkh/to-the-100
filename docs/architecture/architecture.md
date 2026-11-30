@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 1 December 2026 (Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -516,6 +516,32 @@ Runbook: [first internal build](../process/first-testflight.md).
 - **Bundle ID** (founder decision 43): one value, `APP_BUNDLE_ID` in `eas.json` (`build.base.env`), used for both the iOS bundle ID and the Android package; `development` adds `.dev`. `apps/mobile/release/appIdentity.ts` refuses any EAS build whose ID is missing, the placeholder, not a lower-case reverse-domain ID, or contains "tothe100" or "hale". Local builds (no `APP_VARIANT`) keep `com.tothe100.app`, which is never registered, so the Maestro flows' `appId` stays as it is (we chose this over making the flows read the ID: the flows run only on local builds, and it keeps e2e files untouched).
 - **Release safety** (`apps/mobile/release/releaseSafety.test.ts`, part of `pnpm test`, alone with `pnpm --filter @tothe100/mobile release:check`, and run by EAS after install): preview and production must be release builds without debug flags (`EXPO_PUBLIC_E2E_SEED`, `EXPO_PUBLIC_PSEUDO_LOCALE`) or secrets in `eas.json`; every route under `src/app/debug` must redirect home unless `__DEV__` (or the seed check); the fake AI client is imported only by the chooser and chosen only with `__DEV__`; Need help? shows unverified crisis lines only with `__DEV__`, and while no line is verified every country shows the emergency number and the directory (decision 42).
 - **Secrets** live in EAS only: signing credentials (managed by EAS), the App Store Connect API key and the Play service account key. The two `EXPO_PUBLIC_SUPABASE_*` values are EAS environment variables once a hosted project exists; the first beta has none (decision 30), so it runs on the phone only.
+- **Node version** (1 Dec 2026): `app.config.ts` imports `./release/appIdentity.ts` (since #77), which Node loads by stripping types, on by default only from Node 22.18 and 23.6. Pinned to **22.18.0** in `eas.json` (`build.base.node`, so EAS installs exactly that on top of its build image) and `.nvmrc`; `apps/mobile` `engines` is `>=22.18.0 <23 || >=23.6.0`. The release-safety test checks all three agree and that the version can load the config. CI's `node-version: 22` resolves to the newest 22.x, which is above the floor.
+
+### 13.2 Consent release checks (1 Dec 2026, Hirao)
+
+From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md), required change 2. Test builds record AI consent as major 0 (`0.1-{lang}`); three things must never reach real users:
+
+| Rule | App side (every EAS build) | Server side |
+|---|---|---|
+| (a) `AI_ALLOW_FAKE_VENDOR` never on a hosted project | `eas.json` carries no server AI setting (`AI_VENDOR`, `AI_ALLOW_FAKE_VENDOR`, `AI_CONSENT_REQUIRED_MAJOR`) | `apps/backend/scripts/check-release-config.sh` (in `pnpm test`): no tracked file sets it, `.env.example` leaves it empty, `config.toml` names no AI setting. `check-launch.sh --project-ref`: the hosted secrets don't include it |
+| (b) zero `consents` rows with major 0 before real users | - | `check-launch-consents.sql` (run by `check-launch.sh`, tested in `scripts/test.sh`) |
+| (c) required major at least 1 wherever a real vendor runs | The consent text is major 0 only while `{AI_VENDOR_NAME}` is unfilled; no shipped code lowers the gate's major below the text's | `ai-extract` start-up refuses `AI_CONSENT_REQUIRED_MAJOR=0` unless `AI_VENDOR=fake` **and** `AI_ALLOW_FAKE_VENDOR=1` (tightened: the flag alone with a real vendor now fails) |
+
+The real secrets are set only with `supabase secrets set` on the hosted project and are never in git. `supabase secrets list` shows names, not values, which is why (c) on the server is enforced at start-up instead of read by the launch script. Runbook: [first internal build, section 6](../process/first-testflight.md#6-before-real-users-launch-check).
+
+### 13.3 Health-data consent versions (proposal, 1 Dec 2026, Hirao; Dr. Fatima to confirm)
+
+**Problem.** Health-data consent versions are dated (`2026-11-29-eu`), so the server checks only "latest decision is a grant" (`satisfiesHealthConsent`) and nothing can force re-consent. Dr. Fatima's requirement ([F8 and consent answers](../compliance/f8-and-consent-answers-2026-12-01.md)): re-consent is forced before any further health processing or sync after a new kind of data, purpose or use; a new or replaced processor, or a new storage or transfer country; longer retention or a new controller; counsel ruling that an old way of asking no longer counts in a market; or a test-build grant reaching production. Wording, typo and translation fixes that keep the meaning never force it. The floor is set per market on the server without an app release, each version is marked forcing or not, and declining counts as withdrawing.
+
+**Recommendation: move health to the same `{major}.{minor}-{market}` scheme as AI reading** (for example `1.0-eu`, `1.1-jp`). A **major** is a forcing version, a **minor** isn't, so "forcing or not" is in the version itself and compliance 3.3's rule ("`{major}.{minor}`, all purposes") needs no amendment, except to say the suffix is the market for health and the language for AI. Test builds use major 0, so the launch check in 13.2 covers the "test grant reaches production" case with no extra code.
+
+- **Floor per market, on the server.** A small table `private.consent_floors (purpose, market, required_major)`, changed by a migration or by the service role (no app release). `ai-extract` and `sync_push` read it; a grant counts only when its major is at least the floor for its market. The AI floor can move into the same table later and replace `AI_CONSENT_REQUIRED_MAJOR`.
+- **Old rows.** Existing `YYYY-MM-DD-{market}` grants are read as major 1 (they were given to the first real text), so nobody is asked again by the switch itself. The first forcing change after launch is 2.0.
+- **What "forced" does.** Below the floor, the server answers `consent_required` to `ai-extract` and refuses health tables in `sync_push` (consent rows still go through, like decision 44). The app shows the health consent again with a "changed" line; declining stores `granted = false` and runs the existing withdrawal cascade.
+- **Trade-off.** It costs one migration, a parser change in the app and server (the market suffix is two letters, same pattern as today) and a mapping rule for old dated rows. Keeping dates would need a separate "forcing" list kept in sync on phone and server and an amendment to 3.3; the major/minor split carries that information with no list.
+
+Not built: waiting for Dr. Fatima's confirmation. Estimate once confirmed: Gunduz 1.5 days (table, `ai-extract` and `sync_push` checks, pgTAP), Sulaman 1 day (version scheme, "changed" state on the health screen).
 
 ## 14. Effort estimate (rough)
 

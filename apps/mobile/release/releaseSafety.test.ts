@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
+import { aiConsentStatusFor } from '../src/aiConsent'
+import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
@@ -32,6 +33,7 @@ const shortPath = (path: string): string => relative(appRoot, path)
 
 type EasProfile = {
   extends?: string
+  node?: string
   environment?: string
   developmentClient?: boolean
   distribution?: string
@@ -101,6 +103,65 @@ describe('eas.json release profiles', () => {
       const keys = Object.keys(resolveProfile(name).env ?? {})
       expect(keys.filter((key) => /KEY|SECRET|TOKEN|PASSWORD|SUPABASE/i.test(key))).toEqual([])
     }
+  })
+})
+
+// Since #77 app.config.ts imports ./release/appIdentity.ts, which Node loads by stripping its types. That is on by
+// default from Node 22.18 and 23.6; an older Node fails to read the app config, so every EAS build would fail.
+const loadsTypeScriptConfig = (version: string): boolean => {
+  const [major = 0, minor = 0] = version.split('.').map(Number)
+  if (major === 22) return minor >= 18
+  if (major === 23) return minor >= 6
+  return major >= 24
+}
+
+describe('Node version', () => {
+  const easNode = resolveProfile('production').node ?? ''
+
+  it('EAS builds pin an exact Node version that loads app.config.ts', () => {
+    expect(easNode).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(loadsTypeScriptConfig(easNode)).toBe(true)
+  })
+
+  it.each(Object.keys(easConfig.build))('%s builds with that Node version', (name) => {
+    expect(resolveProfile(name).node).toBe(easNode)
+  })
+
+  it('.nvmrc pins the same version for local work', () => {
+    expect(read(join(appRoot, '..', '..', '.nvmrc')).trim()).toBe(easNode)
+  })
+
+  it('engines allow only versions that load app.config.ts', () => {
+    const { engines } = JSON.parse(read(join(appRoot, 'package.json'))) as { engines?: { node?: string } }
+    expect(engines?.node).toBe('>=22.18.0 <23 || >=23.6.0')
+    expect(['22.17.1', '23.5.0'].filter(loadsTypeScriptConfig)).toEqual([])
+    expect(['22.18.0', '23.6.0', '24.0.0'].every(loadsTypeScriptConfig)).toBe(true)
+  })
+})
+
+// Dr. Fatima's consent ruling (30 Nov 2026): test consent text is major 0 ("0.1-en") and counts only with the fake
+// vendor; wherever a real vendor runs, the required major is at least 1. The server side of this (AI_VENDOR,
+// AI_ALLOW_FAKE_VENDOR, AI_CONSENT_REQUIRED_MAJOR) is checked by apps/backend/scripts/check-release-config.sh
+// and check-launch.sh.
+describe('AI reading consent version (consent ruling, 30 Nov 2026)', () => {
+  const serverAiSettings = ['AI_VENDOR', 'AI_ALLOW_FAKE_VENDOR', 'AI_CONSENT_REQUIRED_MAJOR']
+
+  it.each(Object.keys(easConfig.build))('%s carries no server AI setting (they are Supabase secrets)', (name) => {
+    const keys = Object.keys(resolveProfile(name).env ?? {})
+    expect(keys.filter((key) => serverAiSettings.includes(key))).toEqual([])
+  })
+
+  it('the text is major 0 only while the vendor is still a placeholder; a named vendor needs major 1 or more', () => {
+    const vendorNamed = aiConsentPlaceholders.AI_VENDOR_NAME !== '{AI_VENDOR_NAME}'
+    if (vendorNamed) expect(aiConsentText.major).toBeGreaterThanOrEqual(1)
+    else expect(aiConsentText.major).toBe(0)
+  })
+
+  it('the app requires the major of the text it shows: no shipped code lowers it', () => {
+    const gateCallers = shippedSources.filter((path) => read(path).includes('createAiConsentGate({'))
+    expect(gateCallers.length).toBeGreaterThan(0)
+    expect(gateCallers.filter((path) => read(path).includes('currentMajor')).map(shortPath)).toEqual([])
+    expect(aiConsentStatusFor({ granted: true, version: '0.1-en' }, 1)).toBe('changed')
   })
 })
 

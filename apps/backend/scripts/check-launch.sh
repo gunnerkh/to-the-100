@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Launch check for a hosted Supabase project (Dr. Fatima's consent ruling, 30 Nov 2026, required change 2).
+# Run before the first real users, and before every release that points the app at a new project:
+#   1. the repo's backend config switches nothing on (scripts/check-release-config.sh);
+#   2. the project's edge function secrets do not include AI_ALLOW_FAKE_VENDOR at all;
+#   3. no `consents` row has major version 0 (scripts/check-launch-consents.sql).
+#
+# Usage (from apps/backend, after `supabase login`):
+#   DATABASE_URL='postgresql://postgres.<ref>@<pooler host>:5432/postgres' bash scripts/check-launch.sh --project-ref <ref>
+# Leave the password out of DATABASE_URL: psql asks for it, so it stays out of shell history.
+# Needs psql (brew install libpq). Every step must pass; a step that cannot run is a failure, never a skip.
+#
+# AI_CONSENT_REQUIRED_MAJOR is not read here: `supabase secrets list` shows names, not values. It needs no check of
+# its own because ai-extract refuses to start with 0 unless AI_VENDOR=fake and AI_ALLOW_FAKE_VENDOR=1
+# (functions/_shared/aiConsent.ts), and step 2 proves the flag is absent.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+project_ref=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --project-ref) project_ref="${2:-}"; shift 2 ;;
+    *) echo "unknown argument: $1"; exit 2 ;;
+  esac
+done
+
+stop() {
+  echo "@tothe100/backend: launch check FAILED: $1"
+  exit 1
+}
+
+[ -n "$project_ref" ] || stop "--project-ref <ref> is required"
+[ -n "${DATABASE_URL:-}" ] || stop "DATABASE_URL is not set (Supabase dashboard, Connect, session pooler; no password)"
+command -v supabase >/dev/null 2>&1 || stop "Supabase CLI not installed"
+command -v psql >/dev/null 2>&1 || stop "psql not installed (brew install libpq)"
+
+echo "@tothe100/backend: 1/3 repo backend config"
+bash scripts/check-release-config.sh
+
+echo "@tothe100/backend: 2/3 edge function secrets of ${project_ref}"
+secrets="$(supabase secrets list --project-ref "$project_ref")" || stop "could not list the project's secrets"
+if echo "$secrets" | grep -qw 'AI_ALLOW_FAKE_VENDOR'; then
+  stop "AI_ALLOW_FAKE_VENDOR is set on ${project_ref}; remove it: supabase secrets unset AI_ALLOW_FAKE_VENDOR --project-ref ${project_ref}"
+fi
+echo "@tothe100/backend: AI_ALLOW_FAKE_VENDOR is not set"
+
+echo "@tothe100/backend: 3/3 consents with major version 0"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -f scripts/check-launch-consents.sql || stop "test consents found, or the database could not be reached"
+
+echo "@tothe100/backend: launch check OK for ${project_ref}"

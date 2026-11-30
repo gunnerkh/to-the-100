@@ -29,9 +29,14 @@ Deno.test('the required major is config: default 1, a bad value fails start-up',
 
 Deno.test('0 (the test consent text of development builds) is accepted only with the local fake vendor', () => {
   const env = (values: Record<string, string>) => (name: string) => values[name]
-  assertEquals(aiConsentRequiredMajorFrom(env({ AI_CONSENT_REQUIRED_MAJOR: '0', AI_ALLOW_FAKE_VENDOR: '1' })), 0)
-  assertThrows(() => aiConsentRequiredMajorFrom(env({ AI_CONSENT_REQUIRED_MAJOR: '0', AI_ALLOW_FAKE_VENDOR: '' })))
-  assertThrows(() => aiConsentRequiredMajorFrom(env({ AI_CONSENT_REQUIRED_MAJOR: '0', AI_ALLOW_FAKE_VENDOR: 'true' })))
+  const fake = { AI_VENDOR: 'fake', AI_CONSENT_REQUIRED_MAJOR: '0' }
+  assertEquals(aiConsentRequiredMajorFrom(env({ ...fake, AI_ALLOW_FAKE_VENDOR: '1' })), 0)
+  assertThrows(() => aiConsentRequiredMajorFrom(env({ ...fake, AI_ALLOW_FAKE_VENDOR: '' })))
+  assertThrows(() => aiConsentRequiredMajorFrom(env({ ...fake, AI_ALLOW_FAKE_VENDOR: 'true' })))
+  // Consent ruling (30 Nov 2026): 0 only together with the fake vendor, so a real or missing vendor fails start-up
+  // even where the flag is set.
+  assertThrows(() => aiConsentRequiredMajorFrom(env({ ...fake, AI_VENDOR: 'google-vertex-eu', AI_ALLOW_FAKE_VENDOR: '1' })))
+  assertThrows(() => aiConsentRequiredMajorFrom(env({ AI_CONSENT_REQUIRED_MAJOR: '0', AI_ALLOW_FAKE_VENDOR: '1' })))
   // A test text recorded as "0.1-en" passes there, and never where the required major is 1.
   assertEquals(satisfiesAiConsent({ granted: true, consent_version: '0.1-en' }, 0), true)
   assertEquals(satisfiesAiConsent({ granted: true, consent_version: '0.1-en' }, 1), false)

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | 1 (first draft, week 2) |
+| Version | 1.1 (adds section 7a: area detail and How your score works, F8, with AZ and JA drafts; rows 253, 255 changed, 262, 263 retired, 265, 266 split) |
 | Owner | Seima (localisation). Key names checked with Sulaman; English fixes to agree with Halimat; health strings to Dr. Fatima |
-| Last updated | 28 November 2026 |
+| Last updated | 30 November 2026 |
 | Source | Every quoted user-facing string in `docs/design/*.md` (README, onboarding, daily-check-in, home-and-pillars, weekly-review, other-screens, notifications, score-display-rules), plus the four new strings recommended in `docs/design/wireframes/README.md` |
 | Status | All keys and fixes are **proposed**. Nothing here is native-approved. |
 | Related | [Glossary](../process/glossary.md), [core-i18n key naming](../../packages/core-i18n/README.md#key-naming), [design foundations 4 and 6](../design/README.md), [PR checklist E and F](../process/pr-checklist.md), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
@@ -15,7 +15,7 @@ This is the list Sulaman turns into `en.ts`, and the list the native reviewers a
 
 ## 1. Summary of English copy problems
 
-378 strings are listed: 370 quoted in the design specs and the wireframes README, and 8 marked **new** that the screens need but the specs don't quote. 111 of the quoted strings have a proposed English fix. The main problems:
+378 strings are listed: 370 quoted in the design specs and the wireframes README, and 8 marked **new** that the screens need but the specs don't quote. (Section 7a, added 30 Nov, lists the F8 area detail keys as rows 379-575, with AZ and JA drafts; this summary covers rows 1-378.) 111 of the quoted strings have a proposed English fix. The main problems:
 
 1. **Tone rule breaks.** "AI read this. Please check." uses "please" (fix agreed in the team review, G48). "Four quick questions" and "Five quick questions about the last two weeks" spell out numbers. "Any days we missed?" uses "missed", which is on the tone scan list (glossary 15). Two strings have no full stop where the sentence around them does.
 2. **Glossary clashes still in the source.** The group "Body" (now "Physical", G20), the mood faces "Good" and "Great" (now "Happy" and "Very happy", G31 and G32), "Sugar" for blood sugar (G59), "goal" for focus in the weekly review and one notification (G41), and "In my doctor's target range" where compliance 2.3 says "in the target range your doctor gave you" (G60).
@@ -392,20 +392,23 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | # | Key | English source | Context | Max | Plural / placeholders | Fixed English | Flags |
 |---|---|---|---|---|---|---|---|
 | 252 | `scoreInfo.title` | How your score works | Screen title | 30 | — | — | GL G46 |
-| 253 | `scoreInfo.intro` | Your score adds up 11 habit areas linked to a longer, healthier life. Each area has points based on research. | Paragraph | wrap | — | Your score adds up 11 habit areas linked to a longer, healthier life. Each area's points are based on published research. | HW (compliance 2.3 allowed form "Based on published research") |
+| 253 | `scoreInfo.intro` | **Changed (F8, 30 Nov):** Your To-the-100 score adds up 11 habit areas linked to a longer, healthier life. Each area's points are based on published research. | How your score works, section 2, under "What the score is" | wrap | — | — (Halimat took the fix and added "To-the-100") | HW (compliance 2.3 allowed form "Based on published research"), GL G02, G63. AZ and JA: section 7a, row 253 |
 | 254 | `scoreInfo.groupPoints` | Body 39 · Daily habits 34 · Mind and people 17 · Health numbers 10 | Group rows with max points | 30 per row | One key `{group} · {points} points` | Physical · 39 points | GL G20, G03, PZ |
-| 255 | `scoreInfo.measured` | X of 11 areas measured. Areas you haven't added don't lower your score; your score is worked out from the areas you have. | Explainer line | wrap | `{count}` | {count} of 11 areas measured. Areas you haven't added don't lower your score. It's based only on the areas you've added. | ID ("worked out"), PZ (long sentence with a semicolon) |
+| 255 | `scoreInfo.measured` | **Changed (F8, 30 Nov):** Areas you haven't added don't lower your score. It's based only on the areas you've added. | How your score works, section 6, under "Areas you haven't added" | wrap | **None.** `{count}` removed; the count moved to `scoreInfo.measuredCount` (section 7a) | — | GL G43. AZ and JA: section 7a, row 255 |
 | 256 | `scoreInfo.methodLink` | Full method and sources | Link | 30 | — | — | — |
-| 257 | `scoreInfo.whatChanged` | What changed this week | Link | 30 | — | — | — |
+| 257 | `scoreInfo.whatChanged` | What changed this week | **Now a section heading** on How your score works (F8 14.4); Home's "See what changed" scrolls to it | 30 | — | — | — |
 | 258 | `scoreInfo.footer` | A habits score, not a medical test. | Footer | wrap | — | — | GL G62, HW |
 | 259 | `pillar.detail.nextStepTitle` | Your next step | Card title (from spec text and G42) | 24 | — | — | GL G42 |
 | 260 | `pillar.detail.addNow` | Add now | Primary when not measured | 16 | — | — | — |
 | 261 | `pillar.detail.whatCounts` | What counts | Section heading | 20 | — | — | ID (mild) |
-| 262 | `pillar.activity.whatCountsLines` | Steps each day · Active minutes · Time sitting | Lines per area (one key per area) | wrap | — | — | LOC |
-| 263 | `pillar.detail.thisWeek` | This week | Section heading | 20 | — | — | — |
+| 262 | ~~`pillar.activity.whatCountsLines`~~ | **Retired (F8, 30 Nov).** Replaced by one key per part (`pillar.<pillarId>.<componentId>.name`, `.help`, `.status`), section 7a | — | — | — | — | Don't translate |
+| 263 | ~~`pillar.detail.thisWeek`~~ | **Retired (F8, 30 Nov).** Replaced by `pillar.detail.yourData` ("Your data") with a period line per list, so a 4-week list never reads as "this week" (section 7a) | — | — | — | — | Don't translate |
 | 264 | `pillar.detail.points` | 11 of 15 points | Small text | 20 | `{points}`, `{max}` | — | GL G03, NR (AZ "xal") |
-| 265 | `pillar.detail.source` | From: phone steps and your check-ins · updated today | Small text | wrap | Sources as a list of keys joined by `Intl.ListFormat`; `{updated}` relative date | From your phone's steps and your check-ins · Updated today | PZ |
-| 266 | `pillar.detail.whyMatters` | Why this matters · sources | Two links | 30 | Two keys: `whyMatters` and `sources` | Why this matters · Sources | PZ |
+| 265 | `pillar.detail.source` | **Split (F8, 30 Nov):** From {sources} | Area detail, Points section, line 5 | wrap | `{sources}`: source-name keys joined with `Intl.ListFormat` in the app language. The "updated" half is now its own key, `pillar.detail.latest` (265a), and the names are `pillar.source.*` (265b) | — | PZ, GL G86, G87 |
+| 265a | `pillar.detail.latest` | Latest data: {when} | Area detail, Points section, line 6 | wrap | `{when}` = `pillar.detail.when.today` / `.yesterday` or a date | — | PZ, new (split from 265) |
+| 265b | `pillar.source.*` | Apple Health · Health Connect · your check-ins · your weekly review · your answers · readings you added · lab reports you added | List items inside 265 | — | One key each | — | GL G86, G87, G39, G40, G92, new (split from 265) |
+| 266 | `pillar.detail.whyMatters` | **Split (F8, 30 Nov):** Why this matters | Area detail, Points section, link (48 pt) | 30 | — | — | new form; "· sources" retired |
+| 266a | `pillar.why.sourcesTitle` | Sources | Heading on the Why this matters screen (sources moved there) | 20 | — | — | new (split from 266) |
 | 267 | `pillar.smokeFree.startQuit` | Start a quit plan | Smoke-free entry for current smokers | 24 | — | — | GL G53 |
 | 268 | `pillar.healthNumbers.targetRange` | In my doctor's target range: Yes / No / Not sure | Health numbers detail rows; also Areas to add flow "In my doctor's target range?" | wrap | Answers use `common.*` | Is it in the target range your doctor gave you? | GL G60, HW, NR (AZ "norma" risk) |
 | 269 | `areasToAdd.scanLabReport` | Scan a lab report | Areas to add input option | 24 | — | — | HW (import only, compliance 2.2) |
@@ -415,6 +418,292 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 273 | `progress.moved.newArea` | New area added: Health numbers | Note | 40 | `{area}` | — | PZ |
 | 274 | `progress.past.title` | Past weekly reviews | Progress section 3 | 30 | — | — | GL G40 |
 | 275 | `progress.empty` | Your progress appears after your first full week. | Empty state | wrap | — | Your progress will show here after your first full week. | — |
+
+---
+
+## 7a. Area detail and How your score works (F8, 30 Nov 2026)
+
+Source: [pillar-detail.md](../design/pillar-detail.md) 1.0 for build (Halimat), sections 5-14 and 18. The English is Halimat's final build copy, so there's no "Fixed English" column. Instead this section has **my AZ and JA drafts**, ready for Sulaman's build PR. They are `seima-reviewed` drafts. **Nothing is native-approved**, and every **HW** row waits for Dr. Fatima's sign-off on the English before the translation is final (pillar-detail 18.3, item 3).
+
+Rows 379-575 are new. Rows 253, 255, 257, 259-261, 264-266a, 267-268 and 273 are listed again at the top (7a.1) only to give them AZ and JA. Their English is in section 7.
+
+**Rules I applied (glossary 1):**
+- **Terms:** area = sahə / 項目 (G04); points = xal / 点 (G03; the score itself is "bal", G02); next step G42; focus G41 (hədəf / 目標, never for health numbers); check-in G39; weekly review G40; Not added yet G27; target range G60 (never "norma", never 目標); "Research:" words G98 (new, below).
+- **AZ suffix rule:** nothing attaches to `{area}`, `{part}`, `{action}`, `{date}`, `{count}` or any number placeholder. I use "{area} sahəsi…", colons ("Əlavə olunub: {date}"), "{max} xaldan {points}", or a noun after the number.
+- **AZ ordinal:** "day 12" uses ICU `selectordinal` with the CLDR Azerbaijani categories: `one` → -ci (1, 2, 5, 7, 8), `few` → -cü (3, 4), `many` → -cı (6), `other` → -cu (9, 10, 30). **Sulaman: unit-test 1, 3, 6, 9, 10, 12, 20, 40, 60, 100.** This also fixes G53's example "12-ci gün", which put a suffix on a number.
+- **"part" (one row in What counts):** AZ "hissə"; JA 「要素」, **not** 項目, which means area (pillar-detail 17). New G99.
+- **"phone or watch":** AZ "telefon və ya ağıllı saat", JA 「スマートフォンやスマートウォッチ」. Older users may read a bare "saat" or 「時計」 as an ordinary watch. New G97.
+- **JA:** です/ます in sentences; headings and labels as noun phrases; no 「あなた」 in titles (batch 2); 「直近7日」 for "last 7 days".
+- **Lower case:** `pillar.healthNumbers.addFromTest` puts the name key mid-sentence. EN and AZ lower-case it ("qan şəkəri"); JA has no case.
+
+### 7a.1 Existing inventory rows: AZ and JA
+
+| # | Key | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|
+| 252 | `scoreInfo.title` | Balınız necə hesablanır | スコアのしくみ | G46 | GL |
+| 253 | `scoreInfo.intro` | To-the-100 balınız uzun və sağlam həyatla əlaqəli 11 vərdiş sahəsini bir yerə toplayır. Hər sahənin xalları dərc olunmuş araşdırmalara əsaslanır. | To-the-100スコアは、健康で長生きすることと関連する11の習慣の項目を合わせたものです。各項目の点数は、公表された研究に基づいています。 | JA says 「関連する」 rather than G63's 「つながる」, which can read as "leads to" (cause). Note added to G63 for Dr. Fatima | HW, GL G63 |
+| 254 | `scoreInfo.groupPoints` | {group} · {points} xal | {group}・{points}点 | AZ "Ruh halı və ünsiyyət · 17 xal" wraps at 200% | GL G03, LEN |
+| 255 | `scoreInfo.measured` | Əlavə etmədiyiniz sahələr balınızı aşağı salmır. Bal yalnız əlavə etdiyiniz sahələrə əsasən hesablanır. | 追加していない項目があっても、スコアは下がりません。スコアは、追加した項目だけで計算しています。 | First sentence = G43 line | GL G43 |
+| 256 | `scoreInfo.methodLink` | Tam metodika və mənbələr | 計算方法と出典（詳しく） | Opens the public page; offline "İnternet lazımdır" / 「インターネット接続が必要です」 (G93) | — |
+| 257 | `scoreInfo.whatChanged` | Bu həftə nə dəyişdi | 今週変わったこと | Now a heading | — |
+| 258 | `scoreInfo.footer` | Bu, vərdişlər balıdır, tibbi müayinə deyil. | 生活習慣のスコアです。医療検査ではありません。 | Batch 1 row 132, unchanged | HW, GL G62 |
+| 259 | `pillar.detail.nextStepTitle` | Növbəti addımınız | 次の一歩 | G42 | GL |
+| 260 | `pillar.detail.addNow` | İndi əlavə edin | 今すぐ追加 | Primary button, max 16 (AZ 15) | — |
+| 261 | `pillar.detail.whatCounts` | Nələr sayılır | スコアに入るもの | JA avoids 「数えるもの」 (sounds like counting objects) | — |
+| 264 | `pillar.detail.points` | {max} xaldan {points} | {max}点中{points}点 | G03 pattern; the suffix goes on "xal" | GL G03, NR |
+| 265 | `pillar.detail.source` | Mənbə: {sources} | データ元：{sources} | AZ colon pattern: the list often ends in a brand (Apple Health), which can't take a suffix | PZ, GL G86, G87 |
+| 265a | `pillar.detail.latest` | Son məlumat: {when} | 最新のデータ：{when} | — | PZ |
+| 265b | `pillar.source.appleHealth` · `.healthConnect` · `.checkIns` · `.weeklyReview` · `.answers` · `.readings` · `.labReports` | Apple Health · Health Connect · gündəlik qeydləriniz · həftəlik icmalınız · cavablarınız · əlavə etdiyiniz nəticələr · əlavə etdiyiniz analiz cavabları | ヘルスケア · ヘルスコネクト · 今日のチェック · 週のふりかえり · ご自身の回答 · 追加した数値 · 追加した検査結果の用紙 | AZ list "Mənbə: Apple Health və gündəlik qeydləriniz". JA joined with 「、」 by `Intl.ListFormat` | GL G86, G87, G39, G40, G92 |
+| 266 | `pillar.detail.whyMatters` | Bu niyə vacibdir | なぜ大切なのか | Link | — |
+| 266a | `pillar.why.sourcesTitle` | Mənbələr | 出典 | Heading | — |
+| 267 | `pillar.smokeFree.startQuit` | Tərk etmə planına başlayın | 禁煙プランを始める | G53. AZ 26 vs EN 17 (+53%); the button wraps | GL G53, LEN |
+| 268 | `pillar.healthNumbers.targetRange` | Həkiminizin dediyi aralıqdadırmı? | 医師から言われた範囲内ですか？ | G60 question form | HW, GL G60, NR |
+| 273 | `progress.moved.newArea` | Yeni sahə əlavə olundu: {area} | 新しい項目を追加：{area} | Colon pattern | PZ |
+
+### 7a.2 Area detail: shared keys (pillar-detail 4-8, 13, 16, 18.1)
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 379 | `pillar.detail.addHelper` | Areas you haven't added don't lower your score. | Əlavə etmədiyiniz sahələr balınızı aşağı salmır. | 追加していない項目があっても、スコアは下がりません。 | G43 line, same as `home.areasToAdd.reassure` | GL G43 |
+| 380 | `pillar.detail.levelBuilding` | Building · {progress} | Formalaşır · {progress} | 準備中・{progress} | Same root as G06 | PZ, GL G06 |
+| 381 | `pillar.detail.progress` | {have} of {need} {unit, select, days {days} nights {nights} taps {mood check-ins} weeks {weeks} other {}} | {have}/{need} {unit, select, days {gün} nights {gecə} taps {əhval qeydi} weeks {həftə} other {}} | {unit, select, days {{need}日中{have}日} nights {{need}日中{have}日} taps {{need}回中{have}回} weeks {{need}週中{have}週} other {{need}中{have}}} | **JA nights use 日, not 晩 or 夜.** 「夜中」 would read as "midnight", and 「4晩中2晩」 is rare in speech. AZ slash pattern (G04, G07); no plural after a number | PZ, NR |
+| 382 | `pillar.detail.buildingLine` | {progress} so far. {area} joins your score at {need}. | Hələlik {progress}. Say {need} olanda {area} sahəsi balınıza qoşulacaq. | これまでに{progress}。{unit, select, days {{need}日} nights {{need}日} taps {{need}回} weeks {{need}週} other {{need}}}になると、{area}がスコアに加わります。 | **Sulaman: JA needs `unit` passed to this key too**, because a bare 「4になると」 has no counter. AZ "Say {need} olanda" keeps the suffix off both placeholders | PZ, LEN, NR |
+| 383 | `pillar.detail.buildingDoneToday` | Nothing more to do today. | Bu gün başqa heç nə lazım deyil. | 今日やることは、もうありません。 | — | — |
+| 384 | `pillar.detail.buildingAuto` | This fills in by itself from your phone or watch. | Məlumatlar telefonunuzdan və ya ağıllı saatınızdan özü gəlir. | スマートフォンやスマートウォッチから、自動で記録されます。 | G97 | GL G97 |
+| 385 | `pillar.detail.seeFocus` | See your focus | Həftənin hədəfinə baxın | 今週の目標を見る | G41 | GL G41 |
+| 386 | `pillar.detail.allPoints` | You have all {points} points in this area. | Bu sahədəki {points} xalın hamısını toplamısınız. | この項目の{points}点を、すべて得ています。 | JA avoids 満点 (exam word) and 獲得 (game word) | PZ, GL G03 |
+| 387 | `pillar.detail.nothingToChange` | Nothing to change here right now. | Hazırda burada dəyişməli bir şey yoxdur. | 今のところ、ここで変えることはありません。 | — | — |
+| 388 | `pillar.detail.scoreOffTitle` | Your score is off | Balınız söndürülüb | スコアはオフです | Same as `home.score.off` first half (batch 3 row 181) | — |
+| 389 | `pillar.detail.scoreOffBody` | Turn it on to see your level, points and next step for this area. | Bu sahənin səviyyəsini, xallarını və növbəti addımını görmək üçün balı açın. | オンにすると、この項目のレベル、点数、次の一歩が表示されます。 | — | GL G03, G42 |
+| 390 | `pillar.detail.scoreOffTurnOn` | Turn it on | Açın | オンにする | Matches batch 3 row 181 fix | — |
+| 391 | `pillar.detail.addPart` | Add | Əlavə edin | 追加 | Text link | — |
+| 392 | `pillar.detail.addPartA11y` | Add {part} | Əlavə edin: {part} | {part}を追加 | Screen reader | PZ |
+| 393 | `pillar.detail.gapWeeklyReview` | Asked in your weekly review | Həftəlik icmalda soruşulur | 週のふりかえりでおたずねします | G40 | GL G40 |
+| 394 | `pillar.detail.gapDevice` | Comes from your phone or watch | Telefonunuzdan və ya ağıllı saatınızdan gəlir | スマートフォンやスマートウォッチから記録されます | G97 | GL G97 |
+| 395 | `pillar.detail.gapExpired` | Last added {monthYear}. Add a new one. | Son dəfə əlavə olunub: {monthYear}. Yenisini əlavə edin. | 最後に追加したのは{monthYear}です。新しく追加してください。 | Never "expired" | PZ |
+| 396 | `pillar.detail.gapHelper` | Parts you haven't added don't lower this area. | Əlavə etmədiyiniz hissələr bu sahənin xalını aşağı salmır. | 追加していない要素があっても、この項目の点数は下がりません。 | "lower this area" needs "points" in both languages, because an area itself can't be lowered. G99 | LEN, NR, GL G99 |
+| 397 | `pillar.detail.yourData` | Your data | Məlumatlarınız | これまでの記録 | Replaces retired 263 | — |
+| 398 | `pillar.detail.todaySoFar` | Today so far | Bu gün (indiyədək) | 今日（ここまで） | First list row | — |
+| 399 | `pillar.detail.weekTo` | Week to {date} | Həftə: {date} tarixinədək | {date}までの1週間 | AZ: the noun after the date takes the suffix (rule 2) | PZ |
+| 400 | `pillar.detail.daysValue` | {count, plural, one {# day} other {# days}} | {count, plural, other {# gün}} | {count, plural, other {#日}} | — | PZ |
+| 401 | `pillar.detail.nothingA11y` | nothing recorded | qeyd yoxdur | 記録なし | Screen reader, lower case mid-sentence | — |
+| 402 | `pillar.detail.pointsTitle` | Points | Xallar | 点数 | G03 | GL G03 |
+| 403 | `pillar.detail.pointsCounted` | Counted from the parts you've added. Parts not added don't lower this area. | Əlavə etdiyiniz hissələrə əsasən hesablanıb. Əlavə olunmayan hissələr bu sahənin xalını aşağı salmır. | 追加した要素だけで計算しています。追加していない要素があっても、この項目の点数は下がりません。 | G99 | LEN, GL G99 |
+| 404 | `pillar.detail.partPoints` | {part}: {points} of {max} | {part}: {max} xaldan {points} | {part}：{max}点中{points}点 | — | PZ, GL G03 |
+| 405 | `pillar.detail.weight` | {area} is worth up to {weight} of the 100 points in your score. | {area} sahəsi balınızı təşkil edən 100 xaldan ən çox {weight} xal verir. | {area}は、スコア100点のうち最大{weight}点です。 | **AZ "bal" vs "xal":** the score is "bal" (G02), area and group points are "xal" (G03, pillar-detail 17). This line bridges them: "the 100 points (xal) that make up your score (bal)". Native to confirm it doesn't confuse | PZ, LEN, NR |
+| 406 | `pillar.detail.notCounted` | Not counted yet. Areas you haven't added don't lower your score. | Hələ hesablanmır. Əlavə etmədiyiniz sahələr balınızı aşağı salmır. | まだスコアに入っていません。追加していない項目があっても、スコアは下がりません。 | — | GL G43 |
+| 407 | `pillar.detail.when.today` | today at {time} | bu gün, saat {time} | 今日 {time} | Mid-sentence after "Latest data:" | PZ |
+| 408 | `pillar.detail.when.yesterday` | yesterday | dünən | 昨日 | — | — |
+| 409 | `pillar.detail.headerA11y` | {area}. {level}. | {area}. {level}. | {area}。{level}。 | Screen reader | PZ |
+| 410 | `pillar.detail.makeFocusA11y` | Make it my focus: {action} | Həftənin hədəfi olsun: {action} | 今週の目標にする：{action} | Matches `common.makeItMyFocus` (batch 2 row 14) | PZ, GL G41 |
+| 411 | `pillar.detail.focusSavedToast` | This week's focus: {action} | Həftənin hədəfi: {action} | 今週の目標：{action} | Toast, 4 s or more | PZ, GL G41 |
+| 412 | `pillar.detail.loadingA11y` | Loading {area} | Yüklənir: {area} | {area}を読み込んでいます | Screen reader | PZ |
+| 413 | `pillar.detail.error` | Couldn't load this area. Try again. | Bu sahəni açmaq alınmadı. Yenidən cəhd edin. | この項目を読み込めませんでした。もう一度お試しください。 | No blame | — |
+| 414 | `pillar.changeFocus.title` | Change this week's focus? | Həftənin hədəfini dəyişirsiniz? | 今週の目標を変更しますか？ | AZ avoids the "-ilsin?" passive (batch 3 row 122) | GL G41 |
+| 415 | `pillar.changeFocus.body` | Your new focus starts today. Days already counted for {currentAction} stay counted. | Yeni hədəfiniz bu gün başlayır. Əvvəlki hədəf üzrə sayılan günlər qalır: {currentAction}. | 新しい目標は今日から始まります。「{currentAction}」ですでに数えた日は、そのまま残ります。 | AZ: action after a colon; JA: action in 「」 (pillar-detail 17) | PZ, GL G41 |
+| 416 | `pillar.changeFocus.bodyTomorrow` | Your new focus starts tomorrow. | Yeni hədəfiniz sabah başlayır. | 新しい目標は明日から始まります。 | — | GL G41 |
+| 417 | `pillar.changeFocus.confirm` | Change focus | Hədəfi dəyişin | 目標を変更する | Primary | GL G41 |
+| 418 | `pillar.changeFocus.keep` | Keep current focus | İndiki hədəf qalsın | 今の目標のままにする | Secondary | GL G41 |
+| 419 | `pillar.why.title` | Why {area} matters | {area} sahəsi niyə vacibdir | {area}が大切な理由 | AZ: no suffix on `{area}` (pillar-detail 12) | PZ |
+| 420 | `pillar.why.needsInternet` | Needs internet | İnternet lazımdır | インターネット接続が必要です | G93 | GL G93 |
+| 421 | `home.areas.quitPlanDay` | Quit plan · day {day} | Tərk etmə planı · {day, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}} gün | 禁煙プラン・{day}日目 | **Shared with Home** (N in pillar-detail 18.2). Same as inventory 240, now with the AZ ordinal | PZ, GL G53, NR |
+
+### 7a.3 Next step: how to add each area (pillar-detail 5.1)
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 422 | `pillar.activity.add` | Steps come from your phone or watch. None have arrived yet. | Addımlar telefonunuzdan və ya ağıllı saatınızdan gəlir. Hələ heç bir məlumat gəlməyib. | 歩数はスマートフォンやスマートウォッチから記録されます。まだ届いていません。 | Never "denied" (5.1) | GL G97 |
+| 423 | `pillar.food.add` | Answer the food question in today's check-in. | Bugünkü gündəlik qeyddə yemək sualına cavab verin. | 今日のチェックで、食事の質問に答えてください。 | — | GL G39 |
+| 424 | `pillar.alcohol.add` | Answer the drinks question in today's check-in. | Bugünkü gündəlik qeyddə spirtli içkilər sualına cavab verin. | 今日のチェックで、お酒の質問に答えてください。 | AZ says "spirtli içkilər", like the card title (`checkIn.drinks.title`); a bare "içkilər" could mean any drink | GL G16, G39 |
+| 425 | `pillar.sleep.add` | Confirm last night's sleep in today's check-in. | Dünən gecəki yuxunuzu bugünkü gündəlik qeyddə təsdiqləyin. | 今日のチェックで、昨夜の睡眠を確認してください。 | — | GL G39 |
+| 426 | `pillar.mood.add` | Tap how you feel in today's check-in. | Bugünkü gündəlik qeyddə özünüzü necə hiss etdiyinizi seçin. | 今日のチェックで、今の気分をタップしてください。 | — | GL G33, G39 |
+| 427 | `pillar.fitness.add` | Tell us on how many days you did strength exercise this week. | Bu həftə neçə gün güc məşqi etdiyinizi bizə deyin. | 今週、筋トレをした日数を教えてください。 | JA 「筋トレ」 to match the question it opens (`weeklyReview.q.strengthDays`). Batch 3 row 80 has the open 筋トレ vs 筋力トレーニング question | NR |
+| 428 | `pillar.familyFriends.add` | Answer one question about people you can count on. | Arxalana biləcəyiniz insanlar barədə bir suala cavab verin. | 頼れる人について、1つの質問に答えてください。 | — | — |
+| 429 | `pillar.body.add` | Add your weight. It takes a few seconds. | Çəkinizi əlavə edin. Bir neçə saniyəlik işdir. | 体重を追加してください。数秒で終わります。 | AZ avoids "çəki … çəkir" (weight … takes) side by side | HW |
+| 430 | `pillar.body.addWithHeight` | Add your height and weight. | Boyunuzu və çəkinizi əlavə edin. | 身長と体重を追加してください。 | — | HW |
+| 431 | `pillar.purpose.add` | Answer 2 short questions. About 30 seconds. | 2 qısa suala cavab verin. Təxminən 30 saniyə. | 短い質問2つに答えてください。30秒ほどです。 | — | — |
+| 432 | `pillar.smokeFree.add` | Answer one question about tobacco. About 10 seconds. | Tütün barədə bir suala cavab verin. Təxminən 10 saniyə. | たばこについての質問1つに答えてください。10秒ほどです。 | — | GL G11 |
+
+### 7a.4 Your data lists (pillar-detail 7)
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 433 | `pillar.activity.data` | Steps, last 7 days | Addımlar, son 7 gün | 歩数（直近7日） | Period line | — |
+| 434 | `pillar.food.data` | Food, last 7 days | Yemək, son 7 gün | 食事（直近7日） | — | GL G10 |
+| 435 | `pillar.alcohol.data` | Alcohol, last 7 days | Spirtli içkilər, son 7 gün | お酒（直近7日） | — | GL G16 |
+| 436 | `pillar.sleep.data` | Sleep, last 7 nights | Yuxu, son 7 gecə | 睡眠（直近7日） | JA counts nights as 日 (row 381) | — |
+| 437 | `pillar.fitness.data` | Strength days, last 4 weeks | Güc məşqi olan günlər, son 4 həftə | 筋トレをした日（直近4週間） | Same words as the weekly review steppers | — |
+| 438 | `pillar.familyFriends.data` | Days with a real conversation, last 4 weeks | Səmimi söhbət olan günlər, son 4 həftə | しっかり話した日（直近4週間） | Same words as `weeklyReview.stepperLabel.socialDays` | — |
+| 439 | `pillar.mood.data` | Practice days, last 4 weeks | Özünüzə vaxt ayırdığınız günlər, son 4 həftə | 心を整えた日（直近4週間） | Matches the part name (row 498); nothing about mood answers | LEN, NR |
+| 440 | `pillar.food.dataRow` | {good, plural, one {# good group} other {# good groups}} · {limit, plural, one {# limit food} other {# limit foods}} | {good, plural, other {# faydalı qrup}} · {limit, plural, other {# azaltmağa dəyər qida}} | {good, plural, other {良い食品グループ#つ}}・{limit, plural, other {控えたいもの#つ}} | **Sulaman:** the spec writes this row as plain text ("4 good groups · 1 limit food"); it needs these two plurals. AZ "faydalı" for good groups: **no glossary term yet** (G51 covers only limit foods), so I propose one with the part name (row 454) | PZ, LEN, NR, GL G51 |
+| 441 | `pillar.alcohol.dataRow` | {count, plural, one {# drink} other {# drinks}} | {count, plural, other {# içki}} | {count, plural, other {#ドリンク}} | 1 drink = 10 g (G52) | HW, GL G52 |
+| 442 | `pillar.sleep.dataRow` | {duration} · {start}-{end} | {duration} · {start}–{end} | {duration}・{start}〜{end} | Times from `Intl`; no suffixes | PZ |
+
+### 7a.5 What counts: parts of each area (pillar-detail 9)
+
+Placeholders arrive already formatted (numbers, dates, durations). AZ "orta hesabla" = on average.
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 443 | `pillar.activity.steps.name` | Steps | Addımlar | 歩数 | — | — |
+| 444 | `pillar.activity.steps.status` | {steps} steps a day on average | Gündə orta hesabla {steps} addım | 1日平均{steps}歩 | — | PZ |
+| 445 | `pillar.activity.activeMinutes.name` | Active minutes | Aktiv dəqiqələr | 活発に動いた時間 | JA avoids katakana アクティブ | NR |
+| 446 | `pillar.activity.activeMinutes.help` | Brisk walking or more. Harder exercise counts double. | Cəld yerişdən başlayaraq. Daha ağır məşq iki qat sayılır. | 早歩き以上の運動です。きつめの運動は2倍で数えます。 | — | — |
+| 447 | `pillar.activity.activeMinutes.status` | {minutes, plural, one {# active minute} other {# active minutes}} in the last 7 days | Son 7 gündə {minutes, plural, other {# aktiv dəqiqə}} | 直近7日で{minutes, plural, other {#分}} | — | PZ |
+| 448 | `pillar.activity.sitting.name` | Sitting outside work | İşdən kənar oturma vaxtı | 仕事以外で座っている時間 | Matches the weekly review question | LEN |
+| 449 | `pillar.activity.sitting.status` | About {hours} hours a day | Gündə təxminən {hours} saat | 1日約{hours}時間 | Also used for `tv.status` | PZ |
+| 450 | `pillar.activity.tv.name` | TV and videos | Televizor və videolar | テレビ・動画 | — | — |
+| 451 | `pillar.activity.tv.status` | About {hours} hours a day | Gündə təxminən {hours} saat | 1日約{hours}時間 | — | PZ |
+| 452 | `pillar.activity.pushes.name` | Pushes | Arabanı itələmələr | 車いすのこぎ数 | **Provisional** (scoring 6.1). Both need a wheelchair user or adviser to check: AZ "itələmə" may sound like pushing a cart; JA wording is a guess | NR |
+| 453 | `pillar.activity.pushes.status` | {pushes} pushes a day on average | Gündə orta hesabla {pushes} itələmə | 1日平均{pushes}回 | As row 452 | PZ, NR |
+| 454 | `pillar.food.goodGroups.name` | Good food groups | Faydalı qida qrupları | 良い食品グループ | Proposed glossary pair to G51. Never "healthy"/"sağlam"/「健康的」, which judge the user's food | NR |
+| 455 | `pillar.food.goodGroups.help` | Vegetables, fruit, whole grains, beans and soy, nuts and seeds, fish, healthy oils | Tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və tum, balıq, zeytun və ya bitki yağı | 野菜、果物、玄米・雑穀など、豆・大豆製品、ナッツ・ごまなど、魚介類、オリーブ油・植物油 | Uses the check-in chip names (`checkIn.food.*`) so the two screens match | LOC |
+| 456 | `pillar.food.goodGroups.status` | {avg} a day on average, {days, plural, one {# day} other {# days}} logged | Gündə orta hesabla {avg} qrup, {days, plural, other {# gün}} qeyd olunub | 1日平均{avg}グループ（記録{days, plural, other {#日}}） | Decimal comma in AZ ("2,5"). AZ and JA add the counter "qrup" / グループ | PZ |
+| 457 | `pillar.food.limitFoods.name` | Limit foods | Azaltmağa dəyər qidalar | 控えたいもの | G51 | GL G51 |
+| 458 | `pillar.food.limitFoods.help` | Processed meat, sugary drinks, fried or fast food, sweets and pastries, very salty foods | Kolbasa və sosiska, şirin içkilər, qızartma və fast-fud, şirniyyat və şirin xəmir, çox duzlu yeməklər | ハム・ソーセージ、甘い飲み物、揚げ物やファストフード、甘いお菓子や菓子パン、塩分の多いもの | Same as `checkIn.food.limitHelper` in both | LOC, GL G51 |
+| 459 | `pillar.food.limitFoods.status` | {avg} a day on average, {days, plural, one {# day} other {# days}} logged | Gündə orta hesabla {avg}, {days, plural, other {# gün}} qeyd olunub | 1日平均{avg}種類（記録{days, plural, other {#日}}） | Its own key, because the JA counter differs (種類) | PZ |
+| 460 | `pillar.fitness.cardio.name` | Cardio fitness | Kardio dözümlülük | 全身持久力 | JA 全身持久力 is the usual public-health term (体力テスト); AZ: is "kardio" clear to 65+? | NR |
+| 461 | `pillar.fitness.cardio.help` | Measured by some watches (VO2 max) | Bəzi ağıllı saatlar bunu ölçür (VO2 max) | 一部のスマートウォッチで測定できます（VO2 max） | — | GL G97 |
+| 462 | `pillar.fitness.cardio.status` | From your watch, measured {date} | Ağıllı saatınızdan. Ölçülüb: {date} | スマートウォッチで測定（{date}） | No value shown (pillar-detail 9.4) | PZ |
+| 463 | `pillar.fitness.cardio.gap` | Needs a watch that measures it. Not having one doesn't lower your score. | Bunu ölçən ağıllı saat lazımdır. Belə saatınız olmasa da, balınız aşağı düşmür. | 測定できるスマートウォッチが必要です。お持ちでなくても、スコアは下がりません。 | Kind, no blame | GL G97 |
+| 464 | `pillar.fitness.strength.name` | Strength days | Güc məşqi olan günlər | 筋トレをした日 | Weekly review stepper wording | NR (筋トレ) |
+| 465 | `pillar.fitness.strength.status` | {avg} days a week on average, last 4 weeks | Son 4 həftədə həftədə orta hesabla {avg} gün | 直近4週間で週平均{avg}日 | — | PZ |
+| 466 | `pillar.sleep.duration.name` | Sleep length | Yuxu müddəti | 睡眠時間 | — | — |
+| 467 | `pillar.sleep.duration.status` | {duration} a night on average, last 7 nights | Son 7 gecədə hər gecə orta hesabla {duration} | 直近7日で1晩平均{duration} | — | PZ |
+| 468 | `pillar.sleep.regularity.name` | Regular times | Müntəzəm yuxu saatları | 規則正しい睡眠時間帯 | — | — |
+| 469 | `pillar.sleep.regularity.help` | Going to sleep and waking at about the same times | Təxminən eyni vaxtda yatmaq və oyanmaq | だいたい同じ時刻に寝て、起きること | — | — |
+| 470 | `pillar.sleep.regularity.status` | Your sleep times usually vary by about {minutes} minutes | Yuxu vaxtlarınız adətən təxminən {minutes} dəqiqə dəyişir | 寝る時刻・起きる時刻のずれは、ふだん{minutes}分ほどです | Never "irregular" ("qeyri-müntəzəm", 「不規則」) | PZ |
+| 471 | `pillar.sleep.regularity.gap` | Counted when you confirm your sleep in the morning check-in | Səhər gündəlik qeyddə yuxunuzu təsdiqləyəndə sayılır | 朝のチェックで睡眠を確認すると、数えられます | — | GL G39 |
+| 472 | `pillar.sleep.rested.name` | Feeling rested | Dinclik hissi | 疲れのとれ具合 | Matches the question `checkIn.sleep.rested` (AZ "Nə qədər dincəlmisiniz?", JA 「どのくらい疲れがとれていますか？」) | NR |
+| 473 | `pillar.sleep.rested.help` | The optional faces on the sleep card | Yuxu kartında istəyə görə seçilən üzlər | 睡眠カードの、任意で選べる顔マーク | — | — |
+| 474 | `pillar.sleep.rested.status` | {count, plural, one {# answer} other {# answers}} in the last 7 days | Son 7 gündə {count, plural, other {# cavab}} | 直近7日で{count, plural, other {#回}}回答 | — | PZ |
+| 475 | `pillar.sleep.rested.gap` | Optional. Tap how rested you feel on the sleep card. | İstəyə bağlıdır. Yuxu kartında nə qədər dincəldiyinizi seçin. | 任意です。睡眠カードで、疲れのとれ具合をタップしてください。 | — | — |
+| 476 | `pillar.familyFriends.socialDays.name` | Days with a real conversation | Səmimi söhbət olan günlər | しっかり話した日 | Weekly review wording | — |
+| 477 | `pillar.familyFriends.socialDays.status` | {avg} days a week on average, last 4 weeks | Son 4 həftədə həftədə orta hesabla {avg} gün | 直近4週間で週平均{avg}日 | — | PZ |
+| 478 | `pillar.familyFriends.closePeople.name` | People you can count on | Arxalana biləcəyiniz insanlar | 頼れる人 | — | — |
+| 479 | `pillar.familyFriends.closePeople.status` | Your answer: {band} | Cavabınız: {band} | 回答：{band} | "0" stays "0" | PZ |
+| 480 | `pillar.familyFriends.groups.name` | A group that meets regularly | Müntəzəm toplaşan qrup | 定期的に集まるグループ | — | — |
+| 481 | `pillar.familyFriends.groups.status` | Your answer: {answer} | Cavabınız: {answer} | 回答：{answer} | — | PZ |
+| 482 | `pillar.alcohol.pattern.name` | Drinks in the last 7 days | Son 7 gündə spirtli içkilər | 直近7日のお酒 | — | HW, GL G16 |
+| 483 | `pillar.alcohol.pattern.status` | {drinks, plural, one {# drink} other {# drinks}}, {days, plural, one {# day} other {# days}} answered | {drinks, plural, other {# içki}}, {days, plural, other {# gün}} cavablanıb | {drinks, plural, other {#ドリンク}}（回答{days, plural, other {#日}}） | No limit, no "over" | HW, PZ, GL G52 |
+| 484 | `pillar.alcohol.pattern.nonDrinker` | You told us you don't drink | Spirtli içki içmədiyinizi bildirmisiniz | お酒は飲まないとお答えいただいています | Never asks why (compliance 6.4) | HW |
+| 485 | `pillar.body.bmi.name` | Weight and height | Çəki və boy | 体重と身長 | Never "BMI" on screen | HW |
+| 486 | `pillar.body.bmi.status` | {weight} · added {date} | {weight} · əlavə olunub: {date} | {weight}・{date}に追加 | — | HW, PZ |
+| 487 | `pillar.body.bmi.statusHidden` | Added {date} | Əlavə olunub: {date} | {date}に追加 | Also `waistToHeight.statusHidden` | PZ |
+| 488 | `pillar.body.bmi.gapHeight` | Add your height in Profile | Boyunuzu Profil bölməsində əlavə edin | マイページで身長を追加してください | **Halimat:** the tab is "Me" (G38), not "Profile". AZ already says "Profil", the Me tab's AZ name, so it's right; EN may need "in Me" | GL G38 |
+| 489 | `pillar.body.waistToHeight.name` | Waist | Bel ölçüsü | 腹囲 | JA 腹囲 is the term used at Japanese health checks, measured at the navel, exactly as the help line says | HW |
+| 490 | `pillar.body.waistToHeight.help` | Measured around your middle, level with your belly button | Göbək səviyyəsində, belin ətrafından ölçülür | おへその高さで、お腹まわりを測ります | — | HW |
+| 491 | `pillar.body.waistToHeight.status` | {waist} · added {date} | {waist} · əlavə olunub: {date} | {waist}・{date}に追加 | — | HW, PZ |
+| 492 | `pillar.body.pointsHidden` | Points are hidden because you chose to hide weight numbers. | Çəki rəqəmlərini gizlətməyi seçdiyiniz üçün xallar göstərilmir. | 体重の数値を表示しない設定のため、点数は表示していません。 | — | HW |
+| 493 | `pillar.mood.trend.name` | Mood check-ins | Əhval qeydləri | 気分の記録 | — | GL G18 |
+| 494 | `pillar.mood.trend.status` | {count, plural, one {# check-in} other {# check-ins}} in the last 30 days | Son 30 gündə {count, plural, other {# qeyd}} | 直近30日で{count, plural, other {#回}} | Count only, never the answers | PZ |
+| 495 | `pillar.mood.who5.name` | Wellbeing questions | Rifah halı sualları | 気分についての5つの質問 | **AZ hidden at launch** (WHO-5 off). JA avoids 心の健康 and メンタルヘルス (G18) | NR |
+| 496 | `pillar.mood.who5.help` | 5 short statements, once a month in your weekly review | Ayda bir dəfə, həftəlik icmalda 5 qısa ifadə | 月に1回、週のふりかえりで答える5つの短い文 | — | GL G40 |
+| 497 | `pillar.mood.who5.status` | Answered {date} | Cavablanıb: {date} | {date}に回答 | Date only, never a result | PZ |
+| 498 | `pillar.mood.practice.name` | Your practice | Seçdiyiniz məşğələ | 心を整える時間 | JA avoids 習慣 (Extras G45) and katakana | NR |
+| 499 | `pillar.mood.practice.help` | Mindful minutes, yoga, time outdoors or another practice you choose | Sakit dəqiqələr, yoqa, açıq havada vaxt və ya seçdiyiniz başqa məşğələ | 心を落ち着ける時間、ヨガ、屋外で過ごす時間など、ご自身で選んだもの | — | LOC |
+| 500 | `pillar.mood.practice.status` | {days} days a week on average, last 4 weeks | Son 4 həftədə həftədə orta hesabla {days} gün | 直近4週間で週平均{days}日 | — | PZ |
+| 501 | `pillar.purpose.purpose.name` | Purpose questions | Həyat məqsədi sualları | 生きがいの質問 | G19 | GL G19 |
+| 502 | `pillar.purpose.purpose.help` | 2 short statements, every 3 months | Hər 3 aydan bir, 2 qısa ifadə | 3か月ごとに、短い文2つ | — | — |
+| 503 | `pillar.purpose.purpose.status` | Answered {date}. Asked again in {month}. | Cavablanıb: {date}. Yenidən soruşulacaq: {month}. | {date}に回答。次回は{month}におたずねします。 | — | PZ |
+
+### 7a.6 Health numbers (pillar-detail 10)
+
+All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2). G59-G61.
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 504 | `pillar.healthNumbers.bloodPressure.name` · `.bloodSugar.name` · `.cholesterol.name` | Blood pressure · Blood sugar · Cholesterol | Qan təzyiqi · Qan şəkəri · Xolesterin | 血圧 · 血糖値 · コレステロール | G59 | HW, GL G59 |
+| 505 | `pillar.healthNumbers.value` | {value} {unit} | {value} {unit} | {value} {unit} | As entered; units from config | PZ |
+| 506 | `pillar.healthNumbers.measured` | Measured {date} | Ölçülüb: {date} | {date}に測定 | — | PZ |
+| 507 | `pillar.healthNumbers.targetLine` | In the target range your doctor gave you: {answer} | Həkiminizin dediyi aralıqda: {answer} | 医師から言われた範囲内：{answer} | AZ drops "-dır" from the pillar-detail 17 draft: "…aralıqdadır: Xeyr" says "it is in range: No" | HW, GL G60, PZ, NR |
+| 508 | `pillar.healthNumbers.askDoctor` | Ask your doctor what your target is. | Sizin üçün hansı aralığın uyğun olduğunu həkiminizdən soruşun. | どの範囲が目安になるか、医師に相談してみてください。 | **Neither says "target"**: "hədəf" and 目標 are reserved for focus (G41, G60). G61 style | HW, GL G60, G61, NR |
+| 509 | `pillar.healthNumbers.addReading` | Add a reading | Nəticə əlavə edin | 数値を追加 | AZ "nəticə" (result) fits a pharmacy reading and a lab value | HW |
+| 510 | `pillar.healthNumbers.addReadingA11y` | Add a reading, {number} | Nəticə əlavə edin: {number} | 数値を追加：{number} | — | PZ |
+| 511 | `pillar.healthNumbers.notScored` | Not counted in your score | Balınıza daxil edilmir | スコアには含めていません | — | HW |
+| 512 | `pillar.healthNumbers.addFirst` | Add a blood pressure reading. A pharmacy reading takes 2 minutes. | Qan təzyiqinizi əlavə edin. Aptekdə ölçdürmək təxminən 2 dəqiqə çəkir. | 血圧の数値を追加してください。薬局やドラッグストアで測れば、2分ほどです。 | LOC: in Japan the free machines are often in ドラッグストア. Dr. Fatima: is "pharmacy" true in Azerbaijan? | HW, LOC |
+| 513 | `pillar.healthNumbers.addFromTest` | Add your {number} from a recent test. A photo of the lab report works. | Son analizinizdən {number} göstəricisini əlavə edin. Analiz cavabının şəklini çəkmək də olar. | 最近の検査の{number}を追加してください。検査結果の用紙を撮影しても追加できます。 | AZ: "göstəricisini" carries the suffix, so `{number}` stays bare and lower case ("qan şəkəri") | HW, PZ, GL G92 |
+| 514 | `pillar.healthNumbers.expired` *(proposed key)* | Last added {monthYear}. Add a reading from this year. | Son dəfə əlavə olunub: {monthYear}. Son bir ildə aldığınız nəticəni əlavə edin. | 最後に追加したのは{monthYear}です。直近1年以内の数値を追加してください。 | **Sulaman:** pillar-detail 10 gives this text the key `pillar.detail.gapExpired`, but that key already says "Add a new one." so it needs its own key. **Halimat:** "this year" can be read as the calendar year, but the rule is 12 months. AZ and JA say "the last year"; EN could say "from the last 12 months" | HW, PZ, NR |
+| 515 | `pillar.healthNumbers.rowA11y` | {name}. {value}. Measured {date}. In the target range your doctor gave you: {answer}. | {name}. {value}. Ölçülüb: {date}. Həkiminizin dediyi aralıqda: {answer}. | {name}。{value}。{date}に測定。医師から言われた範囲内：{answer}。 | `{value}` spoken ("128 over 82 millimetres of mercury"). AZ: "128-ə 82" would put a suffix on a number, so write "128 / 82, millimetr civə sütunu"; JA: I suggest the everyday 「上が128、下が82、ミリメートル水銀柱」, which is how people say blood pressure. **Sulaman to test both with VoiceOver and TalkBack** | HW, PZ, A11Y, NR |
+| 516 | `pillar.healthNumbers.changeAnswerA11y` *(proposed key)* | Change answer | Cavabı dəyişin | 回答を変更 | pillar-detail 16.1 quotes it but gives no key | A11Y |
+
+### 7a.7 Smoke-free (pillar-detail 11)
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 517 | `pillar.smokeFree.risesEachYear` | Your points rise each year after quitting. Nothing else to add here. | Tərk etdikdən sonra xallarınız hər il artır. Burada başqa əlavə ediləcək bir şey yoxdur. | やめてから、点数は毎年上がります。ここで追加するものは、ほかにありません。 | — | HW |
+| 518 | `pillar.smokeFree.vapeQuit` | A quit plan works for vaping too, when you're ready. | Hazır olanda tərk etmə planı elektron siqaret üçün də işləyir. | 準備ができたら、禁煙プランは電子たばこにも使えます。 | **Dr. Fatima, JA:** in Japan 加熱式たばこ (IQOS and similar) is very common and **is tobacco**. 電子たばこ means liquid vapes. The onboarding answer must keep them apart | HW, GL G53, LOC |
+| 519 | `pillar.smokeFree.quitBody` | When you're ready, a quit plan helps one day at a time. | Hazır olanda tərk etmə planı sizə gündən-günə kömək edəcək. | 準備ができたら、禁煙プランが1日ずつ支えます。 | No pressure | HW, GL G53 |
+| 520 | `pillar.smokeFree.quitDate` | Your quit date is {date}. | Tərk etmə tarixiniz: {date}. | 禁煙開始日は{date}です。 | — | PZ |
+| 521 | `pillar.smokeFree.openQuit` | Open your quit plan | Tərk etmə planınızı açın | 禁煙プランを開く | — | GL G53 |
+| 522 | `pillar.smokeFree.quitDay` | Day {day} of your quit plan. | Tərk etmə planınızın {day, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}} günü. | 禁煙プラン{day}日目です。 | AZ ordinal as row 421 | PZ, GL G53, NR |
+| 523 | `pillar.smokeFree.pointsFromQuit` | Points start from your quit date and rise each year after. | Xallar tərk etmə tarixinizdən başlayır və sonra hər il artır. | 点数は禁煙開始日から始まり、その後は毎年上がります。 | — | HW |
+| 524 | `pillar.smokeFree.tobaccoStatus.name` | Tobacco and nicotine | Tütün və nikotin | たばこ・ニコチン | — | GL G11 |
+| 525 | `…tobaccoStatus.status.never` | Never used tobacco or nicotine | Heç vaxt tütün və ya nikotin istifadə etməmisiniz | たばこ・ニコチンは使ったことがない | — | HW |
+| 526 | `…tobaccoStatus.status.quit` | Quit {years, plural, one {# year} other {# years}} ago | {years, plural, other {# il}} əvvəl tərk etmisiniz | {years, plural, other {#年}}前にやめた | — | HW, PZ |
+| 527 | `…tobaccoStatus.status.quitUnderYear` | Quit less than a year ago | Bir ildən az əvvəl tərk etmisiniz | やめてから1年未満 | — | HW |
+| 528 | `…tobaccoStatus.status.vape` | Vapes only, no tobacco | Yalnız elektron siqaret, tütün yox | 電子たばこのみ（たばこは吸わない） | See row 518 | HW, LOC, NR |
+| 529 | `…tobaccoStatus.status.current` | Currently smoking | Hazırda tütün çəkirsiniz | 現在吸っている | "tütün", not "siqaret": it includes hookah (G11) | HW |
+| 530 | `…tobaccoStatus.status.quitMode` | Quit plan · day {day} | Tərk etmə planı · {day, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}} gün | 禁煙プラン・{day}日目 | Same as row 421 | PZ, GL G53 |
+| 531 | `pillar.smokeFree.home.noOne` | No one smokes inside your home | Evinizdə heç kim tütün çəkmir | 家の中でたばこを吸う人はいません | — | HW |
+| 532 | `pillar.smokeFree.home.someone` | Someone smokes inside your home | Evinizdə kimsə tütün çəkir | 家の中でたばこを吸う人がいます | Open question F8 | HW |
+
+### 7a.8 Why this matters (pillar-detail 12): HW, Dr. Fatima first
+
+**Hold.** Dr. Fatima approves the English first (F9). I've drafted these now so she can check all three languages together. "linked to a longer, healthier life" = AZ "uzun və sağlam həyatla əlaqəlidir" (G63); JA 「健康で長生きすることと関連しています」, not 「つながる」 (see the note added to G63).
+
+| # | Key | AZ draft | JA draft | Notes |
+|---|---|---|---|---|
+| 533 | `pillar.activity.why` | Gün ərzində daha çox hərəkət etmək, o cümlədən gəzmək, uzun və sağlam həyatla əlaqəlidir. Ən böyük fərq ilk bir neçə min addımdadır, sonra artım yavaşlayır, ona görə həddindən artıq çox addım lazım deyil. | 歩くことも含め、日中によく体を動かすことは、健康で長生きすることと関連しています。差が最も大きいのは最初の数千歩で、その後はゆるやかになるため、極端にたくさん歩く必要はありません。 | "fərq" / 「差」 (difference), not "fayda" / 「効果」 (effect), which would imply cause |
+| 534 | `pillar.fitness.why` | Yaxşı dözümlülük və müntəzəm güc məşqləri istənilən yaşda uzun və sağlam həyatla əlaqəlidir. | 体力があり、定期的に筋トレをすることは、何歳であっても、健康で長生きすることと関連しています。 | — |
+| 535 | `pillar.sleep.why` | Müntəzəm vaxtlarda təxminən 7-8 saat yatmaq uzun və sağlam həyatla əlaqəlidir. | 規則正しい時間に7〜8時間ほど眠ることは、健康で長生きすることと関連しています。 | — |
+| 536 | `pillar.body.why` | Boyunuza nisbətdə bel ölçünüz və çəkiniz uzunmüddətli sağlamlıqla əlaqəlidir. 65 yaşdan sonra aralıqlar daha genişdir. | 身長に対する腹囲と体重は、長い目で見た健康と関連しています。65歳からは、範囲が広くなります。 | Eating-disorder sensitivity (G17) |
+| 537 | `pillar.food.why` | Daha çox tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və balıq, daha az emal olunmuş və çox duzlu yeməklər uzun və sağlam həyatla əlaqəlidir. Biz kalori və ya porsiyanı yox, qida qruplarını sayırıq. | 野菜、果物、全粒穀物、豆、ナッツ、魚を多めに、加工食品や塩分の多い食べ物を少なめにすることは、健康で長生きすることと関連しています。数えるのは食品グループで、カロリーや量ではありません。 | No calorie or portion words (compliance 6.3) |
+| 538 | `pillar.smokeFree.why` | Tütünsüz olmaq uzun və sağlam həyatla ən güclü əlaqəsi olan vərdişdir. Tərk etdikdən sonra xallar hər il artır. | たばこを吸わないことは、健康で長生きすることと最も強く関連している習慣です。やめた後は、点数が毎年上がります。 | — |
+| 539 | `pillar.alcohol.why` | Daha az spirtli içki uzun və sağlam həyatla əlaqəlidir. Heç içməmək bütün xalları verir. | お酒を減らすことは、健康で長生きすることと関連しています。飲まない場合は、すべての点数が入ります。 | Avoids 満点 (exam word) |
+| 540 | `pillar.mood.why` | Çox günlər özünüzü yaxşı hiss etmək və özünüzə qayğı göstərməyin yollarını bilmək uzun və sağlam həyatla əlaqəlidir. Tətbiq heç vaxt əhvalınıza ad qoymur. | 多くの日を気分よく過ごし、自分をいたわる方法を持っていることは、健康で長生きすることと関連しています。アプリが気分を判定することはありません。 | AZ "yaxşı" here is an ordinary adverb, not the level word in a pill. Native: is that fine? |
+| 541 | `pillar.familyFriends.why` | Əziz bildiyiniz insanlarla müntəzəm ünsiyyət uzun və sağlam həyatla əlaqəlidir. | 大切な人と定期的に関わることは、健康で長生きすることと関連しています。 | AZ "əziz bildiyiniz" as in the weekly review question |
+| 542 | `pillar.purpose.why` | Həyatda məqsəd hissi uzun və sağlam həyatla əlaqəlidir. Araşdırmalar hələ ilkin mərhələdədir, ona görə bu sahə 3 xaldır. | 生きがいを感じていることは、健康で長生きすることと関連しています。研究はまだ初期段階のため、この項目は3点です。 | — |
+| 543 | `pillar.healthNumbers.why` | Qan təzyiqinizi, qan şəkərinizi və xolesterininizi bilmək sizə və həkiminizə sağlamlığınıza qayğı göstərməyə kömək edir. Tətbiq rəqəmləri heç vaxt qiymətləndirmir: onların həkiminizin dediyi aralıqda olub-olmadığını özünüz bildirirsiniz. | 血圧・血糖値・コレステロールを知っておくと、ご自身と医師が健康を見守るのに役立ちます。アプリが数値を判断することはありません。医師から言われた範囲内かどうかは、ご自身で入力します。 | G60 |
+
+### 7a.9 How your score works (pillar-detail 14)
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 544 | `scoreInfo.measuredCount` | {count} of 11 areas measured. | Ölçülən sahələr: {count}/11. | 11項目中{count}項目を記録済み。 | G04 pattern | PZ, GL G04 |
+| 545 | `scoreInfo.measuredBuilding` | {count} of 11 areas measured. Add {missing} more to see your score. | Ölçülən sahələr: {count}/11. Balınızı görmək üçün daha {missing} sahə əlavə edin. | 11項目中{count}項目を記録済み。あと{missing}項目を追加すると、スコアが表示されます。 | — | PZ, GL G04, G06 |
+| 546 | `scoreInfo.whatItIsTitle` | What the score is | Bal nədir | スコアとは | Heading | — |
+| 547 | `scoreInfo.whatItIsntTitle` | What it isn't | Bal nə deyil | スコアが示さないこと | JA: a literal 「スコアではないもの」 is awkward | — |
+| 548 | `scoreInfo.whatItIsnt` | It's a habits score, not a medical test. It doesn't diagnose anything, and it isn't a forecast of how long you'll live. Talk to your doctor if you have questions about your health. | Bu, vərdişlər balıdır, tibbi müayinə deyil. Heç bir diaqnoz qoymur və nə qədər yaşayacağınızı proqnozlaşdırmır. Sağlamlığınızla bağlı sualınız olsa, həkiminizlə danışın. | 生活習慣のスコアで、医療検査ではありません。何かを診断するものではなく、寿命を予測するものでもありません。健康について気になることがあれば、医師に相談してみてください。 | **F2.** The scan words (diaqnoz, proqnoz; 診断, 寿命, 予測) appear only as denials. If Dr. Fatima drops the lifespan clause, drop it in all three | HW, GL G61, G62 |
+| 549 | `scoreInfo.addsUpTitle` | How it adds up | Bal necə toplanır | 点数の内訳 | — | — |
+| 550 | `scoreInfo.addsUpLine` | Points for each area, out of 100: | Hər sahənin xalları (cəmi 100): | 各項目の点数（合計100点）： | — | GL G03 |
+| 551 | `scoreInfo.extras` | Extras, like water or sunscreen, earn ticks only. They never add or take away points. | Su və ya günəşdən qoruyucu krem kimi xırda vərdişlər yalnız işarə qazandırır. Onlar heç vaxt xal artırmır və ya azaltmır. | 水分補給や日焼け止めなどの「ちょっといい習慣」は、チェックが付くだけです。点数が増えたり減ったりすることはありません。 | G45 | GL G45 |
+| 552 | `scoreInfo.missingTitle` | Areas you haven't added | Əlavə etmədiyiniz sahələr | 追加していない項目 | — | GL G43 |
+| 553 | `scoreInfo.minimum` | You need at least 6 to see a number. | Rəqəmi görmək üçün ən azı 6 sahə lazımdır. | スコアの数値は、6項目以上を追加すると表示されます。 | — | — |
+| 554 | `scoreInfo.levelsTitle` | Levels | Səviyyələr | レベル | — | — |
+| 555 | `scoreInfo.levelsLine` | On Home, each area shows a word instead of points: | Ana səhifədə hər sahə xal əvəzinə bir sözlə göstərilir: | ホームでは、各項目を点数ではなく、ことばで表示します： | G35 | GL G35 |
+| 556 | `scoreInfo.level.gettingStarted` | Getting started · under 45% of the area's points | Başlanğıc · sahə xallarının 45 faizindən az | これから・この項目の点数の45%未満 | AZ "faiz" avoids a suffix on "45%" | GL G24 |
+| 557 | `scoreInfo.level.good` | Good · 45% to 79% | Yaxşı · 45-79 faiz | 順調・45〜79% | — | GL G25 |
+| 558 | `scoreInfo.level.great` | Great · 80% or more | Əla · 80 faiz və daha çox | とても順調・80%以上 | — | GL G26 |
+| 559 | `scoreInfo.level.notAdded` | — · not added yet | — · hələ əlavə olunmayıb | —・まだ追加していません | — | GL G27 |
+| 560 | `scoreInfo.evidenceTitle` | How strong the research is | Elmi əsas nə qədər güclüdür | 研究の裏付けの強さ | G98 | GL G98 |
+| 561 | `scoreInfo.evidenceIntro` | Each area shows how much research links it to a longer, healthier life. It describes the studies, not you. | Hər sahədə onu uzun və sağlam həyatla əlaqələndirən araşdırmaların nə qədər olduğu göstərilir. Bu, sizi yox, araşdırmaları təsvir edir. | 各項目に、健康で長生きすることとの関連を示す研究がどれくらいあるかを表示しています。あなたではなく、研究についての説明です。 | — | HW, GL G98 |
+| 562 | `scoreInfo.evidence.label` | Research: {level} | Elmi əsas: {level} | 研究の裏付け：{level} | Plain text, never a pill | PZ, GL G98 |
+| 563 | `scoreInfo.evidence.strong` | Strong | güclü | 強い | **Lower case in AZ** after the colon. Must not reuse level words (F1) | HW, GL G98, NR |
+| 564 | `scoreInfo.evidence.good` | Good | kifayət qədər | 中程度 | **Not "Yaxşı" or 「順調」** (G25). AZ "kifayət qədər" (sufficient); if F1 moves EN to "Moderate", AZ becomes "orta səviyyəli" and JA stays 中程度 | HW, GL G98, NR |
+| 565 | `scoreInfo.evidence.early` | Early | ilkin | 初期段階 | — | HW, GL G98 |
+| 566 | `scoreInfo.evidence.strong.meaning` | Many large studies over many years point the same way. | Uzun illər aparılmış çoxlu böyük araşdırma eyni nəticəni göstərir. | 長年にわたる多くの大規模研究が、同じ方向を示しています。 | — | HW |
+| 567 | `scoreInfo.evidence.good.meaning` | Large studies point the same way, with some open questions. | Böyük araşdırmalar eyni nəticəni göstərir, amma bəzi suallar hələ açıqdır. | 大規模研究が同じ方向を示していますが、まだわかっていない点もあります。 | — | HW |
+| 568 | `scoreInfo.evidence.early.meaning` | Fewer studies so far, so the area has fewer points. | Hələlik araşdırmalar azdır, ona görə bu sahənin xalı da azdır. | 研究がまだ少ないため、この項目の点数も少なめです。 | — | HW |
+| 569 | `scoreInfo.updatesTitle` | When your score changes | Balınız nə vaxt dəyişir | スコアが変わるとき | — | — |
+| 570 | `scoreInfo.updates` | Your score is worked out on your phone when you open the app and after you add something. Your first 7 days build your baseline. After that, it's compared with your last weekly review day. | Balınız tətbiqi açanda və nəsə əlavə edəndən sonra telefonunuzda hesablanır. İlk həftədə tətbiq adi vəziyyətinizi öyrənir. Bundan sonra bal son həftəlik icmal gününüzlə müqayisə olunur. | スコアは、アプリを開いたときと何かを追加したあとに、スマートフォンの中で計算されます。はじめの1週間で、ふだんの様子をつかみます。その後は、前回の週のふりかえりの日と比べます。 | "baseline" never appears in AZ or JA (G07). **Halimat:** "worked out" was flagged as an idiom in row 255; "calculated" would translate more safely | GL G07, G40, ID |
+| 571 | `scoreInfo.version` | Method version {version} · {date} | Metodika versiyası: {version} · {date} | 計算方法のバージョン{version}・{date} | — | PZ |
+| 572 | `scoreInfo.areaRow` | Up to {weight} points · Research: {level} | Ən çox {weight} xal · Elmi əsas: {level} | 最大{weight}点・研究の裏付け：{level} | AZ 2 lines at 200% | PZ, LEN, GL G98 |
+| 573 | `scoreInfo.areaRowA11y` | {area}. Up to {weight} points. Research: {level}. | {area}. Ən çox {weight} xal. Elmi əsas: {level}. | {area}。最大{weight}点。研究の裏付け：{level}。 | Screen reader | PZ, A11Y |
+| 574 | `scoreInfo.fitnessComingSoon` | Functional test (2 points): coming soon | Funksional test (2 xal): tezliklə | 体力テスト（2点）：近日対応予定 | — | — |
+| 575 | `scoreInfo.change.updated` · `scoreInfo.change.paused` | Scoring updated on {date}. · {area} isn't counted right now. It comes back when new data arrives. | Hesablama yeniləndi: {date}. · {area} sahəsi hazırda hesablanmır. Yeni məlumat gələndə yenidən sayılacaq. | {date}に計算方法を更新しました。 · {area}は、今はスコアに入っていません。新しいデータが届くと、また加わります。 | Never "dropped", "lost", "expired" | PZ |
+
+**Length (LEN) at 200% text, AZ on 360 x 800:** rows 382, 396, 403, 405, 439, 440, 448 and 572 run 50-90% over the English. They all wrap and none truncates, but Malik should screenshot Fitness and strength, Health numbers and Mood area detail, plus the How your score works group headings, in AZ (pillar-detail 22, test 29).
 
 ---
 
@@ -591,3 +880,7 @@ In priority order. Each needs a native speaker looking at it on a real screen (g
 | 8 | 78, 142, 363 | AZ, JA (+ legal) | Consent and data wording per market |
 | 9 | 288, 285, 106 | AZ, JA | Questions that feed the score and were ambiguous in English |
 | 10 | 369-378 | AZ, JA | Every notification: neutral, natural, polite, and short enough for the lock screen |
+| 11 | 507-508, 514, 563-565, 548 | AZ, JA (+ Dr. Fatima) | F8: target-range line and doctor helper without "norma", "hədəf" or 目標; research words that don't reuse level words; "What it isn't" |
+| 12 | 381-382, 405, 421, 522, 530 | AZ, JA | F8: Building progress (JA counters), the weight line ("bal" vs "xal"), the AZ ordinal "day 12" via `selectordinal` |
+| 13 | 396, 403, 440, 454, 498, 452-453 | JA, AZ | F8: the word for "part" (JA 要素, not 項目), good food groups, the Mood practice name, wheelchair pushes |
+| 14 | 533-543 | AZ, JA (+ Dr. Fatima) | F8: the 11 "Why this matters" lines, once Dr. Fatima approves the English |
