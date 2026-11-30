@@ -304,7 +304,7 @@ decision (both read as the user, so row-level security applies) must be a grant 
 shape, is the same 403 `consent_required`. Code and tests: `functions/_shared/aiConsent.ts`.
 Development builds of the app record the consent text with its vendor placeholders as major 0
 (`0.1-en`, snap-confirm 15.2), so they never count on a hosted project; locally, set
-`AI_CONSENT_REQUIRED_MAJOR=0`, which start-up accepts only with `AI_ALLOW_FAKE_VENDOR=1`.
+`AI_CONSENT_REQUIRED_MAJOR=0`, which start-up accepts only with `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1`.
 The app pushes its consent rows through the sync outbox (`sync_push('consents', ...)`) before
 the first read, and pulls the other phones' rows as history. The database refuses an `ai_logging`
 grant unless the caller's latest `health_processing` decision is a grant (insert policy
@@ -382,6 +382,28 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
 4. Runs every rollback script in reverse order, checks that nothing is left in `public` or
    `private`, re-applies every migration, then rolls the whole transaction back. The local
    database is unchanged afterwards.
+
+## Release and launch checks
+
+Dr. Fatima's consent ruling (30 Nov 2026, required change 2). Where each setting lives and what checks it:
+
+| Setting | Where the real value is set | Checked by |
+|---|---|---|
+| `AI_ALLOW_FAKE_VENDOR` | Only in a git-ignored `supabase/functions/.env` on a developer's Mac. **Never** with `supabase secrets set` on a hosted project | `scripts/check-release-config.sh` (tracked files, in `pnpm test`); `scripts/check-launch.sh` (the hosted project's secret names) |
+| `AI_VENDOR`, `AI_CONSENT_REQUIRED_MAJOR` | `supabase secrets set` on the hosted project; empty in `.env.example` | `check-release-config.sh`; start-up of `ai-extract` refuses `AI_CONSENT_REQUIRED_MAJOR=0` unless `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1` (`_shared/aiConsent.ts`) |
+| `consents` rows with major 0 (`0.1-en`) | Recorded by development builds | `scripts/check-launch-consents.sql`, run by `check-launch.sh` |
+
+`supabase/config.toml` holds none of these, and no CI workflow sets them. The repo has no other deploy config.
+
+- `bash scripts/check-release-config.sh`: part of `pnpm test`. Fails if `.env.example` fills in an AI setting, if
+  `config.toml` names one, or if any tracked file (CI workflows included) sets `AI_ALLOW_FAKE_VENDOR=1` or
+  `AI_CONSENT_REQUIRED_MAJOR=0`, apart from the local test runs listed in the script.
+- `pnpm --filter @tothe100/backend launch:check --project-ref <ref>` with `DATABASE_URL` set (no password; psql
+  asks for it): runs the repo check, fails if `supabase secrets list` shows `AI_ALLOW_FAKE_VENDOR`, then runs the
+  consents check. Needs `supabase login` and psql (`brew install libpq`). It changes nothing. When and how to run
+  it: [first internal build, section 6](../../docs/process/first-testflight.md#6-before-real-users-launch-check).
+- The consents SQL is tested against the local database by `scripts/test-launch-consents-check.sh` (part of
+  `scripts/test.sh`).
 
 ## In CI
 

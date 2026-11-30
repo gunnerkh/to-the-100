@@ -26,7 +26,7 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 ## C. Testing
 
 - **Automated tests added or updated** for the change; CI is green. CI ("Typecheck and test") runs typecheck, lint and unit tests. Lint enforces dependency direction, entry-point-only imports, named exports, `type` over `interface`, arrow functions and no `any`; clear names, small functions and no duplication in pass 2 still need a human.
-- **Run the checks locally first** with Node 22 (the version CI uses; `.nvmrc` pins it, so `nvm use` picks it up) and pnpm: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
+- **Run the checks locally first** with Node 22.18 or later (`.nvmrc` pins 22.18.0, so `nvm use` picks it up; `app.config.ts` needs it) and pnpm: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
 - **Core logic is unit-tested** (`core-*` packages). Scoring changes must add or update spec test cases.
 - **Manual test on real devices:** at least one iPhone and one mid-range Android phone, with notes in the PR.
 - **States checked:** loading, empty, error, offline, permission denied, first-time user, returning user (see [design foundations](../design/README.md#7-standard-states)).
