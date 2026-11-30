@@ -40,4 +40,17 @@ The founder liked sample 3. These variations keep the sun-and-ring idea:
 | F | ![Big sun](sun/sun-f-big-sun.svg) | Thicker ring with no track and a bigger sun: the clearest at small sizes |
 | G | ![Evening](sun/sun-g-evening.svg) | Navy evening version, a candidate for the iOS dark-mode icon |
 
-E or F works well as the main icon, with G as its dark-mode version (iOS 18 and later supports dark and tinted icons).
+## Chosen direction (founder, 30 Nov 2026)
+
+**D (blue sky) is the main icon, and G (evening) is its dark-mode version.** iOS 18 and later supports dark and tinted icons.
+
+Still to do before it is final:
+
+- **Halimat makes the final art:**
+  - the iOS 1024 px icon, plus the dark and tinted versions (G is the base for the dark one)
+  - the Android adaptive icon (foreground and background layers) and the monochrome themed icon
+  - the store artwork
+- **Contrast check:** the orange arc on the pale sky needs to stay visible on light wallpapers.
+- **Testing:** Malik uses D and G in the 5-second user test.
+- **Accent colour:** align the app's accent colour (`apps/mobile/src/consts/theme.ts`) with the icon's orange and sky blue once the icon is final.
+- **Depends on the name:** all of this waits until the name checks for decision 41 pass.
