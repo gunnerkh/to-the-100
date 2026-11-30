@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1, 30 Nov 2026 (Kataoka) |
+| Status | 0.2, 30 Nov 2026 (Kataoka): aligned with Halimat's build spec 1.0 and the K1-K7 team decisions; WR11 (focus days) added |
 | Based on | [PRD F5](../prd.md#f5-weekly-review-and-focus-p0), [weekly review design](../../design/weekly-review.md), [paywall 1 and 3.6](../../design/paywall.md#1-what-is-paid-and-what-is-free), [notifications](../../design/notifications.md), [scoring spec 5, 6, 9](../../scoring/scoring-spec.md) |
 | Build spec | Halimat is finishing the weekly review build spec 1.0 in parallel. These stories describe **behaviour only**. Where they say **(align with Halimat's 1.0)**, her spec wins on layout, wording, order and component details; tell Kataoka if it changes a behaviour below |
 | Owners | Sulaman (screens), Gunduz (sync of review answers), Malik (tests), Dr. Fatima (WHO-5 and insight wording), Seima (strings) |
@@ -22,7 +22,8 @@ Acceptance criteria:
 - The reminder is a user-set reminder: it doesn't count toward the one-nudge-a-day limit.
 - If the review day is onboarding day 1 or 2, there is no review that week: no Home card, no reminder. The first review is the next review day.
 - From onboarding day 3 the review runs as normal, also inside the baseline week and also when the score has no number yet.
-- The review can also be opened from Progress (align with Halimat's 1.0 for the entry point).
+- The review can also be opened from Progress → Past weekly reviews ("This week's review · Continue" while started and not saved).
+- Opened but not saved: the Home card stays on review day and reads "Finish your weekly review" (team decision K1).
 - After the review is saved, the Home review card goes away for that week.
 
 ## WR2. See my week in a few seconds
@@ -33,7 +34,7 @@ Acceptance criteria:
 - Step 1 is always first and shows: this week's score with the change from last week in neutral words ("3 higher than last week"); up to two "What went well" lines from real data; this week's focus result ("4 of 5 days") if a focus was set.
 - Score display follows the [score display rules](../../design/score-display-rules.md): a user with fewer than 6 areas sees "X of 11" and "Building your score", never a number.
 - No data this week: "A quiet week. That's okay." and the review moves on to the questions.
-- Quit mode: adds "Smoke-free days: N of 7".
+- Quit mode: "6 smoke-free days this week" is the first "What went well" line (never "N of 7", which would read unanswered days as smoking days).
 - Nothing on this step is negative, medical or a warning (copy checklist in [design foundations](../../design/README.md)).
 
 ## WR3. One personal insight (Plus)
@@ -44,7 +45,8 @@ Acceptance criteria:
 - Plus, free-month and family users see at most one "One thing we noticed" line, drawn from their own data.
 - No insight when there isn't enough data, in the first review, or when the only possible insight is negative or medical.
 - Free users never see the insight. On review day they may see the one-line "Personal insights" teaser, at most once a month; tapping it opens the paywall ([paywall 3.6](../../design/paywall.md)).
-- Insight rules and wording are reviewed by Dr. Fatima before build (align with Halimat's 1.0 for the teaser's place).
+- v1 has exactly three insight templates (weekly review 4.2, team decision K2): sleep on alcohol-free nights, sleep after active days, most active weekday. Each needs 14+ days of data and 3+ days per group; never causal words; never about mood, weight, health numbers or tobacco.
+- Insight wording is reviewed by Dr. Fatima before it ships (F2). The teaser is a text link under "What went well".
 
 ## WR4. Answer this week's questions quickly
 
@@ -54,8 +56,9 @@ Acceptance criteria:
 - Asked of everyone: days with a real conversation with someone I care about, then "Mostly in person or by phone?"; hours sitting outside work and hours of TV or videos (half hours; no device data is used).
 - Strength days: only for users without automatic strength workouts from Health.
 - Cigarettes a day: only for smokers not in quit mode. If lower than last time, a soft offer "You're smoking less. Want a quit plan?" that can be ignored.
-- "Any days we missed?": only for users with fewer than 4 check-ins this week, listing the missed days with quick food and drinks taps. In the first review, only days since onboarding count.
-- "Your typical day": first review only.
+- "Fill in other days this week?": only for users with fewer than 4 check-in days this week, listing up to 6 earlier days with quick food and drinks taps. In the first review, only days since onboarding count.
+- "Your typical day": whenever it hasn't been answered (normally the first review only).
+- Sitting and TV use steppers with a typed value and "Same as last week" (team decision K3; range buttons only tested in the usability round).
 - Steppers start empty ("—"); an untouched stepper is "not answered", never 0.
 - Every question step has "Skip"; Back is allowed and shows the earlier answer.
 - The step line says where the user is in words ("2 of 3"), not only with a bar.
@@ -92,17 +95,18 @@ Acceptance criteria:
 - Title "Next week's focus" (glossary G41); the review never says "goal".
 - Three suggested actions from the area with the most points to gain, under "Ideas for [area]"; points are never mentioned. Plus "Keep this week's focus" and "Choose another area".
 - Nothing is pre-selected. Saving or skipping without a choice keeps this week's focus.
-- "Save my week" saves the review; the Home focus card shows the new focus straight away.
-- Closing line "See you next [review day]." (in the confirmation toast at 150% text and up).
+- "Choose another area" lists only areas with data (team decision K4).
+- "Save my week" saves the review; the Home focus card shows the new focus straight away with "Starts tomorrow"; the focus week starts the day after the review day (team decision K5).
+- Closing line "Week saved. See you next [review day]." in the toast, at every text size.
 
 ## WR8. Stop and come back, or skip it
 
 As a busy user, I want to close the review halfway or skip it, without losing anything or being chased.
 
 Acceptance criteria:
-- Answers save as the user goes; closing halfway keeps them, and opening the review again continues where they stopped (align with Halimat's 1.0 for the exact resume point).
-- A skipped review's questions move into the next daily check-ins, one per day, as a small extra card.
-- No review reminder after the second day.
+- Answers save as the user goes; closing halfway keeps them, and opening the review again (Home "Finish your weekly review" or Progress) continues at the first screen not yet reached.
+- A skipped review's questions move into the next daily check-ins, one per day, as a small extra card (weekly review 12.1; listed in daily check-in 2). This week's focus carries over as a copy.
+- One review reminder, on review day only; never "You missed…".
 - Works fully offline; answers sync later (last change wins per answer, as for check-ins; Gunduz to confirm the table).
 
 ## WR9. First review
@@ -127,6 +131,17 @@ Acceptance criteria:
 - All strings exist in EN, AZ and JA and pass Seima's string checks; health wording through Dr. Fatima.
 - Every element has a test ID under `weeklyReview.*` (e2e guide section 3), so Malik can write the Maestro flows.
 
+## WR11. Count my focus days
+
+As a user, I want my focus days to count without fuss, so that "3 of 5 days" is true.
+
+Acceptance criteria (team decision K6, [weekly review](../../design/weekly-review.md#team-decisions)):
+- A focus day is a check-in day (04:00-03:59 local) inside the focus week on which the action was done; each day counts once, from any source.
+- Actions the phone can measure (steps, a walk, a night of 7-9 hours) count automatically when the data arrives. Every action also has a "Done today" button in focus detail.
+- "Done today" can mark yesterday until 12:00 and can be undone the same day; no other past days.
+- A counted day stays counted; focus progress never changes the score.
+- Halimat specs focus detail; Hirao decides storage (weekly review H9). Sulaman builds it after the review screens.
+
 ---
 
 ## Done for the feature
@@ -137,5 +152,6 @@ Acceptance criteria:
 - Hirao approves; local checks pass.
 
 ## Open
-1. Halimat's build spec 1.0 may change wording, order or resume details marked above; Kataoka updates these stories when it merges.
-2. Where in Progress the review opens from, and whether past reviews are listed in v1 (keep to the PRD F12 Progress list; anything more goes to "Coming soon").
+1. ~~Alignment with Halimat's 1.0.~~ Done (0.2). Where these stories and the build spec differ, the build spec wins on layout and wording.
+2. ~~Where in Progress the review opens from.~~ Progress → Past weekly reviews, which PRD F12 already lists; nothing more in v1.
+3. Hirao's H1-H9 and Dr. Fatima's F1-F8 in the build spec are still open; Sulaman builds around them with the spec's interim rules.

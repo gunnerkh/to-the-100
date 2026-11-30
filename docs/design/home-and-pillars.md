@@ -208,7 +208,7 @@ At 200% text nothing changes from the accepted large-text layout: "Start check-i
 1. Each frame in section 1 on a 390 x 844 iPhone and a 360 x 800 Android phone at default text: "Start check-in" (or the done message) fully visible; the focus card's title fully visible.
 2. At 200%: "Start check-in" fully visible on the first screen in HS10-HS12; nothing truncated anywhere on Home.
 3. Close the check-in after one answer: "2 questions left" and "Finish check-in". Done: "Done ›" and the done message; tapping the row reopens the check-in.
-4. Review day + check-in done: both show; opening the review removes only the review card.
+4. Review day + check-in done: both show; opening the review and closing it without saving changes the review card to "Finish your weekly review"; "Save my week" removes only the review card (weekly review team decision K1).
 5. Fewer than 6 areas: segmented ring, no number anywhere on Home (also not in the screen reader label); card opens Areas to add.
 6. Consent off: off ring, "Your score is off · Turn it on"; no review, focus or area cards; Today and Family still there.
 7. Airplane mode: "Offline · will sync" under the date; the score card unchanged; "Snap or say a meal" still visible.
@@ -220,7 +220,7 @@ At 200% text nothing changes from the accepted large-text layout: "Start check-i
 | # | Question | For |
 |---|---|---|
 | 1 | ~~**Side-by-side buttons at default text** (4.2) replace "Secondary full-width button".~~ **Decided:** side by side (founder decision 34, 29 Nov 2026) | — |
-| 2 | **Focus detail and how focus days are counted.** The card shows "3 of 5 days", but no spec says where a day is counted (automatically from steps for walking actions, or a "Done today" tap in focus detail?). Focus detail is still a spec gap; I'll draw it next if you agree it's in v1 | Kataoka, Hirao |
+| 2 | ~~Focus detail and how focus days are counted.~~ **Decided (Kataoka, 30 Nov 2026):** automatic for actions the phone can measure, a "Done today" tap in focus detail otherwise (also for automatic ones); once per check-in day; yesterday until 12:00. Focus detail is in v1: Halimat specs it next. Full rule: [weekly review team decision K6](weekly-review.md#team-decisions); storage is Hirao's (weekly review H9) | — |
 | 3 | **Worst cases that still cut the focus title:** Azerbaijani + review day + baseline + offline on 360 dp, and review day in the baseline week with 3-button navigation (648 dp). Accept (offline and the baseline week are temporary), or shorten the review card to one line ("Weekly review ready · 1 minute") in those cases? I recommend accepting and checking on devices first | Kataoka, Seima |
 | 4 | **Step goal** shown in the Steps row: the full-points value from scoring 6.1 (8,000 for 60+, 10,000 under 60) unless the user sets their own? Where does the user change it? | Kataoka |
 | 5 | **Greeting hours** in section 2 (morning from 05:00) | Seima (AZ and JA greetings by time of day) |
