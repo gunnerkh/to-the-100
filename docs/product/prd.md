@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.5 (founder decisions 37-39 and the weekly review team decisions K1-K7 added, 30 Nov 2026) |
+| Version | 0.5 (founder decisions 37-40 and the weekly review team decisions K1-K7 added, 30 Nov 2026) |
 | Last updated | 30 November 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
@@ -156,7 +156,7 @@ Acceptance criteria:
 - Labelled as AI-powered in the interface (EU AI Act Art. 50).
 - Free users: 3 AI logs a day; paid: up to 30 a day (fair-use cap below). The limit is mentioned only when reached. **Every AI read that returns a result counts, even if the user then discards it** (closes, removes everything or retakes). A read that fails because of an error (vendor error, time-out, lost connection, unreadable photo or voice, nothing found) does not count, and neither do lab report photos (F7). Team decision, 29 Nov 2026; it replaces team decision 5 of 28 Nov ("rejected logs don't count"). Details: [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
 - Free limit edges (team decisions): a read counts on the local day it started (a read across midnight counts for the earlier day); the server also refuses a Free user's 7th counted read in any 24 hours, so changing time zones can't add reads.
-- Paid plans (Plus, the free month, family members): a fair-use cap of 30 AI reads a day, counted the same way, with a kind message when reached; reviewed after launch (decision 36). Also a ceiling of 60 counted reads in any 24 hours, so changing time zones can't add reads; counted Free reads made earlier the same day count toward the 30 after upgrading (one counter, no reset; decision 37). The paywall says "Up to 30 AI reads a day", never "Unlimited" (decision 39).
+- Paid plans (Plus, the free month, family members): a fair-use cap of 30 AI reads a day, counted the same way, with a kind message when reached; reviewed after launch (decision 36). Also a ceiling of 60 counted reads in any 24 hours, so changing time zones can't add reads; counted Free reads made earlier the same day count toward the 30 after upgrading (one counter, no reset; decision 37). The paywall says "Up to 30 AI logs a day", never "Unlimited" (decision 39); every user-facing string says "AI logs", never "AI reads" (decision 40, glossary G49).
 - AI read counts (`ai_log_attempts`: date, kind, plan, result; no content) are kept 35 days, then deleted (team decision; in the privacy policy).
 
 ### F5. Weekly review and focus (P0)
@@ -210,7 +210,7 @@ Score history, "why my score moved" and past weekly reviews.
 Always visible in Mood and Me. Crisis lines from a verified list per launch country, with the local emergency number as fallback. A paid mental-health advisor verifies the lines (budget approved, decision 38); until a line is verified, production builds show only the emergency number, "Talk to someone you trust" and the helpline directory ([need help](../design/need-help.md) rule 6 and 5.1). Crisis content appears only on explicit self-harm language, never because of a questionnaire score. PAR-Q+-style safety questions before any future fitness test.
 
 ### F14. Subscriptions (P0)
-Individual $5/month or $39/year; family (up to 5 people, including the payer) $8/month or $59/year. Regional pricing allowed. Everything is free except AI logging above 3 a day and paid insights. Paid AI logging has a fair-use cap of 30 reads a day (decision 36) and 60 in any 24 hours (decision 37); the paywall says "Up to 30 AI reads a day", not "Unlimited" (decision 39).
+Individual $5/month or $39/year; family (up to 5 people, including the payer) $8/month or $59/year. Regional pricing allowed. Everything is free except AI logging above 3 a day and paid insights. Paid AI logging has a fair-use cap of 30 reads a day (decision 36) and 60 in any 24 hours (decision 37); the paywall says "Up to 30 AI logs a day", not "Unlimited" (decisions 39 and 40).
 
 **Free month (decision 26):** the App Store / Google Play 1-month free trial (introductory offer) on every plan, individual and family. The user starts it from the paywall and confirms in the store's sheet; the store decides eligibility and renews into the chosen plan unless the user cancels. There is no app-granted free month and no extra free-month offer after sign-in.
 
