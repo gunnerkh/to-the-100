@@ -121,7 +121,7 @@ Counsel and Dr. Fatima check the policy text against the Play Data safety form a
 Used for meal photos (snap) and lab report photos.
 
 ### 4.1 Order of screens on the first tap of "Take a photo"
-1. **AI consent** (compliance 3.3: explicit consent at first use of snap or say, naming the AI vendor and region). If not given yet, it comes first. Its primary button "Agree and continue" goes **straight** to the camera system prompt; no separate camera primer, so the user sees one screen, not two.
+1. **AI consent** (compliance 3.3: explicit consent at first use of snap or say, naming the AI vendor and region; text, "No" route, withdrawal and versioning in [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026)). If not given yet, it comes first. Its primary button "Agree and continue" goes **straight** to the camera system prompt; no separate camera primer, so the user sees one screen, not two.
 2. If AI consent was already given (for example via voice), show the **camera primer** sheet:
    - Title: "Take a photo of your meal" (or "of your lab report")
    - "To-the-100 uses your camera only when you take a photo."

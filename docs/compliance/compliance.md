@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.1, for review by local counsel and the clinical advisors |
-| Last updated | 29 November 2026 (sections 4, 6.1, 8 and 11: see [crisis and paywall review](crisis-and-paywall-review.md), sections 1-6) |
+| Last updated | 30 November 2026 (3.3 AI reading consent row, versioning rule and placeholders; 5 vendor requirements; 7 WHO-5 translations, Dr. Fatima). 29 November 2026 (sections 4, 6.1, 8 and 11: see [crisis and paywall review](crisis-and-paywall-review.md), sections 1-6) |
 | Related | [PRD section 12](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [design foundations](../design/README.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md) |
 
 **This is not legal advice.** It turns the research and expert reviews into concrete requirements for the team. Items marked **(verify)** must be confirmed by a qualified lawyer in that market before launch. Laws change; review this document every 6 months.
@@ -86,13 +86,17 @@ Each purpose has its own consent, shown when first needed, and each can be withd
 | Account and subscription | Sign-in | Contract | Yes |
 | Processing health and lifestyle data to calculate the score | Onboarding screen 3 | Explicit consent (GDPR Art. 9(2)(a)); prior consent (APPI) | Yes for scoring; the app explains what still works without it |
 | Reading Apple Health / Health Connect | Onboarding screen 3 (system dialog) | Same consent + platform permission | No |
-| AI photo and voice logging | First use of snap or say | Explicit consent, naming the AI vendor and region | No |
+| AI reading (`ai_logging`): meal and drink photos (camera or gallery), voice, text typed for reading (only if [snap-confirm open question 4](../design/snap-confirm.md#13-open-questions) sends it) and lab report photos or files | On the user's first tap of any AI feature, before capture and before the camera or microphone prompt; never in onboarding or unprompted ([snap-confirm 15](../design/snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026)) | Explicit consent (GDPR Art. 9(2)(a)), naming the AI vendor and region; prior consent (APPI), plus transfer consent or safeguards if the vendor processes outside Japan and the EU **(verify)**; needs the health-data consent too | No. "No" opens the tap route ("Choose foods instead", "Type the numbers instead"); nothing else changes |
 | Buddy sharing | Per item, when joining a buddy | Explicit consent per data item | No |
 | Product improvement using pseudonymised data | Separate toggle, off by default | Consent | No |
 | Marketing emails | Separate toggle, off by default | Consent | No |
 | Research use of data | Not in Version 1 | — | — |
 
 Rules: no pre-ticked boxes; no bundling into terms; consent text versioned and stored with a timestamp; withdrawing consent stops processing and offers deletion.
+
+**Versioning (all purposes; first applied to AI reading, [snap-confirm 15.5](../design/snap-confirm.md#155-versioning)):** `consent_version` = `{major}.{minor}-{language}` (for example `1.0-az`); the three languages of one version share the number; every version's full text is kept in the repository. A **major** change (new or replaced processor, new region, new kind of data, new use, retention or training change) asks again at the next use of that feature; a **minor** change (wording that keeps the meaning) doesn't. The server refuses processing when the latest grant is older than the required major version. A declined consent is stored as `granted = false`; closing the screen stores nothing. Turning a consent back on always shows the consent text again, never a bare toggle.
+
+**AI reading consent placeholders:** `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}`, `{AI_REGION}` stay until the vendor is chosen and its DPA signed (checklist 5 and 9). The screen is never shown to real users with a placeholder; the sentence "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI" is used only if the contract gives zero retention (including abuse-monitoring logs) and no training **(verify against the signed DPA)**.
 
 ### 3.4 Data inventory and retention
 
@@ -154,7 +158,7 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 
 - **EU AI Act Art. 50 transparency:** label AI features clearly ("AI read this. Please check.") and in the privacy policy.
 - **No emotion recognition** from voice, face or text (the AI Act bans it in workplaces and education, and the app does not need it anywhere).
-- **Vendor requirements:** EU (or Japan) region processing, no training on our data, zero or minimal retention, signed DPA.
+- **Vendor requirements:** EU (or Japan) region processing, no training on our data, zero retention (the consent text promises it; anything else changes the text, [snap-confirm 15.2](../design/snap-confirm.md#152-the-screen-exact-english)), signed DPA. The vendor gets the content and the app language only: no name, email, account ID, score or Health data. A change of vendor or region is a new major version of the AI consent.
 - **Output limits:** AI returns only fixed fields (food groups, drinks, activities, social moments, lab values); it never gives medical or nutrition advice and never computes ranges.
 - **Prompt and input safety:** treat photo and voice content as data, not instructions; reject unexpected outputs.
 - **Accuracy:** measured before launch (target in [PRD F4](../product/prd.md)) and re-checked after each model change.
@@ -191,7 +195,7 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 
 | Instrument | Use in Version 1 | Action |
 |---|---|---|
-| WHO-5 | Monthly wellbeing | WHO's 2024 version is CC BY-NC-SA 3.0 IGO (non-commercial), so a paid app needs WHO's written permission **(verify)**. Request drafted: [licence requests](licence-requests.md); fallback is to drop the 2 WHO-5 points |
+| WHO-5 | Monthly wellbeing | WHO's 2024 version is CC BY-NC-SA 3.0 IGO (non-commercial), so a paid app needs WHO's written permission **(verify)**. Request drafted: [licence requests](licence-requests.md); fallback is to drop the 2 WHO-5 points. Translations (30 Nov 2026, [weekly review F1](../design/weekly-review.md#dr-fatimas-answers-f1-f8-30-nov-2026)): EN = WHO 2024 text; JA = WHO-5-J (Awata et al.), six answers; AZ = only an academic translation (Aliyev et al. 2024), so WHO-5 stays off in AZ until the authors' permission, the AZ answer labels and a native check are in hand. Every translation must be covered by WHO's permission **(verify)** |
 | AUDIT-C | Onboarding for drinkers | The WHO AUDIT manual bars use "in conjunction with commercial purposes" **(verify)**. Request drafted: [licence requests](licence-requests.md); fallback is app-written drinking questions; keep wording exact if licensed |
 | UCLA-3, LSNS-6 | Not used in v1 | Use only after written commercial permission |
 | MEDAS | Not used as a validated tool | Our food questions are app-written; do not call them MEDAS |

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft 0.3, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts; Free ceiling of 6 in 24 hours, midnight rule, 35-day retention; founder decision 36 adds the Plus fair-use cap of 30 a day; 30 Nov: founder decisions 37 and 39 add the paid 60-in-24-hours ceiling, no reset on upgrade and the "up to 30" limit-sheet wording). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
+| Status | Draft 0.4, 30 Nov 2026: section 15 (AI reading consent: when, exact text, versioning, "No", withdrawal, AZ/JA drafts) added by Dr. Fatima. Draft 0.3, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts; Free ceiling of 6 in 24 hours, midnight rule, 35-day retention; founder decision 36 adds the Plus fair-use cap of 30 a day; 30 Nov: founder decisions 37 and 39 add the paid 60-in-24-hours ceiling, no reset on upgrade and the "up to 30" limit-sheet wording). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
 | Goal | The user checks what the AI read, fixes it in a tap or two, and saves. Nothing is saved until they say it looks right |
 | Related | [PRD F3, F4, F14](../product/prd.md), [scoring spec 6.2 and 6.8](../scoring/scoring-spec.md), [AI labelling guide](../ai/labelling-guide.md), [glossary 7 and 8](../process/glossary.md#7-logging-and-ai), [paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), [permissions](permissions.md), [Need help](need-help.md), [wireframes](wireframes/snap-confirm.html) |
-| Sign-off needed | Kataoka (scope, open questions 1-4), Seima (all new strings), Dr. Fatima (drinks, section 5; open question 5), Gunduz (AI output fields, section 9), Sulaman (build), Malik (test cases, section 11) |
+| Sign-off needed | Kataoka (scope, open questions 1-4), Seima (all new strings), Dr. Fatima (drinks, section 5; open question 5; AI consent, section 15, written by her), counsel (section 15 items marked verify), Gunduz (AI output fields, section 9), Sulaman (build), Malik (test cases, section 11) |
 
 ## 1. Rules this screen never breaks
 
@@ -30,7 +30,7 @@ Drinks card microphone     ─┘                                               
 
 | # | Check | If it fails |
 |---|---|---|
-| 1 | AI consent given ([compliance 3.3](../compliance/compliance.md#33-consent-matrix)) | AI consent screen first; "Agree and continue" goes straight to the system camera or microphone prompt ([permissions 4.1 and 5](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
+| 1 | AI consent given, at the current major version ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [compliance 3.3](../compliance/compliance.md#33-consent-matrix)) | AI consent screen first (15.2); "Agree and continue" goes straight to the system camera or microphone prompt ([permissions 4.1 and 5](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)). Its secondary button "Choose foods instead" opens the tap route (15.3) |
 | 2 | Online | Offline state (7.1). "Choose foods" becomes the primary button |
 | 3 | Free plan and already 3 AI logs today (section 6: every read that returned a result, saved or not) | Limit sheet ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), wireframe W1) **before** the camera opens, so the user never takes a photo for nothing |
 | 4 | Camera or microphone allowed | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) pattern (wireframe R2): gallery or "Choose foods" |
@@ -235,7 +235,8 @@ None of these count as an AI log. All appear inside the same sheet, in place of 
 
 | State | What happens |
 |---|---|
-| AI consent not given | AI consent screen first ([permissions 4.1](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
+| AI consent not given, declined earlier, withdrawn, or given at an older major version | AI consent screen first ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [permissions 4.1](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
+| Server answers `consent_required` (consent withdrawn on another phone, or not yet synced) | No error. The result is not shown; the AI consent screen opens; the read doesn't count (it never reached the vendor) |
 | Camera or microphone off | [Permissions 4.2 and 5](permissions.md#42-if-the-camera-is-off) (wireframe R2): gallery (photo) or "Choose foods" |
 | "Hide weight numbers" on | Open question 5. Until Dr. Fatima decides, build per [intended purpose](../compliance/intended-purpose.md): "Take a photo" is not offered; "Say it" and "Choose foods instead" stay. One line on the Snap or say screen: "Meal photos are off while weight numbers are hidden. You can change this in Me → Privacy." |
 | Explicit self-harm words in a voice transcript | The [Need help](need-help.md) sheet opens (wireframe N2). "Back to my log" returns to this screen unchanged |
@@ -316,6 +317,8 @@ English source; AZ and JA through the [translation workflow](../process/glossary
 
 `snap.chooseFoodsInstead` "Choose foods instead" · `snap.reading.voice` "Reading what you said…" · `snap.reading.slow` "Still reading. This can take a few more seconds." · `snap.title.drink` "Your drink" · `snap.checkLine.one` "1 item to check" · `snap.checkLine.other` "{count} items to check" · `snap.section.food` "Food" · `snap.section.drinks` "Drinks" · `snap.section.activity` "Activity" · `snap.section.people` "Time with people" · `snap.item.countsAs` "Counts as: {groups}" · `snap.item.noGroup` "Not in a food group" · `snap.item.unsure` "Not sure · check this" · `snap.item.change` "Change" · `snap.item.remove` "Remove" · `snap.item.removeA11y` "Remove {name}" · `snap.item.removed` "{name} removed" · `snap.item.undo` "Undo" · `snap.drink.line` "{size} · about {count} drinks" (ICU plural) · `snap.drink.times` "{kind} × {n}" · `snap.add` "Add an item" · `snap.add.placeholder` "For example: dolma, salad, tea" (localised examples) · `snap.add.button` "Add" · `snap.edit.title` "Change item" · `snap.edit.drinkTitle` "Change drink" · `snap.edit.removeItem` "Remove this item" · `snap.edit.howMany` "How many" · `snap.edit.otherSize` "Other size" · `snap.edit.strengthNotSure` "Not sure" · `snap.empty` "Nothing left to save. Add an item, or close to discard." · `snap.retake` "Retake photo" · `snap.offline.button` "Needs internet" · `snap.offline.line` "Photo and voice logging need internet. You can still choose the foods." · `snap.error.dropped` "The connection dropped, so we couldn't read it. Nothing was saved." · `snap.error.notFood` "We didn't find food or drinks in this photo." · `snap.discard.title` "Discard this log?" · `snap.discard.body.photo` "Nothing from this photo will be saved." · `snap.discard.body.voice` "Nothing from this will be saved." · `snap.error.notCounted` "This doesn't count toward today's AI logs." · `snap.discard.yes` "Discard" · `snap.discard.no` "Keep checking" · `snap.saved` "Saved to today." · `snap.photoOffHiddenWeight` (7.3) · `checkIn.drinks.fromLogs` "From your logs: about {count} drinks"
 
+AI consent and its Me row: keys, English and AZ/JA drafts in [15.2 and 15.6](#156-strings-for-seima-az-and-ja-drafts) (flag LEGAL).
+
 ## 13. Open questions
 
 | # | Question | For |
@@ -328,6 +331,7 @@ English source; AZ and JA through the [translation workflow](../process/glossary
 | 6 | Drinks logged by photo or voice and the check-in Drinks answer for the same day. **Decided:** a logged drink fills the day's answer only after the user confirms the log, and the card answer wins if they differ (section 14). **Still open:** does a confirmed drink change an onboarding non-drinker's Alcohol status? | Dr. Fatima, Hirao |
 | 7 | Default container sizes and strengths in 5.2 | Dr. Fatima (verify) |
 | 8 | Per-item AI output (section 9) and the "unsure" and "drop" thresholds | Gunduz |
+| 9 | AI consent (section 15): Snap or say with the health-data consent off goes to that consent first (15.1); the outbox pushes the `consents` row before the first AI call and `ai-extract` checks the consent's major version (15.5); one AI consent covers meals and lab reports, or lab reports get their own (Dr. Fatima recommends one, naming lab reports, **verify with counsel**) | Kataoka, Gunduz, counsel |
 
 ## 14. Team decisions
 
@@ -345,3 +349,133 @@ English source; AZ and JA through the [translation workflow](../process/glossary
 > - **A drink found in a photo or voice log fills that day's Alcohol answer only after the user confirms** ("Looks right"). A read the user didn't confirm is not their answer, so it never sets a score input (rule 1 of this page). Answers part of open question 6.
 > - **`ai_log_attempts` is kept 35 days, then deleted.** Long enough for a monthly support or billing question; the limits only need 24 hours. Dr. Fatima adds it to the privacy policy (status.md).
 > - **Where food answers are stored (Gunduz's model, recorded as built):** `checkins` holds the user's own answers, including the food answers (`good_groups`, `limit_answer`, `limit_groups`, as merged in PRs #44 and #47); `food_days` holds the AI meal results; when both exist for a day, **scoring uses the check-in answer**; with only a confirmed AI result, scoring uses that (a confirmed log counts as an answer, [daily check-in card D](daily-check-in.md#card-d-food-always)); the `extras` table is only for non-food Extras. This replaces my earlier note that food groups are saved only in `food_days`. I see no product reason to change merged code: the user-answer-wins rule is the same either way, and keeping the AI results apart makes "From the meals you logged" and the evaluation easier. The table list in [architecture](../architecture/architecture.md) is updated to match.
+
+## 15. AI reading consent (Dr. Fatima, 30 Nov 2026)
+
+**This is guidance, not legal advice.** Items marked **(verify)** need confirmation by counsel in each market (questions already listed: [Azerbaijan 7](../compliance/lawyer-questions-azerbaijan.md), [Japan 2 and 6](../compliance/lawyer-questions-japan.md), [EU, UK and US](../compliance/lawyer-questions-eu-uk-us.md)). Matrix row: [compliance 3.3](../compliance/compliance.md#33-consent-matrix). Purpose id in the database: `ai_logging` (already in `public.consents`).
+
+Why a separate consent: sending a meal photo, a voice clip or a lab report to an outside AI company is its own purpose with its own processor. GDPR Art. 9(2)(a) needs explicit consent that is specific and informed, so it is never bundled with the health-data consent (onboarding screen 3), the terms or the paywall; APPI needs prior consent for special care-required information and, if the vendor processes outside Japan and the EU, consent or safeguards for the foreign transfer **(verify)**; the EU AI Act Art. 50 transparency duty is met by the screen plus the AI label (rule 2).
+
+### 15.1 When it is asked
+
+- **Once, on the user's own tap**, the first time they use any feature that sends content to the AI vendor, **before** anything is captured and before any system prompt:
+  - "Take a photo" and "Say it" on the Snap or say screen; the Drinks card microphone;
+  - "Choose from gallery" (no phone permission, but the photo still goes to the AI);
+  - lab report "Take a photo" or "Choose a file" (Health numbers, [PRD F7](../product/prd.md));
+  - text typed for AI reading, only if open question 4 decides typed text goes to the AI (today it doesn't).
+- It is **check 1** in 2.1: it comes before the offline check, so it can be given offline. The decision is saved on the phone at once and goes to the server in the outbox **before** the first AI request (Gunduz: the outbox must push the `consents` row first, otherwise the server answers `consent_required`, handled in 7.3).
+- **Needs the health-data consent too (onboarding screen 3).** A confirmed result is health and lifestyle data that is stored and scored. If that consent is off, Snap or say sends the user to the health-data consent first and the AI screen follows it. **(Kataoka to confirm the flow)**
+- **Never asked:** during onboarding, from a notification, as a Home card or banner, on the paywall, or again unprompted after "No". The paywall and Plus never mention or depend on it (Apple 5.1.1: paid functionality must not depend on granting data access).
+- **Asked again only when** the user taps an AI feature after declining or withdrawing, or when the consent's major version changes (15.5).
+
+### 15.2 The screen (exact English)
+
+A bottom sheet at full height (it opens on top of the Snap or say screen, so it isn't a second sheet on a sheet). Order: close ✕ (same place as on the confirm screen, 48 x 48 pt, label "Close"), title, intro, five short paragraphs with bold lead words, "Read more", the agreement line, primary button, secondary button. Nothing is pre-ticked; there is no checkbox: the agreement line says exactly what tapping the button means, and the tap is the explicit act **(verify with counsel that a clear statement plus button is explicit consent in each market; if a market needs a checkbox, use the onboarding pattern T4: tick + button, unticked button shows "Tick the box to continue.")**.
+
+| Key | English (final, pending counsel) |
+|---|---|
+| `aiConsent.title` | Photo and voice logging uses AI |
+| `aiConsent.intro` | To read your meal photos, what you say and your lab reports, we send them to an AI service. |
+| `aiConsent.who` | **Who reads it:** {AI_VENDOR_NAME}, an AI company that works for us. It reads them in {AI_REGION}. |
+| `aiConsent.what` | **What it reads:** only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood or the sound of your voice. |
+| `aiConsent.kept` | **What's kept:** the photo, recording or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm. |
+| `aiConsent.lab` | **Lab reports:** the AI sees the whole page, which may show your name. You can cover it before you take the photo. Only the numbers you confirm are saved. |
+| `aiConsent.choice` | **Your choice:** you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data. |
+| `aiConsent.readMore` | Read more |
+| `aiConsent.statement` | By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.agree` (string 273, exists) | Agree and continue |
+| `aiConsent.decline.food` = `snap.chooseFoodsInstead` | Choose foods instead (from Snap or say and from the gallery) |
+| `aiConsent.decline.drinks` = `common.notNow` | Not now (from the Drinks card microphone; returns to the card) |
+| `aiConsent.decline.lab` | Type the numbers instead (from lab report import) |
+| `aiConsent.changed` (only after a major version change, first line above the title's text) | We've changed how AI reading works. Please read this and agree again to keep using it. |
+
+**Read more** (pushes a text page inside the sheet, back arrow; `aiConsent.more.*`; the same text goes into the privacy policy's AI section):
+
+> **Why we use AI:** so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.
+>
+> **What is sent:** the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.
+>
+> **Who and where:** {AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}
+>
+> **How long:** the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI reads (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.
+>
+> **Your rights:** you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.
+>
+> **Legal basis:** your explicit consent. {MARKET_LEGAL_LINE} **(verify per market)**
+
+Placeholders, as in the [Health Connect policy section 3.1](../compliance/privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone): `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}` and `{AI_REGION}` wait for the vendor choice after the spike (PRD open question 6, decision 32) and its signed DPA (checklist 5 and 9). Example form for the region: "the European Union". `{TRANSFER_LINE_IF_NEEDED}` and `{MARKET_LEGAL_LINE}` wait for counsel. **Until they are filled, this screen may not be shown to real users:** development and test builds show the raw `{AI_VENDOR_NAME}` token (so nobody mistakes it for final text), run only against the fake vendor, and record consent version `0.x-test`, which never counts in a release build.
+
+The claim "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI" is allowed only if the signed contract gives **zero data retention** (including abuse-monitoring logs) and **no training**. If the chosen vendor keeps anything for any period, the sentence changes to say how long, and that is a major version (15.5). Gunduz confirms with the DPA before release **(verify)**.
+
+### 15.3 What "No" does
+
+- The secondary button ("Choose foods instead", "Not now" or "Type the numbers instead") stores a `consents` row with `granted = false` and the version shown, then opens the tap route: the check-in Food card chips, back to the Drinks card, or the lab number pad. Nothing is captured, nothing is sent, nothing counts toward the AI limit.
+- **Close ✕, swipe down or Android back** store nothing and return to where the user was.
+- No "Are you sure?", no reminder, no badge, no limit sheet, no change on the Snap or say screen: "Take a photo" and "Say it" stay where they are. Tapping one again shows this screen again (the user asked for it). The app never brings it up by itself.
+- Everything else works the same: check-ins, the score, Plus. A Plus user who says no keeps all other Plus features.
+
+### 15.4 Withdrawing it in Me
+
+- **Me → Privacy and data** has its own row: "AI reading of photos and voice" (`me.privacy.aiReading`), status "On" or "Off", and one line under it: "Meal photos, voice and lab reports are read by {AI_VENDOR_NAME}." (`me.privacy.aiReadingHelper`).
+- **Turning it off** opens one small dialog (no red):
+  - Title: "Turn off AI reading?" (`me.privacy.aiOff.title`)
+  - Body: "Photos, voice and lab reports won't be sent for reading. What you've already saved stays. You can still choose foods and type numbers." (`me.privacy.aiOff.body`)
+  - Primary "Turn off" (`me.privacy.aiOff.confirm`), secondary "Keep on" (`me.privacy.aiOff.cancel`).
+- "Turn off" stores `granted = false` at once, on the phone, and syncs. From that moment the phone sends nothing; a result that arrives afterwards (a read already in flight) is dropped and never shown; a photo still in memory is released. The server refuses new reads (`ai-extract` already answers 403 `consent_required`).
+- **Saved logs stay.** They are the user's confirmed answers, held under the health-data consent; the dialog says so. Deleting them is in the normal places (change a day's answers, Me → Privacy and data → delete my account). The `ai_log_attempts` counts (no content) age out after 35 days.
+- **Turning it back on** never flips the toggle silently: it opens the consent screen (15.2) at the current version, and only "Agree and continue" turns it on.
+
+### 15.5 Versioning
+
+- `consent_version` is `{major}.{minor}-{language}`, for example `1.0-en`, `1.0-az`, `1.0-ja` (fits the 32-character column). The three languages of one version carry the same number. Each version's full text in all three languages is kept in the repository (tagged), so we can show exactly what a person agreed to.
+- **Major** (asked again, with the `aiConsent.changed` line, on the next tap of an AI feature): a new, added or replaced vendor; a new region; a new kind of content sent (for example typed text, PDFs, or a new feature that uses the AI); any retention or training change; any new use such as human review. A vendor name is part of the text, so a vendor change is always major.
+- **Minor** (not asked again): wording or translation fixes that don't change the meaning, reviewed by Dr. Fatima and Seima.
+- **Server check (Gunduz):** `ai-extract` today checks only that the latest `ai_logging` row is a grant (`has_consent`). It must also check that the granted version's major is at least `aiConsent.requiredMajor` (config, starts at 1). An older grant gets `consent_required`, and the phone shows the consent screen with the "changed" line.
+- **Release check:** the version in the app strings, the privacy policy's AI section and the stored rows match; no placeholder is left.
+
+### 15.6 Strings for Seima (AZ and JA drafts)
+
+Drafts by Dr. Fatima for Seima's review and the native reviewers (flag LEGAL on every row). Rules: no suffix on a placeholder (AZ "{AI_VENDOR_NAME} şirkətinə", never "{AI_VENDOR_NAME}-a"); "Me" is Profil / マイページ (G38); "AI" is "süni intellekt" / 「AI」 (G48); JA avoids 「あなた」 (batch 2 row 62); JA 「検査結果」 only with 「用紙」 (G13 note, batch 2 row 275); "Privacy and data" in AZ and JA is a draft and must match the Me screen strings.
+
+| Key | AZ (draft) | JA (draft) |
+|---|---|---|
+| `aiConsent.title` | Şəkil və ya səslə qeyd süni intellektlə işləyir | 写真や声での記録にはAIを使います |
+| `aiConsent.intro` | Yemək şəkillərinizi, dediklərinizi və analiz cavablarınızı oxumaq üçün onları süni intellekt xidmətinə göndəririk. | 食事の写真、話した内容、検査結果の用紙を読み取るために、AIサービスに送ります。 |
+| `aiConsent.who` | **Kim oxuyur:** bizim üçün işləyən süni intellekt şirkəti, {AI_VENDOR_NAME}. Oxunma yeri: {AI_REGION}. | **読み取る会社：**当社の委託先のAI企業、{AI_VENDOR_NAME}です。読み取りは{AI_REGION}で行います。 |
+| `aiConsent.what` | **Nəyi oxuyur:** yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı və ya səsinizin tonunu heç vaxt qiymətləndirmir. | **読み取る内容：**送ったものだけです。食べ物、飲み物、活動、検査結果の用紙の数値を読み取ります。気分や声の調子を判断することはありません。 |
+| `aiConsent.kept` | **Nə saxlanılır:** şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Nə biz, nə də {AI_VENDOR_NAME} onu saxlamır və o, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq. | **保存されるもの：**写真・録音・テキストは、読み取り後すぐに削除されます。当社も{AI_VENDOR_NAME}も保存せず、AIの学習にも使いません。保存するのは、ご自身で確認して確定した内容だけです。 |
+| `aiConsent.lab` | **Analiz cavabları:** süni intellekt bütün səhifəni görür, orada adınız ola bilər. Şəkli çəkməzdən əvvəl adınızı örtə bilərsiniz. Yalnız təsdiqlədiyiniz rəqəmlər saxlanılır. | **検査結果の用紙：**AIはページ全体を読み取るため、お名前が写ることがあります。撮影の前にお名前を隠すこともできます。保存されるのは、確定した数値だけです。 |
+| `aiConsent.choice` | **Seçim sizindir:** həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz. | **選べます：**いつでも、食べ物を選んだり数値を入力したりして記録できます。この設定は、マイページ →「プライバシーとデータ」でいつでもオフにできます。 |
+| `aiConsent.readMore` | Ətraflı | 詳しく見る |
+| `aiConsent.statement` | "Razıyam, davam edin" düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunması üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙を{AI_VENDOR_NAME}に送って読み取ることに同意します。 |
+| `aiConsent.decline.lab` | Əvəzində rəqəmləri yazın | 数値を入力する |
+| `aiConsent.changed` | Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin. | AIによる読み取りの方法が変わりました。引き続き使うには、内容を確認して、あらためて同意してください。 |
+| `me.privacy.aiReading` | Şəkil və səsin süni intellektlə oxunması | AIによる写真・音声の読み取り |
+| `me.privacy.aiReadingHelper` | Yemək şəkillərini, səsi və analiz cavablarını {AI_VENDOR_NAME} şirkəti oxuyur. | 食事の写真・音声・検査結果の用紙は、{AI_VENDOR_NAME}が読み取ります。 |
+| `me.privacy.aiOff.title` | Süni intellektlə oxuma söndürülsün? | AIによる読み取りをオフにしますか？ |
+| `me.privacy.aiOff.body` | Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri seçə və rəqəmləri yaza bilərsiniz. | 写真・音声・検査結果の用紙は、読み取りのために送られなくなります。すでに保存した記録はそのまま残ります。食べ物を選んだり、数値を入力したりする記録は引き続き使えます。 |
+| `me.privacy.aiOff.confirm` | Söndürün | オフにする |
+| `me.privacy.aiOff.cancel` | Açıq saxlayın | オンのままにする |
+
+Seima's questions: is "analiz cavabı" what AZ users call the printout (same question as batch 2 row 275)? Does 「委託先」 read naturally to older JA users, or is 「当社が依頼している」 better? The AZ agreement line is long (about 230 characters): split into two sentences if the native reviewer prefers, keeping every item named. Read more text (`aiConsent.more.*`) is translated with the privacy policy, not in this batch.
+
+### 15.7 Layout, accessibility and tests
+
+- Full-height sheet at every text size; body scrolls; the two buttons stay in a sticky footer, stacked, full width. At 200% the agreement line sits directly above the buttons (it scrolls with the footer, so it is always seen with the button). Nothing truncated; AZ allows 40% extra.
+- Screen reader order: Close, title, intro, the five paragraphs, Read more, agreement line, Agree and continue, the secondary button. Focus starts on the title.
+- No timers, no countdown, no colour-only meaning, no pre-selection.
+
+Test cases (for Malik):
+
+1. Fresh install, first tap of "Take a photo": consent screen before any system prompt; "Agree and continue" → camera prompt; a `consents` row `ai_logging`, granted, version `1.0-en`, with a timestamp.
+2. "Choose foods instead": row with `granted = false`; the Food card chips open; no AI call; Free count unchanged.
+3. Close ✕ on the consent screen: no row; back on the Snap or say screen.
+4. Declined, then "Say it": the consent screen appears again; no other reminder anywhere in the app.
+5. Consent given offline, then online: the `consents` row reaches the server before the first `ai-extract` call; no `consent_required`.
+6. Withdraw in Me → "Turn off": next tap of "Take a photo" shows the consent screen; the toggle back on opens the consent screen, never flips silently.
+7. Withdraw on phone A while phone B is on "Reading": B's result is dropped, the consent screen opens on B, the read doesn't count.
+8. `aiConsent.requiredMajor` set to 2 with a stored `1.0` grant: `consent_required`; the screen shows the "changed" line; a new `2.0-xx` row after agreeing.
+9. Lab report import (first AI use): the same screen, secondary "Type the numbers instead".
+10. Release build with any `{AI_…}` placeholder in the strings: build check fails.
+11. AZ and JA at 200% text on 360 x 800: nothing truncated, footer visible.
+12. Health-data consent off: Snap or say goes to the health-data consent first (after Kataoka confirms 15.1).
