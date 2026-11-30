@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.1, for review by local counsel and the clinical advisors |
-| Last updated | 1 December 2026 (2.2, 3.3, 6.3: [F8 and consent answers](f8-and-consent-answers-2026-12-01.md): area detail F1-F3, F5, F6, F8, K5; consent rows sync without health consent; health-consent version floor). 30 November 2026 (3.3 [consent ruling](consent-ruling-2026-11-30.md): test versions, explicit consent per market, consent order; 3.3 AI reading consent row, versioning rule and placeholders; 5 vendor requirements; 7 WHO-5 translations, Dr. Fatima). 29 November 2026 (sections 4, 6.1, 8 and 11: see [crisis and paywall review](crisis-and-paywall-review.md), sections 1-6) |
+| Last updated | 1 December 2026 (3.3 and 11: [version scheme and lawyer pack](version-scheme-and-lawyer-pack-2026-12-01.md): health-consent version scheme OK with changes, K5 Smoke-free method wording, health-off dialog, lawyer questions on withdrawal, MHMDA and the Azerbaijan form, send-this-week cover note). 1 December 2026 (2.2, 3.3, 6.3: [F8 and consent answers](f8-and-consent-answers-2026-12-01.md): area detail F1-F3, F5, F6, F8, K5; consent rows sync without health consent; health-consent version floor). 30 November 2026 (3.3 [consent ruling](consent-ruling-2026-11-30.md): test versions, explicit consent per market, consent order; 3.3 AI reading consent row, versioning rule and placeholders; 5 vendor requirements; 7 WHO-5 translations, Dr. Fatima). 29 November 2026 (sections 4, 6.1, 8 and 11: see [crisis and paywall review](crisis-and-paywall-review.md), sections 1-6) |
 | Related | [PRD section 12](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [design foundations](../design/README.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md) |
 
 **This is not legal advice.** It turns the research and expert reviews into concrete requirements for the team. Items marked **(verify)** must be confirmed by a qualified lawyer in that market before launch. Laws change; review this document every 6 months.
@@ -101,6 +101,15 @@ Rules: no pre-ticked boxes; no bundling into terms; consent text versioned and s
 **Consent ruling, 30 Nov 2026 ([full text](consent-ruling-2026-11-30.md)):** test builds record AI consent as `0.1-{lang}` (not `0.x-test`); major 0 is accepted only with `AI_ALLOW_FAKE_VENDOR=1`, never on production. A statement plus "Agree and continue" counts as explicit consent in the EU, UK, Japan and the US only when the agreement line stays visible right above the button; Azerbaijan uses the T4 checkbox until counsel answers. The health-data consent comes before the AI consent (decision 44), and withdrawing the health-data consent also turns AI reading off.
 
 **Consent sync and version floor, 1 Dec 2026 ([full text](f8-and-consent-answers-2026-12-01.md)):** a phone without the health-data consent may push its `consents` rows only (grants and refusals; no pulls, no other tables), so withdrawals reach the server. The health-data consent is asked again, before any further health processing or sync, when the data, purpose, processor, storage or transfer country, retention or controller changes, when counsel rules an old way of asking invalid in a market, or when a test-build grant reaches production; never for wording-only changes. The floor is set per market on the server.
+
+**Health-consent versions, 1 Dec 2026 ([full text](version-scheme-and-lawyer-pack-2026-12-01.md)):** the versioning rule above applies to health with three differences:
+- The suffix is the **market** for health (`1.0-eu`, `1.0-jp`) and the language for AI reading. Health rows also store the language of the text shown.
+- A health major asks again **before any further health processing or sync**, not at the next use of a feature.
+- Dated health versions (`YYYY-MM-DD-{market}`) count as major 0, so the first real text is `1.0-{market}`.
+
+Floors are checked on the server and on the phone, and they fail closed: a missing floor, an unknown market or a market mismatch means "below the floor". Floor changes are audited.
+
+Withdrawing the health-data consent must offer deletion of saved health information. Before any health data syncs to a server, counsel decides what happens to server copies **(verify: EU Q28, Japan Q23, Azerbaijan Q17)**.
 
 **AI reading consent placeholders:** `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}`, `{AI_REGION}` stay until the vendor is chosen and its DPA signed (checklist 5 and 9). The screen is never shown to real users with a placeholder; the sentence "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI" is used only if the contract gives zero retention (including abuse-monitoring logs) and no training **(verify against the signed DPA)**.
 
@@ -239,7 +248,7 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 | # | Item | Owner | Status |
 |---|---|---|---|
 | 1 | Company and data controller decided | Founder | Open |
-| 2 | Local counsel review: Azerbaijan (including data localisation), Japan (APPI, PMD Act), EU/UK. Question lists: [Azerbaijan](lawyer-questions-azerbaijan.md), [Japan](lawyer-questions-japan.md), [EU, UK and US](lawyer-questions-eu-uk-us.md); [intended-purpose memo](intended-purpose.md) to attach | Founder | Open. Azerbaijan: question list goes to 2-3 lawyers in the week of 30 Nov, one hired by 12 Dec 2026; their advice decides hosting (founder decision 30). Japan (incl. subscriptions, 29 Nov), EU/UK/US: questions drafted |
+| 2 | Local counsel review: Azerbaijan (including data localisation), Japan (APPI, PMD Act), EU/UK. Question lists: [Azerbaijan](lawyer-questions-azerbaijan.md), [Japan](lawyer-questions-japan.md), [EU, UK and US](lawyer-questions-eu-uk-us.md); [intended-purpose memo](intended-purpose.md) to attach | Founder | Open. All three lists go out this week (decision 49) with the [cover note](version-scheme-and-lawyer-pack-2026-12-01.md#cover-note-the-founder-can-copy-this) (withdrawal, MHMDA and the Azerbaijan form added 1 Dec). Azerbaijan: 2-3 lawyers, one hired by 12 Dec 2026; their advice decides hosting (founder decision 30). Japan (incl. subscriptions, 29 Nov), EU/UK/US: questions drafted |
 | 3 | Privacy policy per market, including US consumer health data policy | Founder + counsel | Open. "Health Connect data" section drafted ([privacy-policy-health-connect.md](privacy-policy-health-connect.md)); storage region, controller and contact are placeholders |
 | 4 | DPIA, ROPA, DPO and EU/UK representatives as required | Founder | Open |
 | 5 | DPAs signed with hosting, AI vendor and all processors | Tech lead | Open |
