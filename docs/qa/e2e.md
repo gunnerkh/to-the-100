@@ -222,6 +222,13 @@ Already in the app (`apps/mobile`):
 - **Order on Need help** (Azerbaijan: 112, then someone you trust, then the directory) is checked pairwise with `below`, after scrolling the lower element into view; each pair fits on one screen at default text.
 - **Call buttons are never tapped.** The flows check that `needHelp.emergency.call` exists and that its label is the number read digit by digit ("Call 1 1 2", "Zəng edin: 1 1 2"); the `tel:` address itself is covered by the mobile unit tests (`apps/mobile/src/needHelp.ts`, `telUrl`).
 
+**Team decision (Kataoka, 30 Nov 2026): Malik's three test asks below are accepted.** Malik builds the seed link this week (with Sulaman reviewing), and Sulaman takes the other two with his next Home PR:
+1. **Seed link:** `tothe100://debug/seed-home?scenario=sixAreas`, development builds only. **It must never exist in a production build**: the handler is registered only when `__DEV__` is true (not just hidden or ignored), a release build that opens the link does nothing and shows nothing, and a unit test proves the release path has no handler. `home-score-number.yaml` stays tagged `pending` for release-build runs.
+2. **`home.notBuilt` shows its target** (a hidden `home.notBuilt.target` text or the target in the title's label), so the flows can check every Home link.
+3. **iOS test-ID fix:** `subflows/check-in-done.yaml` asserts the `home.today.checkInRow` label instead of `home.today.checkInDone`, as the Home flows already do.
+
+Need help: "Change country" is now saved until the user changes it, and unverified lines never show in production ([need-help.md 11](../design/need-help.md#11-team-decisions), tests T14 and T15); `needhelp-change-country.yaml` gets a reopen-and-restart step.
+
 **Open for Sulaman** (Home and Need help):
 - Done (Malik, 30 Nov 2026): the seed link (section 2), `home.notBuilt.target.*`, and `home.today.checkInDone` outside the row button; `subflows/check-in-done.yaml` asserts both the ID and the row label.
 
