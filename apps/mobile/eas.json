@@ -5,7 +5,7 @@
   },
   "build": {
     "base": {
-      "node": "22.13.0",
+      "node": "22.18.0",
       "pnpm": "10.33.4",
       "env": {
         "APP_BUNDLE_ID": "TODO_FOUNDER_COMPANY_REVERSE_DOMAIN"
