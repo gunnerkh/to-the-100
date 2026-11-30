@@ -45,7 +45,7 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 | Quit mode | Smoke-free row shows "Quit plan · day 12" |
 | Offline | Small "Offline · will sync" under the header |
 | Large text (150% and up) | Large-text layout below |
-| Score consent off | "Your score is off · Turn it on" on the score card; review, focus and area cards hidden ([score display rules H1](score-display-rules.md#priority-table)) |
+| Score consent off | "Your score is off · Turn it on" on the score card; review, focus and area cards hidden; Today's Sleep and Steps rows hidden, the check-in row stays (Dr. Fatima, F6, 1 Dec 2026; [score display rules H1](score-display-rules.md#priority-table)) |
 | Several of these at once | [Score display rules: Whole Home](score-display-rules.md#whole-home-which-state-wins) |
 
 ### Large-text layout (150% and up)
@@ -210,7 +210,7 @@ At 200% text nothing changes from the accepted large-text layout: "Start check-i
 3. Close the check-in after one answer: "2 questions left" and "Finish check-in". Done: "Done ›" and the done message; tapping the row reopens the check-in.
 4. Review day + check-in done: both show; opening the review and closing it without saving changes the review card to "Finish your weekly review"; "Save my week" removes only the review card (weekly review team decision K1).
 5. Fewer than 6 areas: segmented ring, no number anywhere on Home (also not in the screen reader label); card opens Areas to add.
-6. Consent off: off ring, "Your score is off · Turn it on"; no review, focus or area cards; Today and Family still there.
+6. Consent off: off ring, "Your score is off · Turn it on"; no review, focus or area cards; Today shows the check-in row and Snap or say but no Sleep or Steps rows (F6); Family still there.
 7. Airplane mode: "Offline · will sync" under the date; the score card unchanged; "Snap or say a meal" still visible.
 8. Screen reader order: header, score card label, See why (if shown), review card, Today rows, buttons, focus card, Your areas.
 9. No red or amber; no level shown without its word; no pillar points on Home.

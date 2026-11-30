@@ -75,6 +75,8 @@ done
 bash scripts/test-ai-quota-concurrency.sh "$db_container"
 # The purge procedure commits per batch, so it is called outside pgTAP too.
 bash scripts/test-purge-job.sh "$db_container"
+# The pre-launch check is a plain SQL file run by psql, not a migration, so it is tested here.
+bash scripts/test-launch-consents-check.sh "$db_container"
 
 echo "@tothe100/backend: checking rollback scripts"
 check_empty_sql="

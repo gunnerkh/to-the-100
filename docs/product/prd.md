@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.5 (founder decisions 37-40 and the weekly review team decisions K1-K7 added, 30 Nov 2026) |
+| Version | 0.5 (founder decisions 37-40 and the weekly review team decisions K1-K7 added, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
 | Last updated | 30 November 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
@@ -187,7 +187,7 @@ Acceptance criteria:
 - A lab report photo never counts toward the 3 free AI logs a day (team decision, [paywall 1](../design/paywall.md#1-what-is-paid-and-what-is-free)).
 
 ### F8. Pillar detail and "How your score works" (P0)
-Each pillar shows the next step first, then level, points, data source and "Why this matters · sources". The method page lists every weight and its citations, and states "A habits score, not a medical test".
+Each pillar shows the next step first, then level, points, data source and "Why this matters · sources". The in-app "How your score works" screen (Me) lists every weight and its citations, and states "A habits score, not a medical test". The public web version of the method page is in Coming soon (decision 47).
 
 ### F9. Quit-smoking mode (P1)
 Quit date, daily "smoke-free today?", progress (days, money saved), a craving help button with a 2-minute breathing exercise, kind handling of slips. Optional cut-down counter for smokers not ready to quit.
@@ -231,7 +231,7 @@ Neutral notification text by default (no "drinks" or "cigarettes" on the lock sc
 At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
 
 ## 8. Coming soon (not in Version 1)
-Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages; Huawei support for phones without Health Connect (decision 28); portion sizes for food (team decision, 29 Nov 2026).
+Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages; Huawei support for phones without Health Connect (decision 28); portion sizes for food (team decision, 29 Nov 2026); the public method page on the web (decision 47: the in-app "How your score works" screen covers V1, and Hirao builds the page in `apps/web` after the P0s).
 
 ## 9. Key user flows
 1. **First run:** install → onboarding (F1) → first score → choose check-in time → sign in.

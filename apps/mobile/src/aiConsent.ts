@@ -13,9 +13,13 @@ import { aiConsentText, aiConsentVersionFor, aiLoggingConsentPurpose } from './c
 export type AiConsentStatus = 'granted' | 'needed' | 'changed'
 
 export type AiConsentGate = {
+  // Decision 44: 'needed' whenever the health-data consent is off, or was off when the AI grant was made.
   status: () => Promise<AiConsentStatus>
+  // Decision 44: Snap or say asks for the health-data consent first when this is false, then the AI consent.
+  hasHealthConsent: () => Promise<boolean>
   // Stores the decision on the phone at once, with the version of the text shown in `language`, and asks sync to
-  // push it. Throws when the row could not be stored (nothing changed then).
+  // push it. Throws when the row could not be stored (nothing changed then); a grant without the health-data
+  // consent throws StorageError 'healthConsentRequired' (decision 44).
   decide: (granted: boolean, language: string) => Promise<void>
   // Before an AI read: pushes a decision still waiting in the outbox, so the server has it before `ai-extract`.
   // Never throws: offline or a failed push leaves the read to the server's own answer.
@@ -30,7 +34,7 @@ export type AiConsentSync = {
 }
 
 export type AiConsentGateDependencies = {
-  openConsents: () => Promise<Pick<OnboardingRepository, 'recordConsent' | 'latestConsent'>>
+  openConsents: () => Promise<Pick<OnboardingRepository, 'recordConsent' | 'aiLoggingConsent' | 'hasHealthConsent'>>
   // Null when sync cannot open (the decision still counts on the phone; it is pushed by a later sync).
   openSync: () => Promise<AiConsentSync | null>
   newId: () => string
@@ -66,7 +70,9 @@ const openSyncSafely = async (openSync: AiConsentGateDependencies['openSync']): 
 }
 
 export const createAiConsentGate = ({ openConsents, openSync, newId, now, currentMajor = aiConsentText.major }: AiConsentGateDependencies): AiConsentGate => ({
-  status: async () => aiConsentStatusFor(await (await openConsents()).latestConsent(aiLoggingConsentPurpose), currentMajor),
+  status: async () => aiConsentStatusFor(await (await openConsents()).aiLoggingConsent(), currentMajor),
+
+  hasHealthConsent: async () => (await openConsents()).hasHealthConsent(),
 
   decide: async (granted, language) => {
     const consents = await openConsents()

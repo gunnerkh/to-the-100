@@ -91,6 +91,7 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
   "limit_answer": true,
   "limit_groups": ["sweetsPastries"],
   "extras": null,
+  "done_at": "2026-11-30T19:04:10.000Z",
   "deleted": false,
   "device_id": "ios-3f9a",
   "updated_at": "2026-11-30T19:04:12.123456+00:00"
@@ -110,6 +111,7 @@ dates as `YYYY-MM-DD`. The phone maps them to its camelCase fields in its reposi
 | `limit_answer` | boolean | "Any of these today?" `true` Yes, `false` No | not answered |
 | `limit_groups` | string array | `processedMeat`, `sugaryDrinks`, `friedOrFastFood`, `sweetsPastries`, `verySalty`. Only with `limit_answer: true`; `[]` = Yes, no chip yet | no chips |
 | `extras` | string array | up to 12 camelCase ids (`waterGoal`, `sunscreen`, `timeOutdoors`, `sauna`, `mindfulMinutes`, `hobby`); `[]` = row shown, nothing chosen | row not shown or not answered |
+| `done_at` | ISO 8601 | when Done was tapped, from the phone (architecture 5.3.4 decision 9; migration `20261207100000`). Not before 2026 | not done (or saved by an app without the column) |
 | `deleted` | boolean | tombstone (delete wins) | (never null) |
 | `device_id` | string | up to 64 characters | written before device ids existed |
 | `updated_at` | ISO 8601 | **set by the server**; ignored on push | (never null on pull) |
@@ -293,16 +295,23 @@ Order: parse, verify the session (user id from the token only), check `ai_loggin
 | 499 | `cancelled` (phone disconnected before the result) | no | nothing |
 | 400 / 401 / 403 / 405 / 413 / 503 | `bad_request` / `unauthorized` / `consent_required` / ... / `too_large` / `ai_unavailable` | nothing reserved | |
 
-**Consent rule** (compliance 3.3, snap-confirm 15): the caller's latest `ai_logging` decision
-(read as the user, so row-level security applies) must be a grant **and** its `consent_version`
+**Consent rule** (compliance 3.3, snap-confirm 15; founder decision 44 and Dr. Fatima's consent
+ruling of 30 Nov 2026): the caller's latest `health_processing` decision must be a grant (its
+versions are dated, so there is no major to check yet), and the caller's latest `ai_logging`
+decision (both read as the user, so row-level security applies) must be a grant **and** its `consent_version`
 (`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
 `AI_CONSENT_REQUIRED_MAJOR` (server config, default 1). A lower major, or a version in another
 shape, is the same 403 `consent_required`. Code and tests: `functions/_shared/aiConsent.ts`.
 Development builds of the app record the consent text with its vendor placeholders as major 0
 (`0.1-en`, snap-confirm 15.2), so they never count on a hosted project; locally, set
-`AI_CONSENT_REQUIRED_MAJOR=0`, which start-up accepts only with `AI_ALLOW_FAKE_VENDOR=1`.
+`AI_CONSENT_REQUIRED_MAJOR=0`, which start-up accepts only with `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1`.
 The app pushes its consent rows through the sync outbox (`sync_push('consents', ...)`) before
-the first read.
+the first read, and pulls the other phones' rows as history. The database refuses an `ai_logging`
+grant unless the caller's latest `health_processing` decision is a grant (insert policy
+`owner_insert_health_first`, migration `20261207100000`; `forbidden` through `sync_push`).
+Withdrawing the health-data consent on the phone also records `ai_logging` granted = false
+(platform-storage `withdrawHealthConsent`); a phone without the health-data consent still pushes
+its waiting consent rows, and nothing else.
 
 **The app** (`apps/mobile/src/supabaseAiExtractClient.ts`) calls both functions with the session
 token through `platform-auth` `createEdgeFunctionCaller`, and sends nothing (not even `quota`)
@@ -374,6 +383,28 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    `private`, re-applies every migration, then rolls the whole transaction back. The local
    database is unchanged afterwards.
 
+## Release and launch checks
+
+Dr. Fatima's consent ruling (30 Nov 2026, required change 2). Where each setting lives and what checks it:
+
+| Setting | Where the real value is set | Checked by |
+|---|---|---|
+| `AI_ALLOW_FAKE_VENDOR` | Only in a git-ignored `supabase/functions/.env` on a developer's Mac. **Never** with `supabase secrets set` on a hosted project | `scripts/check-release-config.sh` (tracked files, in `pnpm test`); `scripts/check-launch.sh` (the hosted project's secret names) |
+| `AI_VENDOR`, `AI_CONSENT_REQUIRED_MAJOR` | `supabase secrets set` on the hosted project; empty in `.env.example` | `check-release-config.sh`; start-up of `ai-extract` refuses `AI_CONSENT_REQUIRED_MAJOR=0` unless `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1` (`_shared/aiConsent.ts`) |
+| `consents` rows with major 0 (`0.1-en`) | Recorded by development builds | `scripts/check-launch-consents.sql`, run by `check-launch.sh` |
+
+`supabase/config.toml` holds none of these, and no CI workflow sets them. The repo has no other deploy config.
+
+- `bash scripts/check-release-config.sh`: part of `pnpm test`. Fails if `.env.example` fills in an AI setting, if
+  `config.toml` names one, or if any tracked file (CI workflows included) sets `AI_ALLOW_FAKE_VENDOR=1` or
+  `AI_CONSENT_REQUIRED_MAJOR=0`, apart from the local test runs listed in the script.
+- `pnpm --filter @tothe100/backend launch:check --project-ref <ref>` with `DATABASE_URL` set (no password; psql
+  asks for it): runs the repo check, fails if `supabase secrets list` shows `AI_ALLOW_FAKE_VENDOR`, then runs the
+  consents check. Needs `supabase login` and psql (`brew install libpq`). It changes nothing. When and how to run
+  it: [first internal build, section 6](../../docs/process/first-testflight.md#6-before-real-users-launch-check).
+- The consents SQL is tested against the local database by `scripts/test-launch-consents-check.sh` (part of
+  `scripts/test.sh`).
+
 ## In CI
 
 The "Database tests" job in `.github/workflows/ci.yml` installs the Supabase CLI (pinned
@@ -423,5 +454,6 @@ environment with real users.
   (`apps/mobile`, `pnpm test:sync-integration`: two phones on one account, a check-in and its
   delete, the same day on both phones, a confirmed meal log as a food day, the weekly review
   (answers with `completed_at`, typed weight, WHO-5, a 10-day focus and its delete), the same
-  week on both phones, no consent). `consents` is not pushed by the app
-  yet, so the server's `ai_logging` consent check refuses every read (see `ai-extract`).
+  week on both phones, no consent, and consents: phone B pulls phone A's AI decision and the
+  health-off cascade, `done_at` both ways, an AI grant refused by the server after the
+  health-data consent was withdrawn).

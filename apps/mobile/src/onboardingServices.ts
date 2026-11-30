@@ -113,7 +113,7 @@ export const openAppSync = (): Promise<AppSync> => {
     return createAppSync({
       db,
       backend: server ? { auth: server.auth, rpc: server.rpc } : null,
-      hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
+      hasHealthConsent: () => consents.hasHealthConsent(),
       allowsProductEvents: async () => (await consents.latestConsent(productEventsConsentPurpose))?.granted === true,
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
       newId: randomUUID,

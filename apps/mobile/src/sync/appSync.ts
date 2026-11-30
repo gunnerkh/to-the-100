@@ -1,6 +1,7 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import {
   createCheckInRepository,
+  createConsentSyncRepository,
   createFocusRepository,
   createFoodDayRepository,
   createPeriodicAnswersRepository,
@@ -28,8 +29,11 @@ import {
 import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
 
-/** Tables with a local copy, pulled in every build (in platform-sync's order). `weekly_review_state` is local only. */
-export const appPullTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
+/**
+ * Tables with a local copy, pulled in every build (in platform-sync's order). `weekly_review_state` is local only.
+ * `consents` comes first, so a second phone knows the user's AI logging decision before it pulls anything else.
+ */
+export const appPullTables: readonly SyncTable[] = ['consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
 
 export const parkedEventName = 'sync_change_parked'
 
@@ -56,7 +60,10 @@ export type AppSyncDependencies = {
   db: SqlDatabase
   /** `null` when this build has no backend configured: nothing syncs, and nothing is sent anywhere. */
   backend: AppSyncBackend | null
-  /** The latest local health-data consent is a grant (compliance 3.3). Without it nothing syncs. */
+  /**
+   * The latest local health-data consent is a grant (compliance 3.3). Without it nothing syncs, except waiting
+   * consent decisions (consentsOnlyOutbox): a withdrawal must reach the server so `ai-extract` stops too.
+   */
   hasHealthConsent: () => Promise<boolean>
   /** The latest product-improvement consent is a grant; product events are only queued then. */
   allowsProductEvents: () => Promise<boolean>
@@ -99,6 +106,20 @@ export const unparkAfterUpdate = async (state: SyncStateRepository, outbox: Outb
   if ((await state.get(unparkedVersionKey)) === appVersion) return
   await outbox.unparkAll()
   await state.set(unparkedVersionKey, appVersion)
+}
+
+/**
+ * The outbox as seen by a pass without health-data consent: only waiting `consents` rows (decisions, not health
+ * data). Withdrawing the health-data consent records two "no" rows (the AI cascade, Dr. Fatima's ruling of 30 Nov
+ * 2026); they are pushed even though the consent is now off, and nothing else is pushed or pulled.
+ */
+export const consentsOnlyOutbox = (outbox: Outbox): Outbox => {
+  const waiting = async () => (await outbox.peek(Math.max(1, await outbox.size()))).filter((entry) => entry.table === 'consents')
+  return {
+    ...outbox,
+    peek: async (limit) => (await waiting()).slice(0, limit),
+    size: async () => ((await outbox.size()) === 0 ? 0 : (await waiting()).length),
+  }
 }
 
 /**
@@ -151,7 +172,12 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const outbox = createOutboxAdapter(createSyncOutboxRepository(db))
   const deviceId = await state.deviceId(newId)
   const listeners = new Map<SyncTable, Set<() => void>>()
-  const tables = localSyncTables({ checkIns, foodDays, weekly: { weeklyAnswers, periodicAnswers, focus } })
+  const tables = localSyncTables({
+    consents: createConsentSyncRepository(db),
+    checkIns,
+    foodDays,
+    weekly: { weeklyAnswers, periodicAnswers, focus },
+  })
   const pullTables = pullTablesFor(tables)
 
   await unparkAfterUpdate(state, outbox, appVersion)
@@ -181,10 +207,22 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       })
     : null
 
+  const consentsOnly = backend
+    ? createSyncClient({
+        transport: createSupabaseTransport(backend.rpc),
+        outbox: consentsOnlyOutbox(outbox),
+        store,
+        pullTables: [],
+        retry: { isRetryable: isRetryableSyncError },
+      })
+    : null
+
+  // Signed in, and either the health-data consent is on (everything syncs) or consent decisions are waiting.
   const canSync = async (): Promise<boolean> => {
     if (!backend || !client) return false
     const { userId } = await backend.auth.current()
-    if (!userId || !(await hasHealthConsent())) return false
+    if (!userId) return false
+    if (!(await hasHealthConsent()) && (await consentsOnlyOutbox(outbox).size()) === 0) return false
     await resetCursorsOnAccountChange(state, userId, pullTables)
     return true
   }
@@ -197,8 +235,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   const run = async (): Promise<SyncRunResult> => {
-    if (!client) throw new Error('No backend configured')
-    return client.sync()
+    if (!client || !consentsOnly) throw new Error('No backend configured')
+    return (await hasHealthConsent()) ? client.sync() : consentsOnly.sync()
   }
 
   const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync, onResult: recordParked })
