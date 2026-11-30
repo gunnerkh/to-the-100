@@ -28,11 +28,11 @@ const componentKit = <P extends PillarId>(pillar: P, config: ScoringConfig) => {
   return { points, scaled }
 }
 
-const isPresent = (value: number | null | undefined): value is number =>
+export const isPresent = (value: number | null | undefined): value is number =>
   typeof value === 'number' && Number.isFinite(value)
 
 /** Counts and amounts can never be negative; bad input is floored at zero. */
-const nonNegative = (value: number): number => Math.max(0, value)
+export const nonNegative = (value: number): number => Math.max(0, value)
 
 export const scoreActivity = (input: ScoringInput, config: ScoringConfig): Components<'activity'> => {
   const activity = input.activity

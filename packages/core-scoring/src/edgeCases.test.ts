@@ -16,6 +16,7 @@ const measuredPillar = (id: PillarId, weight: number, fraction: number | null): 
   fraction,
   level: 'good',
   components: [],
+  progress: null,
 })
 
 describe('public API', () => {

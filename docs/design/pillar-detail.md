@@ -129,7 +129,7 @@ Smoke-free S2 and Health numbers have their own layouts in sections 11 and 10.
 
 ### 4.3 Building: what counts as progress
 
-Building needs a count the engine doesn't return today (build note 20.3). It uses the minimum-data rules in scoring spec 5 (config `minimumData`) for the **required** part:
+The engine returns this count as `PillarResult.progress` (build note 20.3, done). It uses the minimum-data rules in scoring spec 5 (config `minimumData`) for the **required** part:
 
 | Area | Required part | Progress unit | Need |
 |---|---|---|---|
@@ -689,7 +689,7 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 
 1. **Routes:** section 2.3. `HomeScreen`'s `open` pushes `/area/{pillar}`, `/how-score-works` and `/how-score-works?section=whatChanged` instead of the stub. Me gets the row.
 2. **One source of truth:** read the stored `ScoreResult` (the same one Home shows); never call the engine with different inputs here. Points come from `PillarResult.components[].earned`/`max`; state from `measured` and the 4.1 table.
-3. **Progress counts (new, Hirao and Gunduz):** the input builder already counts days, nights, taps and weeks for the minimum-data rules. Expose them per pillar, for example `pillarProgress(pillarId): { have: number; need: number; unit: 'days' | 'nights' | 'taps' | 'weeks' } | null`, built from the same windows and `minimumData` config, with unit tests at 0, need − 1 and need.
+3. **Progress counts: done (Hirao, 1 Dec 2026).** Every `PillarResult` in the stored `ScoreResult` has `progress: { have, need, unit: 'days' | 'nights' | 'taps' | 'weeks' } | null`, and `@tothe100/core-scoring` exports `pillarProgress(pillarId, input, config?)` and `isBuilding(pillar)`. Built from the same input counts and `minimumData` config as the score, so `have >= need` exactly when the area is measured (property-tested). Read it from the stored result (note 2); don't recompute. State mapping for 4.1: `isBuilding(pillar)` is S4; not measured with `progress` null or `have = 0` is S3. `progress` is null for areas one answer measures (Smoke-free including quit mode, Body, Purpose, Health numbers, non-drinkers, a close-people answer, a VO2 max value, a WHO-5 answer). Unit tests at 0, need − 1 and need per area in `packages/core-scoring/src/progress.test.ts`; usage in the [core-scoring README](../../packages/core-scoring/README.md#building-progress).
 4. **Content file** (with the scoring config, versioned like it): per area the evidence level, the why key, 1-3 sources (authors, year, journal, DOI); `scoreChanges.<version>` release lines; an optional method page URL per language, empty in v1 (K4: the public page is Coming soon; while it's empty, How your score works shows no link). When the page is built, it reads the same file.
 5. **Not in this build:** a picker for the Mood practice (the gap shows without a link); the cut-down counter on Smoke-free; Progress links. Each is a follow-up, not a blocker.
 6. **Data lists (section 7)** come from the local tables: `health_daily` (steps, sleep), `checkins` (food, drinks), `weekly_answers` (strength, social), practice days. Days and weeks use the check-in day (04:00) and the review week, as everywhere else.
