@@ -2,9 +2,25 @@
  * @jest-environment node
  */
 import type { AuthService } from '@tothe100/platform-auth'
-import { createOnboardingRepository, createSyncOutboxRepository, createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import {
+  createOnboardingRepository,
+  createSyncOutboxRepository,
+  createSyncStateRepository,
+  createWeeklyReviewStateRepository,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
-import { appPullTables, createAppSync, parkedEventName, type AppSyncDependencies } from './appSync'
+import { createMealLogStore } from '../mealLogStore'
+import { createWeeklyReviewStore } from '../weeklyReviewStore'
+import {
+  appPullTables,
+  createAppSync,
+  mealLogSyncTables,
+  onAnyTableChanged,
+  parkedEventName,
+  weeklyReviewSyncTables,
+  type AppSyncDependencies,
+} from './appSync'
 import { toCheckInSyncRecord, toConsentSyncRecord } from './syncAdapters'
 import { openTestDatabase } from './testDatabase'
 
@@ -398,5 +414,63 @@ describe('toConsentSyncRecord', () => {
     expect(toConsentSyncRecord(row as never)).toEqual({ id: 'c', updatedAt: 'u', deleted: false, deviceId: 'p', purpose: 'ai_logging', item: null, consentVersion: '1.0-en', granted: true, decidedAt: 't' })
     expect(toConsentSyncRecord({ ...row, granted: 'yes' } as never)).toBeNull()
     expect(toConsentSyncRecord({ ...row, decidedAt: undefined } as never)).toBeNull()
+  })
+})
+
+// The stores the screens open (onboardingServices.ts) subscribe to sync with onAnyTableChanged; a pulled change
+// reaches them, so the weekly review, Home's focus card and the check-in's meal lines reload without a restart.
+describe('screens reload after a pull', () => {
+  const empty = { records: [], next_cursor: null, has_more: false }
+  const page = (record: unknown, cursor: string) => ({ records: [record], next_cursor: cursor, has_more: false })
+  const pulledAt = '2026-11-30T10:00:01.000000+00:00'
+  const weeklyRow = { id: '66666666-6666-4666-8666-666666666666', week_start: '2026-11-23', social_days: 4, call_share: 0, strength_days: 2, sitting_hours: null, tv_hours: null, cigarettes: null, completed_at: '2026-11-29T18:00:00.000Z', updated_at: pulledAt, deleted: false, device_id: 'other' }
+  const focusRow = { id: '77777777-7777-4777-8777-777777777777', week_start: '2026-11-30', pillar: 'sleep', action: 'sleep.sameBedtime', progress_days: 0, dismissed_pillars: [], updated_at: pulledAt, deleted: false, device_id: 'other' }
+  const foodRow = { id: '88888888-8888-4888-8888-888888888888', day, good_groups: ['fruit'], limit_groups: [], source: 'photo', updated_at: pulledAt, deleted: false, device_id: 'other' }
+
+  it('tells the weekly review store once per pulled table, and its next load has the pulled week and focus', async () => {
+    const server = fakeRpc({ pulls: [empty, empty, empty, page(weeklyRow, 'w1'), empty, page(focusRow, 'f1')] })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = createWeeklyReviewStore(
+      { weeklyAnswers: sync.weeklyAnswers, periodicAnswers: sync.periodicAnswers, focus: sync.focus, state: createWeeklyReviewStateRepository(db) },
+      { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables) },
+    )
+    const listener = jest.fn()
+    store.onExternalChange?.(listener)
+    expect((await store.load(day)).focus).toEqual([])
+
+    await sync.syncNow()
+    expect(listener).toHaveBeenCalledTimes(2)
+    const loaded = await store.load(day)
+    expect(loaded.weeks).toMatchObject([{ id: weeklyRow.id, socialDays: 4, strengthDays: 2 }])
+    expect(loaded.focus).toMatchObject([{ id: focusRow.id, pillar: 'sleep', action: 'sleep.sameBedtime' }])
+  })
+
+  it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
+    const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
+    // One pull per table and pass, in appPullTables order: consents first, then check-ins, then food days.
+    const server = fakeRpc({ pulls: [empty, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, page(laterRow, 'f2')] })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
+    const listener = jest.fn()
+    const unsubscribe = store.onExternalChange?.(listener)
+
+    await sync.syncNow()
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(await store.loadDays(day, day)).toMatchObject([{ id: foodRow.id, goodGroups: ['fruit'] }])
+
+    unsubscribe?.()
+    await sync.syncNow()
+    expect(await store.loadDays(day, day)).toMatchObject([{ id: foodRow.id, goodGroups: ['vegetables'] }])
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not tell the weekly review store about check-ins or food days', async () => {
+    const checkInRow = serverRow('99999999-9999-4999-8999-999999999999')
+    const server = fakeRpc({ pulls: [empty, page(checkInRow, 'c1'), page(foodRow, 'f1')] })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const listener = jest.fn()
+    onAnyTableChanged(sync, weeklyReviewSyncTables)(listener)
+    await sync.syncNow()
+    expect(listener).not.toHaveBeenCalled()
   })
 })

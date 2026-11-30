@@ -102,6 +102,8 @@ env:
     visible:
       id: snap.limit
     timeout: 5000
+# "3" and "30" are filled in from aiLogLimits (apps/mobile/src/consts/snap.ts: freeDaily, paidDaily); the string
+# itself has {count} and {paidCount}. Change both here if the limits change.
 - assertVisible:
     id: snap.limit.body
     text: "You've used today's 3 AI logs\\. Choose the foods instead, or get up to 30 AI logs a day with Plus\\."

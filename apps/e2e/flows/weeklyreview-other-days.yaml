@@ -8,13 +8,13 @@
 #     a time: opening another closes the first.
 #   - Continue leaves at any time; after Close and "Finish your weekly review" the review reopens here.
 # What is written to `checkins` (only the touched columns) is covered by Sulaman's unit tests.
-# PENDING: needs the proposed review-day seed (subflows/weeklyreview-seed.yaml).
+# Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml). Tag `seed`: development build with
+# EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
-name: Weekly review - fill in other days (pending the review-day seed)
+name: Weekly review - fill in other days
 tags:
   - weeklyReview
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

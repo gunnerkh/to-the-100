@@ -27,7 +27,7 @@ import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
-import { createAppSync, type AppSync } from './sync'
+import { createAppSync, mealLogSyncTables, onAnyTableChanged, weeklyReviewSyncTables, type AppSync } from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
@@ -137,8 +137,8 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   })
 }
 
-// Snap or say's confirmed AI meal results (food_days), in the same encrypted database; synced like check-ins.
-// TODO(Sulaman): reload the Drinks card's "From your logs" line on sync.onTableChanged('food_days', ...).
+// Snap or say's confirmed AI meal results (food_days), in the same encrypted database; synced like check-ins. A pull
+// from another phone reloads them, so the Drinks card's "From your logs" line is current without a restart.
 export const openAppMealLogStore = async (): Promise<MealLogStore> => {
   const sync = await openAppSync()
   return createMealLogStore(sync.foodDays, {
@@ -146,12 +146,13 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
     newId: randomUUID,
     deviceId: sync.deviceId,
     onSaved: () => sync.request('recordSaved'),
+    onExternalChange: onAnyTableChanged(sync, mealLogSyncTables),
   })
 }
 
 // The weekly review's answers, periodic answers and focus (migration 6), in the same encrypted database. The three
 // repositories queue every change for sync in the same transaction; the review's local state stays on the phone.
-// TODO(Sulaman): reload the review and Home's focus card on sync.onTableChanged('weekly_answers' | 'focus', ...).
+// A pull from another phone reloads the review and Home's focus card (both read the weekly review snapshot).
 export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => {
   const sync = await openAppSync()
   const db = await openAppDatabase()
@@ -162,7 +163,13 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       focus: sync.focus,
       state: createWeeklyReviewStateRepository(db),
     },
-    { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId, onSaved: () => sync.request('recordSaved') },
+    {
+      now: () => new Date(),
+      newId: randomUUID,
+      deviceId: sync.deviceId,
+      onSaved: () => sync.request('recordSaved'),
+      onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables),
+    },
   )
 }
 

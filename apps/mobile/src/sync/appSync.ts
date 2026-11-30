@@ -37,6 +37,20 @@ export const appPullTables: readonly SyncTable[] = ['consents', 'checkins', 'foo
 
 export const parkedEventName = 'sync_change_parked'
 
+/** What the weekly review and Home's focus card show: a pull of any of these reloads them. */
+export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus']
+
+/** The confirmed meal logs behind the check-in's Food and Drinks cards. */
+export const mealLogSyncTables: readonly SyncTable[] = ['food_days']
+
+/** One listener for several synced tables. The returned function unsubscribes it from all of them. */
+export const onAnyTableChanged =
+  (sync: Pick<AppSync, 'onTableChanged'>, tables: readonly SyncTable[]) =>
+  (listener: () => void): (() => void) => {
+    const unsubscribes = tables.map((table) => sync.onTableChanged(table, listener))
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+  }
+
 export type AppSyncBackend = {
   auth: AuthService
   rpc: RpcCaller

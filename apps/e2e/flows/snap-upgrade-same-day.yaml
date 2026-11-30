@@ -2,19 +2,17 @@
 # Free, 3 counted reads, then the user upgrades to Plus (or starts the free month) the same day. There is one counter
 # per local day whatever the plan, so 27 more reads go through and the 31st counted read of the day gets the
 # fair-use sheet (no "See Plus"). No screen ever shows how many reads are left.
-# PENDING, NEEDS THE BACKEND: the real rule lives on the server (`ai_log_reserve` counts per user and local day
-# regardless of plan; Gunduz). A development build has the fake client, which is always Free and has no upgrade, so
-# this flow uses the PROPOSED development-only link tothe100://debug/snap-fake?plan=plus (docs/qa/e2e.md, "Snap or
-# say flows", ask 1 for Sulaman), which must switch the one fake client to Plus WITHOUT resetting today's count.
-# That only checks the app against the fake client's copy of the rule. The release check is the same steps against
-# a local Supabase with the real client and a test account upgraded through a sandbox purchase (not automatable on a
-# simulator today; device test sheet until then).
+# A development build has the fake client, which starts Free, so this flow upgrades it with the development-only link
+# tothe100://debug/snap-fake?plan=plus (apps/mobile/src/snapFakeLink.ts), which switches the one fake client to Plus
+# WITHOUT resetting today's count. That checks the app against the fake client's copy of the rule.
+# RELEASE CHECK STILL OWED (tag `backend`): the real rule lives on the server (`ai_log_reserve` counts per user and
+# local day regardless of plan; Gunduz). Run the same steps against a local Supabase with the real client and a test
+# account upgraded through a sandbox purchase (not automatable on a simulator today; device test sheet until then).
 appId: com.tothe100.app
-name: Snap or say - Free to Plus the same day, 27 more reads, then the fair-use sheet (pending, needs the backend)
+name: Snap or say - Free to Plus the same day, 27 more reads, then the fair-use sheet (fake client)
 tags:
   - snap
   - seed
-  - pending
   - backend
 env:
   LANGUAGE: en

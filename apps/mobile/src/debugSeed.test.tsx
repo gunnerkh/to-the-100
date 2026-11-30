@@ -3,9 +3,20 @@ import { Text as MockText } from 'react-native'
 import SeedHomeRoute from './app/debug/seed-home'
 import { setUpCheckIn } from './checkInTestHarness'
 import { DebugSeedScreen, HomeScreen } from './components'
-import { appSeedFlags, isDebugSeedEnabled, isSeedScenarioName, seedRecordsFor } from './debugSeed'
+import {
+  appSeedFlags,
+  isDebugSeedEnabled,
+  isSeedScenarioName,
+  seedClockOffsetMs,
+  seedOnboardingFinishFor,
+  seedRecordsFor,
+} from './debugSeed'
+import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
 import { notBuiltTargetTestID } from './notBuiltTarget'
+import { parseAnswers } from './onboardingAnswers'
 import { openAppCheckInStore } from './onboardingServices'
+import { checkInDaysIn, isFirstReview, otherDaysFor, reviewWeekFor } from './weeklyReview'
+import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // The seed link (tothe100://debug/seed-home?scenario=...) writes test data, so it must do nothing in a release
 // build. Two guards, both checked here: `__DEV__` and the build-time flag EXPO_PUBLIC_E2E_SEED=1.
@@ -17,7 +28,13 @@ jest.mock('expo-router', () => ({
 }))
 
 // The real store opens the encrypted database; in these tests it must never be reached at all.
-jest.mock('./onboardingServices', () => ({ openAppCheckInStore: jest.fn() }))
+jest.mock('./onboardingServices', () => ({ openAppCheckInStore: jest.fn(), openAppDatabase: jest.fn() }))
+// The dev clock's key-value file is native; the route test must not open it either.
+jest.mock('expo-sqlite/kv-store', () => ({
+  SQLiteStorage: jest.fn(() => {
+    throw new Error('the dev clock storage was opened')
+  }),
+}))
 
 type DevGlobal = { __DEV__: boolean }
 const devGlobal = globalThis as unknown as DevGlobal
@@ -146,6 +163,160 @@ describe('seed scenarios', () => {
     expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
     expect(onFinished).not.toHaveBeenCalled()
     expect(store.records).toEqual([])
+  })
+})
+
+const memoryStorage = (initial: string | null = null): DevClockStorage & { value: string | null } => {
+  const storage = {
+    value: initial,
+    read: () => storage.value,
+    write: (value: string | null) => {
+      storage.value = value
+    },
+  }
+  return storage
+}
+
+describe('dev clock (reviewDay seed)', () => {
+  const realNow = new Date(2026, 11, 1, 15, 0)
+  const dayMs = 24 * 60 * 60 * 1000
+
+  it('adds the stored offset to the real time, and keeps a new offset for the next launch', () => {
+    const storage = memoryStorage(String(2 * dayMs))
+    const clock = createDevClock({ storage, realNow: () => realNow })
+    expect(clock.now()).toEqual(new Date(2026, 11, 3, 15, 0))
+    clock.setOffsetMs(dayMs)
+    expect(storage.value).toBe(String(dayMs))
+    expect(createDevClock({ storage, realNow: () => realNow }).now()).toEqual(new Date(2026, 11, 2, 15, 0))
+    clock.setOffsetMs(0)
+    expect(storage.value).toBeNull()
+    expect(clock.now()).toEqual(realNow)
+  })
+
+  it.each([['garbage'], ['1.5'], ['']])('a stored value %p is no offset', (stored) => {
+    expect(createDevClock({ storage: memoryStorage(stored), realNow: () => realNow }).now()).toEqual(realNow)
+  })
+
+  it('storage that cannot be read is no offset', () => {
+    const storage = { read: () => { throw new Error('locked') }, write: () => undefined }
+    expect(createDevClock({ storage, realNow: () => realNow }).offsetMs()).toBe(0)
+  })
+
+  it('replaces the services clock only in a development build with the seed flag', () => {
+    const services = { now: () => realNow, timeZone: 'Europe/London' }
+    const clock = createDevClock({ storage: memoryStorage(String(dayMs)), realNow: () => realNow })
+    expect(withDevClock(services, { isDev: false, seedFlag: '1' }, clock)).toBe(services)
+    expect(withDevClock(services, { isDev: true, seedFlag: undefined }, clock)).toBe(services)
+    const dev = withDevClock(services, { isDev: true, seedFlag: '1' }, clock)
+    expect(dev.now()).toEqual(new Date(2026, 11, 2, 15, 0))
+    expect(dev.timeZone).toBe('Europe/London')
+  })
+})
+
+describe('reviewDay scenario', () => {
+  const dayMs = 24 * 60 * 60 * 1000
+
+  // Monday 30 November to Sunday 6 December 2026, 15:00: the clock moves forward to Sunday 6 December.
+  it.each([
+    [new Date(2026, 10, 30, 15, 0), 6],
+    [new Date(2026, 11, 1, 15, 0), 5],
+    [new Date(2026, 11, 2, 15, 0), 4],
+    [new Date(2026, 11, 3, 15, 0), 3],
+    [new Date(2026, 11, 4, 15, 0), 2],
+    [new Date(2026, 11, 5, 15, 0), 1],
+    [new Date(2026, 11, 6, 15, 0), 0],
+    // 02:00 on Monday is still Sunday's check-in day (the day starts at 04:00): no move.
+    [new Date(2026, 11, 7, 2, 0), 0],
+  ])('from %p the clock moves %p days', (realNow, days) => {
+    expect(seedClockOffsetMs('reviewDay', realNow)).toBe(days * dayMs)
+  })
+
+  it('keeps the wall-clock time across a daylight saving change', () => {
+    // Whatever the test machine's zone: the moved time is the same local time on the Sunday.
+    const realNow = new Date(2026, 9, 21, 9, 30)
+    const moved = new Date(realNow.getTime() + seedClockOffsetMs('reviewDay', realNow))
+    expect([moved.getDay(), moved.getHours(), moved.getMinutes()]).toEqual([0, 9, 30])
+  })
+
+  it('other scenarios set the clock back to the real time and keep the onboarding day', () => {
+    expect(seedClockOffsetMs('sixAreas', new Date(2026, 11, 1, 15, 0))).toBe(0)
+    expect(seedOnboardingFinishFor('sixAreas', '2026-12-06')).toBeNull()
+    expect(seedOnboardingFinishFor('reviewDay', '2026-12-06')).toBe(new Date(2026, 10, 30, 12, 0).toISOString())
+  })
+
+  it('on a Tuesday: Home offers the first review on the moved Sunday, with other days to fill in', async () => {
+    const realNow = new Date(2026, 11, 1, 15, 0)
+    const storage = memoryStorage()
+    const clock = createDevClock({ storage, realNow: () => realNow })
+    // Onboarding finished on the real today, as after a fresh install.
+    const harness = await setUpWeeklyReview({ completedAt: realNow.toISOString(), consent: false, services: { now: clock.now } })
+    const moveOnboardingFinish = jest.fn(async (completedAt: string) => {
+      const state = harness.onboardingRepository.state
+      if (!state) throw new Error('no onboarding state')
+      harness.onboardingRepository.state = { ...state, completedAt }
+    })
+    const onFinished = jest.fn()
+    await render(
+      <harness.Providers>
+        <DebugSeedScreen
+          scenario="reviewDay"
+          openCheckInStore={async () => harness.checkInStore}
+          onFinished={onFinished}
+          clock={clock}
+          moveOnboardingFinish={moveOnboardingFinish}
+        />
+        <HomeScreen onOpen={jest.fn()} />
+      </harness.Providers>,
+    )
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
+    expect(storage.value).toBe(String(5 * dayMs))
+    expect(moveOnboardingFinish).toHaveBeenCalledWith(new Date(2026, 10, 30, 12, 0).toISOString())
+    expect(await screen.findByText('Your weekly review is ready · about 1 minute')).toBeTruthy()
+
+    const answers = parseAnswers(harness.onboardingRepository.state?.answers)
+    expect(answers.rhythm.reviewDay).toBe('sun')
+    expect(answers.alcohol).toBe('yes')
+    expect(answers.tobacco.status).toBe('never')
+    expect(harness.onboardingRepository.consents.at(-1)?.granted).toBe(true)
+    // First review; fewer than 4 check-in days, so "Fill in other days" lists the 6 days before Sunday.
+    const week = reviewWeekFor('2026-12-06')
+    expect(isFirstReview('2026-12-06', '2026-11-30', 'sun')).toBe(true)
+    expect(harness.checkInStore.records.map((record) => record.day)).toEqual(['2026-12-04', '2026-12-05'])
+    expect(checkInDaysIn(week.days, harness.checkInStore.records)).toBe(2)
+    expect(
+      otherDaysFor({ week, today: '2026-12-06', onboardingDay: '2026-11-30', records: harness.checkInStore.records, isDrinker: true }),
+    ).toEqual(['2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01', '2026-11-30'])
+    // Nothing answered in the review and no focus yet.
+    expect(await harness.repositories.weeklyAnswers.loadWeek(week.weekStart)).toBeNull()
+  })
+
+  it('without the dev clock it writes nothing and says so', async () => {
+    const { Providers, store } = setUpCheckIn({ consent: false })
+    const onFinished = jest.fn()
+    await render(
+      <Providers>
+        <DebugSeedScreen scenario="reviewDay" openCheckInStore={async () => store} onFinished={onFinished} />
+      </Providers>,
+    )
+    expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
+    expect(onFinished).not.toHaveBeenCalled()
+    expect(store.records).toEqual([])
+  })
+
+  it('a later scenario sets the clock back to the real time', async () => {
+    const realNow = new Date(2026, 10, 30, 15, 0)
+    const storage = memoryStorage(String(6 * dayMs))
+    const clock = createDevClock({ storage, realNow: () => realNow })
+    const { Providers, store } = setUpCheckIn({ consent: false, services: { now: clock.now } })
+    const onFinished = jest.fn()
+    await render(
+      <Providers>
+        <DebugSeedScreen scenario="sixAreas" openCheckInStore={async () => store} onFinished={onFinished} clock={clock} />
+      </Providers>,
+    )
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
+    expect(storage.value).toBeNull()
+    expect(store.records.map((record) => record.day)).toEqual(['2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30'])
   })
 })
 

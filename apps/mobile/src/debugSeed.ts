@@ -1,6 +1,7 @@
 import type { CheckInAnswers } from '@tothe100/platform-storage'
-import { addDays } from './checkInAnswers'
-import { emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { addDays, checkInDayFor, dateOf } from './checkInAnswers'
+import { reviewDayOptions } from './consts'
+import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
 
 // Development-only test data for the Maestro flows (docs/qa/e2e.md, "Seed link"):
 //   tothe100://debug/seed-home?scenario=sixAreas
@@ -39,6 +40,10 @@ export type SeedScenario = {
   // Stored as a new consent decision (score and health data). True for every scenario that shows a score.
   healthConsent: boolean
   days: SeedDay[]
+  // Only `reviewDay`: the user's review day; the app's clock moves forward to the next one (devClock.ts), and
+  // onboarding is moved back so that it finished `onboardingDaysAgo` days before that day. Every other scenario sets
+  // the clock back to the real time and leaves the onboarding day alone.
+  reviewDay?: { day: ReviewDay; onboardingDaysAgo: number }
 }
 
 // Tobacco, alcohol, body and family and friends from onboarding: 4 areas (same as apps/mobile/src/home.test.tsx).
@@ -52,6 +57,9 @@ const fourAreas: Partial<OnboardingAnswers> = {
 const foodAnswers: Partial<CheckInAnswers> = { goodGroups: ['vegetables', 'fruit', 'fishSeafood'], limitAnswer: false }
 
 const lastFourDays = [3, 2, 1, 0]
+
+// The same 4 areas, but a drinker: the weekly review's "Fill in other days" then asks Alcohol too.
+const fourAreasDrinker: Partial<OnboardingAnswers> = { ...fourAreas, alcohol: 'yes' }
 
 export const seedScenarios = {
   // 4 areas from onboarding, sleep on the last 4 mornings, food on the last 3 days: 6 of 11, the number shows.
@@ -72,9 +80,25 @@ export const seedScenarios = {
     healthConsent: true,
     days: [{ daysAgo: 0, sleep: false, answers: { mood: 4 }, done: true }],
   },
+  // The first weekly review, on any real weekday (docs/qa/e2e.md, "Weekly review flows"): today is the review day
+  // (Sunday, through the dev clock), onboarding finished 6 days before it, nothing answered in the review yet and no
+  // focus. 4 areas from onboarding (non-smoker, drinker), and only 2 check-in days in the review week (sleep 2 days
+  // ago, sleep and food yesterday), so the review offers "Fill in other days". The check-in onboarding itself may
+  // have stored on the real day makes 3 at most, still under 4.
+  reviewDay: {
+    onboarding: fourAreasDrinker,
+    healthConsent: true,
+    days: [
+      { daysAgo: 2, sleep: true, answers: {}, done: false },
+      { daysAgo: 1, sleep: true, answers: foodAnswers, done: false },
+    ],
+    reviewDay: { day: 'sun', onboardingDaysAgo: 6 },
+  },
 } satisfies Record<string, SeedScenario>
 
 export type SeedScenarioName = keyof typeof seedScenarios
+
+export const seedScenarioOf = (name: SeedScenarioName): SeedScenario => seedScenarios[name]
 
 export const isSeedScenarioName = (value: unknown): value is SeedScenarioName =>
   typeof value === 'string' && Object.hasOwn(seedScenarios, value)
@@ -96,3 +120,27 @@ export const seedRecordsFor = (name: SeedScenarioName, today: string, now: Date)
     const day = addDays(today, -daysAgo)
     return { day, answers: { ...(sleep ? sleepNightFor(day) : {}), ...answers }, doneAt: done ? now.toISOString() : null }
   })
+
+const weekdayOf = (day: ReviewDay): number => reviewDayOptions.find((option) => option.value === day)?.weekday ?? 0
+
+/**
+ * How far the dev clock moves for a scenario, from the real time: for `reviewDay`, forward to the same time of day
+ * on the next review day (0 when the check-in day already is one, at most 6 days); 0 for every other scenario.
+ * The check-in day starts at 04:00, so at 02:00 on a Monday the check-in day is still Sunday.
+ */
+export const seedClockOffsetMs = (name: SeedScenarioName, realNow: Date): number => {
+  const review = seedScenarioOf(name).reviewDay
+  if (!review) return 0
+  const daysAhead = (weekdayOf(review.day) - dateOf(checkInDayFor(realNow)).getDay() + 7) % 7
+  // Same wall-clock time on the target day, so a daylight saving change in between does not move the check-in day.
+  const target = new Date(realNow)
+  target.setDate(target.getDate() + daysAhead)
+  return target.getTime() - realNow.getTime()
+}
+
+/** When onboarding finished for a scenario that moves it (noon, `onboardingDaysAgo` days before `today`), else null. */
+export const seedOnboardingFinishFor = (name: SeedScenarioName, today: string): string | null => {
+  const review = seedScenarioOf(name).reviewDay
+  if (!review) return null
+  return dateOf(addDays(today, -review.onboardingDaysAgo)).toISOString()
+}

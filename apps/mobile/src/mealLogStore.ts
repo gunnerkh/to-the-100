@@ -5,6 +5,8 @@ import type { FoodDayLog, FoodDayRecord, FoodDayRepository } from '@tothe100/pla
 export type MealLogStore = {
   loadDays: (fromDay: string, toDay: string) => Promise<FoodDayRecord[]>
   addLog: (day: string, log: FoodDayLog) => Promise<FoodDayRecord>
+  // Sync wrote food days from another phone. Returns an unsubscribe function.
+  onExternalChange?: (listener: () => void) => () => void
 }
 
 export type MealLogStoreDependencies = {
@@ -13,13 +15,15 @@ export type MealLogStoreDependencies = {
   // This install's sync device id.
   deviceId?: string | null
   onSaved?: () => void
+  onExternalChange?: MealLogStore['onExternalChange']
 }
 
-export const createMealLogStore = (repository: FoodDayRepository, { now, newId, deviceId, onSaved }: MealLogStoreDependencies): MealLogStore => ({
+export const createMealLogStore = (repository: FoodDayRepository, { now, newId, deviceId, onSaved, onExternalChange }: MealLogStoreDependencies): MealLogStore => ({
   loadDays: (fromDay, toDay) => repository.listDays(fromDay, toDay),
   addLog: async (day, log) => {
     const saved = await repository.addLog(day, log, { updatedAt: now().toISOString(), newId, deviceId })
     onSaved?.()
     return saved
   },
+  onExternalChange,
 })

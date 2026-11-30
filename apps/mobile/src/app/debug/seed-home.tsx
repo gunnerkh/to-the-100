@@ -2,6 +2,7 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { DebugSeedScreen } from '../../components'
 import { appSeedFlags, isDebugSeedEnabled } from '../../debugSeed'
+import { appDevClock, moveAppOnboardingFinish } from '../../debugSeedServices'
 import { openAppCheckInStore } from '../../onboardingServices'
 
 // tothe100://debug/seed-home?scenario=sixAreas: writes Maestro test data (debugSeed.ts, docs/qa/e2e.md "Seed link").
@@ -14,7 +15,15 @@ const SeedHomeRoute = () => {
   if (!isDebugSeedEnabled(appSeedFlags())) {
     return <Redirect href="/" />
   }
-  return <DebugSeedScreen scenario={scenario} openCheckInStore={openAppCheckInStore} onFinished={goHome} />
+  return (
+    <DebugSeedScreen
+      scenario={scenario}
+      openCheckInStore={openAppCheckInStore}
+      onFinished={goHome}
+      clock={appDevClock}
+      moveOnboardingFinish={moveAppOnboardingFinish}
+    />
+  )
 }
 
 // Expo Router requires a default export for route files.

@@ -6,13 +6,13 @@
 #     card is gone.
 #   - Home's focus card: "This week's focus · Family and friends", the idea and "Starts tomorrow" in place of the
 #     bar (the focus week starts the day after the review day). Still so after a restart.
-# PENDING: needs the proposed review-day seed (subflows/weeklyreview-seed.yaml).
+# Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml). Tag `seed`: development build with
+# EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
-name: Weekly review - Save my week, then Home's focus card says Starts tomorrow (pending the review-day seed)
+name: Weekly review - Save my week, then Home's focus card says Starts tomorrow
 tags:
   - weeklyReview
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

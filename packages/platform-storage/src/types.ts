@@ -45,6 +45,7 @@ export type StorageErrorCode =
   // Dr. Fatima's ruling (30 Nov 2026): withdrawing the health-data consent must also withdraw AI logging; use
   // withdrawHealthConsent, which records both rows together.
   | 'aiWithdrawalRequired'
+  | 'openFailed'
 
 // Local profile row (architecture doc, section 5.1). Booleans are stored as 0 or 1.
 export type ProfileRow = {

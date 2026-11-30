@@ -1,14 +1,14 @@
 # Gets to Home on a review day with this week's review not yet opened (weekly review 2 and "First review").
-# PROPOSED: the app cannot reach this state today. The review card shows only when today is the user's review day
-# (Saturday, Sunday or Monday) AND onboarding finished at least 2 days earlier (onboarding day 3,
-# `firstReviewOnboardingDay`), and no seed scenario backdates onboarding. This subflow uses the PROPOSED scenario
-# tothe100://debug/seed-home?scenario=reviewDay (docs/qa/e2e.md, "Weekly review flows", ask 1 for Sulaman):
-#   - onboarding finished 6 days before the app's today, score consent given, focus skipped;
-#   - today is the review day, whatever the real weekday (review days are Sat, Sun or Mon only, so the seed needs a
-#     development-only clock offset through `services.now()`, or an equivalent);
+# The review card shows only when today is the user's review day (Saturday, Sunday or Monday) AND onboarding finished
+# at least 2 days earlier (onboarding day 3, `firstReviewOnboardingDay`). The seed scenario
+# tothe100://debug/seed-home?scenario=reviewDay (apps/mobile/src/debugSeed.ts) gives, on any real weekday:
+#   - review day Sunday, and today is that Sunday: the development build's clock moves forward to the next Sunday
+#     (0 to 6 days; apps/mobile/src/devClock.ts) and keeps that offset across restarts until a fresh install or
+#     another seed scenario;
+#   - onboarding finished 6 days before that Sunday, score consent given, focus skipped;
 #   - this is the first review: no typical day, no weekly answers, no focus row;
 #   - 4 areas from onboarding as in `sixAreas` (non-smoker), but a drinker (alcohol "yes"), so "Fill in other days"
-#     shows the Alcohol question; fewer than 4 check-in days in the review week, so "Fill in other days" shows.
+#     shows the Alcohol question; 2 check-in days in the review week (under 4), so "Fill in other days" shows.
 # Starts from a fresh install so earlier runs never leave a saved week behind (English only: clearing the data also
 # clears the Android per-app language).
 # Inputs (env): LANGUAGE, LOCALE.
