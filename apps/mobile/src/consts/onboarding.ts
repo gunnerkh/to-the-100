@@ -137,6 +137,12 @@ export const healthConsentPurpose = 'healthProcessing'
 // Product-improvement consent (compliance 3.6), off by default and not asked yet. Product events, such as
 // sync_change_parked, are queued only while its latest decision is a grant.
 export const productEventsConsentPurpose = 'productImprovement'
+// AI-logging consent (compliance 3.3, consent matrix: photo and voice logging). Nothing is sent to `quota` or
+// `ai-extract` unless its latest decision is a grant.
+// TODO(Halimat, Sulaman, Dr. Fatima): no screen asks for it yet, so no record exists and photo and voice logging
+// stay blocked on builds with a backend ("Photo and voice logging aren't ready…"). The server checks its own copy
+// (`consents.purpose = 'ai_logging'`), which needs consents to sync (TODO(Gunduz), see apps/mobile/src/sync).
+export const aiLoggingConsentPurpose = 'aiLogging'
 export const healthConsentTextVersion = '2026-11-29'
 
 // EU and EEA countries get the GDPR Art. 9 wording, Japan the APPI wording, Azerbaijan its own.

@@ -7,7 +7,7 @@ export type { SyncOutboxRepository } from './syncOutboxRepository'
 export { createSyncStateRepository } from './syncStateRepository'
 export type { SyncStateRepository } from './syncStateRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
-export { createFoodDayRepository } from './foodDayRepository'
+export { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
 export type { FoodDayRepository, SaveFoodDayOptions } from './foodDayRepository'
 export { createOnboardingRepository } from './onboardingRepository'
 export type { OnboardingRepository } from './onboardingRepository'
@@ -41,6 +41,7 @@ export type {
   ConsentRecord,
   FoodDayLog,
   FoodDayRecord,
+  FoodDaySyncRecord,
   Migration,
   MigrationResult,
   OnboardingState,

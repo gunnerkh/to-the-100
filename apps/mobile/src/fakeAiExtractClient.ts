@@ -8,7 +8,8 @@ import {
 } from '@tothe100/core-ai-extraction'
 import type { AiExtractClient, AiExtractResponse, AiLimitKind, AiPlan, QuotaResult } from './aiExtractClient'
 
-// STUB until Gunduz's Supabase session and transport exist: an `AiExtractClient` that never leaves the phone. It
+// For tests and development builds with no backend configured (the real client is supabaseAiExtractClient.ts,
+// chosen by chooseAppAiClient): an `AiExtractClient` that never leaves the phone. It
 // answers like the `ai-extract` and `quota` functions (apps/backend README): the same item schema and thresholds
 // (validated and presented with packages/core-ai-extraction), and the same counting rules (snap-confirm 6): a read
 // that returns a result counts; not found, errors and Cancel don't; Free has 3 a local day and 6 in any 24 hours,

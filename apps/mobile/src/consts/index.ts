@@ -27,6 +27,7 @@ export {
   eveningCheckInTime,
   healthConsentPurpose,
   productEventsConsentPurpose,
+  aiLoggingConsentPurpose,
   levelLabelKeys,
   mainFocusOptions,
   moodFaceOptions,

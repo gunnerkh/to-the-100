@@ -1,9 +1,11 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import {
   createCheckInRepository,
+  createFoodDayRepository,
   createSyncOutboxRepository,
   createSyncStateRepository,
   type CheckInRepository,
+  type FoodDayRepository,
   type SqlDatabase,
   type SyncStateRepository,
 } from '@tothe100/platform-storage'
@@ -17,11 +19,12 @@ import {
   type SyncRunResult,
   type SyncTable,
 } from '@tothe100/platform-sync'
-import { createOutboxAdapter, createSyncStoreAdapter } from './syncAdapters'
+import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
+import type { WeeklySyncRepositories } from './weeklySync'
 
-/** Tables with a local copy. Others follow as their repositories get sync support. */
-export const appPullTables: readonly SyncTable[] = ['checkins']
+/** Tables with a local copy in every build. The weekly review tables join when their repositories are passed. */
+export const appPullTables: readonly SyncTable[] = ['checkins', 'food_days']
 
 export const parkedEventName = 'sync_change_parked'
 
@@ -41,6 +44,11 @@ export type AppSyncDependencies = {
   appVersion: string
   newId: () => string
   now: () => Date
+  /**
+   * The weekly review repositories (platform-storage migration 6, Sulaman). Each table is pulled and pushed only
+   * once its repository is here (src/sync/weeklySync.ts has the contract).
+   */
+  weekly?: WeeklySyncRepositories
   scheduler?: Partial<Omit<SyncSchedulerOptions, 'run' | 'canSync' | 'onResult'>>
 }
 
@@ -48,8 +56,13 @@ export type AppSync = {
   request: (trigger: SyncTrigger) => void
   /** Called after sync wrote check-ins, so the check-in screens can reload. Returns an unsubscribe. */
   onCheckInsChanged: (listener: () => void) => () => void
+  /** Called after sync wrote records of `table`. Returns an unsubscribe. */
+  onTableChanged: (table: SyncTable, listener: () => void) => () => void
   deviceId: string
   checkIns: CheckInRepository
+  foodDays: FoodDayRepository
+  /** The tables this phone pulls (those with a local copy). */
+  pullTables: readonly SyncTable[]
   outbox: Outbox
   /** One pass now, for tests and debug screens. Respects the same consent and sign-in rules. */
   syncNow: () => Promise<SyncRunResult | 'notAllowed'>
@@ -75,11 +88,11 @@ export const unparkAfterUpdate = async (state: SyncStateRepository, outbox: Outb
  * TODO(Hirao): local records of the earlier account are still on the phone and would be pushed to the new
  * one; decide sign-out behaviour (wipe or keep) before shared phones are supported.
  */
-const resetCursorsOnAccountChange = async (state: SyncStateRepository, userId: string) => {
+const resetCursorsOnAccountChange = async (state: SyncStateRepository, userId: string, tables: readonly SyncTable[]) => {
   const previous = await state.get(syncedUserKey)
   if (previous === userId) return
   if (previous !== null) {
-    for (const table of appPullTables) {
+    for (const table of tables) {
       await state.set(`cursor.${table}`, null)
       await state.set(`fullPull.${table}`, null)
     }
@@ -113,24 +126,36 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now } = dependencies
   const state = createSyncStateRepository(db)
   const checkIns = createCheckInRepository(db)
+  const foodDays = createFoodDayRepository(db)
   const outbox = createOutboxAdapter(createSyncOutboxRepository(db))
   const deviceId = await state.deviceId(newId)
-  const listeners = new Set<() => void>()
+  const listeners = new Map<SyncTable, Set<() => void>>()
+  const tables = localSyncTables({ checkIns, foodDays, weekly: dependencies.weekly })
+  const pullTables = pullTablesFor(tables)
 
   await unparkAfterUpdate(state, outbox, appVersion)
 
   const store = createSyncStoreAdapter({
-    checkIns,
+    tables,
     state,
-    onCheckInsWritten: () => listeners.forEach((listener) => listener()),
+    onWritten: (table) => listeners.get(table)?.forEach((listener) => listener()),
   })
+
+  const onTableChanged = (table: SyncTable, listener: () => void) => {
+    const forTable = listeners.get(table) ?? new Set<() => void>()
+    forTable.add(listener)
+    listeners.set(table, forTable)
+    return () => {
+      forTable.delete(listener)
+    }
+  }
 
   const client = backend
     ? createSyncClient({
         transport: createSupabaseTransport(backend.rpc),
         outbox,
         store,
-        pullTables: appPullTables,
+        pullTables,
         retry: { isRetryable: isRetryableSyncError },
       })
     : null
@@ -139,7 +164,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (!backend || !client) return false
     const { userId } = await backend.auth.current()
     if (!userId || !(await hasHealthConsent())) return false
-    await resetCursorsOnAccountChange(state, userId)
+    await resetCursorsOnAccountChange(state, userId, pullTables)
     return true
   }
 
@@ -162,12 +187,12 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   return {
     request: scheduler.request,
-    onCheckInsChanged: (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
+    onCheckInsChanged: (listener) => onTableChanged('checkins', listener),
+    onTableChanged,
     deviceId,
     checkIns,
+    foodDays,
+    pullTables,
     outbox,
     syncNow: async () => {
       if (!(await canSync())) return 'notAllowed'

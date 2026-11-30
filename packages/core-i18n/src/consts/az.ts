@@ -198,6 +198,10 @@ export const az: TranslationResource = {
       line: "Şəkil və səslə qeyd üçün internet lazımdır. Yeməkləri yenə də özünüz seçə bilərsiniz.",
       a11yLabel: "{label}. İnternet lazımdır. Hazırda əlçatan deyil.",
     },
+    // New (Gunduz): Seima to confirm.
+    unavailable: {
+      line: "Şəkil və səslə qeyd bu telefonda hələ hazır deyil. Yeməkləri yenə də özünüz seçə bilərsiniz.",
+    },
     cameraOff: {
       title: "To-the-100 üçün kamera bağlıdır",
       body: "Qalereyadan şəkil seçə və ya əvəzində yeməkləri seçə bilərsiniz. Kameradan istifadə etmək üçün onu telefonun ayarlarında açın.",

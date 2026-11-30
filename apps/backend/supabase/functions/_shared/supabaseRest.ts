@@ -1,3 +1,4 @@
+import { satisfiesAiConsent, type ConsentDecision } from './aiConsent.ts'
 import { InvalidQuotaInputError, type FailureReason, type Plan, type QuotaState, type QuotaStore, type Reservation } from './quotaStore.ts'
 
 /**
@@ -46,25 +47,30 @@ export const authenticateWithSupabase =
     return typeof user.id === 'string' ? user.id : null
   }
 
+// The caller's latest AI-logging decision, in the same order as public.has_consent.
+const latestAiConsentQuery =
+  'select=granted,consent_version&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1'
+
 /**
- * AI consent (compliance 3.3), checked as the user: public.has_consent runs as the caller and can
- * only see the caller's own consent rows.
+ * AI consent (compliance 3.3, snap-confirm 15), checked as the user: row-level security lets the
+ * caller read only their own consent rows. The latest decision must be a grant with a text version
+ * of at least `requiredMajor` (_shared/aiConsent.ts).
  */
 export const hasAiConsentWithSupabase =
-  (env: SupabaseEnv, fetchImpl: typeof fetch = fetch) =>
+  (env: SupabaseEnv, requiredMajor: number, fetchImpl: typeof fetch = fetch) =>
   async (req: Request): Promise<boolean> => {
     const token = bearerToken(req)
     if (!token) return false
-    const response = await fetchImpl(`${env.url}/rest/v1/rpc/has_consent`, {
-      method: 'POST',
+    const response = await fetchImpl(`${env.url}/rest/v1/consents?${latestAiConsentQuery}`, {
       headers: keyHeaders(env.anonKey, token),
-      body: JSON.stringify({ p_purpose: 'ai_logging' }),
     })
     if (!response.ok) {
       await response.body?.cancel()
       throw new Error(`consent check failed with HTTP ${response.status}`)
     }
-    return (await response.json()) === true
+    const rows = (await response.json()) as unknown
+    const latest = Array.isArray(rows) ? (rows[0] as ConsentDecision | undefined) : undefined
+    return satisfiesAiConsent(latest, requiredMajor)
   }
 
 const callRpc = async (env: SupabaseEnv, fetchImpl: typeof fetch, name: string, args: Record<string, unknown>): Promise<unknown> => {

@@ -13,7 +13,8 @@
     "test": "jest",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test:sync-integration": "bash scripts/test-sync-integration.sh"
+    "test:sync-integration": "bash scripts/test-sync-integration.sh",
+    "test:ai-integration": "bash scripts/test-ai-integration.sh"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

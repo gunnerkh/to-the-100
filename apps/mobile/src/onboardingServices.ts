@@ -2,14 +2,16 @@ import {
   createAuthService,
   createBackendClient,
   createChunkedSessionStorage,
+  createEdgeFunctionCaller,
   expoSecureKeyValueStore,
   readBackendConfig,
+  sessionAccessToken,
   type AuthService,
+  type EdgeFunctionCaller,
 } from '@tothe100/platform-auth'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import {
   createFocusRepository,
-  createFoodDayRepository,
   createOnboardingRepository,
   createPeriodicAnswersRepository,
   createWeeklyAnswersRepository,
@@ -33,7 +35,14 @@ import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewS
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
 
-type AppBackend = { auth: AuthService; rpc: RpcCaller; startAutoRefresh: () => void; stopAutoRefresh: () => void }
+type AppBackend = {
+  auth: AuthService
+  rpc: RpcCaller
+  // Edge functions (`quota`, `ai-extract`) as the signed-in user.
+  callFunction: EdgeFunctionCaller
+  startAutoRefresh: () => void
+  stopAutoRefresh: () => void
+}
 
 // The backend comes from build configuration (apps/mobile/.env.example). Without it the app works on the
 // phone only: sign-in answers "unavailable" and nothing syncs.
@@ -52,6 +61,7 @@ export const appBackend = (): AppBackend | null => {
   backend = {
     auth: createAuthService(client.auth),
     rpc: (fn, args) => client.rpc(fn, args),
+    callFunction: createEdgeFunctionCaller({ ...backendConfig, accessToken: sessionAccessToken(client.auth) }),
     startAutoRefresh: () => void client.auth.startAutoRefresh(),
     stopAutoRefresh: () => void client.auth.stopAutoRefresh(),
   }
@@ -84,7 +94,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
 let openingDatabase: Promise<SqlDatabase> | null = null
 
 // One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again.
-const openAppDatabase = (): Promise<SqlDatabase> => {
+export const openAppDatabase = (): Promise<SqlDatabase> => {
   openingDatabase ??= openEncryptedDatabase().then(
     ({ db }) => db,
     (error: unknown) => {
@@ -130,9 +140,17 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   })
 }
 
-// Snap or say's confirmed AI meal results (food_days), in the same encrypted database.
-export const openAppMealLogStore = async (): Promise<MealLogStore> =>
-  createMealLogStore(createFoodDayRepository(await openAppDatabase()), { now: () => new Date(), newId: randomUUID })
+// Snap or say's confirmed AI meal results (food_days), in the same encrypted database; synced like check-ins.
+// TODO(Sulaman): reload the Drinks card's "From your logs" line on sync.onTableChanged('food_days', ...).
+export const openAppMealLogStore = async (): Promise<MealLogStore> => {
+  const sync = await openAppSync()
+  return createMealLogStore(sync.foodDays, {
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onSaved: () => sync.request('recordSaved'),
+  })
+}
 
 // The weekly review's answers, periodic answers and focus (migration 6), in the same encrypted database.
 // TODO(Gunduz): pass `onRecordChanged` to the three repositories to queue changes in sync_outbox inside the same

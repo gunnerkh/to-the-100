@@ -2,8 +2,11 @@ import { randomUUID } from 'expo-crypto'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { Linking } from 'react-native'
-import { snapPhoto } from './consts'
-import { createFakeAiExtractClient } from './fakeAiExtractClient'
+import { createOnboardingRepository } from '@tothe100/platform-storage'
+import type { AiExtractClient } from './aiExtractClient'
+import { aiLoggingConsentPurpose, snapPhoto } from './consts'
+import { appBackend, openAppDatabase } from './onboardingServices'
+import { chooseAppAiClient } from './supabaseAiExtractClient'
 import type { CaptureResult, SnapCapture } from './snapCapture'
 import type { SnapServices } from './hooks'
 
@@ -54,13 +57,20 @@ export const createDeviceSnapCapture = (): SnapCapture => ({
   openSettings: () => Linking.openSettings(),
 })
 
-// TODO(Gunduz): replace the fake with the Supabase transport (session token, `ai-extract` and `quota`, using
-// toExtractBody / parseExtractResponse / parseQuotaResponse in aiExtractClient.ts) once auth exists. Until then
-// nothing leaves the phone: the fake answers with realistic items and the server's counting rules.
-const appClient = createFakeAiExtractClient()
+const appHasAiConsent = async (): Promise<boolean> => {
+  const consents = createOnboardingRepository(await openAppDatabase())
+  return (await consents.latestConsent(aiLoggingConsentPurpose))?.granted === true
+}
+
+let appClient: AiExtractClient | null = null
+
+const appAiClient = (): AiExtractClient => {
+  appClient ??= chooseAppAiClient({ backend: appBackend(), isDevelopment: __DEV__, hasAiConsent: appHasAiConsent })
+  return appClient
+}
 
 export const createAppSnapServices = (): SnapServices => ({
-  client: appClient,
+  client: appAiClient(),
   capture: createDeviceSnapCapture(),
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   newId: randomUUID,

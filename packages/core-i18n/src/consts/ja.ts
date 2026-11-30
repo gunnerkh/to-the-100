@@ -198,6 +198,10 @@ export const ja: TranslationResource = {
       line: "写真と声での記録にはインターネットが必要です。食べ物はタップで選べます。",
       a11yLabel: "{label}。インターネットが必要です。現在使えません。",
     },
+    // New (Gunduz): Seima to confirm.
+    unavailable: {
+      line: "写真と声での記録は、この端末ではまだ使えません。食べ物はタップで選べます。",
+    },
     cameraOff: {
       title: "To-the-100のカメラがオフになっています",
       body: "ギャラリーから写真を選ぶか、食べ物を選んでください。カメラを使うには、端末の設定でオンにしてください。",
