@@ -112,24 +112,21 @@ export const localSyncTable = <TRecord extends SyncRecord>(
   listIds: () => repository.listIds(),
 })
 
-/**
- * The tables this app keeps locally. Check-ins and food days always; the weekly review tables once their
- * repositories exist (platform-storage migration 6, Sulaman) and are passed in.
- */
+/** The tables this app keeps locally: check-ins, food days and the weekly review tables (not its local state). */
 export const localSyncTables = ({
   checkIns,
   foodDays,
-  weekly = {},
+  weekly,
 }: {
   checkIns: CheckInRepository
   foodDays: FoodDayRepository
-  weekly?: WeeklySyncRepositories
+  weekly: WeeklySyncRepositories
 }): LocalSyncTables => ({
   checkins: localSyncTable(checkIns, toCheckInSyncRecord),
   food_days: localSyncTable(foodDays, toFoodDaySyncRecord),
-  ...(weekly.weeklyAnswers ? { weekly_answers: localSyncTable(weekly.weeklyAnswers, toWeeklyAnswersSyncRecord) } : {}),
-  ...(weekly.periodicAnswers ? { periodic_answers: localSyncTable(weekly.periodicAnswers, toPeriodicAnswerSyncRecord) } : {}),
-  ...(weekly.focus ? { focus: localSyncTable(weekly.focus, toFocusSyncRecord) } : {}),
+  weekly_answers: localSyncTable(weekly.weeklyAnswers, toWeeklyAnswersSyncRecord),
+  periodic_answers: localSyncTable(weekly.periodicAnswers, toPeriodicAnswerSyncRecord),
+  focus: localSyncTable(weekly.focus, toFocusSyncRecord),
 })
 
 /** The tables to pull: exactly those with a local copy, in the order platform-sync lists them. */

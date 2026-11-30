@@ -1,4 +1,5 @@
-import type { FocusInput, FocusRecord, RecordChangeHook, SqlDatabase, SyncPayload, WriteOptions } from './types'
+import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import type { FocusInput, FocusRecord, FocusSyncRecord, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 type FocusRow = {
@@ -13,11 +14,14 @@ type FocusRow = {
   device_id: string | null
 }
 
-export type FocusRepository = {
+export type FocusRepository = SyncedTable<FocusSyncRecord> & {
   // Live focus rows with `week_start` from `fromWeekStart` to `toWeekStart` (inclusive), oldest first.
   listFocus: (fromWeekStart: string, toWeekStart: string) => Promise<FocusRecord[]>
-  // Writes the focus for its week, replacing that week's live row if there is one.
+  // Writes the focus for its week, replacing that week's live row if there is one. Queues the row for sync in the
+  // same transaction.
   saveFocus: (focus: FocusInput, options: WriteOptions) => Promise<void>
+  // Deletes the week's focus (a tombstone, so other phones learn about it) and queues the delete.
+  deleteFocus: (weekStart: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
 }
 
 export const focusSyncTable = 'focus'
@@ -40,7 +44,7 @@ const toRecord = (row: FocusRow): FocusRecord => ({
 })
 
 // The wire record (backend `focus`, camelCase).
-export const toFocusSyncRecord = (row: FocusRow): SyncPayload => ({
+export const toFocusSyncRecord = (row: FocusRow): FocusSyncRecord => ({
   id: row.id,
   updatedAt: row.updated_at,
   deleted: row.deleted === 1,
@@ -52,10 +56,29 @@ export const toFocusSyncRecord = (row: FocusRow): SyncPayload => ({
   dismissedPillars: parseList(row.dismissed_pillars),
 })
 
-const noHook: RecordChangeHook = async () => undefined
+const spec: SyncedTableSpec<FocusRow, FocusSyncRecord> = {
+  table: focusSyncTable,
+  selectColumns,
+  toSyncRecord: toFocusSyncRecord,
+  columns: ['week_start', 'pillar', 'action', 'progress_days', 'dismissed_pillars'],
+  values: (record) => [
+    record.weekStart,
+    record.pillar,
+    record.action,
+    record.progressDays,
+    JSON.stringify([...new Set(record.dismissedPillars)]),
+  ],
+  naturalKey: { column: 'week_start', value: (record) => record.weekStart },
+}
 
-// Typed reads and writes for `focus` (weekly review step 5 and the focus picker).
-export const createFocusRepository = (db: SqlDatabase, { onRecordChanged = noHook }: RepositoryHooks = {}): FocusRepository => ({
+const liveId = async (db: SqlDatabase, weekStart: string) =>
+  (await db.getFirst<{ id: string }>('SELECT id FROM focus WHERE week_start = ? AND deleted = 0', [weekStart]))?.id ?? null
+
+// Typed reads and writes for `focus` (weekly review step 5 and the focus picker). Each change is queued in
+// sync_outbox in the same transaction.
+export const createFocusRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): FocusRepository => ({
+  ...createSyncedTable(db, spec),
+
   listFocus: async (fromWeekStart, toWeekStart) =>
     (
       await db.getAll<FocusRow>(`SELECT ${selectColumns} FROM focus WHERE deleted = 0 AND week_start BETWEEN ? AND ? ORDER BY week_start`, [
@@ -67,8 +90,8 @@ export const createFocusRepository = (db: SqlDatabase, { onRecordChanged = noHoo
   saveFocus: (focus, { updatedAt, newId, deviceId }) =>
     db.transaction(async (transaction) => {
       const dismissed = JSON.stringify([...new Set(focus.dismissedPillars)])
-      const existing = await transaction.getFirst<{ id: string }>('SELECT id FROM focus WHERE week_start = ? AND deleted = 0', [focus.weekStart])
-      const id = existing?.id ?? newId()
+      const existing = await liveId(transaction, focus.weekStart)
+      const id = existing ?? newId()
       if (existing) {
         await transaction.run(
           `UPDATE focus SET pillar = ?, action = ?, progress_days = ?, dismissed_pillars = ?, updated_at = ?${
@@ -82,7 +105,12 @@ export const createFocusRepository = (db: SqlDatabase, { onRecordChanged = noHoo
           [id, focus.weekStart, focus.pillar, focus.action, focus.progressDays, dismissed, updatedAt, deviceId ?? null],
         )
       }
-      const row = await transaction.getFirst<FocusRow>(`SELECT ${selectColumns} FROM focus WHERE id = ?`, [id])
-      if (row) await onRecordChanged(transaction, { table: focusSyncTable, record: toFocusSyncRecord(row), operation: existing ? 'update' : 'insert' })
+      await queueRow(transaction, spec, id, existing ? 'update' : 'insert', onRecordChanged)
+    }),
+
+  deleteFocus: (weekStart, options) =>
+    db.transaction(async (transaction) => {
+      const id = await liveId(transaction, weekStart)
+      if (id) await tombstoneRow(transaction, spec, id, options, onRecordChanged)
     }),
 })

@@ -34,6 +34,20 @@ describe('weekly review wire records', () => {
     expect(toPeriodicAnswerSyncRecord({ ...meta, answerType: 'who5', answeredOn: '2026-11-29' } as never)).toBeNull()
   })
 
+  it('periodic answers: typed weight in kg (H4), only inside the 20-400 range the local table accepts', () => {
+    const weight = { ...meta, answerType: 'weight', answeredOn: '2026-11-29', itemAnswers: null }
+    expect(toPeriodicAnswerSyncRecord({ ...weight, value: 72.4 } as never)).toMatchObject({ answerType: 'weight', value: 72.4 })
+    expect(toPeriodicAnswerSyncRecord({ ...weight, value: 19.9 } as never)).toBeNull()
+    expect(toPeriodicAnswerSyncRecord({ ...weight, value: 400.1 } as never)).toBeNull()
+  })
+
+  it('focus: progress days stay within the longest focus week (H8, 10 days)', () => {
+    const focus = { ...meta, weekStart: '2026-12-01', pillar: 'activity', action: 'walkAfterLunch20', dismissedPillars: [] }
+    expect(toFocusSyncRecord({ ...focus, progressDays: 10 } as never)?.progressDays).toBe(10)
+    expect(toFocusSyncRecord({ ...focus, progressDays: 12 } as never)?.progressDays).toBe(10)
+    expect(toFocusSyncRecord({ ...focus, progressDays: -1 } as never)?.progressDays).toBe(0)
+  })
+
   it('focus: a known pillar and a library id; unknown dismissed pillars are dropped', () => {
     expect(
       toFocusSyncRecord({ ...meta, weekStart: '2026-12-01', pillar: 'activity', action: 'walkAfterLunch20', progressDays: 0, dismissedPillars: ['sleep', 'astrology'] } as never),
