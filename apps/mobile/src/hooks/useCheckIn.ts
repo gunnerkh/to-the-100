@@ -16,6 +16,7 @@ import { calculateCheckInScore, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { weeklyScoringSources } from '../weeklyReviewScore'
+import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { logStorageFailure } from '../storageFailureLog'
@@ -153,23 +154,8 @@ export const useCheckInState = (
   }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll])
 
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
-  useEffect(() => {
-    const store = storeRef.current
-    if (status !== 'ready' || !store?.onExternalChange) return undefined
-    let isActive = true
-    const unsubscribe = store.onExternalChange(() => {
-      void writeQueue.current
-        .then(() => store.loadDays(dateKeys))
-        .then((loaded) => {
-          if (isActive) setAll(loaded)
-        })
-        .catch(() => undefined)
-    })
-    return () => {
-      isActive = false
-      unsubscribe()
-    }
-  }, [status, dateKeys, setAll])
+  const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHistory, apply: setAll })
 
   const checkInDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
   const answersFor = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])

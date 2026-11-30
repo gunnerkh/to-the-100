@@ -351,7 +351,7 @@ export const en = {
   },
   ai: {
     limit: {
-      freeReached: "You've used today's 3 AI logs. Choose the foods instead, or get up to 30 AI logs a day with Plus.",
+      freeReached: "You've used today's {count} AI logs. Choose the foods instead, or get up to {paidCount} AI logs a day with Plus.",
       fairUseReached: "You've logged a lot today. Photo and voice logging is back tomorrow. You can still choose the foods.",
     },
     read: {

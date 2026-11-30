@@ -352,7 +352,7 @@ export const ja: TranslationResource = {
   },
   ai: {
     limit: {
-      freeReached: "今日のAI記録3回分を使い切りました。食べ物はタップで選べます。Plusなら、AI記録を1日30回まで使えます。",
+      freeReached: "今日のAI記録{count}回分を使い切りました。食べ物はタップで選べます。Plusなら、AI記録を1日{paidCount}回まで使えます。",
       fairUseReached: "今日はたくさん記録しました。写真と声での記録は明日また使えます。食べ物はタップで選べます。",
     },
     read: {

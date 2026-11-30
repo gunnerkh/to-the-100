@@ -352,7 +352,7 @@ export const az: TranslationResource = {
   },
   ai: {
     limit: {
-      freeReached: "Bugünkü 3 süni intellekt qeydindən istifadə etdiniz. Yeməkləri yenə də özünüz seçə bilərsiniz. Plus tarifində isə gündə 30 süni intellekt qeydinədək mümkündür.",
+      freeReached: "Bugünkü {count} süni intellekt qeydindən istifadə etdiniz. Yeməkləri yenə də özünüz seçə bilərsiniz. Plus tarifində isə gündə {paidCount} süni intellekt qeydinədək mümkündür.",
       fairUseReached: "Bu gün çox qeyd etdiniz. Şəkil və səslə qeyd sabah yenə mümkün olacaq. Yeməkləri yenə də özünüz seçə bilərsiniz.",
     },
     read: {

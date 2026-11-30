@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Image, Platform, StyleSheet, TextInput, View } from 'react-native'
 import type { AiLimitKind, AiPlan } from '../../aiExtractClient'
-import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
+import { aiLogLimits, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useReducedMotion, useThemeColors, type SnapFailure } from '../../hooks'
 import type { CapturedPhoto } from '../../snapCapture'
 import type { SnapSource } from '../../snapItems'
@@ -195,7 +195,9 @@ export const LimitView = ({ limitKind, onChooseFoods, onSeePlus, onClose }: Limi
     >
       <View accessibilityLiveRegion="polite">
         <AppText testID={isFairUse ? 'snap.fairUse.body' : 'snap.limit.body'}>
-          {t(isFairUse ? 'ai.limit.fairUseReached' : 'ai.limit.freeReached')}
+          {isFairUse
+            ? t('ai.limit.fairUseReached')
+            : t('ai.limit.freeReached', { count: aiLogLimits.freeDaily, paidCount: aiLogLimits.paidDaily })}
         </AppText>
       </View>
     </SnapFrame>
