@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.1, for review by local counsel and the clinical advisors |
-| Last updated | 30 November 2026 (3.3 AI reading consent row, versioning rule and placeholders; 5 vendor requirements; 7 WHO-5 translations, Dr. Fatima). 29 November 2026 (sections 4, 6.1, 8 and 11: see [crisis and paywall review](crisis-and-paywall-review.md), sections 1-6) |
+| Last updated | 30 November 2026 (3.3 [consent ruling](consent-ruling-2026-11-30.md): test versions, explicit consent per market, consent order; 3.3 AI reading consent row, versioning rule and placeholders; 5 vendor requirements; 7 WHO-5 translations, Dr. Fatima). 29 November 2026 (sections 4, 6.1, 8 and 11: see [crisis and paywall review](crisis-and-paywall-review.md), sections 1-6) |
 | Related | [PRD section 12](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [design foundations](../design/README.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md) |
 
 **This is not legal advice.** It turns the research and expert reviews into concrete requirements for the team. Items marked **(verify)** must be confirmed by a qualified lawyer in that market before launch. Laws change; review this document every 6 months.
@@ -95,6 +95,8 @@ Each purpose has its own consent, shown when first needed, and each can be withd
 Rules: no pre-ticked boxes; no bundling into terms; consent text versioned and stored with a timestamp; withdrawing consent stops processing and offers deletion.
 
 **Versioning (all purposes; first applied to AI reading, [snap-confirm 15.5](../design/snap-confirm.md#155-versioning)):** `consent_version` = `{major}.{minor}-{language}` (for example `1.0-az`); the three languages of one version share the number; every version's full text is kept in the repository. A **major** change (new or replaced processor, new region, new kind of data, new use, retention or training change) asks again at the next use of that feature; a **minor** change (wording that keeps the meaning) doesn't. The server refuses processing when the latest grant is older than the required major version. A declined consent is stored as `granted = false`; closing the screen stores nothing. Turning a consent back on always shows the consent text again, never a bare toggle.
+
+**Consent ruling, 30 Nov 2026 ([full text](consent-ruling-2026-11-30.md)):** test builds record AI consent as `0.1-{lang}` (not `0.x-test`); major 0 is accepted only with `AI_ALLOW_FAKE_VENDOR=1`, never on production. A statement plus "Agree and continue" counts as explicit consent in the EU, UK, Japan and the US only when the agreement line stays visible right above the button; Azerbaijan uses the T4 checkbox until counsel answers. The health-data consent comes before the AI consent (decision 44), and withdrawing the health-data consent also turns AI reading off.
 
 **AI reading consent placeholders:** `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}`, `{AI_REGION}` stay until the vendor is chosen and its DPA signed (checklist 5 and 9). The screen is never shown to real users with a placeholder; the sentence "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI" is used only if the contract gives zero retention (including abuse-monitoring logs) and no training **(verify against the signed DPA)**.
 

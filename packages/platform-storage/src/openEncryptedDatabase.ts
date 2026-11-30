@@ -40,6 +40,18 @@ const assertSqlCipher = async (db: SqlDatabase): Promise<void> => {
   }
 }
 
+type OpenStep = 'setKey' | 'checkCipher' | 'readSchema' | 'configure'
+
+// Names the step that failed, so a development log says where the open stopped. The cause keeps the native error.
+const openStep = async <T>(step: OpenStep, task: () => Promise<T>): Promise<T> => {
+  try {
+    return await task()
+  } catch (error) {
+    if (error instanceof StorageError) throw error
+    throw new StorageError('openFailed', `Opening the database failed at step "${step}"`, { cause: error })
+  }
+}
+
 // Opens the app database with SQLCipher, verifies the key, and runs pending migrations.
 // Fails closed: if encryption is not available the database is closed and an error is thrown.
 export const openEncryptedDatabase = async (options: OpenEncryptedDatabaseOptions = {}): Promise<OpenedDatabase> => {
@@ -49,11 +61,11 @@ export const openEncryptedDatabase = async (options: OpenEncryptedDatabaseOption
 
   try {
     // The key must be the first statement on a new connection.
-    await db.execute(buildKeyPragma(key))
-    await assertSqlCipher(db)
+    await openStep('setKey', () => db.execute(buildKeyPragma(key)))
+    await openStep('checkCipher', () => assertSqlCipher(db))
     // Reading the schema fails here if the key does not match the file.
-    await db.getFirst('SELECT count(*) AS tables FROM sqlite_master')
-    await db.execute('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;')
+    await openStep('readSchema', () => db.getFirst('SELECT count(*) AS tables FROM sqlite_master'))
+    await openStep('configure', () => db.execute('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;'))
     const migration = await runMigrations(db, migrations)
     return { db, migration }
   } catch (error) {

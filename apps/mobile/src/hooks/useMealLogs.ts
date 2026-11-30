@@ -6,7 +6,9 @@ import { canCalculateScore } from '../onboardingFlow'
 import { checkInPatchFor, confirmedLogOf, type SnapItem, type SnapSource } from '../snapItems'
 import { snapLanguageOf } from '../snapDrinks'
 import { useCheckIn } from './useCheckIn'
+import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
+import { logStorageFailure } from '../storageFailureLog'
 
 export type MealLogStatus = 'loading' | 'error' | 'ready'
 
@@ -34,6 +36,8 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
   const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<MealLogStore | null>(null)
   const recordsRef = useRef<FoodDayRecord[]>([])
+  // The last confirmed log still being saved here; a reload after a pull waits for it.
+  const localWrites = useRef<Promise<unknown>>(Promise.resolve())
   const checkInDay = checkIn.checkInDay
   const isCheckInReady = checkIn.status === 'ready'
 
@@ -49,8 +53,9 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
         recordsRef.current = loaded
         setRecords(loaded)
         setStatus('ready')
-      } catch {
-        // Storage errors are not logged: they can carry details of what was eaten.
+      } catch (error) {
+        // Logged in development builds only, without key material; release builds show the error state alone.
+        logStorageFailure('mealLog', error)
         if (isActive) setStatus('error')
       }
     }
@@ -59,6 +64,16 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
       isActive = false
     }
   }, [checkInDay, isCheckInReady, openStore, attempt])
+
+  const setAll = useCallback((next: FoodDayRecord[]) => {
+    recordsRef.current = next
+    setRecords(next)
+  }, [])
+
+  // Sync pulled food days from another phone: reload today's and yesterday's logs, so the Food and Drinks cards'
+  // "From your logs" lines are current without a restart.
+  const loadRecent = useCallback((store: MealLogStore) => store.loadDays(addDays(checkInDay, -1), checkInDay), [checkInDay])
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites, load: loadRecent, apply: setAll })
 
   const forDay = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])
 
@@ -74,14 +89,15 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
       const before = recordsRef.current.find((record) => record.day === day) ?? null
       const hasFoodOrDrink = log.goodGroups.length > 0 || log.limitGroups.length > 0 || log.hasAlcohol
       if (hasFoodOrDrink) {
-        const saved = await store.addLog(day, {
+        const write = store.addLog(day, {
           goodGroups: log.goodGroups,
           limitGroups: log.limitGroups,
           alcoholGrams: log.alcoholGrams,
           source: log.source,
         })
-        recordsRef.current = [...recordsRef.current.filter((record) => record.day !== day), saved]
-        setRecords(recordsRef.current)
+        localWrites.current = write
+        const saved = await write
+        setAll([...recordsRef.current.filter((record) => record.day !== day), saved])
       }
       // TODO(Sulaman, Hirao): confirmed activity and "time with people" items have no local table yet
       // (`activities`, social moments); they are shown and confirmed but not stored.
@@ -92,7 +108,7 @@ export const useMealLogState = (openStore: () => Promise<MealLogStore>): MealLog
       })
       if (Object.keys(patch).length > 0) answer(day, patch)
     },
-    [answer, answersFor, writesDrinks],
+    [answer, answersFor, writesDrinks, setAll],
   )
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])

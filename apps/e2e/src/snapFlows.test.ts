@@ -191,12 +191,14 @@ describe('What the flows say to the fake client', () => {
   })
 
   // The drink counts in the flows come from these: 2 x 330 ml at 5% = 26 g, "about 2.6"; 2 x 500 ml = 39.5 g,
-  // "about 4"; 1 x 500 ml (Azerbaijani default) = 19.7 g, "about 2". Free has 3 reads a day.
+  // "about 4"; 1 x 500 ml (Azerbaijani default) = 19.7 g, "about 2". Free has 3 reads a day, paid plans 30: the fake
+  // client counts with aiLogLimits, and the limit sheet's text fills in the same numbers.
   it('rely on the default sizes, beer strength and the Free limit the flows were written for', () => {
     expect(snapConsts).toMatch(/en: \{ beer: 330,/)
     expect(snapConsts).toMatch(/az: \{ beer: 500,/)
     expect(snapConsts).toMatch(/^\s+beer: 5,$/m)
-    expect(fakeClient).toMatch(/freeDaily: 3,/)
+    expect(snapConsts).toMatch(/aiLogLimits = \{ freeDaily: 3, freeRolling24h: 6, paidDaily: 30,/)
+    expect(fakeClient).toMatch(/const limits = aiLogLimits$/m)
     expect(fakeClient).toMatch(/volumeMl: null, count: countIn\(text\)/)
   })
 })
@@ -278,7 +280,8 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
     texts: (t) => [
       t('snap.error.notCounted'),
       chip(t, t('snap.activityKind.walk'), false, t('snap.item.minutes', { count: 40 })),
-      t('ai.limit.freeReached'),
+      // The numbers come from aiLogLimits in apps/mobile/src/consts/snap.ts (decisions 36 and 37).
+      t('ai.limit.freeReached', { count: 3, paidCount: 30 }),
       t('snap.chooseFoods'),
       t('snap.limit.seePlus'),
     ],

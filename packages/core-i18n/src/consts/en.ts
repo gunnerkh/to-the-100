@@ -351,7 +351,7 @@ export const en = {
   },
   ai: {
     limit: {
-      freeReached: "You've used today's 3 AI logs. Choose the foods instead, or get up to 30 AI logs a day with Plus.",
+      freeReached: "You've used today's {count} AI logs. Choose the foods instead, or get up to {paidCount} AI logs a day with Plus.",
       fairUseReached: "You've logged a lot today. Photo and voice logging is back tomorrow. You can still choose the foods.",
     },
     read: {
@@ -1091,7 +1091,7 @@ export const en = {
       },
       howLong: {
         lead: 'How long:',
-        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI reads (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
+        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
       },
       rights: {
         lead: 'Your rights:',

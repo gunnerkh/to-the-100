@@ -8,6 +8,11 @@ export type SnapLanguage = 'en' | 'az' | 'ja'
 // Reading (snap-confirm 2.3): "Still reading" after 5 seconds, "Couldn't read" after 15.
 export const snapReading = { slowAfterMs: 5_000, timeoutMs: 15_000 } as const
 
+// Counted AI reads (snap-confirm 6; founder decisions 36 and 37). The server enforces them (ai_log_reserve); the app
+// uses them for the limit sheet's text and the fake client. Free: 3 a local day, 6 in any 24 hours. Paid (Plus, the
+// free month, family): the fair-use cap of 30 a local day, 60 in any 24 hours.
+export const aiLogLimits = { freeDaily: 3, freeRolling24h: 6, paidDaily: 30, paidRolling24h: 60 } as const
+
 // Photos are resized to about 1024 px before upload (architecture 4). Re-encoding drops the metadata.
 export const snapPhoto = { maxSidePx: 1024, jpegQuality: 0.7 } as const
 

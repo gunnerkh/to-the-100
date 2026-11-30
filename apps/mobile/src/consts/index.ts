@@ -95,6 +95,7 @@ export type { ColorScheme } from './theme'
 export {
   activityChoices,
   activityMinutesStepper,
+  aiLogLimits,
   alcoholDensity,
   alcoholKindChoices,
   defaultDrinkVolumeMl,
