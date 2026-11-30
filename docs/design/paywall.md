@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft 0.5, 29 Nov 2026: founder decisions 26, 27 and 36 applied (store trial chosen, family rules set, Plus fair-use cap of 30 a day); team decisions in section 11, including the new AI-log counting rule (replaces the short paywall section in [other-screens.md](other-screens.md)) |
+| Status | Draft 0.6, 30 Nov 2026: founder decisions 37 and 39 applied (paid 24-hour ceiling of 60, no reset on upgrade; "Up to 30 AI reads a day" replaces "Unlimited" everywhere, F9 closed); F7 closed by the weekly review team decision on insights. Earlier: decisions 26, 27 and 36 (store trial, family rules, Plus fair-use cap of 30 a day); team decisions in section 11 (replaces the short paywall section in [other-screens.md](other-screens.md)) |
 | Owner | Halimat |
-| Related | [PRD F4, F14, flow 7](../product/prd.md), [decisions log 11, 16, 17, 20, 26, 27](../product/decisions-log.md), [compliance 4 and 8](../compliance/compliance.md#8-consumer-and-subscription-rules), [notifications](notifications.md), [glossary 13](../process/glossary.md#13-plans-and-payment), [wireframes](wireframes/paywall-help-permissions.html) |
+| Related | [PRD F4, F14, flow 7](../product/prd.md), [decisions log 11, 16, 17, 20, 26, 27, 36, 37, 39](../product/decisions-log.md), [compliance 4 and 8](../compliance/compliance.md#8-consumer-and-subscription-rules), [notifications](notifications.md), [glossary 13](../process/glossary.md#13-plans-and-payment), [wireframes](wireframes/paywall-help-permissions.html) |
 | Compliance review | Dr. Fatima, 29 Nov 2026: required changes applied in 4.1, 4.2 and 5.1; reasoning and open legal items in [crisis and paywall review, section 3](../compliance/crisis-and-paywall-review.md#3-paywall-price-display-rules). **Japan, EU and US wording still needs counsel (lawyer to be hired by 12 Dec)** |
 | Waiting on | Nothing from the founder. Counsel: Japan, EU and US wording (lawyer to be hired by 12 Dec) |
 
@@ -19,8 +19,8 @@ Prices (decisions 11 and 17): **Plus** $5 a month or $39 a year; **family plan**
 | Buddies and cheers | Included | Included |
 | Quit plan, Extras, Need help | Included | Included |
 | Health numbers and lab report import | Included (manual entry and lab photos; lab photos don't count toward the 3 AI logs) | Included |
-| Photo and voice logging (AI logs) | 3 a day | Unlimited |
-| Personal insights in your weekly review | Not included | Included |
+| Photo and voice logging (AI logs) | 3 a day | Up to 30 AI reads a day |
+| Personal insights in your weekly review | Not included | Included (after 14 days of data; [weekly review 4.2](weekly-review.md#42-one-thing-we-noticed-plus)) |
 
 Rules from the PRD that the paywall must never break:
 - No score input is ever behind the paywall (F14). When the AI limit is reached, choosing the foods by tap always works.
@@ -28,7 +28,9 @@ Rules from the PRD that the paywall must never break:
 - **Every AI read that returns a result counts toward the 3, even if the user discards it. A read that fails because of an error doesn't count** (team decision, section 11, 29 Nov 2026). This replaces team decision 5 of 28 Nov ("failed or rejected logs don't count"): a rejected (discarded) result now counts; a failed read still doesn't.
 - **Lab report photos never count toward the 3** (team decision, section 11). A lab import is rare and fills the Health numbers area, so it must not compete with meal logs.
 - **Free edges (team decisions, section 11):** a read across midnight counts on the day it started; the server also refuses a Free user's 7th counted read in any 24 hours (only reachable by changing time zones).
-- **Plus fair use (founder decision 36):** paid plans (Plus, the free month, family members) have a cap of 30 counted AI reads a local day, with a kind message and no upsell when reached; reviewed after launch. The "Unlimited" cell stays until Dr. Fatima confirms whether it may, with a fair-use line in the terms, or must read "Up to 30 a day" (open question F9).
+- **Plus fair use (founder decision 36):** paid plans (Plus, the free month, family members) have a cap of 30 counted AI reads a local day, with a kind message and no upsell when reached; reviewed after launch.
+- **Paid 24-hour ceiling and upgrades (founder decision 37):** paid plans also stop at 60 counted reads in any 24 hours (only reachable by changing time zones; same fair-use sheet). Counted reads made on Free earlier the same local day count toward that day's 30: one counter per local day, no reset when the user upgrades (3 Free reads, then Plus: 27 left today).
+- **Never "Unlimited" (founder decision 39):** the paywall, the limit sheet and the success screen say "Up to 30 AI reads a day". The number is read from the fair-use config (`aiLog.paidPerDay`), never hard-coded in a string. Closes F9.
 
 The full list of what counts is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
 
@@ -67,9 +69,9 @@ Never: at app launch (apart from 3.3, once), after sign-in, from a notification,
 
 ### 3.1 Limit sheet (AI limit reached)
 
-Existing copy from [daily check-in](daily-check-in.md) (string inventory 205-207), unchanged:
+Copy from [daily check-in](daily-check-in.md) (string inventory 205-207); the body changed on 30 Nov for founder decision 39:
 
-- Body: "You've used today's 3 AI logs. Choose the foods instead, or get unlimited logs with Plus."
+- Body: "You've used today's 3 AI logs. Choose the foods instead, or get up to 30 AI reads a day with Plus." (`checkIn.snap.limitReached`, **changed**: was "…or get unlimited logs with Plus"; `{count}` and `{paidCount}` from config)
 - Primary: "Choose foods" (opens the Food card with chips; voice users get the same chips).
 - Secondary: "See Plus" → paywall.
 - Close button. Swiping it down returns to where the user was.
@@ -83,10 +85,10 @@ Top to bottom. One primary button. The footer is sticky.
 1. **Top bar:** close button (✕, 48 x 48 pt, label "Close") at the end side, visible from the first frame (never delayed or faded in). Back arrow instead when pushed from Me.
 2. **Title:** "Get more from To-the-100" (string 339). When the user is trial-eligible: "Try Plus free for 1 month".
 3. **What Plus adds** (ticked rows, 17 pt):
-   - "Unlimited photo and voice logging"
+   - "Photo and voice logging: up to 30 AI reads a day" (founder decision 39; was "Unlimited photo and voice logging")
    - "Personal insights in your weekly review"
    - Family selected only: "Covers up to 5 people, including you" (decision 27)
-4. **What stays free**, said plainly: "Your score, check-ins and buddies stay free." (string 343) with a "Compare Free and Plus" link that expands the table from section 1 in place. Each cell is a word ("Included", "3 a day", "Unlimited", "Not included"), never a tick or cross alone and never "—" (on this screen "—" would read as missing data).
+4. **What stays free**, said plainly: "Your score, check-ins and buddies stay free." (string 343) with a "Compare Free and Plus" link that expands the table from section 1 in place. Each cell is in words ("Included", "3 a day", "Up to 30 AI reads a day", "Not included"; never "Unlimited", decision 39), never a tick or cross alone and never "—" (on this screen "—" would read as missing data).
 5. **Who is it for:** a two-option switch, "Just me" · "Family". Default "Just me", except entry 3.5.
 6. **Plan options** (answer buttons, 64 pt minimum, single choice with tick):
    - **Yearly** (pre-selected): first line "$39 a year" (the billed amount is the largest price on the card); second line "$3.25 a month · Saves $21 a year". Both numbers are calculated from the store prices (`yearly / 12`, `monthly × 12 − yearly`) and the "saves" line is hidden if the calculation can't be made in that currency.
@@ -148,7 +150,7 @@ Compliance notes (Dr. Fatima, 29 Nov; details in the [review, section 3](../comp
 | User closes the store sheet without buying | Back on the paywall, no message, nothing changes |
 | Payment failed | "The payment didn't go through, and nothing was charged. Try again, or check your payment details in {store}." Primary "Try again" |
 | Payment pending (Google Play pending payment, Apple Ask to Buy) | Full screen: "Waiting for the payment to be approved. Plus turns on as soon as it's done. You can keep using the app." Button "Done". Me shows "Plus · waiting for payment" |
-| Purchase succeeded | Short screen: title "Plus is on", one line ("Unlimited photo and voice logging from now on" or, with the free month, "Your free month ends on {renewDate}. After that, {price} a {period}."), then a second line "You can cancel any time in Me → Plan and family." (an after-purchase notice with how to cancel, which California's automatic-renewal law asks for, **(verify)**), primary "Done". Done returns the user to where they came from; from the limit sheet it goes straight back to snap or say. No confetti, no animation under reduced motion |
+| Purchase succeeded | Short screen: title "Plus is on", one line ("Photo and voice logging, up to 30 AI reads a day, from now on" (decision 39; was "Unlimited photo and voice logging from now on") or, with the free month, "Your free month ends on {renewDate}. After that, {price} a {period}."), then a second line "You can cancel any time in Me → Plan and family." (an after-purchase notice with how to cancel, which California's automatic-renewal law asks for, **(verify)**), primary "Done". Done returns the user to where they came from; from the limit sheet it goes straight back to snap or say. No confetti, no animation under reduced motion |
 
 ### 5.2 Restore purchases
 
@@ -199,7 +201,7 @@ Only for users who cancelled during the store trial (otherwise the store renews 
 
 ## 6. Large text, languages and accessibility
 
-- **200% text:** the comparison table becomes a list of pairs ("Photo and voice logging · Free: 3 a day · Plus: Unlimited"). Plan cards stack the price lines. The sticky footer holds only the primary button, its summary line and "Not now"; at 200% the summary line may wrap to 2 lines and the footer may be up to 40% of the screen, and the terms block moves directly under the plan cards so it is next to the choice. Nothing truncates; prices never break inside the number (non-breaking spaces between currency and amount).
+- **200% text:** the comparison table becomes a list of pairs ("Photo and voice logging · Free: 3 a day · Plus: up to 30 AI reads a day"). Plan cards stack the price lines. The sticky footer holds only the primary button, its summary line and "Not now"; at 200% the summary line may wrap to 2 lines and the footer may be up to 40% of the screen, and the terms block moves directly under the plan cards so it is next to the choice. Nothing truncates; prices never break inside the number (non-breaking spaces between currency and amount).
 - **Currencies:** Azerbaijani manat prices look like "9,99 ₼" and Japanese yen like "¥800" (examples, not decided prices). Allow the price line 40% extra width; the "Saves" line wraps under the price at any size where it doesn't fit.
 - **Japanese:** the terms block uses full-width punctuation and breaks only at 「。」 or 「、」; dates as 12月28日.
 - **Azerbaijani:** "Plus" never takes a suffix; use "Plus tarifi" (G70). "Plan" for subscriptions is "tarif" (G72), never "plan" (that's the quit plan).
@@ -224,7 +226,7 @@ Only for users who cancelled during the store trial (otherwise the store renews 
 
 New keys, English source here; glossary rows in [glossary 13](../process/glossary.md#13-plans-and-payment).
 
-`paywall.offerTitle` "Try Plus free for 1 month" · `paywall.compareLink` "Compare Free and Plus" · `paywall.cell.included` "Included" · `paywall.cell.notIncluded` "Not included" · `paywall.cell.perDay` "{count} a day" · `paywall.cell.unlimited` "Unlimited" · `paywall.who.justMe` "Just me" · `paywall.who.family` "Family" · `paywall.plan.perYear` "{price} a year" · `paywall.plan.perMonthPrice` "{price} a month" · `paywall.plan.saves` "Saves {amount} a year" · `paywall.subscribe` "Subscribe" · `paywall.summary.trial` "Free for 1 month, then {price} a {period}" · `paywall.terms.*` (three cases in 4.1) · `paywall.restore` "Restore purchases" · `paywall.terms` "Terms of use" · `paywall.privacy` "Privacy policy" · `paywall.success.title` "Plus is on" · `paywall.error.*`, `paywall.pending`, `paywall.restore.*` (5.1, 5.2) · `settings.plan.*` (5.3) · `family.plan.*` (5.4) · `paywall.ended.*` (5.6) · `checkIn.snap.limitTrialLine` "Plus is free for your first month."
+`paywall.offerTitle` "Try Plus free for 1 month" · `paywall.compareLink` "Compare Free and Plus" · `paywall.cell.included` "Included" · `paywall.cell.notIncluded` "Not included" · `paywall.cell.perDay` "{count} a day" · `paywall.cell.upToReadsPerDay` "Up to {count} AI reads a day" (**replaces** `paywall.cell.unlimited`, decision 39) · `paywall.benefit.logsPerDay` "Photo and voice logging: up to {count} AI reads a day" (**replaces** `paywall.benefit.unlimitedLogs`) · `paywall.success.body` "Photo and voice logging, up to {count} AI reads a day, from now on" (**changed**) · `checkIn.snap.limitReached` (**changed**, 3.1) · `paywall.who.justMe` "Just me" · `paywall.who.family` "Family" · `paywall.plan.perYear` "{price} a year" · `paywall.plan.perMonthPrice` "{price} a month" · `paywall.plan.saves` "Saves {amount} a year" · `paywall.subscribe` "Subscribe" · `paywall.summary.trial` "Free for 1 month, then {price} a {period}" · `paywall.terms.*` (three cases in 4.1) · `paywall.restore` "Restore purchases" · `paywall.terms` "Terms of use" · `paywall.privacy` "Privacy policy" · `paywall.success.title` "Plus is on" · `paywall.error.*`, `paywall.pending`, `paywall.restore.*` (5.1, 5.2) · `settings.plan.*` (5.3) · `family.plan.*` (5.4) · `paywall.ended.*` (5.6) · `checkIn.snap.limitTrialLine` "Plus is free for your first month."
 
 ## 10. Open questions
 
@@ -237,8 +239,8 @@ New keys, English source here; glossary rows in [glossary 13](../process/glossar
 | F5 | ~~Free month offer after sign-in?~~ **Decided:** no (founder decision 26); section 3.2 removed | — |
 | F6 | Japan SCTA and EU pre-purchase information: is our terms block plus the store sheet enough? Also the price display rules (store price strings, "Saves" line, AZN/JPY formats) | Dr. Fatima's view: probably yes with the 29 Nov changes; **counsel to confirm** (questions in the [review, section 5](../compliance/crisis-and-paywall-review.md#5-open-items-for-the-founder-and-counsel)) |
 | F8 | EU withdrawal and refunds: who is the trader for EU buyers (Apple / Google as seller or commissionaire, or us)? That decides who must offer the withdrawal function and the 14-day withdrawal information | EU counsel |
-| F7 | What do "personal insights" contain, so the comparison row is honest? | Kataoka, Gunduz |
-| F9 | Fair-use cap (founder decision 36): may the comparison table and the Plus benefit line say "Unlimited" with the 30-a-day cap stated in the terms, or must they say "Up to 30 a day"? (EU, Japan and app store rules on describing a paid feature) | Dr. Fatima; counsel if needed |
+| F7 | ~~What do "personal insights" contain, so the comparison row is honest?~~ **Decided (team decision, Kataoka, 30 Nov 2026):** a short v1 list of three templates about the user's own days, with the rules in [weekly review 4.2](weekly-review.md#42-one-thing-we-noticed-plus) (weekly review K2). The comparison row adds "after 14 days of data" so nobody pays expecting an insight in week 1 | — |
+| F9 | ~~May the paywall say "Unlimited" with the 30-a-day cap in the terms?~~ **Decided (founder decision 39, 30 Nov 2026):** no. It says "Up to 30 AI reads a day" in the table, the benefit line, the limit sheet and the success screen | — |
 
 ## 11. Team decisions
 
@@ -253,3 +255,7 @@ New keys, English source here; glossary rows in [glossary 13](../process/glossar
 > - **Free ceiling of 6 counted reads in any 24 hours,** on top of the 3 a local day; the user sees the normal limit sheet (3.1).
 > - **A read across midnight counts on the day it started.** The "resets at midnight" line in 3.1 is about new reads.
 > - **`private.ai_log_attempts` is kept 35 days, then deleted;** Dr. Fatima adds this to the privacy policy.
+
+> **Founder decisions 37 and 39, 30 Nov 2026**
+> - **37: paid 24-hour ceiling and no reset on upgrade.** Paid plans stop at 60 counted reads in any 24 hours as well as 30 a local day; both show the fair-use sheet, never the paywall. Free reads already counted today count toward the 30 after upgrading (one counter per local day). The success screen doesn't mention the remaining count (no counters, F4 rule). Gunduz: `ai_log_reserve`; Malik: [snap-confirm 11](snap-confirm.md#11-test-cases-for-malik) tests 6d and 6e.
+> - **39: "Up to 30 AI reads a day", never "Unlimited".** Comparison table, Plus benefit line, limit sheet body and success line changed (sections 1, 3.1, 4, 5.1, 6, 9); F9 closed. Seima: new AZ and JA for the four changed keys (native review batches 1 and 2 rows 118, 134, 159, 188 are superseded). Sulaman: read the number from config. Wireframes in `paywall-help-permissions.html` still show "Unlimited" (Halimat updates them with the next paywall frames; this page wins).

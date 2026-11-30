@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 30 Nov 2026 (Halimat). Every step and card with final English copy, the first-review rules, monthly and quarterly blocks, what is stored, how the review updates the score and focus, the focus picker, edit after done, skipped week, offline, consent off, 200% text, AZ/JA length risks, accessibility and test cases. What changed since the 29 Nov draft is listed in [Build notes for Sulaman](#build-notes-for-sulaman) |
+| Status | **1.0 for build**, 30 Nov 2026 (Halimat). Dr. Fatima's answers to F1-F8 added the same day ([section](#dr-fatimas-answers-f1-f8-30-nov-2026)); copy changed in 4.1, 4.2, 5.3, 5.5, 6.1, 7, 16 and tests 15-15b. Every step and card with final English copy, the first-review rules, monthly and quarterly blocks, what is stored, how the review updates the score and focus, the focus picker, edit after done, skipped week, offline, consent off, 200% text, AZ/JA length risks, accessibility and test cases. What changed since the 29 Nov draft is listed in [Build notes for Sulaman](#build-notes-for-sulaman) |
 | Goal | A rewarding 1-minute look back, the slower-changing answers, and one focus for next week |
 | Entry points | Home review card (review day); the review-day reminder; Progress → Past weekly reviews (continue or change answers) |
 | Related | [PRD F5](../product/prd.md), [scoring spec 5, 6.1, 6.4, 6.7, 6.10, 6.11, 8, 9](../scoring/scoring-spec.md), [glossary](../process/glossary.md) (G40 weekly review, G41 focus), [string inventory 276-305](../localisation/string-inventory.md), [score display rules](score-display-rules.md), [Home](home-and-pillars.md), [daily check-in](daily-check-in.md), [paywall 3.6](paywall.md#3-when-the-paywall-appears) |
 | Data | `weekly_answers`, `periodic_answers`, `focus`, `profile.typical_day`, `checkins`, `health_daily.weight_kg` (migrations in `apps/backend/supabase/migrations`; mapping in [Build notes](#build-notes-for-sulaman)) |
-| Sign-off needed | Kataoka (open questions K1-K7), Hirao (H1-H8), Dr. Fatima (F1-F8), Seima (all strings, section 16), Malik (section 18) |
+| Sign-off needed | Kataoka: **done** (K1-K7 answered as team decisions, 30 Nov 2026; see [Team decisions](#team-decisions)). Still open: Hirao (H1-H8), Dr. Fatima (F1-F8), Seima (all strings, section 16), Malik (section 18) |
 
 ## 1. Rules this screen never breaks
 
@@ -146,7 +146,7 @@ The first two lines that qualify, in this order. Every number comes from the rev
 | 1 | 6 smoke-free days this week | `weeklyReview.week.smokeFreeDays` **changed** (was "Smoke-free days: 6 of 7", which made unanswered days read as smoking days) | Quit mode, 1 or more days answered "Yes" on the Smoke-free card |
 | 2 | New area added: Health numbers | `progress.moved.newArea` (reused) | An area became measured this week that wasn't measured at the last weekly score |
 | 3 | Over 8,000 steps on 5 of 7 days | `weeklyReview.week.stepsDays` **changed** (word order from the inventory's fixed English) | 3 or more days at or over the step goal shown in Home's Steps row ([Home open question 4](home-and-pillars.md#10-open-questions-home-build)); Activity measured |
-| 4 | 3 alcohol-free days this week | `weeklyReview.week.alcoholFreeDays` **changed** ("this week" added) | Drinker; 2 or more days answered "None" on the Alcohol card. In the app only, never in a notification |
+| 4 | 3 alcohol-free days this week | `weeklyReview.week.alcoholFreeDays` **changed** ("this week" added) | Drinker; 2 or more days answered "None" on the Alcohol card (unanswered days never count). In the app only, never in a notification, a buddy view or a share. Approved (Dr. Fatima F8) |
 | 5 | Vegetables on 4 days | `weeklyReview.week.vegetableDays` **new** | 3 or more days with Vegetables on (check-in or confirmed meal logs) |
 | 6 | 7 to 9 hours of sleep on 5 nights | `weeklyReview.week.sleepNights` **new** | 3 or more nights between 7 and 9 hours (the full-points band and the one above it, scoring spec 6.6) |
 | 7 | Check-ins on 6 days | `weeklyReview.week.checkInDays` **new** | 4 or more check-in days |
@@ -157,12 +157,22 @@ The first two lines that qualify, in this order. Every number comes from the rev
 ### 4.2 "One thing we noticed" (Plus)
 
 Personal insights are a Plus feature ([paywall 1](paywall.md#1-what-is-paid-and-what-is-free)). Rules for every insight, whatever the library ends up holding (paywall open question F7):
-- Only from the user's own data, comparing groups of their own days ("on alcohol-free nights", "on days you walked after lunch"). Never another person, never a population figure.
-- **Never causal words** ("because", "helps", "caused", "improves"). It says what was seen, not why.
-- Never about mood, WHO-5, weight, Body, health numbers or tobacco.
-- Never negative: a template is shown only in its positive direction. If the user slept less on alcohol-free nights, nothing is shown.
-- Needs at least 14 days of data and at least 3 days in each group compared, and a difference above the template's threshold (config). Otherwise no card and no placeholder.
-- v1 template (string 280): "You slept 40 minutes longer on alcohol-free nights." (`weeklyReview.insight.sleepAlcohol`, `{minutes}` rounded to 10). Needs Dr. Fatima's check (F2).
+- Only from the user's own data, comparing groups of their own days ("after alcohol-free days", "on days you walked after lunch"). Never another person, never a population figure, never a guideline ("7 to 9 hours", "recommended").
+- **Never causal or judging words** ("because", "helps", "caused", "improves", "boosts", "affects", "leads to", "thanks to", "due to", "so", "better", "worse", "healthier"). It says what was seen, not why. Each insight says the period and "about" or "on average".
+- Never about mood, WHO-5, weight, Body, food amounts, health numbers or tobacco.
+- Never negative: a template is shown only in its positive direction. If the user slept less after alcohol-free days, nothing is shown, and no template may ever read in favour of drinking.
+- Never a number of drinks; never in a notification, a buddy view or a share.
+- Needs at least 14 days of data in the last 28, **at least 4 days in each group** compared (raised from 3, Dr. Fatima F2), and a difference of at least the template's threshold (config). Group values are **medians**, not means, so one odd night can't make the card. Otherwise no card and no placeholder.
+- **v1 list (team decision K2, 30 Nov 2026): three templates, nothing else.** Template 1 is checked (Dr. Fatima F2); templates 2 and 3 still need her check, and all follow the rules above (at least 4 days per group, medians).
+
+| # | Template (English) | Key | Shown when (last 28 days, config) |
+|---|---|---|---|
+| 1 | Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days. (wording: Dr. Fatima F2) | `weeklyReview.insight.sleepAlcohol` (string 280) | Drinker; at least 3 nights after a day answered "None" and 3 after a day with drinks; sleep from a device or a confirmed morning tap; longer by 20 minutes or more. `{minutes}` rounded to 10 |
+| 2 | You slept 30 minutes longer after days with over 8,000 steps. | `weeklyReview.insight.sleepSteps` **new** | Activity measured; at least 3 nights after days at or over the step goal shown in Home's Steps row (`{steps}`) and 3 after days under it; longer by 20 minutes or more. Not for wheelchair users |
+| 3 | Saturday was usually your most active day. | `weeklyReview.insight.activeWeekday` **new** (`{weekday, select, …}`) | Activity measured; each weekday seen at least twice; that weekday's average steps at least 20% above the user's own daily average |
+
+- One insight per review: the first that qualifies in this order, skipping the one shown last week if another qualifies. Worked out on the phone (works offline, section 13).
+- Adding a template later is a content and copy change that needs Dr. Fatima's check and a line in this table; it never needs a paywall change.
 
 ### 4.3 Plus teaser (Free users)
 
@@ -201,7 +211,7 @@ One question per screen. Copy is final English; AZ and JA from Seima (section 16
 | Part | English | Key |
 |---|---|---|
 | Question | On how many days this week did you do strength exercise? | `weeklyReview.q.strengthDays` **changed** ("this week") |
-| Helper | For example weights, resistance bands, or exercises like push-ups and squats. | `weeklyReview.q.strengthHelper` **new** |
+| Helper | For example weights, resistance bands, exercises like push-ups and squats, or heavy gardening such as digging. | `weeklyReview.q.strengthHelper` **new** (heavy gardening added, Dr. Fatima F6) |
 | Note when strength sessions were logged by voice this week | You logged strength exercise on 2 days. | `weeklyReview.q.strengthLogged` **new** |
 | Stepper 0-7 | as 5.2 | `weeklyReview.value.days` |
 
@@ -229,12 +239,13 @@ One question per screen. Copy is final English; AZ and JA from Seima (section 16
 | Question | About how many cigarettes a day this week? | `weeklyReview.q.cigarettes` **changed** (inventory fixed English) |
 | Stepper 0-99 | "—" · "1 cigarette" · "10 cigarettes" | `weeklyReview.value.cigarettes` **new** (plural; JA counter 本) |
 | Same as last week | Same as last week · 10 cigarettes | `weeklyReview.sameAsLastWeek` |
-| Soft offer, under the stepper, when the answer is lower than the last answered week (or the onboarding count) | You're smoking less than last time. Would a quit plan help? | `weeklyReview.q.quitOffer` **changed** (inventory fixed English) |
+| Soft offer, under the stepper, when the answer is 1 or more and lower than the last answered week in the last 8 weeks (or else the onboarding count) | Fewer cigarettes than last time. Would a quit plan help? | `weeklyReview.q.quitOffer` **changed** (Dr. Fatima F3) |
+| Soft offer when the answer is 0 | No cigarettes this week. Would a quit plan help you stay smoke-free? | `weeklyReview.q.quitOfferZero` **new** (Dr. Fatima F3) |
 | Offer buttons | See the quit plan (secondary) · Not now (text) | `weeklyReview.q.quitOfferOpen` **new**, `common.notNow` |
 
-- Shown when `tobacco.status` is `current` and `tobacco.products` includes cigarettes. Hookah, heated tobacco, cigars and vapes only: not asked in v1 (Dr. Fatima F7).
+- Shown when `tobacco.status` is `current` and `tobacco.products` includes cigarettes. Hookah, cigars and vapes only: not asked in v1 (Dr. Fatima F7: acceptable, the count isn't scored). Heated tobacco: Dr. Fatima recommends asking heated tobacco users the same question as "cigarettes or heated tobacco sticks" (F7; Kataoka decides, not a safety blocker).
 - **Not scored.** Cutting down doesn't change the score (scoring spec 6.3). It feeds the optional cut-down counter and this offer only.
-- The offer is plain text in place, never a dialog, no colour. "See the quit plan" pushes the quit plan entry ([other screens](other-screens.md)); Back returns here with the answer kept. "Not now" hides the offer for 4 weeks (config `weeklyReview.quitOfferHideWeeks`).
+- The offer is plain text in place, never a dialog, no colour. "See the quit plan" pushes the quit plan entry ([other screens](other-screens.md)); Back returns here with the answer kept. **Once shown, it isn't shown again for 4 weeks, whether or not "Not now" was tapped** (config `weeklyReview.quitOfferHideWeeks`; Dr. Fatima F3). An answer of 0 never changes the smoking status or the score; only the quit plan's quit date or the status re-check does (scoring spec 6.3).
 
 ### 5.6 Fill in other days
 
@@ -276,10 +287,14 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 
 ### 6.1 WHO-5 wellbeing
 
-- Five statements, **one per screen**, each with six answer buttons. Official WHO-5 wording in each language, with the **official answer order** (EN: All of the time · Most of the time · More than half of the time · Less than half of the time · Some of the time · At no time; Dr. Fatima F1). Never shortened to fit.
-- Above every statement, secondary text: the official time frame, "Over the last two weeks" (`weeklyReview.who5.timeFrame` **new**, licensed text).
-- On statement 1 only, an intro line: **"5 quick questions about the last 2 weeks."** (`weeklyReview.monthly.intro` **changed**, numerals).
-- **"Need help?"** link (G44, `help.link`) at the bottom of every WHO-5 screen, always visible, whatever the answers (as on the check-in Mood card). Answers never open Need help and never trigger anything (PRD F13, compliance 2.2 rule 4).
+- Five statements, **one per screen**, each with six answer buttons. Official WHO-5 wording in each language, with that language's **official answer order**, top to bottom (Dr. Fatima F1):
+  - **EN** (WHO 2024): All of the time · Most of the time · More than half of the time · Less than half of the time · Some of the time · At no time (stored 5 to 0).
+  - **JA** (WHO-5-J, Awata et al.): いつも · ほとんどいつも · 半分以上の期間を · 半分以下の期間を · ほんのたまに · まったくない (stored 5 to 0). The six-answer version, never the four-answer S-WHO-5-J.
+  - **AZ:** off at launch (F1).
+  - The wireframes' reversed order ("At no time" first) is wrong. Never shortened, never reordered to fit.
+- On statement 1 only, the **official instruction** replaces the app intro line (`weeklyReview.who5.instruction` **new**, licensed text). EN: "Please indicate for each of the five statements which is closest to how you have been feeling over the last two weeks." The WHO sheet's example sentence and "higher numbers mean better well-being" are left out because no numbers are shown; that is an adaptation listed in the WHO licence request **(verify)**. `weeklyReview.monthly.intro` is **retired**.
+- On statements 2 to 5, above the statement, secondary text: "Over the last two weeks" (`weeklyReview.who5.timeFrame` **new**; a shortened form of the official time frame, also listed in the licence request **(verify)**).
+- **"Need help?"** link (G44, `help.link`) at the bottom of every WHO-5 screen, always visible, in the same place and style as on the check-in Mood card, whatever the answers: never larger, highlighted or moved by an answer. Answers never open Need help and never trigger anything (PRD F13, compliance 2.2 rule 4). The WHO sheet's cut-off comment (raw score below 13) is never used anywhere in the app (F1).
 - Answer buttons auto-advance (section 3). Back shows the earlier answer ticked.
 - **No result screen, no score, no "thank you", no alerts.** After statement 5 the next screen simply opens.
 - **Stored only when all five are answered:** `periodic_answers` row, `answer_type = 'who5'`, `value` = raw total 0-25, `item_answers` = the five answers 0-5 in statement order. Until then the answers are a draft on the phone (kept until the review window ends, so Back or "Change answers" can finish it). A skipped statement means no WHO-5 this month.
@@ -314,9 +329,9 @@ Intro line on the first quarterly screen only: **"A few questions we ask every 3
 
 | Item | English | Answers | Key | Stored (`periodic_answers`) |
 |---|---|---|---|---|
-| Purpose 1 | I have a clear sense of purpose in my life | Not really · Somewhat · Mostly · Strongly (provisional, F5) | `weeklyReview.quarterly.purpose1`, `.purposeAnswer1`…`4` **new** | When both statements are answered: `answer_type 'purpose'`, `value` = average (1-4, one decimal), `item_answers` = the two answers |
+| Purpose 1 | I have a clear sense of purpose in my life. Helper on both purpose screens: "How true is this for you?" (`weeklyReview.quarterly.purposeHelper` **new**) | Not really · A little · Mostly · Completely (Dr. Fatima F5; stored 1-4; Kataoka to accept) | `weeklyReview.quarterly.purpose1`, `.purposeAnswer1`…`4` **new** | When both statements are answered: `answer_type 'purpose'`, `value` = average (1-4, one decimal), `item_answers` = the two answers |
 | Purpose 2 | Most days I do things that feel meaningful to me | as above | `weeklyReview.quarterly.purpose2` **new** | (same row) |
-| Close people | How many people could you call in a crisis? (F4) | 0 · 1 or 2 · 3 to 5 · 6 or more | `weeklyReview.quarterly.closePeople`, answers **new** | `'close_people'`, `value` = 0, 1, 3 or 6 (lower end of the band; scoring 6.7 bands) |
+| Close people | How many people could you count on if you had a problem? (Dr. Fatima F4; the same change on onboarding screen 7 and scoring spec 6.7) | 0 · 1 or 2 · 3 to 5 · 6 or more | `weeklyReview.quarterly.closePeople`, answers **new** | `'close_people'`, `value` = 0, 1, 3 or 6 (lower end of the band; scoring 6.7 bands) |
 | Groups | Are you part of a club, team, volunteer group, class or community that meets regularly? | Yes · No | `weeklyReview.quarterly.groups`, `common.yes`, `common.no` | `'groups'`, `value` = 1 or 0 |
 | Waist | Your waist, with an illustration of where to measure, number pad (cm or in) | — | `weeklyReview.waist.title` **new** | `'waist'`, `value` in cm |
 
@@ -390,7 +405,7 @@ The score is recalculated on the phone after each saved answer, as after a check
 | Typical day | None | Wording and focus ideas only |
 
 - **Trend:** the next review's step 1 compares with this week's weekly score. A jump caused by a newly measured area shows "See why" in both directions and "New area added" ([score display rules row 8](score-display-rules.md#decision-table)).
-- **Focus:** the suggestion in step 5 uses the score after this review's answers (section 8). The saved focus starts the day after the review day; its progress is counted as Home's focus card counts it (Home open question 2, still open; K6).
+- **Focus:** the suggestion in step 5 uses the score after this review's answers (section 8). The saved focus starts the day after the review day; its progress is counted with the focus-day rule (team decision K6 below).
 
 ## 11. Changing answers after done
 
@@ -399,7 +414,7 @@ The score is recalculated on the phone after each saved answer, as after a check
 - Every screen of the review is there (answered or not), including the monthly and quarterly screens given this week and "Fill in other days".
 - Changes save on tap. The last screen's primary is **"Done"** (`common.done`); it closes with the toast **"Changes saved."** (`common.changesSaved`).
 - The focus is changed from Home's focus card (focus detail, "Change focus"), not here.
-- **Closed halfway, not saved:** Progress shows "This week's review · Continue" at the top of Past weekly reviews during the review window (`weeklyReview.continue` **new**). It opens at the first screen not yet reached. Whether Home's review card should come back after opening is K1.
+- **Closed halfway, not saved:** Progress shows "This week's review · Continue" at the top of Past weekly reviews during the review window (`weeklyReview.continue` **new**). It opens at the first screen not yet reached. On review day, Home's review card also stays until "Save my week", reading "Finish your weekly review" once opened (team decision K1).
 
 ## 12. Skipped or missed week
 
@@ -426,7 +441,7 @@ A review counts as **skipped** when the review window ends without "Save my week
 
 - Same stepper rules as 5.7 (the social follow-up appears on the card). Saves to the **skipped week's** `weekly_answers` row.
 - Sits after the last check-in card, before the Extras row. Optional: it isn't counted in the check-in's "2 of 3 answered" line or Home's question count, like the Extras row. Answered or skipped, it is gone; each question is offered once.
-- Not shown with score consent off. The [daily check-in](daily-check-in.md) spec doesn't list this card yet; this section is the spec for it.
+- Not shown with score consent off. This section is the spec for the card; the [daily check-in](daily-check-in.md#2-layout) layout now lists it (team decision K7).
 
 ## 13. Offline
 
@@ -489,8 +504,9 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks only b
 | Hours value | 6.5 hours | 6,5 saat (decimal comma) | 6.5時間 | Number and unit never split (non-breaking space; JA no space) |
 | Fill in other days title | Fill in other days this week? | About +60% ("Bu həftənin digər günlərini də doldurmaq istəyirsiniz?", draft) | 今週のほかの日も記録しますか？ (draft) | 2-3 lines; the helper follows |
 | Day rows | Thursday 26 November | "26 noyabr, cümə axşamı" (long weekday names) | 11月26日（木） | Date wraps; never truncated |
-| WHO-5 statements and answers | Official text | **Is there a validated Azerbaijani WHO-5?** (F1). If not, the flag stays off for AZ | Official JA version (精神的健康状態表 WHO-5) | Never shortened; "More answers below" at 200% |
-| Purpose answers | Not really · Somewhat · Mostly · Strongly | Seima | Seima | Wrap |
+| WHO-5 statements and answers | Official text (WHO 2024) | An academic validated translation exists (Aliyev et al. 2024), but it is not a WHO-issued text and its answer labels aren't published: **flag off for AZ at launch** (F1) | Official WHO-5-J (WHO-5精神的健康状態表, Awata et al.), six answers from いつも to まったくない; item text from the authors' source file **(verify)** | Never shortened; "More answers below" at 200% |
+| Purpose answers | Not really · A little · Mostly · Completely, under "How true is this for you?" (F5) | Draft: "Elə də yox · Bir az · Əsasən · Tamamilə" (Seima) | Draft: あまりあてはまらない・少しあてはまる・かなりあてはまる・とてもあてはまる (Seima) | Wrap |
+| Close people (F4) | How many people could you count on if you had a problem? | Draft: "Probleminiz olsa, neçə nəfərə arxalana bilərsiniz?" (never "böhran") | Draft: 困ったときに頼れる人は何人いますか？ (never 「危機」) | Wraps to 2-3 lines |
 | Groups question | …club, team, volunteer group, class or community… | LOC: mosque or religious groups count as a community | LOC: 町内会, サークル | 4-5 lines at 200%; fine |
 | Focus title (G41) | Next week's focus | Gələn həftənin hədəfi | 来週の目標 | Fits |
 | Ideas line | Ideas for Activity | "{area} üçün fikirlər" ("üçün" is a separate word, so no suffix on the placeholder) | 「{area}のアイデア」 or 「…のヒント」 (Seima) | Fits |
@@ -527,7 +543,9 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks only b
 12. Strength workout in Health 10 days ago: no strength question. None in 28 days: question shown.
 13. Smoker not in quit mode, answer lower than last week: offer appears in place; "Not now" hides it for 4 weeks; "See the quit plan" opens and Back returns with the answer kept. Quit mode: no cigarettes question; "6 smoke-free days this week" is the first "went well" line.
 14. 2 check-in days this week: "Fill in other days" lists up to 6 earlier days, newest first, never today or days before onboarding; answers save to those days' `checkins`; Food question 2 untouched stays null.
-15. Second review in a new month: WHO-5 shown, intro line on statement 1 only, official answer order, "Need help?" link on every statement; answering "At no time" five times opens nothing and shows nothing.
+15. Second review in a new month: WHO-5 shown, the official instruction on statement 1 only and "Over the last two weeks" on 2-5, official answer order ("All of the time" first in EN, 「いつも」 first in JA), "Need help?" link on every statement in the same place; answering "At no time" five times opens nothing and shows nothing. AZ: no WHO-5 screens (flag off).
+15a. Cigarettes answer 0 (smoker not in quit mode): "No cigarettes this week. Would a quit plan help you stay smoke-free?"; smoking status and score unchanged. The offer shown in week 1 (no tap on "Not now") doesn't show in weeks 2-4.
+15b. Insight: 4 alcohol-free and 4 drinking days with sleep in the last 28, median difference 40 minutes: "Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days." 3 days in one group, or a difference in the other direction: no card.
 16. WHO-5 with statement 3 skipped: no `periodic_answers` row; WHO-5 not offered again this month.
 17. Whole review skipped in a new month: WHO-5 offered in the next review.
 18. Monthly and quarterly both due: only monthly; quarterly comes the next week.
@@ -543,6 +561,9 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks only b
 28. Screen reader on: no auto-advance; "Continue" in the footer; focus starts on the step line; steppers adjustable.
 29. 200% text, AZ, 360 x 800: nothing truncated; social follow-up appears after the stepper; "More answers below" on WHO-5; footer button always visible.
 30. No red or amber anywhere (automated colour check); no "goal", "missed" or praise words in any review string (string scan).
+31. Open the review on review day, Close after step 1: Home shows "Finish your weekly review"; tapping it opens the first screen not yet reached; after "Save my week" the card is gone (K1).
+32. Plus user, 20 days of data, 4 alcohol-free nights averaging 7 h 40 and 4 nights after drinks averaging 7 h: "You slept 40 minutes longer on alcohol-free nights." The reverse data shows no card and no placeholder (K2).
+33. Focus "A 10-minute walk after dinner" (tap type): "Done today" twice on one day counts 1; at 11:00 "Done today" for yesterday counts; at 13:00 yesterday can't be marked (K6).
 
 ## 19. Wireframes
 
@@ -652,19 +673,22 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 
 **New:** `weeklyReview.week.title`, `.insightTeaser`, `.vegetableDays`, `.sleepNights`, `.checkInDays`; `weeklyReview.typicalDay.helper`; `weeklyReview.value.days`, `.hours`, `.cigarettes`; `weeklyReview.sameAsLastWeek`; `weeklyReview.q.halfAndHalf`, `.strengthHelper`, `.strengthLogged`, `.sittingHoursAll`, `.sittingHelper`, `.quitOfferOpen`; `weeklyReview.otherDays.helper`, `.add`, `.added`, `.foodQuestion`, `.limitQuestion`, `.drinksTitle`; `weeklyReview.who5.timeFrame` and the five statements and six answers (licensed text, per language); `weeklyReview.weight.title`; `weeklyReview.quarterly.intro`, `.purpose1`, `.purpose2`, purpose answers, close people answers; `weeklyReview.waist.title`; `weeklyReview.focus.ideasFor`, `.savedToast`; `weeklyReview.areaPicker.title`, `.helper`; `weeklyReview.edit.open`, `.hint`; `weeklyReview.continue`; `weeklyReview.moreBelow`; `weeklyReview.step.time` (plural minutes), `.questions`, `.monthly`, `.quarterly`, `.last`; `weeklyReview.catchUp.tag`, `.conversationDays`, `.strengthDays`, `.sittingHours`, `.screenHours`, `.cigarettes`; `home.focus.startsTomorrow`; `common.clear`, `common.changesSaved`, `common.done` (move from `checkIn` or alias).
 
+**From Dr. Fatima's answers (30 Nov):** new `weeklyReview.who5.instruction` (licensed), `weeklyReview.q.quitOfferZero`, `weeklyReview.quarterly.purposeHelper`; changed `weeklyReview.q.quitOffer`, `.q.strengthHelper`, `.insight.sleepAlcohol` (string 280), purpose answers, `weeklyReview.quarterly.closePeople` (and the onboarding screen 7 string); 293 `weeklyReview.monthly.intro` **retired** (the official instruction replaces it).
+
 **What changed since the 29 Nov draft (design):** Close ✕ in the top row and Skip in the step line; no Skip on the focus step; step lines in words per block; social follow-up has a middle answer; sitting and TV get "Same as last week", a typed value and helpers; first-tap `start` values; "Fill in other days" replaces "Any days we missed?" and is defined day by day; WHO-5 time-frame line, official answer order, "Need help?" link, complete-only storage and the per-month skip rule; weight and quarterly due rules; Purpose stored only when complete; insight is Plus-only with a Free teaser; "What went well" rules; focus with 0 days shows no count; closing line moved to the toast; Home "Starts tomorrow"; edit after done from Progress; extra check-in card spec for skipped weeks; consent off means no review.
 
 ## Open questions
 
 | # | Question | For |
 |---|---|---|
-| K1 | **Home card after opening without saving.** H8 hides the review card once the review is opened, so someone interrupted after step 1 can only get back through Progress. I recommend keeping the card on review day until "Save my week", reading "Finish your weekly review" once started (`reviewOpenedToday` becomes `reviewSavedToday`). Changes score display rules H8 and Home test 4 | Kataoka |
-| K2 | **Plus teaser in the review** (paywall 3.6): confirm it stays, once a month, never in the first review; and what personal insights contain in v1 (paywall F7). I've specified one template and the rules every insight must follow | Kataoka, Gunduz |
-| K3 | **Sitting and TV input.** Steppers are decided, but even with a typed value and "Same as last week" they are the slowest question. Option to test in the usability round: four range buttons per question that match the scoring bands. I'd test both with 5 people per language before changing anything | Kataoka |
-| K4 | **The focus picker lists measured areas only** (scoring 9). A user who wants "get a blood pressure reading" as a focus can't pick Health numbers until it has data. Fine for v1? | Kataoka |
-| K5 | **Home "Starts tomorrow"** on the focus card after saving on review day (new Home string). Alternative: the new focus starts on the review day itself | Kataoka |
-| K6 | **Focus progress counting** (Home open question 2) is still open; step 1's focus result and "0 days shows no count" depend on it | Kataoka, Hirao |
-| K7 | **The skipped-week extra card** needs a line in the daily check-in spec (I haven't edited that page). Who adds it: you in the next settlements PR, or me with the check-in 1.1 changes? | Kataoka |
+| K1 | ~~Home card after opening without saving.~~ **Decided (Kataoka, 30 Nov):** keep the card on review day until "Save my week"; "Finish your weekly review" once opened (team decision K1) | — |
+| K2 | ~~Plus teaser and what insights contain.~~ **Decided:** the teaser stays as specified; three v1 templates in 4.2 (team decision K2; closes paywall F7). Wording still needs Dr. Fatima (F2) | — |
+| K3 | ~~Sitting and TV input.~~ **Decided:** keep steppers in v1; test range buttons in the usability round (team decision K3) | — |
+| K4 | ~~Focus picker lists measured areas only.~~ **Decided:** yes for v1 (team decision K4) | — |
+| K5 | ~~Home "Starts tomorrow".~~ **Decided:** yes (team decision K5) | — |
+| K6 | ~~Focus progress counting.~~ **Decided:** the focus-day rule in team decision K6; storage is Hirao's call (H9 below) | — |
+| K7 | ~~Skipped-week extra card in the check-in spec.~~ **Decided:** Kataoka added the line to [daily check-in 2](daily-check-in.md#2-layout) in this change; this page stays the spec for the card | — |
+| H9 | **Focus days storage** (from K6): `focus.progress_days` is a count, which can't merge two phones' ticks or tell which days were counted. Proposal: store the counted local dates (`focus.done_days date[]`, union on sync; `progress_days` derived). Your call, with Gunduz for the migration | Hirao, Gunduz |
 | H1 | **`call_share`:** three answers (0, 0.5, 1) instead of two, and `null` (follow-up skipped) scored as 0.5. Alternatives: treat `null` as 0 (all in person) or leave the week unmeasured | Hirao |
 | H2 | **Onboarding strength answer** (0 · 1 · 2+): does it count as one answered week for the 2-week rule, so the first review measures strength days? | Hirao |
 | H3 | **Strength sources:** the 28-day automatic rule, and voice-logged strength sessions vs the weekly answer (answer wins; logged days count when skipped) | Hirao |
@@ -673,17 +697,93 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | H6 | **Row creation:** a row is created at the first answer, or with all answers null when a review is saved empty. Any sync or pgTAP concern with all-null rows? | Hirao |
 | H7 | **Sync mode `edit`** for `weekly_answers`: is it last write wins per row or per column? Design expects per question (as for check-ins) | Hirao |
 | H8 | **Focus weeks of 4-10 days** after a review-day change: `buddy_shared_status` matches `week_start > day − 7`, so a buddy would lose the focus for the last days of a 10-day week | Hirao, Gunduz |
-| F1 | **WHO-5:** official answer order in each language (EN starts "All of the time"; the wireframes showed the reverse), a validated Azerbaijani version (if none, WHO-5 stays off for AZ), and the "Need help?" link on WHO-5 screens | Dr. Fatima |
-| F2 | **Insight wording:** "You slept 40 minutes longer on alcohol-free nights." and the rules in 4.2 (no causal words, positive direction only, never mood, weight, health numbers or tobacco) | Dr. Fatima |
-| F3 | **Quit offer:** "You're smoking less than last time. Would a quit plan help?", shown at most once every 4 weeks, also when the answer is 0 | Dr. Fatima |
-| F4 | **"How many people could you call in a crisis?"** "Crisis" next to mood questions may read as an emergency, especially in AZ and JA. Suggest "if you needed help" (it also changes onboarding screen 7) | Dr. Fatima, Seima |
-| F5 | **Purpose answers:** "Strongly" doesn't fit a statement about yourself; suggest "Very much" | Dr. Fatima, Kataoka |
-| F6 | **Strength helper:** "weights, resistance bands, or exercises like push-ups and squats". Add heavy gardening or carrying (common for older adults)? | Dr. Fatima |
-| F7 | **Cigarettes question for other tobacco:** hookah and heated tobacco users aren't asked anything weekly. Fine for v1? | Dr. Fatima |
-| F8 | **"3 alcohol-free days this week"** in "What went well": acceptable in-app praise (never in notifications)? | Dr. Fatima |
+| F1 | ~~WHO-5 answer order, Azerbaijani version, "Need help?" on WHO-5 screens~~ **Answered** ([Dr. Fatima's answers](#dr-fatimas-answers-f1-f8-30-nov-2026)): official order per language (EN and JA start with "all of the time"); AZ off at launch; "Need help?" on every WHO-5 screen. Still open: WHO licence and the AZ authors' permission | Founder (licence), Seima |
+| F2 | ~~Insight wording~~ **Answered:** new wording and stricter rules (4.2) | — |
+| F3 | ~~Quit offer~~ **Answered:** new wording, a separate line for 0, at most once every 4 weeks | — |
+| F4 | ~~"Call in a crisis"~~ **Answered:** "How many people could you count on if you had a problem?" Still open: Kataoka applies it to onboarding screen 7 and the string inventory; Seima's AZ and JA | Kataoka, Seima |
+| F5 | ~~Purpose answers~~ **Answered:** "Not really · A little · Mostly · Completely" under "How true is this for you?" | Kataoka (accept) |
+| F6 | ~~Strength helper~~ **Answered:** add "heavy gardening such as digging"; not carrying shopping | — |
+| F7 | ~~Other tobacco~~ **Answered:** fine for v1; heated tobacco sticks recommended in the same question | Kataoka (heated tobacco) |
+| F8 | ~~"3 alcohol-free days this week"~~ **Answered:** approved, with conditions | — |
+
+## Dr. Fatima's answers (F1-F8), 30 Nov 2026
+
+**Guidance, not legal or medical advice.** Items marked **(verify)** need counsel, the licence holder or the clinical advisors ([compliance 10](../compliance/compliance.md#10-advisors-and-governance)). The copy changes are already made in the sections above.
+
+### F1. WHO-5: answer order, Azerbaijani version, "Need help?"
+
+**Answer order: the official order of each language, top to bottom.**
+- **English:** WHO's 2024 sheet (WHO/UCN/MSD/MHE/2024.1) prints the answers left to right as All of the time (5) · Most of the time (4) · More than half of the time (3) · Less than half of the time (2) · Some of the time (1) · At no time (0). On a phone, left to right becomes top to bottom, so "All of the time" is first. The wireframes' reverse order must be fixed.
+- **Japanese:** the WHO-5-J (Awata et al.) prints いつも · ほとんどいつも · 半分以上の期間を · 半分以下の期間を · ほんのたまに · まったくない (Inagaki et al. 2013, table 1), the same direction as English. Use this six-answer version; the four-answer S-WHO-5-J from the same paper has a 0-15 range and doesn't fit our 0-25 scoring. Take the five statements and the instruction from the authors' source text, not a re-translation **(verify the source file and that WHO's permission covers it)**.
+- Statements stay in the official order 1-5 and are stored in that order (Build notes).
+
+**Azerbaijani: a validated translation exists, but not one we can ship yet. WHO-5 stays off for AZ at launch** (`who5Enabled.az = false`; Mood is scored on mood trend and practice, and the wellbeing component stays unmeasured, never zero, scoring spec 6.10).
+- Aliyev, Rustamov, Satici and Nuriyeva, *BMC Psychology* 2024; 12:100: forward and back translation (Beaton method), 875 adults; confirmatory factor analysis supports the one-factor structure. It prints the Azerbaijani statements (table 2), but **not the Azerbaijani answer labels**.
+- Limits for our users: 86% women, 85% with higher education, mean age about 29, no test-retest. It is an academic translation, not one issued by WHO or the former Danish copyright holder. I couldn't confirm that an AZ file is on the old translations page **(verify)**.
+- **To turn AZ on, all of these are needed:** (1) WHO's written permission for commercial use covering translations ([licence requests](../compliance/licence-requests.md)); (2) the authors' written permission to use their text and their exact AZ answer labels in their order; (3) Seima's and the AZ native reviewer's check against the English; (4) a short cognitive test with 5 Azerbaijani speakers aged 50+. If any of these fails, AZ stays off. We don't write our own AZ WHO-5: a home-made translation isn't the validated instrument.
+- WHO's licence asks that any translation not made by WHO carry its disclaimer ("This translation was not created by the World Health Organization…"). Put it in the method page and the licences screen, not on the question screens **(verify with WHO's answer)**.
+
+**Instruction and time frame:** the 2024 sheet has no separate "Over the last two weeks" heading; the time frame sits inside the instruction. So statement 1 shows the official instruction and statements 2-5 show the short reminder. Both changes (and leaving out the example and "higher numbers" sentences, which refer to numbers we don't show) are listed as adaptations in the licence request **(verify)**. One statement per screen is a minor change to the format for electronic use (ISPOR ePRO good practice, Coons et al. 2009) **(verify)**.
+
+**"Need help?" on WHO-5 screens: yes, on every one,** always visible and the same as on the Mood card. It's what replaces any score-based alert (decision 15; compliance 2.2 rule 4; [clinical review 2](../research/expert-reviews/clinical-regulatory.md)). It must never react to the answers. WHO's sheet also says a raw score below 13 "has been suggested as a cut-off": **we never use that or any cut-off**, in code, copy, insights or analytics. Malik: a code scan that `periodic_answers.value` for `who5` is read only by the scoring formula and the export.
+
+### F2. Insight: "You slept 40 minutes longer on alcohol-free nights."
+
+Acceptable as a pattern in the user's own data, with tighter wording and rules (4.2 updated):
+- **Wording:** "Over the last 4 weeks, you slept about 40 minutes longer after alcohol-free days." The period and "about" make it a description, not a finding; "after … days" says which night is meant (the old "alcohol-free nights" was ambiguous, because the Alcohol answer belongs to a check-in day, 04:00-03:59).
+- **Pairing:** the sleep counted is the main sleep that **starts** in that check-in day (from Health or the sleep card). A night with no sleep data is left out of both groups.
+- **Thresholds (config, provisional):** 14+ days with both an Alcohol answer and sleep in the last 28; 4+ days in each group; medians; difference at least 20 minutes, shown rounded to the nearest 10. Over 120 minutes: not shown (more likely a data problem than a pattern). Drinkers only.
+- **Never:** "because", "helps", "better sleep", a guideline, a number of drinks, the reverse direction, or a link to advice. The day count is small, so the pattern may be chance; the wording must stay descriptive. Before launch I'd like one sentence on the method page: "Insights describe patterns in your own logs. They don't show cause and effect."
+
+### F3. Quit offer
+
+Approved with changes (5.5 updated):
+- **Lower but not 0:** "Fewer cigarettes than last time. Would a quit plan help?" A factual comparison, with no "you're" and no praise word, so it doesn't read as a grade.
+- **0:** "No cigarettes this week. Would a quit plan help you stay smoke-free?" ("smoking less" is wrong at 0). The answer never changes the status or the score; that needs a quit date in the quit plan or the yearly status re-check. Someone who has stopped heavy smoking suddenly may want support: the quit plan, not this line, points to a pharmacist or doctor for stop-smoking medicines (compliance 6.4; clinical review 10).
+- **Frequency:** at most once every 4 weeks **counting from when it was shown**, not only after "Not now". A weekly nudge to someone cutting down becomes pressure. Compare with the last answered week within 8 weeks; otherwise the onboarding count.
+- Never in a notification. No mention of health effects of cutting down (no claim).
+
+### F4. "How many people could you call in a crisis?"
+
+Agreed that "crisis" should go: next to WHO-5 and "Need help?", it reads as an emergency, and AZ "böhran" and JA 「危機」 are heavier still. But "if you needed help" collides with the "Need help?" crisis link (G44). **New wording: "How many people could you count on if you had a problem?"** Drafts: AZ "Probleminiz olsa, neçə nəfərə arxalana bilərsiniz?"; JA 「困ったときに頼れる人は何人いますか？」 (a common, calm phrase). The bands and scores don't change. It is app-written, not a validated instrument (scoring spec open item 7, advisor review). Change it everywhere at once, before launch (no data to compare yet): this page, onboarding screen 7, scoring spec 6.7, string inventory (Kataoka, Seima).
+
+### F5. Purpose answers
+
+"Strongly" is an agreement word without "agree", and "Somewhat" is hard to translate. Use a how-true scale with a helper: **"How true is this for you?" → Not really · A little · Mostly · Completely** (stored 1-4, scoring unchanged). JA uses the standard あてはまる scale; AZ draft "Elə də yox · Bir az · Əsasən · Tamamilə" (Seima). No answer is ever labelled, and a low answer triggers nothing. Kataoka accepts the wording; the advisors review it with item 7.
+
+### F6. Strength helper
+
+Add **heavy gardening such as digging**: UK CMO 2019 guidelines and the NHS page for older adults list heavy gardening (digging, shovelling) as muscle strengthening. I **don't** add "carrying heavy shopping" (the NHS lists it too), because almost everyone carries shopping and a self-reported yes would overcount strength days. Housework stays in Activity. Local examples for Seima: JA 「畑仕事（土を掘るなど）」, AZ "bağ işləri (məsələn, torpaq qazmaq)" (drafts).
+
+### F7. Hookah, heated tobacco and other tobacco
+
+**Fine for v1 not to ask a weekly count**: any current tobacco use scores 0 (scoring spec 6.3), and the count is never scored; it only feeds the cut-down counter and the quit offer. Hookah sessions and cigars don't compare with cigarettes per day, so a count would be noise. Two conditions:
+- Every current tobacco user, not only cigarette smokers, can reach the quit plan from the Smoke-free area and the yearly status re-check.
+- **Heated tobacco (recommendation, Kataoka decides):** in Japan it is about as common as cigarettes (2023 JASTIS internet survey: 12.4% heated tobacco vs 18.9% cigarettes in the past 30 days), and it is counted in sticks (本) like cigarettes. Asking "About how many cigarettes or heated tobacco sticks a day this week?" when the products include heated tobacco costs one string and gives those users the quit offer too.
+
+### F8. "3 alcohol-free days this week"
+
+**Approved** as an in-app "What went well" line. "Several drink-free days a week" is mainstream public-health advice (UK CMO low-risk drinking guidelines 2016), so naming them is supportive and makes no medical claim. Conditions, all already in the spec: drinkers only (non-drinkers are never asked or praised about alcohol, compliance 6.4); only days answered "None", never unanswered days; no "well done" or praise words, just the fact with a tick; never in a notification, a buddy view or a share (lock-screen and family privacy); never paired with a drinks total or a limit. It doesn't imply the other days were "bad", and it doesn't make the heavy-drinking safety note (compliance 6.4) any less needed.
+
+Sources: [WHO-5 (WHO 2024)](https://cdn.who.int/media/docs/default-source/mental-health/who-5_english-original4da539d6ed4b49389e3afe47cda2326a.pdf); [Inagaki, Awata et al. 2013, Nihon Koshu Eisei Zasshi 60(5):294, table 1 (WHO-5-J answers; it cites the Awata et al. WHO-5-J validation)](https://www.jsph.jp/docs/magazine/2013/05/60-5_294.pdf); [Aliyev et al. 2024, Azerbaijani WHO-5, BMC Psychology 12:100](https://pmc.ncbi.nlm.nih.gov/articles/PMC10900660/); [NHS physical activity guidelines for older adults](https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-older-adults/); [UK CMOs' low risk drinking guidelines](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/545937/UK_CMOs__report.pdf); [HTP and cigarette use in Japan, 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10937248/).
 
 ## Team decisions
 
 > **Kataoka, 29 Nov 2026**
 > 1. **Sitting and TV are asked of everyone.** No device measures sitting or TV time reliably on both platforms, so both are self-reported in the weekly review, with or without a watch. Watch stand hours are not used. Details in [scoring spec 6.1](../scoring/scoring-spec.md#61-activity-15). This adds about 10 seconds for watch users; the normal week stays under 1 minute.
 > 2. **The weekly review runs in the baseline week, from onboarding day 3.** A review on day 1 or 2 has almost nothing to show, so it is skipped and the first review moves to the next week. From day 3 it runs, because its questions are the only source for strength days, social days and sitting and TV; skipping the whole first week would delay those areas by a week. The first review is short: no insight, no WHO-5, no quarterly block, plus "Your typical day". This settles open point 1 in [score display rules](score-display-rules.md).
+
+> **Kataoka, 30 Nov 2026: Halimat's K1-K7** (all as Halimat recommended unless said otherwise)
+> 1. **K1: Home's review card stays until "Save my week".** On review day the card shows "Your weekly review is ready · about 1 minute" until the review is opened, then **"Finish your weekly review"** (`home.review.finish` **new**) until it is saved or the review window ends. It opens at the first screen not yet reached (as Progress "Continue"). Reason: someone interrupted after step 1 (a phone call is the common case at 60+) should find the way back on Home, not only in Progress; the weekly review is a P0 retention moment. Local state `reviewOpenedToday` becomes `reviewSavedToday` (plus `reviewStartedToday` for the label). Updated: [score display rules](score-display-rules.md) H8 and rule 9, [Home test 4](home-and-pillars.md#9-test-cases-for-malik).
+> 2. **K2: the teaser stays and insights have a short v1 list.** The Plus teaser stays as in 4.3 and [paywall 3.6](paywall.md#3-when-the-paywall-appears): a text link, at most once a calendar month, never in the first review, hidden offline, never for paid users. Insights in v1 are exactly the three templates in 4.2 (sleep on alcohol-free nights, sleep after active days, most active weekday), under the 4.2 rules. Three is enough to make the paywall row honest for most users after 14 days; more templates wait for real data after launch. The paywall row now says "after 14 days of data". Closes paywall F7. Gunduz: the insight function on the phone (pure function over the day records, with unit tests for each threshold and for "never negative"); Dr. Fatima: wording (F2).
+> 3. **K3: steppers stay for v1.** Sitting and TV keep the stepper with a typed value and "Same as last week". Halimat adds a range-button variant (four buttons per question, matching the scoring bands) to the usability round; 5 people per language try both. We switch only if range buttons are clearly faster with the same answers; the result comes back to Kataoka. No build work on range buttons before then.
+> 4. **K4: the focus picker lists only areas with data.** Scoring 9 suggests from measured areas, and a focus in an area with no data would have no way to count progress. The helper line already says how to add more from Home. A "get a reading" style focus for Health numbers waits for the usability round.
+> 5. **K5: "Starts tomorrow" yes.** A focus saved on review day starts the next day (the focus week is review day + 1 to the next review day), so the review day is never counted twice. Home shows "Starts tomorrow" in place of the bar until then (`home.focus.startsTomorrow`).
+> 6. **K6: focus-day counting rule.** Also closes [Home open question 2](home-and-pillars.md#10-open-questions-home-build).
+>    - A **focus day** is a check-in day (04:00 to 03:59 local, as `checkIn.dayStartsAt`) inside the focus week on which the action was done. Each day counts once, whatever the source; the count never goes above 7.
+>    - Each focus library action has a **check type**. **Automatic** where the phone can see it (for example steps at or over the action's number, a walk of at least the action's minutes from Apple Health or Health Connect, a night in the 7-9 hour band): the day counts when the data arrives. **Tap** for everything else: one **"Done today"** button in focus detail. Automatic actions also show the button, so a missing watch never costs a day.
+>    - "Done today" can also mark **yesterday** until 12:00 (the check-in morning window), and a tap can be undone the same day. No other past days, no reminders about undone days.
+>    - A counted day stays counted, even if the data later changes or disappears (as Home section 5 already says).
+>    - "Reached" is when the count meets the action's target ("5 of 5 days · done for this week"); days after that still count but the line doesn't change. **Focus progress never changes the score** and adds nothing to buddy sharing beyond what `buddy_shared_status` already holds.
+>    - Focus detail (the screen behind the Home focus card, with "Done today" and "Change focus") is in v1 as part of PRD F5. **Halimat** specs it next; **Hirao** decides storage (H9).
+> 7. **K7: the skipped-week card is listed in the daily check-in spec.** I added one line to [daily check-in 2](daily-check-in.md#2-layout) pointing to section 12.1, which stays the spec. No check-in 1.1 needed for it.
