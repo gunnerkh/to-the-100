@@ -25,3 +25,19 @@ Each icon shows the score ring at 68%. The ring is the app's main visual, and it
     - a monochrome or tinted version
     - the store artwork
   - Malik uses the chosen icons in the 5-second user test.
+
+## Round 2: variations on sample 3, the sun ring (30 Nov 2026)
+
+The founder liked sample 3. These variations keep the sun-and-ring idea:
+
+| | Sample | Idea |
+|---|---|---|
+| A | ![Sunrise](sun/sun-a-sunrise.svg) | Half a sun rising over a horizon line: a new day, a fresh start |
+| B | ![Rays](sun/sun-b-rays.svg) | A smaller sun with 8 short rays: the most obviously a sun, but busier at small sizes |
+| C | ![Sun on ring](sun/sun-c-sun-on-ring.svg) | The sun sits at the end of the progress arc, like the sun moving across the day |
+| D | ![Sky](sun/sun-d-sky.svg) | Sample 3 on a pale blue sky: the sunny-day feel, cooler |
+| E | ![Warm bold](sun/sun-e-warm-bold.svg) | Orange background with a cream ring: the strongest on a busy home screen |
+| F | ![Big sun](sun/sun-f-big-sun.svg) | Thicker ring with no track and a bigger sun: the clearest at small sizes |
+| G | ![Evening](sun/sun-g-evening.svg) | Navy evening version, a candidate for the iOS dark-mode icon |
+
+E or F works well as the main icon, with G as its dark-mode version (iOS 18 and later supports dark and tinted icons).
