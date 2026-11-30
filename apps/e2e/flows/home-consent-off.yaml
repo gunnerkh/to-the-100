@@ -78,6 +78,9 @@ env:
     visible:
       id: home.notBuilt
     timeout: 5000
+# The consent-off card opens the score consent screen.
+- assertVisible:
+    id: home.notBuilt.target.scoreConsent
 - tapOn:
     id: home.notBuilt.back
 - extendedWaitUntil:
