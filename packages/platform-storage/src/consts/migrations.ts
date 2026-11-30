@@ -141,4 +141,73 @@ export const migrations: readonly Migration[] = [
       'CREATE UNIQUE INDEX food_days_day_live ON food_days (day) WHERE deleted = 0',
     ],
   },
+  {
+    version: 6,
+    name: 'create_weekly_review',
+    // The weekly review (docs/design/weekly-review.md, Build notes; architecture 5.3.4). Columns follow the backend
+    // tables `weekly_answers`, `periodic_answers` and `focus`. Every answer column is nullable: NULL means "not
+    // answered or not shown", never "no"; 0 is a real answer.
+    statements: [
+      // One live row per review week (`week_start` = review day − 6). Created at the first saved answer, or empty
+      // with only `completed_at` when a review is saved with nothing answered (H6). `completed_at` is set once by
+      // "Save my week" and never cleared (H5).
+      `CREATE TABLE weekly_answers (
+        id TEXT PRIMARY KEY NOT NULL,
+        week_start TEXT NOT NULL CHECK (week_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        social_days INTEGER CHECK (social_days BETWEEN 0 AND 7),
+        call_share REAL CHECK (call_share BETWEEN 0 AND 1),
+        strength_days INTEGER CHECK (strength_days BETWEEN 0 AND 7),
+        sitting_hours REAL CHECK (sitting_hours BETWEEN 0 AND 24),
+        tv_hours REAL CHECK (tv_hours BETWEEN 0 AND 24),
+        cigarettes INTEGER CHECK (cigarettes BETWEEN 0 AND 1000),
+        completed_at TEXT,
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT
+      ) STRICT`,
+      'CREATE UNIQUE INDEX weekly_answers_week_live ON weekly_answers (week_start) WHERE deleted = 0',
+      // WHO-5, purpose, close people, groups, waist and typed weight (H4). Stored only when complete: WHO-5 and
+      // purpose drafts stay in weekly_review_state. `item_answers` is a JSON array of the item answers.
+      `CREATE TABLE periodic_answers (
+        id TEXT PRIMARY KEY NOT NULL,
+        answer_type TEXT NOT NULL CHECK (answer_type IN ('who5', 'purpose', 'close_people', 'groups', 'waist', 'weight')),
+        answered_on TEXT NOT NULL CHECK (answered_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        value REAL NOT NULL CHECK (value >= 0),
+        item_answers TEXT CHECK (
+          item_answers IS NULL OR (json_valid(item_answers) AND json_type(item_answers) = 'array' AND json_array_length(item_answers) <= 10)
+        ),
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT,
+        CHECK (answer_type <> 'weight' OR value BETWEEN 20 AND 400)
+      ) STRICT`,
+      'CREATE INDEX periodic_answers_type_day ON periodic_answers (answer_type, answered_on)',
+      // One live focus per focus week (`week_start` = review day + 1). `action` is the focus library id, never
+      // translated text. A focus week can be 4-10 days after a review-day change, so progress_days goes to 10 (H8).
+      `CREATE TABLE focus (
+        id TEXT PRIMARY KEY NOT NULL,
+        week_start TEXT NOT NULL CHECK (week_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        pillar TEXT NOT NULL CHECK (pillar IN (
+          'activity', 'food', 'smokeFree', 'fitness', 'healthNumbers', 'sleep',
+          'familyFriends', 'alcohol', 'body', 'mood', 'purpose'
+        )),
+        action TEXT NOT NULL CHECK (length(action) BETWEEN 1 AND 64),
+        progress_days INTEGER NOT NULL DEFAULT 0 CHECK (progress_days BETWEEN 0 AND 10),
+        dismissed_pillars TEXT NOT NULL DEFAULT '[]' CHECK (
+          json_valid(dismissed_pillars) AND json_type(dismissed_pillars) = 'array' AND json_array_length(dismissed_pillars) <= 11
+        ),
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT
+      ) STRICT`,
+      'CREATE UNIQUE INDEX focus_week_live ON focus (week_start) WHERE deleted = 0',
+      // Local only, never synced (Build notes, gap 2): drafts, "WHO-5 skipped this month", "quit offer hidden until",
+      // "teaser shown this month", the skipped-week card offered today. Values are the app's own JSON.
+      `CREATE TABLE weekly_review_state (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      ) STRICT`,
+    ],
+  },
 ]

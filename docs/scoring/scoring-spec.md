@@ -351,6 +351,9 @@ The full config also holds every rule and table in section 6, under these keys:
 | Smoke-free status points, quit-year bands, home penalty, quit mode (6.3) | `smokeFree` |
 | VO2 max percentile 10 to 75, estimate maximum 2 (6.4) | `fitness.vo2maxPercentile`, `fitness.cardioEstimateMax` |
 | Strength days full at 2 (6.4) | `fitness.strengthDays` |
+| Automatic strength users: a strength workout in the last 28 days (6.4; architecture 5.3.4, H3) | `fitness.automaticWindowDays` |
+| Calls count as half a day; a skipped "in person or by phone?" follow-up scores as 0.5 (6.7; architecture 5.3.4, H1) | `familyFriends.callWeight`, `familyFriends.callShareWhenUnanswered` |
+| Validity of weekly and periodic answers (5): sitting and TV 21 days, the 4-week average, WHO-5 60 days, purpose 122 days (4 months), close people and groups 183 days (6 months), weight 90 days, waist 180 days | `freshness` |
 | Health numbers: 1 point for a recent value, valid 365 days (6.5) | `healthNumbers` |
 | Sleep duration table, regularity points (6.6) | `sleep.duration`, `sleep.regularity` |
 | Social-day bands, close-people points, group points (6.7) | `familyFriends` |
@@ -389,7 +392,7 @@ Proposed answers, evidence and an accept/change box for each item are in the [ad
 4. Alcohol limits and heavy-day thresholds. The founder chose the stricter defaults for every market, Japan included (decision 31); advisors confirm the values, and any change goes back to the founder.
 5. Vaping points (currently 3 of 13).
 6. Food groups and the salt rule with local food examples (Azerbaijani and Japanese).
-7. Purpose statements and social questions (wording and validation).
+7. Purpose statements and social questions (wording and validation). Dr. Fatima's wording changes, 30 Nov 2026 ([weekly review F4 and F5](../design/weekly-review.md#dr-fatimas-answers-f1-f8-30-nov-2026)), for the advisors to confirm: close people asked as "How many people could you count on if you had a problem?" (no "crisis"; bands and points unchanged; Kataoka applies it in 6.7 and onboarding screen 7); purpose answers "Not really · A little · Mostly · Completely" under "How true is this for you?" (still 1-4). WHO-5 is off for Azerbaijani at launch, so AZ users' wellbeing component stays unmeasured until a usable AZ version is cleared (F1).
 8. Whether people with diabetes should be scored on blood sugar.
 9. Sleep regularity for phone-only users.
 10. Level thresholds (0.45 and 0.80) after testing with real users.

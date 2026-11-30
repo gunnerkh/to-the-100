@@ -24,7 +24,8 @@ const drinksFor: Record<DrinksChoice, number> = { none: 0, '1': 1, '2': 2, three
 // Card C (drinkers with score consent; a day card). "None" is 0 drinks, a real answer. Every "1 drink" example is
 // 10 g of pure alcohol; larger containers show their count (scoring spec 6.8, glossary G52).
 // TODO(Halimat): drink pictures per language; until then the sizes are text in a "See drink sizes" link.
-export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay }: CardProps) => {
+export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayout, headerRef, onSnapOrSay, pastDay = false }: CardProps) => {
+  const base = pastDay ? 'weeklyReview.otherDays.open.drinks' : 'checkIn.drinks'
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const { fontScale } = useWindowDimensions()
@@ -36,8 +37,8 @@ export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayou
   return (
     <CheckInCard
       eyebrow={dayTag}
-      title={t(dayTag ? 'checkIn.drinks.titleYesterday' : 'checkIn.drinks.title')}
-      testID="checkIn.drinks"
+      title={t(pastDay ? 'weeklyReview.otherDays.drinksTitle' : dayTag ? 'checkIn.drinks.titleYesterday' : 'checkIn.drinks.title')}
+      testID={base}
       cardName={t('checkIn.cardName.drinks')}
       isAnswered={isCardAnswered('drinks', answers)}
       onClear={() => onAnswer(clearPatch.drinks)}
@@ -48,10 +49,10 @@ export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayou
         <View style={styles.choices}>
           <SingleChoice
             options={[
-              { value: 'none', label: t('checkIn.drinks.none'), testID: 'checkIn.drinks.answer.none' },
-              { value: '1', label: numberFormat.format(1), testID: 'checkIn.drinks.answer.1' },
-              { value: '2', label: numberFormat.format(2), testID: 'checkIn.drinks.answer.2' },
-              { value: 'threeOrMore', label: t('checkIn.drinks.threeOrMore'), testID: 'checkIn.drinks.answer.3plus' },
+              { value: 'none', label: t('checkIn.drinks.none'), testID: `${base}.answer.none` },
+              { value: '1', label: numberFormat.format(1), testID: `${base}.answer.1` },
+              { value: '2', label: numberFormat.format(2), testID: `${base}.answer.2` },
+              { value: 'threeOrMore', label: t('checkIn.drinks.threeOrMore'), testID: `${base}.answer.3plus` },
             ]}
             selected={choice}
             onSelect={(next: DrinksChoice) => {
@@ -65,25 +66,25 @@ export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayou
           />
         </View>
         {/* Opens Snap or say on the voice screen. */}
-        <Pressable
+        {pastDay ? null : (<Pressable
           accessibilityRole="button"
           accessibilityLabel={t('checkIn.drinks.voiceA11yLabel')}
           onPress={() => onSnapOrSay?.('voice')}
-          testID="checkIn.drinks.voice"
+          testID={`${base}.voice`}
           style={({ pressed }) => [styles.mic, { borderColor: themeColors.accent, opacity: pressed ? 0.7 : 1 }]}
         >
           <Ionicons name="mic-outline" size={24} color={themeColors.accent} />
-        </Pressable>
+        </Pressable>)}
       </View>
       {loggedGrams > 0 ? (
-        <AppText variant="secondary" testID="checkIn.drinks.fromLogs">
+        <AppText variant="secondary" testID={`${base}.fromLogs`}>
           {t('checkIn.drinks.fromLogs', { count: displayDrinkCount(loggedGrams) })}
         </AppText>
       ) : null}
       {choice === 'threeOrMore' ? (
         <Stepper
           label={t('checkIn.drinks.countLabel')}
-          testID="checkIn.drinks.count"
+          testID={`${base}.count`}
           value={answers.drinks}
           onChange={(drinks) => onAnswer({ drinks })}
           min={checkInDrinksStepper.start}
@@ -94,7 +95,7 @@ export const DrinksCard = ({ answers, day, onAnswer, onFinished, dayTag, onLayou
         />
       ) : null}
       <AppText variant="secondary">{t('checkIn.drinks.helper')}</AppText>
-      <Disclosure label={t('checkIn.drinks.sizesLink')} testID="checkIn.drinks.sizes">
+      <Disclosure label={t('checkIn.drinks.sizesLink')} testID={`${base}.sizes`}>
         <View style={styles.sizes}>
           <AppText>{t('checkIn.drinks.oneDrinkTitle')}</AppText>
           <AppText variant="secondary">{t('checkIn.drinks.oneDrinkExamples')}</AppText>

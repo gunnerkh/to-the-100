@@ -14,8 +14,13 @@ import { TodayCard } from './TodayCard'
 import type { OpenHomeLink } from './types'
 
 // Toasts on Home: check-in Done, changed answers, and a saved Snap or say log.
-const toastTextKey = { checkInDone: 'checkIn.doneToast', changesSaved: 'checkIn.changesSaved', snapSaved: 'snap.saved' } as const
-const toastTestId = { checkInDone: 'home.toast.checkInDone', changesSaved: 'home.toast.changesSaved', snapSaved: 'home.toast.snapSaved' } as const
+const toastTextKey = { checkInDone: 'checkIn.doneToast', changesSaved: 'common.changesSaved', snapSaved: 'snap.saved' } as const
+const toastTestId = {
+  checkInDone: 'home.toast.checkInDone',
+  changesSaved: 'home.toast.changesSaved',
+  snapSaved: 'home.toast.snapSaved',
+  weekSaved: 'home.toast.weekSaved',
+} as const
 
 export type HomeScreenProps = {
   onOpen: OpenHomeLink
@@ -28,13 +33,13 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
-  const { services } = useOnboarding()
+  const { services, answers } = useOnboarding()
   const { status, toast, dismissToast } = useCheckIn()
   const home = useHomeView()
   const isLarge = home.layout === 'large'
   const locale = localeFor(i18n.language, services.region)
 
-  const review = home.showReviewCard ? <ReviewCard onOpen={onOpen} /> : null
+  const review = home.showReviewCard ? <ReviewCard onOpen={onOpen} isStarted={home.reviewStarted} /> : null
 
   return (
     <View style={styles.screen}>
@@ -57,7 +62,8 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
       </ScrollView>
       {toast ? (
         <Toast
-          text={t(toastTextKey[toast])}
+          // "Week saved. See you next Sunday." uses the user's review day (weekly review section 8).
+          text={toast === 'weekSaved' ? t(`weeklyReview.focus.savedToast.${answers.rhythm.reviewDay}`) : t(toastTextKey[toast])}
           onHide={dismissToast}
           testID={toastTestId[toast]}
         />

@@ -1,0 +1,315 @@
+import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
+import { checkInRecord } from './checkInTestHarness'
+import { focusIdeaById } from './consts'
+import {
+  catchUpQuestionFor,
+  currentFocusFor,
+  dismissedPillarsFor,
+  emptyLocalState,
+  firstReviewDayFor,
+  focusToSave,
+  ideasFor,
+  isFirstReview,
+  isQuietWeek,
+  isReviewEligible,
+  monthlyDueFor,
+  onboardingStrengthWeekStart,
+  otherDaysFor,
+  planReview,
+  quarterlyDueFor,
+  quitOfferFor,
+  reviewWeekFor,
+  skippedWeekFor,
+  socialDaysPatch,
+  stepLineFor,
+  wentWellLines,
+  withCatchUpOffered,
+  type WeekFacts,
+} from './weeklyReview'
+import { weeklyScoringSources } from './weeklyReviewScore'
+
+// Sunday 29 November 2026 is a review day for the default review day (Sunday).
+const sunday = '2026-11-29'
+const week = reviewWeekFor(sunday)
+
+const weekRow = (weekStart: string, answers: Partial<WeeklyAnswersRecord> = {}): WeeklyAnswersRecord => ({
+  id: `w-${weekStart}`,
+  weekStart,
+  socialDays: null,
+  callShare: null,
+  strengthDays: null,
+  sittingHours: null,
+  tvHours: null,
+  cigarettes: null,
+  completedAt: null,
+  updatedAt: 't',
+  ...answers,
+})
+
+const periodic = (answerType: PeriodicAnswerRecord['answerType'], answeredOn: string, value = 1): PeriodicAnswerRecord => ({
+  id: `p-${answerType}-${answeredOn}`,
+  answerType,
+  answeredOn,
+  value,
+  itemAnswers: null,
+  updatedAt: 't',
+})
+
+const focusRow = (weekStart: string, answers: Partial<FocusRecord> = {}): FocusRecord => ({
+  id: `f-${weekStart}`,
+  weekStart,
+  pillar: 'activity',
+  action: 'activity.walkAfterDinner',
+  progressDays: 0,
+  dismissedPillars: [],
+  updatedAt: 't',
+  ...answers,
+})
+
+describe('review weeks', () => {
+  it('runs on the 7 days ending on the review day; focus starts the day after', () => {
+    expect(week).toMatchObject({ weekStart: '2026-11-23', focusWeekStart: '2026-11-30' })
+    expect(week.days).toHaveLength(7)
+    expect(week.days.at(-1)).toBe(sunday)
+  })
+
+  it('test 1: review day on onboarding day 2 has no review; the first one is a week later (day 9)', () => {
+    expect(isReviewEligible(sunday, '2026-11-28')).toBe(false)
+    expect(firstReviewDayFor('2026-11-28', 'sun')).toBe('2026-12-06')
+  })
+
+  it('test 2: review day on onboarding day 3 runs and is the first review', () => {
+    expect(isReviewEligible(sunday, '2026-11-27')).toBe(true)
+    expect(isFirstReview(sunday, '2026-11-27', 'sun')).toBe(true)
+    expect(isFirstReview('2026-12-06', '2026-11-27', 'sun')).toBe(false)
+  })
+
+  it('H2: the onboarding strength week is the one before the review week containing the onboarding day', () => {
+    // Onboarding Wednesday 25 November: its review week is 23-29 November, so the row is for 16 November.
+    expect(onboardingStrengthWeekStart('2026-11-25', 'sun')).toBe('2026-11-16')
+  })
+})
+
+describe('the plan (section 3)', () => {
+  const base = {
+    typicalDayKnown: true,
+    asksStrength: true,
+    asksCigarettes: false,
+    hasOtherDays: false,
+    monthly: { who5: false, weight: false },
+    quarterly: { purpose: false, closePeople: false, groups: false, waist: false },
+  }
+
+  it('a normal week: step 1, social, strength, sitting and TV, focus', () => {
+    expect(planReview(base)).toEqual(['week', 'social', 'strength', 'sitting', 'focus'])
+  })
+
+  it('the first review asks "Your typical day" first', () => {
+    expect(planReview({ ...base, typicalDayKnown: false })[1]).toBe('typicalDay')
+  })
+
+  it('test 18: monthly and quarterly both due shows only the monthly block', () => {
+    const screens = planReview({
+      ...base,
+      monthly: { who5: true, weight: true },
+      quarterly: { purpose: true, closePeople: true, groups: true, waist: false },
+    })
+    expect(screens).toEqual(['week', 'social', 'strength', 'sitting', 'who5.0', 'who5.1', 'who5.2', 'who5.3', 'who5.4', 'weight', 'focus'])
+  })
+
+  it('step lines count only the screens of their block', () => {
+    const screens = planReview({ ...base, asksCigarettes: true, hasOtherDays: true })
+    expect(stepLineFor(screens, 2)).toEqual({ block: 'questions', current: 2, total: 5 })
+    expect(stepLineFor(screens, screens.length - 1)).toMatchObject({ block: 'focus' })
+  })
+})
+
+describe('monthly block (section 6)', () => {
+  const input = {
+    isFirstReview: false,
+    reviewDay: sunday,
+    language: 'en' as const,
+    periodic: [],
+    state: emptyLocalState,
+    onboardingWeightDay: null,
+    hasSmartScale: false,
+  }
+
+  it('never in the first review', () => {
+    expect(monthlyDueFor({ ...input, isFirstReview: true })).toEqual({ who5: false, weight: false })
+  })
+
+  it('WHO-5 stays off while the licence flag is off (every language at launch)', () => {
+    expect(monthlyDueFor(input).who5).toBe(false)
+  })
+
+  it('weight is due without a smart scale when the latest weight is older than 28 days', () => {
+    expect(monthlyDueFor({ ...input, onboardingWeightDay: '2026-10-01' }).weight).toBe(true)
+    expect(monthlyDueFor({ ...input, periodic: [periodic('weight', '2026-11-15', 70)] }).weight).toBe(false)
+    expect(monthlyDueFor({ ...input, hasSmartScale: true }).weight).toBe(false)
+  })
+})
+
+describe('quarterly block (section 7)', () => {
+  const input = { reviewDay: sunday, firstReviewDay: '2026-08-30', periodic: [], state: emptyLocalState, onboardingClosePeopleDay: null }
+
+  it('test 19: due 13 weeks after the first review; waist only for users who added one', () => {
+    expect(quarterlyDueFor(input)).toEqual({ purpose: true, closePeople: true, groups: true, waist: false })
+    expect(quarterlyDueFor({ ...input, periodic: [periodic('waist', '2026-01-01', 80)] }).waist).toBe(true)
+  })
+
+  it('not before 13 weeks, and not again within 13 weeks of the last block', () => {
+    expect(quarterlyDueFor({ ...input, firstReviewDay: '2026-09-06' }).purpose).toBe(false)
+    expect(quarterlyDueFor({ ...input, state: { ...emptyLocalState, lastQuarterlyOn: '2026-10-04' } }).purpose).toBe(false)
+  })
+
+  it('a recent answer is not due again', () => {
+    expect(quarterlyDueFor({ ...input, periodic: [periodic('purpose', '2026-11-01', 3)] }).purpose).toBe(false)
+  })
+})
+
+describe('fill in other days (5.6)', () => {
+  it('test 14: lists earlier empty days newest first, never today or days before onboarding', () => {
+    const records = [checkInRecord('2026-11-26', { goodGroups: ['fruit'], limitAnswer: false, drinks: 0 }), checkInRecord('2026-11-28', { mood: 3 })]
+    expect(otherDaysFor({ week, today: sunday, onboardingDay: '2026-11-24', records, isDrinker: true })).toEqual([
+      '2026-11-28',
+      '2026-11-27',
+      '2026-11-25',
+      '2026-11-24',
+    ])
+  })
+
+  it('is not shown with 4 or more check-in days', () => {
+    const records = ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'].map((day) => checkInRecord(day, { mood: 3 }))
+    expect(otherDaysFor({ week, today: sunday, onboardingDay: '2026-11-01', records, isDrinker: true })).toEqual([])
+  })
+})
+
+describe('what went well (4.1)', () => {
+  const facts = (overrides: Partial<WeekFacts> = {}): WeekFacts => ({
+    days: week.days,
+    records: [],
+    loggedVegetableDays: [],
+    stepsByDay: new Map(),
+    stepGoal: 8000,
+    activityMeasured: true,
+    sleepHoursByDay: new Map(),
+    quitMode: false,
+    isDrinker: true,
+    ...overrides,
+  })
+
+  it('shows the first two lines that qualify, in order', () => {
+    const records = week.days.slice(0, 4).map((day) => checkInRecord(day, { drinks: 0, goodGroups: ['vegetables'] }))
+    const steps = new Map(week.days.slice(0, 3).map((day) => [day, 9000]))
+    expect(wentWellLines(facts({ records, stepsByDay: steps }))).toEqual([
+      { kind: 'stepsDays', count: 3, goal: 8000 },
+      { kind: 'alcoholFreeDays', count: 4 },
+    ])
+  })
+
+  it('F8: alcohol-free days only for drinkers, and only days answered "None"', () => {
+    const records = [checkInRecord(week.days[0] ?? '', { drinks: 0 }), checkInRecord(week.days[1] ?? '', { drinks: 0 }), checkInRecord(week.days[2] ?? '', { mood: 3 })]
+    expect(wentWellLines(facts({ records, isDrinker: false }))).toEqual([])
+    expect(wentWellLines(facts({ records }))).toEqual([{ kind: 'alcoholFreeDays', count: 2 }])
+  })
+
+  it('a quiet week has no answers, no steps and no sleep', () => {
+    expect(isQuietWeek(facts())).toBe(true)
+    expect(isQuietWeek(facts({ sleepHoursByDay: new Map([[sunday, 7]]) }))).toBe(false)
+  })
+})
+
+describe('answers (rule 1: unanswered is not "no")', () => {
+  it('test 6: social days 0 stores 0 and clears the call share', () => {
+    expect(socialDaysPatch(0)).toEqual({ socialDays: 0, callShare: null })
+    expect(socialDaysPatch(null)).toEqual({ socialDays: null, callShare: null })
+    expect(socialDaysPatch(4)).toEqual({ socialDays: 4 })
+  })
+})
+
+describe('quit offer (5.5, Dr. Fatima F3)', () => {
+  const base = { weekStart: week.weekStart, weeks: [weekRow('2026-11-16', { cigarettes: 12 })], onboardingPerDay: 15, shownOn: null, today: sunday }
+
+  it('offers "lower" below the last answered week, "zero" at 0, nothing otherwise', () => {
+    expect(quitOfferFor({ ...base, answer: 10 })).toBe('lower')
+    expect(quitOfferFor({ ...base, answer: 0 })).toBe('zero')
+    expect(quitOfferFor({ ...base, answer: 12 })).toBeNull()
+    expect(quitOfferFor({ ...base, answer: null })).toBeNull()
+  })
+
+  it('compares with onboarding when no week in the last 8 is answered', () => {
+    expect(quitOfferFor({ ...base, weeks: [], answer: 14 })).toBe('lower')
+  })
+
+  it('is not shown again for 4 weeks after it was shown', () => {
+    expect(quitOfferFor({ ...base, answer: 10, shownOn: '2026-11-08' })).toBeNull()
+    expect(quitOfferFor({ ...base, answer: 10, shownOn: '2026-10-31' })).toBe('lower')
+  })
+})
+
+describe('focus (section 8, H8)', () => {
+  it("Home's focus is the latest row that started on or before today, at most 10 days back", () => {
+    const rows = [focusRow('2026-11-16'), focusRow('2026-11-23', { pillar: 'sleep' }), focusRow('2026-11-30')]
+    expect(currentFocusFor(rows, sunday)?.weekStart).toBe('2026-11-23')
+    expect(currentFocusFor([focusRow('2026-11-19')], sunday)).toBeNull()
+  })
+
+  it('test 21: nothing ticked keeps this week\'s focus as a copy with progress 0', () => {
+    const current = focusRow('2026-11-23', { progressDays: 4 })
+    expect(focusToSave({ kind: 'none' }, { focusWeekStart: '2026-11-30', current, suggested: 'activity' })).toEqual({
+      weekStart: '2026-11-30',
+      pillar: 'activity',
+      action: 'activity.walkAfterDinner',
+      progressDays: 0,
+      dismissedPillars: [],
+    })
+    expect(focusToSave({ kind: 'none' }, { focusWeekStart: '2026-11-30', current: null, suggested: 'activity' })).toBeNull()
+  })
+
+  it('test 22: another area than the suggested one dismisses the suggestion', () => {
+    const idea = focusIdeaById('sleep.sameBedtime')
+    if (!idea) throw new Error('missing idea')
+    expect(focusToSave({ kind: 'idea', idea }, { focusWeekStart: '2026-11-30', current: null, suggested: 'activity' })?.dismissedPillars).toEqual(['activity'])
+    expect(dismissedPillarsFor([focusRow('2026-11-23', { dismissedPillars: ['activity'] })], '2026-11-30')).toEqual(['activity'])
+  })
+
+  it('filters ideas for shift work and wheelchair users, and leaves out this week\'s action', () => {
+    expect(ideasFor('activity', { typicalDay: 'shiftWork', wheelchair: false, excludeAction: null }).map((idea) => idea.id)).not.toContain('activity.walkAfterLunch')
+    expect(ideasFor('activity', { typicalDay: null, wheelchair: true, excludeAction: null }).map((idea) => idea.id)).toEqual(['activity.moveEveryHour'])
+    expect(ideasFor('sleep', { typicalDay: null, wheelchair: false, excludeAction: 'sleep.sameBedtime' })).toHaveLength(2)
+  })
+})
+
+describe('skipped week (section 12)', () => {
+  it('the latest unsaved review week, for the days after it', () => {
+    expect(skippedWeekFor({ today: '2026-12-01', reviewDay: 'sun', onboardingDay: '2026-11-01', weeks: [] })?.weekStart).toBe('2026-11-23')
+    expect(
+      skippedWeekFor({ today: '2026-12-01', reviewDay: 'sun', onboardingDay: '2026-11-01', weeks: [weekRow('2026-11-23', { completedAt: 't' })] }),
+    ).toBeNull()
+    expect(skippedWeekFor({ today: '2026-12-01', reviewDay: 'sun', onboardingDay: '2026-11-28', weeks: [] })).toBeNull()
+  })
+
+  it('test 25: one unanswered question a day, each offered once', () => {
+    const input = { week, weeks: [weekRow(week.weekStart, { socialDays: 3 })], asksStrength: true, asksCigarettes: false }
+    const first = catchUpQuestionFor({ ...input, today: '2026-11-30', state: emptyLocalState })
+    expect(first).toBe('strength')
+    const offered = withCatchUpOffered(emptyLocalState, week.weekStart, '2026-11-30', 'strength')
+    expect(catchUpQuestionFor({ ...input, today: '2026-11-30', state: offered })).toBe('strength')
+    expect(catchUpQuestionFor({ ...input, today: '2026-12-01', state: offered })).toBe('sitting')
+  })
+})
+
+describe('score input mapping', () => {
+  it('ages weeks from their review day and periodic answers from the day answered', () => {
+    const sources = weeklyScoringSources(
+      { weeks: [weekRow('2026-11-16', { sittingHours: 5 }), weekRow(week.weekStart)], periodic: [periodic('close_people', '2026-11-20', 3)] },
+      sunday,
+      170,
+    )
+    expect(sources.weeks.map((entry) => entry.ageDays)).toEqual([7, 0])
+    expect(sources.periodic).toEqual([{ type: 'closePeople', ageDays: 9, value: 3 }])
+    expect(sources.heightCm).toBe(170)
+  })
+})
+

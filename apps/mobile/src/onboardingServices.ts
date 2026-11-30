@@ -11,7 +11,11 @@ import {
 } from '@tothe100/platform-auth'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import {
+  createFocusRepository,
   createOnboardingRepository,
+  createPeriodicAnswersRepository,
+  createWeeklyAnswersRepository,
+  createWeeklyReviewStateRepository,
   openEncryptedDatabase,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -27,6 +31,7 @@ import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { createAppSync, type AppSync } from './sync'
+import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
 
@@ -145,6 +150,23 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
     deviceId: sync.deviceId,
     onSaved: () => sync.request('recordSaved'),
   })
+}
+
+// The weekly review's answers, periodic answers and focus (migration 6), in the same encrypted database.
+// TODO(Gunduz): pass `onRecordChanged` to the three repositories to queue changes in sync_outbox inside the same
+// transaction (as checkInRepository does), add them to appPullTables, and call sync.request after a save.
+export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => {
+  const sync = await openAppSync()
+  const db = await openAppDatabase()
+  return createWeeklyReviewStore(
+    {
+      weeklyAnswers: createWeeklyAnswersRepository(db),
+      periodicAnswers: createPeriodicAnswersRepository(db),
+      focus: createFocusRepository(db),
+      state: createWeeklyReviewStateRepository(db),
+    },
+    { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId },
+  )
 }
 
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {

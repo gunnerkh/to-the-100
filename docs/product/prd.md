@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.4 (founder decisions 34-36 and Kataoka's third-round team decisions added, 29 Nov 2026) |
-| Last updated | 29 November 2026 |
+| Version | 0.5 (founder decisions 37-39 and the weekly review team decisions K1-K7 added, 30 Nov 2026) |
+| Last updated | 30 November 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
 This document says **what** Version 1 must do and **why**. The exact score formula belongs in the scoring spec (`../scoring/`, to be written), and screen-level detail belongs in the design docs (`../design/`). Where this PRD and the research report disagree, this PRD and the decisions log win.
@@ -154,9 +154,9 @@ Acceptance criteria:
 - Photos and audio are deleted after extraction; only the confirmed result is stored.
 - Voice processing extracts content only and never infers mood or emotion from tone.
 - Labelled as AI-powered in the interface (EU AI Act Art. 50).
-- Free users: 3 AI logs a day; paid: unlimited, within the fair-use cap below. The limit is mentioned only when reached. **Every AI read that returns a result counts, even if the user then discards it** (closes, removes everything or retakes). A read that fails because of an error (vendor error, time-out, lost connection, unreadable photo or voice, nothing found) does not count, and neither do lab report photos (F7). Team decision, 29 Nov 2026; it replaces team decision 5 of 28 Nov ("rejected logs don't count"). Details: [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
+- Free users: 3 AI logs a day; paid: up to 30 a day (fair-use cap below). The limit is mentioned only when reached. **Every AI read that returns a result counts, even if the user then discards it** (closes, removes everything or retakes). A read that fails because of an error (vendor error, time-out, lost connection, unreadable photo or voice, nothing found) does not count, and neither do lab report photos (F7). Team decision, 29 Nov 2026; it replaces team decision 5 of 28 Nov ("rejected logs don't count"). Details: [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day).
 - Free limit edges (team decisions): a read counts on the local day it started (a read across midnight counts for the earlier day); the server also refuses a Free user's 7th counted read in any 24 hours, so changing time zones can't add reads.
-- Paid plans (Plus, the free month, family members): a fair-use cap of 30 AI reads a day, counted the same way, with a kind message when reached; reviewed after launch (decision 36).
+- Paid plans (Plus, the free month, family members): a fair-use cap of 30 AI reads a day, counted the same way, with a kind message when reached; reviewed after launch (decision 36). Also a ceiling of 60 counted reads in any 24 hours, so changing time zones can't add reads; counted Free reads made earlier the same day count toward the 30 after upgrading (one counter, no reset; decision 37). The paywall says "Up to 30 AI reads a day", never "Unlimited" (decision 39).
 - AI read counts (`ai_log_attempts`: date, kind, plan, result; no content) are kept 35 days, then deleted (team decision; in the privacy policy).
 
 ### F5. Weekly review and focus (P0)
@@ -165,6 +165,9 @@ Opens with "Your week" (score change, one insight), then 2-4 questions, monthly 
 Acceptance criteria:
 - Under 1 minute in a normal week, under 4 minutes in a quarterly week.
 - A skipped review's questions move into the next daily check-ins, one at a time.
+- Home's review card stays on review day until "Save my week" ("Finish your weekly review" once started); a focus saved in the review starts the next day (team decisions, [weekly review](../design/weekly-review.md#team-decisions)).
+- Focus days are counted once per local day, automatically for actions the phone can measure and by one "Done today" tap otherwise; focus progress never changes the score (team decision).
+- Personal insights (Plus) come from a short v1 list of templates about the user's own days, positive direction only, never causal, never about mood, weight, health numbers or tobacco (team decision; [weekly review 4.2](../design/weekly-review.md#42-one-thing-we-noticed-plus)).
 
 ### F6. Health data import (P0)
 Read from Apple Health and Health Connect: steps, workouts, sleep, weight, blood pressure, mindful minutes; VO2 max and State of Mind where available.
@@ -204,10 +207,10 @@ Badges and ticks for the Extras, logged in the check-in or weekly review; hidden
 Score history, "why my score moved" and past weekly reviews.
 
 ### F13. "Need help?" and safety (P0)
-Always visible in Mood and Me. Crisis lines from a verified list per launch country, with the local emergency number as fallback. Crisis content appears only on explicit self-harm language, never because of a questionnaire score. PAR-Q+-style safety questions before any future fitness test.
+Always visible in Mood and Me. Crisis lines from a verified list per launch country, with the local emergency number as fallback. A paid mental-health advisor verifies the lines (budget approved, decision 38); until a line is verified, production builds show only the emergency number, "Talk to someone you trust" and the helpline directory ([need help](../design/need-help.md) rule 6 and 5.1). Crisis content appears only on explicit self-harm language, never because of a questionnaire score. PAR-Q+-style safety questions before any future fitness test.
 
 ### F14. Subscriptions (P0)
-Individual $5/month or $39/year; family (up to 5 people, including the payer) $8/month or $59/year. Regional pricing allowed. Everything is free except AI logging above 3 a day and paid insights. Paid AI logging has a fair-use cap of 30 reads a day (decision 36).
+Individual $5/month or $39/year; family (up to 5 people, including the payer) $8/month or $59/year. Regional pricing allowed. Everything is free except AI logging above 3 a day and paid insights. Paid AI logging has a fair-use cap of 30 reads a day (decision 36) and 60 in any 24 hours (decision 37); the paywall says "Up to 30 AI reads a day", not "Unlimited" (decision 39).
 
 **Free month (decision 26):** the App Store / Google Play 1-month free trial (introductory offer) on every plan, individual and family. The user starts it from the paywall and confirms in the store's sheet; the store decides eligibility and renews into the chosen plan unless the user cancels. There is no app-granted free month and no extra free-month offer after sign-in.
 

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -72,12 +73,12 @@ const TodayRow = ({ label, value, tick, isLarge, onPress, accessibilityLabel, te
   return stateTestID ? <View testID={stateTestID}>{row}</View> : row
 }
 
-const sleepValue = (t: ReturnType<typeof useTranslation>['t'], sleep: SleepRow): string =>
+const sleepValue = (t: TFunction, sleep: SleepRow): string =>
   sleep.kind === 'value'
     ? t('home.sleepValue', { hours: Math.floor(sleep.minutes / 60), minutes: sleep.minutes % 60 })
     : t('home.sleepConfirm')
 
-const stepsValue = (t: ReturnType<typeof useTranslation>['t'], steps: StepsRow, locale: string): string => {
+const stepsValue = (t: TFunction, steps: StepsRow, locale: string): string => {
   if (steps.kind === 'notInYet') return t('home.stepsNotInYet')
   if (steps.kind === 'noData') return t('home.stepsNoData')
   const format = new Intl.NumberFormat(locale)

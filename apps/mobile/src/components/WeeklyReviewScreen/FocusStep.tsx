@@ -1,0 +1,184 @@
+import type { PillarId, ScoreResult } from '@tothe100/core-scoring'
+import type { FocusInput, FocusRecord } from '@tothe100/platform-storage'
+import { useEffect, useMemo, useState, type MutableRefObject } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
+import { useThemeColors } from '../../hooks'
+import { focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice } from '../../weeklyReview'
+import { AnswerButton, AppText, TextLink } from '../OnboardingParts'
+
+export type FocusPickerInput = {
+  // Worked out when the focus step opens, so it uses the answers just given (section 8).
+  result: ScoreResult
+  current: FocusRecord | null
+  focusWeekStart: string
+  dismissed: readonly PillarId[]
+  fallbackPillar: PillarId | null
+  typicalDay: TypicalDay | null
+  wheelchair: boolean
+}
+
+export type FocusPicker = {
+  mode: 'ideas' | 'areas'
+  area: PillarId | null
+  choice: FocusChoice
+  areas: PillarId[]
+  setChoice: (choice: FocusChoice) => void
+  openAreas: () => void
+  // Back from "Choose an area": nothing changed.
+  closeAreas: () => void
+  pickArea: (area: PillarId) => void
+  // The row "Save" writes, or null when there is nothing to save (no focus this week and nothing ticked).
+  toSave: () => FocusInput | null
+}
+
+export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fallbackPillar }: FocusPickerInput): FocusPicker => {
+  const [suggested] = useState(() => suggestedAreaFor(result, dismissed, fallbackPillar))
+  const [mode, setMode] = useState<'ideas' | 'areas'>('ideas')
+  const [area, setArea] = useState<PillarId | null>(suggested)
+  const [choice, setChoice] = useState<FocusChoice>({ kind: 'none' })
+  const areas = useMemo(() => focusAreasFor(result, areaPickerOrder), [result])
+  return {
+    mode,
+    area,
+    choice,
+    areas,
+    setChoice,
+    openAreas: () => setMode('areas'),
+    closeAreas: () => setMode('ideas'),
+    pickArea: (next) => {
+      setArea(next)
+      // Any tick is cleared when the area changes.
+      setChoice({ kind: 'none' })
+      setMode('ideas')
+    },
+    toSave: () => focusToSave(choice, { focusWeekStart, current, suggested }),
+  }
+}
+
+export type FocusIdeasProps = { picker: FocusPicker; input: FocusPickerInput }
+
+// Step 5 "Next week's focus": three ideas for the suggested area, "Keep this week's focus" and "Choose another area".
+// Nothing is pre-selected; points are never shown.
+export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
+  const { t } = useTranslation()
+  const ideas = picker.area
+    ? ideasFor(picker.area, { typicalDay: input.typicalDay, wheelchair: input.wheelchair, excludeAction: input.current?.action ?? null })
+    : []
+  const currentIdea = input.current ? focusIdeaById(input.current.action) : undefined
+  const showsKeep = !!input.current && !ideas.some((idea) => idea.id === input.current?.action)
+  const isTicked = (id: string) => picker.choice.kind === 'idea' && picker.choice.idea.id === id
+  const total = ideas.length + (showsKeep ? 1 : 0)
+
+  return (
+    <>
+      <AppText variant="title">{t('weeklyReview.focus.title')}</AppText>
+      {picker.area && ideas.length > 0 ? (
+        <>
+          <AppText variant="secondary">{t('weeklyReview.focus.ideasFor', { area: t(pillarLabelKeys[picker.area]) })}</AppText>
+          <View style={styles.list} accessibilityRole="radiogroup">
+            {ideas.map((idea, index) => (
+              <AnswerButton
+                key={idea.id}
+                label={t(idea.labelKey)}
+                isSelected={isTicked(idea.id)}
+                onPress={() => picker.setChoice({ kind: 'idea', idea })}
+                accessibilityLabel={t('weeklyReview.answerA11yLabel', { label: t(idea.labelKey), position: index + 1, count: total })}
+                testID={`weeklyReview.focus.idea${index}`}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+      {showsKeep ? (
+        <AnswerButton
+          label={`${t('weeklyReview.focus.keep')}\n${currentIdea ? t(currentIdea.labelKey) : t(pillarLabelKeys[input.current?.pillar as PillarId])}`}
+          isSelected={picker.choice.kind === 'keep'}
+          onPress={() => picker.setChoice({ kind: 'keep' })}
+          testID="weeklyReview.focus.keep"
+        />
+      ) : null}
+      <TextLink label={t('weeklyReview.focus.otherArea')} onPress={picker.openAreas} testID="weeklyReview.focus.otherArea" />
+    </>
+  )
+}
+
+export type FocusScreenProps = {
+  input: FocusPickerInput
+  // The parent's footer ("Save my week") and Back read the picker through this.
+  handle: MutableRefObject<FocusPicker | null>
+  onModeChange: (mode: FocusPicker['mode']) => void
+}
+
+// Mounted when the focus step opens, so the suggestion uses the score after this review's answers (section 8).
+export const FocusScreen = ({ input, handle, onModeChange }: FocusScreenProps) => {
+  const picker = useFocusPicker(input)
+  handle.current = picker
+  useEffect(() => onModeChange(picker.mode), [picker.mode, onModeChange])
+  return picker.mode === 'areas' ? <AreaPicker picker={picker} result={input.result} /> : <FocusIdeas picker={picker} input={input} />
+}
+
+export type AreaPickerProps = { picker: FocusPicker; result: ScoreResult }
+
+// "Choose an area": measured areas in Home's group order, each with its level word.
+export const AreaPicker = ({ picker, result }: AreaPickerProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  return (
+    <>
+      <AppText variant="title">{t('weeklyReview.areaPicker.title')}</AppText>
+      <AppText variant="secondary">{t('weeklyReview.areaPicker.helper')}</AppText>
+      {picker.areas.map((area) => {
+        const level = result.pillars.find((pillar) => pillar.id === area)?.level
+        const levelText = level && level in levelLabelKeys ? t(levelLabelKeys[level as keyof typeof levelLabelKeys]) : null
+        const name = t(pillarLabelKeys[area])
+        return (
+          <Pressable
+            key={area}
+            accessibilityRole="button"
+            accessibilityLabel={levelText ? `${name}, ${levelText}` : name}
+            onPress={() => picker.pickArea(area)}
+            testID={`weeklyReview.areaPicker.area.${area}`}
+            style={({ pressed }) => [styles.area, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.areaName, { color: themeColors.text }]}>
+              {name}
+            </Text>
+            {levelText ? (
+              <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.level, { color: themeColors.secondaryText }]}>
+                {levelText}
+              </Text>
+            ) : null}
+          </Pressable>
+        )
+      })}
+    </>
+  )
+}
+
+const styles = StyleSheet.create({
+  list: {
+    gap: spacing.item,
+  },
+  area: {
+    minHeight: minTapTarget,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.item,
+    borderWidth: 1,
+    borderRadius: radius.button,
+    paddingHorizontal: spacing.card,
+    paddingVertical: spacing.item,
+  },
+  areaName: {
+    flexShrink: 1,
+    fontSize: typography.body,
+  },
+  level: {
+    fontSize: typography.secondary,
+    marginStart: 'auto',
+  },
+})

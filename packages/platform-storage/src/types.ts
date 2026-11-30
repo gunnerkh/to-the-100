@@ -190,3 +190,68 @@ export type FoodDayLog = {
   alcoholGrams: number
   source: 'photo' | 'voice'
 }
+
+// ---- Weekly review (migration 6; docs/design/weekly-review.md Build notes; architecture 5.3.4) ----------------
+
+// Called inside the write's transaction with the record as it should be on the server (wire fields, camelCase).
+// TODO(Gunduz): pass a hook that queues the change in sync_outbox (enqueueSyncChange), as checkInRepository does,
+// and add getSyncRecords / putSyncRecords / markDeleted / removeRecords for the three tables. Until then nothing
+// from the weekly review leaves the phone.
+export type RecordChangeHook = (
+  transaction: SqlDatabase,
+  change: { table: string; record: SyncPayload; operation: SyncOperation },
+) => Promise<void>
+
+export type WriteOptions = {
+  updatedAt: string
+  // The ID for a new record. An existing live record keeps its ID.
+  newId: () => string
+  // This install's device id, written to device_id for sync. Left unchanged when not given.
+  deviceId?: string | null
+}
+
+// One review week's answers (`weekly_answers`). **null = not answered or not shown, never "no".** 0 is an answer.
+export type WeeklyAnswers = {
+  socialDays: number | null
+  // 0 in person, 0.5 about half and half, 1 by phone or video (H1). Null when not answered or socialDays is 0.
+  callShare: number | null
+  strengthDays: number | null
+  sittingHours: number | null
+  tvHours: number | null
+  cigarettes: number | null
+}
+
+export type WeeklyAnswersRecord = WeeklyAnswers & {
+  id: string
+  // Review day − 6, "YYYY-MM-DD".
+  weekStart: string
+  // "Save my week" (ISO time). Set once, never cleared (H5).
+  completedAt: string | null
+  updatedAt: string
+}
+
+export type PeriodicAnswerType = 'who5' | 'purpose' | 'close_people' | 'groups' | 'waist' | 'weight'
+
+export type PeriodicAnswer = {
+  answerType: PeriodicAnswerType
+  // Local day answered, "YYYY-MM-DD".
+  answeredOn: string
+  // WHO-5 raw 0-25; purpose average 1-4; close people 0, 1, 3 or 6; groups 1 or 0; waist cm; weight kg.
+  value: number
+  // WHO-5: five answers 0-5; purpose: the two answers 1-4. Null for single answers.
+  itemAnswers: readonly number[] | null
+}
+
+export type PeriodicAnswerRecord = PeriodicAnswer & { id: string; updatedAt: string }
+
+export type FocusInput = {
+  // Review day + 1, "YYYY-MM-DD".
+  weekStart: string
+  pillar: string
+  // Focus library id (≤ 64 characters), never translated text.
+  action: string
+  progressDays: number
+  dismissedPillars: readonly string[]
+}
+
+export type FocusRecord = FocusInput & { id: string; updatedAt: string }

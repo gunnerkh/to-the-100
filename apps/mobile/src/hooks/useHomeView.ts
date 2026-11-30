@@ -1,20 +1,60 @@
 import { stepGoalFor, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import { useWindowDimensions } from 'react-native'
-import { addDays, dateKey } from '../checkInAnswers'
-import { focusTargetDays } from '../consts'
+import type { TranslationKey } from '@tothe100/core-i18n'
+import type { FocusRecord } from '@tothe100/platform-storage'
+import { addDays, checkInDayFor, dateKey } from '../checkInAnswers'
+import { focusIdeaById, focusTargetDays } from '../consts'
 import { homeViewFor, type HomeView } from '../homeState'
 import { sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
+import { currentFocusFor } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
 import { useIsOffline } from './useIsOffline'
 import { useOnboarding } from './useOnboarding'
+import { useReviewToday } from './useReviewToday'
+import { useOptionalWeeklyReview } from './useWeeklyReview'
 
 export type FocusView =
   // "Choose later" on onboarding screen 8, or a skipped review.
   | { kind: 'none' }
-  | { kind: 'active'; pillar: PillarId; daysDone: number; target: number; startsToday: boolean }
+  | {
+      kind: 'active'
+      pillar: PillarId
+      // The focus library action; null for the onboarding focus (an area without an action yet).
+      actionKey: TranslationKey | null
+      daysDone: number
+      target: number
+      startsToday: boolean
+      // K5: saved on review day, starts the next day ("Starts tomorrow" in place of the bar).
+      startsTomorrow: boolean
+    }
+
+// H8: the latest live focus row that started on or before today (at most 10 days back); a row saved today for
+// tomorrow wins (K5). Without a row, the onboarding focus area. Progress days are counted by focus detail (K6),
+// not built yet, so they stay as stored (0).
+export const focusViewFor = (rows: readonly FocusRecord[], today: string, onboardingFocus: PillarId | null, onboardedToday: boolean): FocusView => {
+  const tomorrow = rows.find((row) => row.weekStart === addDays(today, 1))
+  const row = tomorrow ?? currentFocusFor(rows, today)
+  if (row) {
+    const idea = focusIdeaById(row.action)
+    return {
+      kind: 'active',
+      pillar: row.pillar as PillarId,
+      actionKey: idea?.labelKey ?? null,
+      daysDone: row.progressDays,
+      target: idea?.targetDays ?? focusTargetDays,
+      startsToday: row.weekStart === today,
+      startsTomorrow: row === tomorrow,
+    }
+  }
+  return onboardingFocus
+    ? { kind: 'active', pillar: onboardingFocus, actionKey: null, daysDone: 0, target: focusTargetDays, startsToday: onboardedToday, startsTomorrow: false }
+    : { kind: 'none' }
+}
 
 export type HomeData = HomeView & {
   now: Date
+  // K1: the review was opened today and isn't saved ("Finish your weekly review").
+  reviewStarted: boolean
   sleep: SleepRow
   steps: StepsRow
   focus: FocusView
@@ -40,6 +80,8 @@ export const useHomeView = (): HomeData => {
   const checkIn = useCheckIn()
   const { fontScale } = useWindowDimensions()
   const isOffline = useIsOffline()
+  const weekly = useOptionalWeeklyReview()
+  const reviewToday = useReviewToday()
 
   const now = services.now()
   const today = dateKey(now)
@@ -59,8 +101,7 @@ export const useHomeView = (): HomeData => {
       lastWeeklyScore: null,
       scoringUpdated: false,
       reviewDay: answers.rhythm.reviewDay,
-      // TODO(Sulaman): the weekly review is not built, so it can't be marked as opened.
-      reviewOpenedToday: false,
+      reviewSavedToday: reviewToday.review?.completed ?? false,
       lastActiveDay: lastActiveDayFor(today, (day) => checkIn.answersFor(day) !== null, onboardingDay),
       isOffline,
       fontScale,
@@ -68,16 +109,13 @@ export const useHomeView = (): HomeData => {
     today,
   )
 
-  const focus: FocusView = answers.focusPillar
-    ? { kind: 'active', pillar: answers.focusPillar, daysDone: 0, target: focusTargetDays, startsToday: onboardingDay === today }
-    : { kind: 'none' }
-
   return {
     ...view,
+    reviewStarted: reviewToday.review?.started ?? false,
+    focus: focusViewFor(weekly?.status === 'ready' ? weekly.data.focus : [], checkInDayFor(now), answers.focusPillar, onboardingDay === today),
     now,
     sleep: sleepRowFor(checkIn.checkInDay, checkIn.answersFor(checkIn.checkInDay), checkIn.health),
     steps: stepsRowFor(today, checkIn.health, stepGoalFor(ageYears)),
-    focus,
     result: checkIn.score.status === 'ready' ? checkIn.score.result : null,
   }
 }

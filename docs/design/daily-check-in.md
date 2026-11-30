@@ -37,6 +37,8 @@ Opens as a full-screen sheet from Home. One scrolling list of cards, then a stic
 
 In the morning, Food, Alcohol and Smoke-free may ask about **yesterday** instead, or be left out. See [4.3 Which day each card records](#43-which-day-each-card-records).
 
+**Weekly review extra card** (only after a skipped weekly review, for the 6 days until the next review day): one unanswered weekly question a day, tagged "From your weekly review · week to {date}", after the last card and before the Extras row. Optional; not counted in the answered line or Home's question count; hidden with score consent off. Spec: [weekly review 12.1](weekly-review.md#121-the-extra-card-in-the-check-in) (Kataoka, team decision K7, 30 Nov 2026).
+
 **Extras row** (Sundays, and days the user has Extras turned on): a compact row after the last card, "Anything extra today?", with the Extras chips. Optional; not counted in the answered line.
 
 **Footer (sticky):**
