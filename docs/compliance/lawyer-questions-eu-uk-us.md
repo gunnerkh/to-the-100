@@ -82,6 +82,7 @@ To-the-100 is a consumer wellness app for adults (18 and over) on iOS and Androi
 24. **EU and UK representatives** (GDPR Art. 27, UK GDPR): needed if the company is outside the EU and the UK?
 25. **Health Connect privacy text.** Please review [our draft "Health Connect data" section](privacy-policy-health-connect.md) under the GDPR (Art. 9 consent, Art. 13 information, Art. 17 deletion) and as a US consumer health privacy policy (Washington My Health My Data Act, which asks for a separate consumer health data policy **(verify)**). Google requires the app to show this same policy on the Health Connect permissions screen.
 26. **DPIA and DPO:** is a DPIA needed before launch, and must we appoint a DPO (Art. 37)?
+27. **AI reading consent form ([consent ruling 2](consent-ruling-2026-11-30.md#2-is-statement--agree-and-continue-explicit-consent)).** (a) EU and UK: is a first-person agreement line ("By tapping "Agree and continue", I agree that ... which can show health information ...") placed directly above the button, with no checkbox, explicit consent under Art. 9(2)(a), given the ICO's "clear statement" wording? Or do you require a checkbox? (b) Washington MHMDA and similar state laws: is sending content to an AI processor for reading "sharing" that needs its own consent, or a disclosure to a processor? Does our screen give the disclosures needed for consent to collect?
 
 ---
 

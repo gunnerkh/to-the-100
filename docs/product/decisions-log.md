@@ -97,9 +97,17 @@ The founder agreed with all three of Kataoka's recommendations of 30 Nov 2026 (s
 |---|---|---|---|
 | 37 | Plus 24-hour ceiling and reads before upgrading | **Paid plans (Plus, the free month, family members) also have a ceiling of 60 counted AI reads in any 24 hours, on top of the 30 a local day. Counted reads made on Free earlier the same local day count toward that day's 30: one counter, no reset on upgrade** (a user who upgrades after 3 Free reads has 27 left that day). | Same idea as the Free ceiling of 6 in 24 hours: someone who stays in one time zone never reaches it; it only stops extra reads by changing time zones. Reaching either paid limit shows the fair-use sheet, never the paywall. Same counting rules as decision 36. Gunduz: `ai_log_reserve` checks the 24-hour ceiling for paid plans and keeps one counter per local day across plan changes; Malik: snap-confirm tests 6d and 6e. See [snap-confirm 6](../design/snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day) and [paywall 1](../design/paywall.md#1-what-is-paid-and-what-is-free). |
 | 38 | Mental-health advisor budget | **Budget approved for one paid mental-health advisor now** (scope and hours in the [advisor brief](../compliance/advisor-brief.md), section 3.2 and 4), **plus a few paid hours for the Azerbaijani crisis-line calls** ([need help 5.2](../design/need-help.md#52-verifying-the-two-azerbaijani-candidates)). | The advisor verifies the crisis lines (deliverable D6) and signs off the crisis flow (D5); beta is blocked without both. **Until a line is verified, production builds show only the emergency number, "Talk to someone you trust" and the helpline directory** (need help rule 6 and 5.1; no change to that rule). The rate is within the brief's indicative range and is agreed after 2-3 real quotes. The physician advisor's budget is **not** part of this decision and is still open. Kataoka and Dr. Fatima shortlist candidates; the founder signs the contract. |
-| 39 | Paywall wording for AI logging | **The paywall says "Up to 30 AI reads a day" instead of "Unlimited"** for Plus photo and voice logging. | True, matches decision 36 and avoids an "Unlimited" claim with a cap stated only in the terms. Closes [paywall F9](../design/paywall.md#10-open-questions). Applied to every place that promised "unlimited" logging: the comparison table, the Plus benefit line, the limit sheet and the purchase success line ([paywall 1, 3.1, 4, 5.1](../design/paywall.md)). The number comes from the fair-use config, so a change after the launch review changes the text too. Seima redoes AZ and JA for the changed keys. **Small wording question for the founder (decision not changed):** the rest of the app calls these "AI logs" (glossary G49: "You've used today's 3 AI logs"). Kataoka proposes the user-facing strings say "AI logs" ("Up to 30 AI logs a day") so one sheet never mixes "logs" and "reads"; until the founder answers, the specs use the decided words "AI reads". |
+| 39 | Paywall wording for AI logging | **The paywall says "Up to 30 AI reads a day" instead of "Unlimited"** for Plus photo and voice logging. | True, matches decision 36 and avoids an "Unlimited" claim with a cap stated only in the terms. Closes [paywall F9](../design/paywall.md#10-open-questions). Applied to every place that promised "unlimited" logging: the comparison table, the Plus benefit line, the limit sheet and the purchase success line ([paywall 1, 3.1, 4, 5.1](../design/paywall.md)). The number comes from the fair-use config, so a change after the launch review changes the text too. Seima redoes AZ and JA for the changed keys. **Small wording question for the founder (decision not changed):** the rest of the app calls these "AI logs" (glossary G49: "You've used today's 3 AI logs"). Kataoka proposes the user-facing strings say "AI logs" ("Up to 30 AI logs a day") so one sheet never mixes "logs" and "reads"; until the founder answers, the specs use the decided words "AI reads". **Answered by decision 40: "AI logs".** |
 
-## Round 11: app name (30 Nov 2026)
+## Round 11: AI logging wording (30 Nov 2026)
+
+The founder answered the small wording question left open in decision 39.
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 40 | "AI logs" or "AI reads" | **Every user-facing string says "AI logs", never "AI reads": "Up to 30 AI logs a day"**, matching glossary G49 ("You've used today's 3 AI logs"). | Refines the wording of decision 39; the decision itself (no "Unlimited") is unchanged. Applied to the paywall table, benefit line, success line and 200% list, the limit sheet body ([paywall 1, 3.1, 4, 5.1, 6, 9](../design/paywall.md)), [snap-confirm 6 and 15.2](../design/snap-confirm.md) ("We keep a count of AI logs…") and the PRD. Key `paywall.cell.upToReadsPerDay` is renamed `paywall.cell.upToLogsPerDay` (not built yet). **Not changed:** internal and server words (`ai_log_attempts`, "a counted read" in the counting rules, code comments, migrations) and the G48 label "AI read this. Check it looks right.", which describes what the AI did rather than counting logs. Seima: AZ and JA for the decision-39 keys use the G49 term (AZ "süni intellekt qeydləri", JA 「AI記録」). Sulaman: `ai.limit.freeReached` still says "unlimited logs" in EN, AZ and JA and needs the decision-39/40 text. |
+
+## Round 12: app name (30 Nov 2026)
 
 The founder chose from the shortlist in the [naming review](../meetings/2026-11-30-naming-review.md).
 
@@ -107,7 +115,7 @@ The founder chose from the shortlist in the [naming review](../meetings/2026-11-
 |---|---|---|---|
 | 41 | App name | **Hale is the working name for Version 1** (replaces "To-the-100", which reads like a promise to live to 100). Japanese reading ハレ (晴れ), chosen on purpose. | **Not final until the checks in [naming review 7](../meetings/2026-11-30-naming-review.md#7-checks-before-deciding-aim-7-dec) pass:** native AZ and JA speakers, a trademark lawyer (EUIPO, JPO, AZ IP Agency, USPTO; classes 9, 42, 44), a store, domain and handle search, a 5-second user test and Dr. Fatima's wording check. Ippo is the backup if Hale fails. Until then nothing in the app is renamed, and glossary G01 stays as it is. Hirao registers a neutral bundle ID (company-based, not the product name) so a later change costs nothing in the stores. Icon direction chosen by the founder: **sun ring D (blue sky), with G (evening) for dark mode**. See [design/brand/hale](../design/brand/hale/README.md#chosen-direction-founder-30-nov-2026). |
 
-## Round 12: first internal build (30 Nov 2026)
+## Round 13: first internal build (30 Nov 2026)
 
 The founder agreed with Kataoka's plan for the next batch and both of the recommendations below.
 
@@ -115,6 +123,16 @@ The founder agreed with Kataoka's plan for the next batch and both of the recomm
 |---|---|---|---|
 | 42 | First beta | **The first TestFlight and Play build is internal only:** the team and the founder, with no paywall. | No crisis line is verified yet (decision 38), so the Need help screen shows only the emergency number, "Talk to someone you trust" and the helpline directory. An external beta still waits for the mental-health advisor to sign off the crisis flow. Hirao's runbook: [first TestFlight](../process/first-testflight.md). |
 | 43 | Bundle ID | **The iOS bundle ID and Android package are neutral and company-based, containing neither "To-the-100" nor "Hale".** | A bundle ID can never change after the first upload, so this keeps the rename (decision 41) from ever blocking a build. The founder provides the company reverse-domain before the first upload. The display name, the package scope and the other internal names stay as they are. |
+
+## Round 14: consent order, name checks and AI vendor (30 Nov 2026)
+
+The founder agreed with Kataoka's recommendations for the next batch.
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 44 | AI consent needs health-data consent | **AI logging needs the health-data consent first.** If it's missing, Snap or say asks for the health-data consent, then the AI consent. An AI consent is never saved or synced on its own. | Food results are health data, so the server is right to refuse them without the health-data consent. Gunduz enforces this in the data layer and Sulaman builds the screens. Dr. Fatima rules on whether withdrawing the health-data consent also stops AI reading ([consent ruling](../compliance/consent-ruling-2026-11-30.md)). |
+| 45 | Hale name checks | **Approved to start:** native-speaker checks (AZ and JA), the domain and handle search, and Malik's 5-second user test. **The trademark lawyer is hired after 2-3 quotes.** | The checks listed in [naming review 7](../meetings/2026-11-30-naming-review.md). Hale stays the working name (decision 41) until they pass. |
+| 46 | AI vendor account | **Google Cloud Vertex AI, in an EU region, with no data retention, within the decision 32 budget.** | The founder creates the account and keeps the keys out of chat and the repo. Gunduz builds the Claude-on-Vertex adapter once the founder says the account is ready. |
 
 ## Version 1 scope
 
