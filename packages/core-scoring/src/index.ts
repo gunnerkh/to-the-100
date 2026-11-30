@@ -10,6 +10,29 @@ export type { AlcoholFromCheckInsOptions, CheckInDay, RestedInput } from './chec
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
 export { stepGoalFor } from './pillars'
+export {
+  bodyMassIndexFor,
+  closePeopleAnswerFor,
+  closePeopleValueFor,
+  effectiveSocialDays,
+  familyFriendsFromWeeks,
+  fitnessFromWeeks,
+  isAutomaticStrengthUser,
+  latestPeriodicValue,
+  latestWeightKg,
+  sittingTvFromWeeklyAnswers,
+  strengthDaysForOnboardingAnswer,
+  strengthDaysForWeek,
+  withWeeklyReviewInputs,
+} from './weeklyInputs'
+export type {
+  HealthWeightInput,
+  PeriodicAnswerInput,
+  PeriodicAnswerType,
+  SittingTvInput,
+  WeeklyAnswerWeek,
+  WeeklyReviewSources,
+} from './weeklyInputs'
 export { scoringConfigV1 } from './consts/scoringConfig'
 export type { ScoringConfig } from './consts/scoringConfig'
 export type {

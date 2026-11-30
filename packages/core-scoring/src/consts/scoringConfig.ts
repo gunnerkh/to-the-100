@@ -46,6 +46,20 @@ export type ScoringConfig = {
     restedNights: number
     smokingDays: number
   }
+  /**
+   * How long weekly-review and periodic answers stay valid (scoring spec 5), in days. An answer older than its
+   * validity is unmeasured, never zero. Weekly averages use the last `weeklyAverageWeeks` review weeks.
+   */
+  freshness: {
+    sittingTvDays: number
+    weeklyAverageWeeks: number
+    who5Days: number
+    purposeDays: number
+    closePeopleDays: number
+    groupsDays: number
+    weightDays: number
+    waistDays: number
+  }
   minimumData: {
     stepDays: number
     foodLoggedDays: number
@@ -82,13 +96,21 @@ export type ScoringConfig = {
     quitModeYears: number
     quitModeSmokingDaysForCurrent: number
   }
-  fitness: { vo2maxPercentile: LerpRange; cardioEstimateMax: number; strengthDays: LerpRange }
+  /**
+   * `automaticWindowDays`: a strength-type Health workout in this many days before a week's end makes the user
+   * "automatic" (the weekly question is hidden, and a week with no workout counts as 0; architecture 5.3.4, H3).
+   */
+  fitness: { vo2maxPercentile: LerpRange; cardioEstimateMax: number; strengthDays: LerpRange; automaticWindowDays: number }
   healthNumbers: { measuredPoints: number; validDays: number }
   sleep: { duration: UpperBandTable; regularity: PiecewiseTable }
   familyFriends: {
     socialDays: LowerBand[]
     closePeople: Record<ClosePeopleAnswer, number>
     groups: { member: number; notMember: number }
+    /** Calls count as half a day (scoring spec 6.7): effective days = days × (1 − callWeight × call share). */
+    callWeight: number
+    /** A skipped "in person or by phone?" follow-up scores as this share; storage keeps null (architecture 5.3.4, H1). */
+    callShareWhenUnanswered: number
   }
   alcohol: {
     points: { none: number; lowAverage: number; withinLimit: number; overLimit: number }
@@ -137,6 +159,17 @@ export const scoringConfigV1: ScoringConfig = {
     purpose: { purpose: 3 },
   },
   windows: { activityDays: 7, sleepNights: 7, foodDays: 7, drinkDays: 7, moodDays: 30, restedNights: 7, smokingDays: 7 },
+  // 4 months = 122 days, 6 months = 183 days (scoring spec 5).
+  freshness: {
+    sittingTvDays: 21,
+    weeklyAverageWeeks: 4,
+    who5Days: 60,
+    purposeDays: 122,
+    closePeopleDays: 183,
+    groupsDays: 183,
+    weightDays: 90,
+    waistDays: 180,
+  },
   minimumData: {
     stepDays: 4,
     foodLoggedDays: 3,
@@ -197,6 +230,7 @@ export const scoringConfigV1: ScoringConfig = {
     vo2maxPercentile: { from: 10, to: 75 },
     cardioEstimateMax: 2,
     strengthDays: { from: 0, to: 2 },
+    automaticWindowDays: 28,
   },
   healthNumbers: { measuredPoints: 1, validDays: 365 },
   sleep: {
@@ -228,6 +262,8 @@ export const scoringConfigV1: ScoringConfig = {
     ],
     closePeople: { '0': 0, '1-2': 1, '3-5': 1.5, '6+': 2 },
     groups: { member: 2, notMember: 0 },
+    callWeight: 0.5,
+    callShareWhenUnanswered: 0.5,
   },
   alcohol: {
     points: { none: 6, lowAverage: 4, withinLimit: 2, overLimit: 0 },
