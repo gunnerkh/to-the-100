@@ -5,6 +5,7 @@ import { useCheckIn, useIsOffline, useMealLogs, useSnapFlow, useThemeColors, typ
 import { snapLanguageOf } from '../../snapDrinks'
 import type { SnapItem, SnapSource } from '../../snapItems'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { AiConsentView } from './AiConsentView'
 import { ChooseView } from './ChooseView'
 import { ConfirmView } from './ConfirmView'
 import { CameraOffView, CheckingView, FailedView, LimitView, ReadingView, VoiceInputView } from './StateViews'
@@ -107,6 +108,20 @@ const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFo
           onSayIt={flow.sayIt}
           onChooseFoods={onChooseFoods}
           onClose={onClose}
+        />
+      )
+    case 'consent':
+      return (
+        <AiConsentView
+          isChanged={phase.isChanged}
+          // From the Drinks card microphone: "Not now" goes back to the card; otherwise the Food card chips.
+          decline={startWith === 'voice' ? 'notNow' : 'chooseFoods'}
+          isSaving={phase.isSaving}
+          hasSaveError={phase.hasSaveError}
+          onAgree={flow.agreeToAi}
+          onDecline={() => void flow.declineAi().then(startWith === 'voice' ? onClose : onChooseFoods)}
+          // ✕ stores nothing and goes back to where the user was: the Snap or say screen, or the Drinks card.
+          onClose={startWith === 'voice' ? onClose : flow.backToChoose}
         />
       )
     case 'checking':

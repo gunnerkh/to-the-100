@@ -1,11 +1,18 @@
 # From Home, opens Snap or say with "Snap or say a meal" in Today and waits for the Snap or say screen, or for
 # the Free limit sheet when today's reads are used up (the limit shows before the camera or microphone).
+# AI reading consent (snap-confirm 15): first agreed in Me → Privacy and data if it is off, so "Take a photo" and
+# "Say it" go straight on. Flows that test the consent screen itself pass AI_CONSENT: ask.
+# Inputs (env, optional): AI_CONSENT ("ask" leaves the consent as it is).
 appId: com.tothe100.app
 ---
 - extendedWaitUntil:
     visible:
       id: tabs.home
     timeout: 10000
+- runFlow:
+    when:
+      true: ${AI_CONSENT != 'ask'}
+    file: ai-consent-agree.yaml
 - scrollUntilVisible:
     element:
       id: home.today.snapOrSay

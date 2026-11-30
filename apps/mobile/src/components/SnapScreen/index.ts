@@ -1,2 +1,6 @@
+export { AiConsentScreen } from './AiConsentScreen'
+export type { AiConsentScreenProps } from './AiConsentScreen'
+export { AiConsentView } from './AiConsentView'
+export type { AiConsentDecline, AiConsentViewProps } from './AiConsentView'
 export { SnapScreen } from './SnapScreen'
 export type { SnapScreenProps } from './SnapScreen'

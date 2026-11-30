@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { AiConsentGate } from '../aiConsent'
+
+// The "AI reading of photos and voice" row in Me → Privacy and data (snap-confirm 15.4). On only while the latest
+// decision is a grant at the current text's major; an older grant shows as Off (turning on asks again).
+export type AiReadingSetting =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; isOn: boolean; isConfirmingOff: boolean; isSaving: boolean; hasSaveError: boolean }
+
+export type AiReadingSettingControls = {
+  setting: AiReadingSetting
+  // On: opens the "Turn off AI reading?" dialog. Off: `onTurnOn` (the consent screen; never flips silently).
+  press: () => void
+  confirmOff: () => void
+  cancelOff: () => void
+  reload: () => void
+}
+
+export const useAiReadingSetting = ({
+  gate,
+  language,
+  onTurnOn,
+  reloadKey = 0,
+}: {
+  gate: AiConsentGate
+  language: string
+  onTurnOn: () => void
+  // Changes when the screen comes back into view (after the consent screen), so the row reads the table again.
+  reloadKey?: number
+}): AiReadingSettingControls => {
+  const [setting, setSetting] = useState<AiReadingSetting>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const isMounted = useRef(true)
+
+  useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let isCurrent = true
+    gate.status().then(
+      (status) => {
+        if (isCurrent) setSetting({ status: 'ready', isOn: status === 'granted', isConfirmingOff: false, isSaving: false, hasSaveError: false })
+      },
+      () => {
+        if (isCurrent) setSetting({ status: 'error' })
+      },
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [attempt, gate, reloadKey])
+
+  const press = useCallback(() => {
+    if (setting.status !== 'ready' || setting.isSaving) return
+    if (setting.isOn) setSetting({ ...setting, isConfirmingOff: true, hasSaveError: false })
+    else onTurnOn()
+  }, [onTurnOn, setting])
+
+  const cancelOff = useCallback(() => {
+    if (setting.status === 'ready' && !setting.isSaving) setSetting({ ...setting, isConfirmingOff: false })
+  }, [setting])
+
+  // "Turn off" stores `granted = false` at once, on the phone, and asks sync to push it (15.4).
+  const confirmOff = useCallback(() => {
+    if (setting.status !== 'ready' || setting.isSaving) return
+    const before = setting
+    setSetting({ ...before, isSaving: true })
+    gate.decide(false, language).then(
+      () => {
+        if (isMounted.current) setSetting({ status: 'ready', isOn: false, isConfirmingOff: false, isSaving: false, hasSaveError: false })
+      },
+      () => {
+        if (isMounted.current) setSetting({ ...before, isSaving: false, hasSaveError: true })
+      },
+    )
+  }, [gate, language, setting])
+
+  const reload = useCallback(() => setAttempt((value) => value + 1), [])
+
+  return { setting, press, confirmOff, cancelOff, reload }
+}

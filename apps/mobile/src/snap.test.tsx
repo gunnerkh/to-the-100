@@ -1,5 +1,6 @@
 import type { FoodDayRecord } from '@tothe100/platform-storage'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { createMemoryAiConsentGate, type MemoryAiConsentGate } from './aiConsentTestHarness'
 import type { AiExtractClient } from './aiExtractClient'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
 import { CheckInSheet, MealLogProvider, SnapScreen } from './components'
@@ -61,14 +62,16 @@ type Setup = {
   capture?: SnapCapture & ReturnType<typeof createCapture>
   startWith?: 'choose' | 'voice'
   checkIn?: CheckInSetup
+  // The AI reading consent; granted unless a test is about it.
+  consent?: MemoryAiConsentGate
 }
 
-const renderSnap = async ({ client, capture = createCapture(), startWith = 'choose', checkIn = {} }: Setup = {}) => {
+const renderSnap = async ({ client, capture = createCapture(), startWith = 'choose', checkIn = {}, consent = createMemoryAiConsentGate() }: Setup = {}) => {
   const fake: FakeAiExtractClient = createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) })
   const { Providers, store } = setUpCheckIn(checkIn)
   const mealStore = createMemoryMealLogStore()
   let ids = 0
-  const services: SnapServices = { client: client ?? fake, capture, timeZone: 'Asia/Baku', newId: () => `item-${(ids += 1)}` }
+  const services: SnapServices = { client: client ?? fake, capture, consent, timeZone: 'Asia/Baku', newId: () => `item-${(ids += 1)}` }
   const handlers = { onClose: jest.fn(), onChooseFoods: jest.fn(), onSeePlus: jest.fn(), onSaved: jest.fn() }
   await render(
     <Providers>
@@ -77,8 +80,8 @@ const renderSnap = async ({ client, capture = createCapture(), startWith = 'choo
       </MealLogProvider>
     </Providers>,
   )
-  await screen.findByTestId(startWith === 'voice' ? 'snap.voice' : 'snap.screen.takePhoto')
-  return { fake, capture, store, mealStore, handlers }
+  await screen.findByTestId(startWith === 'choose' ? 'snap.screen.takePhoto' : consent.current === 'granted' ? 'snap.voice' : 'snap.aiConsent')
+  return { fake, capture, store, mealStore, handlers, consent }
 }
 
 const quotaClient = (plan: 'free' | 'plus', canRead: boolean): AiExtractClient => ({
@@ -130,9 +133,9 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     expect(handlers.onChooseFoods).toHaveBeenCalled()
   })
 
-  it('no AI-logging consent: the camera and microphone never open, nothing is read, "Choose foods" stays', async () => {
+  it('signed out or no backend: the camera and microphone never open, nothing is read, "Choose foods" stays', async () => {
     const extract = jest.fn(async () => ({ status: 'not_found' as const }))
-    const client: AiExtractClient = { quota: async () => ({ status: 'unavailable', reason: 'consent_required' }), extract }
+    const client: AiExtractClient = { quota: async () => ({ status: 'unavailable', reason: 'signed_out' }), extract }
     const { capture, handlers } = await renderSnap({ client })
     await takePhoto()
     expect(await screen.findByTestId('snap.screen.unavailableLine')).toHaveTextContent(/Photo and voice logging aren't ready on this phone yet\./)
@@ -144,15 +147,131 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     expect(handlers.onChooseFoods).toHaveBeenCalled()
   })
 
-  it('the server refuses the read (its own consent check): the same "not ready" line, not an error', async () => {
+  it('a consent decision waiting in the outbox is pushed before the limit check', async () => {
+    const { consent } = await renderSnap({ client: quotaClient('free', true) })
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    expect(await screen.findByTestId('snap.voice')).toBeTruthy()
+    expect(consent.beforeReadCalls).toBe(1)
+  })
+})
+
+describe('AI reading consent (snap-confirm 15)', () => {
+  it('first tap of "Take a photo": the consent screen before anything else; nothing captured, no quota call', async () => {
+    const quota = jest.fn(async () => ({ status: 'ok' as const, quota: { plan: 'free' as const, limitKind: 'free_daily' as const, canRead: true } }))
+    const client: AiExtractClient = { quota, extract: async () => ({ status: 'not_found' }) }
+    const { capture } = await renderSnap({ client, consent: createMemoryAiConsentGate('needed') })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+    expect(screen.getByTestId('snap.aiConsent.title')).toHaveTextContent('Photo and voice logging uses AI')
+    expect(screen.queryByTestId('snap.aiConsent.changed')).toBeNull()
+    expect(screen.getByTestId('snap.aiConsent.decline')).toHaveTextContent('Choose foods instead')
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    expect(quota).not.toHaveBeenCalled()
+  })
+
+  it('"Agree and continue" stores a grant in the app language and goes straight on to the camera', async () => {
+    const consent = createMemoryAiConsentGate('needed')
+    const { capture } = await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(consent.decisions).toEqual([{ granted: true, language: 'en' }])
+    expect(capture.takePhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('"Choose foods instead" stores a "no", opens the Food card, and nothing is captured or read', async () => {
+    const extract = jest.fn(async () => ({ status: 'not_found' as const }))
+    const consent = createMemoryAiConsentGate('needed')
+    const { capture, handlers } = await renderSnap({ consent, client: { ...quotaClient('free', true), extract } })
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.decline'))
+    expect(handlers.onChooseFoods).toHaveBeenCalled()
+    expect(consent.decisions).toEqual([{ granted: false, language: 'en' }])
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    expect(extract).not.toHaveBeenCalled()
+  })
+
+  it('✕ stores nothing and goes back to the Snap or say screen; the next tap asks again', async () => {
+    const consent = createMemoryAiConsentGate('needed')
+    await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.close'))
+    expect(await screen.findByTestId('snap.screen.takePhoto')).toBeTruthy()
+    expect(consent.decisions).toEqual([])
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+  })
+
+  it('asked offline too (check 1 comes before the offline check)', async () => {
+    mockIsOnline = false
+    await renderSnap({ consent: createMemoryAiConsentGate('needed') })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+    expect(screen.queryByTestId('snap.screen.offlineLine')).toBeNull()
+  })
+
+  it('an older major version: the "We\'ve changed how AI reading works" line first', async () => {
+    await renderSnap({ consent: createMemoryAiConsentGate('changed') })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.aiConsent.changed')).toHaveTextContent("We've changed how AI reading works. Please read this and agree again to keep using it.")
+  })
+
+  it('from the Drinks card microphone: consent first, with "Not now", which goes back to the card', async () => {
+    const consent = createMemoryAiConsentGate('needed')
+    const { handlers } = await renderSnap({ startWith: 'voice', consent })
+    expect(screen.getByTestId('snap.aiConsent.decline')).toHaveTextContent('Not now')
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.decline'))
+    expect(handlers.onClose).toHaveBeenCalled()
+    expect(consent.decisions).toEqual([{ granted: false, language: 'en' }])
+  })
+
+  it('from the Drinks card microphone, agreeing opens the voice screen', async () => {
+    await renderSnap({ startWith: 'voice', consent: createMemoryAiConsentGate('needed') })
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.voice')).toBeTruthy()
+  })
+
+  it('a grant that could not be stored: an error line, the camera stays closed, and agreeing again works', async () => {
+    const consent = createMemoryAiConsentGate('needed')
+    consent.failNextDecide()
+    const { capture } = await renderSnap({ consent })
+    await takePhoto()
+    await fireEvent.press(await screen.findByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.aiConsent.saveError')).toHaveTextContent(/Your choice wasn't saved\. Please try again\./)
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+  })
+
+  it('the server refuses the read (withdrawn on another phone): no error, the consent screen; agreeing reads again', async () => {
+    let refuses = true
     const client: AiExtractClient = {
       quota: async () => ({ status: 'ok', quota: { plan: 'free', limitKind: 'free_daily', canRead: true } }),
-      extract: async () => ({ status: 'unavailable', reason: 'consent_required' }),
+      extract: async () => (refuses ? { status: 'unavailable', reason: 'consent_required' } : { status: 'not_found' }),
     }
-    await renderSnap({ client })
+    const { capture } = await renderSnap({ client })
     await takePhoto()
-    expect(await screen.findByTestId('snap.screen.unavailableLine')).toBeTruthy()
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
     expect(screen.queryByTestId('snap.failed')).toBeNull()
+    expect(screen.queryByTestId('snap.confirm')).toBeNull()
+    refuses = false
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
+    expect(await screen.findByTestId('snap.failed')).toBeTruthy()
+    expect(capture.takePhoto).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the vendor placeholders raw until the vendor is chosen, and "Read more" opens the longer text', async () => {
+    await renderSnap({ consent: createMemoryAiConsentGate('needed') })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.aiConsent.paragraph.who')).toHaveTextContent(
+      'Who reads it: {AI_VENDOR_NAME}, an AI company that works for us. It reads them in {AI_REGION}.',
+    )
+    expect(screen.getByTestId('snap.aiConsent.statement')).toHaveTextContent(/to \{AI_VENDOR_NAME\} to be read, as described above\./)
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.readMore'))
+    expect(await screen.findByTestId('snap.aiConsent.more')).toBeTruthy()
+    expect(screen.getByTestId('snap.aiConsent.more.legal')).toHaveTextContent('Legal basis: your explicit consent. {MARKET_LEGAL_LINE}')
+    await fireEvent.press(screen.getByTestId('snap.aiConsent.more.back'))
+    expect(await screen.findByTestId('snap.aiConsent.agree')).toBeTruthy()
   })
 
   it('camera off: the gallery or the foods instead (permissions 4.2)', async () => {

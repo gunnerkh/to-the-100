@@ -6,6 +6,7 @@ import { answeredCount, dateOf, defaultDayRules, emptyAnswers, type CheckInPlan,
 import { largeTextFontScale, spacing } from '../../consts'
 import { useCheckIn, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
+import { Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CatchUpCard } from '../WeeklyReviewScreen'
 
@@ -65,6 +66,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
   const [plan] = useState<CheckInPlan>(() => checkIn.planNow())
   const [wasDoneAtOpen] = useState(checkIn.isDone)
   const [showsNothingAnswered, setShowsNothingAnswered] = useState(false)
+  const [footerHeight, setFooterHeight] = useState(0)
   const scrollRef = useRef<ScrollViewInstance | null>(null)
   const cardTops = useRef<number[]>([])
   const headerRefs = useMemo(() => plan.cards.map(() => createRef<ViewInstance>()), [plan])
@@ -164,7 +166,10 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
           />
         ) : null}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}>
+      <View
+        onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
+        style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}
+      >
         {checkIn.saveError ? <StatusMessage text={t('checkIn.saveError')} testID="checkIn.footer.saveError" /> : null}
         <PrimaryButton label={t('common.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
         <View ref={footerLineRef} accessible accessibilityLiveRegion="polite" testID="checkIn.footer.answeredCount">
@@ -177,6 +182,11 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
           )}
         </View>
       </View>
+      {/* "Saved to today." after a Snap or say log started from a card here: drawn on this sheet, above the footer,
+          because Home (where the other toasts show) is under it. */}
+      {checkIn.toast === 'snapSaved' && checkIn.toastPlace === 'checkInSheet' ? (
+        <Toast text={t('snap.saved')} onHide={checkIn.dismissToast} bottom={footerHeight + spacing.item} testID="checkIn.toast.snapSaved" />
+      ) : null}
     </View>
   )
 }
