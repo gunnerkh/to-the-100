@@ -15,6 +15,25 @@ export { defaultDatabaseName, expoSecureKeyStore, openEncryptedDatabase } from '
 export type { OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
 export { runMigrations } from './runMigrations'
 export { StorageError } from './StorageError'
+export { createWeeklyAnswersRepository, toWeeklyAnswersSyncRecord, weeklyAnswersSyncTable } from './weeklyAnswersRepository'
+export type { RepositoryHooks, WeeklyAnswersRepository } from './weeklyAnswersRepository'
+export { createPeriodicAnswersRepository, periodicAnswersSyncTable, toPeriodicAnswerSyncRecord } from './periodicAnswersRepository'
+export type { PeriodicAnswersRepository } from './periodicAnswersRepository'
+export { createFocusRepository, focusSyncTable, toFocusSyncRecord } from './focusRepository'
+export type { FocusRepository } from './focusRepository'
+export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
+export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'
+export type {
+  FocusInput,
+  FocusRecord,
+  PeriodicAnswer,
+  PeriodicAnswerRecord,
+  PeriodicAnswerType,
+  RecordChangeHook,
+  WeeklyAnswers,
+  WeeklyAnswersRecord,
+  WriteOptions,
+} from './types'
 export type {
   CheckInAnswers,
   CheckInRecord,
