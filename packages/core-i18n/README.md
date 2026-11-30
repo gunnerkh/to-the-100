@@ -51,6 +51,12 @@ i18n.t('days', { count: 3 })
 
 Use `{name}` for simple placeholders. Do not use i18next's `{{name}}` or `_one`/`_other` key suffixes; they do not work with the ICU plugin.
 
+Ordinals use `selectordinal`, for example Azerbaijani `{n, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}}`.
+
+### Intl polyfills
+
+Plurals and ordinals need `Intl.PluralRules`, and Hermes (React Native's engine) has neither it nor `Intl.Locale`. Without them `i18next-icu` shows the raw message, for example `add {missing, plural, ...}` (bug A2). `createI18n` calls `installIntlPolyfills()` first: it loads the `@formatjs` polyfills with en, az and ja rules, and replaces `Intl.PluralRules` only when it is missing or lacks one of our languages. Node has full ICU, so `src/hermesIntl.test.ts` removes both APIs before importing, to test the way the app runs.
+
 ## Pseudo-locale
 
 `createI18n({ language: 'en-XA', includePseudoLocale: true })` serves English with accented letters, brackets and about 40% extra length (the design rule for Azerbaijani). Use it in development builds to catch hard-coded strings (they stay plain) and text that truncates or overflows. Placeholders and plural syntax keep working.
