@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Hale app icon v1, Android 13+ themed (monochrome) layer. One colour on transparent; Android recolours it.
+       Same geometry and safe zone as android-foreground.svg. No track: in one colour it would close the ring and hide the 68%. -->
+  <path d="M512 307.2 A204.8 204.8 0 1 1 326.69 599.2" fill="none" stroke="#000000" stroke-width="54.61" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="88.75" fill="#000000"/>
+</svg>
