@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.4, 30 Nov 2026: founder decision 40 applied (user-facing count wording is "AI logs", never "AI reads": section 6 limit sheet and 15.2 "How long"). Section 15 (AI reading consent: when, exact text, versioning, "No", withdrawal, AZ/JA drafts) added by Dr. Fatima. Draft 0.3, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts; Free ceiling of 6 in 24 hours, midnight rule, 35-day retention; founder decision 36 adds the Plus fair-use cap of 30 a day; 30 Nov: founder decisions 37 and 39 add the paid 60-in-24-hours ceiling, no reset on upgrade and the "up to 30" limit-sheet wording). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
+| Status | Draft 0.5, 30 Nov 2026 (Kataoka): section 15 matches decision 44 and Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md): health-data consent first, then AI consent (15.1); test versions `0.1-{lang}`, agreement line in the sticky footer, Azerbaijan checkbox, health-off cascade (15.2); test 12 rewritten as 12a-12h (15.7). Draft 0.4, 30 Nov 2026: founder decision 40 applied (user-facing count wording is "AI logs", never "AI reads": section 6 limit sheet and 15.2 "How long"). Section 15 (AI reading consent: when, exact text, versioning, "No", withdrawal, AZ/JA drafts) added by Dr. Fatima. Draft 0.3, 29 Nov 2026 (Halimat; Kataoka's team decisions in section 14 change section 6: a discarded result now counts; Free ceiling of 6 in 24 hours, midnight rule, 35-day retention; founder decision 36 adds the Plus fair-use cap of 30 a day; 30 Nov: founder decisions 37 and 39 add the paid 60-in-24-hours ceiling, no reset on upgrade and the "up to 30" limit-sheet wording). Replaces the confirm sheet part of [daily check-in: Snap or say](daily-check-in.md#snap-or-say) |
 | Goal | The user checks what the AI read, fixes it in a tap or two, and saves. Nothing is saved until they say it looks right |
 | Related | [PRD F3, F4, F14](../product/prd.md), [scoring spec 6.2 and 6.8](../scoring/scoring-spec.md), [AI labelling guide](../ai/labelling-guide.md), [glossary 7 and 8](../process/glossary.md#7-logging-and-ai), [paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), [permissions](permissions.md), [Need help](need-help.md), [wireframes](wireframes/snap-confirm.html) |
 | Sign-off needed | Kataoka (scope, open questions 1-4), Seima (all new strings), Dr. Fatima (drinks, section 5; open question 5; AI consent, section 15, written by her), counsel (section 15 items marked verify), Gunduz (AI output fields, section 9), Sulaman (build), Malik (test cases, section 11) |
@@ -30,7 +30,7 @@ Drinks card microphone     ─┘                                               
 
 | # | Check | If it fails |
 |---|---|---|
-| 1 | AI consent given, at the current major version ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [compliance 3.3](../compliance/compliance.md#33-consent-matrix)) | AI consent screen first (15.2); "Agree and continue" goes straight to the system camera or microphone prompt ([permissions 4.1 and 5](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)). Its secondary button "Choose foods instead" opens the tap route (15.3) |
+| 1 | Health-data consent given, then AI consent given at the current major version ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [compliance 3.3](../compliance/compliance.md#33-consent-matrix); decision 44) | Health-data consent screen first if it is missing (15.1); declining it returns the user to where they were, with no AI screen. Then the AI consent screen (15.2); "Agree and continue" goes straight to the system camera or microphone prompt ([permissions 4.1 and 5](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)). Its secondary button "Choose foods instead" opens the tap route (15.3) |
 | 2 | Online | Offline state (7.1). "Choose foods" becomes the primary button |
 | 3 | Free plan and already 3 AI logs today (section 6: every read that returned a result, saved or not) | Limit sheet ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), wireframe W1) **before** the camera opens, so the user never takes a photo for nothing |
 | 4 | Camera or microphone allowed | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) pattern (wireframe R2): gallery or "Choose foods" |
@@ -235,6 +235,7 @@ None of these count as an AI log. All appear inside the same sheet, in place of 
 
 | State | What happens |
 |---|---|
+| Health-data consent off | Health-data consent screen first, then the AI consent screen (15.1). Declining the health-data consent shows no AI screen |
 | AI consent not given, declined earlier, withdrawn, or given at an older major version | AI consent screen first ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [permissions 4.1](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
 | Server answers `consent_required` (consent withdrawn on another phone, or not yet synced) | No error. The result is not shown; the AI consent screen opens; the read doesn't count (it never reached the vendor) |
 | Camera or microphone off | [Permissions 4.2 and 5](permissions.md#42-if-the-camera-is-off) (wireframe R2): gallery (photo) or "Choose foods" |
@@ -331,7 +332,7 @@ AI consent and its Me row: keys, English and AZ/JA drafts in [15.2 and 15.6](#15
 | 6 | Drinks logged by photo or voice and the check-in Drinks answer for the same day. **Decided:** a logged drink fills the day's answer only after the user confirms the log, and the card answer wins if they differ (section 14). **Still open:** does a confirmed drink change an onboarding non-drinker's Alcohol status? | Dr. Fatima, Hirao |
 | 7 | Default container sizes and strengths in 5.2 | Dr. Fatima (verify) |
 | 8 | Per-item AI output (section 9) and the "unsure" and "drop" thresholds | Gunduz |
-| 9 | AI consent (section 15): Snap or say with the health-data consent off goes to that consent first (15.1); the outbox pushes the `consents` row before the first AI call and `ai-extract` checks the consent's major version (15.5); one AI consent covers meals and lab reports, or lab reports get their own (Dr. Fatima recommends one, naming lab reports, **verify with counsel**) | Kataoka, Gunduz, counsel |
+| 9 | AI consent (section 15): ~~Snap or say with the health-data consent off goes to that consent first (15.1)~~ **decided** (decision 44, consent ruling 3); the outbox pushes the `consents` row before the first AI call and `ai-extract` checks the consent's major version (15.5); one AI consent covers meals and lab reports, or lab reports get their own (Dr. Fatima recommends one, naming lab reports, **verify with counsel**) | Kataoka, Gunduz, counsel |
 
 ## 14. Team decisions
 
@@ -366,13 +367,23 @@ Why a separate consent: sending a meal photo, a voice clip or a lab report to an
   - lab report "Take a photo" or "Choose a file" (Health numbers, [PRD F7](../product/prd.md));
   - text typed for AI reading, only if open question 4 decides typed text goes to the AI (today it doesn't).
 - It is **check 1** in 2.1: it comes before the offline check, so it can be given offline. The decision is saved on the phone at once and goes to the server in the outbox **before** the first AI request (Gunduz: the outbox must push the `consents` row first, otherwise the server answers `consent_required`, handled in 7.3).
-- **Needs the health-data consent too (onboarding screen 3).** A confirmed result is health and lifestyle data that is stored and scored. If that consent is off, Snap or say sends the user to the health-data consent first and the AI screen follows it. **(Kataoka to confirm the flow)**
+- **Health-data consent comes first (decision 44; [consent ruling 3](../compliance/consent-ruling-2026-11-30.md#3-decision-44-order)).** A confirmed result is health and lifestyle data that is stored and scored, so AI reading needs the health-data consent (onboarding screen 3) as well as its own. If the health-data consent is off, any AI feature above first opens the health-data consent screen; "Agree" there leads straight to the AI consent screen (15.2). Two screens, each with its own act and its own `consents` row.
+  - **Declining the health-data consent** (its secondary action, close, swipe down or Android back) shows **no AI screen and stores no AI row**; the user returns to where they were (the Snap or say screen, the Drinks card or the lab report entry), and the tap routes still work.
+  - **An AI consent is never saved or synced on its own:** the phone writes an `ai_logging` grant only when the latest health-data row is a grant, and the outbox pushes the health-data row before the AI row. The server (`ai-extract`) refuses unless the latest health-data and `ai_logging` rows are both grants at their required majors (ruling change 1, Gunduz).
 - **Never asked:** during onboarding, from a notification, as a Home card or banner, on the paywall, or again unprompted after "No". The paywall and Plus never mention or depend on it (Apple 5.1.1: paid functionality must not depend on granting data access).
 - **Asked again only when** the user taps an AI feature after declining or withdrawing, or when the consent's major version changes (15.5).
 
 ### 15.2 The screen (exact English)
 
-A bottom sheet at full height (it opens on top of the Snap or say screen, so it isn't a second sheet on a sheet). Order: close ✕ (same place as on the confirm screen, 48 x 48 pt, label "Close"), title, intro, five short paragraphs with bold lead words, "Read more", the agreement line, primary button, secondary button. Nothing is pre-ticked; there is no checkbox: the agreement line says exactly what tapping the button means, and the tap is the explicit act **(verify with counsel that a clear statement plus button is explicit consent in each market; if a market needs a checkbox, use the onboarding pattern T4: tick + button, unticked button shows "Tick the box to continue.")**.
+A bottom sheet at full height (it opens on top of the Snap or say screen, so it isn't a second sheet on a sheet). Order: close ✕ (same place as on the confirm screen, 48 x 48 pt, label "Close"), title, intro, five short paragraphs with bold lead words, "Read more", then the **sticky footer**: the agreement line, primary button, secondary button. Nothing is pre-ticked.
+
+**The agreement line sits in the sticky footer, directly above "Agree and continue", at every text size** ([consent ruling 2](../compliance/consent-ruling-2026-11-30.md#2-is-statement--agree-and-continue-explicit-consent)). It is visible whenever the button can be tapped, and it never scrolls away with the body. With that placement, statement plus button is explicit consent in the EU, UK, Japan and the US (UK, Japan and US items marked lawyer in the ruling).
+
+**Checkbox variant (per-market setting, on for Azerbaijan until counsel answers [AZ question 7](../compliance/lawyer-questions-azerbaijan.md)):** the onboarding T4 pattern. The agreement line becomes the label of **one unticked checkbox** in the same footer place. "Agree and continue" looks the same and is **never disabled**; tapping it unticked shows "Tick the box to continue." (the onboarding string) and moves focus to the box. A ticked box followed by the secondary action (or close) counts as declined, exactly as in 15.3. The setting is per market, not per app language, so an Azerbaijani-language user elsewhere and an English-language user in Azerbaijan follow the market (Sulaman, ruling change 3). Everywhere else there is no checkbox.
+
+**Statement text:** the ruling (change 4) adds the words "which can show health information" after "lab reports"; Halimat updates `aiConsent.statement` and Seima the AZ and JA drafts in 15.6. The UK reading needs the line to name health information.
+
+**Turning the health-data consent off (cascade; ruling 3):** in Me → Privacy and data, turning off the health-data consent also stores an `ai_logging` row with `granted = false` (same moment, same outbox push, the health row first). Its existing dialog adds one line: "AI reading of photos and voice will turn off too." (Halimat writes the key; Seima translates). From then on everything in 15.4 "Turn off" applies to AI reading too: in-flight results are dropped, nothing is sent. **Turning the health-data consent back on never restores AI reading:** the AI row stays off, and the next tap of an AI feature runs the 15.1 order again: the AI consent screen, preceded by the health-data screen if that consent is off at the time. (The ruling says "shows both screens"; read here as "each missing consent is asked again, health first", since re-asking a consent the user just gave adds nothing. Dr. Fatima to confirm.)
 
 | Key | English (final, pending counsel) |
 |---|---|
@@ -405,7 +416,7 @@ A bottom sheet at full height (it opens on top of the Snap or say screen, so it 
 >
 > **Legal basis:** your explicit consent. {MARKET_LEGAL_LINE} **(verify per market)**
 
-Placeholders, as in the [Health Connect policy section 3.1](../compliance/privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone): `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}` and `{AI_REGION}` wait for the vendor choice after the spike (PRD open question 6, decision 32) and its signed DPA (checklist 5 and 9). Example form for the region: "the European Union". `{TRANSFER_LINE_IF_NEEDED}` and `{MARKET_LEGAL_LINE}` wait for counsel. **Until they are filled, this screen may not be shown to real users:** development and test builds show the raw `{AI_VENDOR_NAME}` token (so nobody mistakes it for final text), run only against the fake vendor, and record consent version `0.x-test`, which never counts in a release build.
+Placeholders, as in the [Health Connect policy section 3.1](../compliance/privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone): `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}` and `{AI_REGION}` wait for the vendor choice after the spike (PRD open question 6, decision 32) and its signed DPA (checklist 5 and 9). Example form for the region: "the European Union". `{TRANSFER_LINE_IF_NEEDED}` and `{MARKET_LEGAL_LINE}` wait for counsel. **Until they are filled, this screen may not be shown to real users:** development and test builds show the raw `{AI_VENDOR_NAME}` token (so nobody mistakes it for final text; no test banner), run only against the fake vendor, and record consent versions **`0.1-en`, `0.1-az` and `0.1-ja`** (`0.1-{lang}`, [consent ruling 1](../compliance/consent-ruling-2026-11-30.md#1-test-consents-as-01-en-01-az-01-ja); this replaces `0.x-test`). Major 0 means "not real": `aiConsent.requiredMajor` is at least 1 wherever a real vendor runs, so a major-0 grant gets `consent_required` there; `AI_ALLOW_FAKE_VENDOR` is never set on production; a project that ever accepted major 0 has those rows deleted before real users arrive, or isn't used for launch. The first real text is `1.0`, and 0.x numbers are never reused (Hirao's release checks, ruling change 2).
 
 The claim "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI" is allowed only if the signed contract gives **zero data retention** (including abuse-monitoring logs) and **no training**. If the chosen vendor keeps anything for any period, the sentence changes to say how long, and that is a major version (15.5). Gunduz confirms with the DPA before release **(verify)**.
 
@@ -425,7 +436,8 @@ The claim "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to trai
   - Primary "Turn off" (`me.privacy.aiOff.confirm`), secondary "Keep on" (`me.privacy.aiOff.cancel`).
 - "Turn off" stores `granted = false` at once, on the phone, and syncs. From that moment the phone sends nothing; a result that arrives afterwards (a read already in flight) is dropped and never shown; a photo still in memory is released. The server refuses new reads (`ai-extract` already answers 403 `consent_required`).
 - **Saved logs stay.** They are the user's confirmed answers, held under the health-data consent; the dialog says so. Deleting them is in the normal places (change a day's answers, Me → Privacy and data → delete my account). The `ai_log_attempts` counts (no content) age out after 35 days.
-- **Turning it back on** never flips the toggle silently: it opens the consent screen (15.2) at the current version, and only "Agree and continue" turns it on.
+- **Turning it back on** never flips the toggle silently: it opens the consent screen (15.2) at the current version, and only "Agree and continue" turns it on. If the health-data consent is off, turning this on opens the health-data consent first (15.1).
+- **Turning the health-data consent off turns this off too** (cascade, 15.2); turning health back on leaves this off.
 
 ### 15.5 Versioning
 
@@ -463,7 +475,7 @@ Seima's questions: is "analiz cavabı" what AZ users call the printout (same que
 
 ### 15.7 Layout, accessibility and tests
 
-- Full-height sheet at every text size; body scrolls; the two buttons stay in a sticky footer, stacked, full width. At 200% the agreement line sits directly above the buttons (it scrolls with the footer, so it is always seen with the button). Nothing truncated; AZ allows 40% extra.
+- Full-height sheet at every text size; body scrolls; the agreement line (or the Azerbaijan checkbox with it as the label) and the two buttons stay in a sticky footer, stacked, full width, at every text size. The agreement line is always directly above "Agree and continue". At 200% the footer may grow tall; the body above it scrolls, the footer never does. Nothing truncated; AZ allows 40% extra (the AZ line is about 230 characters).
 - Screen reader order: Close, title, intro, the five paragraphs, Read more, agreement line, Agree and continue, the secondary button. Focus starts on the title.
 - No timers, no countdown, no colour-only meaning, no pre-selection.
 
@@ -480,4 +492,12 @@ Test cases (for Malik):
 9. Lab report import (first AI use): the same screen, secondary "Type the numbers instead".
 10. Release build with any `{AI_…}` placeholder in the strings: build check fails.
 11. AZ and JA at 200% text on 360 x 800: nothing truncated, footer visible.
-12. Health-data consent off: Snap or say goes to the health-data consent first (after Kataoka confirms 15.1).
+12. Consent order and cascade (decision 44, consent ruling 3):
+    - a. Health-data consent off, tap "Take a photo": the health-data consent screen opens first; agreeing opens the AI consent screen; agreeing there opens the camera prompt. Two `consents` rows, health data first, and the outbox pushes them in that order.
+    - b. Health-data consent off, tap "Take a photo", then decline the health-data consent (secondary, close or Android back): no AI screen, no `ai_logging` row, back on the Snap or say screen; "Choose foods instead" still works. Same from the Drinks card microphone and lab report import.
+    - c. Both consents on, turn the health-data consent off in Me: the dialog shows "AI reading of photos and voice will turn off too."; confirming stores health `granted = false` and `ai_logging` `granted = false`; the AI row in Me shows "Off"; a read in flight is dropped and not shown.
+    - d. After c, turn the health-data consent back on: the AI row stays "Off" and no `ai_logging` grant is written; the next tap of "Take a photo" shows the AI consent screen (no camera prompt until the user agrees).
+    - e. Server: `ai-extract` with a health-data denial as the latest health row and an `ai_logging` grant still refuses with `consent_required`.
+    - f. Test build: agreeing records `0.1-en` (`0.1-az`, `0.1-ja` in those languages), never `0.x-test`. On a project with `requiredMajor` 1 (production), a `0.1-xx` grant gets `consent_required`.
+    - g. Default market, every text size up to 200% on 360 x 800 (EN, AZ, JA): the agreement line is in the sticky footer, directly above "Agree and continue", and stays visible while the body scrolls.
+    - h. Azerbaijan market setting on: one unticked checkbox carries the agreement line; "Agree and continue" is never disabled; tapping it unticked shows "Tick the box to continue." and stores nothing; ticked then "Agree and continue" stores a grant; ticked then the secondary action stores `granted = false`. With the setting off, no checkbox.
