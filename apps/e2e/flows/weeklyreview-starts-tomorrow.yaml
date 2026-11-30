@@ -1,0 +1,105 @@
+# Weekly review, the focus step and "Save my week" (weekly review 8; team decision K5; test cases 21 and 23).
+# Expected:
+#   - Focus step: step line "Last step", no Skip, nothing ticked, footer "Save my week".
+#   - "Choose another area" → Family and friends (measured from onboarding alone) → "Call someone you care
+#     about" → "Save my week": back on Home with the toast "Week saved. See you next {review day}."; the review
+#     card is gone.
+#   - Home's focus card: "This week's focus · Family and friends", the idea and "Starts tomorrow" in place of the
+#     bar (the focus week starts the day after the review day). Still so after a restart.
+# PENDING: needs the proposed review-day seed (subflows/weeklyreview-seed.yaml).
+appId: com.tothe100.app
+name: Weekly review - Save my week, then Home's focus card says Starts tomorrow (pending the review-day seed)
+tags:
+  - weeklyReview
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/weeklyreview-seed.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/weeklyreview-open.yaml
+- runFlow: subflows/weeklyreview-to-other-days.yaml
+- tapOn:
+    id: weeklyReview.continue
+
+# The focus step.
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.stepLine
+    text: 'Last step'
+- assertNotVisible:
+    id: weeklyReview.skip
+- assertVisible:
+    text: "Next week's focus"
+- assertVisible:
+    id: weeklyReview.focus.idea0
+    selected: false
+- assertVisible:
+    id: weeklyReview.focus.save
+    text: 'Save my week'
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.focus.otherArea
+- tapOn:
+    id: weeklyReview.focus.otherArea
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.areaPicker.area.familyFriends
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.areaPicker.area.familyFriends
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus.idea0
+    timeout: 5000
+- assertVisible:
+    text: 'Ideas for Family and friends'
+- tapOn:
+    id: weeklyReview.focus.idea0
+- assertVisible:
+    id: weeklyReview.focus.idea0
+    selected: true
+- takeScreenshot: weeklyreview-starts-tomorrow-01-focus-${LANGUAGE}
+- tapOn:
+    id: weeklyReview.focus.save
+
+# Home: the toast, no review card, "Starts tomorrow".
+- extendedWaitUntil:
+    visible:
+      id: home.toast.weekSaved
+    timeout: 5000
+- assertVisible:
+    id: home.toast.weekSaved
+    text: 'Week saved\. See you next (Saturday|Sunday|Monday)\.'
+- assertNotVisible:
+    id: home.review
+- scrollUntilVisible:
+    element:
+      id: home.focus
+- assertVisible:
+    id: home.focus
+    text: "This week's focus, Family and friends\\. Call someone you care about\\. Starts tomorrow\\."
+- takeScreenshot: weeklyreview-starts-tomorrow-02-home-${LANGUAGE}
+
+# Kept after a restart.
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- assertNotVisible:
+    id: home.review
+- scrollUntilVisible:
+    element:
+      id: home.focus
+- assertVisible:
+    id: home.focus
+    text: "This week's focus, Family and friends\\. Call someone you care about\\. Starts tomorrow\\."

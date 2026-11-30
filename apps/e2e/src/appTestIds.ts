@@ -7,7 +7,10 @@ import { isValidTestId } from './testIds'
 //   - a quoted literal: testID="home.today", testID: 'checkIn.drinks.answer.none', or a value in a lookup table
 //     (`loading: 'home.score.state.loading'`). Translation keys look the same, so a literal that is also a
 //     translation key only counts on a line that mentions testID.
-//   - a template with a fixed start, on a testID line: `home.area.${pillar.id}`, `needHelp.line.${index}`
+//   - a template with a fixed start, on a testID line: `home.area.${pillar.id}`, `needHelp.line.${index}`, also
+//     inside the last segment: `weeklyReview.focus.idea${index}`
+//   - a placeholder that picks one of two quoted words, `${direction === 1 ? 'increase' : 'decrease'}`: read as
+//     both words (Stepper's `${testID}.increase` and `${testID}.decrease`)
 //   - a template that adds a segment to a component's own ID: `${testID}.call` (any known ID plus `.call`)
 //   - a prefix for a component that adds the last segment: testIDPrefix="checkIn.mood.answer"
 
@@ -35,13 +38,26 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
 
 const placeholder = /\$\{[^}]*\}/
 
-/** A template such as `needHelp.line.${index}` as a regular expression (one segment per placeholder). */
+/**
+ * A template such as `needHelp.line.${index}` as a regular expression (one segment per placeholder). The fixed start
+ * may also end inside a segment (`weeklyReview.focus.idea${index}`): then the placeholder finishes that segment.
+ */
 export const templateToRegExp = (template: string): RegExp | null => {
   const parts = template.split(placeholder)
   const start = parts[0] ?? ''
+  if (parts.length < 2) return null
   // The fixed start must be a feature and at least one more segment.
-  if (!start.endsWith('.') || !isValidTestId(start.slice(0, -1))) return null
+  const idStart = start.endsWith('.') ? start.slice(0, -1) : start
+  if (!isValidTestId(idStart)) return null
   return new RegExp(`^${parts.map(escapeRegExp).join('[a-zA-Z0-9]+')}$`)
+}
+
+/** `${on ? 'increase' : 'decrease'}` placeholders as each quoted word: one template per combination. */
+export const expandTernaries = (template: string): string[] => {
+  const match = /\$\{[^}?]*\?\s*'([a-zA-Z0-9]+)'\s*:\s*'([a-zA-Z0-9]+)'\s*\}/.exec(template)
+  if (!match) return [template]
+  const [whole, first = '', second = ''] = match
+  return [first, second].flatMap((word) => expandTernaries(template.replace(whole, word)))
 }
 
 /** `${base}.option.${option.id}` gives /\.option\.[a-zA-Z0-9]+$/; anything else gives null. */
@@ -74,13 +90,18 @@ export const readAppTestIds = (sourceDirectory: string, translationKeys: Readonl
     }
     if (!mentionsTestId(line)) continue
     for (const match of line.matchAll(/`([^`]*\$\{[^`]*)`/g)) {
-      const template = match[1] ?? ''
-      const pattern = templateToRegExp(template)
-      if (pattern) templates.push(pattern)
-      const suffix = templateSuffix(template)
-      if (suffix) suffixes.add(suffix)
-      const tail = templateTail(template)
-      if (tail) tails.push(tail)
+      for (const template of expandTernaries(match[1] ?? '')) {
+        if (!placeholder.test(template)) {
+          if (isValidTestId(template)) literals.add(template)
+          continue
+        }
+        const pattern = templateToRegExp(template)
+        if (pattern) templates.push(pattern)
+        const suffix = templateSuffix(template)
+        if (suffix) suffixes.add(suffix)
+        const tail = templateTail(template)
+        if (tail) tails.push(tail)
+      }
     }
     for (const match of line.matchAll(/testIDPrefix[=:]\s*["']([^"']+)["']/g)) prefixes.add(match[1] ?? '')
   }

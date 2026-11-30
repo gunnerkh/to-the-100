@@ -1,0 +1,137 @@
+# Weekly review, the Home review card (weekly review 3, 11 and "First review"; team decision K1; test cases 2 and 31).
+# Expected:
+#   - On review day Home shows the card "Your weekly review is ready · about 1 minute" (label "..., about 1 minute").
+#   - It opens step 1 "Your week": step line "About 1 minute" (no monthly or quarterly block in a first review), a
+#     score card that is not a button, no Plus teaser (never in the first review), no Skip, Continue in the footer.
+#   - Close on step 1 keeps the card and it reads "Finish your weekly review".
+#   - Tapping it opens the first screen not yet reached; answers given before are kept (Back shows them ticked).
+#   - Back on step 1 returns to Home. The card goes only after "Save my week" (weeklyreview-starts-tomorrow.yaml).
+# PENDING: needs the proposed review-day seed (subflows/weeklyreview-seed.yaml). Checked on Android by moving the
+# emulator clock instead (docs/qa/e2e-run-2026-11-30.md).
+appId: com.tothe100.app
+name: Weekly review - Home card, Close and Finish your weekly review (pending the review-day seed)
+tags:
+  - weeklyReview
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/weeklyreview-seed.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- scrollUntilVisible:
+    element:
+      id: home.review
+- assertVisible:
+    id: home.review
+    text: 'Your weekly review is ready, about 1 minute'
+- takeScreenshot: weeklyreview-home-card-01-ready-${LANGUAGE}
+
+# Step 1.
+- runFlow: subflows/weeklyreview-open.yaml
+- assertVisible:
+    id: weeklyReview.week
+- assertVisible:
+    id: weeklyReview.stepLine
+    text: 'About 1 minute'
+- assertVisible:
+    text: 'Your week'
+# First review: "Your first week · here's your baseline" with a number, or the building line with fewer than 6 areas.
+- assertVisible:
+    id: weeklyReview.week.score
+    text: "To-the-100 score ([1-9][0-9]? out of 100\\. Your first week · here's your baseline|not shown yet\\. .*)"
+- assertNotVisible:
+    id: weeklyReview.week.teaser
+- assertNotVisible:
+    id: weeklyReview.skip
+- assertVisible:
+    id: weeklyReview.progress
+- assertVisible:
+    id: weeklyReview.close
+    text: 'Close review'
+- assertVisible:
+    id: weeklyReview.continue
+    text: 'Continue'
+- assertNotVisible:
+    text: '.*(Well done|missed|goal).*'
+- takeScreenshot: weeklyreview-home-card-02-week-${LANGUAGE}
+
+# Close on step 1: the card stays and reads "Finish your weekly review" (K1).
+- tapOn:
+    id: weeklyReview.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home.review
+- assertVisible:
+    id: home.review
+    text: 'Finish your weekly review'
+
+# Reopen, answer Your typical day, reach the social question, Close there.
+- runFlow: subflows/weeklyreview-open.yaml
+- assertVisible:
+    id: weeklyReview.week
+- tapOn:
+    id: weeklyReview.continue
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.typicalDay
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.typicalDay.option.onFeet
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.social
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- assertVisible:
+    id: home.review
+    text: 'Finish your weekly review'
+
+# Opens at the first screen not yet reached (social), and Back shows the typical day answer kept.
+- runFlow: subflows/weeklyreview-open.yaml
+- assertVisible:
+    id: weeklyReview.social
+- assertNotVisible:
+    id: weeklyReview.week
+- tapOn:
+    id: weeklyReview.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.typicalDay
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.typicalDay.option.onFeet
+    selected: true
+- assertVisible:
+    id: weeklyReview.typicalDay.option.mostlySitting
+    selected: false
+
+# Back to step 1, then Back on step 1 returns to Home. The card is still there.
+- tapOn:
+    id: weeklyReview.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.week
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- assertVisible:
+    id: home.review
+    text: 'Finish your weekly review'

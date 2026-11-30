@@ -1,0 +1,28 @@
+# Gets to Home on a review day with this week's review not yet opened (weekly review 2 and "First review").
+# PROPOSED: the app cannot reach this state today. The review card shows only when today is the user's review day
+# (Saturday, Sunday or Monday) AND onboarding finished at least 2 days earlier (onboarding day 3,
+# `firstReviewOnboardingDay`), and no seed scenario backdates onboarding. This subflow uses the PROPOSED scenario
+# tothe100://debug/seed-home?scenario=reviewDay (docs/qa/e2e.md, "Weekly review flows", ask 1 for Sulaman):
+#   - onboarding finished 6 days before the app's today, score consent given, focus skipped;
+#   - today is the review day, whatever the real weekday (review days are Sat, Sun or Mon only, so the seed needs a
+#     development-only clock offset through `services.now()`, or an equivalent);
+#   - this is the first review: no typical day, no weekly answers, no focus row;
+#   - 4 areas from onboarding as in `sixAreas` (non-smoker), but a drinker (alcohol "yes"), so "Fill in other days"
+#     shows the Alcohol question; fewer than 4 check-in days in the review week, so "Fill in other days" shows.
+# Starts from a fresh install so earlier runs never leave a saved week behind (English only: clearing the data also
+# clears the Android per-app language).
+# Inputs (env): LANGUAGE, LOCALE.
+appId: com.tothe100.app
+---
+- runFlow:
+    file: snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=reviewDay
+- extendedWaitUntil:
+    visible:
+      id: home.review
+    timeout: 15000
+- assertNotVisible:
+    id: debug.seed.state.error
