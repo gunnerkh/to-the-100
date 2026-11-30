@@ -11,6 +11,8 @@
     "android": "expo run:android",
     "prebuild": "expo prebuild --clean",
     "test": "jest",
+    "release:check": "jest --ci release/",
+    "eas-build-post-install": "pnpm run release:check",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test:sync-integration": "bash scripts/test-sync-integration.sh",
