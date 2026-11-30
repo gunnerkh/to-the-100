@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.1, for review by local counsel and the clinical advisors |
-| Last updated | 30 November 2026 (3.3 [consent ruling](consent-ruling-2026-11-30.md): test versions, explicit consent per market, consent order; 3.3 AI reading consent row, versioning rule and placeholders; 5 vendor requirements; 7 WHO-5 translations, Dr. Fatima). 29 November 2026 (sections 4, 6.1, 8 and 11: see [crisis and paywall review](crisis-and-paywall-review.md), sections 1-6) |
+| Last updated | 1 December 2026 (2.2, 3.3, 6.3: [F8 and consent answers](f8-and-consent-answers-2026-12-01.md): area detail F1-F3, F5, F6, F8, K5; consent rows sync without health consent; health-consent version floor). 30 November 2026 (3.3 [consent ruling](consent-ruling-2026-11-30.md): test versions, explicit consent per market, consent order; 3.3 AI reading consent row, versioning rule and placeholders; 5 vendor requirements; 7 WHO-5 translations, Dr. Fatima). 29 November 2026 (sections 4, 6.1, 8 and 11: see [crisis and paywall review](crisis-and-paywall-review.md), sections 1-6) |
 | Related | [PRD section 12](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [design foundations](../design/README.md), [clinical and regulatory review](../research/expert-reviews/clinical-regulatory.md) |
 
 **This is not legal advice.** It turns the research and expert reviews into concrete requirements for the team. Items marked **(verify)** must be confirmed by a qualified lawyer in that market before launch. Laws change; review this document every 6 months.
@@ -49,6 +49,8 @@ The app must stay outside medical-device rules in every market. That depends on 
 | "Talk to your doctor if you have questions" | "You need to see a doctor about this result" |
 | "Quit plan", "smoke-free days" | "Treat nicotine addiction" |
 | "Based on published research" | "Clinically proven", "medical grade" |
+| "Research: Strong / Moderate / Early" | "Research: Good" (clashes with the level word) |
+| "The score's weekly line" (alcohol, method page only) | "Safe limit", "within limits", "moderate drinking" |
 
 Every new screen, notification, store text and ad is checked against this table before release (owner: product lead; second check: clinical advisor for anything health-related).
 
@@ -97,6 +99,8 @@ Rules: no pre-ticked boxes; no bundling into terms; consent text versioned and s
 **Versioning (all purposes; first applied to AI reading, [snap-confirm 15.5](../design/snap-confirm.md#155-versioning)):** `consent_version` = `{major}.{minor}-{language}` (for example `1.0-az`); the three languages of one version share the number; every version's full text is kept in the repository. A **major** change (new or replaced processor, new region, new kind of data, new use, retention or training change) asks again at the next use of that feature; a **minor** change (wording that keeps the meaning) doesn't. The server refuses processing when the latest grant is older than the required major version. A declined consent is stored as `granted = false`; closing the screen stores nothing. Turning a consent back on always shows the consent text again, never a bare toggle.
 
 **Consent ruling, 30 Nov 2026 ([full text](consent-ruling-2026-11-30.md)):** test builds record AI consent as `0.1-{lang}` (not `0.x-test`); major 0 is accepted only with `AI_ALLOW_FAKE_VENDOR=1`, never on production. A statement plus "Agree and continue" counts as explicit consent in the EU, UK, Japan and the US only when the agreement line stays visible right above the button; Azerbaijan uses the T4 checkbox until counsel answers. The health-data consent comes before the AI consent (decision 44), and withdrawing the health-data consent also turns AI reading off.
+
+**Consent sync and version floor, 1 Dec 2026 ([full text](f8-and-consent-answers-2026-12-01.md)):** a phone without the health-data consent may push its `consents` rows only (grants and refusals; no pulls, no other tables), so withdrawals reach the server. The health-data consent is asked again, before any further health processing or sync, when the data, purpose, processor, storage or transfer country, retention or controller changes, when counsel rules an old way of asking invalid in a market, or when a test-build grant reaches production; never for wording-only changes. The floor is set per market on the server.
 
 **AI reading consent placeholders:** `{AI_VENDOR_NAME}`, `{AI_VENDOR_ADDRESS}`, `{AI_REGION}` stay until the vendor is chosen and its DPA signed (checklist 5 and 9). The screen is never shown to real users with a placeholder; the sentence "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI" is used only if the contract gives zero retention (including abuse-monitoring logs) and no training **(verify against the signed DPA)**.
 
@@ -186,7 +190,8 @@ In-app: export my data (machine-readable), delete my account (two-step, complete
 - "Hide weight numbers" option; no weight-loss streaks, challenges or badges.
 - No calorie counts anywhere.
 - "Limit foods" wording stays neutral; no "bad food" language.
-- Users with a low BMI never see weight-loss suggestions.
+- Users with a low BMI never see weight-loss suggestions, and get no Body food or activity idea when their BMI is in a band scored lower for being low (under 18.5; under 22 from age 65) ([F3](f8-and-consent-answers-2026-12-01.md)).
+- Never shown: BMI, waist-to-height ratio, VO2 max values or percentiles, or a cardio-fitness class imported from Health.
 
 ### 6.4 Alcohol and smoking
 - No messages that encourage drinking; non-drinkers are never asked why.
