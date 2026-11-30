@@ -19,4 +19,7 @@ export type CardProps = {
   headerRef?: RefObject<ViewInstance | null>
   // Opens Snap or say: the Food card's button ("choose"), the Drinks card microphone ("voice").
   onSnapOrSay?: (mode: 'choose' | 'voice') => void
+  // Weekly review "Fill in other days" (5.6): "that day" wording, test IDs under weeklyReview.otherDays.open, and no
+  // Snap or say (a log always records today).
+  pastDay?: boolean
 }

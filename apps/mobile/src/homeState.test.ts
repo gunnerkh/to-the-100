@@ -19,7 +19,7 @@ const input = (change: Partial<HomeInput> = {}): HomeInput => ({
   lastWeeklyScore: { score: 65, areasChanged: false },
   scoringUpdated: false,
   reviewDay: 'sun',
-  reviewOpenedToday: false,
+  reviewSavedToday: false,
   lastActiveDay: addDays(today, -1),
   isOffline: false,
   fontScale: 1,
@@ -67,13 +67,13 @@ describe('score card (decision table)', () => {
 })
 
 describe('other slots', () => {
-  it('H8: review card on the review day from onboarding day 3, until it is opened', () => {
+  it('H8: review card on the review day from onboarding day 3, until it is saved (K1)', () => {
     const sunday = new Date(2026, 10, 29, 9, 0)
     const onSunday = (change: Partial<HomeInput>) => homeViewFor(input({ now: sunday, ...change }), '2026-11-29')
     expect(onSunday({}).showReviewCard).toBe(true)
     expect(onSunday({ onboardingDay: '2026-11-28' }).showReviewCard).toBe(false)
     expect(onSunday({ onboardingDay: '2026-11-27' }).showReviewCard).toBe(true)
-    expect(onSunday({ reviewOpenedToday: true }).showReviewCard).toBe(false)
+    expect(onSunday({ reviewSavedToday: true }).showReviewCard).toBe(false)
     expect(view().showReviewCard).toBe(false)
   })
 

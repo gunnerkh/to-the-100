@@ -1,12 +1,13 @@
 import { createRef, useMemo, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, ActivityIndicator, findNodeHandle, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, findNodeHandle, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { answeredCount, dateOf, defaultDayRules, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
-import { spacing } from '../../consts'
+import { largeTextFontScale, spacing } from '../../consts'
 import { useCheckIn, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { CatchUpCard } from '../WeeklyReviewScreen'
 
 export type CheckInSheetProps = {
   // Answers are already saved on tap, so closing never loses anything.
@@ -59,6 +60,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
   const checkIn = useCheckIn()
   const isScreenReaderOn = useScreenReaderEnabled()
   const isReducedMotion = useReducedMotion()
+  const { fontScale } = useWindowDimensions()
   // Made once when the sheet opens: answers go to the day each card showed, even across 04:00 or 12:00.
   const [plan] = useState<CheckInPlan>(() => checkIn.planNow())
   const [wasDoneAtOpen] = useState(checkIn.isDone)
@@ -153,6 +155,8 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
       </View>
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         {plan.cards.map(renderCard)}
+        {/* Weekly review 12.1: a skipped review's question, after the last card and before Extras; not counted. */}
+        <CatchUpCard isLarge={fontScale >= largeTextFontScale} />
         {plan.showsExtras ? (
           <ExtrasRow
             answers={answersFor(plan.checkInDay)}

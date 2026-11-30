@@ -5,21 +5,22 @@ import { useThemeColors } from '../../hooks'
 import { AppText } from '../OnboardingParts'
 import type { OpenHomeLink } from './types'
 
-export type ReviewCardProps = { onOpen: OpenHomeLink }
+export type ReviewCardProps = { onOpen: OpenHomeLink; isStarted: boolean }
 
-// Slot C (H8): review day, from onboarding day 3, until the review is opened. Never merged with "All done".
-export const ReviewCard = ({ onOpen }: ReviewCardProps) => {
+// Slot C (H8, K1): review day, from onboarding day 3, until "Save my week". Once opened it reads "Finish your weekly
+// review" and opens at the first screen not yet reached. Never merged with "All done".
+export const ReviewCard = ({ onOpen, isStarted }: ReviewCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('home.review.a11yLabel')}
+      accessibilityLabel={t(isStarted ? 'home.review.finish' : 'home.review.a11yLabel')}
       onPress={() => onOpen({ to: 'weeklyReview' })}
       testID="home.review"
       style={({ pressed }) => [styles.card, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
     >
-      <AppText>{t('home.review.card')}</AppText>
+      <AppText>{t(isStarted ? 'home.review.finish' : 'home.review.card')}</AppText>
     </Pressable>
   )
 }
