@@ -162,7 +162,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.card, borderColor: themeColors.surface }]}>
         {checkIn.saveError ? <StatusMessage text={t('checkIn.saveError')} testID="checkIn.footer.saveError" /> : null}
-        <PrimaryButton label={t('checkIn.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
+        <PrimaryButton label={t('common.done')} onPress={() => void onDone()} testID="checkIn.footer.done" />
         <View ref={footerLineRef} accessible accessibilityLiveRegion="polite" testID="checkIn.footer.answeredCount">
           {showsNothingAnswered && answered === 0 ? (
             <AppText variant="secondary">{t('checkIn.nothingAnswered')}</AppText>

@@ -14,7 +14,7 @@ import { TodayCard } from './TodayCard'
 import type { OpenHomeLink } from './types'
 
 // Toasts on Home: check-in Done, changed answers, and a saved Snap or say log.
-const toastTextKey = { checkInDone: 'checkIn.doneToast', changesSaved: 'checkIn.changesSaved', snapSaved: 'snap.saved' } as const
+const toastTextKey = { checkInDone: 'checkIn.doneToast', changesSaved: 'common.changesSaved', snapSaved: 'snap.saved' } as const
 const toastTestId = { checkInDone: 'home.toast.checkInDone', changesSaved: 'home.toast.changesSaved', snapSaved: 'home.toast.snapSaved' } as const
 
 export type HomeScreenProps = {
