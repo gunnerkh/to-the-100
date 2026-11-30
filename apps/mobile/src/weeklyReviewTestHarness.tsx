@@ -1,0 +1,73 @@
+// Test helper only: nothing in the app imports this file.
+import {
+  createFocusRepository,
+  createPeriodicAnswersRepository,
+  createWeeklyAnswersRepository,
+  createWeeklyReviewStateRepository,
+  type CheckInRecord,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
+import type { ReactNode } from 'react'
+import { createMemoryCheckInStore } from './checkInTestHarness'
+import { CheckInProvider, WeeklyReviewProvider } from './components'
+import { healthConsentPurpose } from './consts'
+import type { OnboardingServices } from './hooks'
+import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
+import { openTestDatabase } from './sync/testDatabase'
+import { createWeeklyReviewStore } from './weeklyReviewStore'
+
+export type WeeklyReviewSetup = {
+  onboarding?: Partial<OnboardingAnswers>
+  consent?: boolean
+  now?: Date
+  records?: CheckInRecord[]
+  completedAt?: string
+  language?: 'en' | 'az' | 'ja'
+  services?: Partial<OnboardingServices>
+  // Runs on the database before the providers open it (seed weekly rows, focus, state).
+  seed?: (db: SqlDatabase) => Promise<void>
+}
+
+// Sunday 29 November 2026, 15:00 (a review day for the default review day, Sunday). Onboarding on 20 November.
+export const reviewSunday = new Date(2026, 10, 29, 15, 0)
+
+// A user who finished onboarding, with score consent, on the real weekly review repositories over an in-memory SQLite.
+export const setUpWeeklyReview = async ({
+  onboarding = {},
+  consent = true,
+  now = reviewSunday,
+  records = [],
+  completedAt = new Date(2026, 10, 20, 10, 0).toISOString(),
+  language = 'en',
+  services: serviceOverrides = {},
+  seed,
+}: WeeklyReviewSetup = {}) => {
+  const db = await openTestDatabase()
+  if (seed) await seed(db)
+  const repository = createMemoryRepository({
+    currentStep: 'save',
+    answers: serializeAnswers({ ...emptyAnswers, alcohol: 'yes', ...onboarding }),
+    completedAt,
+    updatedAt: 't',
+  })
+  repository.consents.push({ id: 'consent', purpose: healthConsentPurpose, version: 'v', granted: consent, recordedAt: 't' })
+  const services: OnboardingServices = createFakeServices({ now: () => now, ...serviceOverrides })
+  const checkInStore = createMemoryCheckInStore(records)
+  let ids = 0
+  const repositories = {
+    weeklyAnswers: createWeeklyAnswersRepository(db),
+    periodicAnswers: createPeriodicAnswersRepository(db),
+    focus: createFocusRepository(db),
+    state: createWeeklyReviewStateRepository(db),
+  }
+  const store = createWeeklyReviewStore(repositories, { now: () => now, newId: () => `w-${(ids += 1)}` })
+  const Providers = ({ children }: { children: ReactNode }) => (
+    <OnboardingTestProviders repository={repository} services={services} language={language}>
+      <WeeklyReviewProvider openStore={async () => store}>
+        <CheckInProvider openStore={async () => checkInStore}>{children}</CheckInProvider>
+      </WeeklyReviewProvider>
+    </OnboardingTestProviders>
+  )
+  return { db, repositories, checkInStore, Providers }
+}

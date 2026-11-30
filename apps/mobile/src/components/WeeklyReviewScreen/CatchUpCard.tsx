@@ -6,6 +6,7 @@ import { dateOf } from '../../checkInAnswers'
 import { radius, spacing } from '../../consts'
 import { useOnboarding, useOptionalWeeklyReview, useReviewToday, useThemeColors } from '../../hooks'
 import { catchUpQuestionFor, withCatchUpOffered } from '../../weeklyReview'
+import { localeFor } from '../HomeScreen'
 import { AppText } from '../OnboardingParts'
 import { CigarettesQuestion, SittingQuestion, SocialQuestion, StrengthQuestion } from './QuestionScreens'
 import { asksCigarettesFor } from './reviewSession'
@@ -21,7 +22,7 @@ export const CatchUpCard = ({ isLarge }: CatchUpCardProps) => {
   const themeColors = useThemeColors()
   // Optional: the check-in also runs without the weekly review store (tests, or before it opens).
   const weekly = useOptionalWeeklyReview()
-  const { answers } = useOnboarding()
+  const { answers, services } = useOnboarding()
   const { skipped, today, hasConsent } = useReviewToday()
   const asksCigarettes = asksCigarettesFor(answers, false)
   const question =
@@ -51,7 +52,7 @@ export const CatchUpCard = ({ isLarge }: CatchUpCardProps) => {
   return (
     <View style={[styles.card, { borderColor: themeColors.border }]} testID="checkIn.catchUp">
       <AppText variant="secondary" testID="checkIn.catchUp.tag">
-        {t('weeklyReview.catchUp.tag', { date: formatDate(i18n.language, skipped.reviewDay) })}
+        {t('weeklyReview.catchUp.tag', { date: formatDate(localeFor(i18n.language, services.region), skipped.reviewDay) })}
       </AppText>
       {question === 'social' ? <SocialQuestion {...props} question={t('weeklyReview.catchUp.conversationDays')} /> : null}
       {question === 'strength' ? <StrengthQuestion {...props} question={t('weeklyReview.catchUp.strengthDays')} /> : null}

@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { dateOf, emptyAnswers, isCardAnswered } from '../../checkInAnswers'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useCheckIn, useThemeColors } from '../../hooks'
+import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
 import { DrinksCard, FoodCard } from '../CheckInCards'
+import { localeFor } from '../HomeScreen'
 import { AppText } from '../OnboardingParts'
 
 export type OtherDaysQuestionProps = {
@@ -23,6 +24,7 @@ export const OtherDaysQuestion = ({ days, isDrinker }: OtherDaysQuestionProps) =
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const checkIn = useCheckIn()
+  const { services } = useOnboarding()
   const [openDay, setOpenDay] = useState<string | null>(null)
 
   return (
@@ -32,7 +34,7 @@ export const OtherDaysQuestion = ({ days, isDrinker }: OtherDaysQuestionProps) =
       {days.map((day, index) => {
         const answers = checkIn.answersFor(day) ?? emptyAnswers
         const isAdded = isCardAnswered('food', answers) || (isDrinker && isCardAnswered('drinks', answers))
-        const label = formatDay(i18n.language, day)
+        const label = formatDay(localeFor(i18n.language, services.region), day)
         const isOpen = openDay === day
         return (
           <View key={day} style={styles.day}>
