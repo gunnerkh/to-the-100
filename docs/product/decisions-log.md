@@ -107,6 +107,23 @@ The founder answered the small wording question left open in decision 39.
 |---|---|---|---|
 | 40 | "AI logs" or "AI reads" | **Every user-facing string says "AI logs", never "AI reads": "Up to 30 AI logs a day"**, matching glossary G49 ("You've used today's 3 AI logs"). | Refines the wording of decision 39; the decision itself (no "Unlimited") is unchanged. Applied to the paywall table, benefit line, success line and 200% list, the limit sheet body ([paywall 1, 3.1, 4, 5.1, 6, 9](../design/paywall.md)), [snap-confirm 6 and 15.2](../design/snap-confirm.md) ("We keep a count of AI logs…") and the PRD. Key `paywall.cell.upToReadsPerDay` is renamed `paywall.cell.upToLogsPerDay` (not built yet). **Not changed:** internal and server words (`ai_log_attempts`, "a counted read" in the counting rules, code comments, migrations) and the G48 label "AI read this. Check it looks right.", which describes what the AI did rather than counting logs. Seima: AZ and JA for the decision-39 keys use the G49 term (AZ "süni intellekt qeydləri", JA 「AI記録」). Sulaman: `ai.limit.freeReached` still says "unlimited logs" in EN, AZ and JA and needs the decision-39/40 text. |
 
+## Round 11: app name (30 Nov 2026)
+
+The founder chose from the shortlist in the [naming review](../meetings/2026-11-30-naming-review.md).
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 41 | App name | **Hale is the working name for Version 1** (replaces "To-the-100", which reads like a promise to live to 100). Japanese reading ハレ (晴れ), chosen on purpose. | **Not final until the checks in [naming review 7](../meetings/2026-11-30-naming-review.md#7-checks-before-deciding-aim-7-dec) pass:** native AZ and JA speakers, a trademark lawyer (EUIPO, JPO, AZ IP Agency, USPTO; classes 9, 42, 44), a store, domain and handle search, a 5-second user test and Dr. Fatima's wording check. Ippo is the backup if Hale fails. Until then nothing in the app is renamed, and glossary G01 stays as it is. Hirao registers a neutral bundle ID (company-based, not the product name) so a later change costs nothing in the stores. Icon direction chosen by the founder: **sun ring D (blue sky), with G (evening) for dark mode**. See [design/brand/hale](../design/brand/hale/README.md#chosen-direction-founder-30-nov-2026). |
+
+## Round 12: first internal build (30 Nov 2026)
+
+The founder agreed with Kataoka's plan for the next batch and both of the recommendations below.
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 42 | First beta | **The first TestFlight and Play build is internal only:** the team and the founder, with no paywall. | No crisis line is verified yet (decision 38), so the Need help screen shows only the emergency number, "Talk to someone you trust" and the helpline directory. An external beta still waits for the mental-health advisor to sign off the crisis flow. Hirao's runbook: [first TestFlight](../process/first-testflight.md). |
+| 43 | Bundle ID | **The iOS bundle ID and Android package are neutral and company-based, containing neither "To-the-100" nor "Hale".** | A bundle ID can never change after the first upload, so this keeps the rename (decision 41) from ever blocking a build. The founder provides the company reverse-domain before the first upload. The display name, the package scope and the other internal names stay as they are. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**

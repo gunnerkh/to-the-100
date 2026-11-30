@@ -1,0 +1,210 @@
+# The focus picker on its own, from Home's "Choose a focus" (weekly review 8; Home 5; test cases 21 and 22 in part).
+# Expected:
+#   - Home's focus card without a focus: "Pick one small step for this week." and the link "Choose a focus".
+#   - The picker: "Next week's focus", "Ideas for {area}", three ideas with nothing ticked, no "Keep this week's
+#     focus" (there is none), "Choose another area"; no step line, no progress bar, no Skip; footer "Save".
+#   - One tap ticks one idea; another moves the tick.
+#   - "Choose an area" lists only areas with data ("Only areas with data are listed. You can add more from Home.");
+#     Back returns with nothing changed (the tick kept); picking Sleep shows "Ideas for Sleep" and clears the tick.
+#   - Save with nothing ticked and no focus saves nothing: Home still says "Choose a focus".
+#   - Save with an idea: Home shows "This week's focus · Sleep", the idea and "0 of 5 days · starts today" (a focus
+#     picked from Home starts today; "Starts tomorrow" is only after "Save my week": weeklyreview-starts-tomorrow).
+# Setup: a fresh install (focus skipped on onboarding), then the seed link's `sixAreas` (score consent, 6 areas:
+# body, smoke-free, alcohol and family and friends from onboarding, sleep and food from check-ins; no steps, so
+# Activity has no data). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Weekly review - focus picker from Home's "Choose a focus"
+tags:
+  - weeklyReview
+  - seed
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- assertNotVisible:
+    id: debug.seed.state.error
+# Not a review day for this user (onboarding was today), so no review card.
+- assertNotVisible:
+    id: home.review
+- scrollUntilVisible:
+    element:
+      id: home.focus.choose
+- assertVisible:
+    text: 'Pick one small step for this week\.'
+- assertVisible:
+    id: home.focus.choose
+    text: 'Choose a focus'
+- tapOn:
+    id: home.focus.choose
+
+# The picker.
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus.otherArea
+    timeout: 10000
+- assertVisible:
+    id: weeklyReview.focus
+- assertVisible:
+    text: "Next week's focus"
+- assertVisible:
+    text: 'Ideas for .+'
+- assertNotVisible:
+    id: weeklyReview.stepLine
+- assertNotVisible:
+    id: weeklyReview.progress
+- assertNotVisible:
+    id: weeklyReview.skip
+- assertNotVisible:
+    id: weeklyReview.focus.keep
+- assertVisible:
+    id: weeklyReview.focus.save
+    text: 'Save'
+# Nothing pre-selected.
+- assertVisible:
+    id: weeklyReview.focus.idea0
+    selected: false
+- assertVisible:
+    id: weeklyReview.focus.idea1
+    selected: false
+- assertVisible:
+    id: weeklyReview.focus.idea2
+    selected: false
+- assertNotVisible:
+    text: '.*(goal|points).*'
+- takeScreenshot: weeklyreview-focus-picker-01-ideas-${LANGUAGE}
+# Single choice: the tick moves.
+- tapOn:
+    id: weeklyReview.focus.idea0
+- assertVisible:
+    id: weeklyReview.focus.idea0
+    selected: true
+- tapOn:
+    id: weeklyReview.focus.idea1
+- assertVisible:
+    id: weeklyReview.focus.idea1
+    selected: true
+- assertVisible:
+    id: weeklyReview.focus.idea0
+    selected: false
+
+# Choose an area: only areas with data; Back changes nothing.
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.focus.otherArea
+- tapOn:
+    id: weeklyReview.focus.otherArea
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.areaPicker
+    timeout: 5000
+- assertVisible:
+    text: 'Choose an area'
+- assertVisible:
+    text: 'Only areas with data are listed\. You can add more from Home\.'
+- assertVisible:
+    id: weeklyReview.areaPicker.area.sleep
+- assertNotVisible:
+    id: weeklyReview.areaPicker.area.activity
+- assertNotVisible:
+    id: weeklyReview.areaPicker.area.purpose
+- assertNotVisible:
+    id: weeklyReview.focus.save
+- takeScreenshot: weeklyreview-focus-picker-02-areas-${LANGUAGE}
+- tapOn:
+    id: weeklyReview.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus.idea1
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.focus.idea1
+    selected: true
+
+# Sleep: its own ideas, and the tick is cleared.
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.focus.otherArea
+- tapOn:
+    id: weeklyReview.focus.otherArea
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.areaPicker.area.sleep
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.areaPicker.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus.idea0
+    timeout: 5000
+- assertVisible:
+    text: 'Ideas for Sleep'
+- assertVisible:
+    id: weeklyReview.focus.idea0
+    text: 'Go to bed at about the same time each night.*'
+    selected: false
+- assertVisible:
+    id: weeklyReview.focus.idea1
+    selected: false
+
+# Save with nothing ticked: no focus this week, so nothing is saved.
+- tapOn:
+    id: weeklyReview.focus.save
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home.focus.choose
+
+# Again, Sleep, first idea, Save: it starts today.
+- tapOn:
+    id: home.focus.choose
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus.otherArea
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: weeklyReview.focus.otherArea
+- tapOn:
+    id: weeklyReview.focus.otherArea
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.areaPicker.area.sleep
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.areaPicker.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus.idea0
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.focus.idea0
+- tapOn:
+    id: weeklyReview.focus.save
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home.focus
+- assertNotVisible:
+    id: home.focus.choose
+- assertVisible:
+    id: home.focus
+    text: "This week's focus, Sleep\\. Go to bed at about the same time each night\\. 0 of 5 days · starts today\\."
+- assertNotVisible:
+    text: 'Starts tomorrow'
+- takeScreenshot: weeklyreview-focus-picker-03-home-${LANGUAGE}

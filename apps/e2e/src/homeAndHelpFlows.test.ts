@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createI18n, en, flattenKeys, type SupportedLanguage, type TranslationKey } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
-import { appHasTestId, readAppTestIds, templateSuffix, templateToRegExp } from './appTestIds'
+import { appHasTestId, expandTernaries, readAppTestIds, templateSuffix, templateToRegExp } from './appTestIds'
 import {
   extractSubflowFiles,
   extractTestIds,
@@ -68,16 +68,26 @@ describe('Home and Need help flows', () => {
 
   // Every flow that opens a development-only link (tothe100://debug/...) says so with the `seed` tag, and the seed
   // link uses a scenario the app knows. (The Snap or say scenario link is checked in snapFlows.test.ts.)
+  // A scenario the app doesn't have yet may only be asked for by a pending flow, and only if it is listed in
+  // `proposedSeedScenarios` (weekly review: ask 1 in docs/qa/e2e.md, "Weekly review flows").
   it('open the seed link only from flows tagged seed, with a known scenario', () => {
+    const proposedSeedScenarios = ['reviewDay']
     const seedLinks = /openLink:\s*tothe100:\/\/debug\/seed-home\?scenario=([A-Za-z0-9]+)/g
     const debugLinks = /openLink:\s*tothe100:\/\/debug\//
     const mobileSeed = readFileSync(join(mobileSource, 'debugSeed.ts'), 'utf8')
+    const inApp = (scenario: string) => new RegExp(`^  ${scenario}: \\{$`, 'm').test(mobileSeed)
     for (const flow of flows) {
       const text = withSubflows(flow.path, flow.text).join('\n')
       expect(debugLinks.test(text), flow.name).toBe(needsSeedLink(flow))
       const scenarios = [...text.matchAll(seedLinks)].map((match) => match[1] ?? '')
-      for (const scenario of scenarios) expect(mobileSeed).toMatch(new RegExp(`^  ${scenario}: \\{$`, 'm'))
+      for (const scenario of scenarios) {
+        if (inApp(scenario)) continue
+        expect(proposedSeedScenarios, `${flow.name}: unknown seed scenario ${scenario}`).toContain(scenario)
+        expect(isRunnableByDefault(flow), `${flow.name} uses the proposed scenario ${scenario}`).toBe(false)
+      }
     }
+    // Once the app has a proposed scenario, it comes off the list (and its flows lose `pending`).
+    expect(proposedSeedScenarios.filter(inApp)).toEqual([])
   })
 
   // iOS reads a button with a label as one element and hides what is inside it, so these IDs can never be found
@@ -244,6 +254,21 @@ describe('Flow helpers', () => {
     expect(templateToRegExp('${testID}.clear')).toBeNull()
     expect(templateToRegExp('help.country.name.${country}')).toBeNull()
     expect(templateSuffix('${testID}.call')).toBe('.call')
+    // A placeholder that finishes the last segment.
+    expect(templateToRegExp('weeklyReview.focus.idea${index}')?.test('weeklyReview.focus.idea0')).toBe(true)
+    expect(templateToRegExp('weeklyReview.focus.idea${index}')?.test('weeklyReview.focus.idea0.x')).toBe(false)
+    expect(templateToRegExp('weeklyReview.focus.idea${index}')?.test('weeklyReview.focus.keep')).toBe(false)
+  })
+
+  it('read a placeholder that picks one of two quoted words as both words', () => {
+    expect(expandTernaries("${testID}.${direction === 1 ? 'increase' : 'decrease'}")).toEqual(['${testID}.increase', '${testID}.decrease'])
+    expect(expandTernaries('needHelp.line.${index}')).toEqual(['needHelp.line.${index}'])
+    for (const testId of ['weeklyReview.social.days.increase', 'weeklyReview.sitting.tv.decrease', 'weeklyReview.focus.idea2', 'weeklyReview.otherDays.day5']) {
+      expect(appHasTestId(appIds, testId), testId).toBe(true)
+    }
+    for (const testId of ['weeklyReview.social.days.sideways', 'weeklyReview.focus.idea']) {
+      expect(appHasTestId(appIds, testId), testId).toBe(false)
+    }
   })
 
   it('find the IDs the app really sets, and not translation keys', () => {

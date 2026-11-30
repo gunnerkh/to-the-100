@@ -1,0 +1,21 @@
+# One counted voice read from Home, closed without saving (a read that reached the confirm screen counts, even
+# when it is discarded: snap-confirm 6). Checks the user never sees a running count. Ends on Home.
+appId: com.tothe100.app
+---
+- runFlow: snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: snap-say.yaml
+    env:
+      TRANSCRIPT: Walked for 40 minutes
+- assertVisible:
+    id: snap.confirm
+- assertNotVisible:
+    text: '.*(AI logs|AI reads|left today|of 30).*'
+- tapOn:
+    id: snap.confirm.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

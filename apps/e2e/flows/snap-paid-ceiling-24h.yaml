@@ -1,0 +1,71 @@
+# Snap or say, the paid ceiling of 60 counted reads in any 24 hours (snap-confirm 6; founder decision 37; test 6d):
+# Plus, 30 counted reads at 22:00 in one time zone, then the phone moves to a time zone where it is already the next
+# day. The new local day allows 30 more; the 61st read within 24 hours gets the fair-use sheet (no "See Plus").
+# PENDING, NEEDS THE BACKEND: the ceiling is enforced by the server (`ai_log_reserve`, `fair_use` reason; Gunduz),
+# and Maestro cannot change the time zone on iOS. A development build can only check the fake client's copy of the
+# rule, through the PROPOSED link tothe100://debug/snap-fake?plan=plus&countedYesterday=30 (docs/qa/e2e.md, "Snap or
+# say flows", ask 1 for Sulaman): a Plus client with 30 counted reads within the last 24 hours that fall on the
+# previous local day, which is what the time zone change produces. The release check is the same steps against a
+# local Supabase with the real client and a Plus test account, with the zone changed on an Android emulator
+# (`adb shell cmd alarm set-timezone`), or on a device (device test sheet).
+appId: com.tothe100.app
+name: Snap or say - Plus, 30 reads then a time zone change, 30 more, the 61st gets the fair-use sheet (pending, needs the backend)
+tags:
+  - snap
+  - seed
+  - pending
+  - backend
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/snap-fake?plan=plus&countedYesterday=30
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+
+# A new local day: 30 more go through, with no count shown.
+- repeat:
+    times: 30
+    commands:
+      - runFlow: subflows/snap-counted-read.yaml
+
+# The 61st within 24 hours: the fair-use sheet before the microphone, and before the camera.
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- extendedWaitUntil:
+    visible:
+      id: snap.fairUse
+    timeout: 5000
+- assertVisible:
+    id: snap.fairUse.body
+    text: "You've logged a lot today\\. Photo and voice logging is back tomorrow\\. You can still choose the foods\\."
+- assertNotVisible:
+    id: snap.limit
+- assertNotVisible:
+    text: '.*Plus.*'
+- takeScreenshot: snap-paid-ceiling-24h-fair-use-${LANGUAGE}
+- tapOn:
+    id: snap.fairUse.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.takePhoto
+- extendedWaitUntil:
+    visible:
+      id: snap.fairUse
+    timeout: 5000
+- assertNotVisible:
+    id: snap.cameraOff
+- tapOn:
+    id: snap.fairUse.close

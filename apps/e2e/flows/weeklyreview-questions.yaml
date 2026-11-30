@@ -1,0 +1,273 @@
+# Weekly review, this week's questions in a first review (weekly review 3, 5.1-5.4, 5.7, 9; test cases 2, 6, 7, 8,
+# 10 and 11).
+# Expected:
+#   - "Your typical day" is the first question; nothing ticked; one tap answers and moves on (no Continue).
+#   - Step lines "This week's questions · N of M"; Skip at the end of the step line on every question screen.
+#   - Social days: the stepper starts at "—" (no Clear, no follow-up); the first tap jumps to 3; the follow-up
+#     "Mostly in person, or by phone or video?" appears only from 1 day; set back to 0 it goes, and from 1 again it
+#     has nothing ticked (call_share is cleared at 0); "Clear" sets the stepper back to "—" and hides the follow-up.
+#   - Strength days (no Health workouts on a simulator) can be skipped.
+#   - Sitting and TV: the "not counting work" wording for a working typical day; tapping the value lets the user type
+#     6.5; TV left untouched has no Clear (nothing stored for it). No "Same as last week" in a first review.
+#   - The focus step: step line "Last step", no Skip, "Save my week".
+#   - Back keeps every answer; Close keeps them and Home reads "Finish your weekly review".
+# What is stored (null vs 0) is covered by Sulaman's unit tests (apps/mobile/src/weeklyReview.test.tsx); the flow
+# checks what the user sees of it.
+# PENDING: needs the proposed review-day seed (subflows/weeklyreview-seed.yaml).
+appId: com.tothe100.app
+name: Weekly review - this week's questions, steppers, follow-up, Clear and Back (pending the review-day seed)
+tags:
+  - weeklyReview
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/weeklyreview-seed.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/weeklyreview-open.yaml
+- tapOn:
+    id: weeklyReview.continue
+
+# Your typical day: first question of a first review, nothing ticked.
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.typicalDay
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.stepLine
+    text: "This week's questions · 1 of [4-6]"
+- assertVisible:
+    id: weeklyReview.skip
+- assertVisible:
+    text: "This helps us ask the right questions\\. It doesn't change your score\\."
+- assertVisible:
+    id: weeklyReview.typicalDay.option.mostlySitting
+    selected: false
+- assertVisible:
+    id: weeklyReview.typicalDay.option.notWorking
+    selected: false
+- assertNotVisible:
+    id: weeklyReview.continue
+- takeScreenshot: weeklyreview-questions-01-typical-day-${LANGUAGE}
+- tapOn:
+    id: weeklyReview.typicalDay.option.mostlySitting
+
+# Social days.
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.social
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.stepLine
+    text: "This week's questions · 2 of [4-6]"
+- assertVisible:
+    text: 'On how many days this week did you have a real conversation with someone you care about\?'
+- assertNotVisible:
+    id: weeklyReview.social.days.clear
+- assertNotVisible:
+    id: weeklyReview.social.answer.inPerson
+- assertNotVisible:
+    id: weeklyReview.social.days.sameAsLastWeek
+# First tap from "—" jumps to 3, the second makes 4: the follow-up appears.
+- tapOn:
+    id: weeklyReview.social.days.increase
+- tapOn:
+    id: weeklyReview.social.days.increase
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.social.answer.half
+    timeout: 3000
+- assertVisible:
+    text: 'Mostly in person, or by phone or video\?'
+- assertVisible:
+    id: weeklyReview.social.days.clear
+- assertVisible:
+    id: weeklyReview.social.answer.inPerson
+    selected: false
+- assertVisible:
+    id: weeklyReview.social.answer.byPhone
+    selected: false
+- tapOn:
+    id: weeklyReview.social.answer.half
+- assertVisible:
+    id: weeklyReview.social.answer.half
+    selected: true
+# Down to 0: the follow-up goes. 0 is an answer, so Clear stays.
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: weeklyReview.social.days.decrease
+- assertNotVisible:
+    id: weeklyReview.social.answer.half
+- assertVisible:
+    id: weeklyReview.social.days.clear
+# Back to 1: the follow-up returns with nothing ticked (call_share was cleared at 0).
+- tapOn:
+    id: weeklyReview.social.days.increase
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.social.answer.half
+    timeout: 3000
+- assertVisible:
+    id: weeklyReview.social.answer.half
+    selected: false
+# Clear: back to "—", no follow-up, no Clear.
+- tapOn:
+    id: weeklyReview.social.days.clear
+- assertNotVisible:
+    id: weeklyReview.social.answer.half
+- assertNotVisible:
+    id: weeklyReview.social.days.clear
+# The answer kept for the rest of the flow: 4 days, about half and half.
+- tapOn:
+    id: weeklyReview.social.days.increase
+- tapOn:
+    id: weeklyReview.social.days.increase
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.social.answer.half
+    timeout: 3000
+- tapOn:
+    id: weeklyReview.social.answer.half
+- takeScreenshot: weeklyreview-questions-02-social-${LANGUAGE}
+- tapOn:
+    id: weeklyReview.continue
+
+# Strength days: skipped (stores nothing).
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.strength
+    timeout: 5000
+- assertVisible:
+    text: 'On how many days this week did you do strength exercise\?'
+- assertNotVisible:
+    id: weeklyReview.strength.days.clear
+- tapOn:
+    id: weeklyReview.skip
+
+# Sitting and TV.
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.sitting
+    timeout: 5000
+- assertVisible:
+    text: 'On a typical day this week, how many hours did you sit, not counting work\?'
+- assertVisible:
+    text: 'And how many hours a day of TV or videos\?'
+- assertNotVisible:
+    id: weeklyReview.sitting.sitting.sameAsLastWeek
+- assertNotVisible:
+    id: weeklyReview.sitting.tv.sameAsLastWeek
+# First tap from "—" jumps to 4 hours; then type 6.5 on the value.
+- tapOn:
+    id: weeklyReview.sitting.sitting.increase
+- assertVisible:
+    id: weeklyReview.sitting.sitting.clear
+- tapOn:
+    id: weeklyReview.sitting.sitting.value
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.sitting.sitting.input
+    timeout: 3000
+- eraseText: 10
+- inputText: '6.5'
+- pressKey: Enter
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.sitting.sitting.value
+    timeout: 3000
+- assertVisible:
+    text: '6\.5 hours'
+# TV left untouched: nothing stored, so no Clear.
+- assertNotVisible:
+    id: weeklyReview.sitting.tv.clear
+- takeScreenshot: weeklyreview-questions-03-sitting-${LANGUAGE}
+- tapOn:
+    id: weeklyReview.continue
+
+# "Fill in other days" (fewer than 4 check-in days) is left without answers; the focus step is last.
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview\.(otherDays|focus)
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: weeklyReview.otherDays
+    commands:
+      - tapOn:
+          id: weeklyReview.continue
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.stepLine
+    text: 'Last step'
+- assertNotVisible:
+    id: weeklyReview.skip
+- assertVisible:
+    id: weeklyReview.focus.save
+    text: 'Save my week'
+
+# Back keeps every answer.
+- tapOn:
+    id: weeklyReview.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview\.(otherDays|sitting)
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: weeklyReview.otherDays
+    commands:
+      - tapOn:
+          id: weeklyReview.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.sitting
+    timeout: 5000
+- assertVisible:
+    text: '6\.5 hours'
+- assertVisible:
+    id: weeklyReview.sitting.sitting.clear
+- assertNotVisible:
+    id: weeklyReview.sitting.tv.clear
+- tapOn:
+    id: weeklyReview.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.strength
+    timeout: 5000
+- assertNotVisible:
+    id: weeklyReview.strength.days.clear
+- tapOn:
+    id: weeklyReview.back
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.social
+    timeout: 5000
+- assertVisible:
+    id: weeklyReview.social.answer.half
+    selected: true
+- assertVisible:
+    id: weeklyReview.social.days.clear
+
+# Close keeps the answers; Home offers to finish.
+- tapOn:
+    id: weeklyReview.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- assertVisible:
+    id: home.review
+    text: 'Finish your weekly review'

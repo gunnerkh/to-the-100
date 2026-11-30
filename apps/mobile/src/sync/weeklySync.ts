@@ -1,18 +1,17 @@
+import type {
+  FocusSyncRecord as StoredFocusSyncRecord,
+  PeriodicAnswerSyncRecord as StoredPeriodicAnswerSyncRecord,
+  WeeklyAnswersSyncRecord as StoredWeeklyAnswersSyncRecord,
+} from '@tothe100/platform-storage'
 import type { SyncRecord } from '@tothe100/platform-sync'
 import type { TableSyncRepository } from './tableSync'
 
-// The sync side of the weekly review (docs/design/weekly-review.md, "Build notes for Sulaman"): the wire records of
-// `weekly_answers`, `periodic_answers` and `focus`, and how a pulled record becomes one. The local tables and their
-// repositories are platform-storage migration 6 (Sulaman, in parallel). Contract for those repositories:
-//
-//   createWeeklyAnswersRepository(db): TableSyncRepository<WeeklyAnswersSyncRecord> & { ...screen functions }
-//   createPeriodicAnswersRepository(db): TableSyncRepository<PeriodicAnswerSyncRecord> & { ... }
-//   createFocusRepository(db): TableSyncRepository<FocusSyncRecord> & { ... }
-//
-// Each queues its writes with enqueueSyncChange in the same transaction, using the table names below, and passes
-// itself to createAppSync({ weekly: { weeklyAnswers, periodicAnswers, focus } }); a table is pulled only once its
-// repository is passed. The record types may move to platform-storage with the repositories; their shape must not
-// change without the backend (apps/backend migrations 20261128100300, 20261205100000).
+// The sync side of the weekly review (docs/design/weekly-review.md, "Build notes for Sulaman"; architecture 5.3.4):
+// the wire records of `weekly_answers`, `periodic_answers` and `focus`, and how a pulled record becomes one. The
+// platform-storage repositories (migration 6) queue every save and delete in sync_outbox in the same transaction
+// and implement TableSyncRepository; createAppSync creates them and pulls the three tables. `weekly_review_state`
+// stays on the phone (Build notes, gap 2). The record shapes must not change without the backend (apps/backend
+// migrations 20261128100300, 20261205100000, 20261206100000).
 //
 // Natural keys for putSyncRecords (the server's sync_rekey): weekly_answers and focus one live row per
 // `weekStart`; periodic_answers has none (a new answer is a new row).
@@ -42,7 +41,7 @@ export type WeeklyAnswersSyncRecord = SyncMetadataFields & {
   completedAt: string | null
 }
 
-export const periodicAnswerTypes = ['who5', 'purpose', 'close_people', 'groups', 'waist'] as const
+export const periodicAnswerTypes = ['who5', 'purpose', 'close_people', 'groups', 'waist', 'weight'] as const
 
 export type PeriodicAnswerType = (typeof periodicAnswerTypes)[number]
 
@@ -51,7 +50,7 @@ export type PeriodicAnswerSyncRecord = SyncMetadataFields & {
   answerType: PeriodicAnswerType
   /** "YYYY-MM-DD". */
   answeredOn: string
-  /** WHO-5 raw total 0-25, purpose 1-4, close people 0/1/3/6, groups 0/1, waist in cm (converted in code). */
+  /** WHO-5 raw total 0-25, purpose 1-4, close people 0/1/3/6, groups 0/1, waist in cm, weight in kg 20-400 (H4; converted in code). */
   value: number
   /** Item answers in statement order (WHO-5 five of 0-5, purpose two of 1-4); null for single answers. */
   itemAnswers: number[] | null
@@ -82,11 +81,17 @@ export type FocusSyncRecord = SyncMetadataFields & {
   dismissedPillars: FocusPillar[]
 }
 
+/** The repositories sync writes through. The stored shapes are wider (any pillar text); pulls are checked here. */
 export type WeeklySyncRepositories = {
-  weeklyAnswers?: TableSyncRepository<WeeklyAnswersSyncRecord>
-  periodicAnswers?: TableSyncRepository<PeriodicAnswerSyncRecord>
-  focus?: TableSyncRepository<FocusSyncRecord>
+  weeklyAnswers: TableSyncRepository<StoredWeeklyAnswersSyncRecord>
+  periodicAnswers: TableSyncRepository<StoredPeriodicAnswerSyncRecord>
+  focus: TableSyncRepository<StoredFocusSyncRecord>
 }
+
+/** Typed weight bounds, as the backend and local checks (architecture 5.3.4 decision 4). */
+const weightKg = { min: 20, max: 400 }
+/** The longest focus week (public.focus_week_max_days(), decision 8). */
+const focusWeekMaxDays = 10
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/
 
@@ -122,12 +127,13 @@ export const toWeeklyAnswersSyncRecord = (record: SyncRecord): WeeklyAnswersSync
   }
 }
 
-/** Pulled `periodic_answers` row. Unknown answer types (a newer app's) are not stored. */
+/** Pulled `periodic_answers` row. Unknown answer types (a newer app's) and values the local table refuses are not stored. */
 export const toPeriodicAnswerSyncRecord = (record: SyncRecord): PeriodicAnswerSyncRecord | null => {
   const fields: Record<string, unknown> = record
   const answeredOn = dayOrNull(fields.answeredOn)
   const value = finiteOrNull(fields.value)
   if (!isOneOf(periodicAnswerTypes, fields.answerType) || !answeredOn || value === null) return null
+  if (fields.answerType === 'weight' && (value < weightKg.min || value > weightKg.max)) return null
   const items = Array.isArray(fields.itemAnswers) ? fields.itemAnswers.filter((item): item is number => finiteOrNull(item) !== null) : null
   return { ...metadata(record), answerType: fields.answerType, answeredOn, value, itemAnswers: items }
 }
@@ -146,7 +152,7 @@ export const toFocusSyncRecord = (record: SyncRecord): FocusSyncRecord | null =>
     weekStart,
     pillar: fields.pillar,
     action,
-    progressDays: finiteOrNull(fields.progressDays) ?? 0,
+    progressDays: Math.min(focusWeekMaxDays, Math.max(0, Math.round(finiteOrNull(fields.progressDays) ?? 0))),
     dismissedPillars: dismissed,
   }
 }

@@ -15,7 +15,8 @@ import { typicalDayOptions, type TypicalDay } from './consts'
 import { parseLocalState, type ReviewLocalState } from './weeklyReview'
 
 // Everything the weekly review reads and writes, in the encrypted database on the phone. Nothing here talks to a
-// server: sync of weekly answers, periodic answers and focus is wired by Gunduz through the repositories' hook.
+// server: the weekly answers, periodic answers and focus repositories queue each change in sync_outbox, and
+// `onSaved` asks sync for a pass. The review's local state never leaves the phone.
 
 export type WeeklyReviewSnapshot = {
   weeks: WeeklyAnswersRecord[]

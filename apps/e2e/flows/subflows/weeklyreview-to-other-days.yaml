@@ -1,0 +1,43 @@
+# In an open first review, from step 1 to "Fill in other days": Continue, "Mostly sitting" on Your typical day
+# (moves on by itself), then Skip on every weekly question. Cigarettes is never asked here (the seeded user has
+# never smoked). Waits for the "Fill in other days" screen.
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.week
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.continue
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.typicalDay
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.typicalDay.option.mostlySitting
+# Answer-button screens move on after about 300 ms, with no Continue.
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.social
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.skip
+# Strength is asked only without strength workouts from Health in 28 days: always so on a simulator.
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.strength
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.skip
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.sitting
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.skip
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.otherDays
+    timeout: 5000
+- assertNotVisible:
+    id: weeklyReview.cigarettes

@@ -1,5 +1,6 @@
 import type { AppLocale, ImageKind } from '@tothe100/core-ai-extraction'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { AiConsentGate } from '../aiConsent'
 import type { AiExtractClient, AiExtractRequest, AiExtractResponse, AiLimitKind, AiPlan, AiUnavailableReason } from '../aiExtractClient'
 import { snapReading } from '../consts'
 import type { CapturedPhoto, SnapCapture } from '../snapCapture'
@@ -11,9 +12,14 @@ import { toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
 export type SnapServices = {
   client: AiExtractClient
   capture: SnapCapture
+  // The AI reading consent (snap-confirm 15): check 1, before the offline check and before anything is captured.
+  consent: AiConsentGate
   timeZone: string
   newId: () => string
 }
+
+// What the user tapped, carried through the consent screen so "Agree and continue" goes straight on to it.
+export type SnapStart = 'camera' | 'gallery' | 'voice'
 
 export type SnapFailure =
   // Photo unreadable, vendor error or the 15-second time-out (7.2).
@@ -27,6 +33,9 @@ export type SnapFailure =
 
 export type SnapPhase =
   | { name: 'choose'; showsOfflineLine: boolean }
+  // The AI reading consent screen (snap-confirm 15.2): asked on the user's own tap, before anything else. Also after
+  // the server's `consent_required` (withdrawn on another phone, 7.3): the result is dropped and the read not counted.
+  | { name: 'consent'; next: SnapStart; voiceText: string; isChanged: boolean; isSaving: boolean; hasSaveError: boolean }
   | { name: 'checking'; source: SnapSource }
   | { name: 'limit'; limitKind: AiLimitKind }
   // AI reading can't be used (no AI-logging consent, signed out, no backend): capture stays closed, "Choose foods"
@@ -58,6 +67,11 @@ export type SnapFlow = {
   // "Try again" on a failed read.
   tryAgain: () => void
   backToChoose: () => void
+  // "Agree and continue": stores the grant, then goes on to what was tapped (camera, gallery or the voice screen).
+  agreeToAi: () => void
+  // The secondary button: stores the "no" (15.3). Resolves when stored or failed; the screen then opens the tap
+  // route. Nothing is captured, sent or counted.
+  declineAi: () => Promise<void>
 }
 
 export type SnapFlowOptions = {
@@ -69,6 +83,15 @@ export type SnapFlowOptions = {
 }
 
 type ReadInput = { source: 'photo'; photo: CapturedPhoto } | { source: 'voice'; transcript: string }
+
+const consentPhase = (next: SnapStart, voiceText: string, isChanged: boolean): SnapPhase => ({
+  name: 'consent',
+  next,
+  voiceText,
+  isChanged,
+  isSaving: false,
+  hasSaveError: false,
+})
 
 const failureFor = (source: SnapSource, response: AiExtractResponse): SnapFailure => {
   if (response.status === 'connection_lost') return 'dropped'
@@ -142,6 +165,12 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         clearTimers()
         controller.current = null
         if (response.status === 'cancelled') return
+        if (response.status === 'unavailable' && response.reason === 'consent_required') {
+          // The server has no grant (withdrawn on another phone, or not synced): no error, the photo is released,
+          // the consent screen opens; agreeing goes back to the same capture (snap-confirm 7.3, 15.4).
+          setPhase(consentPhase(input.source === 'photo' ? 'camera' : 'voice', input.source === 'voice' ? input.transcript : '', false))
+          return
+        }
         if (response.status === 'unavailable') {
           setPhase({ name: 'unavailable', reason: response.reason })
           return
@@ -178,12 +207,18 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         return false
       }
       setPhase({ name: 'checking', source })
+      // A consent decision still in the outbox goes to the server first, or `ai-extract` would refuse (15.1).
+      await services.consent.beforeRead()
       const quota = await services.client.quota(services.timeZone).catch(() => ({ status: 'error' as const }))
       if (quota.status === 'offline') {
         setIfMounted({ name: 'choose', showsOfflineLine: true })
         return false
       }
-      // No consent, no session or no backend: the camera and microphone never open (compliance 3.3).
+      if (quota.status === 'unavailable' && quota.reason === 'consent_required') {
+        setIfMounted(consentPhase(source === 'photo' ? 'camera' : 'voice', '', false))
+        return false
+      }
+      // No session or no backend: the camera and microphone never open (compliance 3.3).
       if (quota.status === 'unavailable') {
         setIfMounted({ name: 'unavailable', reason: quota.reason })
         return false
@@ -219,37 +254,74 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
     [read, services],
   )
 
-  const takePhoto = useCallback(() => {
-    void (async () => {
-      if (await checkBefore('photo')) await capturePhoto('camera')
-    })()
-  }, [capturePhoto, checkBefore])
-
-  const choosePhoto = useCallback(() => {
-    void (async () => {
-      if (await checkBefore('photo')) await capturePhoto('gallery')
-    })()
-  }, [capturePhoto, checkBefore])
-
-  const openVoice = useCallback(
-    (text: string) => {
-      void (async () => {
-        if (await checkBefore('voice')) setIfMounted({ name: 'voiceInput', text })
-      })()
+  // After consent: checks 2 and 3, then the camera, the photo picker or the voice screen.
+  const proceed = useCallback(
+    async (next: SnapStart, voiceText: string) => {
+      if (next === 'voice') {
+        if (await checkBefore('voice')) setIfMounted({ name: 'voiceInput', text: voiceText })
+        return
+      }
+      if (await checkBefore('photo')) await capturePhoto(next)
     },
-    [checkBefore],
+    [capturePhoto, checkBefore],
   )
 
+  // Check 1 (snap-confirm 2.1 and 15.1): the AI consent, before the offline check, so it can be given offline. A
+  // storage error is never taken as consent: the screen is shown and agreeing writes the row again.
+  const hasConsent = useCallback(
+    async (next: SnapStart, voiceText: string): Promise<boolean> => {
+      const status = await services.consent.status().catch(() => 'needed' as const)
+      if (!isMounted.current) return false
+      if (status === 'granted') return true
+      setPhase(consentPhase(next, voiceText, status === 'changed'))
+      return false
+    },
+    [services],
+  )
+
+  const start = useCallback(
+    (next: SnapStart, voiceText = '') => {
+      void (async () => {
+        if (await hasConsent(next, voiceText)) await proceed(next, voiceText)
+      })()
+    },
+    [hasConsent, proceed],
+  )
+
+  const takePhoto = useCallback(() => start('camera'), [start])
+  const choosePhoto = useCallback(() => start('gallery'), [start])
+  const openVoice = useCallback((text: string) => start('voice', text), [start])
   const sayIt = useCallback(() => openVoice(''), [openVoice])
 
-  // The Drinks card microphone opens straight on the voice screen, after the same checks.
+  // The Drinks card microphone opens straight on the voice screen, after the same checks (consent first).
   const startedVoice = useRef(false)
   useEffect(() => {
     if (startWith !== 'voice' || startedVoice.current) return
     startedVoice.current = true
-    if (isOffline) setPhase({ name: 'choose', showsOfflineLine: true })
-    else openVoice('')
-  }, [isOffline, openVoice, startWith])
+    openVoice('')
+  }, [openVoice, startWith])
+
+  const agreeToAi = useCallback(() => {
+    if (phase.name !== 'consent' || phase.isSaving) return
+    const asked = phase
+    setPhase({ ...asked, isSaving: true, hasSaveError: false })
+    void (async () => {
+      try {
+        await services.consent.decide(true, locale)
+      } catch {
+        setIfMounted({ ...asked, isSaving: false, hasSaveError: true })
+        return
+      }
+      if (isMounted.current) await proceed(asked.next, asked.voiceText)
+    })()
+  }, [locale, phase, proceed, services])
+
+  const declineAi = useCallback(async () => {
+    if (phase.name !== 'consent' || phase.isSaving) return
+    setPhase({ ...phase, isSaving: true })
+    // The tap route opens even if the "no" could not be stored: nothing is sent either way.
+    await services.consent.decide(false, locale).catch(() => undefined)
+  }, [locale, phase, services])
 
   const readTranscript = useCallback(
     (text: string) => {
@@ -292,5 +364,5 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
     setPhase({ name: 'choose', showsOfflineLine: false })
   }, [stopReading])
 
-  return { phase, plan, takePhoto, choosePhoto, sayIt, readTranscript, cancelReading, tryAgain, backToChoose }
+  return { phase, plan, takePhoto, choosePhoto, sayIt, readTranscript, cancelReading, tryAgain, backToChoose, agreeToAi, declineAi }
 }

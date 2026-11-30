@@ -1,4 +1,13 @@
-import type { RecordChangeHook, SqlDatabase, SqlValue, SyncOperation, SyncPayload, WeeklyAnswers, WeeklyAnswersRecord, WriteOptions } from './types'
+import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import type {
+  RecordChangeHook,
+  SqlDatabase,
+  SqlValue,
+  WeeklyAnswers,
+  WeeklyAnswersRecord,
+  WeeklyAnswersSyncRecord,
+  WriteOptions,
+} from './types'
 
 type WeeklyAnswersRow = {
   id: string
@@ -16,19 +25,23 @@ type WeeklyAnswersRow = {
 }
 
 export type RepositoryHooks = {
-  // Runs inside every write's transaction (see RecordChangeHook). Defaults to nothing.
+  // Runs inside every write's transaction after the change was queued for sync (see RecordChangeHook).
   onRecordChanged?: RecordChangeHook
 }
 
-export type WeeklyAnswersRepository = {
+export type WeeklyAnswersRepository = SyncedTable<WeeklyAnswersSyncRecord> & {
   // The week's row, or null when nothing was saved for it. Opening the review never creates one (rule 9).
   loadWeek: (weekStart: string) => Promise<WeeklyAnswersRecord | null>
   // Rows with `week_start` from `fromWeekStart` to `toWeekStart` (inclusive), oldest first.
   listWeeks: (fromWeekStart: string, toWeekStart: string) => Promise<WeeklyAnswersRecord[]>
   // Writes only the answers in `answers`; the others keep their stored value. Creates the row at the first answer.
+  // Queues the row for sync in the same transaction.
   saveAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, options: WriteOptions) => Promise<void>
-  // "Save my week": sets completed_at once (creating an empty row if needed, H6). A later call keeps the first time.
+  // "Save my week": sets completed_at once (creating an empty row if needed, H6). A later call keeps the first time
+  // and queues nothing.
   markCompleted: (weekStart: string, completedAt: string, options: WriteOptions) => Promise<void>
+  // Deletes the week's row (a tombstone, so other phones learn about it) and queues the delete.
+  deleteWeek: (weekStart: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
 }
 
 export const weeklyAnswersSyncTable = 'weekly_answers'
@@ -60,7 +73,7 @@ const toRecord = (row: WeeklyAnswersRow): WeeklyAnswersRecord => ({
 })
 
 // The wire record (backend `weekly_answers`, camelCase), including `completedAt` (H5).
-export const toWeeklyAnswersSyncRecord = (row: WeeklyAnswersRow): SyncPayload => ({
+export const toWeeklyAnswersSyncRecord = (row: WeeklyAnswersRow): WeeklyAnswersSyncRecord => ({
   id: row.id,
   updatedAt: row.updated_at,
   deleted: row.deleted === 1,
@@ -75,11 +88,21 @@ export const toWeeklyAnswersSyncRecord = (row: WeeklyAnswersRow): SyncPayload =>
   completedAt: row.completed_at,
 })
 
-const noHook: RecordChangeHook = async () => undefined
+const spec: SyncedTableSpec<WeeklyAnswersRow, WeeklyAnswersSyncRecord> = {
+  table: weeklyAnswersSyncTable,
+  selectColumns,
+  toSyncRecord: toWeeklyAnswersSyncRecord,
+  columns: ['week_start', ...Object.values(columns), 'completed_at'],
+  values: (record) => [record.weekStart, ...answerKeys.map((key) => record[key]), record.completedAt],
+  naturalKey: { column: 'week_start', value: (record) => record.weekStart },
+}
+
+const liveId = async (db: SqlDatabase, weekStart: string) =>
+  (await db.getFirst<{ id: string }>('SELECT id FROM weekly_answers WHERE week_start = ? AND deleted = 0', [weekStart]))?.id ?? null
 
 const ensureRow = async (db: SqlDatabase, weekStart: string, { updatedAt, newId, deviceId }: WriteOptions) => {
-  const existing = await db.getFirst<{ id: string }>('SELECT id FROM weekly_answers WHERE week_start = ? AND deleted = 0', [weekStart])
-  if (existing) return { id: existing.id, created: false }
+  const existing = await liveId(db, weekStart)
+  if (existing) return { id: existing, created: false }
   const id = newId()
   await db.run('INSERT INTO weekly_answers (id, week_start, updated_at, device_id) VALUES (?, ?, ?, ?)', [
     id,
@@ -95,8 +118,9 @@ const stampAssignments = ({ updatedAt, deviceId }: WriteOptions): { sql: string[
     ? { sql: ['updated_at = ?'], values: [updatedAt] }
     : { sql: ['updated_at = ?', 'device_id = ?'], values: [updatedAt, deviceId] }
 
-// Typed reads and writes for `weekly_answers`. Everything stays in the encrypted database on the phone.
-export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged = noHook }: RepositoryHooks = {}): WeeklyAnswersRepository => {
+// Typed reads and writes for `weekly_answers`. Everything stays in the encrypted database on the phone; each change
+// is queued in sync_outbox and leaves the phone only through sync (health-data consent required).
+export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): WeeklyAnswersRepository => {
   const listWeeks = async (fromWeekStart: string, toWeekStart: string) =>
     (
       await db.getAll<WeeklyAnswersRow>(
@@ -105,12 +129,8 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
       )
     ).map(toRecord)
 
-  const notify = async (transaction: SqlDatabase, id: string, operation: SyncOperation) => {
-    const row = await transaction.getFirst<WeeklyAnswersRow>(`SELECT ${selectColumns} FROM weekly_answers WHERE id = ?`, [id])
-    if (row) await onRecordChanged(transaction, { table: weeklyAnswersSyncTable, record: toWeeklyAnswersSyncRecord(row), operation })
-  }
-
   return {
+    ...createSyncedTable(db, spec),
     loadWeek: async (weekStart) => (await listWeeks(weekStart, weekStart))[0] ?? null,
     listWeeks,
 
@@ -123,7 +143,7 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
           `UPDATE weekly_answers SET ${[...keys.map((key) => `${columns[key]} = ?`), ...stamp.sql].join(', ')} WHERE id = ?`,
           [...keys.map((key) => answers[key] ?? null), ...stamp.values, id],
         )
-        await notify(transaction, id, created ? 'insert' : 'update')
+        await queueRow(transaction, spec, id, created ? 'insert' : 'update', onRecordChanged)
       }),
 
     markCompleted: (weekStart, completedAt, options) =>
@@ -137,7 +157,13 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
           ...stamp.values,
           id,
         ])
-        await notify(transaction, id, created ? 'insert' : 'update')
+        await queueRow(transaction, spec, id, created ? 'insert' : 'update', onRecordChanged)
+      }),
+
+    deleteWeek: (weekStart, options) =>
+      db.transaction(async (transaction) => {
+        const id = await liveId(transaction, weekStart)
+        if (id) await tombstoneRow(transaction, spec, id, options, onRecordChanged)
       }),
   }
 }

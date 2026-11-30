@@ -1,0 +1,17 @@
+# From Home on a review day, opens the weekly review from the Home review card and waits for the screen it opens
+# on: step 1 the first time, the first screen not yet reached after that (team decision K1).
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: home.review
+- tapOn:
+    id: home.review
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview\.(week|typicalDay|social|strength|sitting|cigarettes|otherDays|focus)
+    timeout: 10000

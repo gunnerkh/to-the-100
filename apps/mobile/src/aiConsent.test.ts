@@ -1,0 +1,192 @@
+/**
+ * @jest-environment node
+ */
+import type { AuthService } from '@tothe100/platform-auth'
+import { createOnboardingRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import type { RpcCaller } from '@tothe100/platform-sync'
+import { aiConsentStatusFor, consentMajorOf, createAiConsentGate, type AiConsentGate } from './aiConsent'
+import { aiConsentLanguageOf, aiConsentPlaceholders, aiConsentText, aiConsentVersionFor, aiLoggingConsentPurpose } from './consts'
+import { createAppSync, type AppSync } from './sync'
+import { openTestDatabase } from './sync/testDatabase'
+
+jest.mock('expo-secure-store', () => ({}))
+
+// The AI reading consent gate (snap-confirm 15) on a real phone database and the app's real sync, with a fake server.
+
+let ids = 0
+const newId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`
+const now = () => new Date('2026-11-30T10:00:00.000Z')
+
+const signedIn: AuthService = {
+  sendEmailCode: async () => 'sent',
+  verifyEmailCode: async () => 'signedIn',
+  signInWithProvider: async () => 'unavailable',
+  hasProvider: () => false,
+  current: async () => ({ userId: 'user-1' }),
+  onChange: () => () => undefined,
+  signOut: async () => undefined,
+}
+
+type Push = { p_table: string; p_records: { op: string; record: Record<string, unknown> }[] }
+
+const fakeServer = () => {
+  const pushes: Push[] = []
+  let isDown = false
+  const rpc: RpcCaller = async (fn, args) => {
+    if (isDown) throw new Error('offline')
+    if (fn === 'sync_push') {
+      const push = args as unknown as Push
+      pushes.push(push)
+      return { data: { accepted: push.p_records.map(({ record }) => ({ ...record, updated_at: '2026-11-30T10:00:01.000000+00:00' })) }, error: null }
+    }
+    return { data: { records: [], next_cursor: null, has_more: false }, error: null }
+  }
+  return { rpc, pushes, goDown: () => (isDown = true) }
+}
+
+let db: SqlDatabase
+let server: ReturnType<typeof fakeServer>
+let sync: AppSync
+let gate: AiConsentGate
+
+beforeEach(async () => {
+  ids = 0
+  db = await openTestDatabase()
+  server = fakeServer()
+  sync = await createAppSync({
+    db,
+    backend: { auth: signedIn, rpc: server.rpc },
+    hasHealthConsent: async () => true,
+    allowsProductEvents: async () => false,
+    appVersion: '1.0.0',
+    newId,
+    now,
+    scheduler: { timers: { setTimeout: () => 0 as unknown as ReturnType<typeof setTimeout>, clearTimeout: () => undefined } },
+  })
+  gate = createAiConsentGate({ openConsents: async () => createOnboardingRepository(db), openSync: async () => sync, newId, now })
+})
+
+afterEach(() => sync.stop())
+
+describe('the consent text version', () => {
+  it('is {major}.{minor}-{language}, in the language the text was shown in', () => {
+    expect(aiConsentVersionFor('az')).toBe(`${aiConsentText.major}.${aiConsentText.minor}-az`)
+    expect(aiConsentLanguageOf('ja')).toBe('ja')
+    expect(aiConsentLanguageOf('en-XA')).toBe('en')
+    expect(aiConsentLanguageOf('de')).toBe('en')
+    // Fits the server's 32-character column and its version pattern.
+    expect(consentMajorOf(aiConsentVersionFor('az'))).toBe(aiConsentText.major)
+  })
+
+  it('stays at major 0 exactly while a vendor or counsel placeholder is unfilled (snap-confirm 15.2)', () => {
+    const isUnfilled = Object.entries(aiConsentPlaceholders).some(([name, value]) => value === `{${name}}`)
+    // When the vendor is chosen and these are filled, raise aiConsentText to 1.0 in the same change.
+    expect(aiConsentText.major === 0).toBe(isUnfilled)
+  })
+})
+
+describe('aiConsentStatusFor', () => {
+  it('reads the latest decision against the current major', () => {
+    expect(aiConsentStatusFor(null, 1)).toBe('needed')
+    expect(aiConsentStatusFor({ granted: false, version: '1.0-en' }, 1)).toBe('needed')
+    expect(aiConsentStatusFor({ granted: true, version: '1.0-en' }, 1)).toBe('granted')
+    expect(aiConsentStatusFor({ granted: true, version: '2.3-ja' }, 1)).toBe('granted')
+    expect(aiConsentStatusFor({ granted: true, version: '1.4-az' }, 2)).toBe('changed')
+    expect(aiConsentStatusFor({ granted: true, version: 'test' }, 0)).toBe('changed')
+  })
+})
+
+describe('createAiConsentGate', () => {
+  it('is "needed" before the user is asked', async () => {
+    expect(await gate.status()).toBe('needed')
+  })
+
+  it('stores a grant with purpose, version, time and device, and queues it for the server', async () => {
+    await gate.decide(true, 'az')
+
+    expect(await gate.status()).toBe('granted')
+    expect(await createOnboardingRepository(db).latestConsent(aiLoggingConsentPurpose)).toEqual({
+      id: expect.any(String),
+      purpose: 'aiLogging',
+      version: aiConsentVersionFor('az'),
+      granted: true,
+      recordedAt: '2026-11-30T10:00:00.000Z',
+    })
+    expect(await sync.outbox.pendingIds('consents')).toEqual(new Set([expect.any(String)]))
+  })
+
+  it('beforeRead pushes the waiting decision to the server\'s consents table in its own columns', async () => {
+    await gate.decide(true, 'ja')
+    await gate.beforeRead()
+
+    expect(server.pushes).toEqual([
+      {
+        p_table: 'consents',
+        p_records: [
+          {
+            op: 'insert',
+            record: {
+              id: expect.any(String),
+              updated_at: '2026-11-30T10:00:00.000Z',
+              deleted: false,
+              device_id: sync.deviceId,
+              purpose: 'ai_logging',
+              item: null,
+              consent_version: aiConsentVersionFor('ja'),
+              granted: true,
+              decided_at: '2026-11-30T10:00:00.000Z',
+            },
+          },
+        ],
+      },
+    ])
+    expect((await sync.outbox.pendingIds('consents')).size).toBe(0)
+  })
+
+  it('beforeRead does nothing when no decision is waiting', async () => {
+    await gate.beforeRead()
+    expect(server.pushes).toEqual([])
+  })
+
+  it('beforeRead never throws: offline, the decision stays queued for the next sync', async () => {
+    await gate.decide(true, 'en')
+    server.goDown()
+    await expect(gate.beforeRead()).resolves.toBeUndefined()
+    expect((await sync.outbox.pendingIds('consents')).size).toBe(1)
+  })
+
+  it('withdrawing is a new "no" row; the status goes back to "needed" and the "no" is pushed too', async () => {
+    await gate.decide(true, 'en')
+    await gate.decide(false, 'en')
+    expect(await gate.status()).toBe('needed')
+    await gate.beforeRead()
+    expect(server.pushes[0]?.p_records.map(({ record }) => record.granted)).toEqual([true, false])
+    expect(await db.getFirst('SELECT count(*) AS rows FROM consents')).toEqual({ rows: 2 })
+  })
+
+  it('a grant of an older major is "changed" (asked again with the changed line)', async () => {
+    const later = createAiConsentGate({
+      openConsents: async () => createOnboardingRepository(db),
+      openSync: async () => sync,
+      newId,
+      now,
+      currentMajor: aiConsentText.major + 1,
+    })
+    await gate.decide(true, 'en')
+    expect(await later.status()).toBe('changed')
+  })
+
+  it('still stores the decision when sync cannot open (pushed by a later sync)', async () => {
+    const withoutSync = createAiConsentGate({
+      openConsents: async () => createOnboardingRepository(db),
+      openSync: async () => {
+        throw new Error('no sync')
+      },
+      newId,
+      now,
+    })
+    await withoutSync.decide(true, 'en')
+    expect(await withoutSync.status()).toBe('granted')
+    await expect(withoutSync.beforeRead()).resolves.toBeUndefined()
+  })
+})
