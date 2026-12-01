@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.8 (decisions 56-58, 1 Dec 2026: Export my data required before public launch, not before the first test build; account-delete retry off in test builds until a hosted project exists; on the day of "Delete my health information" that whole day's steps are dropped. 0.7: decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
-| Last updated | 1 December 2026 |
+| Version | 0.9 (decisions 59-60, 2 Dec 2026: the quit plan covers vapers too, same date flow as smokers, Dr. Fatima sets how vaper points work; mobile build order app lock, then Export my data, then the quit-plan screen and receipt wiring; RevenueCat waits for the developer accounts. 0.8: decisions 56-58, 1 Dec 2026: Export my data required before public launch, not before the first test build; account-delete retry off in test builds until a hosted project exists; on the day of "Delete my health information" that whole day's steps are dropped. 0.7: decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
+| Last updated | 2 December 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
 This document says **what** Version 1 must do and **why**. The exact score formula belongs in the scoring spec (`../scoring/`, to be written), and screen-level detail belongs in the design docs (`../design/`). Where this PRD and the research report disagree, this PRD and the decisions log win.
@@ -193,6 +193,11 @@ Each pillar shows the next step first, then level, points, data source and "Why 
 ### F9. Quit-smoking mode (P1)
 Quit date, daily "smoke-free today?", progress (days, money saved), a craving help button with a 2-minute breathing exercise, kind handling of slips. Optional cut-down counter for smokers not ready to quit.
 
+Acceptance criteria (decision 59):
+- The quit plan is open to vapers as well as smokers (anyone who uses tobacco or nicotine), with the same date flow: set a date ("Today", "Tomorrow" or a chosen date), "Day 1" on the quit date (decision 54), then the daily "smoke-free today?" tap.
+- How a vaper's Smoke-free points work in the quit plan (day 1 and after) follows Dr. Fatima's ruling (pending, round 21); Hirao builds it in `core-scoring`. Until she rules, vapers keep today's provisional 3 of 13 ([scoring spec](../scoring/scoring-spec.md)).
+- Build order: the quit-plan screen comes after app lock and Export my data (decision 60).
+
 ### F10. Buddy (P1)
 Invite 1-5 family members or friends; each person chooses what to share (score, steps, check-ins); preset cheers only, no free-text chat.
 
@@ -224,6 +229,7 @@ Acceptance criteria:
 - The free month is offered only where the paywall opens (see [paywall 3](../design/paywall.md#3-when-the-paywall-appears)); never as a pop-up after sign-in.
 - We remind trial users 3 days before the first charge, in addition to the store's own notices.
 - Details: [paywall spec](../design/paywall.md).
+- RevenueCat (store purchases) is built only once the Apple and Google developer accounts exist; until then it is not started (decision 60).
 
 ### F15. Privacy and account (P0)
 Neutral notification text by default (no "drinks" or "cigarettes" on the lock screen), optional app lock, in-app data export and account deletion, **"Delete my health information"** (decision 51), no third-party analytics or ad SDKs receiving health data.
@@ -249,6 +255,8 @@ Acceptance criteria (turning the score back on, decision 55):
 
 External builds (beyond the internal beta) stay blocked until F15 ships both deletion rows: "Delete my health information" and "Delete account". Public launch also needs "Export my data" (decision 56).
 
+Build order in the app (decision 60): app lock first, then the Export my data button, then the quit-plan screen (F9) and the account-delete receipt wiring.
+
 ### F16. Notifications (P0)
 At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
 
@@ -260,7 +268,7 @@ Calendar integration; quarterly fitness tests (chair stand, walk test, fitness e
 2. **Daily:** notification or open app → Home → Start check-in (or snap/say) → done → Today ticks update.
 3. **Weekly:** review-day reminder → weekly review → choose next week's goal → focus card updates.
 4. **Add an area:** Areas to add → for example "Add a blood pressure reading" → number pad, voice or lab photo → confirm → area appears with a level.
-5. **Quit smoking:** Smoke-free → Quit plan → set date → daily smoke-free tap.
+5. **Quit smoking or vaping:** Smoke-free → Quit plan → set date → daily smoke-free tap (vapers use the same flow, decision 59).
 6. **Family:** Family tab → invite → buddy accepts → choose what to share → cheers.
 7. **Upgrade:** fourth AI log of the day → limit sheet → "See Plus", or Me → Plan and family, or Family tab → paywall → individual or family plan → store sheet (with the 1-month free trial if eligible).
 
