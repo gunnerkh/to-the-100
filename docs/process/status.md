@@ -1,6 +1,41 @@
 # Project status and handoff
 
-Last updated: 30 November 2026, late (PRs #60-#66 merged; founder decision 40 recorded: "AI logs", not "AI reads"; Mac developer mode on; founder applying for the developer accounts and finding the mental-health advisor). Earlier the same day: PRs #54-#59 merged, founder decisions 37-39, weekly review K1-K7, week plan for 1-7 Dec. **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 1 December 2026 (PRs #91-#99 merged; founder decisions 48-51; GitHub CI works again; the founder agreed Kataoka's team plan, "Agree, start team"). Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
+
+## Now (1 Dec 2026)
+
+**Merged today, #91-#99:**
+- Decisions 48-50 (Kataoka): build order F8 → F15 → F16 → F7, lawyer questions sent this week, device runs in a quiet window.
+- AZ and JA consent strings and plurals (Seima).
+- 1-day focus target and HS9 (Halimat).
+- Version-scheme ruling, K5 wording, the health-off dialog and the lawyer pack (Dr. Fatima, `docs/compliance/version-scheme-and-lawyer-pack-2026-12-01.md`).
+- Per-area progress count (Hirao), so F8 can start.
+- Fix **A2**: plural strings on Hermes (Android showed raw ICU text).
+- Fix **A4**: Home now turns off at once when health information is turned off in Me (no restart needed).
+- Sign-out, account mismatch and Supabase CLI 3.4 (Gunduz).
+- A4 test (Malik), now passing.
+
+**GitHub CI works again.** "Typecheck and test" and "Database tests" run on PRs. Make them required status checks on `main` again (strict) if not done yet (Hirao). Keep running the local checks for changes to `apps/backend` until the `test.sh` Docker timeout is fixed (Gunduz).
+
+**Founder decision 51 (round 17), health information off:** turning health information off in Me keeps the health answers on the phone, unused (not scored, not synced). A separate two-step "Delete my health information" in Me → Privacy and data is built as part of F15. Until then the health-off dialog uses Dr. Fatima's fuller wording and points to "Delete account". Declining the consent in onboarding still clears the answers (no history yet). PRD F1, F15 and section 12 updated.
+
+**Team now (agreed 1 Dec):**
+
+| Who | Task | Done means |
+|---|---|---|
+| **Sulaman** | Build F8 (area detail and How your score works) | Screens per `docs/design/pillar-detail.md` with K1-K6 (decision 47) and the per-area progress count; health-off dialog switched to Dr. Fatima's interim wording (decision 51); test IDs as specified; Hirao reviews; local checks and CI pass |
+| **Halimat** | F8 Smoke-free line; "Delete my health information" copy | Smoke-free line in the F8 spec and the two-step deletion copy (Me → Privacy and data), then Seima's AZ/JA, then Dr. Fatima's check |
+| **Hirao** | Consent-version changes C1-C7, then the F15 technical plan | C1-C7 written into `docs/architecture/architecture.md`; F15 plan covering app lock, export, account deletion and "Delete my health information" (what is deleted, what stays: account, settings, `consents` rows) |
+| **Gunduz** | Server part of C1-C7; `test.sh` Docker timeout | Migrations, RPCs and pgTAP tests for C1-C7, Hirao reviews; `scripts/test.sh` no longer times out on Docker; database tests pass |
+| **Malik** | F8 test cases; quiet-window device run plan | F8 test cases incl. K1-K6; a run plan for the quiet window covering A2, A3, A4 and Dr. Fatima's health-off checks (no new Health reads, Steps and Sleep hidden, score hidden for buddies, `ai_logging` off, saved data unchanged, turning back on leaves AI off) |
+| **Seima** | AZ and JA for Halimat's new copy | When Halimat's copy lands, through the glossary workflow |
+| **Dr. Fatima** | Check the deletion copy and its AZ/JA | Written sign-off in the PR |
+| **Kataoka** | Decisions and stories | Decision 51 recorded, PRD updated (this change); F15 stories once Hirao's plan lands |
+
+**Founder, open (three items):**
+1. **Send the lawyer pack** (decision 49; Dr. Fatima's pack and cover note). The Azerbaijani lawyer must be hired by 12 Dec (decision 30).
+2. **A quiet evening for the device run** (decision 50): restart Docker and free disk to over 20 GB first, close simulators and other apps; Malik runs the plan.
+3. **Apple and Google developer accounts, the company domain** (for the bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
 
 ## Where we are
 - Specs are done: PRD, decisions log, scoring spec, design specs and wireframes (Home, onboarding, check-in, weekly review, paywall, Need help, permissions), compliance (with lawyer question lists, intended-purpose memo, advisor brief, licence requests), architecture, PR checklist, glossary, string inventory, native review batch 1, test strategy, device test sheet, e2e guide, AI labelling guide, team.
@@ -8,19 +43,22 @@ Last updated: 30 November 2026, late (PRs #60-#66 merged; founder decision 40 re
   - `packages/core-scoring`: config-driven score engine with property tests. Malik's two bugs (half-up rounding, level from the unrounded score) are fixed.
   - `packages/core-i18n` (EN, AZ, JA, pseudo-locale), `packages/platform-storage` (encrypted SQLite), `packages/platform-health` (Apple Health and Health Connect, step data).
   - `apps/mobile` (Expo app shell), `apps/backend` (Supabase migrations, row-level security, pgTAP tests, local only; platform-sync started), `apps/e2e` (Maestro flows), `tools/ai-eval` (micro-F1 evaluation runner).
-- CI workflow (`.github/workflows/ci.yml`): "Typecheck and test" (typecheck, ESLint with dependency-direction rules, Vitest) and "Database tests" (pgTAP against a local Supabase). **GitHub Actions is paused since 29 Nov 2026** (the founder is not paying GitHub billing for now; jobs fail at once with a billing message). The same checks are run on the Mac before every merge; see "How to work in this repo".
-- GitHub: private repo `gunnerkh/to-the-100`. Branch protection on `main`: PR required, conversations resolved, admins included, 0 approvals. **No required status checks** while Actions is paused. When billing is back, make "Typecheck and test" and "Database tests" required again (strict). Dependabot on.
+- CI workflow (`.github/workflows/ci.yml`): "Typecheck and test" (typecheck, ESLint with dependency-direction rules, Vitest) and "Database tests" (pgTAP against a local Supabase). GitHub Actions was paused 29 Nov-1 Dec 2026 (billing); **it works again since 1 Dec**.
+- GitHub: private repo `gunnerkh/to-the-100`. Branch protection on `main`: PR required, conversations resolved, admins included, 0 approvals. Make "Typecheck and test" and "Database tests" required status checks again (strict) now that CI is back. Dependabot on.
 - **Pull requests:**
   - Merged: **#24–#29** (spec settlements, database tests in CI and platform-sync, native review batch 1, paywall/Need help/permission specs, Maestro setup, onboarding flow) and **#30–#38**: #30 Hirao's sync decisions (delete wins), #31 founder decisions 26–30, #32 crisis wording and paywall price rules (Dr. Fatima), #33 Home state priority table and Snap or say confirm screen (Halimat), #34 native review batch 2, #36 sync push/pull RPCs and sync client (Gunduz), #37 onboarding fixes (consent rulings, Hirao's review, test IDs, text fixes), #38 onboarding Maestro flows (Malik; replaces auto-closed #35). PRs #1–#22 were merged or closed earlier.
   - Merged since: up to **#47**, including #43 check-in strings in EN/AZ/JA and the reviewer hiring guide (Seima), #44 check-in answers on the `checkins` table and the server-side free AI log limit (Gunduz), #45 string checks (translations, health words, AZ endings) and check-in e2e flows (Malik), #46 check-in spec 1.0 and the Home-with-score build spec (Halimat), #47 daily check-in sheet and Home Today card (Sulaman).
   - Merged since: **#48–#53**, #48 final AZ and JA for the "Why we ask" texts (Seima), #49 founder decisions 34-36 and the third-round team decisions (Kataoka), #50 sync follow-ups with all seven 5.3.2 decisions in code (Hirao), #51 Home with a score and the Need help screen (Sulaman), #52 `ai-extract` and `quota` edge functions, the Plus fair-use cap and the vendor check (Gunduz), #53 Home and Need help Maestro flows (Malik).
   - Merged since: **#54–#59**, including #55 Need help country choice persists, release builds hide unverified lines, weekly review stories and status update (Kataoka's 30 Nov team decisions), #56 weekly review build spec 1.0 with wireframes (Halimat), #57 end-to-end sync: sign-in, Supabase transport, outbox, purge job (Gunduz), #58 Snap or say: capture, reading, confirm screen and saving (Sulaman), #59 dev seed link, iOS test-ID fix, first simulator run attempt (Malik).
   - Merged since: **#60–#66**, #60 sign-out/account switch and weekly review data decisions H1-H8 (Hirao), #61 founder decisions 37-39, weekly review K1-K7 and stories 0.2 (Kataoka), #62 native review batch 3 (Snap or say, sign-in, Need help and Home strings; Seima), #63 AI reading consent spec and weekly review rulings F1-F8 (Dr. Fatima), #64 weekly review screens, storage, scoring and Home (Sulaman), #65 real AI client, `food_days` sync, weekly sync adapters and the consent version check (Gunduz), #66 Snap or say Maestro flows (Malik).
-  - Open: Kataoka's PR for founder decision 40 ("AI logs" wording) and this status update (this change).
+  - Merged since: **#67-#90** (decisions 40-47, consent rulings and screens, F8 spec, device run records; see `git log`), then **#91-#99** (see "Now" above).
+  - Open: Kataoka's PR for decision 51 and this status update (this change).
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
 ## Android device run, 1 Dec 2026 (Malik)
+**Update (later 1 Dec):** A2 and A4 are fixed on `main` (#91-#99). A3 and Dr. Fatima's health-off checks go into Malik's quiet-window run plan (decision 50).
+
 First full Maestro run since A1 was fixed: fresh development build of `main` at #83, Pixel_7 emulator (API 37).
 Full record: `docs/qa/e2e-run-2026-12-01.md`.
 - **14 of 37 flows pass.** A1 is confirmed fixed: a fresh install opens onboarding (migration 7 included). Passing: smoke, the three language flows, four onboarding flows, home-consent-off, -large-text, -score-number, needhelp-large-text, -not-covered, weeklyreview-focus-picker.
@@ -98,7 +136,9 @@ Recorded as decision 40 in `docs/product/decisions-log.md`; the PRD, paywall and
 - K6: focus-day rule: once per check-in day; automatic where the phone can measure the action, plus a "Done today" tap in focus detail for every action; yesterday until 12:00; counted days stay counted; never changes the score. Closes Home open question 2. New H9 for Hirao: store counted dates, not just a count. Halimat specs focus detail.
 - K7: the skipped-review extra card is now listed in `docs/design/daily-check-in.md` section 2.
 
-## Week plan, 1-7 Dec (Kataoka)
+## Week plan, 1-7 Dec (Kataoka, written 30 Nov)
+
+Superseded for current assignments by "Team now" at the top of this file.
 
 Delivered last week: #43–#59 (check-in, Home with a score, Need help, AI edge functions and fair-use cap, sync end to end with sign-in and the purge job, Snap or say screens, weekly review spec 1.0, dev seed link and first simulator run). Still to do: run onboarding, the check-in and the Maestro flows on a real iPhone and Android phone (needs the developer accounts).
 
@@ -152,7 +192,7 @@ When the founder decides, Kataoka records it in `docs/product/decisions-log.md` 
 
 ## How to work in this repo
 - Every change goes through a branch and a pull request; never push to `main`. The founder merges by saying "merge PR #N". Merge one at a time.
-- **Checks before every merge (while GitHub Actions is paused):** merge `origin/main` into the branch, then at the root run `pnpm -s turbo run lint typecheck test --force`. If the PR touches `apps/backend`, also run the database tests (Docker Desktop must be running): in `apps/backend`, `supabase db start && supabase test db && REQUIRE_DATABASE=1 bash scripts/test.sh`, then `supabase stop --no-backup`. Post the results as a PR comment, then squash-merge.
+- **Checks before every merge:** GitHub CI runs again since 1 Dec; wait for it to pass. Also run the local checks when the PR touches `apps/backend` (until the `test.sh` Docker timeout is fixed) or when CI is unavailable: merge `origin/main` into the branch, then at the root run `pnpm -s turbo run lint typecheck test --force`. If the PR touches `apps/backend`, also run the database tests (Docker Desktop must be running): in `apps/backend`, `supabase db start && supabase test db && REQUIRE_DATABASE=1 bash scripts/test.sh`, then `supabase stop --no-backup`. Post the results as a PR comment, then squash-merge.
 - Stacked PRs: merging and deleting a base branch closes every PR built on it. Retarget those PRs to `main` before merging the base.
 - If two PRs both change `pnpm-lock.yaml`, the second one: merge `main`, take main's lock file, run `CI=true pnpm install --no-frozen-lockfile`, commit, push.
 - Pushing and `gh` commands need the gunnerkh login. The shell's `GH_TOKEN` is kamil01tech, so use:
