@@ -1,0 +1,108 @@
+# "Delete my account" ends on a done state before Welcome (Halimat, other-screens 3 "Working and end states"; F15 test
+# plan DA17-DA22). IDs only: Halimat is revising the text (`doneTitle`, `doneBody`, `donePlanLine`).
+# Expected:
+#   - Phone only, no store plan: after "Delete account", `me.deleteAccount.state.done` with title, body and Done;
+#     no plan line and no store link; no tab bar. Done opens Welcome; a restart stays on Welcome.
+#   - The phone knew of an active plan in this phone's store: the done state also has the plan line and the store
+#     link under it. The flow checks the link is there and never taps it (DA8 is by hand).
+# Setup: fresh install and the `sixAreas` seed, twice (the first part deletes everything). The second part sets an
+# active store plan through the account-delete-fake link (scenario noAccount, storePlan=active).
+# PENDING until the done state is built (privacyPhasesAwaitingApp) and the account-delete-fake link exists
+# (privacyDebugLinksAwaitingApp). privacy-delete-account.yaml also ends through Done now.
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account ends on a done state, with the plan line only when there is a store plan
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+# 1. Phone only, no store plan.
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.done
+    timeout: 15000
+- assertVisible:
+    id: me.deleteAccount.done.title
+- assertVisible:
+    id: me.deleteAccount.done.body
+- assertVisible:
+    id: me.deleteAccount.done.close
+- assertNotVisible:
+    id: me.deleteAccount.done.planLine
+- assertNotVisible:
+    id: me.deleteAccount.done.storeLink
+- assertNotVisible:
+    id: tabs.bar.home
+- takeScreenshot: privacy-delete-account-done-01-no-plan-${LANGUAGE}
+- tapOn:
+    id: me.deleteAccount.done.close
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 15000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+
+# 2. An active plan in this phone's store: plan line and store link (never tapped).
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/account-delete-fake?scenario=noAccount&storePlan=active
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.done
+    timeout: 15000
+- assertVisible:
+    id: me.deleteAccount.done.title
+- assertVisible:
+    id: me.deleteAccount.done.body
+- scrollUntilVisible:
+    element:
+      id: me.deleteAccount.done.storeLink
+- assertVisible:
+    id: me.deleteAccount.done.planLine
+- takeScreenshot: privacy-delete-account-done-02-plan-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: me.deleteAccount.done.close
+- tapOn:
+    id: me.deleteAccount.done.close
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 15000

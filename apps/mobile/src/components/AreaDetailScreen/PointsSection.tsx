@@ -14,6 +14,8 @@ export type PointsSectionProps = {
   sources: string
   hidePoints: boolean
   wheelchair: boolean
+  // Quit plan day 1 (section 11, decision 54): "Points start tomorrow…" in place of "Points start from your quit date…".
+  isQuitDayOne?: boolean
   onOpen: OpenAreaLink
 }
 
@@ -25,7 +27,7 @@ const Line = ({ text, testID }: { text: string; testID?: string }) => (
 
 // Slot G (section 8): small text after everything else. The area's weight and the user's points inside it (K1);
 // never the area's share of today's total.
-export const PointsSection = ({ pillar, state, area, parts, sources, hidePoints, wheelchair, onOpen }: PointsSectionProps) => {
+export const PointsSection = ({ pillar, state, area, parts, sources, hidePoints, wheelchair, isQuitDayOne = false, onOpen }: PointsSectionProps) => {
   const { t } = useTranslation()
   const isMeasured = state === 'partial' || state === 'full'
   const partPoints = partPointsFor(parts)
@@ -56,8 +58,11 @@ export const PointsSection = ({ pillar, state, area, parts, sources, hidePoints,
       </AppText>
       {pointLines()}
       <Line text={t('pillar.detail.weight', { area, weight: pillar.weight })} testID="area.detail.weight" />
-      {/* K5 (co-signed by Dr. Fatima): no points lines for current smokers, only when points start. */}
-      {state === 'quitPlan' ? <Line text={t('pillar.smokeFree.pointsFromQuit')} /> : null}
+      {/* K5 (co-signed by Dr. Fatima): no points lines for current smokers, only when points start. One test ID on
+          whichever line shows, so the K5 checks don't depend on the language (section 11). */}
+      {state === 'quitPlan' ? (
+        <Line text={t(isQuitDayOne ? 'pillar.smokeFree.pointsStartTomorrow' : 'pillar.smokeFree.pointsFromQuit')} testID="area.detail.pointsFromQuit" />
+      ) : null}
       {state === 'notAdded' || state === 'building' ? <Line text={t('pillar.detail.notCounted')} /> : null}
       {isMeasured ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
       {/* TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. */}

@@ -1365,6 +1365,9 @@ export const az: TranslationResource = {
       healthOff: {
         title: 'Sağlamlıq məlumatlarınızdan istifadə söndürülsün?',
         body: 'Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz.',
+        // From F15 (decision 51; inventory row 586). {healthApp} stays bare, no suffix (G86, G87).
+        bodyWithDelete:
+          'Balınız, sahələrin səviyyələri, həftəlik icmal və sağlamlıq göstəriciləri söndürüləcək, {healthApp} tətbiqindən addım və yuxu məlumatları da artıq oxunmayacaq. Məlumat paylaşdığınız insanlar balınızı görməyəcək. Artıq saxladıqlarınız bu telefonda qalır, amma istifadə olunmur. Profil bölməsində onları silə və ya bunu yenidən aça bilərsiniz.',
         // Its own paragraph, only while AI reading is on.
         aiLine: 'Şəkil və səsin süni intellektlə oxunması da söndürüləcək.',
         confirm: 'Söndürün',
@@ -1401,9 +1404,10 @@ export const az: TranslationResource = {
           choices: 'Nəyə razılıq verdiyinizin və nəyi söndürdüyünüzün qeydi. Seçimlərinizə əməl etdiyimizi göstərmək üçün onu saxlayırıq.',
           healthApp: '{healthApp} tətbiqindəki hər şey. Biz yalnız öz nüsxəmizi silirik.',
         },
-        // "from now on" = "bundan sonra" (Sulaman, #112; Seima confirmed 1 Dec 2026, inventory 592)
+        // Decision 58, Round 20 (Seima, inventory 592): sleep "bundan sonra", steps "gecə yarısından başlayan növbəti tam
+        // gündən". No "sabah" (tomorrow): wrong after midnight.
         restartLine:
-          'Balınız əvvəldən formalaşmağa başlayacaq və bundan sonra {healthApp} tətbiqindən addım və yuxu məlumatları yenidən köçürüləcək. Bunu istəmirsinizsə, əvvəlcə sağlamlıq məlumatlarından istifadəni söndürün.',
+          'Balınız əvvəldən formalaşmağa başlayacaq. {healthApp} tətbiqindən yuxu məlumatları bundan sonra, addım məlumatları isə gecə yarısından başlayan növbəti tam gündən etibarən yenidən köçürüləcək. Bunu istəmirsinizsə, əvvəlcə sağlamlıq məlumatlarından istifadəni söndürün.',
         undoLine: 'Bunu geri qaytarmaq mümkün deyil.',
         continue: 'Davam edin',
         cancel: 'Ləğv edin',
@@ -1421,31 +1425,61 @@ export const az: TranslationResource = {
         retry: 'Yenidən cəhd edin',
         notNow: 'İndi yox',
       },
-      // NEEDS NATIVE LEGAL REVIEW: Sulaman's draft from his draft English, in the words of `deleteHealth`; Seima-reviewed
-      // 1 Dec 2026 (inventory 610-619). `storeNotice` and `wipeFailedBody` changed. English may still change (Halimat).
+      // NEEDS NATIVE LEGAL REVIEW. Seima's AZ of Halimat's final English (other-screens section 3; Dr. Fatima 9.5,
+      // Round 20), inventory 610-619 and 620-631. `{store}` / `{healthApp}` never take a suffix ("vasitəsilə",
+      // "tətbiqindəki", izafet on the noun after them). Unchanged keys keep their earlier translations.
       deleteAccount: {
         row: 'Hesabınızı silin',
-        title: 'Hər şey silinsin?',
-        intro: 'Bu, hesabınızı və To-the-100 tətbiqində saxladığınız hər şeyi silir. Sonra tətbiq yenidən əvvəldən başlayır.',
-        storeNotice: 'Hesabınızı silmək {store} vasitəsilə aldığınız ödənişli tarifi ləğv etmir. Ödənişi dayandırmaq üçün tarifi orada ləğv edin.',
+        title: 'Hesabınız silinsin?',
+        intro: 'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
+        introSignedIn:
+          'Bu, hesabınızı və içindəki hər şeyi həm bu telefondan, həm də serverlərimizdən silir. Sonra tətbiq, ilk dəfə açdığınız kimi, yenidən başlayır.',
+        storeNotice: 'Hesabınızı silmək ödənişli tarifinizi ləğv etmir. Ödənişi dayandırmaq üçün əvvəlcə tarifi {store} vasitəsilə ləğv edin.',
+        storeNoticeAnyStore:
+          'Ödənişli tarifiniz varsa, hesabınızı silmək onu ləğv etmir. Ödənişi dayandırmaq üçün hesabı silməzdən əvvəl tarifi aldığınız tətbiq mağazasında ləğv edin.',
         storeApple: 'App Store',
         storeGoogle: 'Google Play',
-        manageSubscription: 'Ödənişli tarifinizi idarə edin',
-        keptHealthApp: '{healthApp} tətbiqindəki hər şey orada qalır. Biz yalnız öz nüsxəmizi silirik.',
+        manageSubscription: '{store} abunəliklərini açın',
+        familyPayerLine: 'Ailə tarifiniz bitir və ona daxil olanlar Pulsuz tarifə qayıdır. Onların öz məlumatları silinmir.',
+        deletedTitle: 'Nələr silinir',
+        deleted: {
+          account: 'Hesabınız və giriş məlumatlarınız',
+          health: 'Sağlamlıq məlumatlarınız, bal tarixçəniz, gündəlik qeydləriniz və digər qeydləriniz',
+          profile: 'Profiliniz və ayarlarınız, o cümlədən xatırlatmalar və tətbiq kilidi',
+          buddies: 'Sağlamlıq yoldaşlarınızla bağlantılarınız',
+          family: 'Ailə tarifinə üzvlüyünüz',
+        },
+        keptTitle: 'Nələr qalır',
+        keptHealthApp: '{healthApp} tətbiqindəki hər şey. Biz yalnız öz nüsxəmizi silirik.',
+        keptPaidPlan: 'Varsa, ödənişli tarifiniz – onu tətbiq mağazasında ləğv edənə qədər',
+        // Link text: "məlumatlarınızı ixrac edin" (as `deleteHealth.exportLine`, inventory 593).
+        exportLine: 'Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin.',
         undoLine: 'Bunu geri qaytarmaq mümkün deyil.',
         continue: 'Davam edin',
         cancel: 'Ləğv edin',
         confirmTitle: 'Hesabınız indi silinsin?',
-        confirmBody: 'Hesabınız və içindəki hər şey dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+        confirmBody: 'Hər şey bu telefondan dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+        confirmBodySignedIn:
+          'Məlumatlarınız bu telefondan və serverlərimizdən dərhal, ehtiyat nüsxələrdən isə 30 gün ərzində silinəcək. Bunu geri qaytarmaq mümkün deyil.',
         confirm: 'Hesabı silin',
         keep: 'Hesab qalsın',
         working: 'Hesabınız silinir…',
         offlineTitle: 'İnternet bağlantısı yoxdur',
-        offlineBody: 'Hesabınızı silmək üçün internetə qoşulun. Heç nə dəyişmədi.',
+        offlineBody: 'Hesabınızı silmək üçün internetə qoşulun və yenidən cəhd edin. Heç nə dəyişmədi.',
         failedTitle: 'Hesabınız silinmədi',
         failedBody: 'Nəsə buna mane oldu və heç nə dəyişmədi. Yenidən cəhd edə bilərsiniz.',
+        unknownTitle: 'Hesabınızın silinib-silinmədiyini yoxlaya bilmədik',
+        unknownBody:
+          'Serverlərimizdən cavab gəlmədi, ona görə hesabınız artıq silinmiş ola bilər. İnternet bağlantınızı yoxlayın, sonra başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun.',
         wipeFailedTitle: 'Hesabınız silindi',
-        wipeFailedBody: 'Məlumatlarınızın bu telefondan silinməsi başa çatmadı. Yenidən cəhd edin.',
+        wipeFailedBody:
+          'Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, silmə onu növbəti dəfə açanda başa çatacaq.',
+        doneTitle: 'Hesabınız silindi',
+        doneBody: 'To-the-100 tətbiqinin bu telefonda saxladığı hər şey silindi.',
+        doneBodySignedIn: 'Məlumatlarınız bu telefondan və serverlərimizdən silindi. Ehtiyat nüsxələr 30 gün ərzində silinir.',
+        donePlanLine: '{store} vasitəsilə aldığınız ödənişli tarif hələ də aktivdir. Ödənişi dayandırmaq üçün tarifi orada ləğv edin.',
+        done: 'Hazırdır',
+        deletedNotice: 'Hesabınız silindi.',
         retry: 'Yenidən cəhd edin',
         notNow: 'İndi yox',
       },

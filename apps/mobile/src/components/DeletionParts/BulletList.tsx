@@ -2,10 +2,15 @@ import { StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
+// An item with its own test ID when a flow checks that one line (`me.deleteAccount.healthAppLine`).
+export type BulletItem = string | { text: string; testID: string }
+
 export type BulletListProps = {
-  items: readonly string[]
+  items: readonly BulletItem[]
   testID: string
 }
+
+const textOf = (item: BulletItem): string => (typeof item === 'string' ? item : item.text)
 
 // Plain bulleted text, not buttons (other-screens, step 1). The bullet is hidden from screen readers.
 export const BulletList = ({ items, testID }: BulletListProps) => {
@@ -13,7 +18,7 @@ export const BulletList = ({ items, testID }: BulletListProps) => {
   return (
     <View style={styles.list} testID={testID}>
       {items.map((item) => (
-        <View key={item} style={styles.item}>
+        <View key={textOf(item)} style={styles.item} testID={typeof item === 'string' ? undefined : item.testID}>
           <Text
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={[styles.text, { color: themeColors.text }]}
@@ -23,7 +28,7 @@ export const BulletList = ({ items, testID }: BulletListProps) => {
             {'•'}
           </Text>
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.text, styles.itemText, { color: themeColors.text }]}>
-            {item}
+            {textOf(item)}
           </Text>
         </View>
       ))}

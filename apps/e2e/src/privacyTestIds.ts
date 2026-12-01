@@ -39,7 +39,10 @@ export const deleteHealthTestIds: readonly string[] = [
   'me.deleteHealth.done.close',
 ]
 
-/** "Delete my account": Sulaman's screen (PR #112), proposed by Malik in PR #111; not in the design table yet. */
+/**
+ * "Delete my account": Sulaman's screen (PR #112), proposed by Malik in PR #111; the done state's IDs are Halimat's
+ * (other-screens 3 test ID table); the unknown state's are Sulaman's (PR #119).
+ */
 export const deleteAccountTestIds: readonly string[] = [
   'me.privacy.deleteAccount',
   // Step 1, pushed screen ("Delete everything?").
@@ -54,7 +57,28 @@ export const deleteAccountTestIds: readonly string[] = [
   'me.deleteAccountConfirm',
   'me.deleteAccountConfirm.confirm',
   'me.deleteAccountConfirm.keep',
+  // "Unknown": the request went out, no answer came back (checklist A14; Sulaman, PR #119). Try again asks the server
+  // again ("already deleted" counts as success) and then wipes the phone; Not now goes back with the phone unchanged.
+  'me.deleteAccount.state.unknown',
+  'me.deleteAccount.unknown.retry',
+  'me.deleteAccount.unknown.notNow',
+  // The unknown flow checks these end states never show after an unknown (Sulaman, PR #119).
+  'me.deleteAccount.state.failed',
+  'me.deleteAccount.state.offline',
+  // Its text (Halimat, other-screens 3, round 19; F16): shown since sulaman-delete-screens.
+  'me.deleteAccount.unknown.title',
+  'me.deleteAccount.unknown.body',
+  // Done (Halimat, other-screens 3 "Working and end states"; built in sulaman-delete-screens).
+  'me.deleteAccount.state.done',
+  'me.deleteAccount.done.title',
+  'me.deleteAccount.done.body',
+  'me.deleteAccount.done.planLine',
+  'me.deleteAccount.done.storeLink',
+  'me.deleteAccount.done.close',
 ]
+
+/** The account done state's IDs (other-screens 3 test ID table). privacyFlows.test.ts checks they are in the design. */
+export const deleteAccountDoneTestIds: readonly string[] = deleteAccountTestIds.filter((testId) => /\.done(\.|$)/.test(testId))
 
 /** The IDs F15 adds that the flows use. The rest of each flow uses IDs the app already sets (Home, Me, consent). */
 export const proposedPrivacyFlowTestIds: readonly string[] = [...deleteHealthTestIds, ...deleteAccountTestIds]
@@ -67,6 +91,35 @@ export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {
   // other-screens: "Only once Export my data exists (F15)". Gunduz builds the server part of Export this round.
   'me.deleteHealth.exportLine': 'Export my data (F15)',
 }
+
+/**
+ * Phases a privacy flow expects that `DeleteAccountPhase` (apps/mobile/src/deleteAccountFlow.ts) doesn't have yet.
+ * privacyFlows.test.ts fails once the phase is in the app, so the entry goes in the same change.
+ */
+export const privacyPhasesAwaitingApp: Readonly<Record<string, string>> = {}
+
+/**
+ * Text a privacy flow expects that the app doesn't show yet, as the translation key's last part. The IDs
+ * `me.deleteAccount.unknown.title` and `.body` match the app's end-state templates already, so the ID check can't
+ * tell; this holds them until the screen calls t('…unknownTitle'). privacyFlows.test.ts fails once it does.
+ */
+export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {}
+
+/**
+ * Development-only links a privacy flow opens that the app doesn't have yet (route file under apps/mobile/src/app).
+ * `account-delete-fake` sets what the fake `deleteAccountOnServer` answers, like snap-fake does for the AI client, so
+ * the hosted-only states can run on a phone-only development build:
+ *   tothe100://debug/account-delete-fake?scenario=noAnswerThenDeleted|noAnswer|deleted|noAccount[&storePlan=active]
+ *   - noAnswerThenDeleted: the first request gets no answer (`unknown`), the next answers "already deleted";
+ *   - noAnswer: every request gets no answer; deleted: the server deletes (signed-in wording); noAccount: phone only;
+ *   - storePlan=active: the phone knew of an active plan in this phone's store before deleting (done plan line).
+ * Gated like the seed link (`__DEV__` and EXPO_PUBLIC_E2E_SEED=1), then goes to Home. privacyFlows.test.ts fails once
+ * the route exists, so the entry goes in the same change.
+ */
+export const privacyDebugLinksAwaitingApp: Readonly<Record<string, string>> = {}
+
+/** Scenarios the flows may ask of the account-delete-fake link (see above). */
+export const accountDeleteFakeScenarios = ['noAnswerThenDeleted', 'noAnswer', 'deleted', 'noAccount'] as const
 
 /** IDs that are F15's: a flow may select one of these only if it is on the proposed list. */
 export const isPrivacyF15Id = (testId: string): boolean =>
@@ -82,10 +135,10 @@ export const isPrivacyF15Id = (testId: string): boolean =>
 export const deleteHealthCopy = {
   row: 'Delete my health information',
   title: 'Delete your health information?',
-  // "from now on" (Dr. Fatima's F15 checklist R1/R6; Halimat, PR #110): the import restarts from the moment of
-  // deletion, not from midnight.
+  // Decision 58 (Round 20, Halimat; wording by Dr. Fatima): sleep comes back from the moment of deletion, steps from
+  // the next full calendar day, because Health gives steps as one total per day.
   restartLine:
-    'Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from now on. To stop that, turn off health information first.',
+    'Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first.',
   undoLine: "This can't be undone.",
   confirmTitle: 'Delete your health information now?',
   confirmBody: "It's deleted from this phone straight away. This can't be undone.",
@@ -101,12 +154,11 @@ export const deleteHealthCopy = {
 export const retiredPrivacyCopy = ['from today on'] as const
 
 /**
- * Account deletion step 1 title (string inventory row 363, `settings.delete.confirmTitle`; other-screens Me tab). The
- * rest of the account copy on main is Sulaman's draft (core-i18n `me.privacy.deleteAccount`), not asserted until
- * Halimat's final text and Dr. Fatima's check.
+ * Account deletion step 1 title (string inventory row 363; other-screens 3, Round 19: "Delete your account?", naming
+ * the action as the row does, W2; signed off by Dr. Fatima, F15 checklist 9.5).
  */
 export const deleteAccountCopy = {
-  title: 'Delete everything?',
+  title: 'Delete your account?',
 } as const
 
 /** Words the deletion copy must never use (other-screens: never "lost", "wiped" or "erased forever"; no "error"). */

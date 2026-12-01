@@ -1,5 +1,5 @@
 import { AccountDataError, createPrivacyDeletionServices, type PrivacyDeletionServices } from '@tothe100/platform-sync'
-import type { DeleteAccountOnServer } from './deleteAccountFlow'
+import type { DeleteAccountContext, DeleteAccountOnServer } from './deleteAccountFlow'
 import type { DeleteHealthData } from './deleteHealthFlow'
 import type { AppSync } from './sync'
 
@@ -49,9 +49,23 @@ export const createAppDeleteAccountOnServer =
 
 /**
  * The phone part of account deletion: the existing wipe (architecture 5.3.3), which also removes the Health import
- * floor and the erase state with the database.
+ * floor and the erase state with the database, and the app lock setting from secure storage (F12, plan E15). The export
+ * folder joins the wipe when Export my data writes one (`PendingWipeSteps.removeDeviceSettings`).
  */
 export const createAppWipePhone = (openSync: () => Promise<DeletionSync>) => async (): Promise<void> => {
-  // TODO(Sulaman): also remove the app lock setting and the export folder once those exist (plan E15).
-  await (await openSync()).wipe('signOut')
+  // `deleteAccount`: the same steps as a sign-out; a start-up finish also shows `deletedNotice` once.
+  await (await openSync()).wipe('deleteAccount')
 }
+
+/**
+ * What "Delete my account" step 1 says (other-screens 3): the signed-in words when this phone has a server account
+ * (the same test `deleteAccountOnServer` uses), else phone only. No store plan yet: RevenueCat isn't in the app, so
+ * step 1 shows `storeNoticeAnyStore` and the done state no plan line.
+ * TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired.
+ */
+export const createAppDeleteAccountContext =
+  (openSync: () => Promise<DeletionSync>) =>
+  async (): Promise<DeleteAccountContext> => {
+    const { server } = await (await openSync()).accountDeletionDeps()
+    return { isSignedIn: server !== null, storePlan: null }
+  }

@@ -689,3 +689,20 @@ describe('email sign-in with a code (Supabase Auth)', () => {
     expect(repository.consents).toEqual([])
   })
 })
+
+// Other-screens 3, `deletedNotice`: once on screen 1, only after the start-up wipe finished an account deletion.
+describe('onboarding screen 1 after an account deletion finished at start-up', () => {
+  it('shows "Your account is deleted." once, above the welcome title', async () => {
+    const takeDeletedNotice = jest.fn(async () => true)
+    await start({ services: { takeDeletedNotice } })
+    expect(await screen.findByTestId('onboarding.welcome.deletedNotice')).toHaveTextContent('Your account is deleted.')
+    expect(takeDeletedNotice).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows nothing on a normal first start, or when the flag cannot be read', async () => {
+    await start({ services: { takeDeletedNotice: jest.fn(async () => false) } })
+    expect(screen.queryByTestId('onboarding.welcome.deletedNotice')).toBeNull()
+    await start({ services: { takeDeletedNotice: jest.fn(async () => Promise.reject(new Error('locked'))) } })
+    expect(screen.queryByTestId('onboarding.welcome.deletedNotice')).toBeNull()
+  })
+})

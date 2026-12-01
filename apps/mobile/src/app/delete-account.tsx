@@ -1,16 +1,30 @@
 import { useRouter } from 'expo-router'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
+import { Platform } from 'react-native'
+import { createFakeDeleteAccountOnServer, currentAccountDeleteFake, fakeContextFor } from '../accountDeleteFake'
 import { DeleteAccountScreen } from '../components'
+import { appSeedFlags, isDebugSeedEnabled } from '../debugSeed'
 import { openAppSync, resetAppServices } from '../onboardingServices'
-import { createAppDeleteAccountOnServer, createAppWipePhone } from '../privacyDeletionServices'
+import { createAppDeleteAccountContext, createAppDeleteAccountOnServer, createAppWipePhone } from '../privacyDeletionServices'
 
 const appDeleteAccountOnServer = createAppDeleteAccountOnServer(openAppSync)
 const appWipePhone = createAppWipePhone(openAppSync)
+const appLoadContext = createAppDeleteAccountContext(openAppSync)
 
-// Me → Privacy and data → "Delete my account" (F15). After the wipe the app starts again at onboarding screen 1, as
-// after a sign-out: the root layout remounts its providers on the reset (architecture 5.3.3).
+// The server answer and the words for this screen: the real ones, or in a development build bundled with
+// EXPO_PUBLIC_E2E_SEED=1 the ones the account-delete-fake link set (accountDeleteFake.ts). The phone wipe is always real.
+const servicesForThisVisit = () => {
+  const fake = isDebugSeedEnabled(appSeedFlags()) ? currentAccountDeleteFake() : null
+  if (!fake) return { deleteAccountOnServer: appDeleteAccountOnServer, loadContext: appLoadContext }
+  const context = fakeContextFor(fake, Platform.OS === 'ios' ? 'apple' : 'google')
+  return { deleteAccountOnServer: createFakeDeleteAccountOnServer(fake.scenario), loadContext: async () => context }
+}
+
+// Me → Privacy and data → "Delete my account" (F15). After the done state's Done the app starts again at onboarding
+// screen 1, as after a sign-out: the root layout remounts its providers on the reset (architecture 5.3.3).
 const DeleteAccountRoute = () => {
   const router = useRouter()
+  const services = useMemo(servicesForThisVisit, [])
   const onDeleted = useCallback(() => {
     router.dismissAll()
     router.replace('/')
@@ -18,7 +32,8 @@ const DeleteAccountRoute = () => {
   }, [router])
   return (
     <DeleteAccountScreen
-      deleteAccountOnServer={appDeleteAccountOnServer}
+      deleteAccountOnServer={services.deleteAccountOnServer}
+      loadContext={services.loadContext}
       wipePhone={appWipePhone}
       onDeleted={onDeleted}
       onClose={() => router.back()}

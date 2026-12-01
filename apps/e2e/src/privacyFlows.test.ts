@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { en, flattenKeys } from '@tothe100/core-i18n'
@@ -7,12 +7,17 @@ import { appHasTestId, readAppTestIds } from './appTestIds'
 import { extractSubflowFiles, extractTestIds, flowMatchesText, isRunnableByDefault, listFlows } from './flows'
 import type { FlowFile } from './flows'
 import {
+  accountDeleteFakeScenarios,
   bannedDeletionWords,
   deleteAccountCopy,
+  deleteAccountDoneTestIds,
   deleteHealthCopy,
   deleteHealthTestIds,
   isPrivacyF15Id,
+  privacyDebugLinksAwaitingApp,
   privacyIdsAwaitingApp,
+  privacyPhasesAwaitingApp,
+  privacyTextAwaitingApp,
   proposedPrivacyFlowTestIds,
   retiredPrivacyCopy,
 } from './privacyTestIds'
@@ -49,14 +54,31 @@ const design = readFileSync(designPath, 'utf8')
 const deleteHealthStart = design.indexOf('#### 2. "Delete my health information" (F15)')
 const deleteHealthSection = design.slice(deleteHealthStart, design.indexOf('\n## ', deleteHealthStart))
 const testIdTable = deleteHealthSection.slice(deleteHealthSection.indexOf('**Test IDs**'))
+// The account section (other-screens 3), from its heading to the next "## " heading, and its test ID table.
+const deleteAccountStart = design.indexOf('#### 3. "Delete my account" (F15)')
+const deleteAccountSection = design.slice(deleteAccountStart, design.indexOf('\n## ', deleteAccountStart))
+const accountTestIdTable = deleteAccountSection.slice(deleteAccountSection.indexOf('**Test IDs**'))
 
 /** The table lists IDs in full (`me.deleteHealth.done.title`) or short (`me.deleteHealth` … `.title`). */
-const designListsId = (testId: string): boolean => {
-  if (testIdTable.includes(`\`${testId}\``)) return true
+const tableListsId = (table: string, testId: string): boolean => {
+  if (table.includes(`\`${testId}\``)) return true
   const parent = testId.slice(0, testId.lastIndexOf('.'))
   const last = testId.slice(testId.lastIndexOf('.'))
-  return testIdTable.includes(`\`${parent}\``) && testIdTable.includes(`\`${last}\``)
+  // Short form: `.body` next to a full ID with the same parent (`me.deleteAccount.done.title`, `.body`).
+  return (table.includes(`\`${parent}\``) || table.includes(`\`${parent}.`)) && table.includes(`\`${last}\``)
 }
+const designListsId = (testId: string): boolean => tableListsId(testIdTable, testId)
+
+const mobileApp = join(mobileSource, 'app')
+const deleteAccountFlowSource = readFileSync(join(mobileSource, 'deleteAccountFlow.ts'), 'utf8')
+const deleteAccountScreenSource = readFileSync(join(mobileSource, 'components', 'DeleteAccountScreen', 'DeleteAccountScreen.tsx'), 'utf8')
+/** The account screen shows a translation key ending in `.<keyEnd>` (comments don't count: it must be a t() call). */
+const accountScreenShows = (keyEnd: string): boolean => new RegExp(`\\bt\\(\\s*['"][\\w.]*\\.${keyEnd}['"]`).test(deleteAccountScreenSource)
+/** `DeleteAccountPhase` in the app has `{ kind: '<phase>' }`. */
+const appHasAccountPhase = (phase: string): boolean => deleteAccountFlowSource.includes(`{ kind: '${phase}' }`)
+/** Development-only links a flow opens: `tothe100://debug/<route>?<query>`. */
+const debugLinks = (text: string): Array<{ route: string; query: string }> =>
+  [...text.matchAll(/openLink:\s*tothe100:\/\/debug\/([a-z-]+)(?:\?(\S*))?/g)].map((match) => ({ route: match[1] ?? '', query: match[2] ?? '' }))
 
 /** Tap commands in order, as `id` strings, in the flow and its subflows (inlined where they are called). */
 const tapSequence = (path: string, text: string): string[] =>
@@ -77,10 +99,13 @@ const withHealthApp = (text: string): string[] => healthAppNames.map((name) => t
 describe('Privacy flows (F15)', () => {
   it('cover both delete paths: health on, health off, cancel at each step, and account deletion', () => {
     expect(privacyFlows.map((flow) => flow.name)).toEqual([
+      'privacy-delete-account-done.yaml',
+      'privacy-delete-account-unknown.yaml',
       'privacy-delete-account.yaml',
       'privacy-delete-health-cancel.yaml',
       'privacy-delete-health-off.yaml',
       'privacy-delete-health-on.yaml',
+      'privacy-health-off-dialog.yaml',
     ])
   })
 
@@ -111,6 +136,47 @@ describe('Privacy flows (F15)', () => {
   it.each(privacyFlows.map((flow) => [flow.name, flow] as const))('%s selects only IDs the app sets (or named as waiting)', (_name, flow) => {
     const ids = [...new Set(withSubflows(flow.path, flow.text).flatMap(extractTestIds))]
     expect(ids.filter((testId) => !appHasTestId(appIds, testId) && !(testId in privacyIdsAwaitingApp))).toEqual([])
+  })
+
+  it('the account done-state IDs are in Halimat\'s design table (other-screens 3)', () => {
+    expect(accountTestIdTable.length).toBeGreaterThan(0)
+    expect(deleteAccountDoneTestIds).toHaveLength(6)
+    expect(deleteAccountDoneTestIds.filter((testId) => !tableListsId(accountTestIdTable, testId))).toEqual([])
+  })
+
+  // `me.deleteAccount.state.done`, `.done.title` and `.done.body` match the app's end-state templates, so the ID check
+  // above passes for them before the state exists. This holds the state itself until it is in DeleteAccountPhase.
+  it('the account phases named as waiting are still missing from the app (drop each when it lands)', () => {
+    expect(appHasAccountPhase('unknown')).toBe(true)
+    for (const phase of Object.keys(privacyPhasesAwaitingApp)) {
+      expect(appHasAccountPhase(phase), `DeleteAccountPhase has '${phase}' now: remove it from privacyPhasesAwaitingApp`).toBe(false)
+    }
+  })
+
+  it('the account text named as waiting is still not on the screen (drop each when it lands; F16)', () => {
+    expect(accountScreenShows('failedTitle') || accountScreenShows('retry')).toBe(true)
+    for (const keyEnd of Object.keys(privacyTextAwaitingApp)) {
+      expect(accountScreenShows(keyEnd), `DeleteAccountScreen shows ${keyEnd} now: remove it from privacyTextAwaitingApp`).toBe(false)
+    }
+  })
+
+  it('open only the seed link and the debug links the app has or that are named as waiting, with known scenarios', () => {
+    const used = new Set<string>()
+    for (const flow of privacyFlows) {
+      for (const { route, query } of debugLinks(fullText(flow))) {
+        used.add(route)
+        const routeFile = join(mobileApp, 'debug', `${route}.tsx`)
+        expect(existsSync(routeFile) || route in privacyDebugLinksAwaitingApp, `${flow.name}: ${route}`).toBe(true)
+        if (route !== 'account-delete-fake') continue
+        const params = new URLSearchParams(query)
+        expect(accountDeleteFakeScenarios as readonly string[], `${flow.name}: ${query}`).toContain(params.get('scenario'))
+        expect([null, 'active'], `${flow.name}: ${query}`).toContain(params.get('storePlan'))
+      }
+    }
+    for (const route of Object.keys(privacyDebugLinksAwaitingApp)) {
+      expect(existsSync(join(mobileApp, 'debug', `${route}.tsx`)), `${route} exists now: remove it from privacyDebugLinksAwaitingApp`).toBe(false)
+      expect(used.has(route), route).toBe(true)
+    }
   })
 
   it('the IDs named as waiting are still missing from the app and still used by a flow (drop each when it lands)', () => {
@@ -156,8 +222,31 @@ describe('The two-step rule (decision 51; Hirao\'s F15 plan 5 and 6)', () => {
       expect(at, id).toBeGreaterThanOrEqual(0)
       expect(at, id).toBeLessThan(deleteAt)
     }
-    // Never opens the store's subscription page from a test.
+  })
+
+  // Never opens the store's subscription page from a test (DA8 is by hand).
+  it.each(privacyFlows.map((flow) => [flow.name, flow] as const))('%s never taps a store link', (_name, flow) => {
+    const taps = tapSequence(flow.path, flow.text)
     expect(taps).not.toContain('me.deleteAccount.storeLink')
+    expect(taps).not.toContain('me.deleteAccount.done.storeLink')
+  })
+
+  it('in the unknown flow, Try again never reopens step 2; it ends in Not now or in Done, and both happen', () => {
+    const flow = flowNamed('privacy-delete-account-unknown.yaml')
+    const taps = tapSequence(flow.path, flow.text)
+    const afterRetry = taps.flatMap((testId, index) => (testId === 'me.deleteAccount.unknown.retry' ? [taps[index + 1]] : []))
+    expect(afterRetry.length).toBeGreaterThanOrEqual(2)
+    for (const next of afterRetry) expect(['me.deleteAccount.unknown.notNow', 'me.deleteAccount.done.close']).toContain(next)
+    expect(afterRetry).toContain('me.deleteAccount.unknown.notNow')
+    expect(afterRetry).toContain('me.deleteAccount.done.close')
+  })
+
+  it('every account delete ends through Done on the done state', () => {
+    for (const flow of privacyFlows) {
+      const taps = tapSequence(flow.path, flow.text)
+      if (!taps.includes('me.deleteAccountConfirm.confirm')) continue
+      expect(taps.at(-1), flow.name).toBe('me.deleteAccount.done.close')
+    }
   })
 })
 
@@ -199,6 +288,7 @@ describe('Deletion copy the flows assert (docs/design/other-screens.md)', () => 
     ['privacy-delete-health-on.yaml', 'row'],
     ['privacy-delete-health-off.yaml', 'doneOffLine'],
     ['privacy-delete-health-off.yaml', 'healthOffBodyWithDelete'],
+    ['privacy-health-off-dialog.yaml', 'healthOffBodyWithDelete'],
   ]
   it.each(asserted)('%s matches %s', (name, key) => {
     const text = fullText(flowNamed(name))

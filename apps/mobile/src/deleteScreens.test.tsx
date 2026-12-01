@@ -1,14 +1,16 @@
 import { fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
+import { AccessibilityInfo } from 'react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { DeleteAccountScreen, DeleteHealthScreen, PrivacySection } from './components'
-import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
+import { colors } from './consts'
+import { phoneOnlyContext as phoneOnly, type DeleteAccountContext, type DeleteAccountOnServerResult } from './deleteAccountFlow'
 
 // F15: Me → Privacy and data's two delete rows and their screens (other-screens "Delete my health information";
-// Me tab "Delete everything?"; Hirao's F15 plan 5 and 6). Cancelling at any step deletes nothing.
+// other-screens 3 "Delete my account"; Hirao's F15 plan 5 and 6). Cancelling at any step deletes nothing.
 
 const safeAreaMetrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
 const i18n = createI18n({ language: 'en' })
@@ -167,7 +169,13 @@ describe('Delete my health information', () => {
 })
 
 describe('Delete my account', () => {
-  const renderScreen = async ({ server = ['deleted'] as (DeleteAccountOnServerResult | 'throws')[], wipe = ['ok'] as ('ok' | 'fails')[] } = {}) => {
+  type RenderOptions = {
+    server?: (DeleteAccountOnServerResult | 'throws')[]
+    wipe?: ('ok' | 'fails')[]
+    context?: DeleteAccountContext
+  }
+
+  const renderScreen = async ({ server = ['deleted'], wipe = ['ok'], context = phoneOnly }: RenderOptions = {}) => {
     const deleteAccountOnServer = jest.fn(async () => {
       const outcome = server.shift() ?? 'deleted'
       if (outcome === 'throws') throw new Error('500')
@@ -178,7 +186,16 @@ describe('Delete my account', () => {
     })
     const onDeleted = jest.fn()
     const onClose = jest.fn()
-    await render(<DeleteAccountScreen deleteAccountOnServer={deleteAccountOnServer} wipePhone={wipePhone} onDeleted={onDeleted} onClose={onClose} />)
+    await render(
+      <DeleteAccountScreen
+        deleteAccountOnServer={deleteAccountOnServer}
+        wipePhone={wipePhone}
+        loadContext={async () => context}
+        onDeleted={onDeleted}
+        onClose={onClose}
+      />,
+    )
+    await screen.findByTestId('me.deleteAccount.title')
     return { deleteAccountOnServer, wipePhone, onDeleted, onClose }
   }
 
@@ -187,12 +204,73 @@ describe('Delete my account', () => {
     await fireEvent.press(screen.getByTestId('me.deleteAccountConfirm.confirm'))
   }
 
-  it('step 1: "Delete everything?", the store notice with its link, and "This can\'t be undone."', async () => {
+  const listText = (testID: string) => screen.getByTestId(testID).children.length
+
+  it('step 1, phone only: title, intro, any-store notice with the link, both lists, undo line, in that order', async () => {
     await renderScreen()
-    expect(screen.getByTestId('me.deleteAccount.title')).toHaveTextContent('Delete everything?')
-    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent("doesn't cancel a paid plan", { exact: false })
-    expect(screen.getByTestId('me.deleteAccount.storeLink')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.title')).toHaveTextContent('Delete your account?')
+    expect(screen.getByTestId('me.deleteAccount.intro')).toHaveTextContent(
+      'This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen.',
+    )
+    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent(
+      "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete.",
+    )
+    // The link names this phone's store (Jest runs as iOS); never a raw "{store}".
+    expect(screen.getByTestId('me.deleteAccount.storeLink')).toHaveTextContent('Open subscriptions in App Store')
+    const deleted = screen.getByTestId('me.deleteAccount.deletedList')
+    expect(deleted).toHaveTextContent('Your health information, score history, check-ins and logs', { exact: false })
+    expect(deleted).toHaveTextContent('Your profile and settings, including reminders and app lock', { exact: false })
+    expect(listText('me.deleteAccount.deletedList')).toBe(2)
+    expect(screen.queryByText('Your account and sign-in')).toBeNull()
+    expect(screen.queryByText('Your buddy connections')).toBeNull()
+    expect(screen.queryByText('Your family plan membership')).toBeNull()
+    expect(screen.getByTestId('me.deleteAccount.healthAppLine')).toHaveTextContent('Everything in Apple Health. We only delete our copy.', { exact: false })
+    expect(screen.getByTestId('me.deleteAccount.keptList')).toHaveTextContent('Your paid plan, if you have one, until you cancel it in the store', { exact: false })
     expect(screen.getByTestId('me.deleteAccount.undoLine')).toHaveTextContent("This can't be undone.")
+    // Not shipped yet: the export line and the family lines.
+    expect(screen.queryByTestId('me.deleteAccount.exportLine')).toBeNull()
+    expect(screen.queryByTestId('me.deleteAccount.familyLine')).toBeNull()
+    // Screen reader order is tree order (other-screens 3): the notice comes before the lists.
+    const tree = JSON.stringify(screen.toJSON())
+    const positions = ['title', 'intro', 'storeNotice', 'storeLink', 'deletedList', 'keptList', 'undoLine'].map((id) => tree.indexOf(`"me.deleteAccount.${id}"`))
+    expect(positions.every((position) => position >= 0)).toBe(true)
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions)
+  })
+
+  it('step 1, signed in: the signed-in intro and up to 4 deleted items; the confirm dialog names servers and backups', async () => {
+    await renderScreen({ context: { isSignedIn: true, storePlan: null } })
+    expect(screen.getByTestId('me.deleteAccount.intro')).toHaveTextContent('from this phone and from our servers', { exact: false })
+    expect(listText('me.deleteAccount.deletedList')).toBe(4)
+    expect(screen.getByText('Your account and sign-in')).toBeTruthy()
+    expect(screen.getByText('Your buddy connections')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
+    expect(screen.getByTestId('me.deleteAccountConfirm.body')).toHaveTextContent('from backup copies within 30 days', { exact: false })
+  })
+
+  it('a plan from this phone\'s store: the notice names it and the link shows', async () => {
+    await renderScreen({ context: { isSignedIn: false, storePlan: { store: 'apple' } } })
+    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent(
+      "Deleting your account doesn't cancel your paid plan. To stop paying, cancel it in App Store first.",
+    )
+    expect(screen.getByTestId('me.deleteAccount.storeLink')).toBeTruthy()
+  })
+
+  it('a plan from the other platform\'s store: the notice names that store and the link is hidden', async () => {
+    await renderScreen({ context: { isSignedIn: false, storePlan: { store: 'google' } } })
+    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent('cancel it in Google Play first', { exact: false })
+    expect(screen.queryByTestId('me.deleteAccount.storeLink')).toBeNull()
+  })
+
+  it('a plan whose store isn\'t known: the any-store notice and the link', async () => {
+    await renderScreen({ context: { isSignedIn: false, storePlan: { store: null } } })
+    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent('in the store where you bought it', { exact: false })
+    expect(screen.getByTestId('me.deleteAccount.storeLink')).toBeTruthy()
+  })
+
+  it('Continue is the normal primary button, never the destructive style (W4)', async () => {
+    await renderScreen()
+    // The app's normal accent fill, the same as every other primary button; the app has no red button at all.
+    expect(screen.getByTestId('me.deleteAccount.continue')).toHaveStyle({ backgroundColor: colors.light.accent })
   })
 
   it('"Cancel" on step 1 goes back and deletes nothing', async () => {
@@ -207,6 +285,7 @@ describe('Delete my account', () => {
     const { deleteAccountOnServer, wipePhone, onClose } = await renderScreen()
     await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
     expect(screen.getByTestId('me.deleteAccountConfirm.title')).toHaveTextContent('Delete your account now?')
+    expect(screen.getByTestId('me.deleteAccountConfirm.body')).toHaveTextContent("Everything is deleted from this phone straight away. This can't be undone.")
     // Dr. Fatima: the buttons name what they act on.
     expect(screen.getByTestId('me.deleteAccountConfirm.confirm')).toHaveTextContent('Delete account')
     expect(screen.getByTestId('me.deleteAccountConfirm.keep')).toHaveTextContent('Keep account')
@@ -218,18 +297,53 @@ describe('Delete my account', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('"Delete": server, then the phone wipe, then the app starts again', async () => {
-    const { deleteAccountOnServer, wipePhone, onDeleted } = await renderScreen()
+  it('"Delete", phone only: server, then the phone wipe, then the done state; Done starts the app again', async () => {
+    const { deleteAccountOnServer, wipePhone, onDeleted } = await renderScreen({ server: ['noAccount'] })
     await confirm()
-    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.done.title')).toHaveTextContent('Your account is deleted')
+    expect(screen.getByTestId('me.deleteAccount.done.body')).toHaveTextContent('Everything To-the-100 saved on this phone has been deleted.')
+    expect(screen.queryByTestId('me.deleteAccount.done.planLine')).toBeNull()
+    expect(screen.queryByTestId('me.deleteAccount.done.storeLink')).toBeNull()
     expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
     expect(wipePhone).toHaveBeenCalledTimes(1)
+    expect(onDeleted).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.done.close'))
+    expect(onDeleted).toHaveBeenCalledTimes(1)
+  })
+
+  it('done, signed in with a plan in this phone\'s store: the signed-in body, the plan line and the link; Back is Done', async () => {
+    const { onDeleted } = await renderScreen({ context: { isSignedIn: true, storePlan: { store: 'apple' } } })
+    await confirm()
+    expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.done.body')).toHaveTextContent('Backup copies are deleted within 30 days.', { exact: false })
+    expect(screen.getByTestId('me.deleteAccount.done.planLine')).toHaveTextContent('Your paid plan in App Store is still active. To stop paying, cancel it there.')
+    expect(screen.getByTestId('me.deleteAccount.done.storeLink')).toHaveTextContent('Open subscriptions in App Store')
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.back'))
+    expect(onDeleted).toHaveBeenCalledTimes(1)
+  })
+
+  it('done with a plan from the other platform: the plan line names it, no link', async () => {
+    await renderScreen({ context: { isSignedIn: false, storePlan: { store: 'google' } } })
+    await confirm()
+    expect(await screen.findByTestId('me.deleteAccount.done.planLine')).toHaveTextContent('Your paid plan in Google Play is still active.', { exact: false })
+    expect(screen.queryByTestId('me.deleteAccount.done.storeLink')).toBeNull()
+  })
+
+  it('done: the title gets focus and is announced', async () => {
+    // React Native's Jest setup already mocks it, so earlier tests' calls are cleared first.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear()
+    await renderScreen()
+    await confirm()
+    await screen.findByTestId('me.deleteAccount.state.done')
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('Your account is deleted'))
+    announce.mockRestore()
   })
 
   it('offline: says so, changes nothing; "Not now" goes back', async () => {
     const { wipePhone, onDeleted, onClose } = await renderScreen({ server: ['offline'] })
     await confirm()
-    expect(await screen.findByTestId('me.deleteAccount.offline.body')).toHaveTextContent('Connect to the internet to delete your account.', {
+    expect(await screen.findByTestId('me.deleteAccount.offline.body')).toHaveTextContent('To delete your account, connect to the internet and try again.', {
       exact: false,
     })
     expect(wipePhone).not.toHaveBeenCalled()
@@ -238,16 +352,42 @@ describe('Delete my account', () => {
     expect(onDeleted).not.toHaveBeenCalled()
   })
 
-  it('no answer (unknown): never says "nothing was changed"; "Try again" asks again and goes on to the wipe (A14)', async () => {
-    const { deleteAccountOnServer, wipePhone, onDeleted } = await renderScreen({ server: ['unknown', 'deleted'] })
+  it('no answer (unknown): its title and body, never "nothing was changed"; "Try again" asks again, wipes, done (A14)', async () => {
+    const { deleteAccountOnServer, wipePhone } = await renderScreen({ server: ['unknown', 'deleted'] })
     await confirm()
     expect(await screen.findByTestId('me.deleteAccount.state.unknown')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.unknown.title')).toHaveTextContent("We couldn't check if your account was deleted")
+    expect(screen.getByTestId('me.deleteAccount.unknown.body')).toHaveTextContent(
+      "We didn't hear back from our servers, so your account may already be deleted. Check your internet connection, then tap Try again to finish.",
+    )
     expect(screen.queryByText('nothing was changed', { exact: false })).toBeNull()
     expect(wipePhone).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
-    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteAccountConfirm')).toBeNull()
     expect(deleteAccountOnServer).toHaveBeenCalledTimes(2)
     expect(wipePhone).toHaveBeenCalledTimes(1)
+  })
+
+  it('unknown again after Try again (offline or a failure): unknown, announced again, never the offline or failed body', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear()
+    const { onClose, wipePhone } = await renderScreen({ server: ['unknown', 'offline', 'throws'] })
+    await confirm()
+    await screen.findByTestId('me.deleteAccount.state.unknown')
+    await waitFor(() => expect(announce).toHaveBeenCalledTimes(1))
+    for (const expectedCalls of [2, 3]) {
+      await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
+      expect(await screen.findByTestId('me.deleteAccount.state.unknown')).toBeTruthy()
+      await waitFor(() => expect(announce).toHaveBeenCalledTimes(expectedCalls))
+      expect(screen.queryByTestId('me.deleteAccount.state.offline')).toBeNull()
+      expect(screen.queryByTestId('me.deleteAccount.state.failed')).toBeNull()
+      expect(screen.queryByText('nothing was changed', { exact: false })).toBeNull()
+    }
+    expect(announce).toHaveBeenCalledWith("We couldn't check if your account was deleted")
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.notNow'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(wipePhone).not.toHaveBeenCalled()
+    announce.mockRestore()
   })
 
   it('the Apple sheet closed (cancelled): back to step 1, no message', async () => {
@@ -259,22 +399,37 @@ describe('Delete my account', () => {
   })
 
   it('a server failure keeps the phone data; "Try again" works', async () => {
-    const { wipePhone, onDeleted } = await renderScreen({ server: ['throws', 'deleted'] })
+    const { wipePhone } = await renderScreen({ server: ['throws', 'deleted'] })
     await confirm()
     expect(await screen.findByTestId('me.deleteAccount.failed.title')).toHaveTextContent("Your account wasn't deleted")
     expect(wipePhone).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('me.deleteAccount.failed.retry'))
-    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
   })
 
-  it('a stopped wipe after the account is deleted offers only "Try again", no way back', async () => {
-    const { onDeleted } = await renderScreen({ wipe: ['fails', 'ok'] })
+  it('a stopped wipe after the account is deleted offers only "Try again", no way back; then done', async () => {
+    await renderScreen({ wipe: ['fails', 'ok'] })
     await confirm()
     expect(await screen.findByTestId('me.deleteAccount.wipeFailed.title')).toHaveTextContent('Your account is deleted')
+    expect(screen.getByTestId('me.deleteAccount.wipeFailed.body')).toHaveTextContent('it finishes the next time you open it', { exact: false })
     expect(screen.queryByTestId('me.deleteAccount.back')).toBeNull()
     expect(screen.queryByTestId('me.deleteAccount.wipeFailed.notNow')).toBeNull()
     await fireEvent.press(screen.getByTestId('me.deleteAccount.wipeFailed.retry'))
-    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
+  })
+
+  it('a context that cannot be read falls back to the phone-only words and the any-store notice', async () => {
+    await render(
+      <DeleteAccountScreen
+        deleteAccountOnServer={jest.fn()}
+        wipePhone={jest.fn()}
+        loadContext={async () => Promise.reject(new Error('locked'))}
+        onDeleted={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    )
+    expect(await screen.findByTestId('me.deleteAccount.intro')).toHaveTextContent('saved on this phone', { exact: false })
+    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent('in the store where you bought it', { exact: false })
   })
 })
 
@@ -289,8 +444,11 @@ describe('F15 test IDs used by the Maestro flows', () => {
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     for (const id of ['title', 'body', 'confirm', 'keep']) expect(screen.getByTestId(`me.deleteHealthConfirm.${id}`)).toBeTruthy()
 
-    await render(<DeleteAccountScreen deleteAccountOnServer={jest.fn()} wipePhone={jest.fn()} onDeleted={jest.fn()} onClose={jest.fn()} />)
-    for (const id of ['back', 'title', 'storeNotice', 'storeLink', 'continue', 'cancel']) {
+    await render(
+      <DeleteAccountScreen deleteAccountOnServer={jest.fn()} wipePhone={jest.fn()} loadContext={async () => phoneOnly} onDeleted={jest.fn()} onClose={jest.fn()} />,
+    )
+    await screen.findByTestId('me.deleteAccount.title')
+    for (const id of ['back', 'title', 'storeNotice', 'storeLink', 'deletedList', 'keptList', 'healthAppLine', 'continue', 'cancel']) {
       expect(screen.getByTestId(`me.deleteAccount.${id}`)).toBeTruthy()
     }
     await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
