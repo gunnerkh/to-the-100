@@ -8,6 +8,8 @@ import {
   createSyncOutboxRepository,
   createSyncStateRepository,
   createWeeklyAnswersRepository,
+  createHealthEraseStore,
+  runPendingVacuum,
   type CheckInRepository,
   type FocusRepository,
   type FoodDayRepository,
@@ -18,12 +20,24 @@ import {
   type WeeklyAnswersRepository,
 } from '@tothe100/platform-storage'
 import {
+  createHealthEraseAwareSync,
+  createSupabaseAccountServer,
   createSupabaseTransport,
   createSyncClient,
+  deleteHealthData,
   isRetryableSyncError,
+  readHealthImportFloor,
+  type AccountDeletionServer,
+  type DeleteHealthDataResult,
+  type EdgeFunctionCaller,
+  type HealthEraseDeps,
+  type HealthEraseLocal,
+  type HealthEraseServer,
+  type HealthImportFloor,
   type Outbox,
   type PushRejection,
   type RpcCaller,
+  type SyncClient,
   type SyncRunResult,
   type SyncTable,
 } from '@tothe100/platform-sync'
@@ -34,6 +48,9 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
 /**
  * Tables with a local copy, pulled in every build (in platform-sync's order). `weekly_review_state` is local only.
  * `consents` comes first, so a second phone knows the user's AI logging decision before it pulls anything else.
+ *
+ * TODO(Gunduz): add `user_settings` first (platform-sync syncs it before consents, C3) once its local table and
+ * repository are in platform-storage; then give `localSyncTables` its repository too.
  */
 export const appPullTables: readonly SyncTable[] = ['consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
 
@@ -49,6 +66,12 @@ export const parkedEventName = 'sync_change_parked'
 /** What the weekly review and Home's focus card show: a pull of any of these reloads them. */
 export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus']
 
+/**
+ * The synced tables "Delete my health information" empties (platform-storage's `localTableClasses`, class `health`).
+ * After an erase, on this phone or followed from another one, their listeners fire so every screen reloads.
+ */
+export const healthEraseSyncTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
+
 /** The confirmed meal logs behind the check-in's Food and Drinks cards. */
 export const mealLogSyncTables: readonly SyncTable[] = ['food_days']
 
@@ -63,6 +86,8 @@ export const onAnyTableChanged =
 export type AppSyncBackend = {
   auth: AuthService
   rpc: RpcCaller
+  /** Edge functions as the signed-in user (`delete-account`). Throws when offline. Without it account deletion fails. */
+  invoke?: EdgeFunctionCaller
 }
 
 export type AppSyncDependencies = {
@@ -76,6 +101,8 @@ export type AppSyncDependencies = {
   hasHealthConsent: () => Promise<boolean>
   /** The latest product-improvement consent is a grant; product events are only queued then. */
   allowsProductEvents: () => Promise<boolean>
+  /** False when the phone reports no connection ("Delete my account" asks first, E9). Default: online. */
+  isOnline?: () => Promise<boolean>
   appVersion: string
   newId: () => string
   now: () => Date
@@ -99,6 +126,25 @@ export type AccountBinding = 'adopted' | 'bound' | 'otherAccount'
 /** What the sign-out screen needs after the last pass: how many changes would be lost (parked ones included). */
 export type SignOutCheck = { unsynced: number }
 
+/** The server side of "Delete my account" for platform-sync's `deleteAccountOnServer`. */
+export type AccountDeletionDeps = {
+  server: AccountDeletionServer | null
+  isOnline: () => Promise<boolean>
+  /**
+   * True once `delete-account` was called and no answer came back (the connection dropped, or it never left). The
+   * server may have deleted the account, so platform-sync's `offline` then means "unknown" (checklist A14).
+   */
+  requestUnanswered: () => boolean
+}
+
+/** A sync pass did not run because this phone's health erase has not reached the server yet (F15 5.3, E2). */
+export class HealthErasePendingError extends Error {
+  constructor() {
+    super('The server health erase is still pending')
+    this.name = 'HealthErasePendingError'
+  }
+}
+
 export type AppSync = {
   request: (trigger: SyncTrigger) => void
   /** Called after sync wrote check-ins, so the check-in screens can reload. Returns an unsubscribe. */
@@ -115,7 +161,10 @@ export type AppSync = {
   /** The tables this phone pulls (those with a local copy). */
   pullTables: readonly SyncTable[]
   outbox: Outbox
-  /** One pass now, for tests and debug screens. Respects the same consent and sign-in rules. */
+  /**
+   * One pass now, for tests and debug screens. Respects the same consent and sign-in rules. Throws
+   * `HealthErasePendingError` while a health erase has not reached the server: nothing else syncs until it does.
+   */
   syncNow: () => Promise<SyncRunResult | 'notAllowed'>
   stop: () => void
   scheduler: SyncScheduler
@@ -134,6 +183,23 @@ export type AppSync = {
    * `keepSession` (the account mismatch screen) leaves the signed-in account signed in.
    */
   wipe: (mode?: WipeMode) => Promise<void>
+  /**
+   * "Delete my health information" (F15 5, platform-sync `deleteHealthData`): the phone in one transaction, then the
+   * server when this database belongs to an account. Without an account (the phone-only beta) the phone is all there is.
+   */
+  deleteHealthData: () => Promise<DeleteHealthDataResult>
+  /** What platform-sync's health-erase functions need: this phone's store, the server (or null without an account). */
+  healthEraseDeps: () => Promise<HealthEraseDeps>
+  /** What platform-sync's `deleteAccountOnServer` needs: the server while signed in, null without an account. */
+  accountDeletionDeps: () => Promise<AccountDeletionDeps>
+  /**
+   * The Health import floor (decision 53) for the next Apple Health or Health Connect read. With an account, the
+   * server is asked once per app start and account (a new phone or a reinstall learns an earlier erase);
+   * `canReadHealth: false` until that succeeds. Afterwards the phone's stored floor, with no network call.
+   */
+  healthImportFloor: () => Promise<HealthImportFloor>
+  /** Called after the phone's health data was erased (here, or following another phone). Returns an unsubscribe. */
+  onHealthErased: (listener: () => void) => () => void
 }
 
 const unparkedVersionKey = 'unparkedForVersion'
@@ -240,8 +306,13 @@ export const parkedEvents = (
     }
   })
 
+const noEdgeFunctions: EdgeFunctionCaller = async () => {
+  throw new Error('No edge function caller configured')
+}
+
 export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
   const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData } = dependencies
+  const isOnline = dependencies.isOnline ?? (async () => true)
   const signOutSyncLimitMs = dependencies.signOutSyncLimitMs ?? 15_000
   const state = createSyncStateRepository(db)
   const checkIns = createCheckInRepository(db)
@@ -262,6 +333,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const pullTables = pullTablesFor(tables)
 
   await unparkAfterUpdate(state, outbox, appVersion)
+  // An erase that committed but was killed before its VACUUM finishes it now (F15 5.2).
+  await runPendingVacuum(db)
 
   const store = createSyncStoreAdapter({
     tables,
@@ -279,11 +352,29 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   }
 
   const mismatchListeners = new Set<() => void>()
+  const healthErasedListeners = new Set<() => void>()
   const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null
+
+  // The phone side of the health erase. Every erase, this phone's own or one followed from another phone, reloads the
+  // screens that show health data: the synced tables' listeners, then the rest (onboarding answers, Home).
+  const eraseStore = createHealthEraseStore(db)
+  const eraseLocal: HealthEraseLocal = {
+    ...eraseStore,
+    erase: async (options) => {
+      await eraseStore.erase(options)
+      healthEraseSyncTables.forEach((table) => listeners.get(table)?.forEach((listener) => listener()))
+      healthErasedListeners.forEach((listener) => listener())
+    },
+  }
+
+  // `erase_my_health_data` and `health_erase_status` go through the bound caller: only the database's own account.
+  const healthServer: HealthEraseServer | null = rpc ? createSupabaseAccountServer({ rpc, invoke: noEdgeFunctions }) : null
+
+  const healthEpoch = async () => (await eraseStore.getState()).healthEpoch
 
   const client = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(rpc),
+        transport: createSupabaseTransport(rpc, { healthEpoch }),
         outbox,
         store,
         pullTables,
@@ -293,7 +384,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const consentsOnly = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(rpc),
+        transport: createSupabaseTransport(rpc, { healthEpoch }),
         outbox: consentsOnlyOutbox(outbox),
         store,
         pullTables: [],
@@ -306,6 +397,54 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     return userId ? bindAccount(state, userId) : 'signedOut'
   }
 
+  // A database that belongs to an account has a server copy, signed in or not: its erase stays pending until the
+  // owner's session reaches the server (boundRpc refuses any other). An unowned database is bound first when signed in.
+  const healthEraseDeps = async (): Promise<HealthEraseDeps> => {
+    await accountBinding()
+    const owner = await state.get(syncedUserKey)
+    return { local: eraseLocal, server: owner !== null ? healthServer : null, now }
+  }
+
+  // One server per deletion attempt, so `requestUnanswered` describes this attempt only.
+  const accountDeletionDeps = async (): Promise<AccountDeletionDeps> => {
+    const userId = backend ? (await backend.auth.current()).userId : null
+    let isUnanswered = false
+    const invoke: EdgeFunctionCaller = async (name, body) => {
+      try {
+        return await (backend?.invoke ?? noEdgeFunctions)(name, body)
+      } catch (error) {
+        isUnanswered = backend?.invoke !== undefined
+        throw error
+      }
+    }
+    return {
+      server: backend && userId !== null ? createSupabaseAccountServer({ rpc: backend.rpc, invoke }) : null,
+      isOnline,
+      requestUnanswered: () => isUnanswered,
+    }
+  }
+
+  // The account whose server import floor this app start has confirmed (F15 plan 5.2: once per new binding).
+  let importFloorCheckedFor: string | null = null
+
+  const healthImportFloor = async (): Promise<HealthImportFloor> => {
+    const deps = await healthEraseDeps()
+    const owner = await state.get(syncedUserKey)
+    if (deps.server === null || owner === importFloorCheckedFor) {
+      return { canReadHealth: true, healthImportSince: (await eraseLocal.getState()).healthImportSince }
+    }
+    const floor = await readHealthImportFloor(deps)
+    if (floor.canReadHealth) importFloorCheckedFor = owner
+    return floor
+  }
+
+  // A pending server erase runs before every pass and blocks it until it succeeds; `health_erased` follows the erase.
+  const eraseAware = async (syncClient: SyncClient): Promise<SyncRunResult> => {
+    const result = await createHealthEraseAwareSync(syncClient, await healthEraseDeps()).sync()
+    if (result.status === 'blocked') throw new HealthErasePendingError()
+    return result
+  }
+
   // Signed in as the database's owner (or adopting it), and either the health-data consent is on (everything syncs)
   // or consent decisions are waiting. Another account's session never syncs: no push, no pull, no cursor reset.
   const canSync = async (): Promise<boolean> => {
@@ -316,6 +455,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       mismatchListeners.forEach((listener) => listener())
       return false
     }
+    // A pending server erase must reach the server with the health consent on or off.
+    if ((await eraseStore.getState()).serverErasePending) return true
     return (await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0
   }
 
@@ -328,7 +469,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const run = async (): Promise<SyncRunResult> => {
     if (!client || !consentsOnly) throw new Error('No backend configured')
-    return (await hasHealthConsent()) ? client.sync() : consentsOnly.sync()
+    return eraseAware((await hasHealthConsent()) ? client : consentsOnly)
   }
 
   const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync, onResult: recordParked })
@@ -406,6 +547,16 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         },
         mode,
       )
+    },
+    deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),
+    healthEraseDeps,
+    accountDeletionDeps,
+    healthImportFloor,
+    onHealthErased: (listener) => {
+      healthErasedListeners.add(listener)
+      return () => {
+        healthErasedListeners.delete(listener)
+      }
     },
   }
 }

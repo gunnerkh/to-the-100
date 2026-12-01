@@ -65,6 +65,28 @@ export const DeleteAccountScreen = ({ deleteAccountOnServer, wipePhone, onDelete
     )
   }
 
+  if (phase.kind === 'unknown') {
+    // The request went out but no answer came back (checklist A14): it may be deleted, so neither "nothing was
+    // changed" nor "deleted" is true. Try again asks the server again; "already deleted" then goes on to the wipe.
+    // TODO(Seima): show `unknownTitle` ("We couldn't check if your account was deleted.") and its body here once the
+    // keys are in core-i18n (Halimat's other-screens 3, PR #115).
+    return (
+      <DeletionFrame
+        onBack={onClose}
+        backTestID="me.deleteAccount.back"
+        testID="me.deleteAccount"
+        footer={
+          <>
+            <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={() => void flow.confirm()} testID="me.deleteAccount.unknown.retry" />
+            <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.unknown.notNow" />
+          </>
+        }
+      >
+        <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteAccount.state.unknown" />
+      </DeletionFrame>
+    )
+  }
+
   if (isWorking) {
     return (
       <DeletionFrame onBack={null} backTestID="me.deleteAccount.back" testID="me.deleteAccount">

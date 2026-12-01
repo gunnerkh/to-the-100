@@ -157,6 +157,8 @@ export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, re
             <AppText variant="question" testID="me.healthOff.title">
               {t('me.privacy.healthOff.title')}
             </AppText>
+            {/* TODO(Seima): switch to `me.privacy.healthOff.bodyWithDelete` (inventory row 586) once it is in core-i18n:
+                both delete rows work now (gate G1). Same test ID; update healthOffPromise and aiConsentScreens tests. */}
             <AppText testID="me.healthOff.body">{t('me.privacy.healthOff.body')}</AppText>
             {/* Its own paragraph, only while AI reading is on (consent ruling 3). */}
             {health.setting.isAiOn ? <AppText testID="me.healthOff.aiLine">{t('me.privacy.healthOff.aiLine')}</AppText> : null}

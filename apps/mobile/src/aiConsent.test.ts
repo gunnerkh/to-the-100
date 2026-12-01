@@ -126,6 +126,7 @@ describe('createAiConsentGate', () => {
 
     expect(server.pushes).toEqual([
       {
+        p_health_epoch: 0,
         p_table: 'consents',
         p_records: [
           {
