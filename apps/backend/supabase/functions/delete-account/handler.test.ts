@@ -17,9 +17,11 @@ type Row = DeletionRecord & { errors: string[] }
 const fakeStore = (options: { failStart?: boolean } = {}) => {
   const rows = new Map<string, Row>()
   const calls: string[] = []
+  const receiptHashes: (string | null)[] = []
   const store: AccountDeletionStore = {
-    start: async (id, appleRequired) => {
+    start: async (id, appleRequired, receiptHash) => {
       calls.push('start')
+      receiptHashes.push(receiptHash)
       if (options.failStart) throw new Error('database down')
       const row = rows.get(id) ?? { dataDeleted: false, revenuecatDeleted: false, appleRequired, appleRevoked: false, authDeleted: false, errors: [] }
       row.dataDeleted = true
@@ -43,11 +45,11 @@ const fakeStore = (options: { failStart?: boolean } = {}) => {
         .filter(([, row]) => !row.dataDeleted || !row.revenuecatDeleted || !row.authDeleted)
         .map(([id, row]) => ({ userId: id, dataDeleted: row.dataDeleted, revenuecatDeleted: row.revenuecatDeleted, authDeleted: row.authDeleted })),
   }
-  return { store, rows, calls }
+  return { store, rows, calls, receiptHashes }
 }
 
 const setup = (overrides: Partial<DeleteAccountDeps> = {}, storeOptions: { failStart?: boolean } = {}) => {
-  const { store, rows, calls } = fakeStore(storeOptions)
+  const { store, rows, calls, receiptHashes } = fakeStore(storeOptions)
   const logs: LogEvent[] = []
   const outside: string[] = []
   const deps: DeleteAccountDeps = {
@@ -65,7 +67,7 @@ const setup = (overrides: Partial<DeleteAccountDeps> = {}, storeOptions: { failS
     log: (event) => logs.push(event),
     ...overrides,
   }
-  return { handler: createDeleteAccountHandler(deps), rows, calls, logs, outside }
+  return { handler: createDeleteAccountHandler(deps), rows, calls, logs, outside, receiptHashes }
 }
 
 const request = (body: unknown, token = 'user-token') =>
@@ -210,4 +212,32 @@ Deno.test('a second call after a completed deletion whose answer was lost still 
   const retry = await handler(request({}))
   assertEquals(retry.status, 200)
   assertEquals(await retry.json(), { status: 'deleted', pending: [] })
+})
+
+// Deletion receipt (architecture 5.4.1) -------------------------------------------------------------------------------------
+
+const receiptHash = 'a1'.repeat(32)
+
+Deno.test('a valid receiptHash reaches account_deletion_start with step 1', async () => {
+  const { handler, receiptHashes } = setup()
+  const response = await handler(request({ receiptHash }))
+  assertEquals(response.status, 200)
+  assertEquals(receiptHashes, [receiptHash])
+})
+
+Deno.test('an invalid receiptHash is 400 and nothing runs', async () => {
+  for (const bad of ['A1'.repeat(32), 'a1'.repeat(31), 'a1'.repeat(33), 'zz'.repeat(32), 42, null, '']) {
+    const { handler, calls, outside } = setup()
+    const response = await handler(request({ receiptHash: bad }))
+    assertEquals(response.status, 400)
+    assertEquals((await response.json()).field, 'receiptHash')
+    assertEquals(calls, [])
+    assertEquals(outside, [])
+  }
+})
+
+Deno.test('without a receiptHash (older phones) the start gets null, as before', async () => {
+  const { handler, receiptHashes } = setup()
+  assertEquals((await handler(request({ appleAuthorizationCode: 'code-1' }))).status, 200)
+  assertEquals(receiptHashes, [null])
 })

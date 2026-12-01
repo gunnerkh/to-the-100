@@ -2,9 +2,11 @@ import { json, type Logger, readBodyWithLimit } from '../_shared/http.ts'
 import type { SessionLookup } from '../_shared/supabaseRest.ts'
 
 /**
- * POST /delete-account (F15 plan section 6, Hirao; compliance 3.5).
+ * POST /delete-account (F15 plan section 6, Hirao; compliance 3.5). Always with a valid session (`verify_jwt = true`).
  *
- * As the user (their session token), body `{}` or `{"appleAuthorizationCode": "<code>"}` for Sign in with Apple users:
+ * As the user (their session token), body `{}`, with `"appleAuthorizationCode": "<code>"` for Sign in with Apple users
+ * and `"receiptHash": "<64 lowercase hex>"` (architecture 5.4.1: the SHA-256 of the receipt the phone stored first;
+ * recorded with step 1, in its transaction, so account-deletion-status can answer later without a session):
  *   1. account_deletion_start: every registered row of the user is deleted and the request recorded, in one transaction;
  *   2. the RevenueCat subscriber is deleted;
  *   3. Apple: the code is exchanged for a token and the token revoked (Apple's rule for account deletion);
@@ -37,7 +39,8 @@ export type DueDeletion = { userId: string; dataDeleted: boolean; revenuecatDele
 
 /** The account_deletion_* functions (service role). */
 export type AccountDeletionStore = {
-  start: (userId: string, appleRequired: boolean) => Promise<DeletionRecord>
+  /** `receiptHash` (64 lowercase hex) is recorded after the data is deleted, in the same transaction. */
+  start: (userId: string, appleRequired: boolean, receiptHash: string | null) => Promise<DeletionRecord>
   /** `errorCode` null marks the step done. */
   step: (userId: string, step: DeletionStep, errorCode: string | null) => Promise<void>
   due: (limit: number) => Promise<readonly DueDeletion[]>
@@ -69,6 +72,7 @@ export type DeleteAccountDeps = {
 }
 
 const retryBatch = 50
+const receiptHashPattern = /^[0-9a-f]{64}$/
 
 const errorCode = (error: unknown, fallback: string): string =>
   error instanceof DeletionStepError && /^[a-z0-9_]{1,48}$/.test(error.code) ? error.code : fallback
@@ -137,7 +141,7 @@ const retryPending = async (deps: DeleteAccountDeps): Promise<Response> => {
     try {
       let done = { revenuecat: row.revenuecatDeleted, auth: row.authDeleted }
       if (!row.dataDeleted) {
-        const record = await deps.store.start(row.userId, false)
+        const record = await deps.store.start(row.userId, false, null)
         done = { revenuecat: record.revenuecatDeleted, auth: record.authDeleted }
       }
       const pending = await finishSteps(deps, row.userId, done, null)
@@ -162,12 +166,16 @@ export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (re
   }
 
   const keys = Object.keys(body)
-  if (keys.some((key) => key !== 'appleAuthorizationCode')) {
-    return json(400, { status: 'bad_request', field: 'body', problem: 'only appleAuthorizationCode is accepted' })
+  if (keys.some((key) => key !== 'appleAuthorizationCode' && key !== 'receiptHash')) {
+    return json(400, { status: 'bad_request', field: 'body', problem: 'only appleAuthorizationCode and receiptHash are accepted' })
   }
   const appleCode = body.appleAuthorizationCode
   if (appleCode !== undefined && (typeof appleCode !== 'string' || appleCode.length === 0 || appleCode.length > 1024)) {
     return json(400, { status: 'bad_request', field: 'appleAuthorizationCode', problem: 'must be a non-empty string' })
+  }
+  const receiptHash = body.receiptHash
+  if (receiptHash !== undefined && (typeof receiptHash !== 'string' || !receiptHashPattern.test(receiptHash))) {
+    return json(400, { status: 'bad_request', field: 'receiptHash', problem: 'must be 64 lowercase hex characters' })
   }
 
   const session = await deps.lookUpSession(req)
@@ -180,7 +188,7 @@ export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (re
 
   let record: DeletionRecord
   try {
-    record = await deps.store.start(userId, typeof appleCode === 'string')
+    record = await deps.store.start(userId, typeof appleCode === 'string', typeof receiptHash === 'string' ? receiptHash : null)
   } catch {
     deps.log({ event: 'account_deletion_start', ok: false, code: 'store_failed' })
     return json(503, { status: 'unavailable' })

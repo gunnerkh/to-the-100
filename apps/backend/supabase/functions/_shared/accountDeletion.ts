@@ -1,3 +1,4 @@
+import type { DeletionReceiptLookup } from '../account-deletion-status/handler.ts'
 import { type AccountDeletionStore, DeletionStepError } from '../delete-account/handler.ts'
 import type { SupabaseEnv } from './supabaseRest.ts'
 
@@ -29,8 +30,11 @@ const rpc = async (env: SupabaseEnv, fetchImpl: typeof fetch, name: string, args
 const flag = (row: Record<string, unknown>, key: string): boolean => row[key] !== null && row[key] !== undefined && row[key] !== false
 
 export const supabaseAccountDeletionStore = (env: SupabaseEnv, fetchImpl: typeof fetch = fetch): AccountDeletionStore => ({
-  start: async (userId, appleRequired) => {
-    const row = (await rpc(env, fetchImpl, 'account_deletion_start', { p_user_id: userId, p_apple_required: appleRequired })) as Record<string, unknown>
+  start: async (userId, appleRequired, receiptHash) => {
+    const args: Record<string, unknown> = { p_user_id: userId, p_apple_required: appleRequired }
+    // bytea through PostgREST: the hex input format.
+    if (receiptHash !== null) args.p_receipt_hash = `\\x${receiptHash}`
+    const row = (await rpc(env, fetchImpl, 'account_deletion_start', args)) as Record<string, unknown>
     return {
       dataDeleted: flag(row, 'data_deleted_at'),
       revenuecatDeleted: flag(row, 'revenuecat_deleted_at'),
@@ -50,6 +54,15 @@ export const supabaseAccountDeletionStore = (env: SupabaseEnv, fetchImpl: typeof
       revenuecatDeleted: row.revenuecat_deleted === true,
       authDeleted: row.auth_deleted === true,
     }))
+  },
+})
+
+/** `account_deletion_receipt_found` for account-deletion-status. Anything but a JSON boolean is a failure. */
+export const supabaseDeletionReceiptLookup = (env: SupabaseEnv, fetchImpl: typeof fetch = fetch): DeletionReceiptLookup => ({
+  found: async (receiptHash) => {
+    const found = await rpc(env, fetchImpl, 'account_deletion_receipt_found', { p_hash: `\\x${receiptHash}` })
+    if (typeof found !== 'boolean') throw new Error('account_deletion_receipt_found answered no boolean')
+    return found
   },
 })
 
