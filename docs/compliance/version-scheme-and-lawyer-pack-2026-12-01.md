@@ -55,6 +55,8 @@ A missing floor row, an unknown market or a version that can't be parsed all mea
 
 So points rise in steps, not every year. Method disclosure (Apple 1.4.1) has to be accurate.
 
+**Superseded on 1 Dec 2026 by decision 54** (no points on the quit date): the current approved wording of both strings is in [F15 checklist 9.1](f15-consent-checklist.md#91-f10-smoke-free-lines-after-decision-54-approved) ("…0 points until the day after their quit date. From then…" and "Points start the day after your quit date…"). The text below is kept as the record.
+
 **Replacement wording (co-signed):**
 
 > For people who smoke, this area counts 0 points until their quit date. From that date it gives part of the points, with more after 1, 5 and 15 years.
