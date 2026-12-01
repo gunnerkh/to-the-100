@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.5 (founder decisions 37-40 and the weekly review team decisions K1-K7 added, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
-| Last updated | 30 November 2026 |
+| Version | 0.6 (decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
+| Last updated | 1 December 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
 This document says **what** Version 1 must do and **why**. The exact score formula belongs in the scoring spec (`../scoring/`, to be written), and screen-level detail belongs in the design docs (`../design/`). Where this PRD and the research report disagree, this PRD and the decisions log win.
@@ -115,6 +115,7 @@ Acceptance criteria:
 - Separate, plain-language consent for health data (GDPR Art. 9 and Japan's APPI). No consent bundled into terms.
 - Consent is given only by ticking the box **and** tapping the primary (agree and connect) button on screen 3. A ticked box followed by "Not now" is not consent.
 - Without health-data consent, the tobacco, alcohol and quick-baseline screens are not shown; they are asked once the user gives consent later.
+- Declining the health-data consent in onboarding clears any health answers given so far, because there is no history yet (decision 51). Turning it off later in Me keeps them on the phone, unused (F15).
 - "I already have an account" on screen 1 goes straight to sign-in.
 - The app language is chosen in the app, from screen 1. The in-app choice always wins over the phone's language (iOS offers no Azerbaijani system language); with no choice made, the app uses the phone's language if it is English, Azerbaijani or Japanese, otherwise English (team decision).
 - Without health-data consent, screen 8 asks no mood (or drinks) question and shows "Add your data to see your score" instead of a score (team decision).
@@ -225,7 +226,14 @@ Acceptance criteria:
 - Details: [paywall spec](../design/paywall.md).
 
 ### F15. Privacy and account (P0)
-Neutral notification text by default (no "drinks" or "cigarettes" on the lock screen), optional app lock, in-app data export and account deletion, no third-party analytics or ad SDKs receiving health data.
+Neutral notification text by default (no "drinks" or "cigarettes" on the lock screen), optional app lock, in-app data export and account deletion, **"Delete my health information"** (decision 51), no third-party analytics or ad SDKs receiving health data.
+
+Acceptance criteria (health information off and deletion, decision 51):
+- Turning health information off in Me does not delete anything. The health answers stay on the phone, unused: not scored, not synced and not sent anywhere. Score, area levels, weekly review, health numbers, Apple Health / Health Connect reading and the score buddies see all stop, and AI reading turns off too (consent ruling 3).
+- Me → Privacy and data has **"Delete my health information"**, with two steps like account deletion. It deletes health logs, check-in answers, health numbers and score history on the phone, and keeps the account, the settings and the consent records (proof of consent and withdrawal).
+- Until that action is built, the health-off dialog uses Dr. Fatima's fuller wording and ends "You can turn this back on in Me. To delete everything, use Delete account." ([version scheme and lawyer pack 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-meprivacyhealthoffbody)).
+- Before any hosted backend, the dialog also says what happens to server copies (after counsel answers EU Q28).
+- Copy by Halimat, AZ and JA by Seima, checked by Dr. Fatima; technical plan by Hirao in the F15 plan.
 
 ### F16. Notifications (P0)
 At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
@@ -274,7 +282,7 @@ Full detail, per market, is in the [compliance doc](../compliance/compliance.md)
 - **Wellness only:** wording such as "habits linked to a longer, healthier life"; never "predicts your lifespan", "+X years", "abnormal" or disease names attached to the user's data.
 - **No app-computed medical ranges;** lab reports are import and confirm only.
 - **WHO-5** shown as a continuous trend with no cut-offs or alarms.
-- **Consent:** separate consents for health data, AI features and buddy sharing; prayer and religion data not collected in v1.
+- **Consent:** separate consents for health data, AI features and buddy sharing; prayer and religion data not collected in v1. Withdrawing the health-data consent stops all use of health data and offers deletion through "Delete my health information" (decision 51, F15).
 - **Privacy laws:** GDPR (EU users), Japan's APPI, Azerbaijan's personal-data law; local legal review before launch in each market.
 - **App stores:** HealthKit and Health Connect data never used for advertising; no health data in iCloud; account deletion in-app; Google Play health declarations.
 - **Questionnaire licensing:** confirm commercial permission for WHO-5, AUDIT-C, UCLA-3 and LSNS-6 before launch, or replace them.
