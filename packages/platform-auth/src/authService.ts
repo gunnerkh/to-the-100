@@ -31,7 +31,7 @@ export type AuthClient = {
   onAuthStateChange: (callback: (event: string, session: SessionLike) => void) => {
     data: { subscription: { unsubscribe: () => void } }
   }
-  signOut: () => Promise<{ error: AuthErrorLike | null }>
+  signOut: (options?: { scope?: 'global' | 'local' | 'others' }) => Promise<{ error: AuthErrorLike | null }>
 }
 
 export type AuthServiceOptions = {
@@ -115,8 +115,16 @@ export const createAuthService = (auth: AuthClient, options: AuthServiceOptions 
       return () => data.subscription.unsubscribe()
     },
 
+    // `local`: this phone only. The supabase-js default (`global`) would sign the user out of their other phones too
+    // (architecture 5.3.3). supabase-js removes the local session before it calls the server, so this works offline;
+    // a server error is ignored, but a session still on the phone afterwards is an error, so a wipe stops there.
     signOut: async () => {
-      await auth.signOut()
+      try {
+        await auth.signOut({ scope: 'local' })
+      } catch {
+        // Checked below.
+      }
+      if ((await auth.getSession()).data.session !== null) throw new Error('The session is still on this phone')
     },
   }
 }

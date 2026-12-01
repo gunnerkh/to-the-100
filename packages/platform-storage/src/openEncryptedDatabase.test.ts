@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { openMemoryConnection, type MemoryConnection } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
-import { openEncryptedDatabase } from './openEncryptedDatabase'
+import { databaseKeyStorageKey } from './databaseKey'
+import { deleteEncryptedDatabase, openEncryptedDatabase } from './openEncryptedDatabase'
 import { StorageError } from './StorageError'
 import type { SecureKeyStore } from './types'
 
-const native = vi.hoisted(() => ({ openDatabaseAsync: vi.fn() }))
+const native = vi.hoisted(() => ({ openDatabaseAsync: vi.fn(), deleteDatabaseAsync: vi.fn() }))
 
-vi.mock('expo-sqlite', () => ({ openDatabaseAsync: native.openDatabaseAsync }))
+vi.mock('expo-sqlite', () => ({ openDatabaseAsync: native.openDatabaseAsync, deleteDatabaseAsync: native.deleteDatabaseAsync }))
 vi.mock('expo-crypto', () => ({ getRandomBytes: (length: number) => new Uint8Array(length).fill(7) }))
 vi.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 0,
@@ -15,15 +16,15 @@ vi.mock('expo-secure-store', () => ({
   setItemAsync: vi.fn(),
 }))
 
-const memoryKeyStore = (): SecureKeyStore => {
-  const items = new Map<string, string>()
-  return {
-    getItem: async (key) => items.get(key) ?? null,
-    setItem: async (key, value) => {
-      items.set(key, value)
-    },
-  }
-}
+const memoryKeyStore = (items = new Map<string, string>()): SecureKeyStore => ({
+  getItem: async (key) => items.get(key) ?? null,
+  setItem: async (key, value) => {
+    items.set(key, value)
+  },
+  removeItem: async (key) => {
+    items.delete(key)
+  },
+})
 
 let connection: MemoryConnection
 
@@ -54,5 +55,36 @@ describe('openEncryptedDatabase', () => {
     await expect(opening).rejects.toBeInstanceOf(StorageError)
     await expect(opening).rejects.toMatchObject({ code: 'openFailed', cause: nativeError })
     await expect(opening).rejects.toThrow('step "readSchema"')
+  })
+})
+
+describe('deleteEncryptedDatabase', () => {
+  it('closes the open connection, deletes the file, then removes the key', async () => {
+    const items = new Map<string, string>()
+    const { db } = await openEncryptedDatabase({ name: 'app.db', keyStore: memoryKeyStore(items) })
+    const steps: string[] = []
+    const close = db.close
+    db.close = async () => {
+      steps.push('close')
+      await close()
+    }
+    native.openDatabaseAsync.mockResolvedValue({ closeAsync: async () => void steps.push('closeHandle') })
+    native.deleteDatabaseAsync.mockImplementation(async (name: string) => {
+      steps.push(`delete ${name}`)
+      expect(items.has(databaseKeyStorageKey)).toBe(true)
+    })
+
+    await deleteEncryptedDatabase({ name: 'app.db', keyStore: memoryKeyStore(items), db })
+
+    expect(steps).toEqual(['close', 'closeHandle', 'delete app.db'])
+    expect(items.has(databaseKeyStorageKey)).toBe(false)
+  })
+
+  it('runs again after an interrupted wipe: no open connection, key already gone', async () => {
+    native.openDatabaseAsync.mockResolvedValue({ closeAsync: async () => undefined })
+    native.deleteDatabaseAsync.mockResolvedValue(undefined)
+
+    await expect(deleteEncryptedDatabase({ keyStore: memoryKeyStore() })).resolves.toBeUndefined()
+    expect(native.deleteDatabaseAsync).toHaveBeenCalledWith('tothe100.db')
   })
 })

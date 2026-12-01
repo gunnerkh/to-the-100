@@ -6,7 +6,7 @@ Sign-in on Supabase Auth (architecture 8) and the backend client the app uses fo
 |---|---|
 | `createBackendClient({ url, anonKey, storage })` | The Supabase client for one regional project. Session persisted to `storage`, no URL session detection (no magic-link deep links in v1). |
 | `readBackendConfig(url, anonKey)` | `null` when either is missing: the build has no backend, so sign-in is "unavailable" and nothing syncs. |
-| `createAuthService(client.auth, { nativeProviders })` | `sendEmailCode`, `verifyEmailCode`, `signInWithProvider`, `hasProvider`, `current`, `onChange`, `signOut`. Results are plain codes. |
+| `createAuthService(client.auth, { nativeProviders })` | `sendEmailCode`, `verifyEmailCode`, `signInWithProvider`, `hasProvider`, `current`, `onChange`, `signOut`. Results are plain codes. `signOut` signs out on this phone only (`scope: 'local'`), works offline, and throws only if the session is still stored. |
 | `createChunkedSessionStorage(store)` | Session storage in chunks of 1800 characters (expo-secure-store warns above 2048 bytes). A missing chunk reads as signed out. |
 | `createEdgeFunctionCaller({ url, anonKey, accessToken })` | POSTs JSON to `<url>/functions/v1/<name>` with the session's access token (`sessionAccessToken(client.auth)`). Answers `answered` (HTTP status and parsed JSON), `signedOut` (nothing sent), `offline` or `aborted`. Used by the app's AI client for `quota` and `ai-extract`. |
 | `expoSecureKeyValueStore` | Keychain / Keystore through expo-secure-store, `WHEN_UNLOCKED_THIS_DEVICE_ONLY` (never in iCloud or a backup). |
@@ -22,8 +22,11 @@ Sign-in on Supabase Auth (architecture 8) and the backend client the app uses fo
 - Signing in does not start sync by itself: the app syncs only with the health-data consent (compliance 3.3).
 - The URL and anon key come from build configuration (`apps/mobile/.env.example`), never from code. The anon key is public by design; row-level security protects the data.
 
+## Sign-out
+
+Signing out wipes the phone's database, its key, the outbox and the session; another account signing in on a phone that holds data stops sync and asks the user what to do. The rules are in [architecture 5.3.3](../../docs/architecture/architecture.md#533-sign-out-and-account-switch-on-one-phone-30-nov-2026-hirao); the code is in `apps/mobile/src/sync/appSync.ts` and `apps/mobile/src/sync/localDataWipe.ts`.
+
 ## Not built yet
 
 - Apple and Google providers (above).
-- Sign-out in the app (Me tab), and what happens to the local data and outbox on sign-out or when another account signs in (the app resets pull cursors on an account change; see `apps/mobile/src/sync/appSync.ts`).
 - Choosing the regional project from the user's region (architecture 8). One URL per build today.

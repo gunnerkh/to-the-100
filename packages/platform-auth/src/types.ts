@@ -52,5 +52,6 @@ export type AuthService = {
   current: () => Promise<AuthSnapshot>
   /** Called on sign-in, sign-out and token refresh. Returns an unsubscribe function. */
   onChange: (listener: (snapshot: AuthSnapshot) => void) => () => void
+  /** Signs out on this phone only (`scope: 'local'`). Works offline. Throws only if the session is still stored. */
   signOut: () => Promise<void>
 }

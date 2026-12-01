@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
+import { isSignedIn } from '../../onboardingServices'
 import { PlaceholderScreen, PrivacySection } from '../../components'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -18,6 +19,22 @@ const MeScreen = () => {
   // Read the AI reading row again whenever Me comes back into view (after the consent screen).
   const [reloadKey, setReloadKey] = useState(0)
   useFocusEffect(useCallback(() => setReloadKey((value) => value + 1), []))
+  // "Sign out" only while signed in (architecture 5.3.3; Me section 10, under Help and contact once that exists).
+  const [signedIn, setSignedIn] = useState(false)
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true
+      isSignedIn().then(
+        (value) => {
+          if (isActive) setSignedIn(value)
+        },
+        () => undefined,
+      )
+      return () => {
+        isActive = false
+      }
+    }, []),
+  )
 
   return (
     <PlaceholderScreen titleKey="tabs.me" testID="tabs.me">
@@ -39,6 +56,19 @@ const MeScreen = () => {
         onTurnOnHealthData={() => router.push('/health-consent')}
         reloadKey={reloadKey}
       />
+      {signedIn ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/sign-out')}
+          testID="tabs.me.signOut"
+          style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Ionicons name="log-out-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
+            {t('account.signOutRow')}
+          </Text>
+        </Pressable>
+      ) : null}
       {__DEV__ ? (
         <Link href="/debug/health" accessibilityRole="link" style={styles.link}>
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkText, { color: themeColors.accent }]}>

@@ -30,6 +30,8 @@ export type MigrationResult = {
 export type SecureKeyStore = {
   getItem: (key: string) => Promise<string | null>
   setItem: (key: string, value: string) => Promise<void>
+  /** Removing a key that is not there is not an error. */
+  removeItem: (key: string) => Promise<void>
 }
 
 export type RandomBytes = (byteCount: number) => Uint8Array

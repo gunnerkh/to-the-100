@@ -125,4 +125,22 @@ describe('createAuthService', () => {
     expect(seen).toEqual([null])
     expect(unsubscribe).toHaveBeenCalled()
   })
+
+  describe('signOut', () => {
+    it('signs out on this phone only, not on the user\'s other phones', async () => {
+      const auth = createFakeAuth()
+      await createAuthService(auth).signOut()
+      expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+    })
+
+    it('ignores a server error (offline) once the session is gone from the phone', async () => {
+      const auth = createFakeAuth({ signOut: vi.fn(async () => Promise.reject(new Error('offline'))) })
+      await expect(createAuthService(auth).signOut()).resolves.toBeUndefined()
+    })
+
+    it('fails while the session is still stored, so a wipe does not go on without signing out', async () => {
+      const auth = createFakeAuth({ getSession: vi.fn(async () => ({ data: { session } })) })
+      await expect(createAuthService(auth).signOut()).rejects.toThrow('still on this phone')
+    })
+  })
 })
