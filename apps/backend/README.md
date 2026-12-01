@@ -331,6 +331,15 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   with no session, so "Try again" and the app start can finish a deletion after the token expired. Receipts have no
   user id, are not exported, and are purged after 1 year by the daily `purge-account-deletions` job (period to be
   confirmed by Dr. Fatima). Migration `20261211100000_account_deletion_receipts.sql`, pgTAP 17.
+  **End to end on a running stack:** `pnpm --filter @tothe100/backend test:receipt`
+  (`scripts/test-receipt-roundtrip.sh`; not in CI yet, see the PR for the ready step). It starts the local stack if
+  needed (Auth, PostgREST, Kong, edge runtime, Postgres; stopped again afterwards unless `KEEP_STACK=1`), creates a
+  throwaway user, calls `delete-account` with a receipt hash, then checks: one receipt row whose bytes are that
+  SHA-256 (so the `"\\x<hex>"` bytea format through PostgREST works), columns exactly `receipt_hash, created_at`, no
+  row mentioning the user id; `account-deletion-status` with no `Authorization` or `apikey` answers `deleted` for the
+  receipt and `not_found` for a random one; `delete-account` with an expired token for the deleted user is 401 (the
+  original problem); anon cannot call `account_deletion_receipt_found`; the edge runtime logs hold no receipt or
+  hash. Keys, tokens, the receipt and the password are never printed.
 - **`export-data`** (edge function, F15 4, "Export my data"): POST with the user's session token and an empty body.
   Calls `export_data_document(uid)` with the service role (`export_user_data` plus a format header and
   `healthErase.erasedAt`) and adds `account` (email, created and last sign-in times, sign-in methods) from Auth's
