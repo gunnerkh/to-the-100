@@ -286,7 +286,10 @@ removes the schedule and functions and keeps the pg_cron extension.
 ## Delete my health information and account deletion (F15)
 
 Migration `20261209100000_health_erase_and_account_deletion.sql`, tests
-`supabase/tests/14_health_erase_and_account_deletion.test.sql` (F15 plan sections 5 and 6).
+`supabase/tests/14_health_erase_and_account_deletion.test.sql` (F15 plan sections 5 and 6) and
+`supabase/tests/16_two_phone_health_erase.test.sql` (F14: phone A erases, phone B is refused with PT409 and the epoch
+to adopt for every health push and pull, its queued rows never stored, consents still sync; B offline through two
+erases). The phone half of the same script is platform-sync's `twoPhoneHealthErase.test.ts`.
 
 - **`erase_my_health_data()`** (signed-in user): hard-deletes the caller's rows in every registry table marked
   `erase_with_health` (checkins, food_days, activities, health_daily, health_numbers, weekly_answers,

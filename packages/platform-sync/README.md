@@ -82,7 +82,10 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   signed in), then `erase_my_health_data()`. Offline: the server part stays pending.
 - `createHealthEraseAwareSync(client, deps)`: a pending server erase blocks every pass until it succeeds; a
   `health_erased` answer (PT409, another phone erased) erases this phone and runs the pass again. Give the transport
-  `healthEpoch` so every call sends `p_health_epoch`.
+  `healthEpoch` so every call sends `p_health_epoch`. `twoPhoneHealthErase.test.ts` runs the whole two-phone script
+  (F14) through the real client, transport and wrapper: B's queued health changes are dropped by its erase and never
+  pushed again, B takes the server's epoch and erase time (even with a slow clock), consents keep syncing, and a phone
+  offline through two erases follows once. The server half is pgTAP 16.
 - `readHealthImportFloor(deps)`: before the first Health read after sign-in. The later of the phone's and the server's
   erase time; `canReadHealth: false` when offline (decision 53).
 - `deleteAccount(deps)`: offline check, Apple re-authorization, `delete-account`, then the injected wipe. With
