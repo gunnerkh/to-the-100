@@ -3,7 +3,7 @@
 # Expected:
 #   - Me → Privacy and data: the row "Delete my health information" sits after Export, before Delete my account.
 #   - Step 1 (pushed screen) lists what's deleted and what stays, and, because health is on, the restart line
-#     ("…from {healthApp} again, from now on…", decision 53 and Dr. Fatima's F15 checklist R1/R6: past Health days,
+#     ("…sleep … from now on, and steps from the next full day…", decisions 53 and 58 and Dr. Fatima's F15 checklist R1/R6: past Health days,
 #     including earlier today, are not copied back).
 #   - Step 2 (dialog) "Delete your health information now?" with "Delete" and "Keep it".
 #   - Done: "Your health information is deleted", no "Your score stays off" line (health is on); Done → Privacy and
@@ -58,7 +58,7 @@ env:
       id: me.deleteHealth.restartLine
 - assertVisible:
     id: me.deleteHealth.restartLine
-    text: 'Your score will start again from the beginning, and the app will copy steps and sleep from .* again, from now on\. To stop that, turn off health information first\.'
+    text: 'Your score will start again from the beginning\. The app will copy sleep from .* again from now on, and steps from the next full day, starting at midnight\. To stop that, turn off health information first\.'
 # Export my data ships in F15 too, so the export line is shown (not tapped here: export is its own flow later).
 # Not in the app yet (privacyIdsAwaitingApp): this step fails until Export lands. Don't drop it to pass sooner.
 - scrollUntilVisible:

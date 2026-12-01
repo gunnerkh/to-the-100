@@ -136,6 +136,27 @@ describe('Area detail: Smoke-free (section 11, test 22)', () => {
     await fireEvent.press(screen.getByTestId('area.detail.nextStep.startQuit'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'quitPlan' })
   })
+
+  const smoker = { ...neverSmoker, tobacco: { ...emptyTobacco, status: 'yes' as const, products: ['cigarettes' as const], perDay: 10, smokeAtHome: false } }
+
+  it('quit plan day 1 (decision 54): today is the quit date, no points yet, and they start tomorrow', async () => {
+    await renderArea('smokeFree', { onboarding: smoker, settings: { quitDate: today, extrasTurnedOn: false } })
+    await settle('area.detail.state.quitPlan')
+
+    expect(screen.getByText('Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day.')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent('Points start tomorrow, after your first full smoke-free day.')
+    expect(screen.queryByText('Points start the day after your quit date and rise over the years after.')).toBeNull()
+    expect(screen.queryByText(/of 13/)).toBeNull()
+    expect(screen.queryByTestId('area.detail.nextStep.startQuit')).toBeNull()
+  })
+
+  it('quit plan day 2: the quit date has passed, so the area scores as quit under 1 year with its points lines', async () => {
+    await renderArea('smokeFree', { onboarding: smoker, settings: { quitDate: addDays(today, -1), extrasTurnedOn: false } })
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+
+    expect(screen.getByText(/^\d+ of 13 points$/)).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.pointsFromQuit')).toBeNull()
+  })
 })
 
 describe('Area detail: score off, Mood, error (tests 16 and 24)', () => {

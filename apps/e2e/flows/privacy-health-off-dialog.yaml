@@ -1,0 +1,139 @@
+# The health-off dialog with `bodyWithDelete` (gate G1; other-screens "Health-off and deleting health information" 1;
+# decision 51; F15 test plan HO1-HO6, finding F6). Expected:
+#   - Me → Privacy and data → "Health information for your score": the dialog shows the title, `bodyWithDelete`
+#     ("…What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in
+#     Me."), then "Turn off" and "Keep on". Never the interim `body` ("…You can turn this back on in Me." alone).
+#   - "Keep on" changes nothing (health still On, Home keeps its number).
+#   - "Turn off": health Off. The sentence "You can delete it … in Me" must be true: "Delete my health information"
+#     is in Privacy and data right away and opens step 1 (without the restart line, health is off). Cancel there.
+#   - Turning off deleted nothing (decision 51): health back on from Me → Home shows a number again, not building.
+# If Halimat's revision makes "delete it" a link inside the dialog, the flow taps that link (its ID added to
+# privacyTestIds.ts) instead of scrolling to the row; the rest stays.
+# Setup: fresh install, then the `sixAreas` seed (health consent on, a number on Home; AI reading off, so no aiLine).
+# The app shows `bodyWithDelete` now (Sulaman, sulaman-delete-screens; health-off-promise.yaml updated with it).
+# PENDING only until a device run; then remove `pending` here, with the other F15 flows (privacyFlows.test.ts).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - health-off dialog says the data can be deleted, and the delete row is there
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# 1. The dialog, then "Keep on": nothing changes.
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.healthData
+- assertVisible:
+    id: me.privacy.healthData.on
+- tapOn:
+    id: me.privacy.healthData
+- extendedWaitUntil:
+    visible:
+      id: me.healthOff
+    timeout: 3000
+- assertVisible:
+    id: me.healthOff.title
+- assertVisible:
+    id: me.healthOff.body
+    text: 'Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from .*\. People you share with won.t see your score\. What you.ve already saved stays on this phone but isn.t used\. You can delete it, or turn this back on, in Me\.'
+- assertNotVisible:
+    id: me.healthOff.aiLine
+- assertVisible:
+    id: me.healthOff.confirm
+- assertVisible:
+    id: me.healthOff.cancel
+- takeScreenshot: privacy-health-off-dialog-01-dialog-${LANGUAGE}
+- tapOn:
+    id: me.healthOff.cancel
+- extendedWaitUntil:
+    notVisible:
+      id: me.healthOff
+    timeout: 3000
+- assertVisible:
+    id: me.privacy.healthData.on
+
+# 2. Turn off: health Off.
+- tapOn:
+    id: me.privacy.healthData
+- extendedWaitUntil:
+    visible:
+      id: me.healthOff
+    timeout: 3000
+- tapOn:
+    id: me.healthOff.confirm
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData.off
+    timeout: 5000
+
+# 3. "You can delete it … in Me": the row is there and opens step 1; Cancel deletes nothing.
+- runFlow: subflows/open-delete-health.yaml
+- assertVisible:
+    id: me.deleteHealth.title
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.undoLine
+- assertNotVisible:
+    id: me.deleteHealth.restartLine
+- takeScreenshot: privacy-health-off-dialog-02-delete-row-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.cancel
+- tapOn:
+    id: me.deleteHealth.cancel
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteHealth
+    timeout: 3000
+
+# 4. Turning off kept the data (decision 51): back on, the same kind of score as before, not building.
+- scrollUntilVisible:
+    element:
+      id: me.privacy.healthData
+    direction: UP
+- assertVisible:
+    id: me.privacy.healthData.off
+- tapOn:
+    id: me.privacy.healthData
+- extendedWaitUntil:
+    visible:
+      id: snap.healthConsent
+    timeout: 5000
+- tapOn:
+    id: snap.healthConsent.checkbox
+- tapOn:
+    id: snap.healthConsent.agree
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData.on
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000
+- assertNotVisible:
+    id: home.score.state.building
+- takeScreenshot: privacy-health-off-dialog-03-home-back-on-${LANGUAGE}

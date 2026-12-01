@@ -7,7 +7,17 @@ import { createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-
 import type { EdgeFunctionCaller, RpcCaller } from '@tothe100/platform-sync'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createAppDeleteAccountOnServer, createAppDeleteHealthData, createAppWipePhone } from './privacyDeletionServices'
-import { createAppSync, HealthErasePendingError, type AppSync, type AppSyncDependencies } from './sync'
+import {
+  appLockSettingKey,
+  createAppSync,
+  finishPendingWipe,
+  HealthErasePendingError,
+  removeDeviceSettingsFrom,
+  takeDeletedNotice,
+  wipePendingKey,
+  type AppSync,
+  type AppSyncDependencies,
+} from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -90,6 +100,7 @@ const open = (overrides: Partial<AppSyncDependencies> = {}) =>
       marker: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
       deleteDatabase: async () => undefined,
       cancelNotifications: async () => undefined,
+      removeDeviceSettings: async () => undefined,
     },
     ...overrides,
   })
@@ -311,7 +322,7 @@ describe('Delete my account', () => {
     expect(invoke).toHaveBeenCalledWith('delete-account', {})
     expect(wipe).not.toHaveBeenCalled()
     await wipePhone()
-    expect(wipe).toHaveBeenCalledWith('signOut')
+    expect(wipe).toHaveBeenCalledWith('deleteAccount')
   })
 
   it('without an account (phone-only beta): noAccount, nothing sent', async () => {
@@ -335,4 +346,55 @@ describe('Delete my account', () => {
     const { deleteOnServer } = await setup({ invoke: answered(500, { status: 'failed' }) })
     await expect(deleteOnServer()).rejects.toThrow()
   })
+
+  it('the phone wipe also removes the app lock setting from secure storage (F12, plan E15)', async () => {
+    const secure = new Map<string, string>([[appLockSettingKey, 'on']])
+    const marker = {
+      getItem: async (key: string) => secure.get(key) ?? null,
+      setItem: async (key: string, value: string) => void secure.set(key, value),
+      removeItem: async (key: string) => void secure.delete(key),
+    }
+    const sync = await open({
+      backend: { auth: fakeAuth(), rpc: fakeServer().rpc },
+      localData: {
+        marker,
+        deleteDatabase: async () => undefined,
+        cancelNotifications: async () => undefined,
+        removeDeviceSettings: removeDeviceSettingsFrom(marker),
+      },
+    })
+
+    await createAppWipePhone(async () => sync)()
+
+    expect(secure.has(appLockSettingKey)).toBe(false)
+    expect(secure.has(wipePendingKey)).toBe(false)
+  })
+
+  // Dr. Fatima 9.5 item 5: "Your account is deleted" on wipe-failed is true only if the marker survives the throw.
+  it('a wipe that throws leaves the deleteAccount marker; the next start finishes it and sets the notice', async () => {
+    const secure = new Map<string, string>()
+    const marker = {
+      getItem: async (key: string) => secure.get(key) ?? null,
+      setItem: async (key: string, value: string) => void secure.set(key, value),
+      removeItem: async (key: string) => void secure.delete(key),
+    }
+    const steps = {
+      marker,
+      deleteDatabase: async () => undefined,
+      cancelNotifications: async () => undefined,
+      removeDeviceSettings: removeDeviceSettingsFrom(marker),
+    }
+    const sync = await open({
+      backend: { auth: fakeAuth(), rpc: fakeServer().rpc },
+      localData: { ...steps, deleteDatabase: async () => Promise.reject(new Error('disk')) },
+    })
+
+    await expect(createAppWipePhone(async () => sync)()).rejects.toThrow('disk')
+    expect(secure.get(wipePendingKey)).toBe('deleteAccount')
+
+    expect(await finishPendingWipe({ ...steps, signOut: async () => undefined })).toBe(true)
+    expect(secure.has(wipePendingKey)).toBe(false)
+    expect(await takeDeletedNotice(marker)).toBe(true)
+  })
 })
+

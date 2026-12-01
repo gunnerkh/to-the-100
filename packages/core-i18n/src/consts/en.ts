@@ -1407,6 +1407,10 @@ export const en = {
       healthOff: {
         title: 'Turn off use of your health information?',
         body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
+        // From F15 (decision 51; docs/design/other-screens.md "Health-off and deleting health information"; inventory
+        // row 586). Replaces `body` once both delete rows ship. {healthApp} = Apple Health / Health Connect, never translated.
+        bodyWithDelete:
+          "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
         // Its own paragraph, only while AI reading is on.
         aiLine: 'AI reading of photos and voice will turn off too.',
         confirm: 'Turn off',
@@ -1444,9 +1448,10 @@ export const en = {
           choices: 'A record of what you agreed to and turned off. We keep it to show we followed your choices.',
           healthApp: 'Everything in {healthApp}. We only delete our copy.',
         },
-        // Only while health information is on.
+        // Only while health information is on. Decision 58, Round 20 words (Dr. Fatima, F15 checklist 9.5 item 2):
+        // steps come back from the next midnight, sleep from now. No "tomorrow" (wrong between 00:00 and 03:59).
         restartLine:
-          'Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from now on. To stop that, turn off health information first.',
+          'Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first.',
         undoLine: "This can't be undone.",
         continue: 'Continue',
         cancel: 'Cancel',
@@ -1465,31 +1470,65 @@ export const en = {
         retry: 'Try again',
         notNow: 'Not now',
       },
-      // F15 account deletion. Sulaman's draft English from the Me spec ("Delete everything?" then confirm) and Hirao's
-      // F15 plan 6, in the words of the health delete above. Halimat to replace, Dr. Fatima to check (HW, LEGAL).
+      // F15 account deletion. Halimat's final English (other-screens section 3, Round 19), signed off by Dr. Fatima
+      // (F15 checklist 9.5, Round 20; HW done, every line LEGAL until counsel answers L6). Phone-only keys are the plain
+      // ones; `…SignedIn`, `deleted.account`, `deleted.buddies` and `unknown*` are for signed-in builds and leave the
+      // team only after G3. `familyPayerLine` and `deleted.family` wait for Family; `exportLine` waits for the Export
+      // my data screen. `{store}` is the purchase store (RevenueCat) in `storeNotice` and `donePlanLine`, and this
+      // phone's store in `manageSubscription`.
       deleteAccount: {
         row: 'Delete my account',
-        title: 'Delete everything?',
-        intro: "This deletes your account and everything you've saved in To-the-100. The app then starts again from the beginning.",
-        storeNotice: "Deleting your account doesn't cancel a paid plan bought in {store}. To stop paying, cancel it there.",
+        title: 'Delete your account?',
+        intro: 'This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen.',
+        introSignedIn:
+          'This deletes your account and everything in it, from this phone and from our servers. Afterwards, the app starts again from the welcome screen.',
+        storeNotice: "Deleting your account doesn't cancel your paid plan. To stop paying, cancel it in {store} first.",
+        storeNoticeAnyStore:
+          "If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete.",
         storeApple: 'App Store',
         storeGoogle: 'Google Play',
-        manageSubscription: 'Manage your paid plan',
-        keptHealthApp: 'Everything in {healthApp} stays there. We only delete our copy.',
+        manageSubscription: 'Open subscriptions in {store}',
+        familyPayerLine: "Your family plan ends, and the people in it go back to the free plan. Their own information isn't deleted.",
+        deletedTitle: "What's deleted",
+        deleted: {
+          account: 'Your account and sign-in',
+          health: 'Your health information, score history, check-ins and logs',
+          profile: 'Your profile and settings, including reminders and app lock',
+          buddies: 'Your buddy connections',
+          family: 'Your family plan membership',
+        },
+        keptTitle: 'What stays',
+        keptHealthApp: 'Everything in {healthApp}. We only delete our copy.',
+        keptPaidPlan: 'Your paid plan, if you have one, until you cancel it in the store',
+        // "export your data" is the link to Export my data.
+        exportLine: 'To keep a copy, export your data first.',
         undoLine: "This can't be undone.",
         continue: 'Continue',
         cancel: 'Cancel',
         confirmTitle: 'Delete your account now?',
-        confirmBody: "Your account and everything in it are deleted straight away. This can't be undone.",
+        confirmBody: "Everything is deleted from this phone straight away. This can't be undone.",
+        confirmBodySignedIn:
+          "Your information is deleted from this phone and our servers straight away, and from backup copies within 30 days. This can't be undone.",
         confirm: 'Delete account',
         keep: 'Keep account',
         working: 'Deleting your account…',
-        offlineTitle: "You're offline",
-        offlineBody: 'Connect to the internet to delete your account. Nothing was changed.',
+        offlineTitle: 'No internet connection',
+        offlineBody: 'To delete your account, connect to the internet and try again. Nothing was changed.',
         failedTitle: "Your account wasn't deleted",
         failedBody: 'Something stopped it, and nothing was changed. You can try again.',
+        unknownTitle: "We couldn't check if your account was deleted",
+        unknownBody:
+          "We didn't hear back from our servers, so your account may already be deleted. Check your internet connection, then tap Try again to finish.",
         wipeFailedTitle: 'Your account is deleted',
-        wipeFailedBody: "Removing your data from this phone didn't finish. Try again.",
+        wipeFailedBody:
+          'Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it.',
+        doneTitle: 'Your account is deleted',
+        doneBody: 'Everything To-the-100 saved on this phone has been deleted.',
+        doneBodySignedIn: 'Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days.',
+        donePlanLine: 'Your paid plan in {store} is still active. To stop paying, cancel it there.',
+        done: 'Done',
+        // Onboarding screen 1, once, only when the wipe was finished at start-up.
+        deletedNotice: 'Your account is deleted.',
         retry: 'Try again',
         notNow: 'Not now',
       },

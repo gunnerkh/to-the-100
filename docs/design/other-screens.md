@@ -202,7 +202,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Item | `me.privacy.deleteHealth.kept.settings` (new) | Your settings, reminders and buddies | Always |
 | Item | `me.privacy.deleteHealth.kept.choices` (new; **changed by Dr. Fatima**: no unconfirmed legal duty) | A record of what you agreed to and turned off. We keep it to show we followed your choices. | Always |
 | Item | `me.privacy.deleteHealth.kept.healthApp` (new) | Everything in {healthApp}. We only delete our copy. | Always |
-| Line | `me.privacy.deleteHealth.restartLine` (new; **changed by Dr. Fatima**: says plainly what comes back, and how to stop it) | Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from now on. To stop that, turn off health information first. | Only while health information is **on**. **Changed 1 Dec 2026 (Dr. Fatima):** "from now on", not "from today on". The import restarts from the moment of deletion (Hirao's F15 plan 5.2, `healthImportSince`), not from midnight, which would copy back the steps the user just deleted. If Kataoka decides otherwise (his question 2), this line changes |
+| Line | `me.privacy.deleteHealth.restartLine` (new; **changed by Dr. Fatima**: says plainly what comes back, and how to stop it; **changed again for decision 58**) | Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first. | Only while health information is **on**. **Round 20 (Dr. Fatima):** "steps from tomorrow" → "steps from the next full day, starting at midnight". The build drops steps by calendar date (`toLocalDateKey`, midnight), so a delete between 00:00 and 03:59 brings steps back only after the *next* midnight, while the app's own "today" (check-in day, 04:00) would make "tomorrow" mean the day that starts at 04:00. The new words are true at any hour. **Changed 1 Dec 2026 (decision 58, founder-approved):** on the day of a health delete the app drops that whole day's steps, so steps come back from the next day and sleep from the moment of deletion (`healthImportSince`, Hirao's F15 plan 5.2). One line covers both, so neither half promises more than the build does. "From today on" stays retired (it would copy back steps the user just deleted) |
 | Line | `me.privacy.deleteHealth.exportLine` (new) | To keep a copy, export your data first. ("export your data" is a link to Export my data) | Only once Export my data exists (F15) |
 | Line | `me.privacy.deleteHealth.undoLine` (new) | This can't be undone. | Always, last line before the footer |
 | Primary | `me.privacy.deleteHealth.continue` (new) | Continue | Always |
@@ -243,7 +243,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 
 - **One transaction.** All deletes run in one SQLite transaction. If anything fails, it rolls back, so "nothing was changed" in the failed state is true. An app close mid-delete leaves the data as it was.
 - **Apple Health and Health Connect are never written to by the delete.** Only our copy (`health_daily`) goes. If the app ever writes to them (alcohol, State of Mind; Hirao's F15 plan section 16, decision 4), `kept.healthApp` must also say those entries stay there and where to delete them (Dr. Fatima to check).
-- **After deleting, health information on:** the score is rebuilt from nothing. Home shows the fewer-than-6 state (H3) or the areas that have data again; areas with no data show "—" and sit in Areas to add (never 0). Health reads start again from the moment of deletion only (`healthImportSince`, Hirao's F15 plan 5.2); past days are not copied back, which `restartLine` says. The baseline (first 7 days) starts again. Smoke-free becomes "Not added yet" until the tobacco question is answered again.
+- **After deleting, health information on:** the score is rebuilt from nothing. Home shows the fewer-than-6 state (H3) or the areas that have data again; areas with no data show "—" and sit in Areas to add (never 0). Health reads start again from the moment of deletion only (`healthImportSince`, Hirao's F15 plan 5.2); past days are not copied back, which `restartLine` says. **Decision 58:** steps for the day of the delete are dropped as a whole day, so Activity's steps come back from the next day; sleep comes back from the moment of deletion. The delete day counts as missing for steps, never as 0 steps (Hirao and Malik to check in scoring). The baseline (first 7 days) starts again. Smoke-free becomes "Not added yet" until the tobacco question is answered again.
 - **Wheelchair answer after deleting (Dr. Fatima):** never treat the deleted answer as "No". Activity shows its gap with the one wheelchair question (Halimat to word) until it is answered again; an Apple Health value may pre-fill it, but the user confirms it. Scoring a wheelchair user on steps by default would be wrong and hurtful.
 - **After deleting, health information off:** Home stays H1 (score off). Turning health back on later starts from nothing, as above.
 - **Buddies:** see the score only if it's on and shared, as before; they're never told anything was deleted.
@@ -272,42 +272,62 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 
 #### 3. "Delete my account" (F15)
 
-Halimat, 1 Dec 2026 (Round 18). Final English, replacing Sulaman's draft in `en.ts` (`me.privacy.deleteAccount.*`, PR #112). Sources: Dr. Fatima's [F15 checklist 3 and 4](../compliance/f15-consent-checklist.md#3-delete-my-account) (A1-A12, W1-W10, G2-G3) and Hirao's [F15 plan 6](../architecture/f15-privacy-and-account-plan.md#6-delete-my-account). **Status: for Dr. Fatima (HW) and Seima (AZ, JA). Every line is LEGAL until counsel answers (W10).** "Changed" marks a line that differs from Sulaman's draft; "new" marks a key that isn't in `en.ts` yet.
+Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [F15 checklist 9.2](../compliance/f15-consent-checklist.md#92-account-delete-copy-sulamans-draft-meprivacydeleteaccount-changes-required) items 1-9, and A13-A14). Final English, replacing Sulaman's draft in `en.ts` (`me.privacy.deleteAccount.*`, PR #112). Sources: Dr. Fatima's [F15 checklist 3, 4 and 9.2](../compliance/f15-consent-checklist.md#3-delete-my-account) (A1-A14, W1-W10, G2-G3) and Hirao's [F15 plan 6](../architecture/f15-privacy-and-account-plan.md#6-delete-my-account). **Status: for Dr. Fatima (HW) and Seima (AZ, JA). Every line is LEGAL until counsel answers (W10, L6).** "Changed" marks a line that differs from `en.ts` on main (Sulaman's draft); "new" marks a key that isn't in `en.ts` yet. The **key table for Seima** at the end of this section lists every new or changed key with its final English.
 
-**Flow:** Me → Privacy and data → "Delete my account" (last row) → step 1 (pushed screen: what's deleted, what stays, the paid-plan notice) → step 2 (confirm dialog) → device authentication if app lock is on (A12) → Apple sign-in sheet for Sign in with Apple users → working → **done** (or offline, failed, wipe-failed) → Done → onboarding screen 1.
+**How Dr. Fatima's 9.2 items are met:**
+
+| 9.2 item | Where |
+|---|---|
+| 1. Step 1 lists what's deleted and what stays (W1, W3) | Step 1 rows 6-14: account and sign-in, health information, profile and settings (with reminders and app lock), buddies, family membership; stays: {healthApp}, a paid plan until cancelled |
+| 2. Two scope wordings (W6, G2, G3) | `intro` / `introSignedIn`, `confirmBody` / `confirmBodySignedIn`, `doneBody` / `doneBodySignedIn`. Phone-only text no longer says "your account" is deleted from anywhere but this phone |
+| 3. No "your other phones" (A13) | No line says it; see the scope rule below |
+| 4. Store from the purchase, not the phone (W7) | `storeNotice` (purchase store known) / `storeNoticeAnyStore` (not known); link rule below |
+| 5. Export line only once Export ships (W8) | `exportLine`, shown only when the Export my data screen is wired |
+| 6. Family payer line only once Family exists (A8) | `familyPayerLine` and `deleted.family`, hidden until Family ships |
+| 7. Unknown result (W9, A14) | New `unknown` state below |
+| 8. Should: wipe finishes on next open; "deleted" confirmation | `wipeFailedBody` (already); the done state; and `deletedNotice` on onboarding screen 1 when the wipe finished at start-up |
+| 9. W10, A12, Continue not destructive | Status line above; flow; step 1 footer rule |
+
+**Flow:** Me → Privacy and data → "Delete my account" (last row) → step 1 (pushed screen: what's deleted, what stays, the paid-plan notice) → step 2 (confirm dialog) → device authentication if app lock is on (A12) → Apple sign-in sheet for Sign in with Apple users → working → **done** (or offline, failed, **unknown**, wipe-failed) → Done → onboarding screen 1.
 
 **Two wordings, chosen by the build state (W6, G2, G3).** The phone knows whether it is signed in before step 1 opens.
-- **Phone only** (no account; `deleteAccountOnServer` returns `noAccount`): the plain keys below. Everything says "this phone".
-- **Signed in** (hosted): the `…SignedIn` keys. They name "our servers" and "backup copies within 30 days", so **they ship to anyone outside the team only after G3** (Gunduz's `delete-account`, the backup rule and the restore runbook pass). Internal hosted builds may show them before that.
-- Neither wording says "your other phones": the F15 plan doesn't yet say that other signed-in phones wipe themselves. If Hirao adds that, I'll add the words; until then the copy doesn't promise it (G2).
+- **Phone only** (no account; `deleteAccountOnServer` returns `noAccount`): the plain keys below. Everything says "this phone"; nothing says an account is deleted anywhere else, because there is none.
+- **Signed in** (hosted): the `…SignedIn` keys and the signed-in-only list items. They name "our servers" and "backup copies within 30 days", so **they ship to anyone outside the team only after G3** (Gunduz's `delete-account`, the backup rule and the restore runbook pass). Internal hosted builds may show them before that.
+- **No line says "your other phones" (A13).** Only "this phone" and "our servers". The words are added only after another signed-in phone runs the same wipe when it learns the account is gone, and Malik has tested it.
 
 **Entry row** (unchanged): `me.privacy.deleteAccount.row` "Delete my account". Plain row with a chevron, 48 pt, no red, no bin icon, last in Privacy and data. No helper line.
 
-**Step 1: pushed screen.** Same frame as "Delete my health information" (`DeletionFrame`): back arrow, scrolling body, sticky footer with Continue (primary) then Cancel, both 48 pt and equally visible (W1). Headings have the header role; list items are plain text, noun phrases with no full stop.
+**Step 1: pushed screen.** Same frame as "Delete my health information" (`DeletionFrame`): back arrow, scrolling body, sticky footer with Continue (primary) then Cancel, both 48 pt and equally visible (W1). **Continue uses the normal primary style, never the destructive style** (W4; only step 2's "Delete account" may). Headings have the header role; list items are plain text, noun phrases with no full stop.
 
-| Order | Key | English | Shown | vs draft |
+| Order | Key | English | Shown | vs `en.ts` |
 |---|---|---|---|---|
 | 1 | `title` | Delete your account? | Always | **Changed** (was "Delete everything?") |
-| 2 | `intro` | This deletes your account and everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen. | Phone only | **Changed** |
+| 2 | `intro` | This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen. | Phone only | **Changed** (Round 19: no "your account", 9.2 item 2) |
 | 2 | `introSignedIn` | This deletes your account and everything in it, from this phone and from our servers. Afterwards, the app starts again from the welcome screen. | Signed in (G3) | **New** |
-| 3 | `storeNotice` | If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in {store} first. | Always | **Changed** |
-| 4 | `manageSubscription` (link) | Open subscriptions in {store} | When `{store}` is this phone's store (see below) | **Changed** (was "Manage your paid plan"; now takes `{store}`) |
-| 5 | `familyPayerLine` | Your family plan ends, and the people in it go back to the free plan. Their own information isn't deleted. | Family plan payer only (A8) | **New** |
+| 3 | `storeNotice` | Deleting your account doesn't cancel your paid plan. To stop paying, cancel it in {store} first. | Only when the phone knows of an active plan **and** the store it was bought in (RevenueCat) | **Changed** (Round 19: W7 words; `{store}` is the purchase store) |
+| 3 | `storeNoticeAnyStore` | If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete. | Everyone else (no known plan, or store not known) | **New** (Round 19, 9.2 item 4) |
+| 4 | `manageSubscription` (link) | Open subscriptions in {store} | See the link rule below | **Changed** (was "Manage your paid plan"; now takes `{store}`) |
+| 5 | `familyPayerLine` | Your family plan ends, and the people in it go back to the free plan. Their own information isn't deleted. | Family plan payer only, **once Family exists** (A8) | **New** |
 | 6 | `deletedTitle` (heading) | What's deleted | Always | **New** |
-| 7 | `deleted.health` | Your check-ins, logs, health numbers and score history | Always | **New** |
-| 8 | `deleted.profile` | Your profile, settings and reminders | Always | **New** |
-| 9 | `deleted.people` | Your buddy connections and family plan membership | Signed in only (no buddies or family without an account) | **New** |
-| 10 | `keptTitle` (heading) | What stays | Always | **New** |
-| 11 | `keptHealthApp` | Everything in {healthApp}. We only delete our copy. | Always | **Changed** (list item now; same words as `deleteHealth.kept.healthApp`, so Seima reuses the translation) |
-| 12 | `exportLine` | To keep a copy, export your data first. ("export your data" links to Export my data) | Once Export my data exists (W8) | **New** (same words as `deleteHealth.exportLine`) |
-| 13 | `undoLine` | This can't be undone. | Always, last line before the footer | Same |
+| 7 | `deleted.account` | Your account and sign-in | Signed in only | **New** (Round 19) |
+| 8 | `deleted.health` | Your health information, score history, check-ins and logs | Always | **New** (Round 19 words, 9.2 item 1) |
+| 9 | `deleted.profile` | Your profile and settings, including reminders and app lock | Always | **New** (Round 19: names app lock) |
+| 10 | `deleted.buddies` | Your buddy connections | Signed in only (no buddies without an account) | **New** (Round 19; replaces `deleted.people`) |
+| 11 | `deleted.family` | Your family plan membership | Signed in and in a family plan (payer or member), **once Family exists** | **New** (Round 19; replaces `deleted.people`) |
+| 12 | `keptTitle` (heading) | What stays | Always | **New** |
+| 13 | `keptHealthApp` | Everything in {healthApp}. We only delete our copy. | Always | **Changed** (list item now; same words as `deleteHealth.kept.healthApp`, so Seima reuses the translation) |
+| 14 | `keptPaidPlan` | Your paid plan, if you have one, until you cancel it in the store | Always | **New** (Round 19, 9.2 item 1) |
+| 15 | `exportLine` | To keep a copy, export your data first. ("export your data" links to Export my data) | **Only once the Export my data screen is wired** (W8; #120 built the export, Sulaman wires the screen). A link, not an extra step | **New** (same words as `deleteHealth.exportLine`) |
+| 16 | `undoLine` | This can't be undone. | Always, last line before the footer | Same |
 | Footer | `continue` · `cancel` | Continue · Cancel | Always. Cancel and Back return to Privacy and data, nothing changed | Same |
 
-- **Why the title changed:** W2 says name the action as the row. "Delete everything?" also sat badly above "What stays: Everything in {healthApp}". Inventory row 363 ("Delete everything?") is replaced by this title; Seima, please retranslate that row.
-- **Why a list:** W1 requires step 1 to list what is deleted and what stays. Two short lists, the same pattern as the health delete, so people who saw one recognise the other.
-- **The paid-plan notice** sits straight after the intro, so at 200% text it is on the first screen and nobody misses it before Continue (the costliest thing to miss). Shown to everyone: the phone can't always know about a plan bought on another phone, and "If you have a paid plan" keeps it true for free users and family members (W7, wording adjusted for that reason; Dr. Fatima to confirm).
-- **`{store}`** (placeholder name stays `{store}`, as built): the store the active plan was bought in, if RevenueCat knows it; otherwise this phone's store ("App Store" on iOS, "Google Play" on Android; `storeApple` / `storeGoogle`, unchanged, never translated, no AZ suffix). **The link shows only when `{store}` is this phone's store**: an App Store link can't open on Android, and the other way round. It opens the store's own subscriptions page (`storeSubscriptionUrls`), never a page inside the app. Role link, 48 pt.
-- Screen reader order: title, intro, store notice, link, family line, "What's deleted", items, "What stays", item, export line, undo line, Continue, Cancel.
+- **Why the title changed:** the title is now "Delete your account?". W2 says name the action as the row. "Delete everything?" also sat badly above "What stays: Everything in {healthApp}". Inventory row 363 ("Delete everything?") is replaced by this title; Seima, please retranslate that row.
+- **Why a list:** W1 requires step 1 to list what is deleted and what stays. Two short lists, the same pattern as the health delete, so people who saw one recognise the other. Phone only shows 2 deleted items and 2 kept items; signed in shows up to 5 and 2.
+- **`deleted.people` is retired** (it was never in `en.ts`): buddies and family are two items, because Family ships later than buddies and one sentence can't half-show.
+- **The paid-plan notice** sits straight after the intro, so at 200% text it is on the first screen and nobody misses it before Continue (the costliest thing to miss). One of the two notices is always shown: the phone can't always know about a plan bought on another phone, and `storeNoticeAnyStore` stays true for free users and family members (W7).
+- **`{store}` comes from the purchase, never from the phone (9.2 item 4).** `storeNotice` and `donePlanLine` are used only when RevenueCat reports an active plan and its store ("App Store" or "Google Play"; `storeApple` / `storeGoogle`, unchanged, never translated, no AZ suffix). If RevenueCat knows of no plan, or not its store, `storeNoticeAnyStore` is shown, which names no store. Capture both facts before the server call (the done screen needs them after the data is gone).
+- **The link rule.** `manageSubscription` opens the store's own subscriptions page (`storeSubscriptionUrls`), never a page inside the app; role link, 48 pt. Its `{store}` is always **this phone's** store, because that is the only page the link can open. Show it when the purchase store is this phone's store, or when the purchase store isn't known. **Hide it when the plan is known to come from the other platform's store** (an App Store link can't open on Android, and the other way round); the notice then names that store and the user cancels there.
+- Screen reader order: title, intro, store notice, link, family line, "What's deleted", items, "What stays", items, export line, undo line, Continue, Cancel.
 
 **Step 2: confirm dialog** (`ConfirmDialog`, focus on the title). "Keep account" is as large and visible as "Delete account" (W1). "Delete account" may use the platform's destructive style; nothing else on these screens is red (W4).
 
@@ -324,25 +344,34 @@ Halimat, 1 Dec 2026 (Round 18). Final English, replacing Sulaman's draft in `en.
 
 **Working and end states** (on the step 1 screen; content replaced, the screen stays; title announced in a live region and gets focus; no toast):
 
-| State | Key | English | Buttons | vs draft |
+| State | Key | English | Buttons | vs `en.ts` |
 |---|---|---|---|---|
 | Working | `working` | Deleting your account… | None; Back disabled. Show after 300 ms (`deletingLineDelayMs`) | Same |
 | Offline: title | `offlineTitle` | No internet connection | — | **Changed** (was "You're offline": about the phone, not the person) |
 | Offline: body | `offlineBody` | To delete your account, connect to the internet and try again. Nothing was changed. | Try again · Not now | **Changed** |
 | Failed: title | `failedTitle` | Your account wasn't deleted | — | Same |
 | Failed: body | `failedBody` | Something stopped it, and nothing was changed. You can try again. | Try again · Not now | Same |
+| Unknown: title | `unknownTitle` | We couldn't check if your account was deleted | — | **New** (Round 19, A14; Dr. Fatima's title, no full stop like the other titles) |
+| Unknown: body | `unknownBody` | We didn't hear back from our servers, so your account may already be deleted. Check your internet connection, then tap Try again to finish. | Try again · Not now | **New** (Round 19, A14). Signed in only: a phone-only delete never waits for a server |
 | Wipe-failed: title | `wipeFailedTitle` | Your account is deleted | — | Same |
 | Wipe-failed: body | `wipeFailedBody` | Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it. | Try again only; no Back, no Not now | **Changed** |
 | Done: title | `doneTitle` | Your account is deleted | — | **New state** |
 | Done: body | `doneBody` | Everything To-the-100 saved on this phone has been deleted. | — | **New** (phone only) |
 | Done: body | `doneBodySignedIn` | Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days. | — | **New** (signed in, G3) |
-| Done: plan line | `donePlanLine` | Your paid plan in {store} is still active. To stop paying, cancel it there. Plus the `manageSubscription` link under it, same rule as step 1 | Only if the phone knew of an active store plan before deleting | **New** |
+| Done: plan line | `donePlanLine` | Your paid plan in {store} is still active. To stop paying, cancel it there. Plus the `manageSubscription` link under it, same rule as step 1 | Only if the phone knew of an active plan **and its purchase store** before deleting (same rule as `storeNotice`); otherwise no plan line | **New** |
 | Done: button | `done` | Done | Primary. Goes to onboarding screen 1 (`onDeleted`) | **New** |
 | Buttons | `retry` · `notNow` | Try again · Not now | As above | Same |
+| Onboarding screen 1 line | `deletedNotice` | Your account is deleted. | Once, above the welcome title, **only when the wipe was finished at start-up** by the wipe marker (the person closed the app on wipe-failed and never saw the done state). Not shown after the done state | **New** (Round 19, 9.2 item 8) |
 
 - **Done state is new (Sulaman):** the build goes straight from working to the welcome screen, so the person never sees that it worked. Ages 40-70 need the confirmation, and a still-active store plan is the one thing that keeps costing them money. Add a `done` phase after `wipePhone` succeeds; call `onDeleted` from the Done button, not from the flow. The done screen reads nothing from the database (it's gone): capture `{store}` and "had an active store plan" before the server call. Back and the Android back button do the same as Done.
 - **Wipe-failed:** "wipe" is never shown (W3). No way back to Me, as built (the account is gone). "If you close the app… next time you open it" relies on the wipe marker still being set after a thrown wipe (architecture 5.3.3). **Sulaman: confirm that's true; if not, drop that sentence.**
-- **Failed is only true if the server deleted nothing (W9).** One gap for **Gunduz and Hirao:** if the connection drops after the server deleted the data but before the phone hears back, the phone shows "Your account wasn't deleted… nothing was changed", which is then untrue, and "Try again" may fail for good because the sign-in is gone. Ask: `delete-account` (or the phone) treats "already deleted" as success, so "Try again" goes on to the phone wipe and the done state. Until then, Malik tests this case.
+- **Failed and offline are only true if the server deleted nothing (W9).** Show `failedBody` only when the server answered that it deleted nothing, and `offlineBody` only when the request never left the phone.
+- **Unknown (A14): the request was sent, but no answer came back** (timeout, connection dropped). The account may or may not be gone, so the state says neither "deleted" nor "nothing was changed".
+  - **On show:** the title gets focus and is announced once (iOS `AccessibilityInfo.announceForAccessibility` with the title; Android the polite live region on the state container already used by the other states). If a retry ends in unknown again, announce the title again: the text hasn't changed, so the live region alone stays silent and a screen-reader user would think nothing happened.
+  - **Try again** (primary) runs without step 2 again (the person already confirmed), shows the working state, then sends the delete to the server again. Success, or "account no longer exists" (the first request finished, A14) → the phone wipe → done state (or wipe-failed). **Anything else returns to the unknown state** (announced again): no internet, another lost answer, or a server failure. **After an unknown, the phone never shows `offlineBody` or `failedBody`**, because "Nothing was changed" may be false.
+  - **Not now** (secondary) and Back go to Privacy and data with the phone's data untouched. No red, no warning icon, no "error".
+  - **Open (Hirao, Sulaman):** after Not now, the account may already be gone on the server while the phone still holds the data and thinks it is signed in. Proposal: keep a "delete pending check" marker; on the next start with internet, ask the server once; if the account is gone, run the wipe and show `deletedNotice` on onboarding screen 1; if it isn't, clear the marker and say nothing. Until that is built, Malik tests what the app does on the next sync in this case.
+  - The working line is the same `working` ("Deleting your account…"): it is what the person asked for, and the retry finishes it either way.
 - Never "error", "lost", "wipe", "erase forever" (W3, W9). No warning icon, no red text.
 
 **Accessibility and languages:** 17 pt body, 20 pt headings; at 200% the body scrolls and the footer grows, nothing truncates; the paid-plan notice stays on the first screen at 200% on 360 x 800. AZ: brand names (`{store}`, `{healthApp}`) take no suffix, so Seima may reorder "in {store}" around them. JA: list items are noun phrases with no full stop.
@@ -351,10 +380,50 @@ Halimat, 1 Dec 2026 (Round 18). Final English, replacing Sulaman's draft in `en.
 
 | Element | Test ID |
 |---|---|
-| New on step 1 | `me.deleteAccount.familyLine`, `.deletedList`, `.keptList`, `.exportLine` (the kept item keeps `me.deleteAccount.healthAppLine`) |
+| New on step 1 | `me.deleteAccount.familyLine`, `.deletedList`, `.keptList`, `.exportLine` (the {healthApp} item keeps `me.deleteAccount.healthAppLine`; the store notice keeps `me.deleteAccount.storeNotice` for both `storeNotice` and `storeNoticeAnyStore`) |
+| Unknown state (container and buttons already in #119) | `me.deleteAccount.state.unknown`, `me.deleteAccount.unknown.retry`, `me.deleteAccount.unknown.notNow`; **new:** `me.deleteAccount.unknown.title`, `me.deleteAccount.unknown.body` (same pattern as the other end states) |
 | Done state | `me.deleteAccount.state.done`, `me.deleteAccount.done.title`, `.body`, `.planLine`, `.storeLink`, `.close` |
+| Onboarding screen 1 | `onboarding.welcome.deletedNotice` (Malik: match the welcome screen's existing prefix if it differs) |
 
-**For Malik (device run, F15):** phone only and signed in; with and without a store plan; as a family payer; plan bought on the other platform (notice names that store, no link); cancel at the system prompt and at the Apple sheet (back to step 1, no message); offline (offline state, nothing changed); forced server failure (failed state); forced wipe failure (wipe-failed, Try again finishes, and closing the app finishes it on the next start); connection dropped after the server delete (see the gap above); AZ and JA at 200% on 360 x 800.
+**For Malik (device run, F15):** phone only and signed in; with and without a store plan; as a family payer (once Family exists); plan bought on this platform (notice names the store, link shown), on the other platform (notice names that store, no link) and with the store unknown (`storeNoticeAnyStore`, link to this phone's store); Continue is not in destructive style; cancel at the system prompt and at the Apple sheet (back to step 1, no message); offline (offline state, nothing changed); forced server failure (failed state); **connection dropped after the request left** (unknown state, title focused and announced; Try again after the server finished → done; Try again with no internet → unknown again and announced again, never the offline or failed body); forced wipe failure (wipe-failed, Try again finishes; closing the app finishes it on the next start and onboarding screen 1 shows `deletedNotice` once); AZ and JA at 200% on 360 x 800.
+
+**Key table for Seima** (every new or changed key in this section and the one changed key in section 2, against `en.ts` on main; prefix `me.privacy.` omitted except where noted). Unchanged keys (`row`, `storeApple`, `storeGoogle`, `undoLine`, `continue`, `cancel`, `confirmTitle`, `confirm`, `keep`, `working`, `failedTitle`, `failedBody`, `wipeFailedTitle`, `retry`, `notNow`) keep their translations.
+
+| Key | Final English | New / changed |
+|---|---|---|
+| `deleteHealth.restartLine` | Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first. | Changed (decision 58; Round 20 words, Dr. Fatima) |
+| `deleteAccount.title` | Delete your account? | Changed (inventory row 363) |
+| `deleteAccount.intro` | This deletes everything To-the-100 has saved on this phone. Afterwards, the app starts again from the welcome screen. | Changed |
+| `deleteAccount.introSignedIn` | This deletes your account and everything in it, from this phone and from our servers. Afterwards, the app starts again from the welcome screen. | New |
+| `deleteAccount.storeNotice` | Deleting your account doesn't cancel your paid plan. To stop paying, cancel it in {store} first. | Changed |
+| `deleteAccount.storeNoticeAnyStore` | If you have a paid plan, deleting your account doesn't cancel it. To stop paying, cancel it in the store where you bought it, before you delete. | New |
+| `deleteAccount.manageSubscription` | Open subscriptions in {store} | Changed (now takes `{store}`) |
+| `deleteAccount.familyPayerLine` | Your family plan ends, and the people in it go back to the free plan. Their own information isn't deleted. | New (ships with Family) |
+| `deleteAccount.deletedTitle` | What's deleted | New (same as `deleteHealth.deletedTitle`) |
+| `deleteAccount.deleted.account` | Your account and sign-in | New |
+| `deleteAccount.deleted.health` | Your health information, score history, check-ins and logs | New |
+| `deleteAccount.deleted.profile` | Your profile and settings, including reminders and app lock | New |
+| `deleteAccount.deleted.buddies` | Your buddy connections | New |
+| `deleteAccount.deleted.family` | Your family plan membership | New (ships with Family) |
+| `deleteAccount.keptTitle` | What stays | New (same as `deleteHealth.keptTitle`) |
+| `deleteAccount.keptHealthApp` | Everything in {healthApp}. We only delete our copy. | Changed (same as `deleteHealth.kept.healthApp`) |
+| `deleteAccount.keptPaidPlan` | Your paid plan, if you have one, until you cancel it in the store | New |
+| `deleteAccount.exportLine` | To keep a copy, export your data first. | New (same as `deleteHealth.exportLine`; "export your data" is the link) |
+| `deleteAccount.confirmBody` | Everything is deleted from this phone straight away. This can't be undone. | Changed |
+| `deleteAccount.confirmBodySignedIn` | Your information is deleted from this phone and our servers straight away, and from backup copies within 30 days. This can't be undone. | New |
+| `deleteAccount.offlineTitle` | No internet connection | Changed |
+| `deleteAccount.offlineBody` | To delete your account, connect to the internet and try again. Nothing was changed. | Changed |
+| `deleteAccount.unknownTitle` | We couldn't check if your account was deleted | New |
+| `deleteAccount.unknownBody` | We didn't hear back from our servers, so your account may already be deleted. Check your internet connection, then tap Try again to finish. | New |
+| `deleteAccount.wipeFailedBody` | Some of your information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it. | Changed |
+| `deleteAccount.doneTitle` | Your account is deleted | New |
+| `deleteAccount.doneBody` | Everything To-the-100 saved on this phone has been deleted. | New |
+| `deleteAccount.doneBodySignedIn` | Your information has been deleted from this phone and our servers. Backup copies are deleted within 30 days. | New |
+| `deleteAccount.donePlanLine` | Your paid plan in {store} is still active. To stop paying, cancel it there. | New |
+| `deleteAccount.done` | Done | New (same as `deleteHealth.done`) |
+| `deleteAccount.deletedNotice` | Your account is deleted. | New (shown on onboarding screen 1) |
+
+- **For Seima:** `{store}` and `{healthApp}` take no AZ suffix; reorder around them. `unknownTitle` must not read as "we checked and it wasn't deleted" (JA e.g. 「削除されたかどうか確認できませんでした」). `restartLine`: keep "sleep … from now on" and "steps from the next full day, starting at midnight" as two clear time points; avoid a word for "tomorrow" (after midnight it points to the wrong day). JA e.g. 「睡眠は今から、歩数は次の午前0時から」 style; Seima chooses the natural form. JA list items: noun phrases, no full stop.
 
 ## Need help?
 
