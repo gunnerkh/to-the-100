@@ -74,10 +74,10 @@ select is_empty(
        and p.prosecdef $$,
   'sync functions run as the caller (security invoker)');
 select ok(
-  not has_function_privilege('anon', 'public.sync_push(text, jsonb)', 'execute')
-  and not has_function_privilege('anon', 'public.sync_pull(text, text, integer)', 'execute')
-  and has_function_privilege('authenticated', 'public.sync_push(text, jsonb)', 'execute')
-  and has_function_privilege('authenticated', 'public.sync_pull(text, text, integer)', 'execute'),
+  not has_function_privilege('anon', 'public.sync_push(text, jsonb, integer)', 'execute')
+  and not has_function_privilege('anon', 'public.sync_pull(text, text, integer, integer)', 'execute')
+  and has_function_privilege('authenticated', 'public.sync_push(text, jsonb, integer)', 'execute')
+  and has_function_privilege('authenticated', 'public.sync_pull(text, text, integer, integer)', 'execute'),
   'only signed-in users can call sync_push and sync_pull');
 
 -- Act as A.

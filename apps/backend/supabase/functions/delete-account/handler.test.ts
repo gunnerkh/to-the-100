@@ -1,0 +1,180 @@
+import { assertEquals } from '@std/assert'
+import { appleClientSecret } from '../_shared/accountDeletion.ts'
+import type { LogEvent } from '../_shared/http.ts'
+import {
+  type AccountDeletionStore,
+  createDeleteAccountHandler,
+  type DeleteAccountDeps,
+  type DeletionRecord,
+  type DeletionStep,
+  DeletionStepError,
+} from './handler.ts'
+
+const userId = '11111111-1111-1111-1111-111111111111'
+
+type Row = DeletionRecord & { errors: string[] }
+
+const fakeStore = (options: { failStart?: boolean } = {}) => {
+  const rows = new Map<string, Row>()
+  const calls: string[] = []
+  const store: AccountDeletionStore = {
+    start: async (id, appleRequired) => {
+      calls.push('start')
+      if (options.failStart) throw new Error('database down')
+      const row = rows.get(id) ?? { dataDeleted: false, revenuecatDeleted: false, appleRequired, appleRevoked: false, authDeleted: false, errors: [] }
+      row.dataDeleted = true
+      row.appleRequired ||= appleRequired
+      rows.set(id, row)
+      return { ...row }
+    },
+    step: async (id, step: DeletionStep, errorCode) => {
+      const row = rows.get(id)
+      if (!row) throw new Error('no row')
+      if (errorCode) {
+        row.errors.push(errorCode)
+        return
+      }
+      if (step === 'revenuecat') row.revenuecatDeleted = true
+      if (step === 'apple') row.appleRevoked = true
+      if (step === 'auth') row.authDeleted = true
+    },
+    due: async () =>
+      [...rows.entries()]
+        .filter(([, row]) => !row.dataDeleted || !row.revenuecatDeleted || !row.authDeleted)
+        .map(([id, row]) => ({ userId: id, dataDeleted: row.dataDeleted, revenuecatDeleted: row.revenuecatDeleted, authDeleted: row.authDeleted })),
+  }
+  return { store, rows, calls }
+}
+
+const setup = (overrides: Partial<DeleteAccountDeps> = {}, storeOptions: { failStart?: boolean } = {}) => {
+  const { store, rows, calls } = fakeStore(storeOptions)
+  const logs: LogEvent[] = []
+  const outside: string[] = []
+  const deps: DeleteAccountDeps = {
+    authenticate: async (req) => (req.headers.get('authorization') === 'Bearer user-token' ? userId : null),
+    isServiceRequest: (req) => req.headers.get('authorization') === 'Bearer service-key',
+    store,
+    revenueCat: { deleteSubscriber: async (id) => void outside.push(`revenuecat:${id}`) },
+    apple: { revoke: async (code) => void outside.push(`apple:${code}`) },
+    auth: { deleteUser: async (id) => void outside.push(`auth:${id}`) },
+    log: (event) => logs.push(event),
+    ...overrides,
+  }
+  return { handler: createDeleteAccountHandler(deps), rows, calls, logs, outside }
+}
+
+const request = (body: unknown, token = 'user-token') =>
+  new Request('http://localhost/delete-account', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+Deno.test('deletes the data, the RevenueCat subscriber and the auth user, in that order', async () => {
+  const { handler, rows, outside } = setup()
+  const response = await handler(request({}))
+  assertEquals(response.status, 200)
+  assertEquals(await response.json(), { status: 'deleted', pending: [] })
+  assertEquals(outside, [`revenuecat:${userId}`, `auth:${userId}`])
+  assertEquals(rows.get(userId)?.authDeleted, true)
+})
+
+Deno.test('revokes the Apple token when the phone sends an authorization code', async () => {
+  const { handler, outside, rows } = setup()
+  const response = await handler(request({ appleAuthorizationCode: 'code-1' }))
+  assertEquals(response.status, 200)
+  assertEquals(outside, [`revenuecat:${userId}`, 'apple:code-1', `auth:${userId}`])
+  assertEquals(rows.get(userId)?.appleRequired, true)
+  assertEquals(rows.get(userId)?.appleRevoked, true)
+})
+
+Deno.test('answers deleted when an outside step fails; the failure is recorded for the retry job (E8)', async () => {
+  const { handler, rows, logs } = setup({
+    revenueCat: {
+      deleteSubscriber: async () => {
+        throw new DeletionStepError('revenuecat_http_500')
+      },
+    },
+  })
+  const response = await handler(request({}))
+  assertEquals(await response.json(), { status: 'deleted', pending: ['revenuecat'] })
+  assertEquals(rows.get(userId)?.errors, ['revenuecat_http_500'])
+  assertEquals(rows.get(userId)?.authDeleted, true)
+  assertEquals(JSON.stringify(logs).includes(userId), false)
+})
+
+Deno.test('an unconfigured RevenueCat or Apple stays pending with a code, never silently done', async () => {
+  const { handler, rows } = setup({ revenueCat: null, apple: null })
+  const response = await handler(request({ appleAuthorizationCode: 'code-1' }))
+  assertEquals(await response.json(), { status: 'deleted', pending: ['revenuecat', 'apple'] })
+  assertEquals(rows.get(userId)?.errors, ['revenuecat_not_configured', 'apple_not_configured'])
+})
+
+Deno.test('a thrown error that is not a step error is stored as a generic code, not its message', async () => {
+  const { handler, rows } = setup({
+    auth: {
+      deleteUser: async () => {
+        throw new Error('secret detail about a@example.test')
+      },
+    },
+  })
+  await handler(request({}))
+  assertEquals(rows.get(userId)?.errors, ['auth_failed'])
+})
+
+Deno.test('answers 503 and touches nothing outside when the data deletion fails (the phone keeps its data)', async () => {
+  const { handler, outside } = setup({}, { failStart: true })
+  const response = await handler(request({}))
+  assertEquals(response.status, 503)
+  assertEquals(outside, [])
+})
+
+Deno.test('refuses a missing session, other fields, and non-POST requests', async () => {
+  const { handler, calls } = setup()
+  assertEquals((await handler(request({}, 'wrong'))).status, 401)
+  assertEquals((await handler(request({ userId }))).status, 400)
+  assertEquals((await handler(request({ appleAuthorizationCode: 7 }))).status, 400)
+  assertEquals((await handler(new Request('http://localhost/delete-account'))).status, 405)
+  assertEquals(calls, [])
+})
+
+Deno.test('a repeat request is idempotent: done steps are not run again', async () => {
+  const { handler, outside } = setup()
+  await handler(request({}))
+  await handler(request({}))
+  assertEquals(outside, [`revenuecat:${userId}`, `auth:${userId}`])
+})
+
+Deno.test('the retry job needs the service role and finishes pending steps (not Apple)', async () => {
+  let failRevenueCat = true
+  const { handler, outside } = setup({
+    revenueCat: {
+      deleteSubscriber: async (id) => {
+        if (failRevenueCat) throw new DeletionStepError('revenuecat_http_503')
+        outside.push(`revenuecat:${id}`)
+      },
+    },
+  })
+  await handler(request({ appleAuthorizationCode: 'code-1' }))
+  assertEquals((await handler(request({ retryPending: true }))).status, 401)
+  failRevenueCat = false
+  const response = await handler(request({ retryPending: true }, 'service-key'))
+  assertEquals(await response.json(), { status: 'ok', due: 1, finished: 1 })
+  assertEquals(outside, ['apple:code-1', `auth:${userId}`, `revenuecat:${userId}`])
+})
+
+Deno.test('the Apple client secret is an ES256 JWT with the right claims', async () => {
+  const pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair
+  const pkcs8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey))
+  const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...pkcs8))}\n-----END PRIVATE KEY-----`
+  const jwt = await appleClientSecret({ teamId: 'TEAM', clientId: 'app.example', keyId: 'KEY', privateKeyPem: pem }, new Date(1_000_000_000_000))
+  const [header, payload, signature] = jwt.split('.')
+  const decode = (part: string) => JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')))
+  assertEquals(decode(header ?? ''), { alg: 'ES256', kid: 'KEY' })
+  assertEquals(decode(payload ?? ''), { iss: 'TEAM', iat: 1_000_000_000, exp: 1_000_000_300, aud: 'https://appleid.apple.com', sub: 'app.example' })
+  const raw = Uint8Array.from(atob((signature ?? '').replace(/-/g, '+').replace(/_/g, '/') + '=='.slice(0, (4 - ((signature ?? '').length % 4)) % 4)), (c) =>
+    c.charCodeAt(0),
+  )
+  const valid = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, raw, new TextEncoder().encode(`${header}.${payload}`))
+  assertEquals(valid, true)
+})

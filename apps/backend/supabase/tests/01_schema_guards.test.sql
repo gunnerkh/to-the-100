@@ -95,8 +95,9 @@ select ok(
 select results_eq(
   $$ select p.proname::text collate "default" from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.prosecdef order by 1 $$,
-  $$ values ('buddy_shared_status'::text), ('health_consent_floors'), ('health_consent_ok') $$,
-  'the only security-definer functions in public: the buddy gate and the health-consent check and floors (13.4)'
+  $$ values ('buddy_shared_status'::text), ('erase_my_health_data'), ('health_consent_floors'), ('health_consent_ok'),
+            ('health_erase_conflict'), ('health_erase_status'), ('health_import_since') $$,
+  'the only security-definer functions in public: the buddy gate, the health-consent check and floors (13.4) and the health erase (F15)'
 );
 
 select ok(
