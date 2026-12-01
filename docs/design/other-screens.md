@@ -26,6 +26,8 @@
 
 ## Quit mode
 
+> **Build spec (2 Dec 2026): [quit-plan.md](quit-plan.md).** It covers the date setup (one screen: Today · Tomorrow · Another day), the plan screen, change and stop, and smokers and vapers (decision 59). Setup steps 2-3, money saved, the recovery timeline, craving help and the buddy prompt below are **later**, not in that build ([quit plan 14](quit-plan.md#14-later-not-in-this-build)). The sketch below is kept for those.
+
 **Entry:** Smoke-free pillar ("Start a quit plan"), onboarding offer, weekly review offer.
 
 **Setup (3 steps):**

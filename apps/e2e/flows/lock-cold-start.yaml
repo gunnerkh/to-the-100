@@ -1,0 +1,90 @@
+# App lock on a cold start (F15, decision 52; other-screens "App lock"; story PD5; app lock test plan AL5, AL7, AL18).
+# Expected:
+#   - With app lock on, every cold start opens the lock screen: "To-the-100 is locked", Unlock, "Need help?".
+#   - The system prompt opens by itself once; cancelled, the lock screen shows "Still locked. Tap Unlock to try
+#     again." (no red, no count of attempts; the colours are checked on the screenshot).
+#   - Nothing from the screen under it can be seen or reached: Home's number and the tab bar are not visible while
+#     locked (the overlay hides what is under it from the screen reader too, so Maestro can't see it either).
+#   - Unlock (authenticated) shows Home again, with the same number.
+# The phone's own prompt is the development-only app-lock-fake (`cancelAutomatic`: the automatic prompt is
+# cancelled, Unlock succeeds; appLockTestIds.ts, finding L1). Real Face ID and fingerprint: by hand.
+# Setup: fresh install, `sixAreas` seed, app lock on. PENDING until app lock and the fake link exist; then a device
+# run. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: App lock - a cold start locks; cancel shows Still locked; Unlock opens Home
+tags:
+  - lock
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/lock-turn-on.yaml
+- openLink: tothe100://debug/app-lock-fake?auth=cancelAutomatic&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 10000
+
+# 1. Cold start: locked; the automatic prompt was cancelled.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: lock.screen
+    timeout: 60000
+- assertVisible:
+    id: lock.title
+    text: 'To-the-100 is locked'
+- extendedWaitUntil:
+    visible:
+      id: lock.stillLocked
+    timeout: 10000
+- assertVisible:
+    id: lock.stillLocked
+    text: 'Still locked\. Tap Unlock to try again\.'
+- assertVisible:
+    id: lock.unlock
+    text: 'Unlock'
+- assertVisible:
+    id: lock.needHelp
+    text: 'Need help\?'
+- assertNotVisible:
+    id: home.score.state.number
+- assertNotVisible:
+    id: tabs.bar.home
+- takeScreenshot: lock-cold-start-01-still-locked-${LANGUAGE}
+
+# 2. Unlock: Home, same number.
+- tapOn:
+    id: lock.unlock
+- extendedWaitUntil:
+    notVisible:
+      id: lock.screen
+    timeout: 10000
+- assertVisible:
+    id: home.score.state.number
+- assertVisible:
+    id: tabs.bar.home
+
+- runFlow: subflows/lock-turn-off.yaml

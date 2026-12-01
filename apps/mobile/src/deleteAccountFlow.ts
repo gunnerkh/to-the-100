@@ -1,3 +1,5 @@
+import type { ConfirmIdentity } from './deleteHealthFlow'
+
 /**
  * The server side of "Delete my account" (Hirao's F15 plan section 6, steps 1-3; Gunduz's `delete-account`).
  * `deleted`: the account's data is gone on the server. `noAccount`: there is no server account (the phone-only beta),
@@ -70,6 +72,11 @@ export type DeleteAccountServices = {
   deleteAccountOnServer: DeleteAccountOnServer
   /** The existing phone wipe (`AppSync.wipe`, architecture 5.3.3): database, key, session, notifications. */
   wipePhone: () => Promise<void>
+  /**
+   * Device authentication when app lock is on (A12): once per screen visit, after "Delete account" and before the server
+   * call, so a cancelled prompt sends nothing (no receipt is created). Without it, nothing is asked.
+   */
+  confirmIdentity?: ConfirmIdentity
 }
 
 export type DeleteAccountFlow = {
@@ -86,6 +93,7 @@ export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhas
   let isServerDone = false
   // Once a request went out without an answer, the account may be gone: "nothing was changed" is never said again.
   let hadUnknown = false
+  let isIdentityConfirmed = false
 
   const wipe = async () => {
     try {
@@ -111,6 +119,12 @@ export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhas
     askToConfirm: () => setPhase({ kind: 'confirm' }),
     keep: () => setPhase({ kind: 'review' }),
     confirm: async () => {
+      if (!isIdentityConfirmed && services.confirmIdentity && !(await services.confirmIdentity())) {
+        // A cancel is a choice: back to step 1, nothing changed, nothing sent (like the Apple sheet closed).
+        setPhase({ kind: 'review' })
+        return
+      }
+      isIdentityConfirmed = true
       setPhase({ kind: 'working' })
       if (!isServerDone) {
         let result: DeleteAccountOnServerResult

@@ -167,6 +167,11 @@ export const az: TranslationResource = {
       questionYesterday: 'Dünəni tütünsüz keçirdiniz?',
       slipped: 'Bir az çəkdim',
       slippedReply: 'Eybi yoxdur. Tütünsüz keçən hər gün yenə də sayılır.',
+      // Seima, 2 Dec 2026 (quit-plan 12.5; glossary G107, G108; needs native review). "elektron siqaret" as in
+      // onboarding (batch 2 row 100), not "Veyp". "Bir az çəkdim" (G55) covers vaping too.
+      questionVape: 'Bu günü elektron siqaretsiz keçirdiniz?',
+      questionVapeYesterday: 'Dünəni elektron siqaretsiz keçirdiniz?',
+      slippedReplyVape: 'Eybi yoxdur. Elektron siqaretsiz keçən hər gün yenə də sayılır.',
     },
     extras: {
       question: 'Bu gün daha nə etdiniz?',
@@ -458,6 +463,9 @@ export const az: TranslationResource = {
       notAddedA11yLabel: '{area}: hələ əlavə olunmayıb',
       quitPlan: 'Tərk etmə planı',
       quitPlanA11yLabel: '{area}. Tərk etmə planı',
+      // Seima, 2 Dec 2026 (inventory 421; G53 ordinal pattern; the endings are allow-listed in checks/allowList.ts)
+      quitPlanDay: 'Tərk etmə planı · {day, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}} gün',
+      quitPlanDayA11yLabel: '{area}. Tərk etmə planı, {day, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}} gün',
     },
     notBuilt: {
       title: 'Bu hissə hələ hazır deyil',
@@ -485,6 +493,8 @@ export const az: TranslationResource = {
       quiet: 'Sakit həftə idi. Bu da olur.',
       insightTeaser: 'Plus ilə hər həftə burada şəxsi müşahidə görün',
       smokeFreeDays: 'Bu həftə tüstüsüz günlər: {count, plural, one {#} other {#}}',
+      // Seima, 2 Dec 2026 (quit-plan 12.5, G108; needs native review)
+      vapeFreeDays: 'Bu həftə elektron siqaretsiz günlər: {count, plural, one {#} other {#}}',
       stepsDays: '7 gündən {count} gün {steps} addımdan çox',
       alcoholFreeDays: 'Bu həftə alkoqolsuz günlər: {count, plural, one {#} other {#}}',
       vegetableDays: 'Tərəvəz yeyilən günlər: {count, plural, one {#} other {#}}',
@@ -844,9 +854,20 @@ export const az: TranslationResource = {
       risesEachYear: 'Tərk etdikdən 1, 5 və 15 il keçəndə xallarınız artır. Burada başqa heç nə əlavə etməyiniz lazım deyil.',
       // Seima, 1 Dec 2026 (inventory 523; decision 54, F10; needs native review): "ertəsi günü" = the next day
       pointsFromQuit: 'Xallar tərk etmə tarixinizin ertəsi günü başlayır və sonrakı illərdə artır.',
-      // Seima, 1 Dec 2026 (inventory 523a, 523b; decision 54; HW, needs native review). Area name G11 with a noun after it.
-      quitDayOne: 'Tərk etmə planınızın 1-ci günü. Tütünsüz sahəsi üzrə xallarınız sabah, ilk tam gününüz bitəndən sonra başlayır.',
-      pointsStartTomorrow: 'Xallar sabah, ilk tam tütünsüz gününüz bitəndən sonra başlayır.',
+      // Seima, 2 Dec 2026 (inventory 523a, 523b redone for the {time} change; HW signed EN; needs native review).
+      // Area name G11 with a noun after it. No ending on {time}: "saat {time} olanda" (when it is {time}).
+      quitDayOne: 'Tərk etmə planınızın 1-ci günü. Tütünsüz sahəsi üzrə xallarınız planın 2-ci günü, saat {time} olanda başlayır.',
+      pointsStartTomorrow: 'Xallar tərk etmə planınızın 2-ci günü, saat {time} olanda başlayır.',
+      // Seima, 2 Dec 2026 (quit-plan 12.1, inventory 520-522, 633-637; needs native review)
+      openQuit: 'Tərk etmə planınızı açın',
+      quitDate: 'Tərk etmə tarixiniz: {date}.',
+      quitDay: 'Tərk etmə planınızın {day, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}} günü.',
+      pointsPaused: 'Xallar hələlik fasilədədir. Bir neçə tütünsüz gündən sonra öz-özünə geri qayıdır.',
+      pointsPausedVape:
+        'Tütünsüz sahəsi üzrə xallarınız hələlik başlanğıc səviyyəsinə qayıdıb. Bir neçə elektron siqaretsiz gündən sonra öz-özünə yenə artır.',
+      quitDayOneVape: 'Tərk etmə planınızın 1-ci günü. Tütünsüz sahəsi üzrə xallarınız planın 2-ci günü, saat {time} olanda artır.',
+      pointsFromQuitVape: 'Tütünsüz sahəsi üzrə xallarınız tərk etmə tarixinizə qədər olduğu kimi qalır. Ertəsi gündən isə artır.',
+      pointsUpTomorrowVape: 'Tütünsüz sahəsi üzrə xallarınız tərk etmə planınızın 2-ci günü, saat {time} olanda artır.',
       why: 'Tütünsüz olmaq uzun və sağlam həyatla ən güclü əlaqəsi olan vərdişdir. Tərk etdikdən 1, 5 və 15 il keçəndə xallar artır.',
       tobaccoStatus: {
         name: 'Tütün və nikotin',
@@ -927,8 +948,69 @@ export const az: TranslationResource = {
     fitnessComingSoon: 'Funksional test (2 xal): tezliklə',
     // Seima, 1 Dec 2026 (inventory 585; decision 54, F10; needs native review and Dr. Fatima's back-translation check):
     // 0 up to and including the quit day ("o gün də daxil olmaqla"), points from the next day ("ertəsi gündən").
+    // Sentence 4 (EN sentence 3), Seima, 2 Dec 2026: "ən azı 3 günündə" keeps the ending off the number.
     smokeFreeQuit:
-      'Tütün çəkənlər üçün bu sahə tərk etmə gününə qədər, o gün də daxil olmaqla, 0 xal verir. Ertəsi gündən etibarən xalların bir hissəsini verir. Tərk etmə tarixindən 1, 5 və 15 il keçəndə xal daha da artır.',
+      'Tütün çəkənlər üçün bu sahə tərk etmə gününə qədər, o gün də daxil olmaqla, 0 xal verir. Ertəsi gündən etibarən xalların bir hissəsini verir. Tərk etmə tarixindən 1, 5 və 15 il keçəndə xal daha da artır. Son 7 günün ən azı 3 günündə tütün çəkildiyi qeyd olunsa, bu dəyişənə qədər sahə yenə 0 xal verir.',
+  },
+  // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). "Tərk etmə planı" (G53) for
+  // everyone; "elektron siqaret" for vapes (onboarding term); "tütün", not "siqaret", for smokers (G11, includes
+  // hookah). No ending on {date}: a colon or a noun goes before it.
+  quitPlan: {
+    title: 'Tərk etmə planınız',
+    startsOn: 'Başlanğıc: {date}',
+    dayHero: '{day, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}} gün',
+    quitDateLine: 'Tərk etmə tarixi: {date}',
+    freeDays:
+      '{product, select, vape {İndiyədək elektron siqaretsiz günlər: {count, plural, one {#} other {#}}} other {İndiyədək tütünsüz günlər: {count, plural, one {#} other {#}}}}',
+    freeDaysHelper: 'Gündəlik qeydlərinizə əsasən sayılır.',
+    howTitle: 'Planınız necə işləyir',
+    how: {
+      checkIn:
+        '{product, select, vape {Tərk etmə tarixinizdən etibarən gündəlik qeyddə bu sual olacaq: “Bu günü elektron siqaretsiz keçirdiniz?”} other {Tərk etmə tarixinizdən etibarən gündəlik qeyddə bu sual olacaq: “Bu günü tütünsüz keçirdiniz?”}}',
+      everyDay: 'Gündəlik qeyddə bu sual hər gün olur. Cavab vermək bir neçə saniyə çəkir.',
+      slips:
+        '{product, select, vape {Bir az çəksəniz, “Bir az çəkdim” düyməsinə toxunun. Planınız davam edir və elektron siqaretsiz keçən hər gün yenə də sayılır.} other {Bir az çəksəniz, “Bir az çəkdim” düyməsinə toxunun. Planınız davam edir və tütünsüz keçən hər gün yenə də sayılır.}}',
+    },
+    // "nicotine replacement" as plain product types (patch, gum), never "əvəzedici terapiya" and never a brand
+    support: 'Tərk etmək üçün kömək, o cümlədən nikotin plastırı və ya saqqızı barədə əczaçı və ya həkiminizlə danışın.',
+    changeDate: 'Tərk etmə tarixini dəyişin',
+    stopLink: 'Tərk etmə planını dayandırın',
+    setup: {
+      title: '{product, select, vape {Elektron siqareti nə vaxt tərk etmək istəyirsiniz?} other {Tütün çəkməyi nə vaxt tərk etmək istəyirsiniz?}}',
+      helper: 'Özünüzə uyğun bir gün seçin. Sonra dəyişə bilərsiniz.',
+      today: 'Bu gün',
+      tomorrow: 'Sabah',
+      anotherDay: 'Başqa gün',
+      anotherDayHelper: 'Bu gündən etibarən 2 həftəyə qədər',
+      datesA11y: 'Aşağıda {count, plural, one {# tarix} other {# tarix}} var',
+      chooseFirst: 'Əvvəlcə bir gün seçin.',
+      confirm: 'Tərk etmə tarixini təyin edin',
+      savedToast: 'Tərk etmə planınız hazırdır.',
+      saveError: 'Tərk etmə tarixi yadda saxlanılmadı. Yenidən cəhd edin.',
+    },
+    change: {
+      title: 'Tərk etmə tarixinizi dəyişin',
+      current: 'Hazırkı tərk etmə tarixiniz: {date}',
+      restartNote:
+        '{product, select, vape {Günlərin sayı yeni tarixdən yenidən başlayır. İndiyədək elektron siqaretsiz keçən günləriniz gündəlik qeydlərinizdə qalır.} other {Günlərin sayı yeni tarixdən yenidən başlayır. İndiyədək tütünsüz keçən günləriniz gündəlik qeydlərinizdə qalır.}}',
+      pointsRestart:
+        '{product, select, vape {Tütünsüz sahəsi üzrə xallarınız başlanğıc səviyyəsinə qayıdır və yeni tərk etmə tarixinizin ertəsi günündən yenidən artır.} other {Tütünsüz sahəsi üzrə xallar yeni tərk etmə tarixinizin ertəsi günü yenidən başlayır.}}',
+      confirm: 'Yeni tarixi yadda saxlayın',
+      savedToast: 'Tərk etmə tarixi dəyişdirildi.',
+    },
+    stop: {
+      title: 'Tərk etmə planınız dayandırılsın?',
+      body: '{product, select, vape {Tərk etmə tarixiniz silinəcək və gündəlik elektron siqaret sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz.} other {Tərk etmə tarixiniz silinəcək və gündəlik Tütünsüz sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz.}}',
+      confirm: 'Planı dayandırın',
+      keep: 'Plan qalsın',
+      question: '{product, select, vape {Hazırda elektron siqaretsiz və tütünsüz yaşayırsınız?} other {Hazırda tütünsüz yaşayırsınız?}}',
+      yes: 'Bəli, tərk etmə tarixim qalsın',
+      yesHelper: 'Gündəlik sual artıq verilməyəcək. Tərk etmə tarixiniz dəyişmir: {date}.',
+      no: 'Xeyr, hələlik yox',
+      noHelper: 'Tərk etmə tarixiniz silinəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz.',
+      toast: 'Tərk etmə planı dayandırıldı.',
+      keptToast: 'Tərk etmə tarixiniz saxlanıldı.',
+    },
   },
   help: {
     link: 'Kömək lazımdır?',

@@ -1,0 +1,164 @@
+# Both deletes ask for the phone's own authentication when app lock is on (Dr. Fatima's F15 checklist B3 for
+# "Delete my health information", A12 for "Delete my account"; story PD5; other-screens 3 "After Delete account";
+# app lock test plan AL19-AL22; F15 test plan DH33, DA9).
+# Expected:
+#   - Health: step 1 → Continue → "Delete" → the authentication prompt. Cancelled: back on step 1, nothing deleted,
+#     no message (a cancel is a choice, not a failure: never the failed state). Home keeps its number.
+#   - Health, authenticated: the done state.
+#   - Account: step 1 → Continue → "Delete account" → the prompt. Cancelled: back on step 1, nothing changed, no
+#     message (other-screens 3). Authenticated: the done state, Done → Welcome.
+#   - After the account delete a restart opens Welcome with no lock screen: the app lock setting went with the
+#     account (checklist A5; F12, fixed in #131).
+# Where the prompt comes: after step 2's button, before anything is deleted, for both deletes (other-screens 3 says
+# so for the account; the health section doesn't say yet, finding L2). If Halimat puts it elsewhere for health,
+# only part 1 changes.
+# The phone's own prompt is the development-only app-lock-fake (`cancel`, then `succeed`; appLockTestIds.ts,
+# finding L1). Real Face ID and fingerprint at the same points: by hand (AL19-AL22 "H").
+# Setup: fresh install, `sixAreas` seed, app lock on. PENDING until app lock and the fake link exist; then a device
+# run. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: App lock - both deletes ask for the phone's authentication; cancel deletes nothing
+tags:
+  - lock
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/lock-turn-on.yaml
+
+# 1. Delete my health information, authentication cancelled: step 1 again, nothing deleted, no message.
+- openLink: tothe100://debug/app-lock-fake?auth=cancel&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/open-delete-health.yaml
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.continue
+- tapOn:
+    id: me.deleteHealth.continue
+- extendedWaitUntil:
+    visible:
+      id: me.deleteHealthConfirm
+    timeout: 3000
+- tapOn:
+    id: me.deleteHealthConfirm.confirm
+- extendedWaitUntil:
+    notVisible:
+      id: me.deleteHealthConfirm
+    timeout: 10000
+- assertVisible:
+    id: me.deleteHealth.title
+- assertNotVisible:
+    id: me.deleteHealth.state.done
+- assertNotVisible:
+    id: me.deleteHealth.state.failed
+- assertNotVisible:
+    id: me.deleteHealth.state.working
+- takeScreenshot: lock-deletes-01-health-cancelled-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.cancel
+- tapOn:
+    id: me.deleteHealth.cancel
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000
+
+# 2. Authenticated: deleted.
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/open-delete-health.yaml
+- runFlow: subflows/delete-health-confirm.yaml
+- tapOn:
+    id: me.deleteHealth.done.close
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteHealth
+    timeout: 5000
+
+# 3. Delete my account, authentication cancelled: step 1 again, nothing changed, no message.
+- openLink: tothe100://debug/app-lock-fake?auth=cancel&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: me.deleteAccountConfirm
+    timeout: 10000
+- assertVisible:
+    id: me.deleteAccount.title
+- assertNotVisible:
+    id: me.deleteAccount.state.done
+- assertNotVisible:
+    id: me.deleteAccount.state.failed
+- assertNotVisible:
+    id: me.deleteAccount.state.offline
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+- takeScreenshot: lock-deletes-02-account-cancelled-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: me.deleteAccount.cancel
+- tapOn:
+    id: me.deleteAccount.cancel
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+
+# 4. Authenticated: done, Done → Welcome; a restart opens Welcome, never the lock screen.
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.done
+    timeout: 15000
+- tapOn:
+    id: me.deleteAccount.done.close
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 15000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- assertNotVisible:
+    id: lock.screen

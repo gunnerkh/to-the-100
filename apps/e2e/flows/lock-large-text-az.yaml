@@ -1,0 +1,24 @@
+# App lock at 200% text in Azerbaijani (other-screens "App lock": wraps at 200% with nothing cut off, Unlock on the
+# first screen; story PD5; app lock test plan AL15). The checks and screenshots are in subflows/lock-large-text.yaml.
+# Run on 390 x 844 and 360 x 800 (Pixel 7: `adb shell wm size 1080x2400` and `wm density 480`). A person checks the
+# screenshots in apps/e2e/output/ for cut-off, overlapping or ellipsed words.
+# The runner (`pnpm e2e`) sets the text size and, on Android, the app language for flows tagged `largeText`.
+# PENDING until app lock and the fake link exist (appLockTestIds.ts); then a device run. Tag `seed`: development build
+# with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: App lock - 200% text, Azerbaijani
+tags:
+  - lock
+  - largeText
+  - seed
+  - pending
+env:
+  LANGUAGE: az
+  LOCALE: az_AZ
+---
+- runFlow:
+    file: subflows/lock-large-text.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow: subflows/lock-turn-off.yaml

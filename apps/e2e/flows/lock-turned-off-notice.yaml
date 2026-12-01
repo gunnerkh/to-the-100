@@ -1,0 +1,94 @@
+# App lock turns itself off when the phone no longer has a screen lock (F15 plan 3 and E10; other-screens "App
+# lock": `appLock.turnedOffNotice`; story PD5; app lock test plan AL13).
+# Expected:
+#   - App lock on, then the phone's screen lock is removed: the next time the app opens there is no lock screen
+#     (nothing to unlock with) but a one-time dialog: "App lock is off because this phone has no screen lock now. You
+#     can turn it on again in Me after you set one up." with "OK".
+#   - After OK the row shows Off.
+#   - The next start shows neither the dialog nor the lock screen (one time only).
+# The removed screen lock is the development-only app-lock-fake with `screenLock=none` (appLockTestIds.ts, finding
+# L1); removing a real PIN in the emulator's settings is the manual twin (AL13 "H").
+# Setup: fresh install, `sixAreas` seed, app lock on. PENDING until app lock and the fake link exist; then a device
+# run. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: App lock - no screen lock on the phone turns it off with a one-time notice
+tags:
+  - lock
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/lock-turn-on.yaml
+
+# 1. The screen lock goes; the next start: the notice, no lock screen.
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=none
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: lock.turnedOff
+    timeout: 60000
+- assertNotVisible:
+    id: lock.screen
+- assertVisible:
+    text: 'App lock is off because this phone has no screen lock now\. You can turn it on again in Me after you set one up\.'
+- assertVisible:
+    id: lock.turnedOff.ok
+    text: 'OK'
+- takeScreenshot: lock-turned-off-notice-01-dialog-${LANGUAGE}
+- tapOn:
+    id: lock.turnedOff.ok
+- extendedWaitUntil:
+    notVisible:
+      id: lock.turnedOff
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- assertVisible:
+    id: me.privacy.appLock.off
+
+# 2. The next start: no notice, no lock.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 60000
+- assertNotVisible:
+    id: lock.turnedOff
+- assertNotVisible:
+    id: lock.screen
+
+- runFlow: subflows/lock-turn-off.yaml

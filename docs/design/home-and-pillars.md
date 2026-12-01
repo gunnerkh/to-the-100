@@ -180,6 +180,9 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 | Current smoker, no quit plan | Outline pill "Quit plan ›" | "Smoke-free. Quit plan. Button." |
 | Quit mode | Outline pill "Quit plan · day 12 ›" | "Smoke-free. Quit plan, day 12. Button." |
 | Quit mode, today is the quit date (decision 54) | Outline pill "Quit plan · day 1 ›" (the quit date is always day 1; no points that day, [pillar detail 11](pillar-detail.md#11-smoke-free)) | "Smoke-free. Quit plan, day 1. Button." |
+| Quit mode, quit date ahead | Outline pill "Quit plan ›" (the date shows on area detail) | "Smoke-free. Quit plan. Button." |
+
+- **Quit mode pills come from the quit plan record**, not the level, and apply to smokers and vapers alike (decision 59). Keys: `home.areas.quitPlanDay` "Quit plan · day {day}", `home.areas.quitPlanDayA11yLabel` "{area}. Quit plan, day {day}". Full rules: [quit plan 4](quit-plan.md#4-the-three-phases-what-each-screen-shows).
 
 - **Never** points, trend arrows, colour without its word, or red. "—" never becomes 0.
 - **Wrapping:** when the name and label don't fit on one line (Azerbaijani "Dözümlülük və güc" + "Başlanğıc", or any large text), the label moves to its own line, end-aligned. Nothing truncates.
