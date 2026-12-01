@@ -22,6 +22,7 @@ apps/e2e/
     home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works
     home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
     home-score-number.yaml       The number after enough check-ins, seeded with the development-only seed link (section 2)
+    health-off-promise.yaml      Health information off in Me: Home turns score, areas, focus and review off at once and after a restart (fails on A4)
     needhelp-entry-points.yaml   Opened from the check-in Mood card and from Me; "Very low" never opens it
     needhelp-azerbaijan.yaml     Region AZ: 112, then "Talk to someone you trust", then the directory; no other number
     needhelp-not-covered.yaml    Region not covered (en_DE): local emergency fallback, Call 112, directory
@@ -81,6 +82,7 @@ apps/e2e/
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
+| health-off-promise | home, seed | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. Fails at the first Home check after Turn off until A4 is fixed ([e2e-run-2026-12-01.md](e2e-run-2026-12-01.md#a4-app-blocking-for-the-consent-ruling-turning-health-information-off-in-me-does-not-turn-home-off-until-a-restart)); not `pending`, so it stays red. Jest twin: `apps/mobile/src/healthOffPromise.test.tsx`. |
 | needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
 | needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
 | snap-photo-gallery, -voice-confirm-edits, -discard, -voice-drinks, -free-limit, -voice-not-understood | snap | Yes | Real IDs from Sulaman's Snap or say (PR #58), the development build's fake AI client. Syntax-checked; first device run still to do. Details: [Snap or say flows](#snap-or-say-flows-malik-30-nov-2026). |
@@ -440,6 +442,57 @@ Full record: [e2e-run-2026-12-01.md](e2e-run-2026-12-01.md). A1 is fixed. New ap
 Android) and A3 (AI consent without the health-data consent). Flow fixes F3-F5 are in `connect-dev-server.yaml`,
 `needhelp-change-country.yaml` and `open-check-in.yaml`. The emulator was shut down during the run, so the fixes and the
 `reviewDay` flows still need a device run.
+
+Added afterwards from the code (no device run): **A4**, turning health information off in Me does not turn Home's score,
+areas, focus and review card off until a restart. Reproduced in Jest (`apps/mobile/src/healthOffPromise.test.tsx`,
+`it.failing`); on the device by `health-off-promise.yaml`, which is to run in the next quiet window.
+
+### Before a device run: quiet-machine checklist
+
+The 30 Nov and 1 Dec runs failed mostly on the machine, not the app: two native builds at once, an emulator shut down
+mid-run, memory pressure, and a disk at 99 to 100%. On 1 December the disk filled completely and every shell command
+failed. Run only when this list holds, and agree the window with the founder first, because other agents share the Mac.
+
+**Targets**
+
+- More than 20 GB free disk: `df -h /System/Volumes/Data` (the "Avail" column).
+- More than 8 GB of memory free or reclaimable: `memory_pressure | tail -1` shows "System-wide memory free
+  percentage" of 30% or more; `vm_stat` for the detail.
+- No other emulator, simulator run or native build: `adb devices` lists nothing before you start yours;
+  `pgrep -fl "gradle|xcodebuild|expo run"` prints nothing.
+
+**Close first**
+
+- Other Claude Code sessions and agents that build, test or run Metro (ask the founder; never stop someone else's
+  process yourself).
+- Android Studio windows (the emulator runs without them), and Xcode when this is an Android run.
+- Docker and the local backend (`supabase stop`).
+- Any other Metro server (ports 8081 and 8082).
+- Browsers with many tabs, Slack, Zoom.
+
+**Free disk, if under 20 GB** (only these; anything else is the founder's call)
+
+- Old Android build output of this repo: `apps/mobile/android/app/build` (rebuilt by the next build).
+- Simulators that no longer have a runtime: `xcrun simctl delete unavailable`.
+- Old Maestro output of this repo: `apps/e2e/output/` (git-ignored; keep the folders a run record links to).
+
+**Run order** (one platform at a time; from `apps/mobile` unless said otherwise)
+
+1. Android build, arm64 only (faster, smaller):
+   `npx expo prebuild --platform android && (cd android && ./gradlew app:assembleDebug -PreactNativeArchitectures=arm64-v8a)`
+2. Emulator, fresh: `~/Library/Android/sdk/emulator/emulator -avd Pixel_7 -no-snapshot-load -no-audio &`, then
+   `adb devices` until it shows `emulator-5554 device`.
+3. Clean install: `adb uninstall com.tothe100.app; adb install android/app/build/outputs/apk/debug/app-debug.apk`.
+4. Metro with the seed flag, in its own window: `EXPO_PUBLIC_E2E_SEED=1 npx expo start --dev-client --port 8081`,
+   then `adb reverse tcp:8081 tcp:8081`.
+5. The flows, from the repo root:
+   `MAESTRO_DRIVER_STARTUP_TIMEOUT=240000 pnpm e2e --platform android --device emulator-5554 --dev-server http://localhost:8081`,
+   then the same with `--include-pending`.
+6. Shut the emulator down (`adb emu kill`) and stop Metro before starting iOS.
+7. iOS from a normal Terminal window, per [ios-maestro-from-terminal.md](ios-maestro-from-terminal.md), with Metro on
+   port 8082.
+8. Check `df -h` again during long runs; stop if free disk drops under 10 GB. After the run, restore
+   `apps/mobile/tsconfig.json` and `apps/mobile/expo-env.d.ts` if Metro changed them, and write the dated record.
 
 ### 30 November 2026, second attempt (Malik): no flow completed
 

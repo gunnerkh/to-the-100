@@ -45,6 +45,7 @@ const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
 describe('Home and Need help flows', () => {
   it('cover the Home states and the Need help layouts', () => {
     expect(homeFlows.map((flow) => flow.name)).toEqual([
+      'health-off-promise.yaml',
       'home-building.yaml',
       'home-check-in-done.yaml',
       'home-consent-off.yaml',
@@ -60,10 +61,11 @@ describe('Home and Need help flows', () => {
     ])
   })
 
-  it('all run by default; only the number flow needs the seed link (development build, --dev-server)', () => {
+  // health-off-promise.yaml is not `pending`: it fails on A4 (an app bug) until the fix lands, and must stay red.
+  it('all run by default; only the number and health-off flows need the seed link (development build, --dev-server)', () => {
     const pending = [...homeFlows, ...helpFlows].filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)
     expect(pending).toEqual([])
-    expect([...homeFlows, ...helpFlows].filter(needsSeedLink).map((flow) => flow.name)).toEqual(['home-score-number.yaml'])
+    expect([...homeFlows, ...helpFlows].filter(needsSeedLink).map((flow) => flow.name)).toEqual(['health-off-promise.yaml', 'home-score-number.yaml'])
   })
 
   // Every flow that opens a development-only link (tothe100://debug/...) says so with the `seed` tag, and the seed
@@ -153,6 +155,11 @@ const expectedTexts: Record<string, Expected[]> = {
     { language: 'en', key: 'home.checkInRowA11yLabel', values: { value: '3 questions' } },
   ],
   'home-consent-off.yaml': [{ language: 'en', key: 'home.score.a11y.off' }],
+  // The promise in Me's dialog, then Home keeping it.
+  'health-off-promise.yaml': [
+    { language: 'en', key: 'me.privacy.healthOff.body' },
+    { language: 'en', key: 'home.score.a11y.off' },
+  ],
   'home-check-in-done.yaml': [
     { language: 'en', key: 'checkIn.doneToast' },
     { language: 'en', key: 'home.doneMessage' },
