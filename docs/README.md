@@ -21,6 +21,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Architecture
 - [Technical architecture](architecture/architecture.md): stack, monorepo layout, data on the phone vs server, sync, AI pipeline, backend, security, testing, effort estimate and spikes
+- [F15 technical plan](architecture/f15-privacy-and-account-plan.md): app lock, data export, "Delete my health information" and account deletion, with the Sulaman and Gunduz split
 - Scoring engine code: `packages/core-scoring` (implements the scoring spec, with tests)
 
 ## Compliance

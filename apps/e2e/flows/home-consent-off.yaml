@@ -1,8 +1,8 @@
 # Home with the score consent off (score display rules H1: beats every other row of the decision table).
 # Onboarding with "Not now" on the health-data screen. Expected: the score card shows only the empty track and
 # "Your score is off · Turn it on", no number and no "Building your score"; the focus card and Your areas are
-# hidden; Today and its check-in still work (the app still works for check-ins). The card opens the score consent
-# screen (a "not built yet" stub today).
+# hidden; Today and its check-in still work (the app still works for check-ins), without the Sleep and Steps rows
+# (F6; fails on A5 until fixed). The card opens the score consent screen (a "not built yet" stub today).
 appId: com.tothe100.app
 name: Home - score consent off, track only
 tags:
@@ -52,6 +52,12 @@ env:
     id: home.today.startCheckIn
 - assertVisible:
     id: home.today.checkInRow
+# F6 (Dr. Fatima, 1 Dec 2026; score display rules H1): no Sleep or Steps rows without the consent. Fails on A5
+# (docs/qa/f8-test-plan.md) until TodayCard hides them.
+- assertNotVisible:
+    id: home.today.sleepRow
+- assertNotVisible:
+    id: home.today.stepsRow
 # Nothing below Today: no focus card, no Your areas. Scroll to the end first so "not visible" means "not there".
 - scroll
 - scroll

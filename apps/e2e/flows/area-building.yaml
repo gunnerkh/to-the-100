@@ -1,0 +1,106 @@
+# Area detail, Building (docs/design/pillar-detail.md 4.3, 5.2; test cases 7, 8; F8 test plan S4-S7, P1-P4).
+# Expected, from Hirao's per-area progress (#95, PillarResult.progress):
+#   - Sleep with 2 confirmed nights of the last 7: level line "Building · 2 of 4 nights", next step "2 of 4 nights so
+#     far. Sleep joins your score at 4.", the progress line in What counts, Points with the weight line and the
+#     not-counted line only, no part points and no 0; Home's Sleep row still has no level ("—").
+#   - Food with 1 logged day: "Building · 1 of 3 days"; today's check-in is open, so the card has "Start check-in",
+#     which opens the check-in and returns to Food area detail.
+#   - Plurals render (A2, #96): no raw "{…, plural, …}" text anywhere.
+# Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml: sleep 2 days ago, sleep and food yesterday, today's
+# check-in not started; review day today on the development clock). PENDING until F8 lands (IDs:
+# apps/e2e/src/areaTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Area detail - Building, progress counts and the next step
+tags:
+  - area
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/weeklyreview-seed.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+
+- scrollUntilVisible:
+    element:
+      id: home.area.sleep
+- tapOn:
+    id: home.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.building
+- assertVisible:
+    id: area.detail.level
+    text: 'Building · 2 of 4 nights'
+- assertVisible:
+    id: area.detail.nextStep
+    text: '.*2 of 4 nights so far\. Sleep joins your score at 4\..*'
+- assertNotVisible:
+    text: '.*\{\w+, plural,.*'
+- scrollUntilVisible:
+    element:
+      id: area.detail.part.duration
+- scrollUntilVisible:
+    element:
+      id: area.detail.weight
+- assertVisible:
+    id: area.detail.weight
+    text: 'Sleep is worth up to 8 of the 100 points in your score\.'
+- assertVisible:
+    text: "Not counted yet\\. Areas you haven't added don't lower your score\\."
+- assertNotVisible:
+    id: area.detail.points.part.duration
+- assertNotVisible:
+    text: '.*\b0 of 8\b.*'
+- takeScreenshot: area-building-sleep-${LANGUAGE}
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.sleep
+    timeout: 5000
+
+- scrollUntilVisible:
+    element:
+      id: home.area.food
+- tapOn:
+    id: home.area.food
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.food
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.building
+- assertVisible:
+    id: area.detail.level
+    text: 'Building · 1 of 3 days'
+- assertVisible:
+    id: area.detail.nextStep.startCheckIn
+- tapOn:
+    id: area.detail.nextStep.startCheckIn
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- assertVisible:
+    id: checkIn.food
+- tapOn:
+    id: checkIn.sheet.close
+# Back on Food area detail, not Home (2.2).
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.food
+    timeout: 5000
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

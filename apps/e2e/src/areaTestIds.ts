@@ -1,0 +1,115 @@
+// PROPOSED test IDs for F8, area detail and How your score works (docs/design/pillar-detail.md section 19),
+// written before the screens exist. Sulaman is building F8 now; the flows tagged `area` + `pending` use only the IDs
+// below. When his screens land: compare this list with his IDs, rename here and in the flows in one change
+// (areaFlows.test.ts keeps both in step and checks every ID against section 19), run the flows, then remove
+// `pending`. Only IDs that a flow uses are listed; the rest follow section 19.
+
+/** The 11 areas (`PillarId` in @tothe100/core-scoring), in Home order. */
+export const areaPillarIds = [
+  'activity',
+  'fitness',
+  'sleep',
+  'body',
+  'food',
+  'smokeFree',
+  'alcohol',
+  'mood',
+  'familyFriends',
+  'purpose',
+  'healthNumbers',
+] as const
+
+const perArea = (prefix: string): string[] => areaPillarIds.map((pillarId) => `${prefix}.${pillarId}`)
+
+/** Area detail, its sheets and Why this matters (first segment `area`). */
+export const areaDetailTestIds: readonly string[] = [
+  'area.back',
+  ...perArea('area.detail.pillar'),
+  'area.detail.title',
+  'area.detail.level',
+  // One state marker on the state's container.
+  'area.detail.state.scoreOff',
+  'area.detail.state.quitPlan',
+  'area.detail.state.notAdded',
+  'area.detail.state.building',
+  'area.detail.state.partial',
+  'area.detail.state.full',
+  'area.detail.needHelp',
+  // Next step card and its one action.
+  'area.detail.nextStep',
+  'area.detail.nextStep.addNow',
+  'area.detail.nextStep.addReading',
+  'area.detail.nextStep.allPoints',
+  'area.detail.nextStep.checkSettings',
+  'area.detail.nextStep.isFocus',
+  'area.detail.nextStep.makeFocus',
+  'area.detail.nextStep.openQuit',
+  'area.detail.nextStep.seeFocus',
+  'area.detail.nextStep.startCheckIn',
+  'area.detail.nextStep.startQuit',
+  'area.detail.nextStep.turnOn',
+  // What counts, Your data, Points.
+  'area.detail.part.duration',
+  'area.detail.part.pattern',
+  'area.detail.part.tobaccoStatus',
+  'area.detail.data',
+  'area.detail.data.row3',
+  'area.detail.points.part.duration',
+  'area.detail.points.part.purpose',
+  'area.detail.points.part.tobaccoStatus',
+  'area.detail.weight',
+  'area.detail.source',
+  'area.detail.latest',
+  'area.detail.howScoreWorks',
+  'area.detail.reading.cholesterol',
+  // Change focus sheet.
+  'area.changeFocus',
+  'area.changeFocus.confirm',
+  'area.changeFocus.keep',
+]
+
+/** How your score works (first segment `scoreInfo`). */
+export const scoreInfoTestIds: readonly string[] = [
+  'scoreInfo.screen',
+  'scoreInfo.back',
+  'scoreInfo.screen.title',
+  'scoreInfo.screen.measured',
+  'scoreInfo.turnOn',
+  'scoreInfo.section.whatItIsnt',
+  'scoreInfo.section.addsUp',
+  'scoreInfo.section.levels',
+  'scoreInfo.section.evidence',
+  'scoreInfo.section.whatChanged',
+  'scoreInfo.group.physical',
+  'scoreInfo.group.dailyHabits',
+  'scoreInfo.group.mindPeople',
+  'scoreInfo.group.healthNumbers',
+  ...perArea('scoreInfo.area'),
+  'scoreInfo.screen.version',
+  'scoreInfo.screen.footer',
+  // K4: never shown in v1; flows only assert that it is not there.
+  'scoreInfo.screen.methodLink',
+]
+
+/** Elements outside the two screens that F8 adds (Me row, shared toast) or that are not built yet (quit plan). */
+export const areaEntryTestIds: readonly string[] = ['tabs.me.howScoreWorks', 'home.toast.focusSaved', 'quit.plan']
+
+export const proposedAreaFlowTestIds: readonly string[] = [...areaDetailTestIds, ...scoreInfoTestIds, ...areaEntryTestIds]
+
+/**
+ * Copy the flows assert where a ruling fixed the exact English (pillar-detail 11, 14; Dr. Fatima's #94 replaced
+ * both K5 lines on 1 Dec 2026). Flows quote these as regular expressions; areaFlows.test.ts keeps them identical.
+ */
+export const areaRulingCopy = {
+  /** `scoreInfo.smokeFreeQuit`, the K5 co-sign condition, #94 wording. */
+  smokeFreeQuitMethod:
+    'For people who smoke, this area counts 0 points until their quit date. From that date it gives part of the points, with more after 1, 5 and 15 years.',
+  /** `pillar.smokeFree.pointsFromQuit`, #94 wording. */
+  smokeFreePointsFromQuit: 'Points start from your quit date and rise over the years after.',
+  /** `scoreInfo.whatItIsnt`, F2. */
+  whatItIsnt:
+    "It's a habits score, not a medical test. It doesn't diagnose anything or predict how long you'll live. Talk to your doctor if you have questions about your health.",
+} as const
+
+/** Wording that a ruling retired: no flow may expect it on screen. */
+export const retiredAreaCopy = ['points rise each year', 'rise each year after', 'Research: Good'] as const

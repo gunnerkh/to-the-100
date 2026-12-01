@@ -1,0 +1,122 @@
+# Smoke-free area detail for a current smoker: K5 and K6 (decision 47; docs/design/pillar-detail.md 11, 14.3; test
+# case 22; F8 test plan K5-1 to K5-6, K6-1 to K6-3).
+# Expected:
+#   - Current smoker, no quit plan: outline pill "Quit plan", next step "When you're ready, a quit plan helps one day
+#     at a time." with "Start a quit plan"; Points has the weight line and then, in Dr. Fatima's wording of 1 Dec 2026
+#     (#94), "Points start from your quit date and rise over the years after." No area points, no part points, no
+#     "0 of 13" (K5: the score still counts 0, only the display changes).
+#   - "How your score works" from here shows the Smoke-free method line (K5 condition, #94 wording).
+#   - No "addiction", "treatment", "therapy" or "cure" (compliance 2.2 rule 6).
+#   - After "Start a quit plan" (quit date today) the flow closes back to area detail (2.2), which now has "Open your
+#     quit plan"; the Home row opens area detail again, never the quit plan directly (K6), and "Open your quit plan"
+#     opens it.
+# Setup: subflows/setup-check-in-user.yaml (fresh install, consent given, Health denied, cigarettes, no quit plan,
+# non-drinker). PENDING until F8 and quit mode land (IDs: apps/e2e/src/areaTestIds.ts, checkInTestIds.ts).
+appId: com.tothe100.app
+name: Area detail - Smoke-free for a smoker, no points (K5), quit plan from area detail (K6)
+tags:
+  - area
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: "true"
+
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- tapOn:
+    id: home.area.smokeFree
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.quitPlan
+- assertVisible:
+    id: area.detail.level
+    text: 'Quit plan'
+- assertVisible:
+    id: area.detail.nextStep
+    text: '.*When you''re ready, a quit plan helps one day at a time\..*'
+- assertVisible:
+    id: area.detail.nextStep.startQuit
+- assertVisible:
+    id: area.detail.part.tobaccoStatus
+    text: '.*Currently smoking.*'
+- scrollUntilVisible:
+    element:
+      id: area.detail.weight
+- assertVisible:
+    id: area.detail.weight
+    text: 'Smoke-free is worth up to 13 of the 100 points in your score\.'
+# K5 with Dr. Fatima's wording (#94); the old "rise each year after" must be gone.
+- assertVisible:
+    text: 'Points start from your quit date and rise over the years after\.'
+- assertNotVisible:
+    text: '.*rise each year.*'
+- assertNotVisible:
+    id: area.detail.points.part.tobaccoStatus
+- assertNotVisible:
+    text: '.*\b\d+ of 13 points\b.*'
+- assertNotVisible:
+    text: '.*\b0 of 13\b.*'
+- assertNotVisible:
+    text: '(?i).*\b(addiction|treatment|therapy|cure)\b.*'
+- takeScreenshot: area-smoke-free-k5-${LANGUAGE}
+
+# The method says the 0 for everyone (K5 condition).
+- scrollUntilVisible:
+    element:
+      id: area.detail.howScoreWorks
+- tapOn:
+    id: area.detail.howScoreWorks
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.smokeFree
+- assertVisible:
+    id: scoreInfo.area.smokeFree
+    text: '.*For people who smoke, this area counts 0 points until their quit date\. From that date it gives part of the points, with more after 1, 5 and 15 years\..*'
+- tapOn:
+    id: scoreInfo.back
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- tapOn:
+    id: area.back
+
+# K6: start the plan from area detail; back on area detail with "Open your quit plan".
+- runFlow: subflows/start-quit-plan.yaml
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- tapOn:
+    id: home.area.smokeFree
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- assertNotVisible:
+    id: quit.plan
+- assertVisible:
+    id: area.detail.level
+    text: 'Quit plan( · day 1)?'
+- takeScreenshot: area-smoke-free-quit-mode-${LANGUAGE}
+- tapOn:
+    id: area.detail.nextStep.openQuit
+- extendedWaitUntil:
+    visible:
+      id: quit.plan
+    timeout: 5000
