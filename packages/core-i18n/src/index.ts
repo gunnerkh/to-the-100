@@ -2,6 +2,7 @@ export { az, defaultLanguage, en, ja, localeInfo, pseudoLanguage, pseudoLengthIn
 export { createI18n, isSupportedLanguage, resolveLanguage, translationNamespace, translations } from './createI18n'
 export type { CreateI18nOptions } from './createI18n'
 export { flattenKeys } from './flattenKeys'
+export { installIntlPolyfills, needsPluralRulesPolyfill } from './intlPolyfills'
 export { pseudoLocalizeMessage, pseudoLocalizeTree } from './pseudoLocalize'
 export type {
   LocaleInfo,
