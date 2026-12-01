@@ -238,6 +238,26 @@ describe('Delete my account', () => {
     expect(onDeleted).not.toHaveBeenCalled()
   })
 
+  it('no answer (unknown): never says "nothing was changed"; "Try again" asks again and goes on to the wipe (A14)', async () => {
+    const { deleteAccountOnServer, wipePhone, onDeleted } = await renderScreen({ server: ['unknown', 'deleted'] })
+    await confirm()
+    expect(await screen.findByTestId('me.deleteAccount.state.unknown')).toBeTruthy()
+    expect(screen.queryByText('nothing was changed', { exact: false })).toBeNull()
+    expect(wipePhone).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.unknown.retry'))
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(deleteAccountOnServer).toHaveBeenCalledTimes(2)
+    expect(wipePhone).toHaveBeenCalledTimes(1)
+  })
+
+  it('the Apple sheet closed (cancelled): back to step 1, no message', async () => {
+    const { wipePhone } = await renderScreen({ server: ['cancelled'] })
+    await confirm()
+    expect(await screen.findByTestId('me.deleteAccount.title')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteAccountConfirm')).toBeNull()
+    expect(wipePhone).not.toHaveBeenCalled()
+  })
+
   it('a server failure keeps the phone data; "Try again" works', async () => {
     const { wipePhone, onDeleted } = await renderScreen({ server: ['throws', 'deleted'] })
     await confirm()

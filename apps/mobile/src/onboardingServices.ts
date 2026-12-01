@@ -18,14 +18,16 @@ import {
   openEncryptedDatabase,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
-import type { RpcCaller } from '@tothe100/platform-sync'
+import type { EdgeFunctionCaller as AccountEdgeFunctionCaller, RpcCaller } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
 import { randomUUID } from 'expo-crypto'
 import { getLocales } from 'expo-localization'
+import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
+import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
@@ -42,6 +44,22 @@ import {
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
+
+// Online unless the phone says there is no connection (the same rule as `useIsOffline`).
+const isPhoneOnline = async (): Promise<boolean> => {
+  const { isConnected, isInternetReachable } = await getNetworkStateAsync().catch(() => ({ isConnected: null, isInternetReachable: null }))
+  return isConnected !== false && isInternetReachable !== false
+}
+
+// platform-sync's account calls take a caller that answers `{ status, data }` and throws when no answer arrived.
+const toAccountEdgeFunctionCaller =
+  (callFunction: EdgeFunctionCaller): AccountEdgeFunctionCaller =>
+  async (name, body) => {
+    const reply = await callFunction(name, body)
+    if (reply.status === 'answered') return { status: reply.httpStatus, data: reply.body }
+    if (reply.status === 'signedOut') return { status: 401, data: null }
+    throw new Error('No answer from the server')
+  }
 
 type AppBackend = {
   auth: AuthService
@@ -80,7 +98,9 @@ export const appBackend = (): AppBackend | null => {
 export const createAppOnboardingServices = (): OnboardingServices => {
   const auth = appBackend()?.auth ?? null
   return {
-    healthAdapter: createHealthAdapter(),
+    // Every Health read goes through the import floor (decision 53): past days deleted with "Delete my health
+    // information" never come back, and signed in, nothing is read until the server's erase time is known.
+    healthAdapter: createFlooredHealthAdapter(createHealthAdapter(), async () => (await openAppSync()).healthImportFloor()),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     region: deviceRegion(),
     now: () => new Date(),
@@ -140,7 +160,8 @@ export const openAppSync = (): Promise<AppSync> => {
     const server = appBackend()
     return createAppSync({
       db,
-      backend: server ? { auth: server.auth, rpc: server.rpc } : null,
+      backend: server ? { auth: server.auth, rpc: server.rpc, invoke: toAccountEdgeFunctionCaller(server.callFunction) } : null,
+      isOnline: isPhoneOnline,
       hasHealthConsent: () => consents.hasHealthConsent(),
       allowsProductEvents: async () => (await consents.latestConsent(productEventsConsentPurpose))?.granted === true,
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
@@ -234,21 +255,22 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
 // it; the onboarding provider listens, so Home, the check-in and meal logs follow the change at once (bug A4).
 export const appHealthConsentChanges = createHealthConsentChanges()
 
-// A local grant or withdrawal, or a decision pulled from another phone. Without sync only the local one is heard.
+// A local grant or withdrawal, a decision pulled from another phone, or a health erase (its onboarding answers are
+// cleared: main focus, reasons, baseline). Without sync only the local consent change is heard.
 const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
   const unsubscribeLocal = appHealthConsentChanges.subscribe(listener)
-  let unsubscribePull: (() => void) | null = null
+  let unsubscribeSync: (() => void)[] = []
   let isActive = true
   openAppSync().then(
     (sync) => {
-      if (isActive) unsubscribePull = sync.onTableChanged('consents', listener)
+      if (isActive) unsubscribeSync = [sync.onTableChanged('consents', listener), sync.onHealthErased(listener)]
     },
     () => undefined,
   )
   return () => {
     isActive = false
     unsubscribeLocal()
-    unsubscribePull?.()
+    unsubscribeSync.forEach((unsubscribe) => unsubscribe())
   }
 }
 

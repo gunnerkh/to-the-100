@@ -110,6 +110,25 @@ describe('createDeleteAccountFlow', () => {
     expect(onDeleted).toHaveBeenCalledTimes(1)
   })
 
+  it('the Apple sheet closed (cancelled): back to step 1 with no message, nothing deleted', async () => {
+    const { flow, phases, wipePhone, onDeleted } = setup({ server: ['cancelled'] })
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'review' })
+    expect(wipePhone).not.toHaveBeenCalled()
+    expect(onDeleted).not.toHaveBeenCalled()
+  })
+
+  it('no answer (unknown): the phone keeps its data; "Try again" asks the server again, then wipes (A14)', async () => {
+    const { flow, phases, deleteAccountOnServer, wipePhone, onDeleted } = setup({ server: ['unknown', 'deleted'] })
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'unknown' })
+    expect(wipePhone).not.toHaveBeenCalled()
+    await flow.confirm()
+    expect(deleteAccountOnServer).toHaveBeenCalledTimes(2)
+    expect(wipePhone).toHaveBeenCalledTimes(1)
+    expect(onDeleted).toHaveBeenCalledTimes(1)
+  })
+
   it('a failed wipe after the server deleted: "Try again" only runs the wipe', async () => {
     const { flow, phases, deleteAccountOnServer, wipePhone, onDeleted } = setup({ wipe: ['fails', 'ok'] })
     await flow.confirm()

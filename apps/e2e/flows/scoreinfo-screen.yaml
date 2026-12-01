@@ -112,7 +112,7 @@ env:
       id: scoreInfo.area.smokeFree
 - assertVisible:
     id: scoreInfo.area.smokeFree
-    text: '.*Up to 13 points.*Research: Strong.*For people who smoke, this area counts 0 points until their quit date\. From that date it gives part of the points, with more after 1, 5 and 15 years\..*'
+    text: '.*Up to 13 points.*Research: Strong.*For people who smoke, this area counts 0 points until the day after their quit date\. From then it gives part of the points, with more after 1, 5 and 15 years\..*'
 - assertNotVisible:
     text: '.*points rise each year.*'
 - takeScreenshot: scoreinfo-02-smoke-free-${LANGUAGE}

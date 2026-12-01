@@ -147,8 +147,8 @@ White rice counts as neither good nor limit. Fermented foods have no separate cr
 | Currently smokes any tobacco (cigarettes, hookah, heated tobacco, cigars, pipe) | 0 |
 
 - **Smoking inside the home** by anyone: minus 2, never below 0.
-- **Quit mode:** once the quit date has passed, the user counts as "quit less than 1 year" unless they have reported smoking on 3 or more of the last 7 days, in which case they count as current. Single slips do not change status.
-- Years since quitting are counted automatically from the quit date, so the score rises over time without new input.
+- **Quit mode (decision 54).** The quit date is day 1. Up to and including the quit date, Smoke-free counts 0 (level `quitPlan`), as for current smokers. From the next check-in day (which starts at 04:00 local time, as everywhere in this spec), the user counts as "quit less than 1 year", unless they have reported smoking on 3 or more of the last 7 days, in which case they count as current. Single slips do not change status. Choosing "Today" sets the quit date to the current check-in day. Years since quitting are counted from the quit date, so the 1, 5 and 15-year steps come on those anniversaries without new input.
+- *Approved by Dr. Fatima, 1 Dec 2026 (wording above, verbatim).* Her recommendation, adopted in the engine: smoking reported on the quit date itself doesn't count toward the 3-of-7 rule, because that day already scores 0. Built as `tobaccoInputForQuitPlan` in `core-scoring`; the app wires it next (architecture 6.1). This changes how scores are calculated, so the next config version lists it in its release notes.
 - Cutting down does not change the score.
 
 ### 6.4 Fitness and strength (10)
@@ -308,6 +308,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
 ```json
 {
   "version": "v1",
+  "releasedOn": "2026-11-30",
   "minPillarsForScore": 6,
   "levels": { "good": 0.45, "great": 0.80 },
   "weights": {
@@ -341,6 +342,7 @@ The full config also holds every rule and table in section 6, under these keys:
 
 | Rule (section) | Config key |
 |---|---|
+| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 30 Nov 2026, the last change to its values; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
 | Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
 | Valid input ranges (6) | `inputRanges` |
 | Steps: 4,000 to 10,000, or 8,000 from age 60 (6.1) | `activity.steps` (`zeroAt`, `fullAtYounger`, `fullAtOlder`, `olderFromAge`) |

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pillarOrder as pillarIds } from '../calculateScore'
-import { scoringConfigV1 } from './scoringConfig'
+import * as scoringPackage from '../index'
+import { scoringConfigV1, type ScoringConfig } from './scoringConfig'
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0)
 
@@ -58,5 +59,39 @@ describe('scoringConfigV1 integrity', () => {
     expect(isStrictly(sleep.regularity.points.map((point) => point.at), 'ascending')).toBe(true)
     expect(isStrictly(activity.sitting.bands.map((band) => band.upTo), 'ascending')).toBe(true)
     expect(isStrictly(activity.tv.bands.map((band) => band.upTo), 'ascending')).toBe(true)
+  })
+})
+
+const isoDay = /^(\d{4})-(\d{2})-(\d{2})$/
+
+const isRealIsoDay = (value: string): boolean => {
+  const match = isoDay.exec(value)
+  if (!match) return false
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+/** Today as "YYYY-MM-DD" on the earliest clock on Earth (UTC+14), so a config locked today never reads as future. */
+const latestTodayOnEarth = (): string => new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
+/** Every scoring config the package exports (`scoringConfigV1`, later `scoringConfigV2`, ...). */
+const exportedConfigs = Object.entries(scoringPackage).filter(
+  (entry): entry is [string, ScoringConfig] => /^scoringConfigV\d+$/.test(entry[0]),
+)
+
+describe('releasedOn', () => {
+  it('finds the exported configs', () => {
+    expect(exportedConfigs.map(([name]) => name)).toContain('scoringConfigV1')
+  })
+
+  it.each(exportedConfigs)('%s has a real ISO day that is not in the future', (_name, config) => {
+    expect(isRealIsoDay(config.releasedOn)).toBe(true)
+    expect(config.releasedOn <= latestTodayOnEarth()).toBe(true)
+  })
+
+  it('rejects days that are not real ISO days', () => {
+    expect(['2026-02-30', '2026-13-01', '2026-1-05', '30/11/2026', ''].map(isRealIsoDay)).toEqual([false, false, false, false, false])
+    expect(isRealIsoDay('2028-02-29')).toBe(true)
   })
 })

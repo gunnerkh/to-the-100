@@ -35,6 +35,8 @@ export const az: TranslationResource = {
     tryAgain: 'Yenidən cəhd edin',
     loading: 'Yüklənir…',
     close: 'Bağlayın',
+    // Seima, 1 Dec 2026 (inventory 607, G106; needs native review): not "OK" (G75), not "Bəli" (a yes, not an acknowledgement)
+    ok: 'Oldu',
     done: 'Hazırdır',
     changesSaved: 'Dəyişikliklər yadda saxlanıldı.',
     clear: 'Silin',
@@ -840,8 +842,11 @@ export const az: TranslationResource = {
       vapeQuit: 'Hazır olanda tərk etmə planı elektron siqaret üçün də işləyir.',
       // Seima's draft, 1 Dec 2026 (inventory 517; needs native review)
       risesEachYear: 'Tərk etdikdən 1, 5 və 15 il keçəndə xallarınız artır. Burada başqa heç nə əlavə etməyiniz lazım deyil.',
-      // Seima's draft, 1 Dec 2026 (inventory 523, 538; needs native review)
-      pointsFromQuit: 'Xallar tərk etmə tarixinizdən başlayır və sonrakı illərdə artır.',
+      // Seima, 1 Dec 2026 (inventory 523; decision 54, F10; needs native review): "ertəsi günü" = the next day
+      pointsFromQuit: 'Xallar tərk etmə tarixinizin ertəsi günü başlayır və sonrakı illərdə artır.',
+      // Seima, 1 Dec 2026 (inventory 523a, 523b; decision 54; HW, needs native review). Area name G11 with a noun after it.
+      quitDayOne: 'Tərk etmə planınızın 1-ci günü. Tütünsüz sahəsi üzrə xallarınız sabah, ilk tam gününüz bitəndən sonra başlayır.',
+      pointsStartTomorrow: 'Xallar sabah, ilk tam tütünsüz gününüz bitəndən sonra başlayır.',
       why: 'Tütünsüz olmaq uzun və sağlam həyatla ən güclü əlaqəsi olan vərdişdir. Tərk etdikdən 1, 5 və 15 il keçəndə xallar artır.',
       tobaccoStatus: {
         name: 'Tütün və nikotin',
@@ -920,9 +925,10 @@ export const az: TranslationResource = {
     areaRow: 'Ən çox {weight} xal · Elmi əsas: {level}',
     areaRowA11y: '{area}. Ən çox {weight} xal. Elmi əsas: {level}.',
     fitnessComingSoon: 'Funksional test (2 xal): tezliklə',
-    // Seima's draft, 1 Dec 2026 (inventory 585; needs native review and Dr. Fatima's back-translation check)
+    // Seima, 1 Dec 2026 (inventory 585; decision 54, F10; needs native review and Dr. Fatima's back-translation check):
+    // 0 up to and including the quit day ("o gün də daxil olmaqla"), points from the next day ("ertəsi gündən").
     smokeFreeQuit:
-      'Tütün çəkənlər üçün bu sahə tərk etmə tarixinədək 0 xal verir. Həmin tarixdən etibarən xalların bir hissəsini verir. Tərk etmə tarixindən 1, 5 və 15 il keçəndə xal daha da artır.',
+      'Tütün çəkənlər üçün bu sahə tərk etmə gününə qədər, o gün də daxil olmaqla, 0 xal verir. Ertəsi gündən etibarən xalların bir hissəsini verir. Tərk etmə tarixindən 1, 5 və 15 il keçəndə xal daha da artır.',
   },
   help: {
     link: 'Kömək lazımdır?',
@@ -1330,6 +1336,15 @@ export const az: TranslationResource = {
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts (snap-confirm 15.6), reviewed by Seima; `title` from her `choice`
   // draft. `on`, `off` and `loadError` by Seima.
+  // F15 app lock. Seima, 1 Dec 2026 (inventory 600-604; G104, G105; needs native review).
+  appLock: {
+    title: 'To-the-100 kilidlidir',
+    unlock: 'Kilidi açın',
+    stillLocked: 'Hələ də kilidlidir. Yenidən cəhd etmək üçün “Kilidi açın” düyməsinə toxunun.',
+    needsScreenLock: 'Tətbiq kilidindən istifadə etmək üçün əvvəlcə telefonunuzda ekran kilidi quraşdırın.',
+    turnedOffNotice:
+      'Bu telefonda artıq ekran kilidi olmadığı üçün tətbiq kilidi söndürülüb. Ekran kilidini quraşdırandan sonra onu Profil bölməsində yenidən aça bilərsiniz.',
+  },
   me: {
     privacy: {
       title: 'Məxfilik və məlumatlar',
@@ -1338,6 +1353,11 @@ export const az: TranslationResource = {
       on: 'Açıq',
       off: 'Bağlı',
       loadError: 'Bu ayarı yükləmək mümkün olmadı.',
+      // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). "ən azı 1 dəqiqə": it locks at 60 s.
+      appLock: {
+        row: 'Tətbiq kilidi',
+        helper: 'Tətbiqi açanda və ya ondan çıxıb ən azı 1 dəqiqə sonra qayıdanda telefonunuzun ekran kilidini istəyir.',
+      },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // follows onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
       healthData: 'Balınız üçün sağlamlıq məlumatları',
@@ -1381,6 +1401,7 @@ export const az: TranslationResource = {
           choices: 'Nəyə razılıq verdiyinizin və nəyi söndürdüyünüzün qeydi. Seçimlərinizə əməl etdiyimizi göstərmək üçün onu saxlayırıq.',
           healthApp: '{healthApp} tətbiqindəki hər şey. Biz yalnız öz nüsxəmizi silirik.',
         },
+        // "from now on" = "bundan sonra" (Sulaman, #112; Seima confirmed 1 Dec 2026, inventory 592)
         restartLine:
           'Balınız əvvəldən formalaşmağa başlayacaq və bundan sonra {healthApp} tətbiqindən addım və yuxu məlumatları yenidən köçürüləcək. Bunu istəmirsinizsə, əvvəlcə sağlamlıq məlumatlarından istifadəni söndürün.',
         undoLine: 'Bunu geri qaytarmaq mümkün deyil.',
@@ -1400,12 +1421,13 @@ export const az: TranslationResource = {
         retry: 'Yenidən cəhd edin',
         notNow: 'İndi yox',
       },
-      // NEEDS SEIMA AND NATIVE REVIEW, LEGAL: Sulaman's draft from his draft English, in the words of `deleteHealth`.
+      // NEEDS NATIVE LEGAL REVIEW: Sulaman's draft from his draft English, in the words of `deleteHealth`; Seima-reviewed
+      // 1 Dec 2026 (inventory 610-619). `storeNotice` and `wipeFailedBody` changed. English may still change (Halimat).
       deleteAccount: {
         row: 'Hesabınızı silin',
         title: 'Hər şey silinsin?',
         intro: 'Bu, hesabınızı və To-the-100 tətbiqində saxladığınız hər şeyi silir. Sonra tətbiq yenidən əvvəldən başlayır.',
-        storeNotice: 'Hesabınızı silmək {store} mağazasında aldığınız ödənişli tarifi ləğv etmir. Ödənişi dayandırmaq üçün onu orada ləğv edin.',
+        storeNotice: 'Hesabınızı silmək {store} vasitəsilə aldığınız ödənişli tarifi ləğv etmir. Ödənişi dayandırmaq üçün tarifi orada ləğv edin.',
         storeApple: 'App Store',
         storeGoogle: 'Google Play',
         manageSubscription: 'Ödənişli tarifinizi idarə edin',
@@ -1423,7 +1445,7 @@ export const az: TranslationResource = {
         failedTitle: 'Hesabınız silinmədi',
         failedBody: 'Nəsə buna mane oldu və heç nə dəyişmədi. Yenidən cəhd edə bilərsiniz.',
         wipeFailedTitle: 'Hesabınız silindi',
-        wipeFailedBody: 'Məlumatların bu telefondan silinməsi başa çatmadı. Yenidən cəhd edin.',
+        wipeFailedBody: 'Məlumatlarınızın bu telefondan silinməsi başa çatmadı. Yenidən cəhd edin.',
         retry: 'Yenidən cəhd edin',
         notNow: 'İndi yox',
       },

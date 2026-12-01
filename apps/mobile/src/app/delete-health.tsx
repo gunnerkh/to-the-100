@@ -1,7 +1,10 @@
 import { useRouter } from 'expo-router'
 import { DeleteHealthScreen } from '../components'
 import { useOnboarding } from '../hooks'
-import { appDeleteHealthData } from '../privacyDeletionServices'
+import { openAppSync } from '../onboardingServices'
+import { createAppDeleteHealthData } from '../privacyDeletionServices'
+
+const appDeleteHealthData = createAppDeleteHealthData(openAppSync)
 
 // Me → Privacy and data → "Delete my health information" (F15). Pushed, with its own Back arrow.
 const DeleteHealthRoute = () => {
