@@ -1364,6 +1364,9 @@ export const ja: TranslationResource = {
       healthOff: {
         title: '健康情報の利用をオフにしますか？',
         body: 'スコア、各項目のレベル、週のふりかえりはオフになります。すでに保存した記録はそのまま残ります。マイページから、またオンにできます。',
+        // From F15 (decision 51; inventory row 586).
+        bodyWithDelete:
+          'スコア、各項目のレベル、週のふりかえり、健康の数値はオフになり、{healthApp}から歩数と睡眠のデータを読み込むこともなくなります。共有している相手にも、スコアは表示されなくなります。すでに保存した記録はこのスマートフォンに残りますが、使われることはありません。マイページから、保存した記録を削除することも、またオンにすることもできます。',
         // Its own paragraph, only while AI reading is on.
         aiLine: 'AIによる写真・音声の読み取りもオフになります。',
         confirm: 'オフにする',
