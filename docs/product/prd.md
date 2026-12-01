@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.7 (decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
+| Version | 0.8 (decisions 56-58, 1 Dec 2026: Export my data required before public launch, not before the first test build; account-delete retry off in test builds until a hosted project exists; on the day of "Delete my health information" that whole day's steps are dropped. 0.7: decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
 | Last updated | 1 December 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
@@ -235,6 +235,11 @@ Acceptance criteria (health information off and deletion, decision 51):
 - Before any hosted backend, the dialog also says what happens to server copies (after counsel answers EU Q28).
 - Copy by Halimat, AZ and JA by Seima, checked by Dr. Fatima; technical plan by Hirao in the F15 plan.
 - After "Delete my health information", past Apple Health / Health Connect days are never re-imported. If health information is on, new days still come in and the score builds again from them (decision 53; Dr. Fatima agrees).
+- On the day of the deletion, that whole day's steps are dropped, because Apple Health and Health Connect give steps as one daily total; steps come back from the next day. The step 1 line about new data ("from now on") says so (decision 58).
+
+Acceptance criteria (export and account-delete retry, decisions 56-57):
+- "Export my data" must work before public launch; it is not part of the test-build gate (decision 56).
+- The account-delete server retry (store record, Apple token, sign-in record) is built and tested on local Supabase but stays off in test builds until a hosted project exists (decision 57).
 
 Acceptance criteria (app lock, decision 52):
 - When app lock is on, the app locks on every cold start and again after 60 seconds in the background. Coming back within 60 seconds does not ask again.
@@ -242,7 +247,7 @@ Acceptance criteria (app lock, decision 52):
 Acceptance criteria (turning the score back on, decision 55):
 - "Your score is off · Turn it on" (Home, area detail, How your score works) opens the health consent screen. Nothing switches on unless the user agrees there; "Not now" or Back leaves everything off.
 
-External builds (beyond the internal beta) stay blocked until F15 ships both deletion rows: "Delete my health information" and "Delete account".
+External builds (beyond the internal beta) stay blocked until F15 ships both deletion rows: "Delete my health information" and "Delete account". Public launch also needs "Export my data" (decision 56).
 
 ### F16. Notifications (P0)
 At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
