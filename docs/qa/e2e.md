@@ -19,10 +19,10 @@ apps/e2e/
     onboarding-large-text.yaml                    200% text in Azerbaijani: every screen reachable, screenshots
     home-building.yaml           Fewer than 6 areas: "X of 11", no number anywhere; default-text Today layout; loading never 0
     home-check-in-done.yaml      Today after Done: done message, "Check-in, done" row, kept after a restart
-    home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works
+    home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works (last block stale since #112, F15 plan F9)
     home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
     home-score-number.yaml       The number after enough check-ins, seeded with the development-only seed link (section 2)
-    health-off-promise.yaml      Health information off in Me: Home turns score, areas, focus and review off at once and after a restart; no Sleep or Steps rows (fails on A5)
+    health-off-promise.yaml      Health information off in Me: Home turns score, areas, focus and review off at once and after a restart; no Sleep or Steps rows (A5, fixed in #112)
     needhelp-entry-points.yaml   Opened from the check-in Mood card and from Me; "Very low" never opens it
     needhelp-azerbaijan.yaml     Region AZ: 112, then "Talk to someone you trust", then the directory; no other number
     needhelp-not-covered.yaml    Region not covered (en_DE): local emergency fallback, Call 112, directory
@@ -55,7 +55,7 @@ apps/e2e/
     privacy-delete-health-on.yaml      PENDING, SEED: F15 delete my health information with health on: two steps, restart line, Home builds again, still empty after a restart
     privacy-delete-health-off.yaml     PENDING, SEED: health off (bodyWithDelete), delete, "stays off" line, Home "Turn it on" opens the health consent (decision 55), score from nothing
     privacy-delete-health-cancel.yaml  PENDING, SEED: Cancel, back arrow and "Keep it" change nothing; Home keeps its number after a restart
-    privacy-delete-account.yaml        PENDING, SEED: F15 delete my account (phone-only beta): cancel at both steps, then Welcome, still Welcome after a restart (IDs guessed)
+    privacy-delete-account.yaml        PENDING, SEED: F15 delete my account (phone-only beta): cancel at both steps, then Welcome, still Welcome after a restart
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
       connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch)
@@ -97,7 +97,7 @@ apps/e2e/
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
-| health-off-promise | home, seed | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. A4 is fixed (#97). Since 1 Dec it also checks that Today hides the Sleep and Steps rows (F6), which fails on **A5** until Sulaman's fix ([f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)); not `pending`, so it stays red. `home-consent-off` has the same check. Jest twin: `apps/mobile/src/healthOffPromise.test.tsx` (A5 as `it.failing`). |
+| health-off-promise | home, seed | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. A4 is fixed (#97). It also checks that Today hides the Sleep and Steps rows (F6): **A5**, fixed in #112 ([f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)); expected to pass completely, device confirmation in the next quiet window. `home-consent-off` has the same check (its last block is stale since #112: [F15 plan F9](f15-test-plan.md#1-findings-please-read-first)). Jest twin: `apps/mobile/src/healthOffPromise.test.tsx` (the A5 case is a plain `it` and passes). |
 | needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
 | needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
 | snap-photo-gallery, -voice-confirm-edits, -discard, -voice-drinks, -free-limit, -voice-not-understood | snap | Yes | Real IDs from Sulaman's Snap or say (PR #58), the development build's fake AI client. Syntax-checked; first device run still to do. Details: [Snap or say flows](#snap-or-say-flows-malik-30-nov-2026). |
@@ -110,6 +110,7 @@ apps/e2e/
 | area-entry-points, area-building, area-smoke-free, area-health-off, area-focus, scoreinfo-screen | area, pending (+ seed, except area-smoke-free) | No (`--include-pending`) | F8, written before the screens from the [F8 test plan](f8-test-plan.md). Proposed IDs in `apps/e2e/src/areaTestIds.ts`; `areaFlows.test.ts` keeps them in step with [pillar detail 19](../design/pillar-detail.md#19-test-ids) and keeps the ruling copy (K4, K5 as worded in #94, F1, F2). When F8 lands: rename the IDs to Sulaman's in one change, run, remove `pending`. |
 | area-large-text-az, -ja | area, largeText, pending | No | 200% text on 390 x 844 and 360 x 800; a person checks the screenshots. |
 | onboarding-consent-declined | onboarding, pending | No (`--include-pending`) | Waits for Sulaman's change: a declined consent leaves out screens 5-7 and "Not now" never gives consent. Remove `pending` when it lands and the flow passes. |
+| privacy-delete-health-on, -off, -cancel, privacy-delete-account | privacy, seed, pending | No (`--include-pending --dev-server`) | F15. The screens are on main (#112) and set every ID the flows select except `me.deleteHealth.exportLine` (waits for Export). The delete itself is a stub until Sulaman wires Gunduz's functions (#113). `-cancel` and `-account` can pass on main already; `-on` waits for the wiring and Export, `-off` for the wiring and `bodyWithDelete`. Steps to remove `pending`: [F15 test plan 8](f15-test-plan.md#8-from-pending-to-running-when-sulamans-wiring-pr-lands). `privacyFlows.test.ts` checks the IDs against the app and the design, the copy and the two-step rule. |
 
 **What `pnpm test` checks without a device** (`apps/e2e/src/flows.test.ts`): every flow targets `com.tothe100.app`, has a name and known tags, uses only test IDs that follow [section 3](#3-test-id-convention), refers only to subflows that exist, every onboarding flow ends with `finish-onboarding.yaml` (so flows that keep state find Home), there is a 200% text flow in a language other than English, and the language flows expect exactly the tab titles in `packages/core-i18n`. A copy change in `core-i18n` without the flow change fails here, not on a simulator.
 
@@ -387,18 +388,18 @@ Need help: "Change country" is now saved until the user changes it, and unverifi
 **Open for Sulaman** (Home and Need help):
 - Done (Malik, 30 Nov 2026): the seed link (section 2), `home.notBuilt.target.*`, and `home.today.checkInDone` outside the row button; `subflows/check-in-done.yaml` asserts both the ID and the row label.
 
-### F15 test IDs (proposed, Malik, 1 Dec 2026)
+### F15 test IDs (Malik, 1 Dec 2026; on main since #112)
 
-Written before the screens. The pending `privacy-*` flows use only the IDs in `apps/e2e/src/privacyTestIds.ts`; `privacyFlows.test.ts` keeps the two in step. Plan: [f15-test-plan.md](f15-test-plan.md).
+Proposed before the screens (#111); Sulaman's screens (#112) set them. The pending `privacy-*` flows use only the IDs in `apps/e2e/src/privacyTestIds.ts`; `privacyFlows.test.ts` keeps the two in step and checks that every ID the flows select exists in `apps/mobile/src`, except the ones in `privacyIdsAwaitingApp` (today only `me.deleteHealth.exportLine`, which waits for Export my data). When an awaited ID appears in the app, that test fails until the entry is removed. Plan: [f15-test-plan.md](f15-test-plan.md).
 
 | Area | Root | Elements | Source |
 |---|---|---|---|
-| Delete my health information, row | `me.privacy.deleteHealth` | — | [other-screens](../design/other-screens.md) test ID table (Halimat) |
-| Step 1 (pushed screen) | `me.deleteHealth` | `.back`, `.title`, `.intro`, `.deletedList`, `.keptList`, `.restartLine`, `.exportLine`, `.undoLine`, `.continue`, `.cancel`; states `.state.working`, `.state.done`, `.state.failed`; `.done.title`, `.done.body`, `.done.offLine`, `.done.close`; `.failed.title`, `.failed.body`, `.failed.retry`, `.failed.notNow` | Same |
+| Delete my health information, row | `me.privacy.deleteHealth` | — | [other-screens](../design/other-screens.md) test ID table (Halimat); in the app |
+| Step 1 (pushed screen) | `me.deleteHealth` | `.back`, `.title`, `.intro`, `.deletedList`, `.keptList`, `.restartLine`, `.exportLine` (**not in the app yet**: Export), `.undoLine`, `.continue`, `.cancel`; states `.state.working`, `.state.done`, `.state.failed`; `.done.title`, `.done.body`, `.done.offLine`, `.done.close`; `.failed.title`, `.failed.body`, `.failed.retry`, `.failed.notNow` | Same |
 | Step 2 (dialog) | `me.deleteHealthConfirm` | `.title`, `.body`, `.confirm`, `.keep` | Same |
-| Delete my account, row | `me.privacy.deleteAccount` | — | **Guessed** (Malik): no table yet |
-| Step 1 (pushed screen) | `me.deleteAccount` | `.back`, `.title`, `.storeNotice`, `.storeLink`, `.continue`, `.cancel` | **Guessed** |
-| Step 2 (dialog) | `me.deleteAccountConfirm` | `.confirm`, `.keep` | **Guessed** |
+| Delete my account, row | `me.privacy.deleteAccount` | — | Proposed by Malik (#111), used by Sulaman (#112); Halimat to add to the design table |
+| Step 1 (pushed screen) | `me.deleteAccount` | `.back`, `.title`, `.intro`, `.storeNotice`, `.storeLink`, `.healthAppLine`, `.undoLine`, `.continue`, `.cancel`; states `.state.working`, `.state.offline`, `.state.failed`, `.state.wipeFailed`, each with `.<state>.title`, `.<state>.body`, `.<state>.retry` and (not `wipeFailed`) `.<state>.notNow` | Same (`.intro`, `.healthAppLine`, `.undoLine` and the states are Sulaman's additions) |
+| Step 2 (dialog) | `me.deleteAccountConfirm` | `.title`, `.body`, `.confirm`, `.keep` | Same |
 | App lock (decision 52) | `lock.screen` | `lock.title`, `lock.unlock`, `lock.stillLocked`, `lock.needHelp`; dialog `lock.turnedOff` with `lock.turnedOff.ok` | Halimat, other-screens "App lock" (branch `halimat-answers-day1`) |
 | App lock row in Me | `me.privacy.appLock` | `.on`, `.off`, `.needsScreenLock` | Same |
 | Smoke-free points line (decision 54) | `area.detail.pointsFromQuit` | One ID on whichever S2 points line shows (`pointsFromQuit` or `pointsStartTomorrow`) | Halimat, pillar detail 11 and 19 (branch `halimat-answers-day1`). Added to `areaTestIds.ts` and `area-smoke-free.yaml` once that branch is on main: `areaFlows.test.ts` checks every area ID against section 19 on main |
@@ -482,7 +483,12 @@ Added afterwards from the code (no device run): **A4**, turning health informati
 areas, focus and review card off until a restart. Reproduced in Jest (`apps/mobile/src/healthOffPromise.test.tsx`);
 fixed in #97, and that Jest case now passes. The device check is `health-off-promise.yaml`, to run in the next quiet window.
 
-**Next run:** the plan for the next quiet window (A2, A3, A4, Dr. Fatima's health-off checks, then the rest of the
+Also from the code: **A5**, Today kept the Sleep and Steps rows with health off. Fixed in #112 (Jest case passes);
+`health-off-promise` and `home-consent-off` check it on the device in the next quiet window. Neither flow is expected
+to fail on A5 any more. `home-consent-off` does have a stale last block since #112 (decision 55: "Turn it on" opens
+the health-data consent, not the stub): a flow fix, [F15 test plan F9](f15-test-plan.md#1-findings-please-read-first).
+
+**Next run:** the plan for the next quiet window (A2, A3, A4, A5, Dr. Fatima's health-off checks, then the rest of the
 suite) is [device-run-plan-quiet-window.md](device-run-plan-quiet-window.md), with what the founder does first.
 
 ### Before a device run: quiet-machine checklist

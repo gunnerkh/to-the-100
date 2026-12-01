@@ -2,7 +2,10 @@
 # Onboarding with "Not now" on the health-data screen. Expected: the score card shows only the empty track and
 # "Your score is off · Turn it on", no number and no "Building your score"; the focus card and Your areas are
 # hidden; Today and its check-in still work (the app still works for check-ins), without the Sleep and Steps rows
-# (F6; fails on A5 until fixed). The card opens the score consent screen (a "not built yet" stub today).
+# (F6; A5 fixed in #112).
+# STALE LAST BLOCK (F15 test plan finding F9): since #112 (decision 55) "Turn it on" opens the health-data consent
+# (`snap.healthConsent`), no longer the "not built yet" stub this flow still expects at the end. Fix the flow before
+# the next device run; until then it fails at `home.notBuilt` after every other check has passed.
 appId: com.tothe100.app
 name: Home - score consent off, track only
 tags:
@@ -72,7 +75,7 @@ env:
     id: home.area.smokeFree
 - takeScreenshot: home-consent-off-end-${LANGUAGE}
 
-# The card opens the score consent screen (stub).
+# The card opens the score consent screen (stub). STALE since #112: see the header (F15 test plan F9).
 - scrollUntilVisible:
     element:
       id: home.score.state.off

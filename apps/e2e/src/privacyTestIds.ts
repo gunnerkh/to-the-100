@@ -1,14 +1,14 @@
-// PROPOSED test IDs for F15, the two delete paths in Me → Privacy and data, written before the screens exist.
-// Sulaman is building them now; the flows tagged `privacy` + `pending` use only the IDs below. When his screens land:
-// compare this list with his IDs, rename here and in the flows in one change (privacyFlows.test.ts keeps both in
-// step), run the flows, then remove `pending`. Plan: docs/qa/f15-test-plan.md.
+// Test IDs for F15, the two delete paths in Me → Privacy and data. Written before the screens (PR #111); the screens
+// are on main since PR #112 (Sulaman) and set every ID below except `me.deleteHealth.exportLine`, which waits for
+// Export my data (`privacyIdsAwaitingApp`). privacyFlows.test.ts checks both directions against apps/mobile/src.
+// The flows stay `pending` until the delete functions are wired to the screens (Sulaman, after PR #113); the steps to
+// remove `pending` are in docs/qa/f15-test-plan.md section 8.
 //
 // Sources:
 // - "Delete my health information": Halimat's test ID table, docs/design/other-screens.md ("Test IDs" under
 //   "Delete my health information (F15)"). Every ID here is in that table; privacyFlows.test.ts checks it.
-// - "Delete my account": no test IDs in the design or in Hirao's F15 plan yet. GUESSED by Malik on the same pattern
-//   (row under `me.privacy`, step 1 screen root `me.deleteAccount`, step 2 dialog root `me.deleteAccountConfirm`).
-//   Halimat or Sulaman to confirm or rename.
+// - "Delete my account": not in the design table yet. Malik proposed these on the same pattern (PR #111) and Sulaman
+//   used them in PR #112 (renaming his `manageSubscription` to `storeLink`). Halimat to add them to the design table.
 
 /** "Delete my health information": the Privacy and data row, step 1, step 2 and the result states (design table). */
 export const deleteHealthTestIds: readonly string[] = [
@@ -39,7 +39,7 @@ export const deleteHealthTestIds: readonly string[] = [
   'me.deleteHealth.done.close',
 ]
 
-/** "Delete my account": GUESSED (no table in the design yet). */
+/** "Delete my account": Sulaman's screen (PR #112), proposed by Malik in PR #111; not in the design table yet. */
 export const deleteAccountTestIds: readonly string[] = [
   'me.privacy.deleteAccount',
   // Step 1, pushed screen ("Delete everything?").
@@ -59,6 +59,15 @@ export const deleteAccountTestIds: readonly string[] = [
 /** The IDs F15 adds that the flows use. The rest of each flow uses IDs the app already sets (Home, Me, consent). */
 export const proposedPrivacyFlowTestIds: readonly string[] = [...deleteHealthTestIds, ...deleteAccountTestIds]
 
+/**
+ * IDs a privacy flow selects that the app does not set yet, with what each waits for. privacyFlows.test.ts fails when
+ * one of them appears in apps/mobile/src, so the entry goes in the same change that adds the ID to the app.
+ */
+export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {
+  // other-screens: "Only once Export my data exists (F15)". Gunduz builds the server part of Export this round.
+  'me.deleteHealth.exportLine': 'Export my data (F15)',
+}
+
 /** IDs that are F15's: a flow may select one of these only if it is on the proposed list. */
 export const isPrivacyF15Id = (testId: string): boolean =>
   /^me\.(deleteHealth|deleteHealthConfirm|deleteAccount|deleteAccountConfirm)(\.|$)/.test(testId) ||
@@ -73,8 +82,8 @@ export const isPrivacyF15Id = (testId: string): boolean =>
 export const deleteHealthCopy = {
   row: 'Delete my health information',
   title: 'Delete your health information?',
-  // "from now on" (Dr. Fatima's F15 checklist R1/R6; Halimat's branch halimat-answers-day1): the import restarts
-  // from the moment of deletion, not from midnight.
+  // "from now on" (Dr. Fatima's F15 checklist R1/R6; Halimat, PR #110): the import restarts from the moment of
+  // deletion, not from midnight.
   restartLine:
     'Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from now on. To stop that, turn off health information first.',
   undoLine: "This can't be undone.",
@@ -88,19 +97,14 @@ export const deleteHealthCopy = {
     "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
 } as const
 
-/**
- * Design text replaced by a later ruling but still on main until the copy PR merges. The design check accepts it only
- * in place of the line named here; no flow may expect it. DROP this when halimat-answers-day1 is on main.
- */
-export const designTextAwaitingMerge: Partial<Record<keyof typeof deleteHealthCopy, string>> = {
-  restartLine:
-    'Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from today on. To stop that, turn off health information first.',
-}
-
 /** Wording a ruling retired: no flow may expect it on screen. */
 export const retiredPrivacyCopy = ['from today on'] as const
 
-/** Account deletion step 1 title (string inventory row 363, `settings.delete.confirmTitle`; other-screens Me tab). */
+/**
+ * Account deletion step 1 title (string inventory row 363, `settings.delete.confirmTitle`; other-screens Me tab). The
+ * rest of the account copy on main is Sulaman's draft (core-i18n `me.privacy.deleteAccount`), not asserted until
+ * Halimat's final text and Dr. Fatima's check.
+ */
 export const deleteAccountCopy = {
   title: 'Delete everything?',
 } as const

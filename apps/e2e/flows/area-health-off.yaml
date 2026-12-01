@@ -1,7 +1,7 @@
 # Area detail and How your score works with health information off (docs/design/pillar-detail.md 4.2 S1, 5.4,
 # 14.5; F6; test cases 16 and 24; decision 51; F8 test plan H1-H8).
 # Expected after Me → "Health information for your score" → "Turn off":
-#   - Home: no Today Sleep or Steps rows (F6, also A5 in health-off-promise.yaml); the check-in row stays.
+#   - Home: no Today Sleep or Steps rows (F6; A5, fixed in #112, also checked in health-off-promise.yaml); the check-in row stays.
 #   - How your score works (from Me, the only way in while Home hides the areas): "Your score is off · Turn it on",
 #     no What changed; the method text and all 11 area rows unchanged.
 #   - Sleep area detail: no level, "Your score is off" card with the "Turn it on" link (no primary button), What

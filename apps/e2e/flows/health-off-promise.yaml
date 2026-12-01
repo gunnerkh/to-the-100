@@ -7,8 +7,8 @@
 #   - turning health back on in Me (its consent screen) brings the score back and leaves AI reading Off; the next
 #     "Take a photo" asks for AI reading only (the health-data screen does not show again).
 #   - Today keeps the check-in row but hides the Sleep and Steps rows (Dr. Fatima F6, score display rules H1).
-# Known failure: A5 (docs/qa/f8-test-plan.md, found from the code on 1 Dec 2026): TodayCard shows the Sleep and Steps
-# rows with health off; the Jest twin is `it.failing` in apps/mobile/src/healthOffPromise.test.tsx.
+# Fixed: A5 (docs/qa/f8-test-plan.md Q4; #112): TodayCard used to show the Sleep and Steps rows with health off. The
+# Jest twin in apps/mobile/src/healthOffPromise.test.tsx is a plain `it` now. Expected to pass completely.
 # Dialog text: this is today's body. Dr. Fatima's replacement (#94, section 4) and decision 51 (turning health off
 # keeps the data; "Delete my health information" comes with F15) change it; the copy PR updates this line too.
 # Fixed: A4 (docs/qa/e2e-run-2026-12-01.md; #97): Home used to keep the score, areas, focus and review card until a
@@ -85,7 +85,7 @@ env:
 - assertVisible:
     id: me.privacy.aiReading.off
 
-# Home at once, without a restart (A4 fails here today).
+# Home at once, without a restart (A4 failed here before #97).
 - tapOn:
     id: tabs.bar.home
 - extendedWaitUntil:

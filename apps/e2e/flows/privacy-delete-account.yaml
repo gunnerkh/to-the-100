@@ -7,10 +7,13 @@
 #   - Cancel at step 1, the back arrow, and "Keep" at step 2 change nothing.
 #   - Step 2 confirm: the app wipes and opens onboarding screen 1 (Welcome).
 #   - A restart keeping the app's data still opens Welcome: nothing of the old user is left (wipe marker done).
-# TEST IDS ARE GUESSED (no table in the design or the F15 plan yet): apps/e2e/src/privacyTestIds.ts. Only the step 1
-# title text is asserted ("Delete everything?", string inventory row 363); the rest of the copy is not written yet.
-# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). PENDING until F15's account deletion
-# lands. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+# Test IDs: Sulaman's screen (PR #112) uses the IDs proposed in PR #111 (apps/e2e/src/privacyTestIds.ts; not in the
+# design table yet). Only the step 1 title text is asserted ("Delete everything?", string inventory row 363); the rest
+# of the copy on main is Sulaman's draft, waiting for Halimat and Dr. Fatima.
+# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). PENDING: on main the phone-only path
+# already wipes (no server account in a build without EXPO_PUBLIC_SUPABASE_URL), so this flow may pass today; it
+# leaves `pending` with the other privacy flows after a device run (docs/qa/f15-test-plan.md section 8).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account, two steps, then onboarding from the start
 tags:
