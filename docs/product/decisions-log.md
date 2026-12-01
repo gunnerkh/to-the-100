@@ -142,6 +142,16 @@ The founder approved Kataoka's answers K1-K6 to the open questions in the F8 bui
 |---|---|---|---|
 | 47 | Area detail (F8) open questions K1-K6 | **K1:** area detail shows the area's weight ("worth up to 15 of the 100 points") and the user's points within the area ("11 of 15"). The area's contribution to today's total stays in Progress → Why my score moved. **K2:** "Make it my focus" in the middle of a week opens a confirm sheet; the new focus counts from today with its normal target, and days already counted for the old focus stay counted in its history. **K3:** the Me row "Method and sources" is renamed "How your score works" and opens the in-app screen. **K4:** the public method page moves to Coming soon; the "Full method and sources" link is hidden in V1. **K5:** current smokers see no points in Smoke-free (only "Points start from your quit date…"); the score still counts 0 there. **K6:** the quit-mode row on Home opens Smoke-free area detail, which has "Open your quit plan". | K1: the contribution changes when another area is added, which reads as the area changing by itself. K2: a shortened target would be a second number to explain. K4: the in-app screen and Why this matters already list the weights and sources; Hirao builds the page in `apps/web` after the P0s, reading the same content file, and the link comes back then. Added to the PRD's Coming soon list. K5: "0 of 13" in a smoker's biggest area reads as a verdict (UX review finding 4); **Dr. Fatima co-signs** the wording before it ships. K6: one row, one destination for everyone, at the cost of one extra tap for daily quit-plan users. Halimat applies K1-K6 to the [area detail spec](../design/pillar-detail.md); Sulaman builds; Malik covers them in its test cases. |
 
+## Round 16: build order, lawyers and test runs (1 Dec 2026)
+
+The founder agreed with Kataoka's plan of 1 Dec 2026.
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 48 | Order of the remaining P0 features | **F8 (area detail and How your score works) first, then F15 (app lock and deletion), then F16 (notifications), then F7 (health numbers).** | Deletion comes before notifications because it is a compliance need even for the internal beta (decision 42). F8 starts when Hirao's per-area progress count lands. |
+| 49 | Lawyer questions | **The founder sends the lawyer questions this week**, using Dr. Fatima's cover note. | The Azerbaijani lawyer must be hired by 12 December (decision 30), and hosting depends on that advice. The questions cover the UK statement and button, the Azerbaijan consent form, Japan's foreign transfer, US MHMDA "sharing", and erasure after a health withdrawal. |
+| 50 | Device test runs | **Malik's full device runs happen in a quiet window** (simulators and other apps closed, disk and memory freed first), following the checklist in [e2e 7](../qa/e2e.md). | The 30 Nov and 1 Dec runs were unreliable because the Mac was overloaded (#90). |
+
 ## Version 1 scope
 
 **Version 1 (build now)**

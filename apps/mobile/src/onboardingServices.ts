@@ -13,6 +13,8 @@ import { createHealthAdapter } from '@tothe100/platform-health'
 import {
   createOnboardingRepository,
   createWeeklyReviewStateRepository,
+  deleteEncryptedDatabase,
+  expoSecureKeyStore,
   openEncryptedDatabase,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -23,11 +25,20 @@ import { getLocales } from 'expo-localization'
 import { Linking } from 'react-native'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
+import { createHealthConsentChanges } from './healthConsentChanges'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
-import { createAppSync, mealLogSyncTables, onAnyTableChanged, weeklyReviewSyncTables, type AppSync } from './sync'
+import {
+  createAppSync,
+  finishPendingWipe,
+  mealLogSyncTables,
+  onAnyTableChanged,
+  weeklyReviewSyncTables,
+  type AppSync,
+  type PendingWipeSteps,
+} from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
 const deviceRegion = (): string | null => getLocales()[0]?.regionCode ?? null
@@ -90,15 +101,32 @@ export const createAppOnboardingServices = (): OnboardingServices => {
 
 let openingDatabase: Promise<SqlDatabase> | null = null
 
-// One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again.
+// Nothing is scheduled yet (no platform-notifications). TODO(Sulaman): cancel every scheduled local notification here
+// once reminders exist, so a wiped phone does not remind the next person about the earlier one's check-in.
+const cancelScheduledNotifications = async (): Promise<void> => undefined
+
+// The sign-out wipe's steps outside the database (architecture 5.3.3). `db` is the open connection, if any.
+const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> => ({
+  marker: expoSecureKeyStore,
+  deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
+  cancelNotifications: cancelScheduledNotifications,
+})
+
+// One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again. A sign-out wipe
+// that stopped half way (the app was killed) is finished first, so the app never opens a half-deleted database.
 export const openAppDatabase = (): Promise<SqlDatabase> => {
-  openingDatabase ??= openEncryptedDatabase().then(
-    ({ db }) => db,
-    (error: unknown) => {
-      openingDatabase = null
-      throw error
-    },
-  )
+  openingDatabase ??= (async () => {
+    await finishPendingWipe({
+      ...wipeSteps(null),
+      signOut: async () => {
+        await appBackend()?.auth.signOut()
+      },
+    })
+    return (await openEncryptedDatabase()).db
+  })().catch((error: unknown) => {
+    openingDatabase = null
+    throw error
+  })
   return openingDatabase
 }
 
@@ -118,6 +146,7 @@ export const openAppSync = (): Promise<AppSync> => {
       appVersion: Constants.expoConfig?.version ?? '0.0.0',
       newId: randomUUID,
       now: () => new Date(),
+      localData: wipeSteps(db),
     })
   })().catch((error: unknown) => {
     openingSync = null
@@ -125,6 +154,34 @@ export const openAppSync = (): Promise<AppSync> => {
   })
   return openingSync
 }
+
+/**
+ * After `AppSync.wipe` (sign-out, the account-mismatch delete, account deletion): forget the closed database and the
+ * sync built on it, so the next screen opens a fresh database (new key, new device id, no owner). Every provider that
+ * holds a store from the old database must open its store again (the root layout remounts them).
+ */
+export const resetAppServices = (): void => {
+  openingDatabase = null
+  openingSync = null
+  resetListeners.forEach((listener) => listener())
+}
+
+const resetListeners = new Set<() => void>()
+
+/** The root layout remounts its providers when the app services were reset. Returns an unsubscribe. */
+export const onAppServicesReset = (listener: () => void): (() => void) => {
+  resetListeners.add(listener)
+  return () => {
+    resetListeners.delete(listener)
+  }
+}
+
+/** Mismatch screen, "Sign in with the earlier account": leaves the new account's session; the data stays, bound. */
+export const signOutKeepingData = async (): Promise<void> => {
+  await appBackend()?.auth.signOut()
+}
+
+export const isSignedIn = async (): Promise<boolean> => ((await appBackend()?.auth.current())?.userId ?? null) !== null
 
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const sync = await openAppSync()
@@ -173,6 +230,28 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
   )
 }
 
+// Health-data grants and withdrawals made outside onboarding. The app's consent gate (aiConsentServices.ts) notifies
+// it; the onboarding provider listens, so Home, the check-in and meal logs follow the change at once (bug A4).
+export const appHealthConsentChanges = createHealthConsentChanges()
+
+// A local grant or withdrawal, or a decision pulled from another phone. Without sync only the local one is heard.
+const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
+  const unsubscribeLocal = appHealthConsentChanges.subscribe(listener)
+  let unsubscribePull: (() => void) | null = null
+  let isActive = true
+  openAppSync().then(
+    (sync) => {
+      if (isActive) unsubscribePull = sync.onTableChanged('consents', listener)
+    },
+    () => undefined,
+  )
+  return () => {
+    isActive = false
+    unsubscribeLocal()
+    unsubscribePull?.()
+  }
+}
+
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
   const db = await openAppDatabase()
   return createOnboardingStore(createOnboardingRepository(db), {
@@ -181,6 +260,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     newId: randomUUID,
     region: deviceRegion(),
     language: i18n.language,
+    onHealthConsentChanged: onAppHealthConsentChanged,
   })
 }
 

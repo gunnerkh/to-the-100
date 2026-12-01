@@ -55,7 +55,7 @@ jobs:
       # Third-party action pinned to a commit; the CLI version is pinned too.
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: 2.78.1
+          version: 3.4.0
 
       # Only the local Postgres container (with the auth schema), no other Supabase services.
       # It applies every file in supabase/migrations on start. No secrets or remote project needed.

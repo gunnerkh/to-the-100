@@ -1,8 +1,8 @@
 import { getRandomBytes } from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
-import { openDatabaseAsync } from 'expo-sqlite'
+import { deleteDatabaseAsync, openDatabaseAsync } from 'expo-sqlite'
 import { migrations } from './consts/migrations'
-import { buildKeyPragma, getOrCreateDatabaseKey } from './databaseKey'
+import { buildKeyPragma, databaseKeyStorageKey, getOrCreateDatabaseKey } from './databaseKey'
 import { createExpoSqlDatabase } from './expoSqlDatabase'
 import { runMigrations } from './runMigrations'
 import { StorageError } from './StorageError'
@@ -18,6 +18,7 @@ const secureStoreOptions: SecureStore.SecureStoreOptions = {
 export const expoSecureKeyStore: SecureKeyStore = {
   getItem: (key) => SecureStore.getItemAsync(key, secureStoreOptions),
   setItem: (key, value) => SecureStore.setItemAsync(key, value, secureStoreOptions),
+  removeItem: (key) => SecureStore.deleteItemAsync(key, secureStoreOptions),
 }
 
 export type OpenEncryptedDatabaseOptions = {
@@ -72,4 +73,27 @@ export const openEncryptedDatabase = async (options: OpenEncryptedDatabaseOption
     await db.close()
     throw error
   }
+}
+
+export type DeleteEncryptedDatabaseOptions = {
+  name?: string
+  keyStore?: SecureKeyStore
+  /** The open connection, if there is one: closed first, because expo-sqlite refuses to delete an open database. */
+  db?: SqlDatabase | null
+}
+
+/**
+ * Deletes the app database and then its key (sign-out and account deletion, architecture 5.3.3). The file goes first,
+ * so a crash in between leaves a key without a file (a fresh database on the next open), never a file without its key.
+ * Safe to run again after an interrupted wipe: expo-sqlite throws for a missing file, so the file is opened (which
+ * creates an empty one if needed, and reads nothing, so no key is needed) and closed before the delete. The delete also
+ * removes the `-wal`, `-shm` and `-journal` files.
+ */
+export const deleteEncryptedDatabase = async (options: DeleteEncryptedDatabaseOptions = {}): Promise<void> => {
+  const name = options.name ?? defaultDatabaseName
+  if (options.db) await options.db.close()
+  const handle = await openDatabaseAsync(name)
+  await handle.closeAsync()
+  await deleteDatabaseAsync(name)
+  await (options.keyStore ?? expoSecureKeyStore).removeItem(databaseKeyStorageKey)
 }

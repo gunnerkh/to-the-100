@@ -35,6 +35,35 @@ For daily check-ins the windows are applied here, not in the app: `foodFromCheck
 
 The engine applies everything else: component rules, the 12-month rule for health numbers, missing-data handling, levels, the overall score and focus selection.
 
+## Building progress
+
+Each `PillarResult` carries `progress: { have, need, unit } | null` (pillar detail 4.3, build note 20.3). It is the count behind "Building · 2 of 4 days". `unit` is `'days' | 'nights' | 'taps' | 'weeks'`.
+
+```ts
+import { calculateScore, isBuilding, pillarProgress } from '@tothe100/core-scoring'
+
+const sleep = calculateScore(input).pillars.find((entry) => entry.id === 'sleep')
+sleep.progress // { have: 2, need: 4, unit: 'nights' }
+isBuilding(sleep) // true: not measured, 0 < have < need
+
+pillarProgress('sleep', input) // the same count, straight from the input
+```
+
+- It reads the same input counts and `config.minimumData` the score uses, so `have >= need` is true exactly when the pillar is measured. A count without its value (step days with no average) counts as 0.
+- `have = 0` is Not added (S3), `0 < have < need` is Building (S4).
+- `null` when one answer measures the pillar for this user, so it is never Building: Smoke-free (quit mode included), Body, Purpose, Health numbers, non-drinkers, a close-people answer, a VO2 max value, a WHO-5 answer.
+- Screens read `progress` from the stored `ScoreResult`; call `pillarProgress` directly only where the input is at hand (tests, the input builder).
+
+| Pillar | Counted | Unit | Need (v1) |
+|---|---|---|---|
+| Activity | days with steps (pushes for wheelchair users) in the last 7 | days | 4 |
+| Food | logged days in the last 7 | days | 3 |
+| Alcohol | answered days in the last 7 | days | 4 |
+| Sleep | nights in the last 7 | nights | 4 |
+| Mood | mood taps in the last 30 days | taps | 8 |
+| Fitness and strength | weeks with a strength answer in the last 4 | weeks | 2 |
+| Family and friends | weeks answered in the last 4 | weeks | 2 |
+
 ## Config
 
 All weights, thresholds and tables are in `src/consts/scoringConfig.ts` (`scoringConfigV1`). Change values there, bump `version`, and keep the spec in sync. Values marked provisional in the spec still need clinical-advisor sign-off.
@@ -49,4 +78,4 @@ Covers the 12 test cases in spec section 12 plus missing-data, level, health-num
 
 ## Public API
 
-`index.ts` exports only what apps need: `calculateScore`, `combinePillars`, `pickFocus`, `levelFor`, `scoringConfigV1` and the input, result and config types. Pillar scorers and math helpers are internal; tests import them directly from `src/`.
+`index.ts` exports only what apps need: `calculateScore`, `combinePillars`, `pickFocus`, `levelFor`, `pillarProgress`, `isBuilding`, `scoringConfigV1` and the input, result, progress and config types. Pillar scorers and math helpers are internal; tests import them directly from `src/`.

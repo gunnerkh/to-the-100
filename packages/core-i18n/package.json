@@ -2,13 +2,18 @@
   "name": "@tothe100/core-i18n",
   "private": true,
   "type": "module",
-  "exports": { ".": "./index.ts" },
+  "exports": {
+    ".": "./index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@formatjs/intl-getcanonicallocales": "3.4.0",
+    "@formatjs/intl-locale": "5.5.0",
+    "@formatjs/intl-pluralrules": "7.1.0",
     "i18next": "^27.2.10",
     "i18next-icu": "^2.7.1",
     "intl-messageformat": "^12.2.1"

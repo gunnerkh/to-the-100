@@ -20,6 +20,11 @@ export type SyncOutboxRepository = {
   unparkAll: () => Promise<void>
   pendingIds: (table: string, operation?: SyncOperation) => Promise<Set<string>>
   size: () => Promise<number>
+  /**
+   * Changes that have not reached the server, parked ones included (unlike `size`), product events left out: the
+   * count the sign-out warning shows (architecture 5.3.3).
+   */
+  unsyncedCount: () => Promise<number>
 }
 
 const sequenceKey = 'outbox.sequence'
@@ -143,4 +148,7 @@ export const createSyncOutboxRepository = (db: SqlDatabase): SyncOutboxRepositor
   },
 
   size: async () => (await db.getFirst<{ waiting: number }>('SELECT count(*) AS waiting FROM sync_outbox WHERE parked = 0'))?.waiting ?? 0,
+
+  unsyncedCount: async () =>
+    (await db.getFirst<{ unsynced: number }>("SELECT count(*) AS unsynced FROM sync_outbox WHERE table_name <> 'events'"))?.unsynced ?? 0,
 })

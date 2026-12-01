@@ -1,6 +1,10 @@
 export {
   appPullTables,
+  bindAccount,
+  boundRpc,
+  countUnsynced,
   createAppSync,
+  localOnlyRecordTables,
   mealLogSyncTables,
   onAnyTableChanged,
   parkedEventName,
@@ -8,7 +12,9 @@ export {
   unparkAfterUpdate,
   weeklyReviewSyncTables,
 } from './appSync'
-export type { AppSync, AppSyncBackend, AppSyncDependencies } from './appSync'
+export type { AccountBinding, AppSync, AppSyncBackend, AppSyncDependencies, SignOutCheck } from './appSync'
+export { finishPendingWipe, runLocalDataWipe, wipePendingKey } from './localDataWipe'
+export type { LocalDataWipeSteps, PendingWipeSteps, WipeMarkerStore, WipeMode } from './localDataWipe'
 export {
   createOutboxAdapter,
   createSyncStoreAdapter,

@@ -1,6 +1,6 @@
-import { Stack } from 'expo-router'
+import { Stack, usePathname, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { CheckInProvider, MealLogProvider, OnboardingProvider, SyncProvider, WeeklyReviewProvider } from '../components'
 import { withAppDevClock } from '../debugSeedServices'
@@ -8,6 +8,7 @@ import { i18n } from '../i18n'
 import {
   appLifecycle,
   createAppOnboardingServices,
+  onAppServicesReset,
   openAppCheckInStore,
   openAppMealLogStore,
   openAppOnboardingStore,
@@ -19,10 +20,28 @@ import {
 const RootLayout = () => {
   // The dev clock (debugSeedServices.ts) only in a development build bundled with EXPO_PUBLIC_E2E_SEED=1.
   const services = useMemo(() => withAppDevClock(createAppOnboardingServices()), [])
+  const router = useRouter()
+  const pathname = usePathname()
+  // After a sign-out wipe the providers hold stores of the deleted database: a new key remounts them all, and they
+  // open a fresh database (architecture 5.3.3).
+  const [servicesGeneration, setServicesGeneration] = useState(0)
+  useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
+  // Sync tells this on every pass it refuses; open the screen once, not again while it is open.
+  const pathnameRef = useRef(pathname)
+  pathnameRef.current = pathname
+  const showAccountMismatch = useCallback(() => {
+    if (pathnameRef.current !== '/account-mismatch') router.push('/account-mismatch')
+  }, [router])
 
   return (
     <I18nextProvider i18n={i18n}>
-      <SyncProvider openSync={openAppSync} onForeground={appLifecycle.onForeground} onBackground={appLifecycle.onBackground}>
+      <SyncProvider
+        key={servicesGeneration}
+        openSync={openAppSync}
+        onForeground={appLifecycle.onForeground}
+        onBackground={appLifecycle.onBackground}
+        onAccountMismatch={showAccountMismatch}
+      >
         <OnboardingProvider openStore={openAppOnboardingStore} services={services}>
           <WeeklyReviewProvider openStore={openAppWeeklyReviewStore}>
             <CheckInProvider openStore={openAppCheckInStore}>
@@ -37,6 +56,9 @@ const RootLayout = () => {
                   <Stack.Screen name="ai-consent" options={{ presentation: 'fullScreenModal' }} />
                   {/* The health-data consent from Me when it is off (consent ruling 3). */}
                   <Stack.Screen name="health-consent" options={{ presentation: 'fullScreenModal' }} />
+                  {/* Sign out from Me, and "This phone has data from another account" (architecture 5.3.3). */}
+                  <Stack.Screen name="sign-out" options={{ presentation: 'fullScreenModal' }} />
+                  <Stack.Screen name="account-mismatch" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
                   {/* Pushed screens without the tab bar (weekly review section 3). Back is handled inside, step by
                       step, so the edge swipe is off rather than leaving the whole review. */}
                   <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />

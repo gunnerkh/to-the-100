@@ -120,6 +120,7 @@ describe('scoring spec section 12 test cases', () => {
       fraction,
       level: 'good',
       components: [],
+      progress: null,
     }))
     expect(combinePillars(pillars).score).toBe(68)
   })
@@ -193,6 +194,7 @@ describe('missing data and overall score', () => {
       fraction: 0.125,
       level: 'gettingStarted',
       components: [],
+      progress: null,
     }))
     expect(combinePillars(pillars).score).toBe(13)
   })

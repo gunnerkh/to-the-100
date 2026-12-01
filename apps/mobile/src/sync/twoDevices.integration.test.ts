@@ -10,6 +10,7 @@ import {
   createAuthService,
   createBackendClient,
   createChunkedSessionStorage,
+  type AuthService,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
 import { createOnboardingRepository, type SqlDatabase } from '@tothe100/platform-storage'
@@ -45,7 +46,7 @@ const memoryKeyStore = (): SecureKeyValueStore => {
   }
 }
 
-type Phone = { name: string; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore }
+type Phone = { name: string; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore; auth: AuthService }
 
 const realFetch = nodeFetch as unknown as typeof fetch
 
@@ -86,7 +87,7 @@ const openPhone = async (name: string, email: string, { consent = true } = {}): 
   })
   sync.stop()
   const checkIns = createCheckInStore(sync.checkIns, { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId })
-  const phone = { name, db, sync, checkIns }
+  const phone = { name, db, sync, checkIns, auth }
   // The health-data consent recorded in onboarding reaches the server first, so the counts below are the test's own.
   if (consent) await syncOk(phone)
   return phone
@@ -323,5 +324,30 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect((await serverRows(userId)).filter((row) => row.day === '2026-11-28')).toEqual([])
     // Still queued on the phone, for when consent is given.
     expect(await phoneC.sync.outbox.size()).toBe(1)
+  })
+
+  // Architecture 5.3.3: the database belongs to the first account. Account B signing in on phone A never syncs.
+  it('another account signing in on phone A: no push and no pull, and the app is told', async () => {
+    const otherEmail = `other-account-${randomUUID()}@example.test`
+    const { data, error } = await admin().auth.admin.createUser({ email: otherEmail, email_confirm: true })
+    if (error || !data.user) throw new Error('Could not create the second test user')
+    const otherUserId = data.user.id
+    try {
+      const phoneA = await openPhone('A', email)
+      await phoneA.checkIns.saveAnswers('2026-11-27', { mood: 2 })
+      const mismatch = jest.fn()
+      phoneA.sync.onAccountMismatch(mismatch)
+
+      expect(await phoneA.auth.verifyEmailCode(otherEmail, await emailCode(otherEmail))).toBe('signedIn')
+
+      expect(await phoneA.sync.syncNow()).toBe('notAllowed')
+      expect(mismatch).toHaveBeenCalled()
+      expect(await phoneA.sync.accountBinding()).toBe('otherAccount')
+      expect(await serverRows(otherUserId)).toEqual([])
+      // Still queued for the first account.
+      expect(await phoneA.sync.outbox.size()).toBe(1)
+    } finally {
+      await admin().auth.admin.deleteUser(otherUserId)
+    }
   })
 })
