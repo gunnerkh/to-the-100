@@ -109,7 +109,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, isHealthOn, onClose }: De
       <BulletList items={deleteHealthDeletedItems.map((item) => t(`me.privacy.deleteHealth.deleted.${item}`, { healthApp }))} testID="me.deleteHealth.deletedList" />
       <AppText variant="question">{t('me.privacy.deleteHealth.keptTitle')}</AppText>
       <BulletList items={deleteHealthKeptItems.map((item) => t(`me.privacy.deleteHealth.kept.${item}`, { healthApp }))} testID="me.deleteHealth.keptList" />
-      {/* Decision 53: past days are never copied back after a delete, so the score starts again "from today on". */}
+      {/* Decision 53: past days are never copied back after a delete, so the score starts again "from now on". */}
       {isHealthOn ? <AppText testID="me.deleteHealth.restartLine">{t('me.privacy.deleteHealth.restartLine', { healthApp })}</AppText> : null}
       {/* TODO(Sulaman): `exportLine` ("To keep a copy, export your data first.") once Export my data exists (F15). */}
       <AppText testID="me.deleteHealth.undoLine">{t('me.privacy.deleteHealth.undoLine')}</AppText>

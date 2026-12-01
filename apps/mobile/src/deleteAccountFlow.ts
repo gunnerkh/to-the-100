@@ -33,7 +33,7 @@ export type DeleteAccountServices = {
 export type DeleteAccountFlow = {
   /** "Continue" on step 1: opens the confirm dialog. Nothing is deleted yet. */
   askToConfirm: () => void
-  /** "Keep my account", or closing the dialog: back to step 1 with nothing changed. */
+  /** "Keep account", or closing the dialog: back to step 1 with nothing changed. */
   keep: () => void
   /** "Delete" in the dialog, or "Try again": server first, then the phone (plan 6, the order). */
   confirm: () => Promise<void>

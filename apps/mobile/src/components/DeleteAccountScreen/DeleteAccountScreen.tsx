@@ -103,7 +103,7 @@ export const DeleteAccountScreen = ({ deleteAccountOnServer, wipePhone, onDelete
         role="link"
         label={t('me.privacy.deleteAccount.manageSubscription')}
         onPress={() => void Linking.openURL(Platform.OS === 'ios' ? storeSubscriptionUrls.ios : storeSubscriptionUrls.android).catch(() => undefined)}
-        testID="me.deleteAccount.manageSubscription"
+        testID="me.deleteAccount.storeLink"
       />
       <AppText testID="me.deleteAccount.healthAppLine">{t('me.privacy.deleteAccount.keptHealthApp', { healthApp })}</AppText>
       <AppText testID="me.deleteAccount.undoLine">{t('me.privacy.deleteAccount.undoLine')}</AppText>

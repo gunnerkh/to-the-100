@@ -1423,7 +1423,7 @@ export const en = {
         },
         // Only while health information is on.
         restartLine:
-          'Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from today on. To stop that, turn off health information first.',
+          'Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from now on. To stop that, turn off health information first.',
         undoLine: "This can't be undone.",
         continue: 'Continue',
         cancel: 'Cancel',
@@ -1458,8 +1458,8 @@ export const en = {
         cancel: 'Cancel',
         confirmTitle: 'Delete your account now?',
         confirmBody: "Your account and everything in it are deleted straight away. This can't be undone.",
-        confirm: 'Delete',
-        keep: 'Keep my account',
+        confirm: 'Delete account',
+        keep: 'Keep account',
         working: 'Deleting your account…',
         offlineTitle: "You're offline",
         offlineBody: 'Connect to the internet to delete your account. Nothing was changed.',

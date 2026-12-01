@@ -8,11 +8,11 @@ import { isSignedIn, openAppSync } from './onboardingServices'
 /**
  * "Delete my health information".
  *
- * TODO(Gunduz): the server part (plan 5.3): `erase_my_health_data()`, the health epoch on `sync_push` and
- * `sync_pull`, and `healthErasePending` blocking sync until the server erase succeeds.
- * TODO(Sulaman): the phone part (plan 5.2), next PR: `eraseHealthData` in platform-storage in one transaction with
- * the table classification, `healthImportSince` so past Health days are never copied back (decision 53), and the
- * store resets. This function then runs the phone erase and sets the pending flag for Gunduz's sync step.
+ * TODO(Gunduz): replace this stub (Hirao's F15 plan, PR #109, section 2.1 moves the local erase to Gunduz too):
+ * the phone erase (`eraseHealthData` in one transaction, with the table classification), `healthImportSince` so past
+ * Health days are never copied back (decision 53, "from now on"), `healthErasePending` and the health epoch in sync,
+ * and `erase_my_health_data()` on the server. Resolve only once the phone data is deleted.
+ * Sulaman then wires the in-memory store resets after a delete (Home shows "no data yet").
  *
  * Until then it deletes nothing and rejects, so the screen shows "Your health information wasn't deleted … nothing
  * was changed", which is true. It must never resolve without deleting: the done state promises the data is gone.

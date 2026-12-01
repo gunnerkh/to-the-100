@@ -72,9 +72,9 @@ describe('Delete my health information', () => {
     expect(screen.queryByText(/\{healthApp\}/)).toBeNull()
   })
 
-  it('health on: says the score starts again and only days from today on come back (decision 53)', async () => {
+  it('health on: says the score starts again and only data from now on comes back (decision 53)', async () => {
     await renderScreen({ isHealthOn: true })
-    expect(screen.getByTestId('me.deleteHealth.restartLine')).toHaveTextContent('from today on', { exact: false })
+    expect(screen.getByTestId('me.deleteHealth.restartLine')).toHaveTextContent('from now on', { exact: false })
   })
 
   it('health off: no restart line', async () => {
@@ -191,7 +191,7 @@ describe('Delete my account', () => {
     await renderScreen()
     expect(screen.getByTestId('me.deleteAccount.title')).toHaveTextContent('Delete everything?')
     expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent("doesn't cancel a paid plan", { exact: false })
-    expect(screen.getByTestId('me.deleteAccount.manageSubscription')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.storeLink')).toBeTruthy()
     expect(screen.getByTestId('me.deleteAccount.undoLine')).toHaveTextContent("This can't be undone.")
   })
 
@@ -203,10 +203,13 @@ describe('Delete my account', () => {
     expect(wipePhone).not.toHaveBeenCalled()
   })
 
-  it('"Keep my account" on step 2 returns to step 1 and deletes nothing', async () => {
+  it('"Keep account" on step 2 returns to step 1 and deletes nothing', async () => {
     const { deleteAccountOnServer, wipePhone, onClose } = await renderScreen()
     await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
     expect(screen.getByTestId('me.deleteAccountConfirm.title')).toHaveTextContent('Delete your account now?')
+    // Dr. Fatima: the buttons name what they act on.
+    expect(screen.getByTestId('me.deleteAccountConfirm.confirm')).toHaveTextContent('Delete account')
+    expect(screen.getByTestId('me.deleteAccountConfirm.keep')).toHaveTextContent('Keep account')
     await fireEvent.press(screen.getByTestId('me.deleteAccountConfirm.keep'))
     expect(screen.queryByTestId('me.deleteAccountConfirm')).toBeNull()
     expect(screen.getByTestId('me.deleteAccount.title')).toBeTruthy()
@@ -252,5 +255,25 @@ describe('Delete my account', () => {
     expect(screen.queryByTestId('me.deleteAccount.wipeFailed.notNow')).toBeNull()
     await fireEvent.press(screen.getByTestId('me.deleteAccount.wipeFailed.retry'))
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+  })
+})
+
+// The IDs Malik's F15 flows select (PR #111, apps/e2e/src/privacyTestIds.ts). `me.deleteHealth.exportLine` is left
+// out on purpose: the line waits for Export my data.
+describe('F15 test IDs used by the Maestro flows', () => {
+  it('step 1 and step 2 of both flows carry them', async () => {
+    await render(<DeleteHealthScreen deleteHealthData={jest.fn(async () => undefined)} isHealthOn onClose={jest.fn()} />)
+    for (const id of ['back', 'title', 'intro', 'deletedList', 'keptList', 'restartLine', 'undoLine', 'continue', 'cancel']) {
+      expect(screen.getByTestId(`me.deleteHealth.${id}`)).toBeTruthy()
+    }
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    for (const id of ['title', 'body', 'confirm', 'keep']) expect(screen.getByTestId(`me.deleteHealthConfirm.${id}`)).toBeTruthy()
+
+    await render(<DeleteAccountScreen deleteAccountOnServer={jest.fn()} wipePhone={jest.fn()} onDeleted={jest.fn()} onClose={jest.fn()} />)
+    for (const id of ['back', 'title', 'storeNotice', 'storeLink', 'continue', 'cancel']) {
+      expect(screen.getByTestId(`me.deleteAccount.${id}`)).toBeTruthy()
+    }
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
+    for (const id of ['confirm', 'keep']) expect(screen.getByTestId(`me.deleteAccountConfirm.${id}`)).toBeTruthy()
   })
 })
