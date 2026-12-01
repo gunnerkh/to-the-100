@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1, 29 Nov 2026. **Not legal advice.** For the founder and counsel (EU/UK, Japan, Azerbaijan, US) to review before it is published. Placeholders in `{braces}` stay until the founder decides them |
+| Status | Draft 0.2, 1 Dec 2026 (0.1: 29 Nov 2026). **Not legal advice.** For the founder and counsel (EU/UK, Japan, Azerbaijan, US) to review before it is published. Placeholders in `{braces}` stay until the founder decides them |
+| Changes in 0.2 | Founder decisions 51, 53 and 55 (1 Dec 2026): turning health information off keeps what is saved, unused; "Delete my health information" (F15) is the separate way to delete it; deleted days are never copied back; turning health back on always shows the agreement again. "Where it's kept" and "How to stop and delete" rewritten; `{DELETE_IMPORTED_PATH}` resolved; new placeholders `{SERVER_COPIES_ON_HEALTH_OFF}` and `{DELETE_HEALTH_SERVER_SCOPE}`. Build rules: [F15 consent checklist](f15-consent-checklist.md) |
 | Author | Dr. Fatima (clinical and compliance). Translations: Seima, then native review (glossary step 4) |
 | Why this exists | The Health Connect guide says the rationale activity "must display the same privacy policy you provide for your app in the Google Play Console" ([Get started](https://developer.android.com/health-and-fitness/guides/health-connect/develop/get-started)). The Play policy says the privacy policy must say what health data is accessed, how it is "used, stored, and potentially shared (including with any third parties)", retention and deletion, and security ([Health apps policy FAQ](https://support.google.com/googleplay/android-developer/answer/12991134)). Review notes: [crisis and paywall review 4 and 6](crisis-and-paywall-review.md#4-health-connect-rationale-screen-permissions-33) |
 | Used by | The published privacy policy (web), the policy bundled in the app, and the Health Connect rationale screen ([permissions 3.3](../design/permissions.md#33-health-connect-rationale-screen-how-to-the-100-uses-your-health-data)), which shows this section first, word for word |
@@ -13,7 +14,8 @@
 1. **One text, three places.** The section below is copied word for word into the web policy, the bundled policy and the rationale screen. Any change goes through a PR that updates all three and the policy version number.
 2. **It must match the manifest.** Section A lists only the Health Connect permissions the release build actually requests. Before each release, delete the rows for permissions that are not in the merged manifest, and add rows (with Dr. Fatima's review) for new ones. Malik's manifest check (review HC7) also compares the manifest with this table.
 3. **It must match the Play Console:** the Data safety form and the Health apps declaration use the same data types and purposes.
-4. Plain words, no health judgements, no disease names (compliance 2.2, 2.3). "We never say whether a reading is high or low" is the one approved use of those words (batch 2 row 261, approved by Dr. Fatima: it denies a judgement rather than making one).
+4. **It must match the build.** Every statement about stopping, keeping and deleting must be true of the build that shows it (the phone-only beta has no server copy; see the placeholders in 3.1). A promise about deletion that the build doesn't keep is a deceptive practice risk (FTC Act s. 5) and breaks GDPR Art. 5(1)(a) transparency.
+5. Plain words, no health judgements, no disease names (compliance 2.2, 2.3). "We never say whether a reading is high or low" is the one approved use of those words (batch 2 row 261, approved by Dr. Fatima: it denies a judgement rather than making one).
 
 ## 2. Permissions we request (for Hirao, Sulaman, Gunduz and the Play declaration)
 
@@ -64,7 +66,7 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 >
 > - **On your phone:** the detailed records stay on your phone, in an encrypted database. They are deleted when you delete the app or your account.
 > - **On our servers:** only daily totals are saved to your account (for example your steps per day, when you slept, your latest weight, and the date of your latest blood pressure reading). They are encrypted and stored {STORAGE_REGION}. Our hosting provider stores them for us under a contract and may not use them for anything else.
-> - We keep daily totals while you have an account.
+> - We keep daily totals until you delete your health information or your account (see "How to stop and delete" below). Turning health information off doesn't delete them.
 >
 > **Who can see it**
 >
@@ -80,8 +82,13 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 >
 > **How to stop and delete**
 >
-> - **Stop reading:** turn off any item in Health Connect, or in To-the-100 under Me → Connected data. We stop reading straight away. Daily totals we already saved stay in your account until you delete them{DELETE_IMPORTED_PATH} or delete your account.
-> - **Delete:** delete your account in Me → Privacy and data. Everything, including the daily totals from Health Connect, is deleted from our servers within 30 days, backups included. You can also download a copy of your data first in Me → Privacy and data.
+> - **Stop reading one item:** turn it off in Health Connect, or in To-the-100 under Me → Connected data. We stop reading it straight away. What we already copied stays until you delete it (below).
+> - **Turn off health information:** in Me → Privacy and data. We stop reading from Health Connect and stop using your health information for your score straight away. What you've already saved stays on your phone but isn't used, synced or sent anywhere, so it's still there if you turn health information back on. {SERVER_COPIES_ON_HEALTH_OFF}
+> - **Turn it back on:** we always show you the agreement again first. Nothing turns back on until you agree.
+> - **Delete your health information and keep your account:** in Me → Privacy and data → Delete my health information. It takes two steps, and the first one lists what is deleted and what stays. Everything we copied from Health Connect is deleted from your phone{DELETE_HEALTH_SERVER_SCOPE}. Health Connect keeps its own data: we only delete our copy. We keep a record of what you agreed to and turned off, with no health information in it, to show we followed your choices.
+> - **After you delete:** we never copy back the days you deleted. If health information is still on, we copy only new data, from the moment you deleted onwards. To stop that, turn off health information first.
+> - **Delete your account:** in Me → Privacy and data → Delete my account. Everything, including the data from Health Connect, is deleted from your phone and from our servers straight away, and from our backup copies within 30 days.
+> - **Keep a copy first:** you can download your data in Me → Privacy and data → Export my data.
 >
 > **How we protect it**
 >
@@ -104,13 +111,19 @@ Not in Health Connect, so asked in the app instead: birth year, sex and wheelcha
 | "We don't send Health Connect data to AI services" | Gunduz confirms that no Health Connect value is ever in an AI request (AI reads only photos and voice, compliance 5) | Must be true before publishing |
 | "the date of your latest blood pressure reading" in the server list | Same as HC4 | — |
 | Mindfulness and VO2 max rows | Final type list (permissions R4) | Rows deleted if not requested |
-| `{DELETE_IMPORTED_PATH}` | Hirao and Halimat: is there (or will there be) a way to delete the imported daily totals without deleting the account, for example Me → Connected data → "Delete data from Health Connect"? Recommended, because GDPR Art. 17 and APPI let users ask for deletion of part of their data | If yes: ", in Me → Connected data,". If not built for v1: replace with ", by writing to {PRIVACY_EMAIL}," |
+| ~~`{DELETE_IMPORTED_PATH}`~~ | **Resolved, 1 Dec 2026 (decision 51):** the path is Me → Privacy and data → Delete my health information (F15), now written into the text. It deletes all health information, not only the Health Connect totals; there is no Health-Connect-only delete in v1 | — |
+| `{SERVER_COPIES_ON_HEALTH_OFF}` | Counsel: EU Q28, Japan Q23, Azerbaijan Q17 (must server copies be erased after a withdrawal without a request?) | **Phone-only builds:** removed (there is no server copy). **Hosted backend, counsel says keeping is allowed:** "Copies already saved to your account stay there, unused, until you delete them." **Counsel says erase:** "Copies already saved to our servers are deleted within {N} days." and the health-off dialog changes the same way (compliance 3.3, ruling item 8) |
+| `{DELETE_HEALTH_SERVER_SCOPE}` | Gunduz's server erase, health epoch and backup rule built and tested (F15 plan 5.3; [F15 checklist](f15-consent-checklist.md) H-S items) | **Phone-only builds:** empty (the sentence ends "from your phone."). **Hosted backend:** ", from your other phones and from our servers straight away, and from our backup copies within 30 days" |
+| "never copy back the days you deleted" | Decision 53; `healthImportSince` built as in the [F15 checklist](f15-consent-checklist.md) R1-R6, including new phones and sign-in again | Line not published until R1-R6 pass Malik's tests |
+| "deleted … from our servers straight away, and from our backup copies within 30 days" (account) | Gunduz's `delete-account` (live data deleted in step 1), backup expiry of 30 days or less, restore runbook replaying deletions | Phone-only builds: "Everything is deleted from your phone." Never promise a time the build doesn't meet (FTC Act s. 5, GDPR Art. 5(1)(a)) |
+| "On your phone: the detailed records stay on your phone" | Hirao: the F15 plan says the app stores no raw Health samples, only daily totals (`health_daily`), while compliance 3.4 lists raw samples on the phone. Which is true? | If only daily totals are kept: "On your phone: daily totals are kept on your phone, in an encrypted database." Fix 3.4 the same way |
+| "We keep a record of what you agreed to and turned off" | Counsel confirms consent records may be kept after a health delete (EU Q28, Japan Q23, Azerbaijan Q17(b)) | Keep: it matches the approved `kept.choices` copy and claims no legal duty |
 | Sharing line: steps, score, focus progress | Matches "What I share" in [other-screens](../design/other-screens.md) (Score, Steps, Check-in done, Focus progress; never mood, alcohol, smoking, weight, health numbers). If that list changes, this line changes | — |
 | "except where the law requires us to" | Counsel: confirm wording per market | Keep |
 
 ### 3.2 Translations
 
-AZ and JA versions are written by Seima from this English and checked by the native reviewers and counsel in each market (Japan: APPI wording for the purposes of use; Azerbaijan: language requirement, lawyer question 15). Area names are in quotes and must match the glossary. All three versions carry the same version number.
+AZ and JA versions are written by Seima from this English and checked by the native reviewers and counsel in each market (Japan: APPI wording for the purposes of use; Azerbaijan: language requirement, lawyer question 15). Area names are in quotes and must match the glossary. All three versions carry the same version number. **Seima (0.2):** the "Where it's kept" last bullet and the whole "How to stop and delete" block are new; the row and screen names ("Delete my health information", "Delete my account", "Export my data", "Privacy and data") must match the in-app keys word for word (`me.privacy.deleteHealth.row` and the F15 rows).
 
 ## 4. How it appears in the app (summary; the screen spec is permissions 3.3)
 

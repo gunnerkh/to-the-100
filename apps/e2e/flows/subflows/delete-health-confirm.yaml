@@ -1,0 +1,37 @@
+# From step 1 of "Delete my health information": Continue → step 2 dialog (checked) → Delete → the done state.
+# The two steps are the rule (decision 51, Dr. Fatima item 4): Delete is only ever reached through Continue.
+# PENDING with the flows that use it (IDs: apps/e2e/src/privacyTestIds.ts).
+appId: com.tothe100.app
+---
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.continue
+- tapOn:
+    id: me.deleteHealth.continue
+- extendedWaitUntil:
+    visible:
+      id: me.deleteHealthConfirm
+    timeout: 3000
+- assertVisible:
+    id: me.deleteHealthConfirm.title
+    text: 'Delete your health information now\?'
+- assertVisible:
+    id: me.deleteHealthConfirm.body
+    text: 'It.s deleted from this phone straight away\. This can.t be undone\.'
+- assertVisible:
+    id: me.deleteHealthConfirm.keep
+    text: 'Keep it'
+- assertVisible:
+    id: me.deleteHealthConfirm.confirm
+    text: 'Delete'
+- tapOn:
+    id: me.deleteHealthConfirm.confirm
+- extendedWaitUntil:
+    visible:
+      id: me.deleteHealth.state.done
+    timeout: 10000
+- assertVisible:
+    id: me.deleteHealth.done.title
+    text: 'Your health information is deleted'
+- assertVisible:
+    id: me.deleteHealth.done.body

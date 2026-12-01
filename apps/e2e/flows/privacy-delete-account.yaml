@@ -1,0 +1,165 @@
+# "Delete my account" on the phone-only beta (F15; Hirao's F15 plan section 6, step 4: no server account yet, so the
+# phone wipe only; docs/design/other-screens.md Me tab "Delete account"; F15 test plan DA1-DA9).
+# Expected:
+#   - Me → Privacy and data: "Delete my account" is the last row, after "Delete my health information".
+#   - Step 1 "Delete everything?" says what goes, that it can't be undone, and that deleting doesn't cancel a store
+#     subscription, with a link to the store's subscription settings (the flow checks the link is there, never taps it).
+#   - Cancel at step 1, the back arrow, and "Keep" at step 2 change nothing.
+#   - Step 2 confirm: the app wipes and opens onboarding screen 1 (Welcome).
+#   - A restart keeping the app's data still opens Welcome: nothing of the old user is left (wipe marker done).
+# TEST IDS ARE GUESSED (no table in the design or the F15 plan yet): apps/e2e/src/privacyTestIds.ts. Only the step 1
+# title text is asserted ("Delete everything?", string inventory row 363); the rest of the copy is not written yet.
+# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). PENDING until F15's account deletion
+# lands. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account, two steps, then onboarding from the start
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# Me → Privacy and data → the last row.
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.deleteAccount
+- assertVisible:
+    id: me.privacy.deleteHealth
+
+# 1. Step 1 → Cancel.
+- tapOn:
+    id: me.privacy.deleteAccount
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount
+    timeout: 5000
+- assertVisible:
+    id: me.deleteAccount.title
+    text: 'Delete everything\?'
+- scrollUntilVisible:
+    element:
+      id: me.deleteAccount.storeNotice
+- assertVisible:
+    id: me.deleteAccount.storeLink
+- takeScreenshot: privacy-delete-account-01-step1-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: me.deleteAccount.cancel
+- tapOn:
+    id: me.deleteAccount.cancel
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 3000
+
+# 2. Step 1 → back arrow.
+- tapOn:
+    id: me.privacy.deleteAccount
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount
+    timeout: 5000
+- tapOn:
+    id: me.deleteAccount.back
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 3000
+
+# 3. Step 1 → Continue → step 2 → Keep: back on step 1, then Cancel; Home unchanged.
+- tapOn:
+    id: me.privacy.deleteAccount
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.deleteAccount.continue
+- tapOn:
+    id: me.deleteAccount.continue
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccountConfirm
+    timeout: 3000
+- takeScreenshot: privacy-delete-account-02-step2-${LANGUAGE}
+- tapOn:
+    id: me.deleteAccountConfirm.keep
+- extendedWaitUntil:
+    notVisible:
+      id: me.deleteAccountConfirm
+    timeout: 3000
+- assertVisible:
+    id: me.deleteAccount
+- tapOn:
+    id: me.deleteAccount.cancel
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000
+
+# 4. Delete: Continue → confirm → onboarding screen 1.
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: me.privacy.deleteAccount
+- tapOn:
+    id: me.privacy.deleteAccount
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.deleteAccount.continue
+- tapOn:
+    id: me.deleteAccount.continue
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccountConfirm
+    timeout: 3000
+- tapOn:
+    id: me.deleteAccountConfirm.confirm
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 15000
+- assertNotVisible:
+    id: tabs.bar.home
+- takeScreenshot: privacy-delete-account-03-welcome-${LANGUAGE}
+
+# 5. Restart keeping the app's data: still Welcome (launch-app directly: home-keep-state would onboard again).
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- assertNotVisible:
+    id: tabs.bar.home

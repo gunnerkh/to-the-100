@@ -666,8 +666,8 @@ export const ja: TranslationResource = {
     },
     smokeFree: {
       cravingPlan: '吸いたくなったときにすることを決めておく',
-      // TODO(Seima): English until translated (F8 wording changed, 1 Dec 2026)
-      smokeFreeHome: 'Talk with the people you live with about smoking outside',
+      // Seima's draft, 1 Dec 2026 (F8; needs native review). 「家族」 avoided: housemates may not be family
+      smokeFreeHome: '一緒に暮らす人と、たばこは家の外で吸うよう話し合う',
       tellSomeone: 'たばこを吸わないでいることを誰かに伝える',
     },
   },
@@ -682,11 +682,11 @@ export const ja: TranslationResource = {
       progress:
         '{unit, select, days {{need}日中{have}日} nights {{need}日中{have}日} taps {{need}回中{have}回} weeks {{need}週中{have}週} other {{need}中{have}}}',
       buildingLine:
-        'これまでに{progress}。{unit, select, days {{need}日} nights {{need}日} taps {{need}回} weeks {{need}週} other {{need}}}になると、{area}がスコアに加わります。',
+        '今のところ{progress}です。{unit, select, days {{need}日} nights {{need}日} taps {{need}回} weeks {{need}週} other {{need}}}になると、{area}がスコアに加わります。',
       buildingDoneToday: '今日やることは、もうありません。',
       buildingAuto: 'スマートフォンやスマートウォッチから、自動で記録されます。',
       seeFocus: '今週の目標を見る',
-      allPoints: 'この項目の{points}点を、すべて得ています。',
+      allPoints: 'この項目の{points}点が、すべて入っています。',
       nothingToChange: '今のところ、ここで変えることはありません。',
       scoreOffTitle: 'スコアはオフです',
       scoreOffBody: 'オンにすると、この項目のレベル、点数、次の一歩が表示されます。',
@@ -853,7 +853,7 @@ export const ja: TranslationResource = {
           current: '現在吸っている',
         },
       },
-      // TODO(Seima): inventory 531-532 with the "Your answer:" prefix of row 479 added (F8); please confirm
+      // Inventory 531-532 with the "Your answer:" prefix of row 479 (F8). Confirmed by Seima, 1 Dec 2026; needs native review
       home: {
         noOne: '回答：家の中でたばこを吸う人はいません',
         someone: '回答：家の中でたばこを吸う人がいます',
