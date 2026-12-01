@@ -4,8 +4,8 @@
 |---|---|
 | Owner | Hirao (tech lead) |
 | Date | 1 Dec 2026 (the founder approved the plan) |
-| Builds | Sulaman (phone), Gunduz (server) |
-| Sources | [PRD F15](../product/prd.md#f15-privacy-and-account-p0), decision 48 (F15 after F8), decision 51 (turning health off keeps the data; deleting it is a separate two-step action), [Dr. Fatima's ruling, section 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-meprivacyhealthoffbody), [Me tab](../design/other-screens.md#me-tab), [compliance 3.3 and 3.5](../compliance/compliance.md), [architecture 5.3.3 (sign-out wipe) and 5.4](architecture.md#54-account-deletion-health-data-deletion-and-export) |
+| Builds | Sulaman (screens, flows, app lock, export), Gunduz (server, and the two delete functions the screens call; section 2.1) |
+| Sources | [PRD F15](../product/prd.md#f15-privacy-and-account-p0), decision 48 (F15 after F8), decision 51 (turning health off keeps the data; deleting it is a separate two-step action), decision 52 (app lock re-locks after 60 seconds away), decision 53 (no re-import of past Health days after deleting health information), [Dr. Fatima's ruling, section 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-meprivacyhealthoffbody), [Me tab](../design/other-screens.md#me-tab), [compliance 3.3 and 3.5](../compliance/compliance.md), [architecture 5.3.3 (sign-out wipe) and 5.4](architecture.md#54-account-deletion-health-data-deletion-and-export) |
 
 ## 1. What ships when
 
@@ -18,7 +18,7 @@
 
 **Gate (Dr. Fatima, compliance 3.3 ruling of 1 Dec 2026, item 2; compliance checklist 7):** "Delete my health information" and "Delete my account" ship **together**, and the health-off dialog switches to `bodyWithDelete` in the same release. No build reaches anyone outside the team before that. Until then the dialog ends "You can turn this back on in Me." (internal builds only).
 
-Decision 48 puts deletion before notifications because it is needed even for the internal beta, so the phone parts come first. The server parts are built and tested against local Supabase. They aren't used until a hosted project exists. Gunduz starts them after the consent-version work (architecture 13.4).
+Decision 48 puts deletion before notifications because it is needed even for the internal beta, so the phone parts come first. The server parts are built and tested against local Supabase. They aren't used until a hosted project exists. Gunduz starts them after the consent-version work (architecture 13.4: server merged in #105; he is building its phone part now).
 
 ## 2. Components
 
@@ -27,9 +27,10 @@ Decision 48 puts deletion before notifications because it is needed even for the
 | App lock logic: settings, when to lock, authenticate, privacy cover state | New `packages/platform-app-lock` (`expo-local-authentication`, `expo-screen-capture`, `AppState`). Exports `createAppLock`, `useAppLock`, `AppLockSettings` from `index.ts` | Sulaman |
 | Lock overlay, privacy cover, Me row, onboarding 9a toggle (`RhythmStep` TODO) | `apps/mobile` (root `_layout.tsx` overlay, `components/AppLock/`) | Sulaman |
 | Local export builder | `packages/platform-storage`: `exportLocalData(db)` | Sulaman |
-| Local health erase | `packages/platform-storage`: `eraseHealthData(db, { reason })` and the table classification (section 5.1) | Sulaman |
-| Erase and epoch in sync | `packages/platform-sync`: `health_erased` handling, `erasePending` pass | Sulaman, with Gunduz on the transport |
-| Flows and screens | `apps/mobile`: `exportFlow.ts`, `deleteHealthFlow.ts`, `deleteAccountFlow.ts` (same shape as `signOutFlow.ts`), routes `delete-health.tsx`, `delete-account.tsx` | Sulaman |
+| Local health erase | `packages/platform-storage`: `eraseHealthData(db, { reason })` and the table classification (section 5.1) | Gunduz (below the seam, 2.1) |
+| Erase and epoch in sync | `packages/platform-sync`: `health_erased` handling, `erasePending` pass | Gunduz |
+| The two delete functions | `apps/mobile/src/privacy/`: `createDeleteHealthData`, `createDeleteAccount` (real implementations of the types in 2.1) | Gunduz |
+| Flows and screens | `apps/mobile`: `exportFlow.ts`, `deleteHealthFlow.ts`, `deleteAccountFlow.ts` (same shape as `signOutFlow.ts`, calling the injected functions), routes `delete-health.tsx`, `delete-account.tsx` | Sulaman |
 | Server export | Edge function `export-data` (calls `export_user_data`) | Gunduz |
 | Server health erase | Migration: registry column, `private.health_epochs`, `erase_my_health_data()`, epoch on `sync_push` and `sync_pull` | Gunduz |
 | Server account deletion | Edge function `delete-account`, `private.account_deletions`, retry job | Gunduz |
@@ -37,12 +38,36 @@ Decision 48 puts deletion before notifications because it is needed even for the
 
 No `feature-*` package: the app keeps screens in `apps/mobile` today, and these flows share the wipe code there. Logic that touches the database stays in `platform-storage`, as for sign-out.
 
+### 2.1 Who builds what: Gunduz and Sulaman (1 Dec 2026)
+
+Gunduz builds the phone part of the consent versions (architecture 13.4) and the server deletes; Sulaman builds the F15 screens. They meet at two injected functions, so the screens can be built and tested with fakes now, before the data side exists.
+
+```ts
+// apps/mobile/src/privacy/types.ts
+export type DeleteHealthDataResult = { server: 'erased' | 'pending' | 'noAccount' }
+export type DeleteHealthData = () => Promise<DeleteHealthDataResult>
+
+export type DeleteAccountResult =
+  | { status: 'deleted' }
+  | { status: 'offline' }
+  | { status: 'cancelled' } // the user closed the Sign in with Apple sheet
+  | { status: 'failed' }
+export type DeleteAccount = () => Promise<DeleteAccountResult>
+
+export type PrivacyActions = { deleteHealthData: DeleteHealthData; deleteAccount: DeleteAccount }
+```
+
+- **Injection.** A `PrivacyActionsProvider` in the root layout supplies the real functions; `usePrivacyActions()` reads them. Screen and flow tests pass fakes. The screens import nothing from `platform-storage` or `platform-sync` for these actions.
+- **Above the seam (Sulaman).** Me rows, both two-step screens and their copy keys, device authentication before step 2 when app lock is on, closing open sheets first (E5), the "Deleting…" state, and every result state: `pending` shows that the server copy goes when the phone is online; `offline`, `cancelled` and `failed` change nothing and offer "Try again". After a resolved `deleteHealthData`, the flow resets the in-memory stores, reschedules notifications and shows Home's "no data yet". After `deleted`, it goes to onboarding screen 1. Also app lock and export, as before.
+- **Below the seam (Gunduz).** `deleteHealthData`: the local erase transaction (5.2), `healthImportSince`, the pending and vacuum flags, the server erase through the sync pass, the epoch (5.3). It resolves once the phone's data is gone; it rejects only when the local transaction rolled back, so nothing was deleted. `deleteAccount`: the online check, the Apple sign-in sheet, `delete-account`, then the wipe (section 6). It returns `failed` only when nothing on the phone was deleted.
+- **Why this seam.** The erase transaction, the pending flag and the epoch have to be ordered exactly (a pull between them brings deleted rows back), and they sit next to Gunduz's sync work. One owner for that order is safer than splitting it across a package boundary. Trade-off: Gunduz carries about 2.5 days more than in the first split, on top of the phone part of the consent versions (section 9), so the server delete lands later; the screens are not blocked because they run on fakes.
+
 ## 3. App lock
 
 **Behaviour.**
 - Off by default. Turned on in onboarding 9a or Me → Privacy and data. Turning it on or off asks for the device's own authentication once, so it can't be turned on where it can't be unlocked.
 - Uses the device's own methods: Face ID, Touch ID, fingerprint, face unlock, with the device passcode or PIN as fallback (`disableDeviceFallback: false`). No app-specific PIN, no own lock-out counter: the OS handles failed attempts.
-- Locks on a cold start, and on return to the foreground after **60 seconds** in the background (`appLockGraceSeconds`, one constant). Question for Kataoka below.
+- Locks on a cold start, and on return to the foreground after **60 seconds** away (in the background) (`appLockGraceSeconds = 60`, one constant; decision 52, 1 Dec 2026). Back within 60 seconds: no lock. The privacy cover still shows whenever the app leaves the foreground.
 - **Privacy cover:** while app lock is on, a blank cover with the app name is shown whenever the app goes inactive or to the background, so the iOS app-switcher snapshot has no content (score display rules H17). On Android, `preventScreenCaptureAsync()` (FLAG_SECURE) runs while app lock is on: it is the only reliable way to hide the recent-apps thumbnail. Trade-off: screenshots are blocked too while app lock is on.
 - **The lock is an overlay** above the navigation stack, not a route. The screen under it and any deep link (notification tap, area detail link) wait and open after unlock (area detail 2.1).
 - **Not locked:** Need help (link under the Unlock button, need-help spec 2) and the Health Connect rationale screen (permissions spec: bundled text, no personal data). Both are on an allowlist in `platform-app-lock`.
@@ -122,7 +147,7 @@ After commit: lab files deleted (the flag is cleared only when every file is gon
 
 The transaction makes a crash safe: either nothing was deleted (the user sees the data and can try again) or all of it was, with the pending flag set.
 
-**Health import after deletion.** If the health consent is on, the next Health read would copy the past 30 days back from Apple Health or Health Connect. `healthImportSince` stops that: `platform-health` reads only from that time on. The user's score builds again from new data ("from today on"; Dr. Fatima supports no re-import, item 4). Kataoka to confirm the product side.
+**Health import after deletion (decision 53, 1 Dec 2026).** Past Health days are never imported again after "Delete my health information". If the health consent is on, the next Health read would copy the past 30 days back from Apple Health or Health Connect; `healthImportSince` (the time of the deletion) stops that: `platform-health` reads only from that time on, on every later read. New days still come in while health is on, and if health is off at the time of deletion and turned on later, only days after the deletion are read. The user's score builds again from new data ("from today on"; Dr. Fatima supports no re-import, item 4). `healthImportSince` is cleared only by the sign-out or account-deletion wipe. Test: delete, then a Health read with 30 days of fake samples imports only samples after the deletion time.
 
 ### 5.3 On the server, and the user's other phones (before a hosted project)
 
@@ -164,7 +189,7 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 
 | # | Case | What happens |
 |---|---|---|
-| E1 | Delete health information while the health consent is on | Data deleted; scoring continues from new data only; past Health days are not re-imported (`healthImportSince`) |
+| E1 | Delete health information while the health consent is on | Data deleted; scoring continues from new data only; past Health days are never re-imported, new days come in (`healthImportSince`, decision 53) |
 | E2 | Delete health information offline, signed in | Phone erase now, `healthErasePending` set, no sync until the server erase succeeds |
 | E3 | App killed during the health erase | Transaction: all or nothing. Killed before `VACUUM`: `vacuumPending` runs it on the next start |
 | E4 | Second phone, offline, with unpushed health rows | Its next push or pull gets `health_erased`; it erases locally, its outbox entries for health tables go, and nothing comes back |
@@ -180,15 +205,18 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E14 | Export file left behind (app killed during sharing) | Export folder emptied on the next start |
 | E15 | Sign-out or account mismatch wipe | Also removes the app lock setting and the export folder (add both to the wipe list in 5.3.3) |
 | E16 | Health erase on a phone-only beta install | Phone erase only; no pending flag (no account) |
+| E17 | Health off at the time of deletion, turned on a week later | Only the days after the deletion are read (decision 53) |
+| E18 | App lock on, user switches away for 30 seconds, then 90 seconds | 30 s: no lock, cover only; 90 s: locked (decision 52) |
 
 ## 8. Test strategy
 
 | Level | What | Owner |
 |---|---|---|
-| Unit (Vitest) | `platform-app-lock`: lock after the grace time, not before; cold start locks; allowlisted routes; no screen lock → turns off; turning on needs a successful authentication (fake `LocalAuthentication`) | Sulaman |
-| Unit (Vitest) | `platform-storage`: every local table has a class; `eraseHealthData` deletes health tables and their outbox entries and keeps consents, settings and consent outbox entries; `profile.wheelchair` becomes `NULL` (never 0) and the other profile fields are unchanged; `mainFocus`, `reasons` and `reasonOther` are cleared in `onboarding_state`; atomic on a thrown error; no product event name in `consts` matches a health word list; export contains every non-internal table and no outbox | Sulaman |
-| Unit (Vitest) | `platform-sync`: `health_erased` runs the erase, stores the epoch, retries; a pending erase blocks pull and push until the RPC succeeds; epoch sent on every call | Sulaman |
-| Component (RNTL) | Two-step flows (cancel at each step stores nothing); export share and cleanup; lock overlay with the Need help link; Home "no data yet" after an erase | Sulaman |
+| Unit (Vitest) | `platform-app-lock`: lock after 60 seconds away, not at 59 (decision 52); cold start locks; allowlisted routes; no screen lock → turns off; turning on needs a successful authentication (fake `LocalAuthentication`) | Sulaman |
+| Unit (Vitest) | `platform-storage`: every local table has a class; `eraseHealthData` deletes health tables and their outbox entries and keeps consents, settings and consent outbox entries; `profile.wheelchair` becomes `NULL` (never 0) and the other profile fields are unchanged; `mainFocus`, `reasons` and `reasonOther` are cleared in `onboarding_state`; atomic on a thrown error; `healthImportSince` set (decision 53); no product event name in `consts` matches a health word list | Gunduz |
+| Unit (Vitest) | `platform-storage`: export contains every non-internal table and no outbox | Sulaman |
+| Unit (Vitest) | `platform-sync`: `health_erased` runs the erase, stores the epoch, retries; a pending erase blocks pull and push until the RPC succeeds; epoch sent on every call | Gunduz |
+| Component (RNTL) | Two-step flows with fake `PrivacyActions` (cancel at each step calls nothing; every result state of 2.1 shown); export share and cleanup; lock overlay with the Need help link; Home "no data yet" after an erase | Sulaman |
 | pgTAP | `erase_my_health_data` removes only `erase_with_health` tables, only the caller's rows, sets `profile.wheelchair` to null and leaves the other profile columns, raises the epoch; `buddy_shared_status()` returns nothing for the erased days in the same transaction; `health_epochs` columns are exactly `user_id`, `epoch`, `erased_at`; push and pull with an old epoch answer `health_erased`; the registry guard; `account_deletions` steps idempotent; `export_user_data` unchanged | Gunduz |
 | Integration (local Supabase) | Two phones: A erases, B (offline with a new check-in) syncs and ends empty with nothing pushed; account deletion end to end with fake RevenueCat and Apple endpoints | Gunduz |
 | End to end (Maestro) | Export opens the share sheet; delete health information then Home shows "no data yet"; delete account returns to onboarding; app lock on an iOS simulator with enrolled Face ID (`simctl`), Android with the lock off | Malik |
@@ -200,19 +228,23 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 |---|---|---|
 | App lock (package, overlay, cover, Me and onboarding wiring, platform setup) | 2.5 days | — |
 | Export (local builder, share, cleanup, flow) | 1.5 days | 1 day (`export-data`) |
-| Delete my health information (classification, erase, pending and vacuum flags, import floor, flow, store resets) | 3 days | 2 days (epoch, `erase_my_health_data`, sync signatures, pgTAP) |
-| Delete my account (flow, Apple re-sign-in, wipe additions) | 1.5 days | 2.5 days (`delete-account`, deletion log, retry job) |
-| Tests across the above | 1.5 days | 1 day (two-phone and deletion integration) |
-| **Total** | **about 10 days** | **about 6.5 days** |
+| Delete my health information | 1.5 days (screens, flow, result states, store resets) | 3.5 days (classification, local erase, pending and vacuum flags, import floor; epoch, `erase_my_health_data`, sync signatures, pgTAP; `createDeleteHealthData`) |
+| Delete my account | 1 day (screens, flow, result states) | 3 days (`delete-account`, deletion log, retry job; Apple re-sign-in, wipe additions, `createDeleteAccount`) |
+| Tests across the above | 1.5 days | 1.5 days (two-phone and deletion integration, the phone erase) |
+| **Total** | **about 8 days** | **about 9 days**, after the phone part of the consent versions (architecture 13.4, about 3 days) |
 
 Plus Malik about 2 days (test cases, Maestro flows, device run), and copy from Halimat, Seima and Dr. Fatima before the screens merge.
 
-**Order.** Sulaman: app lock and the phone deletions first (the beta needs them), then export. Gunduz: the consent-version work (architecture 13.4) first, then the health epoch (it changes the sync RPCs Sulaman's sync code calls), then `delete-account` and `export-data`. One PR per row of the table, each with its tests.
+Split changed on 1 Dec 2026 (section 2.1): the phone erase and the Apple re-sign-in moved from Sulaman to Gunduz: about 2 days less for Sulaman, 2.5 more for Gunduz.
+
+**Order.** Sulaman: app lock and the delete screens first, against fake `PrivacyActions` (the beta needs them), then export. Gunduz: the phone part of the consent versions (architecture 13.4) first, then the phone erase and `createDeleteHealthData` (the beta needs it), then the health epoch (it changes the sync RPCs), then `delete-account` with `createDeleteAccount`, then `export-data`. The real functions replace the fakes in `PrivacyActionsProvider` as each lands. One PR per row of the table, each with its tests.
 
 ## 10. Open questions
 
 **Dr. Fatima: answered 1 Dec 2026** (compliance 3.3, items 3-7): wheelchair, main focus, "stay healthy for" and lab reports are deleted, other profile fields kept (5.1); server copies are hard-deleted at once on the conditions in 5.3; the step 2 button is "Delete"; both delete rows ship together before any external build (section 1).
 
-**Kataoka**
-1. **App lock grace time:** 60 seconds in the background before it locks again. Shorter is safer, longer is less annoying.
-2. **After deleting health information while the health consent is on**, should the app re-import past Health days? The plan says no (the user asked for deletion), so the score starts again from new data.
+**Kataoka: answered, founder approved 1 Dec 2026**
+1. **App lock grace time (decision 52):** the app re-locks after 60 seconds away (section 3).
+2. **Re-import after deleting health information (decision 53):** past Health days are never re-imported; new days still come in while health is on (section 5.2, E1, E17).
+
+None open.
