@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, TextInput, View } from 'react-native'
+import { StyleSheet, TextInput, View, type ViewInstance } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
-import { useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
+import { useAnnounceOnShow, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { signInPath, toggleItem } from '../../onboardingFlow'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
@@ -10,9 +11,27 @@ import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from 
 export const WelcomeStep = () => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
-  const { answers, update } = useOnboarding()
+  const { answers, update, services } = useOnboarding()
   const router = useRouter()
   const { goNext } = useOnboardingNavigation('welcome')
+  const [showsDeletedNotice, setShowsDeletedNotice] = useState(false)
+  const noticeRef = useRef<ViewInstance | null>(null)
+  const notice = showsDeletedNotice ? t('me.privacy.deleteAccount.deletedNotice') : null
+  useAnnounceOnShow(noticeRef, notice, showsDeletedNotice)
+
+  // Once, only after the start-up wipe finished an account deletion (other-screens 3; Dr. Fatima 9.5 item 6).
+  useEffect(() => {
+    let isActive = true
+    void services
+      .takeDeletedNotice?.()
+      .then((shows) => {
+        if (isActive && shows) setShowsDeletedNotice(true)
+      })
+      .catch(() => undefined)
+    return () => {
+      isActive = false
+    }
+  }, [services])
 
   return (
     <OnboardingScreen
@@ -26,6 +45,11 @@ export const WelcomeStep = () => {
         </>
       }
     >
+      {notice ? (
+        <View ref={noticeRef} accessible accessibilityLiveRegion="polite" testID="onboarding.welcome.deletedNotice">
+          <AppText>{notice}</AppText>
+        </View>
+      ) : null}
       <AppText variant="secondary">{t('app.name')}</AppText>
       <AppText variant="title">{t('onboarding.welcome.title')}</AppText>
       <AppText>{t('onboarding.welcome.body')}</AppText>

@@ -321,7 +321,7 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | 16 | `undoLine` | This can't be undone. | Always, last line before the footer | Same |
 | Footer | `continue` · `cancel` | Continue · Cancel | Always. Cancel and Back return to Privacy and data, nothing changed | Same |
 
-- **Why the title changed:** W2 says name the action as the row. "Delete everything?" also sat badly above "What stays: Everything in {healthApp}". Inventory row 363 ("Delete everything?") is replaced by this title; Seima, please retranslate that row.
+- **Why the title changed:** the title is now "Delete your account?". W2 says name the action as the row. "Delete everything?" also sat badly above "What stays: Everything in {healthApp}". Inventory row 363 ("Delete everything?") is replaced by this title; Seima, please retranslate that row.
 - **Why a list:** W1 requires step 1 to list what is deleted and what stays. Two short lists, the same pattern as the health delete, so people who saw one recognise the other. Phone only shows 2 deleted items and 2 kept items; signed in shows up to 5 and 2.
 - **`deleted.people` is retired** (it was never in `en.ts`): buddies and family are two items, because Family ships later than buddies and one sentence can't half-show.
 - **The paid-plan notice** sits straight after the intro, so at 200% text it is on the first screen and nobody misses it before Continue (the costliest thing to miss). One of the two notices is always shown: the phone can't always know about a plan bought on another phone, and `storeNoticeAnyStore` stays true for free users and family members (W7).

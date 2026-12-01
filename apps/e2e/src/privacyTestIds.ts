@@ -65,10 +65,10 @@ export const deleteAccountTestIds: readonly string[] = [
   // The unknown flow checks these end states never show after an unknown (Sulaman, PR #119).
   'me.deleteAccount.state.failed',
   'me.deleteAccount.state.offline',
-  // Its text (Halimat, other-screens 3, round 19; F16): new IDs, not set by the app yet (see privacyTextAwaitingApp).
+  // Its text (Halimat, other-screens 3, round 19; F16): shown since sulaman-delete-screens.
   'me.deleteAccount.unknown.title',
   'me.deleteAccount.unknown.body',
-  // Done (Halimat, other-screens 3 "Working and end states"; not built yet, see `privacyIdsAwaitingApp`).
+  // Done (Halimat, other-screens 3 "Working and end states"; built in sulaman-delete-screens).
   'me.deleteAccount.state.done',
   'me.deleteAccount.done.title',
   'me.deleteAccount.done.body',
@@ -90,31 +90,20 @@ export const proposedPrivacyFlowTestIds: readonly string[] = [...deleteHealthTes
 export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {
   // other-screens: "Only once Export my data exists (F15)". Gunduz builds the server part of Export this round.
   'me.deleteHealth.exportLine': 'Export my data (F15)',
-  // The account done state (other-screens 3). `.state.done`, `.done.title` and `.done.body` are not listed: the app's
-  // templates `me.deleteAccount.state.${end}` and `me.deleteAccount.${end}.title|body` already match them, so the
-  // ID check can't tell. `privacyPhasesAwaitingApp` below holds the whole state instead.
-  'me.deleteAccount.done.planLine': 'Account done state (Sulaman, other-screens 3)',
-  'me.deleteAccount.done.storeLink': 'Account done state (Sulaman, other-screens 3)',
-  'me.deleteAccount.done.close': 'Account done state (Sulaman, other-screens 3)',
 }
 
 /**
  * Phases a privacy flow expects that `DeleteAccountPhase` (apps/mobile/src/deleteAccountFlow.ts) doesn't have yet.
  * privacyFlows.test.ts fails once the phase is in the app, so the entry goes in the same change.
  */
-export const privacyPhasesAwaitingApp: Readonly<Record<string, string>> = {
-  done: 'Account done state after the wipe, Done goes to Welcome (Sulaman, other-screens 3)',
-}
+export const privacyPhasesAwaitingApp: Readonly<Record<string, string>> = {}
 
 /**
  * Text a privacy flow expects that the app doesn't show yet, as the translation key's last part. The IDs
  * `me.deleteAccount.unknown.title` and `.body` match the app's end-state templates already, so the ID check can't
  * tell; this holds them until the screen calls t('…unknownTitle'). privacyFlows.test.ts fails once it does.
  */
-export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {
-  unknownTitle: 'F16: the unknown state shows no text (Seima key, Sulaman screen)',
-  unknownBody: 'F16: the unknown state shows no text (Seima key, Sulaman screen)',
-}
+export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {}
 
 /**
  * Development-only links a privacy flow opens that the app doesn't have yet (route file under apps/mobile/src/app).
@@ -127,9 +116,7 @@ export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {
  * Gated like the seed link (`__DEV__` and EXPO_PUBLIC_E2E_SEED=1), then goes to Home. privacyFlows.test.ts fails once
  * the route exists, so the entry goes in the same change.
  */
-export const privacyDebugLinksAwaitingApp: Readonly<Record<string, string>> = {
-  'account-delete-fake': 'Fake delete-account answers for the unknown and done flows (Sulaman)',
-}
+export const privacyDebugLinksAwaitingApp: Readonly<Record<string, string>> = {}
 
 /** Scenarios the flows may ask of the account-delete-fake link (see above). */
 export const accountDeleteFakeScenarios = ['noAnswerThenDeleted', 'noAnswer', 'deleted', 'noAccount'] as const
@@ -167,12 +154,11 @@ export const deleteHealthCopy = {
 export const retiredPrivacyCopy = ['from today on'] as const
 
 /**
- * Account deletion step 1 title (string inventory row 363, `settings.delete.confirmTitle`; other-screens Me tab). The
- * rest of the account copy on main is Sulaman's draft (core-i18n `me.privacy.deleteAccount`), not asserted until
- * Halimat's final text and Dr. Fatima's check.
+ * Account deletion step 1 title (string inventory row 363; other-screens 3, Round 19: "Delete your account?", naming
+ * the action as the row does, W2; signed off by Dr. Fatima, F15 checklist 9.5).
  */
 export const deleteAccountCopy = {
-  title: 'Delete everything?',
+  title: 'Delete your account?',
 } as const
 
 /** Words the deletion copy must never use (other-screens: never "lost", "wiped" or "erased forever"; no "error"). */

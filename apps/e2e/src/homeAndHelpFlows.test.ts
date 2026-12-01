@@ -157,7 +157,8 @@ const expectedTexts: Record<string, Expected[]> = {
   'home-consent-off.yaml': [{ language: 'en', key: 'home.score.a11y.off' }],
   // The promise in Me's dialog, then Home keeping it.
   'health-off-promise.yaml': [
-    { language: 'en', key: 'me.privacy.healthOff.body' },
+    // Gate G1: the dialog says the saved data can be deleted in Me; the flow matches {healthApp} with `.*`.
+    { language: 'en', key: 'me.privacy.healthOff.bodyWithDelete', values: { healthApp: 'Apple Health' } },
     { language: 'en', key: 'home.score.a11y.off' },
   ],
   'home-check-in-done.yaml': [

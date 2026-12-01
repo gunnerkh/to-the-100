@@ -16,11 +16,19 @@ export const wipePendingKey = 'tothe100.wipe-pending.v1'
 export const appLockSettingKey = 'tothe100.app-lock.v1'
 
 /**
- * `signOut`: sign-out and account deletion. `keepSession`: the account mismatch screen's "Delete the data on this
- * phone": the earlier account's data goes, the account that just signed in stays signed in and adopts the new database.
- * Stored as the marker's value, so an interrupted wipe finishes the same way.
+ * `signOut`: sign-out. `deleteAccount`: "Delete my account", the same steps as a sign-out; when the next start has to
+ * finish it, onboarding screen 1 says once that the account is deleted (`deletedNoticeKey`). `keepSession`: the account
+ * mismatch screen's "Delete the data on this phone": the earlier account's data goes, the account that just signed in
+ * stays signed in and adopts the new database. Stored as the marker's value, so an interrupted wipe finishes the same
+ * way (an older build reads `deleteAccount` as a sign-out, which is the safe way to finish).
  */
-export type WipeMode = 'signOut' | 'keepSession'
+export type WipeMode = 'signOut' | 'deleteAccount' | 'keepSession'
+
+/**
+ * Set in secure storage when the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`
+ * once and removes it (other-screens 3; Dr. Fatima 9.5 item 6). It holds nothing but "show once": no user id, no data.
+ */
+export const deletedNoticeKey = 'tothe100.deleted-notice.v1'
 
 /** The part of secure storage the marker needs (platform-storage's `expoSecureKeyStore` in the app). */
 export type WipeMarkerStore = {
@@ -57,12 +65,16 @@ export const removeDeviceSettingsFrom =
     await secureStore.removeItem(appLockSettingKey)
   }
 
-const finish = async ({ marker, signOut, deleteDatabase, cancelNotifications, removeDeviceSettings }: PendingWipeSteps, mode: WipeMode) => {
-  if (mode === 'signOut') await signOut()
+const finishBeforeMarker = async ({ signOut, deleteDatabase, cancelNotifications, removeDeviceSettings }: PendingWipeSteps, mode: WipeMode) => {
+  if (mode !== 'keepSession') await signOut()
   await deleteDatabase()
   await cancelNotifications()
   await removeDeviceSettings()
-  await marker.removeItem(wipePendingKey)
+}
+
+const finish = async (steps: PendingWipeSteps, mode: WipeMode) => {
+  await finishBeforeMarker(steps, mode)
+  await steps.marker.removeItem(wipePendingKey)
 }
 
 /** Runs the whole wipe in the order of architecture 5.3.3. A failure leaves the marker, so the next start retries. */
@@ -72,11 +84,29 @@ export const runLocalDataWipe = async (steps: LocalDataWipeSteps, mode: WipeMode
   await finish(steps, mode)
 }
 
-/** On app start, before the database opens. Answers whether there was an interrupted wipe to finish. */
+/**
+ * On app start, before the database opens. Answers whether there was an interrupted wipe to finish. An account
+ * deletion finished here (the person closed the app on wipe-failed) also sets `deletedNoticeKey`, before the marker is
+ * cleared, so a crash in between only sets it again.
+ */
 export const finishPendingWipe = async (steps: PendingWipeSteps): Promise<boolean> => {
   const pending = await steps.marker.getItem(wipePendingKey)
   if (pending === null) return false
   // Anything but `keepSession` (including a marker from a future version) signs out: the safer way to finish.
-  await finish(steps, pending === 'keepSession' ? 'keepSession' : 'signOut')
+  const mode: WipeMode = pending === 'keepSession' ? 'keepSession' : pending === 'deleteAccount' ? 'deleteAccount' : 'signOut'
+  if (mode === 'deleteAccount') {
+    await finishBeforeMarker(steps, mode)
+    await steps.marker.setItem(deletedNoticeKey, '1')
+    await steps.marker.removeItem(wipePendingKey)
+    return true
+  }
+  await finish(steps, mode)
+  return true
+}
+
+/** Reads and clears the "account deleted" notice flag: true once after a start-up wipe finished an account deletion. */
+export const takeDeletedNotice = async (store: Pick<WipeMarkerStore, 'getItem' | 'removeItem'>): Promise<boolean> => {
+  if ((await store.getItem(deletedNoticeKey)) === null) return false
+  await store.removeItem(deletedNoticeKey)
   return true
 }

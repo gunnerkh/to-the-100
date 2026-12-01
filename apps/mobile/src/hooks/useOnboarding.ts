@@ -33,6 +33,9 @@ export type OnboardingServices = {
   emailSignIn: EmailSignIn | null
   // Whether a session is stored (any provider). Always false without a backend.
   isSignedIn: () => Promise<boolean>
+  // True once after the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`
+  // (other-screens 3). Reading it clears it. Left out: never shown.
+  takeDeletedNotice?: () => Promise<boolean>
 }
 
 export type OnboardingStatus = 'loading' | 'error' | 'ready'
