@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.2, for the founder to send to counsel |
 | Prepared by | Dr. Fatima (clinical and compliance advisor) |
-| Last updated | 29 November 2026 (questions 13-22: subscriptions, 特定商取引法 表記, the free-month button, Health Connect privacy text) |
+| Last updated | 1 December 2026 (questions 23-25: deletion after withdrawal, phone-only data, asking again). 29 November 2026 (questions 13-22: subscriptions, 特定商取引法 表記, the free-month button, Health Connect privacy text) |
 | Related | [Privacy, legal and safety requirements](compliance.md), [intended-purpose memo](intended-purpose.md), [Azerbaijan questions](lawyer-questions-azerbaijan.md), [EU, UK and US questions](lawyer-questions-eu-uk-us.md), [paywall spec](../design/paywall.md) |
 
 **This is not legal advice.** It is a list of questions for a qualified Japanese lawyer. Items marked **(verify)** are our current understanding and may be wrong.
@@ -75,12 +75,20 @@ These go deeper than question 10. Our paywall wording is in the attached paywall
 
 22. **Health Connect privacy text.** Please review the Japanese version of our privacy policy's "Health Connect data" section ([English draft](privacy-policy-health-connect.md)), especially the purposes of use (利用目的), the description of our hosting provider (委託先) and the line on sharing with buddies, against the APPI. Google requires the app to show this same policy on the screen that Health Connect opens.
 
+### Withdrawal and asking again (added 1 Dec 2026)
+
+Background: when a user withdraws the health-data consent in the app, we immediately stop scoring, reading Apple Health or Health Connect, AI reading and syncing health data. Only the consent record itself (purpose, version, yes or no, time) still reaches our server.
+
+23. **Deleting data after withdrawal.** After a user withdraws consent for special care-required information, must we delete or stop using the data already on our server without a request? Or only when the user asks, under the rights to request cessation of use or deletion (利用停止等, APPI Art. 35 **(verify article number after the 2020 amendment)**)? If deletion is required, within what time? May we keep the consent records themselves as proof?
+24. **Data kept only on the user's phone.** Without the consent, the app keeps the user's own check-in answers (mood, drinks) on their phone only. They are never sent to us. Is that an "acquisition" (取得) of special care-required information by us that needs prior consent?
+25. **When we must ask again.** We plan to ask for consent again, and stop processing until the user answers, when any of these change: the kind of data, purpose of use or use; a processor (委託先), storage country or transfer country; retention; the controller; you advise that an old way of asking no longer counts; or a test-build consent reaches production. We won't ask again for wording-only changes. Under the APPI, which of these need fresh consent and which only need updated purposes of use or a notice (for example, a change of 委託先 or a change of purpose within Art. 17(2) **(verify)**)?
+
 ---
 
 ## 3. What we need back
 
 1. **A short written opinion** answering each question, with the provisions and guidelines you rely on, and where practice differs from the text.
-2. **Priority answers first:** the PMD Act position (question 7) and the EU hosting position (question 5), since they affect product design. Then the paywall questions (13-16 and 18), because the paywall screens are being built now.
+2. **Priority answers first:** the PMD Act position (question 7) and the EU hosting position (question 5), since they affect product design. Then the paywall questions (13-16 and 18), because the paywall screens are being built now. Then the withdrawal questions (23-24).
 3. **A review of our Japanese wording** for the score, health numbers, quit plan and alcohol screens (we can send screens and copy).
 4. **A list of documents** we need: privacy policy in Japanese, terms, consent texts, 特定商取引法 page, breach plan.
 5. **Timeline and cost estimate:** fixed fee or capped estimate for the opinion, and separately for drafting or reviewing Japanese documents.

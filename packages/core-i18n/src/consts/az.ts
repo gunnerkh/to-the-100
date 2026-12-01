@@ -435,9 +435,11 @@ export const az: TranslationResource = {
     focus: {
       title: 'Həftənin hədəfi · {area}',
       titleNone: 'Həftənin hədəfi',
-      days: 'Günlər: {done}/{target}',
-      startsToday: 'Günlər: {done}/{target} · bu gün başlayır',
-      reached: 'Günlər: {done}/{target} · bu həftəlik tamamlandı',
+      // `target` is a plural to match English; "Gün" for a 1-day focus, "Günlər" otherwise. Slash keeps endings
+      // off the numbers (glossary rule 2). Seima, 1 Dec 2026.
+      days: '{target, plural, one {Gün: {done}/#} other {Günlər: {done}/#}}',
+      startsToday: '{target, plural, one {Gün: {done}/# · bu gün başlayır} other {Günlər: {done}/# · bu gün başlayır}}',
+      reached: '{target, plural, one {Gün: {done}/# · bu həftəlik tamamlandı} other {Günlər: {done}/# · bu həftəlik tamamlandı}}',
       startsTomorrow: 'Sabah başlayır',
       pick: 'Bu həftə üçün kiçik bir addım seçin.',
       choose: 'Hədəf seçin',
@@ -1030,15 +1032,15 @@ export const az: TranslationResource = {
       body: 'əvəzində həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz.',
     },
     readMore: 'Ətraflı',
-    // FOR SEIMA: the English changed (consent ruling 4: ", which can show health information," added). This is the
-    // old translation; please update it.
+    // Seima-reviewed, needs native legal reader (consent ruling 4, 1 Dec 2026). The brackets cover the whole list, so
+    // "sağlamlıq məlumatları" applies to every item, not only lab reports.
     statement:
-      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
-    // FOR SEIMA: English copies of new keys (consent ruling 2, Halimat's final English); please translate.
+      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+    // Seima-reviewed, needs native legal reader; AZ counsel to confirm the form (consent ruling 2, AZ lawyer question 7).
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      'I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
-    tickBoxError: 'Tick the box to continue.',
+      'To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
+    tickBoxError: 'Davam etmək üçün xanaya işarə qoyun.',
     agree: 'Razıyam, davam edin',
     decline: {
       lab: 'Əvəzində rəqəmləri yazın',
@@ -1083,16 +1085,17 @@ export const az: TranslationResource = {
       on: 'Açıq',
       off: 'Bağlı',
       loadError: 'Bu ayarı yükləmək mümkün olmadı.',
-      // FOR SEIMA: English copies of new keys (consent ruling 3, Halimat's final English); please translate.
-      healthData: 'Health information for your score',
-      healthDataHelper: 'Used only to build your score and suggestions.',
+      // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
+      // follows onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
+      healthData: 'Balınız üçün sağlamlıq məlumatları',
+      healthDataHelper: 'Yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunur.',
       healthOff: {
-        title: 'Turn off use of your health information?',
-        body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
+        title: 'Sağlamlıq məlumatlarınızdan istifadə söndürülsün?',
+        body: 'Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz.',
         // Its own paragraph, only while AI reading is on.
-        aiLine: 'AI reading of photos and voice will turn off too.',
-        confirm: 'Turn off',
-        cancel: 'Keep on',
+        aiLine: 'Şəkil və səsin süni intellektlə oxunması da söndürüləcək.',
+        confirm: 'Söndürün',
+        cancel: 'Açıq saxlayın',
       },
       aiOff: {
         title: 'Süni intellektlə oxuma söndürülsün?',

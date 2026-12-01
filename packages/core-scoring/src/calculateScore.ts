@@ -14,7 +14,17 @@ import {
   scoreSleep,
   scoreSmokeFree,
 } from './pillars'
-import type { ComponentId, ComponentResult, Level, PillarId, PillarResult, ScoreResult, ScoringInput } from './types'
+import { pillarProgress } from './progress'
+import type {
+  ComponentId,
+  ComponentResult,
+  Level,
+  PillarId,
+  PillarProgress,
+  PillarResult,
+  ScoreResult,
+  ScoringInput,
+} from './types'
 
 /** Components that must be measured for the pillar to count (any one of them). */
 const requiredComponents: { [P in PillarId]: ComponentId<P>[] } = {
@@ -57,6 +67,7 @@ export const buildPillarResult = (
   weight: number,
   components: ComponentResult[],
   config: ScoringConfig,
+  progress: PillarProgress | null = null,
 ): PillarResult => {
   const measuredComponents = components.filter((entry) => entry.earned !== null)
   const required: ComponentId[] = requiredComponents[id]
@@ -75,6 +86,7 @@ export const buildPillarResult = (
     fraction,
     level: levelFor(fraction, config),
     components,
+    progress,
   }
 }
 
@@ -132,7 +144,8 @@ const componentsFor = (id: PillarId, input: ScoringInput, config: ScoringConfig)
 /** Calculates the To-the-100 score for one day of pre-aggregated inputs. */
 export const calculateScore = (input: ScoringInput, config: ScoringConfig = scoringConfigV1): ScoreResult => {
   const pillars = pillarOrder.map((id) => {
-    const result = buildPillarResult(id, config.weights[id], componentsFor(id, input, config), config)
+    const components = componentsFor(id, input, config)
+    const result = buildPillarResult(id, config.weights[id], components, config, pillarProgress(id, input, config))
     const showQuitPlan = id === 'smokeFree' && isCurrentSmoker(input, config)
     return showQuitPlan ? { ...result, level: 'quitPlan' as const } : result
   })

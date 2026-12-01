@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft 0.1, for the founder to send to counsel |
 | Prepared by | Dr. Fatima (clinical and compliance advisor) |
-| Last updated | 28 November 2026 |
+| Last updated | 1 December 2026 (questions 17-19: withdrawal and deletion, the checkbox consent form, asking again; "Anything we missed" is now 20). 28 November 2026 |
 | Related | [Privacy, legal and safety requirements](compliance.md), [intended-purpose memo](intended-purpose.md), [Japan questions](lawyer-questions-japan.md) |
 
 **This is not legal advice.** It is a list of questions for a qualified Azerbaijani lawyer. Items marked **(verify)** are our current understanding and may be wrong.
@@ -61,7 +61,16 @@ To-the-100 is a consumer wellness app for adults (18 and over) on iOS and Androi
 
 14. **Processor agreements.** What must a contract with a processor (cloud hosting, AI service, email, crash reporting) contain under Azerbaijani law? Are EU-style data processing agreements accepted, or is a local form needed? Must we appoint a local representative or responsible person?
 15. **Documents to prepare.** Which documents should we have before launch: privacy policy (in Azerbaijani?), terms of use, consent texts, internal data-protection policy, register of processing, breach plan, registration filings? Can one privacy policy cover Azerbaijan, the EU and Japan, with a local annex?
-16. **Anything we missed.** Are there other laws we should know about (for example, on information, electronic commerce, telecommunications, or the Azerbaijani-language requirement for consumer products) **(verify)**?
+### Consent form, withdrawal and asking again (added 1 Dec 2026)
+
+17. **Withdrawal.** When a user withdraws the health-data consent in the app, we immediately stop scoring, reading Apple Health or Health Connect, AI reading and syncing health data. Only the consent record itself (purpose, version, yes or no, time) still reaches our server. (a) Must we then delete the health data already on our server without a request, or only when the user asks? Within what time? (b) May we keep the consent records as proof of consent and withdrawal? (c) Without the consent, the app keeps the user's own check-in answers (mood, drinks) on their phone only, never sent to us. Is that processing by us that needs consent?
+18. **Our consent form for Azerbaijan.** Until you advise, Azerbaijani users see a checkbox form for both consents:
+    - **Health data (onboarding):** three short points, a "Read more" layer (what data, where it is stored, for how long, the user's rights), then one unticked checkbox: "I agree that To-the-100 may process my health information to calculate my score". The primary button is "Connect Apple Health" or "Connect Health Connect", and the secondary is "Not now".
+    - **AI reading (on first use):** a screen naming the AI service and its region, then one unticked checkbox: "I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI service} to be read, as described above", then "Agree and continue".
+
+    Consent counts only when the box is ticked and the primary button tapped. Tapping the button unticked shows "Tick the box to continue". A ticked box followed by the secondary button counts as declined. We store the version of the text, the language, the yes or no and the time. All texts are in Azerbaijani. (a) Is this valid consent for sensitive (health) data under the Law on Personal Data **(verify the article on the form of consent)**, or is written consent, an electronic document or an electronic signature (for example ASAN İmza) required? (b) If the checkbox isn't enough, what is the simplest valid form inside a mobile app? (c) Must the text be in Azerbaijani only, or may an Azerbaijani user choose English? (d) If you advise a different form, do consents already given with the checkbox stay valid for processing done before the change?
+19. **When we must ask again.** We plan to ask for consent again, and stop processing until the user answers, when any of these change: the kind of data, purpose or use; a processor, storage country or transfer country; retention; the controller; you advise that an old way of asking no longer counts; or a test-build consent reaches production. We won't ask again for wording-only changes. Is anything missing or unnecessary under Azerbaijani law?
+20. **Anything we missed.** Are there other laws we should know about (for example, on information, electronic commerce, telecommunications, or the Azerbaijani-language requirement for consumer products) **(verify)**?
 
 ---
 
