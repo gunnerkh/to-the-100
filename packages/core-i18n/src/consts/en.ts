@@ -1407,6 +1407,10 @@ export const en = {
       healthOff: {
         title: 'Turn off use of your health information?',
         body: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me.",
+        // From F15 (decision 51; docs/design/other-screens.md "Health-off and deleting health information"; inventory
+        // row 586). Replaces `body` once both delete rows ship. {healthApp} = Apple Health / Health Connect, never translated.
+        bodyWithDelete:
+          "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
         // Its own paragraph, only while AI reading is on.
         aiLine: 'AI reading of photos and voice will turn off too.',
         confirm: 'Turn off',
