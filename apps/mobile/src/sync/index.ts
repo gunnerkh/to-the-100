@@ -4,6 +4,8 @@ export {
   boundRpc,
   countUnsynced,
   createAppSync,
+  healthEraseSyncTables,
+  HealthErasePendingError,
   localOnlyRecordTables,
   mealLogSyncTables,
   onAnyTableChanged,
@@ -12,7 +14,7 @@ export {
   unparkAfterUpdate,
   weeklyReviewSyncTables,
 } from './appSync'
-export type { AccountBinding, AppSync, AppSyncBackend, AppSyncDependencies, SignOutCheck } from './appSync'
+export type { AccountBinding, AccountDeletionDeps, AppSync, AppSyncBackend, AppSyncDependencies, SignOutCheck } from './appSync'
 export { finishPendingWipe, runLocalDataWipe, wipePendingKey } from './localDataWipe'
 export type { LocalDataWipeSteps, PendingWipeSteps, WipeMarkerStore, WipeMode } from './localDataWipe'
 export {

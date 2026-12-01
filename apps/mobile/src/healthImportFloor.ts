@@ -1,0 +1,64 @@
+import { toLocalDateKey, type HealthAdapter, type HealthDataSources, type LocalDayRange, type SleepSegment } from '@tothe100/platform-health'
+import type { HealthImportFloor } from '@tothe100/platform-sync'
+
+const noSources: HealthDataSources = { steps: [], sleep: [] }
+
+/**
+ * Apple Health and Health Connect read only from the Health import floor on (decision 53; Dr. Fatima's F15 checklist
+ * R1-R5): after "Delete my health information" past days are never copied back, new ones still come in.
+ *
+ * - No floor: every read as before.
+ * - A floor: steps only for days after the floor's day. Steps come as one total per day, so the day of the deletion
+ *   is skipped whole (it would bring back the steps taken before the deletion). Sleep is cut at the floor itself.
+ * - `canReadHealth: false` (signed in, the server's erase time not known yet, or the floor could not be read):
+ *   nothing is read, so Home shows "no data yet" and nothing deleted can come back. It fails closed.
+ *
+ * Permission checks and the settings link are unchanged: only data reads go through the floor.
+ */
+export const createFlooredHealthAdapter = (adapter: HealthAdapter, readFloor: () => Promise<HealthImportFloor>): HealthAdapter => {
+  const floor = async (): Promise<HealthImportFloor> => {
+    try {
+      return await readFloor()
+    } catch {
+      return { canReadHealth: false, reason: 'offline' }
+    }
+  }
+
+  const sinceOf = (current: HealthImportFloor): Date | null =>
+    current.canReadHealth && current.healthImportSince !== null ? new Date(current.healthImportSince) : null
+
+  return {
+    ...adapter,
+    readDailySteps: async (range) => {
+      const current = await floor()
+      const noSteps = range.dateKeys.map((date) => ({ date, steps: null }))
+      if (!current.canReadHealth) return noSteps
+      const since = sinceOf(current)
+      if (!since) return adapter.readDailySteps(range)
+      const sinceKey = toLocalDateKey(since)
+      if (range.dateKeys.every((date) => date <= sinceKey)) return noSteps
+      const days = await adapter.readDailySteps(range)
+      return days.map((day) => (day.date <= sinceKey ? { date: day.date, steps: null } : day))
+    },
+    readSleepSegments: async (range) => {
+      const current = await floor()
+      if (!current.canReadHealth) return []
+      const since = sinceOf(current)
+      if (!since) return adapter.readSleepSegments(range)
+      if (since.getTime() >= range.end.getTime()) return []
+      const segments = await adapter.readSleepSegments(range)
+      return segments
+        .filter((segment) => segment.end.getTime() > since.getTime())
+        .map((segment): SleepSegment => (segment.start.getTime() < since.getTime() ? { ...segment, start: since } : segment))
+    },
+    readDataSources: async (range) => {
+      const current = await floor()
+      if (!current.canReadHealth) return noSources
+      const since = sinceOf(current)
+      if (!since || since.getTime() <= range.start.getTime()) return adapter.readDataSources(range)
+      if (since.getTime() >= range.end.getTime()) return noSources
+      const fromFloor: LocalDayRange = { ...range, start: since }
+      return adapter.readDataSources(fromFloor)
+    },
+  }
+}
