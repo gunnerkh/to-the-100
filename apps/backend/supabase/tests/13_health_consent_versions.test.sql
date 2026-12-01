@@ -42,8 +42,8 @@ select is_empty(
 -- Dr. Fatima, 1 Dec 2026: user_settings syncs without the health consent, so it may carry only the market and the
 -- sync columns. Adding any other column (a hide-weight flag, say) must fail this test.
 select results_eq(
-  $$ select column_name::text from information_schema.columns
-     where table_schema = 'public' and table_name = 'user_settings' order by column_name $$,
+  $$ select column_name::text collate "default" from information_schema.columns
+     where table_schema = 'public' and table_name = 'user_settings' order by 1 $$,
   $$ values ('consent_market'), ('deleted'), ('device_id'), ('id'), ('updated_at'), ('user_id') $$,
   'user_settings holds the market and the sync columns only (column allow-list)');
 select is(public.sync_table_mode('user_settings'), 'edit', 'user_settings syncs in edit mode');
