@@ -39,7 +39,10 @@ export const deleteHealthTestIds: readonly string[] = [
   'me.deleteHealth.done.close',
 ]
 
-/** "Delete my account": Sulaman's screen (PR #112), proposed by Malik in PR #111; not in the design table yet. */
+/**
+ * "Delete my account": Sulaman's screen (PR #112), proposed by Malik in PR #111; the done state's IDs are Halimat's
+ * (other-screens 3 test ID table); the unknown state's are Sulaman's (PR #119).
+ */
 export const deleteAccountTestIds: readonly string[] = [
   'me.privacy.deleteAccount',
   // Step 1, pushed screen ("Delete everything?").
@@ -54,7 +57,28 @@ export const deleteAccountTestIds: readonly string[] = [
   'me.deleteAccountConfirm',
   'me.deleteAccountConfirm.confirm',
   'me.deleteAccountConfirm.keep',
+  // "Unknown": the request went out, no answer came back (checklist A14; Sulaman, PR #119). Try again asks the server
+  // again ("already deleted" counts as success) and then wipes the phone; Not now goes back with the phone unchanged.
+  'me.deleteAccount.state.unknown',
+  'me.deleteAccount.unknown.retry',
+  'me.deleteAccount.unknown.notNow',
+  // The unknown flow checks these end states never show after an unknown (Sulaman, PR #119).
+  'me.deleteAccount.state.failed',
+  'me.deleteAccount.state.offline',
+  // Its text (Halimat, other-screens 3, round 19; F16): new IDs, not set by the app yet (see privacyTextAwaitingApp).
+  'me.deleteAccount.unknown.title',
+  'me.deleteAccount.unknown.body',
+  // Done (Halimat, other-screens 3 "Working and end states"; not built yet, see `privacyIdsAwaitingApp`).
+  'me.deleteAccount.state.done',
+  'me.deleteAccount.done.title',
+  'me.deleteAccount.done.body',
+  'me.deleteAccount.done.planLine',
+  'me.deleteAccount.done.storeLink',
+  'me.deleteAccount.done.close',
 ]
+
+/** The account done state's IDs (other-screens 3 test ID table). privacyFlows.test.ts checks they are in the design. */
+export const deleteAccountDoneTestIds: readonly string[] = deleteAccountTestIds.filter((testId) => /\.done(\.|$)/.test(testId))
 
 /** The IDs F15 adds that the flows use. The rest of each flow uses IDs the app already sets (Home, Me, consent). */
 export const proposedPrivacyFlowTestIds: readonly string[] = [...deleteHealthTestIds, ...deleteAccountTestIds]
@@ -66,7 +90,49 @@ export const proposedPrivacyFlowTestIds: readonly string[] = [...deleteHealthTes
 export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {
   // other-screens: "Only once Export my data exists (F15)". Gunduz builds the server part of Export this round.
   'me.deleteHealth.exportLine': 'Export my data (F15)',
+  // The account done state (other-screens 3). `.state.done`, `.done.title` and `.done.body` are not listed: the app's
+  // templates `me.deleteAccount.state.${end}` and `me.deleteAccount.${end}.title|body` already match them, so the
+  // ID check can't tell. `privacyPhasesAwaitingApp` below holds the whole state instead.
+  'me.deleteAccount.done.planLine': 'Account done state (Sulaman, other-screens 3)',
+  'me.deleteAccount.done.storeLink': 'Account done state (Sulaman, other-screens 3)',
+  'me.deleteAccount.done.close': 'Account done state (Sulaman, other-screens 3)',
 }
+
+/**
+ * Phases a privacy flow expects that `DeleteAccountPhase` (apps/mobile/src/deleteAccountFlow.ts) doesn't have yet.
+ * privacyFlows.test.ts fails once the phase is in the app, so the entry goes in the same change.
+ */
+export const privacyPhasesAwaitingApp: Readonly<Record<string, string>> = {
+  done: 'Account done state after the wipe, Done goes to Welcome (Sulaman, other-screens 3)',
+}
+
+/**
+ * Text a privacy flow expects that the app doesn't show yet, as the translation key's last part. The IDs
+ * `me.deleteAccount.unknown.title` and `.body` match the app's end-state templates already, so the ID check can't
+ * tell; this holds them until the screen calls t('…unknownTitle'). privacyFlows.test.ts fails once it does.
+ */
+export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {
+  unknownTitle: 'F16: the unknown state shows no text (Seima key, Sulaman screen)',
+  unknownBody: 'F16: the unknown state shows no text (Seima key, Sulaman screen)',
+}
+
+/**
+ * Development-only links a privacy flow opens that the app doesn't have yet (route file under apps/mobile/src/app).
+ * `account-delete-fake` sets what the fake `deleteAccountOnServer` answers, like snap-fake does for the AI client, so
+ * the hosted-only states can run on a phone-only development build:
+ *   tothe100://debug/account-delete-fake?scenario=noAnswerThenDeleted|noAnswer|deleted|noAccount[&storePlan=active]
+ *   - noAnswerThenDeleted: the first request gets no answer (`unknown`), the next answers "already deleted";
+ *   - noAnswer: every request gets no answer; deleted: the server deletes (signed-in wording); noAccount: phone only;
+ *   - storePlan=active: the phone knew of an active plan in this phone's store before deleting (done plan line).
+ * Gated like the seed link (`__DEV__` and EXPO_PUBLIC_E2E_SEED=1), then goes to Home. privacyFlows.test.ts fails once
+ * the route exists, so the entry goes in the same change.
+ */
+export const privacyDebugLinksAwaitingApp: Readonly<Record<string, string>> = {
+  'account-delete-fake': 'Fake delete-account answers for the unknown and done flows (Sulaman)',
+}
+
+/** Scenarios the flows may ask of the account-delete-fake link (see above). */
+export const accountDeleteFakeScenarios = ['noAnswerThenDeleted', 'noAnswer', 'deleted', 'noAccount'] as const
 
 /** IDs that are F15's: a flow may select one of these only if it is on the proposed list. */
 export const isPrivacyF15Id = (testId: string): boolean =>

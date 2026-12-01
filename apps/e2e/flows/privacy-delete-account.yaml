@@ -5,14 +5,15 @@
 #   - Step 1 "Delete everything?" says what goes, that it can't be undone, and that deleting doesn't cancel a store
 #     subscription, with a link to the store's subscription settings (the flow checks the link is there, never taps it).
 #   - Cancel at step 1, the back arrow, and "Keep" at step 2 change nothing.
-#   - Step 2 confirm: the app wipes and opens onboarding screen 1 (Welcome).
+#   - Step 2 confirm: the app wipes and shows the done state (other-screens 3); Done opens onboarding screen 1
+#     (Welcome). The done state's details are in privacy-delete-account-done.yaml.
 #   - A restart keeping the app's data still opens Welcome: nothing of the old user is left (wipe marker done).
 # Test IDs: Sulaman's screen (PR #112) uses the IDs proposed in PR #111 (apps/e2e/src/privacyTestIds.ts; not in the
 # design table yet). Only the step 1 title text is asserted ("Delete everything?", string inventory row 363); the rest
 # of the copy on main is Sulaman's draft, waiting for Halimat and Dr. Fatima.
-# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). PENDING: on main the phone-only path
-# already wipes (no server account in a build without EXPO_PUBLIC_SUPABASE_URL), so this flow may pass today; it
-# leaves `pending` with the other privacy flows after a device run (docs/qa/f15-test-plan.md section 8).
+# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). PENDING until the done state is built
+# (privacyPhasesAwaitingApp; before it, the app went straight to Welcome and step 4 waits for Done); it leaves
+# `pending` after a device run (docs/qa/f15-test-plan.md section 8 and the gate checklist, section 10).
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account, two steps, then onboarding from the start
@@ -122,7 +123,7 @@ env:
       id: home.score.state.number
     timeout: 5000
 
-# 4. Delete: Continue → confirm → onboarding screen 1.
+# 4. Delete: Continue → confirm → done → Done → onboarding screen 1.
 - tapOn:
     id: tabs.bar.me
 - scrollUntilVisible:
@@ -145,6 +146,12 @@ env:
     timeout: 3000
 - tapOn:
     id: me.deleteAccountConfirm.confirm
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.done
+    timeout: 15000
+- tapOn:
+    id: me.deleteAccount.done.close
 - extendedWaitUntil:
     visible:
       id: onboarding.welcome
