@@ -10,6 +10,9 @@ const createMemoryStore = (initial: Record<string, string> = {}): SecureKeyStore
     setItem: async (key, value) => {
       values.set(key, value)
     },
+    removeItem: async (key) => {
+      values.delete(key)
+    },
   }
 }
 

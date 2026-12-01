@@ -14,6 +14,8 @@ import { createMealLogStore } from '../mealLogStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
+  bindAccount,
+  countUnsynced,
   createAppSync,
   mealLogSyncTables,
   onAnyTableChanged,
@@ -21,6 +23,7 @@ import {
   weeklyReviewSyncTables,
   type AppSyncDependencies,
 } from './appSync'
+import { wipePendingKey } from './localDataWipe'
 import { toCheckInSyncRecord, toConsentSyncRecord } from './syncAdapters'
 import { openTestDatabase } from './testDatabase'
 
@@ -189,18 +192,6 @@ describe('createAppSync', () => {
 
     expect(listener).toHaveBeenCalled()
     expect(await sync.checkIns.loadDay(day)).toMatchObject({ id: '11111111-1111-4111-8111-111111111111', mood: 4, doneAt: '2026-11-30T09:30:00+00:00' })
-  })
-
-  it('pulls everything again when another account signs in on this phone', async () => {
-    const auth = fakeAuth('user-1')
-    const server = fakeRpc({ pulls: [{ records: [], next_cursor: null, has_more: false }, { records: [], next_cursor: 'cursor-of-user-1', has_more: false }] })
-    const sync = await open({ backend: { auth, rpc: server.rpc } })
-    await sync.syncNow()
-    await sync.syncNow()
-    auth.setUser('user-2')
-    await sync.syncNow()
-
-    expect(server.pullCursors.filter(({ table }) => table === 'checkins').map(({ cursor }) => cursor)).toEqual([null, 'cursor-of-user-1', null])
   })
 
   it('pulls consent decisions as history: a second phone sees the AI decision, nothing is pushed back', async () => {
@@ -472,5 +463,190 @@ describe('screens reload after a pull', () => {
     onAnyTableChanged(sync, weeklyReviewSyncTables)(listener)
     await sync.syncNow()
     expect(listener).not.toHaveBeenCalled()
+  })
+})
+
+const memoryMarker = () => {
+  const items = new Map<string, string>()
+  return {
+    items,
+    getItem: async (key: string) => items.get(key) ?? null,
+    setItem: async (key: string, value: string) => {
+      items.set(key, value)
+    },
+    removeItem: async (key: string) => {
+      items.delete(key)
+    },
+  }
+}
+
+describe('account binding (architecture 5.3.3)', () => {
+  it('the first account to sign in adopts the database and gets the check-ins saved before sign-in', async () => {
+    const auth = fakeAuth(null)
+    const server = fakeRpc()
+    const sync = await open({ backend: { auth, rpc: server.rpc } })
+    await saveMood(sync, 3)
+    expect(await sync.syncNow()).toBe('notAllowed')
+
+    auth.setUser('user-1')
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
+    expect(server.pushes[0]).toMatchObject({ p_table: 'checkins', p_records: [{ op: 'insert', record: { mood: 3 } }] })
+    expect(await sync.accountBinding()).toBe('bound')
+  })
+
+  it('binds once and never re-binds', async () => {
+    const state = createSyncStateRepository(db)
+    expect(await bindAccount(state, 'user-1')).toBe('adopted')
+    expect(await bindAccount(state, 'user-1')).toBe('bound')
+    expect(await bindAccount(state, 'user-2')).toBe('otherAccount')
+    expect(await state.get('syncedUserId')).toBe('user-1')
+  })
+
+  it('another account on this phone: no push, no pull, no cursor reset, and the app is told', async () => {
+    const auth = fakeAuth('user-1')
+    const server = fakeRpc({ pulls: [{ records: [], next_cursor: null, has_more: false }, { records: [], next_cursor: 'cursor-of-user-1', has_more: false }] })
+    const sync = await open({ backend: { auth, rpc: server.rpc } })
+    await sync.syncNow()
+    const callsBefore = jest.mocked(server.rpc).mock.calls.length
+    const mismatch = jest.fn()
+    sync.onAccountMismatch(mismatch)
+
+    auth.setUser('user-2')
+    await saveMood(sync, 2)
+
+    expect(await sync.syncNow()).toBe('notAllowed')
+    expect(jest.mocked(server.rpc).mock.calls).toHaveLength(callsBefore)
+    expect(mismatch).toHaveBeenCalledTimes(1)
+    expect(await sync.accountBinding()).toBe('otherAccount')
+    expect(await createSyncStateRepository(db).get('cursor.checkins')).toBe('cursor-of-user-1')
+    expect(await sync.outbox.size()).toBe(1)
+  })
+
+  it('the RPC guard refuses every call after the session changed during a pass', async () => {
+    const auth = fakeAuth('user-1')
+    const calls: string[] = []
+    const rpc: RpcCaller = jest.fn(async (fn, args) => {
+      calls.push(`${fn}:${String(args.p_table)}`)
+      // Another account signs in while the first pull is on the wire.
+      if (fn === 'sync_pull') auth.setUser('user-2')
+      return { data: { records: [], next_cursor: null, has_more: false }, error: null }
+    })
+    const sync = await open({ backend: { auth, rpc } })
+    await saveMood(sync, 3)
+    await createSyncStateRepository(db).set('syncedUserId', 'user-1')
+    await createSyncOutboxRepository(db).discard([{ table: 'checkins', id: (await sync.outbox.peek(1))[0]!.id }])
+
+    const result = await sync.syncNow()
+
+    expect(result).toMatchObject({ status: 'failed' })
+    expect(calls).toEqual(['sync_pull:consents'])
+  })
+})
+
+describe('sign-out (architecture 5.3.3)', () => {
+  it('runs a last pass, then counts nothing left when everything reached the server', async () => {
+    const server = fakeRpc()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await saveMood(sync, 3)
+
+    expect(await sync.signOut()).toEqual({ unsynced: 0 })
+    expect(server.pushes).toHaveLength(1)
+  })
+
+  it('offline: counts what has not reached the server, without an error', async () => {
+    const rpc: RpcCaller = jest.fn(async () => Promise.reject(new TypeError('Network request failed')))
+    const sync = await open({ backend: { auth: fakeAuth(), rpc } })
+    await saveMood(sync, 3)
+
+    expect(await sync.signOut()).toEqual({ unsynced: 1 })
+  })
+
+  it('stops waiting for the last pass after the limit', async () => {
+    const rpc: RpcCaller = jest.fn(() => new Promise<never>(() => undefined))
+    const sync = await open({ backend: { auth: fakeAuth(), rpc }, signOutSyncLimitMs: 20 })
+    await saveMood(sync, 3)
+
+    expect(await sync.signOut()).toEqual({ unsynced: 1 })
+  })
+
+  it('counts parked changes and meal logs (food days), not product events', async () => {
+    const outbox = createSyncOutboxRepository(db)
+    const record = (id: string) => ({ id, updatedAt: now().toISOString(), deleted: false, deviceId: 'phone' })
+    await outbox.enqueue('checkins', record('a'), 'insert')
+    await outbox.enqueue('food_days', record('b'), 'insert')
+    await outbox.enqueue('events', record('c'), 'insert')
+    await outbox.park([{ table: 'checkins', id: 'a' }])
+
+    expect(await countUnsynced(db, outbox)).toBe(2)
+  })
+
+  it('counts live rows of a table listed as not syncing yet (none today: food days sync since #65)', async () => {
+    const sync = await open({ backend: null })
+    await saveMood(sync, 3)
+    const outbox = createSyncOutboxRepository(db)
+    await outbox.discard((await outbox.peek(100)).map(({ table, id }) => ({ table, id })))
+
+    expect(await countUnsynced(db, outbox)).toBe(0)
+    // Stand-in for a local-only table: its live rows are lost on sign-out, so they count.
+    expect(await countUnsynced(db, outbox, ['checkins'])).toBe(1)
+  })
+
+  it('wipes in order: marker, stop sync, sign out, database and key, notifications, marker cleared', async () => {
+    const steps: string[] = []
+    const marker = memoryMarker()
+    const auth = fakeAuth()
+    auth.signOut = async () => {
+      steps.push(`signOut (marker ${marker.items.has(wipePendingKey) ? 'set' : 'missing'})`)
+    }
+    const sync = await open({
+      backend: { auth, rpc: fakeRpc().rpc },
+      localData: {
+        marker,
+        deleteDatabase: async () => void steps.push('deleteDatabase'),
+        cancelNotifications: async () => void steps.push('cancelNotifications'),
+      },
+    })
+    const stop = jest.spyOn(sync.scheduler, 'stop')
+
+    await sync.wipe()
+
+    expect(stop).toHaveBeenCalled()
+    expect(steps).toEqual(['signOut (marker set)', 'deleteDatabase', 'cancelNotifications'])
+    expect(marker.items.has(wipePendingKey)).toBe(false)
+  })
+
+  it('a failed wipe step leaves the marker, so the next start finishes it', async () => {
+    const marker = memoryMarker()
+    const sync = await open({
+      localData: {
+        marker,
+        deleteDatabase: async () => Promise.reject(new Error('app killed')),
+        cancelNotifications: async () => undefined,
+      },
+    })
+
+    await expect(sync.wipe()).rejects.toThrow('app killed')
+    expect(marker.items.get(wipePendingKey)).toBe('signOut')
+  })
+
+  it('the account mismatch delete keeps the new account signed in', async () => {
+    const auth = fakeAuth('user-2')
+    const signOut = jest.fn(async () => undefined)
+    auth.signOut = signOut
+    const marker = memoryMarker()
+    const sync = await open({
+      backend: { auth, rpc: fakeRpc().rpc },
+      localData: { marker, deleteDatabase: async () => undefined, cancelNotifications: async () => undefined },
+    })
+
+    await sync.wipe('keepSession')
+
+    expect(signOut).not.toHaveBeenCalled()
+    expect(marker.items.has(wipePendingKey)).toBe(false)
+  })
+
+  it('refuses to wipe without the wipe steps', async () => {
+    const sync = await open()
+    await expect(sync.wipe()).rejects.toThrow('No local data wipe configured')
   })
 })

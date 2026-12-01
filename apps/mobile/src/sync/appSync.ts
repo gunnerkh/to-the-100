@@ -13,6 +13,7 @@ import {
   type FoodDayRepository,
   type PeriodicAnswersRepository,
   type SqlDatabase,
+  type SyncOutboxRepository,
   type SyncStateRepository,
   type WeeklyAnswersRepository,
 } from '@tothe100/platform-storage'
@@ -26,6 +27,7 @@ import {
   type SyncRunResult,
   type SyncTable,
 } from '@tothe100/platform-sync'
+import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
 import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
 
@@ -34,6 +36,13 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
  * `consents` comes first, so a second phone knows the user's AI logging decision before it pulls anything else.
  */
 export const appPullTables: readonly SyncTable[] = ['consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
+
+/**
+ * The complement of `appPullTables`: local tables whose live rows (`deleted = 0`) never reach the server, so a sign-out
+ * loses them and the warning counts them (architecture 5.3.3). Empty since `food_days` syncs (#65). Add a table here
+ * when it stores user records before its sync exists; remove it when it joins `appPullTables`.
+ */
+export const localOnlyRecordTables: readonly string[] = []
 
 export const parkedEventName = 'sync_change_parked'
 
@@ -71,7 +80,24 @@ export type AppSyncDependencies = {
   newId: () => string
   now: () => Date
   scheduler?: Partial<Omit<SyncSchedulerOptions, 'run' | 'canSync' | 'onResult'>>
+  /**
+   * The wipe steps that act outside this database (architecture 5.3.3): the wipe marker in secure storage, deleting the
+   * database file and key, cancelling notifications. Without them `wipe` refuses. Sign-out comes from `backend.auth`.
+   */
+  localData?: Omit<PendingWipeSteps, 'signOut'>
+  /** How long the last pass before a sign-out may take. Default 15 seconds. */
+  signOutSyncLimitMs?: number
 }
+
+/**
+ * Who the phone's database belongs to, for the signed-in account (architecture 5.3.3). `adopted`: it had no owner and
+ * now belongs to this account (the first sign-in pushes everything queued before it). `bound`: it already belonged to
+ * this account. `otherAccount`: it belongs to someone else; nothing syncs.
+ */
+export type AccountBinding = 'adopted' | 'bound' | 'otherAccount'
+
+/** What the sign-out screen needs after the last pass: how many changes would be lost (parked ones included). */
+export type SignOutCheck = { unsynced: number }
 
 export type AppSync = {
   request: (trigger: SyncTrigger) => void
@@ -93,6 +119,21 @@ export type AppSync = {
   syncNow: () => Promise<SyncRunResult | 'notAllowed'>
   stop: () => void
   scheduler: SyncScheduler
+  /**
+   * Called when a different account is signed in than the one this database belongs to (architecture 5.3.3), each
+   * time sync is asked to run. The app shows "This phone has data from another account". Returns an unsubscribe.
+   */
+  onAccountMismatch: (listener: () => void) => () => void
+  /** The database's owner compared with the signed-in account; binds an unowned database. `signedOut` without a session. */
+  accountBinding: () => Promise<AccountBinding | 'signedOut'>
+  /** One last pass (at most `signOutSyncLimitMs`, no error offline), then the count of changes a wipe would lose. */
+  signOut: () => Promise<SignOutCheck>
+  /**
+   * Deletes everything of this account on the phone: stops sync, signs out on this phone, deletes the database and its
+   * key, cancels notifications. The app must then drop every store it opened (`resetAppServices`) and start onboarding.
+   * `keepSession` (the account mismatch screen) leaves the signed-in account signed in.
+   */
+  wipe: (mode?: WipeMode) => Promise<void>
 }
 
 const unparkedVersionKey = 'unparkedForVersion'
@@ -122,21 +163,59 @@ export const consentsOnlyOutbox = (outbox: Outbox): Outbox => {
   }
 }
 
-/**
- * Pull cursors belong to one account. When another account signs in on this phone, pull everything again.
- * TODO(Hirao): local records of the earlier account are still on the phone and would be pushed to the new
- * one; decide sign-out behaviour (wipe or keep) before shared phones are supported.
- */
-const resetCursorsOnAccountChange = async (state: SyncStateRepository, userId: string, tables: readonly SyncTable[]) => {
-  const previous = await state.get(syncedUserKey)
-  if (previous === userId) return
-  if (previous !== null) {
-    for (const table of tables) {
-      await state.set(`cursor.${table}`, null)
-      await state.set(`fullPull.${table}`, null)
-    }
-  }
+/** The local database belongs to one account (architecture 5.3.3). Never resets cursors, never re-binds. */
+export const bindAccount = async (state: SyncStateRepository, userId: string): Promise<AccountBinding> => {
+  const owner = await state.get(syncedUserKey)
+  if (owner === userId) return 'bound'
+  if (owner !== null) return 'otherAccount'
   await state.set(syncedUserKey, userId)
+  return 'adopted'
+}
+
+/**
+ * The guard inside the RPC caller (architecture 5.3.3): every `sync_push` and `sync_pull` checks that the signed-in
+ * account owns this database, so a session that changes during a pass cannot push one account's records to another.
+ * A refusal looks like an auth error (401), which the transport already treats as not retryable.
+ */
+export const boundRpc =
+  (rpc: RpcCaller, auth: Pick<AuthService, 'current'>, state: Pick<SyncStateRepository, 'get'>): RpcCaller =>
+  async (fn, args) => {
+    const [{ userId }, owner] = await Promise.all([auth.current(), state.get(syncedUserKey)])
+    if (userId === null || userId !== owner) {
+      return { data: null, error: { code: 'account_mismatch' }, status: 401 }
+    }
+    return rpc(fn, args)
+  }
+
+/**
+ * The sign-out warning's count: outbox entries including parked ones (not product events), plus live rows of local
+ * tables that do not sync yet (`localOnlyRecordTables`).
+ */
+export const countUnsynced = async (
+  db: SqlDatabase,
+  outbox: Pick<SyncOutboxRepository, 'unsyncedCount'>,
+  localOnlyTables: readonly string[] = localOnlyRecordTables,
+): Promise<number> => {
+  let unsynced = await outbox.unsyncedCount()
+  for (const table of localOnlyTables) {
+    unsynced += (await db.getFirst<{ live: number }>(`SELECT count(*) AS live FROM "${table}" WHERE deleted = 0`))?.live ?? 0
+  }
+  return unsynced
+}
+
+const timedOut = Symbol('timedOut')
+
+// Resolves with the task's result, or `timedOut` after the limit; the task itself keeps running.
+const withinLimit = async <T>(task: Promise<T>, limitMs: number): Promise<T | typeof timedOut> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<typeof timedOut>((resolve) => {
+    timer = setTimeout(() => resolve(timedOut), limitMs)
+  })
+  try {
+    return await Promise.race([task, limit])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**
@@ -162,14 +241,16 @@ export const parkedEvents = (
   })
 
 export const createAppSync = async (dependencies: AppSyncDependencies): Promise<AppSync> => {
-  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now } = dependencies
+  const { db, backend, hasHealthConsent, allowsProductEvents, appVersion, newId, now, localData } = dependencies
+  const signOutSyncLimitMs = dependencies.signOutSyncLimitMs ?? 15_000
   const state = createSyncStateRepository(db)
   const checkIns = createCheckInRepository(db)
   const foodDays = createFoodDayRepository(db)
   const weeklyAnswers = createWeeklyAnswersRepository(db)
   const periodicAnswers = createPeriodicAnswersRepository(db)
   const focus = createFocusRepository(db)
-  const outbox = createOutboxAdapter(createSyncOutboxRepository(db))
+  const outboxRepository = createSyncOutboxRepository(db)
+  const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
   const listeners = new Map<SyncTable, Set<() => void>>()
   const tables = localSyncTables({
@@ -197,9 +278,12 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
   }
 
-  const client = backend
+  const mismatchListeners = new Set<() => void>()
+  const rpc = backend ? boundRpc(backend.rpc, backend.auth, state) : null
+
+  const client = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(backend.rpc),
+        transport: createSupabaseTransport(rpc),
         outbox,
         store,
         pullTables,
@@ -207,9 +291,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       })
     : null
 
-  const consentsOnly = backend
+  const consentsOnly = rpc
     ? createSyncClient({
-        transport: createSupabaseTransport(backend.rpc),
+        transport: createSupabaseTransport(rpc),
         outbox: consentsOnlyOutbox(outbox),
         store,
         pullTables: [],
@@ -217,14 +301,22 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       })
     : null
 
-  // Signed in, and either the health-data consent is on (everything syncs) or consent decisions are waiting.
+  const accountBinding = async (): Promise<AccountBinding | 'signedOut'> => {
+    const userId = backend ? (await backend.auth.current()).userId : null
+    return userId ? bindAccount(state, userId) : 'signedOut'
+  }
+
+  // Signed in as the database's owner (or adopting it), and either the health-data consent is on (everything syncs)
+  // or consent decisions are waiting. Another account's session never syncs: no push, no pull, no cursor reset.
   const canSync = async (): Promise<boolean> => {
-    if (!backend || !client) return false
-    const { userId } = await backend.auth.current()
-    if (!userId) return false
-    if (!(await hasHealthConsent()) && (await consentsOnlyOutbox(outbox).size()) === 0) return false
-    await resetCursorsOnAccountChange(state, userId, pullTables)
-    return true
+    if (!client) return false
+    const binding = await accountBinding()
+    if (binding === 'signedOut') return false
+    if (binding === 'otherAccount') {
+      mismatchListeners.forEach((listener) => listener())
+      return false
+    }
+    return (await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0
   }
 
   const recordParked = async (result: SyncRunResult) => {
@@ -244,6 +336,28 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (userId) scheduler.request('signedIn')
   })
 
+  // Passes started by `syncNow` (outside the scheduler), so the wipe can wait for them too.
+  const directPasses = new Set<Promise<unknown>>()
+
+  const syncNow = async (): Promise<SyncRunResult | 'notAllowed'> => {
+    if (!(await canSync())) return 'notAllowed'
+    const result = await run()
+    await recordParked(result)
+    return result
+  }
+
+  const trackedSyncNow = () => {
+    const pass = syncNow()
+    directPasses.add(pass)
+    void pass.finally(() => directPasses.delete(pass)).catch(() => undefined)
+    return pass
+  }
+
+  const stop = () => {
+    scheduler.stop()
+    stopAuth?.()
+  }
+
   return {
     request: scheduler.request,
     onCheckInsChanged: (listener) => onTableChanged('checkins', listener),
@@ -256,16 +370,42 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     focus,
     pullTables,
     outbox,
-    syncNow: async () => {
-      if (!(await canSync())) return 'notAllowed'
-      const result = await run()
-      await recordParked(result)
-      return result
-    },
-    stop: () => {
-      scheduler.stop()
-      stopAuth?.()
-    },
+    syncNow: trackedSyncNow,
+    stop,
     scheduler,
+    onAccountMismatch: (listener) => {
+      mismatchListeners.add(listener)
+      return () => {
+        mismatchListeners.delete(listener)
+      }
+    },
+    accountBinding,
+    signOut: async () => {
+      // Offline, refused or slow: the count below says what did not make it.
+      await withinLimit(
+        trackedSyncNow().catch(() => undefined),
+        signOutSyncLimitMs,
+      )
+      return { unsynced: await countUnsynced(db, outboxRepository) }
+    },
+    wipe: async (mode = 'signOut') => {
+      if (!localData) throw new Error('No local data wipe configured')
+      await runLocalDataWipe(
+        {
+        ...localData,
+        stopSync: async () => {
+          stop()
+          await scheduler.settled()
+          // A sign-out pass that ran past its limit gets one more limit. After that the wipe goes on: the pass's next
+          // request is refused once the session is gone (boundRpc) and its writes fail on the closed database.
+          await withinLimit(Promise.allSettled([...directPasses]), signOutSyncLimitMs)
+        },
+        signOut: async () => {
+          await backend?.auth.signOut()
+        },
+        },
+        mode,
+      )
+    },
   }
 }

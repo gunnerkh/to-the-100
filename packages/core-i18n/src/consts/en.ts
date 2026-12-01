@@ -1138,4 +1138,36 @@ export const en = {
       },
     },
   },
+  // Sign-out and the account mismatch screen (architecture 5.3.3). Gunduz's draft English from the copy in 5.3.3;
+  // Halimat writes the final text, Dr. Fatima checks the wording on deletion. New, not in the inventory yet.
+  account: {
+    signOutRow: 'Sign out',
+    signOut: {
+      title: 'Sign out?',
+      body: 'Your data stays in your account and is removed from this phone.',
+      confirm: 'Sign out',
+      cancel: 'Cancel',
+      checking: 'Saving your latest answers to your account…',
+      working: 'Removing your data from this phone…',
+      failed: "Signing out didn't finish. Try again.",
+      retry: 'Try again',
+    },
+    unsynced: {
+      title: "Some answers aren't in your account yet",
+      body: "{count, plural, one {# answer hasn't} other {# answers haven't}} reached your account yet. If you sign out now, they are deleted from this phone.",
+      retry: 'Try again',
+      confirm: 'Sign out anyway',
+      cancel: 'Cancel',
+    },
+    mismatch: {
+      title: 'This phone has data from another account',
+      body: 'The answers on this phone belong to a different account from the one you just signed in with.',
+      signInEarlier: 'Sign in with the earlier account',
+      deleteData: 'Delete the data on this phone',
+      deleteTitle: 'Delete the data on this phone?',
+      deleteBody: 'Answers already in the earlier account stay there. Then you continue with the account you just signed in with.',
+      deleteConfirm: 'Delete and continue',
+      deleteUnsyncedConfirm: 'Delete anyway',
+    },
+  },
 } as const
