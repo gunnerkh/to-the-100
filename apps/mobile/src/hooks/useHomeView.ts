@@ -5,6 +5,7 @@ import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays, checkInDayFor, dateKey } from '../checkInAnswers'
 import { focusIdeaById, focusTargetDays } from '../consts'
 import { homeViewFor, type HomeView } from '../homeState'
+import { canCalculateScore } from '../onboardingFlow'
 import { sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
 import { currentFocusFor } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
@@ -55,8 +56,10 @@ export type HomeData = HomeView & {
   now: Date
   // K1: the review was opened today and isn't saved ("Finish your weekly review").
   reviewStarted: boolean
-  sleep: SleepRow
-  steps: StepsRow
+  // A5: null with the health consent off. Sleep and Steps are health values, so Today shows only the check-in
+  // row (H1; Dr. Fatima's F6: no health values on Home without this consent).
+  sleep: SleepRow | null
+  steps: StepsRow | null
   focus: FocusView
   // The latest score, for the area rows; null while loading or without score consent.
   result: ScoreResult | null
@@ -76,13 +79,14 @@ const lastActiveDayFor = (today: string, hasRecord: (day: string) => boolean, on
 // Gathers everything Home shows. Worked out on every render, so Home is current when it appears and right
 // after a check-in answer is saved (build spec 7); nothing changes on a timer.
 export const useHomeView = (): HomeData => {
-  const { answers, completedAt, services } = useOnboarding()
+  const { answers, completedAt, services, healthConsent } = useOnboarding()
   const checkIn = useCheckIn()
   const { fontScale } = useWindowDimensions()
   const isOffline = useIsOffline()
   const weekly = useOptionalWeeklyReview()
   const reviewToday = useReviewToday()
 
+  const hasHealthConsent = canCalculateScore(healthConsent)
   const now = services.now()
   const today = dateKey(now)
   const onboardingDay = completedAt ? dateKey(new Date(completedAt)) : null
@@ -114,8 +118,8 @@ export const useHomeView = (): HomeData => {
     reviewStarted: reviewToday.review?.started ?? false,
     focus: focusViewFor(weekly?.status === 'ready' ? weekly.data.focus : [], checkInDayFor(now), answers.focusPillar, onboardingDay === today),
     now,
-    sleep: sleepRowFor(checkIn.checkInDay, checkIn.answersFor(checkIn.checkInDay), checkIn.health),
-    steps: stepsRowFor(today, checkIn.health, stepGoalFor(ageYears)),
+    sleep: hasHealthConsent ? sleepRowFor(checkIn.checkInDay, checkIn.answersFor(checkIn.checkInDay), checkIn.health) : null,
+    steps: hasHealthConsent ? stepsRowFor(today, checkIn.health, stepGoalFor(ageYears)) : null,
     result: checkIn.score.status === 'ready' ? checkIn.score.result : null,
   }
 }

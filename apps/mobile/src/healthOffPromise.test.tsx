@@ -247,9 +247,8 @@ describe('the health-off promise: "Your score, area levels and weekly review wil
 
   // A5 (Malik, 1 Dec 2026, found from the code): score display rules H1 and Dr. Fatima's F6 hide Today's Sleep and
   // Steps rows when the health consent is off ("no health values on Home without this consent"), and her health-off
-  // device checks list it. TodayCard renders both rows in every state (components/HomeScreen/TodayCard.tsx, the
-  // `rows` block). Owner: Sulaman. `.failing` documents the bug and turns red once it is fixed: then drop `.failing`.
-  it.failing('A5: after "Turn off", Today hides the Sleep and Steps rows and keeps the check-in row', async () => {
+  // device checks list it. Fixed: useHomeView gives Today no Sleep or Steps row without the health consent.
+  it('A5: after "Turn off", Today hides the Sleep and Steps rows and keeps the check-in row', async () => {
     const phone = await setUpPhone()
     await phone.renderHomeAndMe()
     await screen.findByTestId('home.score.state.number')

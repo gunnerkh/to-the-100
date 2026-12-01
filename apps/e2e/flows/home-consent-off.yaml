@@ -52,8 +52,7 @@ env:
     id: home.today.startCheckIn
 - assertVisible:
     id: home.today.checkInRow
-# F6 (Dr. Fatima, 1 Dec 2026; score display rules H1): no Sleep or Steps rows without the consent. Fails on A5
-# (docs/qa/f8-test-plan.md) until TodayCard hides them.
+# F6 (Dr. Fatima, 1 Dec 2026; score display rules H1): no Sleep or Steps rows without the consent (A5, fixed).
 - assertNotVisible:
     id: home.today.sleepRow
 - assertNotVisible:
