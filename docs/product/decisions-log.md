@@ -160,6 +160,17 @@ The founder agreed with Kataoka's plan of 1 Dec 2026 ("Agree, start team"), incl
 |---|---|---|---|
 | 51 | Health information off, and deleting it | **Turning health information off in Me does not wipe the health answers.** They stay on the phone, unused (not scored, not synced, not sent anywhere). **A separate two-step "Delete my health information" action** in Me → Privacy and data is added and built as part of F15. **Until that action exists,** the health-off dialog uses Dr. Fatima's fuller wording and points to "Delete account". **Declining the health-data consent in onboarding still clears the answers**, because there is no history yet. | Dr. Fatima's ruling: [version scheme and lawyer pack 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-meprivacyhealthoffbody). Keeping the data means a user who turns health back on doesn't lose their history; deleting stays one clear, deliberate choice. "Delete my health information" deletes health logs, check-in answers, health numbers and score history on the phone, and keeps the account, the settings and the `consents` rows (proof of consent and withdrawal). Interim last sentence of the dialog: "You can turn this back on in Me. To delete everything, use Delete account." Halimat writes the copy, Seima translates it, Dr. Fatima checks it; Hirao plans it in the F15 technical plan. **Before any hosted backend**, the dialog must also say what happens to server copies (after counsel answers EU Q28). |
 
+## Round 18: app lock, health deletion, quit day one and "Turn it on" (1 Dec 2026)
+
+The founder agreed with Kataoka's plan of 1 Dec 2026 ("Agree, start team"), including the team plan in [status](../process/status.md). Decisions 52 and 53 answer the two questions in Hirao's [F15 plan](../architecture/f15-privacy-and-account-plan.md).
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 52 | App lock grace time | **The app locks again after 60 seconds away** (in the background), and on every cold start. | One constant, `appLockGraceSeconds` ([F15 plan](../architecture/f15-privacy-and-account-plan.md)). Long enough to answer a message and come back; short enough that a phone left on a table locks. App lock stays optional (F15). |
+| 53 | Health import after "Delete my health information" | **Past Health days are never re-imported** from Apple Health or Health Connect. **New days still come in if health information is on.** | The user asked for deletion, so the score builds again from new data only (`healthImportSince`, F15 plan; test E1). **Dr. Fatima agrees** (F15 plan item 4). The privacy policy says so (Dr. Fatima). |
+| 54 | Smoke-free on the quit date "Today" | **With quit date "Today", Smoke-free shows no points on day one.** It shows a "Day 1" message instead; **points start from the first full smoke-free day.** | Extends K5 (decision 47): no "0 of 13" verdict on the day someone quits. Halimat writes the Day 1 copy, Seima AZ/JA, Dr. Fatima checks it; Sulaman builds; Malik tests. The score counts 0 in Smoke-free that day, as for current smokers. |
+| 55 | "Turn it on" when the score is off | **"Turn it on" opens the health consent screen.** **Nothing switches on without the user's agreement** on that screen; "Not now" or going back leaves everything off. | Applies everywhere the link appears (Home, area detail, How your score works). Matches the consent rule that only the agree action gives consent (onboarding team decisions). |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
