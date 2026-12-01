@@ -32,8 +32,11 @@ export type AuthOutcome = 'success' | 'cancelled' | 'failed' | 'noScreenLock'
 export type DeviceAuth = {
   /** True when the phone has a screen lock (a passcode, PIN, pattern or password; biometrics optional). */
   hasScreenLock: () => Promise<boolean>
-  /** Shows the system prompt with `reason` as its message. Never throws: a failure is `failed`. */
-  authenticate: (reason: string) => Promise<AuthOutcome>
+  /**
+   * Shows the system prompt with `reason` as its message. Never throws: a failure is `failed`. `isAutomatic`: the prompt
+   * the lock screen opens by itself (only the development fake, appLockFake.ts, tells them apart).
+   */
+  authenticate: (reason: string, options?: { isAutomatic: boolean }) => Promise<AuthOutcome>
 }
 
 /** The error codes of expo-local-authentication, as the outcomes the screens act on. */
@@ -200,13 +203,13 @@ export const createAppLockMachine = (services: AppLockServices, unlockReason: ()
     if (!isDisposed) onChange(snapshotOf(state))
   }
 
-  const authenticate = async (reason: string): Promise<AuthOutcome> => {
+  const authenticate = async (reason: string, isAutomatic = false): Promise<AuthOutcome> => {
     // One prompt at a time: a second tap while the system prompt is up does nothing.
     if (state.isAuthenticating) return 'cancelled'
     update({ isAuthenticating: true })
     let outcome: AuthOutcome
     try {
-      outcome = await services.deviceAuth.authenticate(reason)
+      outcome = await services.deviceAuth.authenticate(reason, { isAutomatic })
     } catch {
       outcome = 'failed'
     }
@@ -221,8 +224,8 @@ export const createAppLockMachine = (services: AppLockServices, unlockReason: ()
     await writeAppLockSetting(services.store, false).catch(() => undefined)
   }
 
-  const promptUnlock = async () => {
-    const outcome = await authenticate(unlockReason())
+  const promptUnlock = async (isAutomatic: boolean) => {
+    const outcome = await authenticate(unlockReason(), isAutomatic)
     if (!state.isLocked) return
     if (outcome === 'success') {
       update({ isLocked: false, isStillLocked: false })
@@ -244,7 +247,7 @@ export const createAppLockMachine = (services: AppLockServices, unlockReason: ()
       return
     }
     update({ hasScreenLock })
-    await promptUnlock()
+    await promptUnlock(true)
   }
 
   const lock = async () => {
@@ -282,7 +285,7 @@ export const createAppLockMachine = (services: AppLockServices, unlockReason: ()
       if (!state.isAuthenticating) void checkStillHasScreenLock()
     },
     unlock: async () => {
-      if (state.isLocked) await promptUnlock()
+      if (state.isLocked) await promptUnlock(false)
     },
     setEnabled: async (isOn, reason) => {
       const hasScreenLock = await hasScreenLockOrAssume(services.deviceAuth)

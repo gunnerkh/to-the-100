@@ -44,13 +44,20 @@ export const AppLockProvider = ({ services, needHelpServices, generation, childr
   }, [snapshot.isLocked])
 
   const isLoading = snapshot.setting === 'loading'
+  const hidesContent = isLoading || snapshot.isLocked || snapshot.isCovered
   const isLockModalVisible = snapshot.isLocked || snapshot.isCovered
 
   return (
     <AppLockContext.Provider value={controller}>
       <View style={styles.fill}>
-        {/* Hidden from screen readers until the setting is known, then under the lock while locked. */}
-        <View style={styles.fill} accessibilityElementsHidden={isLoading} importantForAccessibility={isLoading ? 'no-hide-descendants' : 'auto'}>
+        {/* Hidden from screen readers until the setting is known, and while locked or covered: Home's number and the
+            tab bar must not be reachable under the lock (Malik's L3). The Modal alone isn't relied on for that. */}
+        <View
+          style={styles.fill}
+          accessibilityElementsHidden={hidesContent}
+          importantForAccessibility={hidesContent ? 'no-hide-descendants' : 'auto'}
+          testID="lock.content"
+        >
           {children}
         </View>
         {/* Cold start, until the setting is read: a plain cover, so nothing shows before the lock can. */}

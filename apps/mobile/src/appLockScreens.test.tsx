@@ -94,6 +94,25 @@ describe('the lock screen', () => {
     expect(screen.getByTestId('checkIn.taps')).toHaveTextContent('taps 1')
   })
 
+  it('hides what is underneath from the screen reader while locked or covered (L3)', async () => {
+    const fake = createFakeAppLock({ isOn: true })
+    fake.outcomes.push('cancelled')
+    await renderWithLock(fake)
+    await screen.findByTestId('lock.stillLocked')
+    const content = () => screen.getByTestId('lock.content', { includeHiddenElements: true })
+    expect(content().props.importantForAccessibility).toBe('no-hide-descendants')
+    expect(content().props.accessibilityElementsHidden).toBe(true)
+    expect(screen.queryByTestId('checkIn.taps', { includeHiddenElements: false })).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('lock.unlock'))
+    await waitFor(() => expect(screen.queryByTestId('lock.screen')).toBeNull())
+    expect(content().props.importantForAccessibility).toBe('auto')
+    expect(screen.getByTestId('checkIn.taps', { includeHiddenElements: false })).toBeTruthy()
+
+    await act(async () => fake.sendAppState('inactive'))
+    expect(content().props.importantForAccessibility).toBe('no-hide-descendants')
+  })
+
   it('away under a minute: no lock', async () => {
     const fake = createFakeAppLock({ isOn: true })
     await renderWithLock(fake)

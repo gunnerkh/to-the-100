@@ -3,6 +3,9 @@ import { authenticateAsync, getEnrolledLevelAsync, SecurityLevel } from 'expo-lo
 import { allowScreenCaptureAsync, disableAppSwitcherProtectionAsync, enableAppSwitcherProtectionAsync, preventScreenCaptureAsync } from 'expo-screen-capture'
 import { AppState, Platform } from 'react-native'
 import { authOutcomeForError, type AppLockServices, type DeviceAuth } from './appLock'
+import { deviceAuthFor } from './appLockFake'
+import { readStoredAppLockFake } from './appLockFakeStore'
+import { appSeedFlags } from './debugSeed'
 
 // The app's wiring for app lock (F15 plan 3) over Expo's native modules. The rules are in appLock.ts.
 
@@ -37,7 +40,9 @@ const setSystemProtection = async (isOn: boolean): Promise<void> => {
 
 export const createAppLockServices = (): AppLockServices => ({
   store: expoSecureKeyStore,
-  deviceAuth: expoDeviceAuth,
+  // A seeded development build answers from the Maestro fake when one was set (appLockFake.ts); every other build
+  // never reads it.
+  deviceAuth: deviceAuthFor(appSeedFlags(), expoDeviceAuth, readStoredAppLockFake),
   readClock: () => ({ wallMs: Date.now(), monotonicMs: performance.now() }),
   subscribeAppState: (listener) => {
     const subscription = AppState.addEventListener('change', listener)
