@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { AiConsentGate } from '../../aiConsent'
 import { aiConsentPlaceholders, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useAiReadingSetting, useHealthDataSetting, useThemeColors } from '../../hooks'
+import { useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
@@ -27,7 +27,7 @@ type SettingRowProps = {
   isOn: boolean
   onPress: () => void
   // Literal, so the e2e ID check sees it; the state text gets `.on` or `.off`.
-  testID: 'me.privacy.aiReading' | 'me.privacy.healthData'
+  testID: 'me.privacy.aiReading' | 'me.privacy.healthData' | 'me.privacy.appLock'
 }
 
 // A row, not a Switch: turning a consent on must go through its consent screen, never flip by itself.
@@ -57,6 +57,50 @@ const SettingRow = ({ label, helper, isOn, onPress, testID }: SettingRowProps) =
         {helper}
       </Text>
     </Pressable>
+  )
+}
+
+type AppLockRowProps = {
+  appLock: AppLockContextValue
+  reloadKey: number
+}
+
+// F15 app lock (other-screens "App lock", turning it on and off): a switch row that asks for the phone's own
+// authentication once, both ways; cancelled means unchanged. Without a screen lock on the phone it stays off and
+// `needsScreenLock` shows under it.
+const AppLockRow = ({ appLock, reloadKey }: AppLockRowProps) => {
+  const { t } = useTranslation()
+  const [hasSaveError, setHasSaveError] = useState(false)
+  const { setting, hasScreenLock } = appLock.snapshot
+  const { checkScreenLock } = appLock
+  // Checked again whenever Me comes back into view: the person may have just set up a screen lock.
+  useEffect(() => {
+    void checkScreenLock()
+  }, [checkScreenLock, reloadKey])
+
+  if (setting === 'loading') return null
+  const isOn = setting === 'on'
+  const press = async () => {
+    setHasSaveError(false)
+    const result = await appLock.setEnabled(!isOn, t('me.privacy.appLock.row'))
+    if (result === 'saveError') setHasSaveError(true)
+  }
+  return (
+    <>
+      <SettingRow
+        label={t('me.privacy.appLock.row')}
+        helper={t('me.privacy.appLock.helper')}
+        isOn={isOn}
+        onPress={() => void press()}
+        testID="me.privacy.appLock"
+      />
+      {!isOn && hasScreenLock === false ? (
+        <View accessibilityLiveRegion="polite">
+          <AppText testID="me.privacy.appLock.needsScreenLock">{t('appLock.needsScreenLock')}</AppText>
+        </View>
+      ) : null}
+      {hasSaveError ? <StatusMessage text={t('aiConsent.saveError')} testID="me.privacy.appLock.saveError" /> : null}
+    </>
   )
 }
 
@@ -107,9 +151,10 @@ const LoadingRow = ({ testID }: { testID: string }) => {
 }
 
 // Me → Privacy and data (snap-confirm 15.4, consent ruling 3, F15): the health-data consent, AI reading and the two
-// delete rows. Export, app lock and the other consents join them later.
+// delete rows, and app lock. Export and the other consents join them later.
 export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, reloadKey, onDeleteHealth, onDeleteAccount }: PrivacySectionProps) => {
   const { t, i18n } = useTranslation()
+  const appLock = useOptionalAppLock()
   // Turning health off can turn AI reading off too: the AI row reads the table again afterwards.
   const [cascadeCount, setCascadeCount] = useState(0)
   const onHealthTurnedOff = useCallback(() => setCascadeCount((value) => value + 1), [])
@@ -178,6 +223,8 @@ export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, re
           </ConfirmDialog>
         </>
       ) : null}
+      {/* App lock is a phone setting, not a consent: it doesn't wait for the consent rows. */}
+      {appLock ? <AppLockRow appLock={appLock} reloadKey={reloadKey} /> : null}
       {/* The delete rows don't depend on the consent rows loading: deleting works with health on or off. */}
       <LinkRow
         label={t('me.privacy.deleteHealth.row')}

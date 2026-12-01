@@ -2,6 +2,7 @@
   "ios": {
     "NSHealthShareUsageDescription": "To-the-100は、毎日の習慣を表示するために歩数と睡眠のデータを読み取ります。データの読み取りのみを行い、変更することはありません。",
     "NSCameraUsageDescription": "To-the-100は、食事の写真を撮るときだけカメラを使います。写真は読み取り後に削除されます。",
-    "NSPhotoLibraryUsageDescription": "To-the-100は、食事の写真を選ぶときだけ写真を開きます。写真は読み取り後に削除されます。"
+    "NSPhotoLibraryUsageDescription": "To-the-100は、食事の写真を選ぶときだけ写真を開きます。写真は読み取り後に削除されます。",
+    "NSFaceIDUsageDescription": "To-the-100は、アプリをあなただけが開けるように、アプリのロックにだけFace IDを使います。"
   }
 }

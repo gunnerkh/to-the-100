@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
+import { deviceAuthFor } from '../src/appLockFake'
 import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
@@ -255,6 +256,31 @@ describe('fake AI client', () => {
     const callers = shippedSources.filter((path) => read(path).includes('chooseAppAiClient({'))
     expect(callers.length).toBeGreaterThan(0)
     for (const path of callers) expect(read(path)).toContain('isDevelopment: __DEV__')
+  })
+})
+
+// tothe100://debug/app-lock-fake (src/appLockFake.ts, Malik's L1) fakes the Face ID prompt for Maestro.
+describe('app lock fake', () => {
+  const realAuth = { hasScreenLock: jest.fn(async () => true), authenticate: jest.fn(async () => 'success' as const) }
+
+  it('a release build never reads the fake: the real prompt, and the store untouched', async () => {
+    const readFake = jest.fn(async () => ({ auth: 'cancel' as const, hasScreenLock: false }))
+    for (const flags of [
+      { isDev: false, seedFlag: '1' },
+      { isDev: false, seedFlag: undefined },
+      { isDev: true, seedFlag: undefined },
+    ]) {
+      expect(deviceAuthFor(flags, realAuth, readFake)).toBe(realAuth)
+    }
+    expect(readFake).not.toHaveBeenCalled()
+  })
+
+  it('only the app lock services read the stored fake, through the seed gate; only its debug route writes it', () => {
+    const readers = shippedSources.filter((path) => /\breadStoredAppLockFake\b/.test(read(path))).map(shortPath)
+    expect(readers.sort()).toEqual([join('src', 'appLockFakeStore.ts'), join('src', 'appLockServices.ts')].sort())
+    expect(read(join(srcRoot, 'appLockServices.ts'))).toContain('deviceAuthFor(appSeedFlags(), expoDeviceAuth, readStoredAppLockFake)')
+    const writers = shippedSources.filter((path) => /\bstoreAppLockFake\b/.test(read(path))).map(shortPath)
+    expect(writers.sort()).toEqual([join('src', 'app', 'debug', 'app-lock-fake.tsx'), join('src', 'appLockFakeStore.ts')].sort())
   })
 })
 

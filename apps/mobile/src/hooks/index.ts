@@ -1,5 +1,7 @@
 export { CheckInContext, defaultCheckInSettings, historyDayCount, useCheckIn, useCheckInState } from './useCheckIn'
 export type { CheckInContextValue, CheckInScoreState, CheckInSettings, CheckInStatus, CheckInToast, CheckInToastPlace } from './useCheckIn'
+export { AppLockContext, useAppLock, useAppLockController, useOptionalAppLock } from './useAppLock'
+export type { AppLockContextValue, AppLockController } from './useAppLock'
 export { useAiReadingSetting } from './useAiReadingSetting'
 export { useHealthDataSetting } from './useHealthDataSetting'
 export type { HealthDataSetting, HealthDataSettingControls } from './useHealthDataSetting'
