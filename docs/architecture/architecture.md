@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -490,6 +490,138 @@ The start check runs once per app start when a receipt is stored, after the wipe
 
 **Docs to update when it lands:** `apps/backend/README.md` (Gunduz); F15 test plan DA11-DA13 (Malik); compliance 3.5, the retention line for the receipt table (Dr. Fatima). F15 plan 6, 7 and 9 are updated with this section.
 
+**Status:** server and `platform-sync` merged in #130 (Gunduz). The app does not use them yet; 5.4.2 is the build plan.
+
+### 5.4.2 Deletion receipt in the app: build plan (2 Dec 2026, Hirao; founder approved the round)
+
+Wires #130 into `apps/mobile` for Sulaman, next round. It also meets Dr. Fatima's condition in [checklist 9.5 item 1](../compliance/f15-consent-checklist.md) (the "delete pending check" after Not now must be built and tested before signed-in text leaves the team). **Decision: the stored receipt is the pending-check marker.** There is no second marker. A receipt exists only after an authenticated, confirmed delete was sent and the phone does not yet know the result. That is the condition the check needs.
+
+**What #130 gives the app** (all from `@tothe100/platform-sync`'s `index.ts`): `createKeyValueDeletionReceiptStore`, `deletionReceiptStorageKey` (`tothe100.account-deletion-receipt.v1`), the `DeletionReceiptCrypto` port, `deleteAccountOnServer` with `receipts` (runs `decideAccountDeletion` for every answer), `finishAccountDeletionOnStart` and `createSupabaseAccountServer` with `deletionStatus`. The app never calls `decideAccountDeletion` itself and never re-implements a table row.
+
+#### 1. Where the receipt is created and saved
+
+- **Store:** `createKeyValueDeletionReceiptStore(expoSecureKeyValueStore)` (platform-auth: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, not in iCloud or backups, not restored to another device). Key `tothe100.account-deletion-receipt.v1`, outside the database, because the wipe deletes the database.
+- **Crypto:** `expo-crypto` (already a dependency): `randomBytes: (n) => Crypto.getRandomBytesAsync(n)`, `sha256: async (data) => new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, data))`.
+- **When:** `platform-sync` creates and saves it inside `deleteAccountOnServer`. The order is: online check, Apple sheet (when needed), receipt saved, and only then `delete-account` with `receiptHash`. A failed save means nothing is sent and the result is `failed` (reason `receipt`). The app adds one step **before** all of this: device authentication when app lock is on (section 7 below), so a cancelled prompt never leaves a receipt.
+- **Owner:** `userId` in the receipt is the database's bound owner (`syncedUserId`, section 4), never the session's user.
+
+#### 2. App-start check order
+
+Everything runs in `openAppDatabase()` (`apps/mobile/src/onboardingServices.ts`) **before the database promise resolves**, so no provider or store ever opens a database that is about to be wiped:
+
+1. `finishPendingWipe` (wipe marker, 5.3.3), as today. An interrupted account-delete wipe finishes here and also removes the receipt (section 5).
+2. Open the encrypted database.
+3. **Receipt check**, only when a receipt is stored: read the bound owner (`readBoundOwner(db)`, new, from `src/sync`), then call `finishAccountDeletionOnStart({ server, receipts: { store, owner }, wipe, timeoutMs: 5000 })`. If the phone reports no connection (`isPhoneOnline()`), skip the call (`notDeleted`) and don't wait for the 5 seconds.
+   - `deleted`: the `wipe` given to it is `runLocalDataWipe({ ...wipeSteps(db), signOut, stopSync: noop }, 'deleteAccount')` (nothing is running yet), then `setItem(deletedNoticeKey, '1')` so onboarding screen 1 shows `deletedNotice` once (allowed by 9.5 item 6). Then open a fresh database and resolve with it.
+   - `droppedOtherAccount`, `notDeleted`, `noReceipt`: resolve with the database as it is.
+   - The check never throws out of `openAppDatabase`: any error counts as `notDeleted`, and the app starts as normal.
+4. Then the root layout mounts the providers and `SyncProvider` starts the scheduler, as today. The first sync pass therefore always comes after the check.
+
+The 5-second limit delays the first screen only when a receipt is stored and the phone is online. A status answer that arrives after the limit is ignored (the call is read-only); the next foreground check picks it up.
+
+#### 3. "Try again" and the decision table
+
+`DeleteAccountFlow.confirm` → `createAppDeleteAccountOnServer` → `platform-sync`'s `deleteAccountOnServer(account)`. With a receipt stored for this owner, `platform-sync` asks `account-deletion-status` first and calls `decideAccountDeletion({ kind: 'statusAnswered', trigger: 'retry', answer })`: `deleted` gives `'deleted'` (the app then wipes); `not_found` resends `delete-account` with the **same** receipt hash and decides on that answer (`attempt: 'retry'`, so a 401 is `unknown`, never `failed`); no answer, or offline, gives `unknown`. The app's flow keeps `isServerDone` and `hadUnknown` as they are. Changes:
+
+- **Remove `requestUnanswered`** from `AccountDeletionDeps` (`appSync.ts`) and the `offline → unknown` mapping in `createAppDeleteAccountOnServer`. With receipts, `platform-sync` already returns `unknown` for a request that left without an answer, and `offline` only when nothing was sent. Keeping both would be two sources for the same rule.
+- **A fresh visit with a pending receipt opens at `unknown`.** `DeleteAccountContext` gains `hasPendingDelete: boolean` (from `platform-sync`'s new `hasPendingAccountDeletion`, section 8). The flow then starts with `hadUnknown = true` and phase `unknown`, so a person who tapped Not now and comes back sees the honest state, not step 1, and can never be shown `offlineBody` or `failedBody` (A14).
+- **The status call never carries the user's token.** `account-deletion-status` has `verify_jwt = false`. The app's current caller refuses to send anything without a session (`signedOut` → 401), so a phone whose session died could never ask. Add `anonEdgeFunctionCaller = createEdgeFunctionCaller({ ...backendConfig, accessToken: async () => backendConfig.anonKey })` in `onboardingServices.ts` and route `account-deletion-status` to it and everything else to the session caller. This also keeps the request from linking the receipt to a user in gateway logs (Dr. Fatima's receipt condition: nothing links the hash to the user id).
+
+#### 4. The `accountDeletionDeps` fix: the bound owner, not the session
+
+Today `accountDeletionDeps` builds the server only when `auth.current()` has a user. After supabase-js drops a refused session, that becomes `server: null`, which `platform-sync` reads as "no account", and the phone wipes as if there were no server copy. New version, the same pattern as `healthEraseDeps`:
+
+```ts
+const accountDeletionDeps = async (): Promise<AccountDeletionDeps> => {
+  await accountBinding()
+  const owner = await state.get(syncedUserKey)
+  return {
+    server: backend && owner !== null ? createSupabaseAccountServer({ rpc: backend.rpc, invoke: boundInvoke(backend, state) }) : null,
+    isOnline,
+    receipts: deletionReceipts ? { ...deletionReceipts, owner, now } : undefined,
+  }
+}
+```
+
+- `AppSyncDependencies` gains `deletionReceipts?: { store: DeletionReceiptStore; crypto: DeletionReceiptCrypto }`. `openAppSync` passes it whenever a backend is configured; the phone-only build passes nothing and keeps today's path (owner null, server null, wipe only).
+- **`boundInvoke` (new, next to `boundRpc`):** `delete-account` is sent only when the session's user is the bound owner; otherwise it answers `{ status: 401, data: null }` without a request. Without it, a phone bound to account A but signed in as B (the account-mismatch case, 5.3.3) would delete **B's** account, because `delete-account` acts on the JWT's user. On a first attempt the table makes that `failed` (auth), which is true: nothing was sent. `account-deletion-status` passes through unchanged (no JWT).
+- Bound owner, no session, no receipt: the first `delete-account` gets 401 from the guard or the gateway, and the result is `failed` (auth). That is true, and never a `noAccount` wipe (E23). Copy: the existing `failedBody`. The person signs in again and retries.
+- `createAppDeleteAccountContext` keeps `isSignedIn: server !== null`. It now means "this phone's data belongs to an account", which is what the signed-in words claim, even while the session is gone.
+
+#### 5. Removing the receipt: in the wipe, not after it
+
+`removeDeviceSettingsFrom` (`src/sync/localDataWipe.ts`) removes `deletionReceiptStorageKey` next to `appLockSettingKey`. `createAppWipePhone` needs no extra call.
+
+This changes one detail of 5.4.1, which said the receipt is removed after the wipe marker is cleared. The reason for the change: `removeDeviceSettings` is part of `PendingWipeSteps`, so one line covers all four paths. Those are the in-flow wipe (`createAppWipePhone`), the start-check wipe (section 2), an interrupted wipe finished by the marker (`finishPendingWipe`), and a sign-out or account-mismatch wipe (a receipt for a database that no longer exists is useless). Removing it before the marker is cleared is safe. If the app stops in between, the marker finishes the wipe on the next start, and every step can run again. `finishAccountDeletionOnStart`'s own `remove` after its wipe then finds nothing, which is harmless. In `platform-sync`, `deleteAccountOnServer` already leaves the receipt to the app.
+
+#### 6. The delete pending check after Not now (9.5 item 1)
+
+After `unknown` → Not now, the receipt stays. The phone checks it in two places:
+
+| When | What runs | On `deleted` |
+|---|---|---|
+| Every app start (section 2) | `finishAccountDeletionOnStart`, 5 s limit, skipped offline | Wipe inside `openAppDatabase`, `deletedNotice` once, Welcome |
+| Return to the foreground, receipt stored | `AppSync.checkPendingAccountDeletion()` (new: `finishAccountDeletionOnStart` with `wipe: () => this.wipe('deleteAccount')`). At most once per 10 minutes, not while `/delete-account` is open (that screen owns the flow), skipped offline | The root layout sets `deletedNoticeKey`, calls `resetAppServices()` and `router.replace('/')` |
+
+- **Why the foreground check too:** iOS and Android keep an app suspended for days, so "next start" can be a long time after Not now. Dr. Fatima's concern is a phone holding data for an account that no longer exists. The foreground check closes that gap at almost no cost: one read-only request, only while a receipt exists.
+- **`not_found` ends the check** once the receipt is older than 1 hour. A `not_found` that old is final: the request finished long ago (edge functions stop after a few minutes) without deleting anything. The receipt is removed and the phone says nothing, as Dr. Fatima's proposal in other-screens 3 asks. A younger receipt is kept, because the first request may still be running. Without this rule a receipt from a delete that never ran would cost a status call on every start, forever. This is a small `platform-sync` change (section 8).
+- **Sync while a receipt is stored** runs as normal. If the account is gone, every RPC gets 401, which the transport already treats as not retryable. Nothing is pushed to another account (the binding is unchanged).
+
+#### 7. What the app lock (Sulaman, this round) changes for the delete flows
+
+- **Device authentication comes first.** "Delete" in the step 2 dialog runs the device prompt when app lock is on, then the Apple sheet, then the server call (other-screens 3; F15 plan 3). The receipt is made inside the server call, so cancelling the prompt leaves no receipt and returns to step 1 with no message. `DeleteAccountServices` (and `DeleteHealthServices`) gain `authenticate: () => Promise<'ok' | 'cancelled'>`, which answers `ok` when app lock is off. Whichever PR lands second plugs `platform-app-lock`'s authenticate into it. Until then, the receipt PR passes `async () => 'ok'`.
+- **Once per screen visit.** Try again after `unknown`, `failed`, `offline` or `wipeFailed` in the same visit does not ask again: the person already confirmed, and the lock overlay re-locks the whole app after 60 seconds away anyway (decision 52). A fresh visit that opens at `unknown` (section 3) asks before its first server call.
+- **The start and foreground checks don't ask.** They only finish a delete the person already confirmed and authenticated, and they show nothing from the database. A cold start with app lock on shows the lock overlay while `openAppDatabase` runs the check. If it wipes, the wipe removes `tothe100.app-lock.v1`, so the overlay must close and show Welcome with `deletedNotice`. **Requirement for the app lock PR:** the app lock provider re-reads its setting after `resetAppServices()` (put it inside the `key={servicesGeneration}` remount, or subscribe to `onAppServicesReset`). Otherwise a wiped phone would ask for Face ID to show an empty app.
+- **A lock while the flow is working** (the app went to the background for more than 60 seconds during `working`): the flow keeps running under the overlay, and its result state shows after unlock. The flow must not depend on the overlay.
+
+#### 8. Files
+
+**Sulaman (`apps/mobile`):**
+
+| File | Change |
+|---|---|
+| `src/deletionReceipts.ts` (new) | `appDeletionReceiptCrypto` (expo-crypto) and `appDeletionReceiptStore` (over `expoSecureKeyValueStore`) |
+| `src/onboardingServices.ts` | `anonEdgeFunctionCaller` and routing by function name; `deletionReceipts` into `createAppSync`; the receipt check in `openAppDatabase` (section 2) |
+| `src/sync/appSync.ts` | `accountDeletionDeps` on the bound owner with `receipts`; `boundInvoke`; remove `requestUnanswered`; `checkPendingAccountDeletion()` on `AppSync`; export `readBoundOwner(db)` |
+| `src/sync/index.ts` | export `readBoundOwner` |
+| `src/sync/localDataWipe.ts` | `removeDeviceSettingsFrom` also removes `deletionReceiptStorageKey` |
+| `src/privacyDeletionServices.ts` | drop the `requestUnanswered` mapping; `hasPendingDelete` in the context; `authenticate` passed through |
+| `src/deleteAccountFlow.ts` | `authenticate` before the first server call of a visit; start at `unknown` when `hasPendingDelete` |
+| `src/components/DeleteAccountScreen/DeleteAccountScreen.tsx` | initial phase from the context; announce the `unknown` title when it opens there |
+| `src/app/_layout.tsx` and `src/components/SyncProvider` | the foreground check (10-minute throttle, skipped on `/delete-account`), then `deletedNotice`, reset and Welcome |
+| `src/app/delete-account.tsx` | pass `authenticate` (stub until app lock lands) |
+
+**Gunduz (`packages/platform-sync`, about 0.5 day):** `finishAccountDeletionOnStart` takes `now` and removes the receipt on `not_found` when it is older than 1 hour (new constant `deletionReceiptSettledMs = 60 * 60 * 1000`). A new `hasPendingAccountDeletion({ store, owner })` returns true only for a receipt for this owner and drops one for another owner, as `ownReceipt` does. Vitest for both. README line. This lands first; Sulaman builds on it.
+
+#### 9. Tests
+
+- **Vitest, `apps/mobile`:**
+  - `deletionReceipts.test.ts`: the crypto adapter gives 32 bytes and the known SHA-256 of `"abc"`; the store round-trips through a fake key-value store under the exact key.
+  - `appSync.test.ts`: `accountDeletionDeps` with a bound owner and **no session** gives a server, not null (the bug). A session for another account: `boundInvoke` answers 401 to `delete-account` and sends no request; the status call still goes. The phone-only build gives `server: null` and no receipts.
+  - `onboardingServices` / start check: a receipt and status `deleted` wipe before any store opens, set the notice once and return a fresh database. `not_found`, a 6-second fake answer (time-out at 5 s), offline and a throwing store all start as normal with nothing deleted. A receipt for another owner is dropped with no call. A pending wipe marker runs before the receipt check (call order).
+  - `localDataWipe.test.ts`: every wipe mode removes the receipt key; an interrupted account-delete wipe finished at start removes it.
+  - `deleteFlows.test.ts` / `privacyDeletionServices.test.ts`: the 5.4.1 cases (an hour later, the fake server answers 401 to `delete-account` and `deleted` to the status: wipe and done; `not_found` then 401: the `unknown` copy). New: a cancelled device prompt leaves no receipt and returns to step 1; Try again in the same visit doesn't prompt; a fresh visit with a pending receipt opens at `unknown` and prompts once; after that open, offline gives `unknown`, never `offlineBody`.
+  - Foreground check: runs once in 10 minutes, not on `/delete-account`; `deleted` → notice, reset, Welcome.
+  - `deleteScreens.test.tsx`: opening at `unknown` focuses and announces the title.
+- **Device (Sulaman, local stack, short JWT expiry):** Malik's DA11-DA13, plus a foreground check after Not now (another phone or the local stack deletes the account, the app comes back after 10 minutes: Welcome with the notice), and a cancelled Face ID prompt (no receipt in the Keychain: check with the debug screen's secure-storage listing, keys only).
+- **Malik (F15 test plan):** DA14 foreground check after Not now; DA15 app lock on, cancel at the prompt, nothing sent; DA16 cold start with app lock on and a deleted account: Welcome with the notice, no Face ID prompt.
+
+#### 10. Estimate
+
+| Who | Work | Days |
+|---|---|---|
+| Gunduz | `platform-sync`: `not_found` settle rule, `hasPendingAccountDeletion`, tests | 0.5 |
+| Sulaman | Crypto and store adapter 0.25; anon caller, start check in `openAppDatabase` 0.5; `accountDeletionDeps`, `boundInvoke`, remove `requestUnanswered` 0.5; flow and screen (open at `unknown`, `authenticate`) 0.5; foreground check 0.5; tests 0.5; device run 0.25 | 3 |
+| Malik | DA14-DA16 plus a re-run of DA11-DA13 on the wired app | 0.5 |
+| Hirao | Review of both PRs | 0.25 |
+
+No new copy: `unknown*`, `failedBody` and `deletedNotice` cover every path (9.5 items 1 and 6). **Dr. Fatima** confirms that the start and foreground checks meet her 9.5 item 1 condition when Malik's DA14 passes.
+
+**Trade-offs.**
+- Opening the database waits up to 5 seconds on a start with a pending receipt. In return, no store ever reads a database that is about to go.
+- The foreground check is a second code path. In return, a suspended app doesn't keep a deleted account's data for days.
+- The receipt is removed in the wipe, not after it. In return, one line covers every path, including sign-out.
+
 ## 6. Scoring engine (`core-scoring`)
 
 - Pure TypeScript, no platform or network code; runs on the phone and can run on the server for checks.
@@ -518,6 +650,44 @@ Original notes:
    - The app passes the **check-in day** (04:00 boundary, `checkInDayFor`, the same function the check-in uses), never the calendar date, so a quit date of 2 Dec scores 0 until 04:00 on 3 Dec.
    - Tests: quit day at 23:00 → 0; next day at 03:59 → 0; at 04:00 → the quit-under-1-year band; 3 slips in the last 7 days → current (quit mode, 6.3).
    - Scoring spec 6.3 (Kataoka and Dr. Fatima): "from the check-in day after the quit date (the day starts at 04:00)". It is a rule change for scores, so the next config version records it in its release notes.
+
+### 6.2 Quit plan for vape-only users (decision 59): scoring note (2 Dec 2026, Hirao)
+
+**Source:** Dr. Fatima's ruling of 2 Dec 2026 (`docs/compliance/vape-quit-plan-ruling-2026-12-02.md`, branch `fatima-vape-quit-ruling`, not merged when this was written; her wording rules wherever this note differs). Decision 59 (branch `kataoka-decisions-59-60`): the quit plan covers vapers, with the same date flow as smokers.
+
+**Today, checked in the code:** a vaper with a quit date gets no quit-mode scoring at all. `apps/mobile/src/checkInScore.ts` `tobaccoFor` applies `tobaccoInputForQuitPlan` only when `base.status === 'current'`, so a vaper stays at 3 (`vapeOnly`) for ever, whatever the quit date. In `core-scoring`, level `quitPlan` comes only from `isCurrentSmoker`, and the 3-of-7 slip rule in `isCurrentSmoker` turns a `formerSmoker` into `current` (0). Both are wrong for a vaper under the ruling.
+
+**The rule (ruling section 2):**
+
+| Check-in day | Vape-only user in quit mode | Smoker in quit mode (unchanged, 6.1) |
+|---|---|---|
+| Up to and including the quit date | 3 (`vapeOnly`), level `quitPlan` | 0 (`current`), level `quitPlan` |
+| From the next check-in day (04:00) | Former user: 6, then 9 / 11 / 13 on the 1, 5 and 15-year anniversaries of the quit date | Same |
+| 3 or more slip days in the last 7, quit date not counted, within `quitModeYears` | Back to 3 (`vapeOnly`), level `quitPlan`. Never 0 | Back to 0 (`current`) |
+| Also uses any tobacco (cigarettes, heated tobacco, hookah, cigars, pipe) | Smoker rules | — |
+
+A slip is any day with any tobacco or nicotine use. The check-in's "I slipped" doesn't ask which product, so the existing check-in field is the input: there is no new question and no new data.
+
+**Engine change (Hirao, `core-scoring`):**
+- `QuitPlanInput` gains `baseline: 'current' | 'vapeOnly'`: the status before the plan, from the onboarding answer (`tobaccoStatusFor` in `inputs.ts` already decides vape-only).
+- `tobaccoInputForQuitPlan`:
+  - Up to and including the quit date, it returns the baseline with `inQuitPlan: true`.
+  - After the quit date, it returns `formerSmoker` with the years.
+  - For a `vapeOnly` baseline, the 3-of-7 slip rule is applied **inside** the function (the same `slipsAfterQuitDate`, the same `quitModeYears` window). On 3 or more slips it returns `{ status: 'vapeOnly', inQuitPlan: true }`. Otherwise it returns `formerSmoker` with `smokingDaysLast7: 0`. This way `isCurrentSmoker` can never send a vaper to `current`.
+  - A `current` baseline keeps today's path exactly.
+- `ScoringInput['tobacco']` gains optional `inQuitPlan?: boolean`. `calculateScore` sets level `quitPlan` when `isCurrentSmoker(...)` **or** (`status === 'vapeOnly'` and `inQuitPlan`). Points come from the 6.3 table as now (3 for `vapeOnly`), so `smokeFreeStatusPoints` is unchanged.
+- `pickFocus` already skips `quitPlan` levels. Ruling section 3 also excludes Smoke-free from the weekly focus for **anyone with an active quit plan**, including after the quit date. That is the app's `excluded` list (`'smokeFree'` whenever a quit date is set), not an engine rule.
+- No new config value: the vaper values are the existing `vapeOnly` and `quitYearBands`. If the advisors change `vapeOnly` (open item 5), the values before the quit date and after slips follow automatically. v1 is still an unreleased draft (6.1), so this rule goes into v1's notes and `releasedOn` moves to the day it merges.
+- Tests: ruling tests 13-18 (scoring spec section 12) in `quitPlan.test.ts`, plus:
+  - a property test: for a `vapeOnly` baseline, `tobaccoInputForQuitPlan` never yields 0 Smoke-free points before slips are counted, and never below 3 after them;
+  - the 04:00 cases from 6.1 repeated for a vaper (23:00 on the quit day and 03:59 the next morning give 3; 04:00 gives 6);
+  - the `current` baseline gives exactly today's results (regression).
+- Scoring spec 6.3: Dr. Fatima's approved bullet (ruling section 3), pasted verbatim in the same PR. Kataoka applies the section 7, 9 and 12 lines.
+- Estimate: 0.75 day (Hirao). It lands before Sulaman's quit-plan screen.
+
+**App call site (Sulaman, with the quit-plan screen, decision 60 order):** `checkInScore.ts` `tobaccoFor`. Change the guard to `base.status === 'current' || base.status === 'vapeOnly'` and pass `baseline: base.status`. Keep the consent gate (`if (!base) return undefined`). `firstScore.ts` is unchanged. Wiring tests: a vaper with quit date 2 Dec gets 3 at 23:00 on 2 Dec and 03:59 on 3 Dec, and 6 at 04:00 on 3 Dec; 3 slips in 7 days give 3, not 0. About 0.25 day, inside the quit-plan screen work.
+
+**Copy (not engine):** Halimat writes the vaper lines within the ruling's section 4 limits ("vape-free days", never "smoke-free days" for a vaper; no comparative claims). Dr. Fatima signs off, Seima does AZ/JA, keeping 電子たばこ and 加熱式たばこ apart. Malik's copy check: no "smoke-free days" string is shown when the baseline is `vapeOnly`.
 
 ## 7. AI pipeline
 

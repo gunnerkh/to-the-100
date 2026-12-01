@@ -181,6 +181,15 @@ The founder agreed with Kataoka's plan of 1 Dec 2026 ("Agree, start team"), incl
 | 57 | Account-delete server retry on test builds | **The account-delete retry job stays off in test builds until a hosted project exists.** | Test builds are phone only (decision 30): there is no server account, so there is nothing for the retry to finish. It is built and tested on local Supabase and switched on with the first hosted project (checklist A2-A3, PD3). |
 | 58 | Steps on the day of "Delete my health information" | **On the day of the deletion, that whole day's steps are dropped**; steps come back from the next day. **Halimat rewords the "from now on" line to match.** | Apple Health and Health Connect give steps as one daily total, so the app can't keep only the steps after the moment of deletion. Dropping the day is the honest choice: nothing from before the deletion comes back (decision 53). Found by Malik (F17). Changes the "moment of deletion" reading for steps in PD2 (R1). Halimat's new line goes to Seima for AZ/JA and to Dr. Fatima. |
 
+## Round 20: vapers in the quit plan and the mobile build order (2 Dec 2026)
+
+The founder agreed with Kataoka's plan of 2 Dec 2026 ("Agree, start team"), including the round 21 team plan in [status](../process/status.md).
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 59 | Quit plan for vapers | **The quit plan covers vapers too, with the same date flow as smokers** (set a date, "Today" or "Tomorrow", Day 1, daily smoke-free tap). **Dr. Fatima sets how a vaper's Smoke-free points work** in the quit plan (her ruling is due this round). | Matches the existing "A quit plan works for vaping too" line on area detail ([pillar detail](../design/pillar-detail.md), `pillar.smokeFree.vapeQuit`) and PRD F9. Vaping alone scores 3 of 13 today (provisional, scoring spec 6, Life's Essential 8). Open for Dr. Fatima: what a vaper scores on day 1 and after (stay at 3 until day 2, or 0 on day 1 as for smokers, decision 54), and when the "quit" points start. Hirao builds her rule in `core-scoring`; Halimat's quit-plan spec and copy follow it; Seima translates after Dr. Fatima's sign-off. Stories PD6. |
+| 60 | Mobile build order | **Sulaman builds, in this order: app lock (PD5), then the Export my data button (PD4), then the quit-plan screen and the account-delete receipt wiring in the app.** **RevenueCat (subscriptions, F14) waits until the Apple and Google developer accounts exist.** | App lock and Export are F15 (P0); Export is needed before public launch (decision 56). The quit plan is F9 (P1). RevenueCat can't be tested without store products, which need the developer accounts (founder). |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
