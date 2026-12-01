@@ -105,7 +105,7 @@ Read from the top. **A state owns the slots in its "Owns" column. If two states 
 
 - **Steps or sleep not in yet today** (Apple Health or Health Connect hasn't sent today's data): the row says "not in yet" or "Confirm in check-in". This isn't a problem state; it's normal in the morning.
 - **No steps for 4 or more days:** Activity becomes unmeasured ([scoring spec 10](../scoring/scoring-spec.md#10-edge-cases)). The Steps row shows "No step data · Check settings".
-- **An input passes its "valid for" time** ([scoring spec 5](../scoring/scoring-spec.md#5-data-freshness)): the component becomes unmeasured, never zero. On Home the area shows "—" if nothing else in it is measured, and Areas to add offers it again with a neutral line ("Blood pressure · add a reading from this year"). Strings need Seima.
+- **An input passes its "valid for" time** ([scoring spec 5](../scoring/scoring-spec.md#5-data-freshness)): the component becomes unmeasured, never zero. On Home the area shows "—" if nothing else in it is measured, and Areas to add offers it again with a neutral line ("Blood pressure · add a reading from the last 12 months"). Strings need Seima.
 - **The score itself is never stale.** It is recalculated on the phone on every app open ([scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history)). While that runs (under 1 second), the last number is shown without animation, then updated in place.
 
 ## Open points
