@@ -19,6 +19,11 @@ const HomeRoute = () => {
       router.push('/weekly-review')
       return
     }
+    // Decision 55: "Turn it on" on the score-off card opens the health-data consent.
+    if (link.to === 'scoreConsent') {
+      router.push('/health-consent')
+      return
+    }
     if (link.to === 'focusPicker') {
       router.push('/focus-picker')
       return

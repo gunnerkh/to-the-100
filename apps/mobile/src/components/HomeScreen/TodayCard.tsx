@@ -13,8 +13,9 @@ import type { HomeLink, OpenHomeLink } from './types'
 
 export type TodayCardProps = {
   layout: HomeLayout
-  sleep: SleepRow
-  steps: StepsRow
+  // Null with the health consent off (A5): the row is left out, not shown empty.
+  sleep: SleepRow | null
+  steps: StepsRow | null
   // For the step numbers ("6,240 / 8,000"; AZ "6 240 / 8 000").
   locale: string
   onOpen: OpenHomeLink
@@ -162,24 +163,28 @@ export const TodayCard = ({ layout, sleep, steps, locale, onOpen }: TodayCardPro
         testID="home.today.checkInRow"
         stateTestID={checkIn.isDone ? 'home.today.checkInDone' : 'home.today.checkInCount'}
       />
-      <TodayRow
-        label={t('home.sleepLabel')}
-        value={sleepValue(t, sleep)}
-        tick={sleep.kind === 'value' ? 'filled' : 'empty'}
-        isLarge={isLarge}
-        // TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card.
-        onPress={open(sleep.kind === 'value' ? { to: 'area', pillar: 'sleep' } : { to: 'checkIn' })}
-        testID="home.today.sleepRow"
-      />
-      <TodayRow
-        label={t('home.stepsLabel')}
-        value={stepsValue(t, steps, locale)}
-        tick={stepsTick(steps)}
-        isLarge={isLarge}
-        onPress={open({ to: 'area', pillar: 'activity' })}
-        testID="home.today.stepsRow"
-      />
-      {steps.kind === 'noData' ? (
+      {sleep ? (
+        <TodayRow
+          label={t('home.sleepLabel')}
+          value={sleepValue(t, sleep)}
+          tick={sleep.kind === 'value' ? 'filled' : 'empty'}
+          isLarge={isLarge}
+          // TODO(Sulaman): open the check-in at the Sleep card once the sheet can start at a card.
+          onPress={open(sleep.kind === 'value' ? { to: 'area', pillar: 'sleep' } : { to: 'checkIn' })}
+          testID="home.today.sleepRow"
+        />
+      ) : null}
+      {steps ? (
+        <TodayRow
+          label={t('home.stepsLabel')}
+          value={stepsValue(t, steps, locale)}
+          tick={stepsTick(steps)}
+          isLarge={isLarge}
+          onPress={open({ to: 'area', pillar: 'activity' })}
+          testID="home.today.stepsRow"
+        />
+      ) : null}
+      {steps?.kind === 'noData' ? (
         <View style={styles.indented}>
           <TextLink role="link" label={t('home.checkSettings')} onPress={open({ to: 'connectedData' })} testID="home.today.checkSettings" />
         </View>

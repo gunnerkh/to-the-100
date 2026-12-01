@@ -1,0 +1,279 @@
+import { fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
+import { createI18n } from '@tothe100/core-i18n'
+import type { ReactElement, ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { createMemoryAiConsentGate } from './aiConsentTestHarness'
+import { DeleteAccountScreen, DeleteHealthScreen, PrivacySection } from './components'
+import type { DeleteAccountOnServerResult } from './deleteAccountFlow'
+
+// F15: Me → Privacy and data's two delete rows and their screens (other-screens "Delete my health information";
+// Me tab "Delete everything?"; Hirao's F15 plan 5 and 6). Cancelling at any step deletes nothing.
+
+const safeAreaMetrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
+const i18n = createI18n({ language: 'en' })
+
+const Providers = ({ children }: { children: ReactNode }) => (
+  <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+    <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+  </SafeAreaProvider>
+)
+
+const render = (element: ReactElement) => renderView(element, { wrapper: Providers })
+
+describe('Me → Privacy and data: the delete rows', () => {
+  it('shows "Delete my health information" then "Delete my account", last, and opens each flow', async () => {
+    const onDeleteHealth = jest.fn()
+    const onDeleteAccount = jest.fn()
+    await render(
+      <PrivacySection
+        gate={createMemoryAiConsentGate('granted')}
+        onTurnOnAiReading={jest.fn()}
+        onTurnOnHealthData={jest.fn()}
+        reloadKey={0}
+        onDeleteHealth={onDeleteHealth}
+        onDeleteAccount={onDeleteAccount}
+      />,
+    )
+    await screen.findByTestId('me.privacy.aiReading')
+    const health = screen.getByTestId('me.privacy.deleteHealth')
+    expect(health).toHaveTextContent('Delete my health information', { exact: false })
+    expect(health).toHaveTextContent('Your account and settings stay.', { exact: false })
+    expect(screen.getByTestId('me.privacy.deleteAccount')).toHaveTextContent('Delete my account', { exact: false })
+    await fireEvent.press(health)
+    expect(onDeleteHealth).toHaveBeenCalledTimes(1)
+    await fireEvent.press(screen.getByTestId('me.privacy.deleteAccount'))
+    expect(onDeleteAccount).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Delete my health information', () => {
+  const renderScreen = async ({ isHealthOn = true, outcomes = ['ok'] as ('ok' | 'fails')[] } = {}) => {
+    const deleteHealthData = jest.fn(async () => {
+      if (outcomes.shift() === 'fails') throw new Error('disk')
+    })
+    const onClose = jest.fn()
+    await render(<DeleteHealthScreen deleteHealthData={deleteHealthData} isHealthOn={isHealthOn} onClose={onClose} />)
+    return { deleteHealthData, onClose }
+  }
+
+  it('step 1 lists what is deleted and what stays, in order, ending with "This can\'t be undone."', async () => {
+    await renderScreen()
+    expect(screen.getByTestId('me.deleteHealth.title')).toHaveTextContent('Delete your health information?')
+    const deleted = screen.getByTestId('me.deleteHealth.deletedList')
+    expect(deleted).toHaveTextContent('Your answers from check-ins, weekly reviews and other questions', { exact: false })
+    expect(deleted).toHaveTextContent('Your answer about using a wheelchair', { exact: false })
+    expect(deleted).toHaveTextContent('Your main focus and what you want to stay healthy for', { exact: false })
+    const kept = screen.getByTestId('me.deleteHealth.keptList')
+    expect(kept).toHaveTextContent('Your birth year, sex, height and typical day. You can change them in Me.', { exact: false })
+    expect(kept).toHaveTextContent('A record of what you agreed to and turned off.', { exact: false })
+    expect(screen.getByTestId('me.deleteHealth.undoLine')).toHaveTextContent("This can't be undone.")
+    // The health app's name, never the raw placeholder.
+    expect(screen.queryByText(/\{healthApp\}/)).toBeNull()
+  })
+
+  it('health on: says the score starts again and only data from now on comes back (decision 53)', async () => {
+    await renderScreen({ isHealthOn: true })
+    expect(screen.getByTestId('me.deleteHealth.restartLine')).toHaveTextContent('from now on', { exact: false })
+  })
+
+  it('health off: no restart line', async () => {
+    await renderScreen({ isHealthOn: false })
+    expect(screen.queryByTestId('me.deleteHealth.restartLine')).toBeNull()
+  })
+
+  it('"Cancel" on step 1 goes back and deletes nothing', async () => {
+    const { deleteHealthData, onClose } = await renderScreen()
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.cancel'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(deleteHealthData).not.toHaveBeenCalled()
+  })
+
+  it('Back on step 1 goes back and deletes nothing', async () => {
+    const { deleteHealthData, onClose } = await renderScreen()
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.back'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(deleteHealthData).not.toHaveBeenCalled()
+  })
+
+  it('"Continue" opens step 2; "Keep it" returns to step 1 and deletes nothing', async () => {
+    const { deleteHealthData, onClose } = await renderScreen()
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    expect(screen.getByTestId('me.deleteHealthConfirm.title')).toHaveTextContent('Delete your health information now?')
+    expect(screen.getByTestId('me.deleteHealthConfirm.confirm')).toHaveTextContent('Delete')
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.keep'))
+    expect(screen.queryByTestId('me.deleteHealthConfirm')).toBeNull()
+    expect(screen.getByTestId('me.deleteHealth.title')).toBeTruthy()
+    expect(deleteHealthData).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('"Delete" deletes once and shows done; "Done" goes back', async () => {
+    const { deleteHealthData, onClose } = await renderScreen({ isHealthOn: true })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteHealth.done.title')).toHaveTextContent('Your health information is deleted')
+    expect(deleteHealthData).toHaveBeenCalledTimes(1)
+    expect(screen.queryByTestId('me.deleteHealth.done.offLine')).toBeNull()
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.done.close'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('health off: done says the score stays off', async () => {
+    await renderScreen({ isHealthOn: false })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteHealth.done.offLine')).toHaveTextContent('Your score stays off. You can turn it back on in Me.')
+  })
+
+  it('while deleting, Back is gone and "Deleting…" shows only after a moment', async () => {
+    let finish = () => undefined as void
+    const deleteHealthData = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    )
+    await render(<DeleteHealthScreen deleteHealthData={deleteHealthData} isHealthOn onClose={jest.fn()} />)
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(screen.getByTestId('me.deleteHealth.state.working')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteHealth.back')).toBeNull()
+    expect(screen.queryByText('Deleting your health information…')).toBeNull()
+    expect(await screen.findByText('Deleting your health information…')).toBeTruthy()
+    finish()
+    expect(await screen.findByTestId('me.deleteHealth.state.done')).toBeTruthy()
+  })
+
+  it('a failure says nothing was changed; "Try again" deletes straight away, without step 2', async () => {
+    const { deleteHealthData } = await renderScreen({ outcomes: ['fails', 'ok'] })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteHealth.failed.title')).toHaveTextContent("Your health information wasn't deleted")
+    expect(screen.getByTestId('me.deleteHealth.failed.body')).toHaveTextContent('nothing was changed', { exact: false })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.failed.retry'))
+    expect(await screen.findByTestId('me.deleteHealth.state.done')).toBeTruthy()
+    expect(deleteHealthData).toHaveBeenCalledTimes(2)
+  })
+
+  it('"Not now" after a failure goes back without trying again', async () => {
+    const { deleteHealthData, onClose } = await renderScreen({ outcomes: ['fails'] })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    await fireEvent.press(await screen.findByTestId('me.deleteHealth.failed.notNow'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(deleteHealthData).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Delete my account', () => {
+  const renderScreen = async ({ server = ['deleted'] as (DeleteAccountOnServerResult | 'throws')[], wipe = ['ok'] as ('ok' | 'fails')[] } = {}) => {
+    const deleteAccountOnServer = jest.fn(async () => {
+      const outcome = server.shift() ?? 'deleted'
+      if (outcome === 'throws') throw new Error('500')
+      return outcome
+    })
+    const wipePhone = jest.fn(async () => {
+      if (wipe.shift() === 'fails') throw new Error('disk')
+    })
+    const onDeleted = jest.fn()
+    const onClose = jest.fn()
+    await render(<DeleteAccountScreen deleteAccountOnServer={deleteAccountOnServer} wipePhone={wipePhone} onDeleted={onDeleted} onClose={onClose} />)
+    return { deleteAccountOnServer, wipePhone, onDeleted, onClose }
+  }
+
+  const confirm = async () => {
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteAccountConfirm.confirm'))
+  }
+
+  it('step 1: "Delete everything?", the store notice with its link, and "This can\'t be undone."', async () => {
+    await renderScreen()
+    expect(screen.getByTestId('me.deleteAccount.title')).toHaveTextContent('Delete everything?')
+    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent("doesn't cancel a paid plan", { exact: false })
+    expect(screen.getByTestId('me.deleteAccount.storeLink')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.undoLine')).toHaveTextContent("This can't be undone.")
+  })
+
+  it('"Cancel" on step 1 goes back and deletes nothing', async () => {
+    const { deleteAccountOnServer, wipePhone, onClose } = await renderScreen()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.cancel'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(deleteAccountOnServer).not.toHaveBeenCalled()
+    expect(wipePhone).not.toHaveBeenCalled()
+  })
+
+  it('"Keep account" on step 2 returns to step 1 and deletes nothing', async () => {
+    const { deleteAccountOnServer, wipePhone, onClose } = await renderScreen()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
+    expect(screen.getByTestId('me.deleteAccountConfirm.title')).toHaveTextContent('Delete your account now?')
+    // Dr. Fatima: the buttons name what they act on.
+    expect(screen.getByTestId('me.deleteAccountConfirm.confirm')).toHaveTextContent('Delete account')
+    expect(screen.getByTestId('me.deleteAccountConfirm.keep')).toHaveTextContent('Keep account')
+    await fireEvent.press(screen.getByTestId('me.deleteAccountConfirm.keep'))
+    expect(screen.queryByTestId('me.deleteAccountConfirm')).toBeNull()
+    expect(screen.getByTestId('me.deleteAccount.title')).toBeTruthy()
+    expect(deleteAccountOnServer).not.toHaveBeenCalled()
+    expect(wipePhone).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('"Delete": server, then the phone wipe, then the app starts again', async () => {
+    const { deleteAccountOnServer, wipePhone, onDeleted } = await renderScreen()
+    await confirm()
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
+    expect(wipePhone).toHaveBeenCalledTimes(1)
+  })
+
+  it('offline: says so, changes nothing; "Not now" goes back', async () => {
+    const { wipePhone, onDeleted, onClose } = await renderScreen({ server: ['offline'] })
+    await confirm()
+    expect(await screen.findByTestId('me.deleteAccount.offline.body')).toHaveTextContent('Connect to the internet to delete your account.', {
+      exact: false,
+    })
+    expect(wipePhone).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.offline.notNow'))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onDeleted).not.toHaveBeenCalled()
+  })
+
+  it('a server failure keeps the phone data; "Try again" works', async () => {
+    const { wipePhone, onDeleted } = await renderScreen({ server: ['throws', 'deleted'] })
+    await confirm()
+    expect(await screen.findByTestId('me.deleteAccount.failed.title')).toHaveTextContent("Your account wasn't deleted")
+    expect(wipePhone).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.failed.retry'))
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+  })
+
+  it('a stopped wipe after the account is deleted offers only "Try again", no way back', async () => {
+    const { onDeleted } = await renderScreen({ wipe: ['fails', 'ok'] })
+    await confirm()
+    expect(await screen.findByTestId('me.deleteAccount.wipeFailed.title')).toHaveTextContent('Your account is deleted')
+    expect(screen.queryByTestId('me.deleteAccount.back')).toBeNull()
+    expect(screen.queryByTestId('me.deleteAccount.wipeFailed.notNow')).toBeNull()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.wipeFailed.retry'))
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+  })
+})
+
+// The IDs Malik's F15 flows select (PR #111, apps/e2e/src/privacyTestIds.ts). `me.deleteHealth.exportLine` is left
+// out on purpose: the line waits for Export my data.
+describe('F15 test IDs used by the Maestro flows', () => {
+  it('step 1 and step 2 of both flows carry them', async () => {
+    await render(<DeleteHealthScreen deleteHealthData={jest.fn(async () => undefined)} isHealthOn onClose={jest.fn()} />)
+    for (const id of ['back', 'title', 'intro', 'deletedList', 'keptList', 'restartLine', 'undoLine', 'continue', 'cancel']) {
+      expect(screen.getByTestId(`me.deleteHealth.${id}`)).toBeTruthy()
+    }
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    for (const id of ['title', 'body', 'confirm', 'keep']) expect(screen.getByTestId(`me.deleteHealthConfirm.${id}`)).toBeTruthy()
+
+    await render(<DeleteAccountScreen deleteAccountOnServer={jest.fn()} wipePhone={jest.fn()} onDeleted={jest.fn()} onClose={jest.fn()} />)
+    for (const id of ['back', 'title', 'storeNotice', 'storeLink', 'continue', 'cancel']) {
+      expect(screen.getByTestId(`me.deleteAccount.${id}`)).toBeTruthy()
+    }
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
+    for (const id of ['confirm', 'keep']) expect(screen.getByTestId(`me.deleteAccountConfirm.${id}`)).toBeTruthy()
+  })
+})
