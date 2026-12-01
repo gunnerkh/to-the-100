@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | 1.3 (adds G97-G100 for area detail and How your score works, F8, [string inventory 7a](../localisation/string-inventory.md#7a-area-detail-and-how-your-score-works-f8-30-nov-2026); notes on G53 and G63. 1.2 added G91-G96 for the AI reading consent; 1.1 added G78-G88 and the placeholder rule, terms in [native review batch 2](../localisation/native-review-batch-2.md)) |
+| Version | 1.4 (adds G101 "area levels" for the health-off dialog, consent ruling 3. 1.3 added G97-G100 for area detail and How your score works, F8, [string inventory 7a](../localisation/string-inventory.md#7a-area-detail-and-how-your-score-works-f8-30-nov-2026); notes on G53 and G63. 1.2 added G91-G96 for the AI reading consent; 1.1 added G78-G88 and the placeholder rule, terms in [native review batch 2](../localisation/native-review-batch-2.md)) |
 | Owner | Seima (localisation). Two paid native reviewers, one Azerbaijani and one Japanese (about 4 hours a week each), budget approved by the founder on 29 Nov 2026 (decision 33); names to be added here when contracted |
-| Last updated | 30 November 2026 (G97-G100 for F8; G91-G96 for the AI reading consent; G49 for decisions 39 and 40; G89, G75, G84, G04, G07 and G37 from native review batch 3) |
+| Last updated | 1 December 2026 (G101; 30 Nov: G97-G100 for F8; G91-G96 for the AI reading consent; G49 for decisions 39 and 40; G89, G75, G84, G04, G07 and G37 from native review batch 3) |
 | Status | Every term is **proposed**. Nothing here is native-approved yet. |
 | Related | [Design foundations](../design/README.md) (tone, localisation), [PR checklist E](pr-checklist.md#e-language-and-localisation-any-user-facing-text), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads), [daily check-in](../design/daily-check-in.md), [notifications](../design/notifications.md) |
 
@@ -108,6 +108,7 @@ The draft was written by an AI language reviewer (Seima). **None of it should sh
 | G24 | Getting started | Başlanğıc | これから | Level: area fraction under 0.45 | "Low", "Poor", "Needs work", "Beginner"; AZ "Zəif", "Aşağı", "Pis"; JA 「低い」「要改善」「初心者」「不十分」 | JA 「これから」 ("from here on") is kind and non-judging. Only for areas, never for health numbers | proposed | High |
 | G25 | Good | Yaxşı | 順調 | Level: 0.45 to under 0.80 | AZ "Normal" (banned word family), "Orta" (average, sounds like a grade); JA 「普通」「標準」 | **Not used as a mood label** in any language | proposed | High |
 | G26 | Great | Əla | とても順調 | Level: 0.80 or more | "Excellent", "Perfect"; AZ "Mükəmməl" (too strong); JA 「最高」, 「優秀」 (school grade), 「絶好調」 (too loud) | **Not used as a mood label** | proposed | High |
+| G101 | area levels (the three level words as a group) | sahələrin səviyyələri | 各項目のレベル | The Getting started / Good / Great labels across all areas, named as one thing (first used in `me.privacy.healthOff.body`, 1 Dec 2026) | AZ "reytinq", "qiymət" (grades); JA 「評価」「ランク」 (grading), 「段階」 alone (unclear) | JA レベル is a loanword but common and neutral in apps; native reviewer to confirm it doesn't sound like a game level | proposed | Normal |
 | G27 | Not added yet ("—") | Hələ əlavə olunmayıb | まだ追加していません | Area with no data. Lists show "—" | "0", "Missing", "No data"; AZ "Məlumat yoxdur"; JA 「データなし」, 「未入力」 (sounds like an error) | **AZ 20 characters vs EN 13 (+54%)** | proposed | Normal |
 | G28 | Very low (mood face 1) | Çox qəmgin | とてもつらい | Mood face 1 of 5 | "Bad", "Awful", "Depressed"; AZ "Çox pis", "Depressiv", "Kefsiz" (also means physically unwell); JA 「とても低い」「最悪」「うつ」 | EN keeps "low" because compliance allows "Lower mood". See the note above for Dr. Fatima | proposed | **High** |
 | G29 | Low (mood face 2) | Bir az qəmgin | 少しつらい | Mood face 2 of 5 | As G28; JA 「低い」「落ち込み」 | — | proposed | **High** |
