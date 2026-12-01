@@ -12,6 +12,7 @@ import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createAiConsentGate, type AiConsentGate } from './aiConsent'
+import { createHealthConsentChanges } from './healthConsentChanges'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, createMemoryCheckInStore } from './checkInTestHarness'
 import { CheckInProvider, HealthConsentScreen, HomeScreen, OnboardingProvider, PrivacySection, WeeklyReviewProvider } from './components'
@@ -29,9 +30,8 @@ import { createWeeklyReviewStore } from './weeklyReviewStore'
 //
 // A4 (Android run 2, 1 Dec 2026): Home reads the health decision from the onboarding provider, which loads it once.
 // Me's "Turn off" writes the table through the gate and never tells the provider, so Home keeps the score, areas,
-// focus and review card until a restart. The A4 case below is `it.failing`: it asserts the right behaviour and
-// fails today. When Sulaman's fix lands it passes, Jest reports the `failing` test as an error, and `.failing`
-// must then be removed (never skipped).
+// focus and review card until a restart. Fixed in #97: the gate's withdraw path now reloads the provider, and the
+// A4 case below guards it.
 
 let mockFontScale = 1
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -88,12 +88,15 @@ const setUpPhone = async (): Promise<Phone> => {
   const services = createFakeServices({ now: () => now })
   let ids = 0
   const newId = () => `id-${(ids += 1)}`
+  // One signal shared by the gate and the onboarding store, as the app wires it (onboardingServices.ts).
+  const changes = createHealthConsentChanges()
   const gate = createAiConsentGate({
     openConsents: async () => repository,
     openSync: async () => null,
     newId,
     now: () => now,
     region: services.region,
+    onHealthConsentChanged: changes.notify,
   })
   await gate.grantHealth()
   await gate.decide(true, 'en')
@@ -115,7 +118,14 @@ const setUpPhone = async (): Promise<Phone> => {
       <I18nextProvider i18n={i18n}>
         <OnboardingProvider
           openStore={async () =>
-            createOnboardingStore(repository, { consentPurpose: healthConsentPurpose, now: () => now, newId, region: services.region, language: 'en' })
+            createOnboardingStore(repository, {
+              consentPurpose: healthConsentPurpose,
+              now: () => now,
+              newId,
+              region: services.region,
+              language: 'en',
+              onHealthConsentChanged: changes.subscribe,
+            })
           }
           services={services}
         >
@@ -214,9 +224,8 @@ describe('the health-off promise: "Your score, area levels and weekly review wil
     )
   })
 
-  // A4: fails until the gate's withdraw path updates (or reloads) the onboarding provider. Do not skip; remove
-  // `.failing` once it passes.
-  it.failing('A4: right after "Turn off", without a restart, Home shows the score off and no areas, focus or review card', async () => {
+  // A4: fixed in #97 (the gate's withdraw path reloads the onboarding provider).
+  it('A4: right after "Turn off", without a restart, Home shows the score off and no areas, focus or review card', async () => {
     const phone = await setUpPhone()
     await phone.renderHomeAndMe()
     await screen.findByTestId('home.score.state.number')

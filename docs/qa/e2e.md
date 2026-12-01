@@ -444,8 +444,8 @@ Android) and A3 (AI consent without the health-data consent). Flow fixes F3-F5 a
 `reviewDay` flows still need a device run.
 
 Added afterwards from the code (no device run): **A4**, turning health information off in Me does not turn Home's score,
-areas, focus and review card off until a restart. Reproduced in Jest (`apps/mobile/src/healthOffPromise.test.tsx`,
-`it.failing`); on the device by `health-off-promise.yaml`, which is to run in the next quiet window.
+areas, focus and review card off until a restart. Reproduced in Jest (`apps/mobile/src/healthOffPromise.test.tsx`);
+fixed in #97, and that Jest case now passes. The device check is `health-off-promise.yaml`, to run in the next quiet window.
 
 ### Before a device run: quiet-machine checklist
 
