@@ -3,7 +3,7 @@
 # Expected:
 #   - Current smoker, no quit plan: outline pill "Quit plan", next step "When you're ready, a quit plan helps one day
 #     at a time." with "Start a quit plan"; Points has the weight line and then, in Dr. Fatima's wording of 1 Dec 2026
-#     (#94), "Points start from your quit date and rise over the years after." No area points, no part points, no
+#     (#94), "Points start the day after your quit date and rise over the years after." No area points, no part points, no
 #     "0 of 13" (K5: the score still counts 0, only the display changes).
 #   - "How your score works" from here shows the Smoke-free method line (K5 condition, #94 wording).
 #   - No "addiction", "treatment", "therapy" or "cure" (compliance 2.2 rule 6).
@@ -59,7 +59,7 @@ env:
     text: 'Smoke-free is worth up to 13 of the 100 points in your score\.'
 # K5 with Dr. Fatima's wording (#94); the old "rise each year after" must be gone.
 - assertVisible:
-    text: 'Points start from your quit date and rise over the years after\.'
+    text: 'Points start the day after your quit date and rise over the years after\.'
 - assertNotVisible:
     text: '.*rise each year.*'
 - assertNotVisible:
@@ -87,7 +87,7 @@ env:
       id: scoreInfo.area.smokeFree
 - assertVisible:
     id: scoreInfo.area.smokeFree
-    text: '.*For people who smoke, this area counts 0 points until their quit date\. From that date it gives part of the points, with more after 1, 5 and 15 years\..*'
+    text: '.*For people who smoke, this area counts 0 points until the day after their quit date\. From then it gives part of the points, with more after 1, 5 and 15 years\..*'
 - tapOn:
     id: scoreInfo.back
 - extendedWaitUntil:
