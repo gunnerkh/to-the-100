@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { expandIdSelector } from './testIds'
 
 export const appId = 'com.tothe100.app'
@@ -21,6 +21,8 @@ export const appId = 'com.tothe100.app'
  * screens, so they are also `pending` until F8 lands (areaFlows.test.ts).
  * `privacy` flows cover Me → Privacy and data in F15 (delete my health information, delete my account; Hirao's F15
  * plan); written before the screens, so they are also `pending` until F15 lands (privacyFlows.test.ts).
+ * `lock` flows cover app lock (F15, decision 52; docs/qa/app-lock-test-plan.md); written before the screens and the
+ * development-only app-lock-fake link, so they are also `pending` until app lock lands (appLockFlows.test.ts).
  */
 export const knownTags = [
   'smoke',
@@ -33,6 +35,7 @@ export const knownTags = [
   'weeklyReview',
   'area',
   'privacy',
+  'lock',
   'largeText',
   'seed',
   'offline',
@@ -106,6 +109,39 @@ export const extractSubflowFiles = (text: string): string[] => {
   const inline = [...text.matchAll(/runFlow:\s*(\S+\.yaml)\s*$/gm)].map((match) => match[1] ?? '')
   return [...nested, ...inline]
 }
+
+/** The flow's text followed by the text of every subflow it calls, recursively (paths relative to each file). */
+export const textWithSubflows = (path: string, text: string): string[] => [
+  text,
+  ...extractSubflowFiles(text).flatMap((file) => {
+    const subflowPath = join(dirname(path), file)
+    return textWithSubflows(subflowPath, readFileSync(subflowPath, 'utf8'))
+  }),
+]
+
+/**
+ * What a flow does that matters for the order rules, in order, with subflows inlined where they are called: each
+ * `tapOn` by `id` (`{ kind: 'tap', value: <id> }`) and each `openLink` (`{ kind: 'link', value: <url> }`).
+ */
+export type FlowStep = { kind: 'tap' | 'link'; value: string }
+
+export const flowSteps = (path: string, text: string): FlowStep[] =>
+  text.split('\n').flatMap((line, index, lines): FlowStep[] => {
+    const subflow = /runFlow:\s*(\S+\.yaml)\s*$/.exec(line)?.[1] ?? /^\s+file:\s*(\S+\.yaml)\s*$/.exec(line)?.[1]
+    if (subflow) {
+      const subflowPath = join(dirname(path), subflow)
+      return flowSteps(subflowPath, readFileSync(subflowPath, 'utf8'))
+    }
+    const link = /^\s*-\s*openLink:\s*(\S+)\s*$/.exec(line)?.[1]
+    if (link) return [{ kind: 'link', value: link }]
+    if (!/^\s*- tapOn:\s*$/.test(line)) return []
+    const id = /^\s+id:\s*(\S+)\s*$/.exec(lines[index + 1] ?? '')?.[1]
+    return id ? [{ kind: 'tap', value: id }] : []
+  })
+
+/** Tap commands in order, as `id` strings, in the flow and its subflows (inlined where they are called). */
+export const tapSequence = (path: string, text: string): string[] =>
+  flowSteps(path, text).flatMap((step) => (step.kind === 'tap' ? [step.value] : []))
 
 /** The flow should run with Maestro by default (not tagged `pending`). */
 export const isRunnableByDefault = (flow: FlowFile): boolean => !flow.tags.includes('pending')

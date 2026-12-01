@@ -1,0 +1,22 @@
+# From any tab: Me → Privacy and data → "App lock" → On (F15, decision 52). The app-lock-fake must answer `succeed`
+# (turning the lock on asks for the phone's own authentication once). Ends on Me with the row showing On.
+# PENDING with the flows that use it (IDs: apps/e2e/src/appLockTestIds.ts).
+appId: com.tothe100.app
+---
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- assertVisible:
+    id: me.privacy.appLock.off
+- tapOn:
+    id: me.privacy.appLock
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.appLock.on
+    timeout: 5000

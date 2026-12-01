@@ -1,7 +1,8 @@
 # "Delete my account" when the request went out and no answer came back (checklist A14; Sulaman's `unknown` state,
 # PR #119; Halimat's other-screens 3 "Unknown", round 19; F15 test plan DA11-DA16, finding F16). Hosted only in real
 # life; on a development build the account-delete-fake link makes the fake server give no answer
-# (apps/e2e/src/privacyTestIds.ts). IDs only: Halimat and Seima are still on the text.
+# (apps/e2e/src/privacyTestIds.ts). IDs only: the text (`unknownTitle`, `unknownBody`) is final and in EN/AZ/JA
+# since #131, but the flow checks by ID so it runs in every language.
 # Expected:
 #   - After "Delete account": `me.deleteAccount.state.unknown` with its title and body (`.unknown.title`,
 #     `.unknown.body`), "Try again" and "Not now". Never the failed or offline state, never "nothing was changed"
@@ -13,8 +14,10 @@
 #   - By hand (H): the title gets focus and is announced, again after a second unknown (DA13).
 # Setup: fresh install, `sixAreas` seed, then the fake link: scenario noAnswer for part 1, noAnswerThenDeleted for
 # part 2.
-# PENDING until (1) the account-delete-fake link exists (privacyDebugLinksAwaitingApp), (2) the done state is built
-# (privacyPhasesAwaitingApp) and (3) the unknown state shows its title and body (F16, privacyTextAwaitingApp).
+# Built in #131 (Sulaman): the account-delete-fake link, the done state and the unknown state's title and body; the
+# three awaiting lists in privacyTestIds.ts are empty. PENDING only until it passes once on a device (gate run,
+# docs/qa/device-run-2026-12-gate.md); then remove `pending` here and add it to the "still pending" list in
+# privacyFlows.test.ts (F15 test plan 8, step 8).
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account with no answer from the server, Not now, then Try again

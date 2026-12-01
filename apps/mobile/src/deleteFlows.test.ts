@@ -148,3 +148,42 @@ describe('createDeleteAccountFlow', () => {
     expect(isDone()).toBe(true)
   })
 })
+
+describe('device authentication before deleting (app lock on; B3, A12; architecture 5.4.2)', () => {
+  it('health: cancelled goes back to step 1 with nothing deleted; once confirmed, "Try again" does not ask again', async () => {
+    const phases: DeleteHealthPhase[] = []
+    const answers = [false, true]
+    const confirmIdentity = jest.fn(async () => answers.shift() ?? true)
+    const outcomes = ['fails', 'ok']
+    const deleteHealthData = jest.fn(async () => {
+      if (outcomes.shift() === 'fails') throw new Error('disk')
+    })
+    const flow = createDeleteHealthFlow(deleteHealthData, (phase) => phases.push(phase), confirmIdentity)
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'review' })
+    expect(deleteHealthData).not.toHaveBeenCalled()
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'failed' })
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'done' })
+    expect(confirmIdentity).toHaveBeenCalledTimes(2)
+  })
+
+  it('account: asked before the server call, so a cancel sends nothing; asked once per visit', async () => {
+    const phases: DeleteAccountPhase[] = []
+    const answers = [false, true]
+    const confirmIdentity = jest.fn(async () => answers.shift() ?? true)
+    const results: DeleteAccountOnServerResult[] = ['offline', 'deleted']
+    const deleteAccountOnServer = jest.fn(async () => results.shift() ?? 'deleted')
+    const wipePhone = jest.fn(async () => undefined)
+    const flow = createDeleteAccountFlow({ deleteAccountOnServer, wipePhone, confirmIdentity }, (phase) => phases.push(phase))
+    await flow.confirm()
+    expect(phases).toEqual([{ kind: 'review' }])
+    expect(deleteAccountOnServer).not.toHaveBeenCalled()
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'offline' })
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'done' })
+    expect(confirmIdentity).toHaveBeenCalledTimes(2)
+  })
+})

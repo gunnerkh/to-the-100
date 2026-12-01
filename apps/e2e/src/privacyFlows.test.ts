@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { en, flattenKeys } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
 import { appHasTestId, readAppTestIds } from './appTestIds'
-import { extractSubflowFiles, extractTestIds, flowMatchesText, isRunnableByDefault, listFlows } from './flows'
+import { extractTestIds, flowMatchesText, isRunnableByDefault, listFlows, tapSequence, textWithSubflows } from './flows'
 import type { FlowFile } from './flows'
 import {
   accountDeleteFakeScenarios,
@@ -35,13 +35,7 @@ const designPath = join(packageRoot, '..', '..', 'docs', 'design', 'other-screen
 const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
 const privacyFlows = listFlows(flowsDirectory).filter((flow) => flow.tags.includes('privacy'))
 
-const withSubflows = (path: string, text: string): string[] => [
-  text,
-  ...extractSubflowFiles(text).flatMap((file) => {
-    const subflowPath = join(dirname(path), file)
-    return withSubflows(subflowPath, readFileSync(subflowPath, 'utf8'))
-  }),
-]
+const withSubflows = textWithSubflows
 const fullText = (flow: FlowFile): string => withSubflows(flow.path, flow.text).join('\n')
 const flowNamed = (name: string): FlowFile => {
   const flow = privacyFlows.find((candidate) => candidate.name === name)
@@ -79,19 +73,6 @@ const appHasAccountPhase = (phase: string): boolean => deleteAccountFlowSource.i
 /** Development-only links a flow opens: `tothe100://debug/<route>?<query>`. */
 const debugLinks = (text: string): Array<{ route: string; query: string }> =>
   [...text.matchAll(/openLink:\s*tothe100:\/\/debug\/([a-z-]+)(?:\?(\S*))?/g)].map((match) => ({ route: match[1] ?? '', query: match[2] ?? '' }))
-
-/** Tap commands in order, as `id` strings, in the flow and its subflows (inlined where they are called). */
-const tapSequence = (path: string, text: string): string[] =>
-  text.split('\n').flatMap((line, index, lines) => {
-    const subflow = /runFlow:\s*(\S+\.yaml)\s*$/.exec(line)?.[1] ?? /^\s+file:\s*(\S+\.yaml)\s*$/.exec(line)?.[1]
-    if (subflow) {
-      const subflowPath = join(dirname(path), subflow)
-      return tapSequence(subflowPath, readFileSync(subflowPath, 'utf8'))
-    }
-    if (!/^- tapOn:\s*$/.test(line)) return []
-    const id = /^\s+id:\s*(\S+)\s*$/.exec(lines[index + 1] ?? '')?.[1]
-    return id ? [id] : []
-  })
 
 const healthAppNames = ['Apple Health', 'Health Connect']
 const withHealthApp = (text: string): string[] => healthAppNames.map((name) => text.replace('{healthApp}', name))

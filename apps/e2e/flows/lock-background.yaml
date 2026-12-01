@@ -1,0 +1,117 @@
+# App lock after time away (F15, decision 52: locks again after 60 seconds or more in the background; under 60
+# seconds, no lock; F15 plan E18; other-screens "App lock"; story PD5; app lock test plan AL3, AL4, AL8).
+# Expected:
+#   - About 30 s away: no lock; the person is exactly where they were (Me, scrolled to the App lock row).
+#   - About 90 s away with a half-filled check-in: the lock screen; after Unlock the same check-in sheet, with the
+#     answer given before ("Good" mood) still selected. A check-in stays under 20 seconds even after the phone rang.
+#   - While locked the check-in sheet under the overlay can't be seen.
+# The 59 s / 60 s boundary is a unit test with a fake clock (platform-app-lock, AL3/AL4 "U"): this flow uses 30 s
+# and 90 s (subflows/lock-away.yaml), so Maestro's own time per command can't move a result across the line.
+# The phone's own prompt is the development-only app-lock-fake (`cancelAutomatic`; appLockTestIds.ts, finding L1).
+# Takes about 2 minutes 30 seconds longer than the other lock flows (the two waits).
+# Setup: fresh install, `sixAreas` seed, app lock on. PENDING until app lock and the fake link exist; then a device
+# run. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: App lock - 30 seconds away keeps the place; 90 seconds away locks and keeps a half-filled check-in
+tags:
+  - lock
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/lock-turn-on.yaml
+- openLink: tothe100://debug/app-lock-fake?auth=cancelAutomatic&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+
+# 1. About 30 seconds away on Me, scrolled to the row: no lock, same place.
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- runFlow:
+    file: subflows/lock-away.yaml
+    env:
+      AWAY: short
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.appLock.on
+    timeout: 10000
+- assertNotVisible:
+    id: lock.screen
+
+# 2. A half-filled check-in, about 90 seconds away: locked; after Unlock the same sheet and answer.
+- tapOn:
+    id: tabs.bar.home
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.4
+- tapOn:
+    id: checkIn.mood.answer.4
+- runFlow:
+    file: subflows/lock-away.yaml
+    env:
+      AWAY: long
+- extendedWaitUntil:
+    visible:
+      id: lock.screen
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: lock.stillLocked
+    timeout: 10000
+- assertNotVisible:
+    id: checkIn.sheet
+- takeScreenshot: lock-background-01-locked-over-check-in-${LANGUAGE}
+- tapOn:
+    id: lock.unlock
+- extendedWaitUntil:
+    notVisible:
+      id: lock.screen
+    timeout: 10000
+- assertVisible:
+    id: checkIn.sheet
+# The first answer moves the sheet on to the next card, so go back up to the mood card.
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.4
+    direction: UP
+- assertVisible:
+    id: checkIn.mood.answer.4
+    selected: true
+- takeScreenshot: lock-background-02-check-in-kept-${LANGUAGE}
+
+# Close the sheet (✕) and leave app lock off for the flows after this one.
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    notVisible:
+      id: checkIn.sheet
+    timeout: 5000
+- runFlow: subflows/lock-turn-off.yaml

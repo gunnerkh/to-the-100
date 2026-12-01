@@ -1,5 +1,6 @@
 # "Delete my account" ends on a done state before Welcome (Halimat, other-screens 3 "Working and end states"; F15 test
-# plan DA17-DA22). IDs only: Halimat is revising the text (`doneTitle`, `doneBody`, `donePlanLine`).
+# plan DA17-DA22). IDs only: the text (`doneTitle`, `doneBody`, `donePlanLine`) is final and in EN/AZ/JA since #131,
+# but the flow checks by ID so it runs in every language.
 # Expected:
 #   - Phone only, no store plan: after "Delete account", `me.deleteAccount.state.done` with title, body and Done;
 #     no plan line and no store link; no tab bar. Done opens Welcome; a restart stays on Welcome.
@@ -7,8 +8,9 @@
 #     link under it. The flow checks the link is there and never taps it (DA8 is by hand).
 # Setup: fresh install and the `sixAreas` seed, twice (the first part deletes everything). The second part sets an
 # active store plan through the account-delete-fake link (scenario noAccount, storePlan=active).
-# PENDING until the done state is built (privacyPhasesAwaitingApp) and the account-delete-fake link exists
-# (privacyDebugLinksAwaitingApp). privacy-delete-account.yaml also ends through Done now.
+# Built in #131 (Sulaman): the done state and the account-delete-fake link; the awaiting lists in privacyTestIds.ts
+# are empty. PENDING only until it passes once on a device (gate run, docs/qa/device-run-2026-12-gate.md); then remove
+# `pending` here (F15 test plan 8, step 8). privacy-delete-account.yaml also ends through Done.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account ends on a done state, with the plan line only when there is a store plan

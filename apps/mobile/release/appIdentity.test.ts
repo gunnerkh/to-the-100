@@ -102,4 +102,19 @@ describe('app.config.ts', () => {
     const config = loadConfig({ APP_VARIANT: 'production', APP_BUNDLE_ID: companyId })
     expect([config.name, config.slug, config.scheme]).toEqual(['To-the-100', 'tothe100', 'tothe100'])
   })
+
+  // F15 plan 3, platform setup: a build without the Face ID text (iOS) or USE_BIOMETRIC (Android, added by the same
+  // plugin) can't unlock app lock, so it must not build.
+  it('has the app lock plugin with the Face ID text, translated in every locale', () => {
+    const config = loadConfig({ APP_VARIANT: 'production', APP_BUNDLE_ID: companyId })
+    const plugin = config.plugins?.find((entry) => Array.isArray(entry) && entry[0] === 'expo-local-authentication')
+    expect(plugin).toBeDefined()
+    const options = (plugin as [string, { faceIDPermission?: unknown }])[1]
+    expect(typeof options.faceIDPermission).toBe('string')
+    expect(options.faceIDPermission).toMatch(/Face ID/)
+    for (const locale of ['en', 'az', 'ja']) {
+      const strings = jest.requireActual<{ ios: Record<string, string> }>(`../locales/${locale}.json`)
+      expect(strings.ios.NSFaceIDUsageDescription).toMatch(/Face ID/)
+    }
+  })
 })

@@ -6,7 +6,7 @@ import {
   morningCheckInTime,
   reviewDayOptions,
 } from '../../consts'
-import { useOnboarding, useOnboardingNavigation } from '../../hooks'
+import { useOnboarding, useOnboardingNavigation, useOptionalAppLock } from '../../hooks'
 import type { RhythmAnswers } from '../../onboardingAnswers'
 import { AppText, OnboardingScreen, PrimaryButton, SingleChoice, Stepper, ToggleRow } from '../OnboardingParts'
 
@@ -39,13 +39,15 @@ const weekdayName = (language: string, weekday: number, style: 'short' | 'long')
   )
 
 // Screen 9a: check-in time, weekly review day, app lock, then the notification permission.
-// TODO(Sulaman): app lock needs expo-local-authentication and the reminder needs platform-notifications;
-// both are stored as choices only for now.
+// App lock is the real setting (F15, PD5): the toggle asks for the phone's authentication like the one in Me. The
+// answer is kept too. TODO(Sulaman): the reminder needs platform-notifications; stored as a choice only for now.
 export const RhythmStep = () => {
   const { t, i18n } = useTranslation()
   const { answers, services, update } = useOnboarding()
   const { goNext } = useOnboardingNavigation('rhythm')
   const { rhythm } = answers
+  const appLock = useOptionalAppLock()
+  const [needsScreenLock, setNeedsScreenLock] = useState(false)
   const [isPickingTime, setIsPickingTime] = useState(timeChoiceFor(rhythm.checkInTime) === 'custom')
   const timeChoice = isPickingTime ? 'custom' : timeChoiceFor(rhythm.checkInTime)
   const timeFormat = new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' })
@@ -56,6 +58,17 @@ export const RhythmStep = () => {
 
   const set = (change: Partial<RhythmAnswers>) =>
     update((current) => ({ ...current, rhythm: { ...current.rhythm, ...change } }))
+
+  // Cancelled or no screen lock: the toggle stays as it was. Without the provider (component tests) it is a choice only.
+  const changeAppLock = async (appLockOn: boolean) => {
+    if (!appLock) {
+      set({ appLock: appLockOn })
+      return
+    }
+    const result = await appLock.setEnabled(appLockOn, t('me.privacy.appLock.row'))
+    setNeedsScreenLock(result === 'needsScreenLock')
+    if (result === 'changed') set({ appLock: appLockOn })
+  }
 
   const chooseTime = (choice: TimeChoice) => {
     setIsPickingTime(choice === 'custom')
@@ -120,9 +133,10 @@ export const RhythmStep = () => {
         onSelect={(reviewDay) => set({ reviewDay })}
         layout="chip"
       />
-      <ToggleRow label={t('onboarding.rhythm.lockApp')} value={rhythm.appLock} onChange={(appLock) => set({ appLock })}
+      <ToggleRow label={t('onboarding.rhythm.lockApp')} value={rhythm.appLock} onChange={(appLockOn) => void changeAppLock(appLockOn)}
         testID="onboarding.rhythm.appLock"
       />
+      {needsScreenLock ? <AppText testID="onboarding.rhythm.appLock.needsScreenLock">{t('appLock.needsScreenLock')}</AppText> : null}
       <AppText>{t('onboarding.rhythm.notificationsPrimer')}</AppText>
     </OnboardingScreen>
   )

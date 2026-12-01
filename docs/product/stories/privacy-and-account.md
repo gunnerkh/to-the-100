@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 0.2, 1 Dec 2026 (Kataoka): founder decisions 56-58 (export before public launch, not before the first test build; account-delete retry off in test builds until hosting; the deletion day's steps are dropped). 0.1: first version, after Hirao's F15 plan (decisions 51-55), Dr. Fatima's checklist 1.0 and Malik's F15 test plan |
+| Status | 0.3, 2 Dec 2026 (Kataoka): founder decisions 59-60 (quit plan for vapers too, PD6 note; build order app lock, then Export, then the quit-plan screen and receipt wiring). 0.2, 1 Dec 2026 (Kataoka): founder decisions 56-58 (export before public launch, not before the first test build; account-delete retry off in test builds until hosting; the deletion day's steps are dropped). 0.1: first version, after Hirao's F15 plan (decisions 51-55), Dr. Fatima's checklist 1.0 and Malik's F15 test plan |
 | Based on | [PRD F15](../prd.md#f15-privacy-and-account-p0), [Hirao's F15 plan](../../architecture/f15-privacy-and-account-plan.md), [Dr. Fatima's F15 checklist](../../compliance/f15-consent-checklist.md), [Me tab, app lock and deleting health information](../../design/other-screens.md#me-tab), [pillar detail 11 (quit day 1)](../../design/pillar-detail.md#11-smoke-free), [Malik's F15 test plan](../../qa/f15-test-plan.md) |
 | Build spec | These stories describe **behaviour only**. Halimat's specs win on layout, wording and test IDs; Hirao's plan wins on how it is built; Dr. Fatima's checklist wins on what must be deleted, kept and said. Tell Kataoka if one of them changes a behaviour below |
 | Checklist IDs | In brackets after each criterion: Dr. Fatima's checklist IDs (G, H, K, B, R, A, W, T). Quit day 1 has no checklist items; its criteria map to Malik's cases (QD) and Dr. Fatima's health-wording check (HW) |
@@ -96,7 +96,7 @@ Acceptance criteria (decision 52):
 - Both deletes and the export ask for device authentication first when app lock is on (B3, A12).
 - The setting is local only; sign-out and account deletion remove it (A5).
 - AZ and JA at 200% text on 360 x 800: nothing cut off, Unlock on the first screen.
-- Built after Sulaman's delete wiring merges (this round's order).
+- Built after Sulaman's delete wiring merges; first in round 21, before the Export button (decision 60).
 
 ## PD6. Quit day 1
 
@@ -110,6 +110,8 @@ Acceptance criteria (decision 54):
 - No countdown, no "only", no praise words, no "stay strong", nothing about smoking today. AZ uses "Tütünsüz" without a suffix; JA uses 「たばこなし」 for the area (QD7, Seima).
 - Dr. Fatima signs the new lines and the proposed changes to `pointsFromQuit` and `scoreInfo.smokeFreeQuit` before they ship (HW, pillar detail F10).
 
+**Vapers (decision 59).** The quit plan covers vapers too, with the same date flow as smokers: the same "Today" / "Tomorrow" / date choice, the same "Quit plan · day 1" pill and Day 1 message, and the same no-verdict rules (QD7). **What changes is the points, and that is Dr. Fatima's call:** a vaper scores 3 of 13 before quitting (provisional, scoring spec), so whether day 1 counts 0 (as for smokers), stays at 3, or something else, and when "quit" points start, follows her ruling this round. Until she rules, Hirao doesn't change `core-scoring` for vapers and Halimat writes no vaper-specific points line. Criteria to add when she rules: the day 1 score for a vaper, the day 2 score, and that the Day 1 copy is true for vapers. Malik adds vaper cases next to QD1-QD6. Build order: the quit-plan screen comes after app lock and Export (decision 60).
+
 ---
 
 ## Done for the feature
@@ -122,5 +124,6 @@ Acceptance criteria (decision 54):
 
 ## Open
 1. Dr. Fatima's open item: the phone-only beta forgets the erase time on a reinstall (PD2). Acceptable for internal builds?
+2. Dr. Fatima: how a vaper's Smoke-free points work in the quit plan, day 1 and after (PD6, decision 59). Due this round.
 
 Decided 1 Dec 2026: export timing (56), account-delete retry on test builds (57), the deletion day's steps (58).

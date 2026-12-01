@@ -1,0 +1,32 @@
+# Leaves app lock off and the fake back to its defaults, so the flows that run after a lock flow (file-name order:
+# needhelp-*, onboarding-*, snap-*, weeklyreview-* keep the app's data) never meet a lock screen. Every lock flow
+# ends with it, except lock-deletes-ask-auth.yaml, which deletes the account and with it the setting
+# (appLockFlows.test.ts). Starts on any tab with the app unlocked. Ends on Me with the row showing Off.
+# PENDING with the flows that use it (IDs: apps/e2e/src/appLockTestIds.ts).
+appId: com.tothe100.app
+---
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- runFlow:
+    when:
+      visible:
+        id: me.privacy.appLock.on
+    commands:
+      - tapOn:
+          id: me.privacy.appLock
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.appLock.off
+    timeout: 5000
