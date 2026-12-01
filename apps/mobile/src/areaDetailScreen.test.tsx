@@ -139,12 +139,12 @@ describe('Area detail: Smoke-free (section 11, test 22)', () => {
 
   const smoker = { ...neverSmoker, tobacco: { ...emptyTobacco, status: 'yes' as const, products: ['cigarettes' as const], perDay: 10, smokeAtHome: false } }
 
-  it('quit plan day 1 (decision 54): today is the quit date, no points yet, and they start tomorrow', async () => {
+  it('quit plan day 1 (decision 54): today is the quit date, no points yet, and they start on day 2 from the check-in day start', async () => {
     await renderArea('smokeFree', { onboarding: smoker, settings: { quitDate: today, extrasTurnedOn: false } })
     await settle('area.detail.state.quitPlan')
 
-    expect(screen.getByText('Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day.')).toBeOnTheScreen()
-    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent('Points start tomorrow, after your first full smoke-free day.')
+    expect(screen.getByText('Day 1 of your quit plan. Your Smoke-free points start on day 2, from 4:00 AM.')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent('Points start on day 2 of your quit plan, from 4:00 AM.')
     expect(screen.queryByText('Points start the day after your quit date and rise over the years after.')).toBeNull()
     expect(screen.queryByText(/of 13/)).toBeNull()
     expect(screen.queryByTestId('area.detail.nextStep.startQuit')).toBeNull()

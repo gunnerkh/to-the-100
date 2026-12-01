@@ -3,6 +3,7 @@ import type { PillarId } from '@tothe100/core-scoring'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import type { AreaAction, NextStep } from '../../areaDetail'
+import { dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
 import { radius, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -49,7 +50,7 @@ export type NextStepCardProps = {
 
 // Slot D (section 5): the only card on the screen, and the only place a primary button can be.
 export const NextStepCard = ({ step, pillar, area, onOpen, onMakeFocus }: NextStepCardProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
 
   const button = (action: AreaAction, label?: string) => (
@@ -132,7 +133,7 @@ export const NextStepCard = ({ step, pillar, area, onOpen, onMakeFocus }: NextSt
       case 'info':
         return (
           <>
-            <AppText>{t(step.lineKey)}</AppText>
+            <AppText>{t(step.lineKey, { time: dayStartTimeLabel(i18n.language) })}</AppText>
             {step.action ? button(step.action) : null}
           </>
         )

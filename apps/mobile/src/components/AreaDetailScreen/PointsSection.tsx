@@ -1,6 +1,7 @@
 import type { ComponentResult, PillarResult } from '@tothe100/core-scoring'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
+import { dayStartTimeLabel } from '../../checkInAnswers'
 import { partNameKey, partPointsFor, roundHalfUp, type AreaState } from '../../areaDetail'
 import { spacing } from '../../consts'
 import { AppText, TextLink } from '../OnboardingParts'
@@ -28,7 +29,8 @@ const Line = ({ text, testID }: { text: string; testID?: string }) => (
 // Slot G (section 8): small text after everything else. The area's weight and the user's points inside it (K1);
 // never the area's share of today's total.
 export const PointsSection = ({ pillar, state, area, parts, sources, hidePoints, wheelchair, isQuitDayOne = false, onOpen }: PointsSectionProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const time = dayStartTimeLabel(i18n.language)
   const isMeasured = state === 'partial' || state === 'full'
   const partPoints = partPointsFor(parts)
   const measuredParts = parts.filter((part) => part.earned !== null)
@@ -61,7 +63,7 @@ export const PointsSection = ({ pillar, state, area, parts, sources, hidePoints,
       {/* K5 (co-signed by Dr. Fatima): no points lines for current smokers, only when points start. One test ID on
           whichever line shows, so the K5 checks don't depend on the language (section 11). */}
       {state === 'quitPlan' ? (
-        <Line text={t(isQuitDayOne ? 'pillar.smokeFree.pointsStartTomorrow' : 'pillar.smokeFree.pointsFromQuit')} testID="area.detail.pointsFromQuit" />
+        <Line text={t(isQuitDayOne ? 'pillar.smokeFree.pointsStartTomorrow' : 'pillar.smokeFree.pointsFromQuit', { time })} testID="area.detail.pointsFromQuit" />
       ) : null}
       {state === 'notAdded' || state === 'building' ? <Line text={t('pillar.detail.notCounted')} /> : null}
       {isMeasured ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
