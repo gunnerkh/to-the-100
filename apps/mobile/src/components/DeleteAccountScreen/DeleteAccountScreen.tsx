@@ -18,7 +18,9 @@ import { ConfirmDialog } from '../ConfirmDialog'
 import { BulletList, DeletionFrame } from '../DeletionParts'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
 
-export type DeleteAccountScreenProps = DeleteAccountServices & {
+export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdentity'> & {
+  // App lock's check before deleting (`useAppLock().confirmIdentity`): true straight away while app lock is off.
+  confirmIdentity: (reason: string) => Promise<boolean>
   // Signed in or phone only, and the store plan the phone knows of. Read once, before step 1 (other-screens 3).
   loadContext: () => Promise<DeleteAccountContext>
   // Done on the done state: the app starts again at onboarding screen 1.
@@ -42,12 +44,19 @@ const phoneStore: StoreId = Platform.OS === 'ios' ? 'apple' : 'google'
 // Me → Privacy and data → "Delete my account" (F15; other-screens 3; Hirao's F15 plan 6). Step 1 lists what's
 // deleted and what stays, step 2 is the dialog; server first, then the phone wipe, then the done state, whose Done
 // starts the app again at onboarding screen 1. Phone-only and signed-in builds use different words (G2, G3).
-export const DeleteAccountScreen = ({ deleteAccountOnServer, wipePhone, loadContext, onDeleted, onClose }: DeleteAccountScreenProps) => {
+export const DeleteAccountScreen = ({ deleteAccountOnServer, wipePhone, confirmIdentity, loadContext, onDeleted, onClose }: DeleteAccountScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<DeleteAccountPhase>({ kind: 'review' })
   const [context, setContext] = useState<DeleteAccountContext | null>(null)
-  const flow = useMemo(() => createDeleteAccountFlow({ deleteAccountOnServer, wipePhone }, setPhase), [deleteAccountOnServer, wipePhone])
+  const flow = useMemo(
+    () =>
+      createDeleteAccountFlow(
+        { deleteAccountOnServer, wipePhone, confirmIdentity: () => confirmIdentity(t('me.privacy.deleteAccount.confirmTitle')) },
+        setPhase,
+      ),
+    [deleteAccountOnServer, wipePhone, confirmIdentity, t],
+  )
   const titleRef = useRef<ViewInstance | null>(null)
   const isWorking = phase.kind === 'working'
   const showsWorkingLine = useDelayedFlag(isWorking, deletingLineDelayMs)
