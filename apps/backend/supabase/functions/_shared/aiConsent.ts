@@ -30,23 +30,24 @@ export const satisfiesAiConsent = (latest: ConsentDecision | null | undefined, r
   return major !== null && major >= requiredMajor
 }
 
-/**
- * The health-data consent (compliance 3.3). Its text versions are dated ("2026-11-29-eu"), not
- * `{major}.{minor}-{lang}`, so there is no major to compare yet: any grant counts. When the health text moves to
- * majors, add the floor here and in the app together.
- */
-export const satisfiesHealthConsent = (latest: ConsentDecision | null | undefined): boolean => latest?.granted === true
+/** The consent ai-extract finds missing, health first (the phone asks again in that order). */
+export type MissingAiConsent = 'health_processing' | 'ai_logging'
 
 /**
- * Decision 44 and Dr. Fatima's consent ruling (30 Nov 2026, required change 1): an AI read needs the latest
- * health-data decision **and** the latest AI-logging decision to be grants, the AI one at the required major.
- * Withdrawing the health-data consent therefore stops AI reading at once, even before the phone's cascaded
- * `ai_logging` withdrawal reaches the server.
+ * Decision 44 and Dr. Fatima's consent ruling (30 Nov 2026, required change 1): an AI read needs a health-data grant
+ * that counts **and** the latest AI-logging decision to be a grant at the required major. Whether the health grant
+ * counts is the database's answer (`public.health_consent_ok()`: floor per market, market setting, fail closed;
+ * C1-C3 of 1 Dec 2026), so the rule lives in one place. Withdrawing the health-data consent, or a raised health
+ * floor, stops AI reading at once, even before the phone's cascaded `ai_logging` withdrawal reaches the server.
+ * C7: a forced user's AI grant is kept and counts again once the health grant does.
  */
-export const satisfiesAiReadingConsents = (
-  latest: { health: ConsentDecision | null | undefined; ai: ConsentDecision | null | undefined },
+export const missingAiReadingConsent = (
+  latest: { healthOk: boolean; ai: ConsentDecision | null | undefined },
   requiredMajor: number,
-): boolean => satisfiesHealthConsent(latest.health) && satisfiesAiConsent(latest.ai, requiredMajor)
+): MissingAiConsent | null => {
+  if (!latest.healthOk) return 'health_processing'
+  return satisfiesAiConsent(latest.ai, requiredMajor) ? null : 'ai_logging'
+}
 
 /**
  * Development and test builds of the app show the consent text with its vendor placeholders unfilled and record

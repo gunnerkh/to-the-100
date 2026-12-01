@@ -21,12 +21,14 @@ export type RpcCaller = (
   args: Record<string, unknown>,
 ) => PromiseLike<{ data: unknown; error: RpcError | null; status?: number }>
 
-export type SyncTransportErrorKind = 'auth' | 'request' | 'server' | 'response'
+export type SyncTransportErrorKind = 'auth' | 'request' | 'server' | 'response' | 'consentRequired'
 
 /**
  * A call that did not reach a result. Carries a kind and the database error code only, never the
- * server message (it can quote values). `retryable` is false for auth and request errors: trying
- * again with the same session and arguments cannot help.
+ * server message (it can quote values). `retryable` is false for auth, request and consent errors:
+ * trying again with the same session and arguments cannot help. `consentRequired`: the server does
+ * not count the user's health-data consent (missing, below the floor for its market or another
+ * market; architecture 13.4), so it refuses that table. The pass stops and nothing is parked.
  */
 export class SyncTransportError extends Error {
   readonly kind: SyncTransportErrorKind
@@ -51,8 +53,12 @@ const authCodes = new Set(['42501', 'PGRST301', 'PGRST302', 'PGRST303'])
 // 22023: invalid parameter (unsynced table, bad cursor, too many changes); PGRST202: no such function.
 const requestCodes = new Set(['22023', 'PGRST202'])
 
+// PT403: sync_push or sync_pull refused a health table because the health-data consent does not count.
+const consentRequiredCode = 'PT403'
+
 const kindOf = (error: RpcError, status: number | undefined): SyncTransportErrorKind => {
   const httpStatus = error.status ?? status
+  if (error.code === consentRequiredCode) return 'consentRequired'
   if ((error.code && authCodes.has(error.code)) || httpStatus === 401 || httpStatus === 403) return 'auth'
   if ((error.code && requestCodes.has(error.code)) || httpStatus === 400 || httpStatus === 404) return 'request'
   return 'server'

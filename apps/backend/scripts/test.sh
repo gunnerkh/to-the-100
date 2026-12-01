@@ -13,6 +13,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=lib/docker-timeout.sh
+source scripts/lib/docker-timeout.sh
 
 skip() {
   if [ "${REQUIRE_DATABASE:-0}" = "1" ]; then
@@ -30,16 +32,30 @@ command -v docker >/dev/null 2>&1 || skip "Docker not installed"
 project_id="$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml)"
 db_container="supabase_db_${project_id}"
 
-running="$(docker inspect -f '{{.State.Running}}' "$db_container" 2>/dev/null || true)"
+# A hung Docker would block here forever: limit the call and fail clearly (not a skip: Docker is installed
+# but broken, so the tests could not prove anything).
+inspect_status=0
+running="$(run_with_timeout "$docker_timeout_seconds" docker inspect -f '{{.State.Running}}' "$db_container" 2>/dev/null)" \
+  || inspect_status=$?
+if is_timeout_status "$inspect_status"; then
+  docker_unresponsive_message "docker inspect ${db_container}" "$docker_timeout_seconds"
+  exit 1
+fi
 [ "$running" = "true" ] || skip "local Supabase for '${project_id}' is not running"
 
 psql_local() {
-  docker exec -i "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -X "$@"
+  docker_psql "$db_container" "$@"
 }
 
 # The database must have exactly the migrations in this folder, or the tests prove nothing.
 expected="$(ls supabase/migrations | sed -n 's/^\([0-9]\{14\}\)_.*\.sql$/\1/p' | sort)"
-applied="$(psql_local -At -c 'select version from supabase_migrations.schema_migrations order by 1' 2>/dev/null || true)"
+applied_status=0
+applied="$(psql_local -At -c 'select version from supabase_migrations.schema_migrations order by 1' 2>/dev/null)" \
+  || applied_status=$?
+if [ "$applied_status" = "124" ]; then
+  docker_unresponsive_message "docker exec ${db_container} psql" "$docker_psql_timeout_seconds"
+  exit 1
+fi
 if [ "$expected" != "$applied" ]; then
   echo "@tothe100/backend: local database migrations differ from supabase/migrations."
   echo "@tothe100/backend: run 'supabase db reset' in apps/backend, then test again."
@@ -60,7 +76,13 @@ done
 echo "@tothe100/backend: running pgTAP tests"
 failed=0
 for test_file in supabase/tests/*.test.sql; do
-  output="$(psql_local -At < "$test_file" 2>&1)" || true
+  status=0
+  output="$(psql_local -At < "$test_file" 2>&1)" || status=$?
+  if [ "$status" = "124" ]; then
+    echo "FAIL $(basename "$test_file"): timed out"
+    docker_unresponsive_message "docker exec ${db_container} psql" "$docker_psql_timeout_seconds"
+    exit 1
+  fi
   if echo "$output" | grep -qE '^not ok|ERROR|# Looks like'; then
     echo "FAIL $(basename "$test_file")"
     echo "$output" | grep -E '^not ok|^#|ERROR' | sed 's/^/    /'
@@ -97,7 +119,8 @@ begin
                'has_consent', 'buddy_shared_status', 'export_user_data', 'delete_user_data',
                'sync_table_mode', 'sync_push', 'sync_pull', 'ai_log_reserve', 'ai_log_finish',
                'ai_log_quota', 'set_entitlement', 'sync_settle_window', 'sync_natural_key', 'sync_cursor_max_age',
-               'focus_week_max_days')) then
+               'focus_week_max_days', 'consent_markets', 'consent_market', 'consent_major',
+               'health_consent_ok', 'health_consent_floors', 'sync_table_needs_health_consent')) then
     raise exception 'rollback left functions behind';
   end if;
 end

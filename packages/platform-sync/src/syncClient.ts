@@ -42,8 +42,16 @@ const checkSize = (name: string, value: number, max: number): number => {
   return value
 }
 
+// Pushed (and pulled) before every other table, whatever the outbox order: the server accepts consent decisions without the
+// health-data consent and refuses health tables until a grant that counts has arrived (architecture 13.4). A new
+// grant queued after older health changes must reach the server first, or the pass would stop at the older ones.
+const firstTables: readonly SyncTable[] = ['consents']
+
 const groupByTable = (entries: readonly OutboxEntry[]): Map<SyncTable, OutboxEntry[]> => {
   const groups = new Map<SyncTable, OutboxEntry[]>()
+  for (const table of firstTables) {
+    if (entries.some((entry) => entry.table === table)) groups.set(table, [])
+  }
   for (const entry of entries) {
     const group = groups.get(entry.table) ?? []
     group.push(entry)
@@ -69,7 +77,13 @@ const chunk = <T>(items: readonly T[], size: number): T[][] => {
  */
 export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const { transport, outbox, store } = options
-  const pullTables = options.pullTables ?? defaultPullTables
+  // Consents first here too: a second phone must learn of a withdrawal (or a new grant) before the server refuses
+  // its health tables with consentRequired, which stops the pass.
+  const requestedPullTables = options.pullTables ?? defaultPullTables
+  const pullTables = [
+    ...firstTables.filter((table) => requestedPullTables.includes(table)),
+    ...requestedPullTables.filter((table) => !firstTables.includes(table)),
+  ]
   const pushBatchSize = checkSize('pushBatchSize', options.pushBatchSize ?? 200, maxPushBatch)
   const pullPageSize = checkSize('pullPageSize', options.pullPageSize ?? 500, maxPullPage)
   const retry: RetryOptions = { ...defaultRetryOptions, ...options.retry }

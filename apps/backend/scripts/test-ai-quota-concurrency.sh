@@ -8,8 +8,11 @@ set -euo pipefail
 db_container="$1"
 user_id="ffffffff-0000-4000-8000-00000000c0c0"
 
+# shellcheck source=lib/docker-timeout.sh
+source "$(dirname "$0")/lib/docker-timeout.sh"
+
 psql_local() {
-  docker exec -i "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -X "$@"
+  docker_psql "$db_container" "$@"
 }
 
 cleanup() {

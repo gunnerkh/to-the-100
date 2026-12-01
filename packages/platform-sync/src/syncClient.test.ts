@@ -241,6 +241,14 @@ describe('createSyncClient: push', () => {
     ])
   })
 
+  it('pushes consent decisions before every other table, whatever the outbox order', async () => {
+    const { server, local, outbox, client } = setup()
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    await outbox.enqueue('consents', record('k1'), 'insert')
+    await client.sync()
+    expect(server.calls.push.map(({ table }) => table)).toEqual(['consents', 'checkins'])
+  })
+
   it('keeps what reached the server when a later batch fails (partial failure)', async () => {
     const { server, local, outbox, client } = setup({ pushBatchSize: 2, retry: { maxAttempts: 1 } })
     for (const id of ['c1', 'c2', 'c3']) await saveLocally(local, outbox, record(id), 'insert')
@@ -527,6 +535,12 @@ describe('createSyncClient: pull', () => {
     expect(server.calls.pull).toHaveLength(3)
     expect([...local.rows('checkins').keys()].sort()).toEqual(['a', 'b', 'c', 'd', 'e'])
     expect(local.cursors.get('checkins')).toBe(`${server.rows('checkins').get('e')?.updatedAt},e`)
+  })
+
+  it('pulls consent decisions before every other table', async () => {
+    const { server, client } = setup({ pullTables: ['checkins', 'food_days', 'consents'] })
+    await client.sync()
+    expect(server.calls.pull.map(({ table }) => table)).toEqual(['consents', 'checkins', 'food_days'])
   })
 
   it('starts the next run from the saved cursor', async () => {

@@ -13,6 +13,14 @@ insert into auth.users (id, email) values
   ('22222222-2222-2222-2222-222222222222', 'b@example.test'),
   ('33333333-3333-3333-3333-333333333333', 'c@example.test');
 
+-- A health-data grant that counts (architecture 13.4): a market setting and a 1.0 grant with its language, which
+-- passes whether the local floors are 0 (seed.sql) or 1. sync_push, sync_pull and buddy_shared_status need it.
+insert into public.user_settings (user_id, consent_market)
+  select u.id, 'eu' from auth.users u where u.id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333');
+insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at)
+  select u.id, 'health_processing', '1.0-eu', 'en', true, now() - interval '1 day'
+  from auth.users u where u.id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333');
+
 create temporary table pushes (name text primary key, result jsonb) on commit drop;
 grant select, insert on pushes to authenticated;
 

@@ -1,7 +1,7 @@
 import { defaultLimits, resolveThresholds, selectVendor } from '@tothe100/core-ai-extraction'
 import { aiConsentRequiredMajorFrom } from '../_shared/aiConsent.ts'
 import { consoleLogger } from '../_shared/http.ts'
-import { authenticateWithSupabase, hasAiConsentWithSupabase, supabaseEnvFrom, supabaseQuotaStore } from '../_shared/supabaseRest.ts'
+import { authenticateWithSupabase, missingAiConsentWithSupabase, supabaseEnvFrom, supabaseQuotaStore } from '../_shared/supabaseRest.ts'
 import { createAiExtractHandler } from './handler.ts'
 
 // Wiring only; the logic and its tests are in handler.ts. Secrets come from `supabase secrets set`
@@ -17,7 +17,7 @@ if (!vendor.ok) consoleLogger({ event: 'ai_vendor_unavailable', problem: vendor.
 Deno.serve(
   createAiExtractHandler({
     authenticate: authenticateWithSupabase(supabase),
-    hasAiConsent: hasAiConsentWithSupabase(supabase, aiConsentRequiredMajorFrom(env)),
+    missingAiConsent: missingAiConsentWithSupabase(supabase, aiConsentRequiredMajorFrom(env)),
     quota: supabaseQuotaStore(supabase),
     adapter: vendor.ok ? vendor.adapter : null,
     thresholds: resolveThresholds({ unsure: env('AI_UNSURE_THRESHOLD'), drop: env('AI_DROP_THRESHOLD') }),
