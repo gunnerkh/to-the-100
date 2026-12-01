@@ -103,9 +103,9 @@ export const proposedAreaFlowTestIds: readonly string[] = [...areaDetailTestIds,
 export const areaRulingCopy = {
   /** `scoreInfo.smokeFreeQuit`, the K5 co-sign condition, #94 wording. */
   smokeFreeQuitMethod:
-    'For people who smoke, this area counts 0 points until their quit date. From that date it gives part of the points, with more after 1, 5 and 15 years.',
+    'For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years.',
   /** `pillar.smokeFree.pointsFromQuit`, #94 wording. */
-  smokeFreePointsFromQuit: 'Points start from your quit date and rise over the years after.',
+  smokeFreePointsFromQuit: 'Points start the day after your quit date and rise over the years after.',
   /** `scoreInfo.whatItIsnt`, F2. */
   whatItIsnt:
     "It's a habits score, not a medical test. It doesn't diagnose anything or predict how long you'll live. Talk to your doctor if you have questions about your health.",
