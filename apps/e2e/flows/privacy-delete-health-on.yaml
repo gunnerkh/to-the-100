@@ -1,0 +1,116 @@
+# "Delete my health information" with health information ON (F15; docs/design/other-screens.md "Delete my health
+# information"; Hirao's F15 plan 5.1-5.2; decisions 51 and 53; F15 test plan DH1-DH9, DH20-DH22).
+# Expected:
+#   - Me → Privacy and data: the row "Delete my health information" sits after Export, before Delete my account.
+#   - Step 1 (pushed screen) lists what's deleted and what stays, and, because health is on, the restart line
+#     ("…from {healthApp} again, from now on…", decision 53 and Dr. Fatima's F15 checklist R1/R6: past Health days,
+#     including earlier today, are not copied back).
+#   - Step 2 (dialog) "Delete your health information now?" with "Delete" and "Keep it".
+#   - Done: "Your health information is deleted", no "Your score stays off" line (health is on); Done → Privacy and
+#     data, the health row still On (deleting is not withdrawing, decision 51).
+#   - Home: no number any more (the seeded days are gone), building state; Today's Sleep row has no hours.
+#   - After a restart: still no number (nothing came back from the phone's copy or from Health).
+# Not covered here: the re-import floor against real Health data (decision 53) needs Health samples on the device;
+# see the F15 test plan DH21 (device run) and Sulaman's Vitest case on `healthImportSince`.
+# Setup: fresh install, then the `sixAreas` seed (health consent given; sleep on the last 4 mornings including today,
+# food on 3 days: the number shows). PENDING until F15's delete screens land (IDs: apps/e2e/src/privacyTestIds.ts).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my health information with health on, Home starts again from nothing
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- takeScreenshot: privacy-delete-health-on-01-before-${LANGUAGE}
+
+# Me → Privacy and data → the row.
+- runFlow: subflows/open-delete-health.yaml
+
+# Step 1: health is on, so the restart line is there.
+- assertVisible:
+    id: me.deleteHealth.title
+    text: 'Delete your health information\?'
+- assertVisible:
+    id: me.deleteHealth.intro
+- assertVisible:
+    id: me.deleteHealth.deletedList
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.keptList
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.restartLine
+- assertVisible:
+    id: me.deleteHealth.restartLine
+    text: 'Your score will start again from the beginning, and the app will copy steps and sleep from .* again, from now on\. To stop that, turn off health information first\.'
+# Export my data ships in F15 too, so the export line is shown (not tapped here: export is its own flow later).
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.exportLine
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.undoLine
+- assertVisible:
+    id: me.deleteHealth.undoLine
+    text: 'This can.t be undone\.'
+- takeScreenshot: privacy-delete-health-on-02-step1-${LANGUAGE}
+
+# Step 2, then Delete.
+- runFlow: subflows/delete-health-confirm.yaml
+- assertNotVisible:
+    id: me.deleteHealth.done.offLine
+- takeScreenshot: privacy-delete-health-on-03-done-${LANGUAGE}
+- tapOn:
+    id: me.deleteHealth.done.close
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData
+    timeout: 5000
+# Deleting is not withdrawing: the health consent stays on (decision 51; the consents rows are kept).
+- assertVisible:
+    id: me.privacy.healthData.on
+
+# Home: the number is gone, the score builds again; the Sleep row has no hours.
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 5000
+- assertNotVisible:
+    id: home.score.state.number
+- assertNotVisible:
+    id: home.score.state.off
+- assertNotVisible:
+    text: '.*\d+ h \d+ min.*'
+- takeScreenshot: privacy-delete-health-on-04-home-${LANGUAGE}
+
+# After a restart, keeping the app's data: still nothing back.
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 10000
+- assertNotVisible:
+    id: home.score.state.number
+- assertNotVisible:
+    text: '.*\d+ h \d+ min.*'
+- takeScreenshot: privacy-delete-health-on-05-after-restart-${LANGUAGE}
