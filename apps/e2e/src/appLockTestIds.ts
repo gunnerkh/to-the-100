@@ -30,9 +30,7 @@ export const isAppLockId = (testId: string): boolean => /^lock(\.|$)/.test(testI
  * App lock IDs the flows select that the app does not set yet. appLockFlows.test.ts fails when one of them appears in
  * apps/mobile/src, so each entry goes in the same change that adds the ID to the app (Sulaman's app lock PR).
  */
-export const appLockIdsAwaitingApp: Readonly<Record<string, string>> = Object.fromEntries(
-  appLockTestIds.map((testId) => [testId, 'App lock (PD5, Sulaman)']),
-)
+export const appLockIdsAwaitingApp: Readonly<Record<string, string>> = {}
 
 /**
  * Development-only links the lock flows open that the app doesn't have yet (route file under apps/mobile/src/app).
@@ -50,9 +48,7 @@ export const appLockIdsAwaitingApp: Readonly<Record<string, string>> = Object.fr
  * dev clock does, and go with clearState. A release build never reads it. Background time is never faked: the
  * 59/60-second boundary is a unit test with a fake clock in platform-app-lock.
  */
-export const appLockDebugLinksAwaitingApp: Readonly<Record<string, string>> = {
-  'app-lock-fake': 'App lock fake authentication (finding L1, Sulaman)',
-}
+export const appLockDebugLinksAwaitingApp: Readonly<Record<string, string>> = {}
 
 /** Values the flows may give the app-lock-fake link (see above). */
 export const appLockFakeAuth = ['succeed', 'cancel', 'cancelAutomatic'] as const
