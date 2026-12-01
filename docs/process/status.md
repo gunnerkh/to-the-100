@@ -1,8 +1,37 @@
 # Project status and handoff
 
-Last updated: 1 December 2026, later (PRs #100-#105 merged; founder decisions 52-55, round 18; the founder agreed Kataoka's next team plan, "Agree, start team"). Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 1 December 2026, evening (PRs #106-#113 merged; round 19 team plan agreed by the founder, "Agree, start team"; F15 stories written). Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (1 Dec 2026)
+## Now (1 Dec 2026, round 19)
+
+**Merged since round 18:** up to #113: A5 fix and the F15 privacy and account screens on fakes (Sulaman, #112); phone side of C1-C7 and the server delete for F15 (Gunduz, #113); F15 test plan, pending delete flows and A5 re-run plan (Malik, #111); answers for Sulaman, quit day 1 copy, "Turn it on", app lock and the `restartLine` fix (Halimat, #110); architecture and F15 plan updated for decisions 52-53 (Hirao, #109). See `git log` for #106-#108.
+
+**F15 stories:** `docs/product/stories/privacy-and-account.md` (PD1-PD6: delete health information, deleted days stay deleted and "Turn it on", delete account, export, app lock, quit day 1), each criterion mapped to Dr. Fatima's checklist IDs.
+
+**External builds stay blocked until both deletes work** ("Delete my health information" and "Delete my account", wired to real functions and passing Malik's cases; checklist G1).
+
+**Team now (round 19, agreed 1 Dec):**
+
+| Who | Task | Done means |
+|---|---|---|
+| **Sulaman** | Wire the two deletes; then app lock | Sole editor of `apps/mobile` this round. The real `deleteHealthData` and `deleteAccount` replace the fakes in `PrivacyActionsProvider`; every result state works on a device; health-off dialog switches to `bodyWithDelete` in the same change (G1); stories PD1-PD3. **App lock starts only after this PR merges** (PD5). Hirao reviews; local checks and CI pass |
+| **Gunduz** | Local settings table; Export my data | Local-only settings in one local table (app lock, Need help country, check-in time and the rest), classified so erase, wipe and export see them; then the export builder and `export-data` (PD4, F15 plan 4) with tests. No `apps/mobile` edits: hand screen wiring to Sulaman. Hirao reviews; local and database tests pass |
+| **Hirao** | Quit-date scoring; `releasedOn`; sync order | Quit day 1 in `core-scoring` (day 1 counts 0, from the next check-in day scores as quit under 1 year; decision 54, PD6) with tests; `releasedOn` in the scoring config (pillar detail S3); the erase and sync order (erase transaction, pending flag, epoch, import floor) recorded in `architecture.md`; Sulaman's and Gunduz's PRs reviewed |
+| **Halimat** | Account-delete copy | Final "Delete my account" copy and test IDs in other-screens (Malik's F2), from Dr. Fatima's suggested table, rules W1-W10; then Seima, then Dr. Fatima |
+| **Seima** | Sole translation-file editor | Only Seima edits `packages/core-i18n` translation files this round. AZ and JA for the new #110 keys (quit day 1, "Turn it on", app lock, `restartLine` "from now on") and the account-delete copy when it lands; AZ/JA checks through the glossary workflow; string checks pass |
+| **Dr. Fatima** | Sign-offs | Written sign-off in the PRs: quit day 1 lines and the proposed `pointsFromQuit` and `scoreInfo.smokeFreeQuit` changes (HW); account-delete copy and its AZ/JA; the wired deletes against her checklist (section 8) |
+| **Malik** | QA docs after A5; F15 test plan update | A5 re-run recorded (e2e run record, e2e.md section 1, quiet-window plan); F15 test plan updated for #112-#113 (real IDs, account IDs from Halimat, export cases, mapping to stories PD1-PD6) |
+| **Kataoka** | Stories and status | F15 stories (this change); founder's answers to the two open questions recorded when given |
+
+**Founder, open:**
+1. **Two recommendations from Kataoka, not decided yet:**
+   - **Export my data before public launch, but not required before the first test build.** Reason: the gate (G1) is the two deletes; export matters for users' rights at launch, not for a team test build.
+   - **Account-delete retry job off for test builds until a hosted project exists.** Reason: test builds have no server account, so there is nothing for the retry to finish; it is built and tested on local Supabase and switched on with hosting.
+2. **Send the lawyer pack** (decision 49). The Azerbaijani lawyer must be hired by 12 Dec (decision 30).
+3. **Restart Docker and clean up disk (97% full)**, then a quiet evening for Malik's device run (decision 50).
+4. **Apple and Google developer accounts, the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
+
+### Round 18 (1 Dec, kept for reference)
 
 **Founder decisions 52-55 (round 18), agreed with "Agree, start team":**
 - **52:** the app locks again after 60 seconds away (and on every cold start).
@@ -14,7 +43,7 @@ PRD 0.7 (F15, 6.3 and section 12) updated.
 
 **External builds stay blocked until F15 ships both deletion rows** ("Delete my health information" and "Delete account").
 
-**Team now (round 18, agreed 1 Dec):**
+**Round 18 team plan (done in #106-#113; superseded by "Team now" above):**
 
 | Who | Task | Done means |
 |---|---|---|
@@ -25,12 +54,7 @@ PRD 0.7 (F15, 6.3 and section 12) updated.
 | **Seima** | AZ/JA checks for F8 and `focusIdea.smokeFree.smokeFreeHome` | F8 strings and that key checked through the glossary workflow; string checks pass; Day 1 copy when Halimat's lands |
 | **Malik** | F15 test plan and pending delete flows; A5 re-run | F15 test cases (incl. E1 no re-import, 60-second lock, "Turn it on" needs agreement) and pending Maestro flows for both delete rows; A5 re-run after Sulaman's fix, result in the PR |
 | **Dr. Fatima** | Privacy policy for decisions 51 and 53; F15 consent checklist | Privacy-policy text: health off keeps answers unused (51), deletion and no re-import of past Health days (53); a consent checklist for F15 that Malik's tests and Hirao's review use; Day 1 copy check |
-| **Kataoka** | Decisions and stories | Decisions 52-55 recorded, PRD 0.7 (this change); F15 stories once Hirao's updated plan lands |
-
-**Founder, open:**
-1. **Send the lawyer pack** (decision 49). The Azerbaijani lawyer must be hired by 12 Dec (decision 30).
-2. **Restart Docker and clean up disk (97% full)**, then a quiet evening for Malik's device run (decision 50).
-3. **Apple and Google developer accounts, the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
+| **Kataoka** | Decisions and stories | Decisions 52-55 recorded, PRD 0.7; F15 stories once Hirao's updated plan lands (done in round 19) |
 
 ### Earlier on 1 Dec (round 17, kept for reference)
 
@@ -82,7 +106,8 @@ PRD 0.7 (F15, 6.3 and section 12) updated.
   - Merged since: **#54–#59**, including #55 Need help country choice persists, release builds hide unverified lines, weekly review stories and status update (Kataoka's 30 Nov team decisions), #56 weekly review build spec 1.0 with wireframes (Halimat), #57 end-to-end sync: sign-in, Supabase transport, outbox, purge job (Gunduz), #58 Snap or say: capture, reading, confirm screen and saving (Sulaman), #59 dev seed link, iOS test-ID fix, first simulator run attempt (Malik).
   - Merged since: **#60–#66**, #60 sign-out/account switch and weekly review data decisions H1-H8 (Hirao), #61 founder decisions 37-39, weekly review K1-K7 and stories 0.2 (Kataoka), #62 native review batch 3 (Snap or say, sign-in, Need help and Home strings; Seima), #63 AI reading consent spec and weekly review rulings F1-F8 (Dr. Fatima), #64 weekly review screens, storage, scoring and Home (Sulaman), #65 real AI client, `food_days` sync, weekly sync adapters and the consent version check (Gunduz), #66 Snap or say Maestro flows (Malik).
   - Merged since: **#67-#90** (decisions 40-47, consent rulings and screens, F8 spec, device run records; see `git log`), then **#91-#99** and **#100-#105** (decision 51, consent-version design and server side C1-C7, F8 screens and test plan, smoke-free and health-delete copy; see "Now" above).
-  - Open: Kataoka's PR for decisions 52-55 and this status update (this change).
+  - Merged since: **#106-#113** (decisions 52-55 recorded, architecture and F15 plan updates, Halimat's answers and quit day 1 copy, Malik's F15 test plan, Sulaman's A5 fix and F15 screens, Gunduz's phone C1-C7 and server delete; see "Now" above).
+  - Open: Kataoka's PR for the F15 stories and the round 19 status update (this change).
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
