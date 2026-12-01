@@ -171,6 +171,16 @@ The founder agreed with Kataoka's plan of 1 Dec 2026 ("Agree, start team"), incl
 | 54 | Smoke-free on the quit date "Today" | **With quit date "Today", Smoke-free shows no points on day one.** It shows a "Day 1" message instead; **points start from the first full smoke-free day.** | Extends K5 (decision 47): no "0 of 13" verdict on the day someone quits. Halimat writes the Day 1 copy, Seima AZ/JA, Dr. Fatima checks it; Sulaman builds; Malik tests. The score counts 0 in Smoke-free that day, as for current smokers. |
 | 55 | "Turn it on" when the score is off | **"Turn it on" opens the health consent screen.** **Nothing switches on without the user's agreement** on that screen; "Not now" or going back leaves everything off. | Applies everywhere the link appears (Home, area detail, How your score works). Matches the consent rule that only the agree action gives consent (onboarding team decisions). |
 
+## Round 19: export timing, account-delete retry and the deletion day (1 Dec 2026)
+
+The founder agreed with Kataoka's plan of 1 Dec 2026 ("Agree, start team"), including Kataoka's three recommendations and the round 20 team plan in [status](../process/status.md).
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 56 | When "Export my data" must ship | **Export my data is required before public launch, not before the first test build.** | The test-build gate stays G1: both deletes work (decision 51, F15). Export matters for users' rights at launch, not for a team test build. Gunduz's export builder and `export-data` are merged (#120); Sulaman wires the button in a later round. The export link on step 1 of both deletes appears once the button exists (W8). |
+| 57 | Account-delete server retry on test builds | **The account-delete retry job stays off in test builds until a hosted project exists.** | Test builds are phone only (decision 30): there is no server account, so there is nothing for the retry to finish. It is built and tested on local Supabase and switched on with the first hosted project (checklist A2-A3, PD3). |
+| 58 | Steps on the day of "Delete my health information" | **On the day of the deletion, that whole day's steps are dropped**; steps come back from the next day. **Halimat rewords the "from now on" line to match.** | Apple Health and Health Connect give steps as one daily total, so the app can't keep only the steps after the moment of deletion. Dropping the day is the honest choice: nothing from before the deletion comes back (decision 53). Found by Malik (F17). Changes the "moment of deletion" reading for steps in PD2 (R1). Halimat's new line goes to Seima for AZ/JA and to Dr. Fatima. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
