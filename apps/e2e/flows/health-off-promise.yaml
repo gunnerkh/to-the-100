@@ -6,9 +6,13 @@
 #   - the same after a restart (keeping the app's data);
 #   - turning health back on in Me (its consent screen) brings the score back and leaves AI reading Off; the next
 #     "Take a photo" asks for AI reading only (the health-data screen does not show again).
-# Known failure: A4 (docs/qa/e2e-run-2026-12-01.md). Home reads the health decision once at start, so today it keeps
-# the score, areas, focus and review card until a restart, and this flow stops at the first Home check after "Turn
-# off". Not `pending`: the screens are built and the failure is an app bug, so the flow stays red until A4 is fixed.
+#   - Today keeps the check-in row but hides the Sleep and Steps rows (Dr. Fatima F6, score display rules H1).
+# Known failure: A5 (docs/qa/f8-test-plan.md, found from the code on 1 Dec 2026): TodayCard shows the Sleep and Steps
+# rows with health off; the Jest twin is `it.failing` in apps/mobile/src/healthOffPromise.test.tsx.
+# Dialog text: this is today's body. Dr. Fatima's replacement (#94, section 4) and decision 51 (turning health off
+# keeps the data; "Delete my health information" comes with F15) change it; the copy PR updates this line too.
+# Fixed: A4 (docs/qa/e2e-run-2026-12-01.md; #97): Home used to keep the score, areas, focus and review card until a
+# restart. Not `pending`: the screens are built, so an app bug keeps this flow red until it is fixed.
 # Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml: health consent given, review day today), then AI
 # reading turned on in Me, so the dialog's AI line and the cascade are covered too. Tag `seed`: development build
 # with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
@@ -112,6 +116,13 @@ env:
     id: home.focus
 - assertNotVisible:
     id: home.areas
+# F6 (score display rules H1): Today keeps the check-in row and hides Sleep and Steps. Fails on A5 until fixed.
+- assertVisible:
+    id: home.today.checkInRow
+- assertNotVisible:
+    id: home.today.sleepRow
+- assertNotVisible:
+    id: home.today.stepsRow
 
 # After a restart, keeping the data: still off.
 - runFlow:

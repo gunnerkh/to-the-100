@@ -1,0 +1,158 @@
+# The 200% text checks for area detail and How your score works (docs/design/pillar-detail.md 15; test case 29;
+# F8 test plan L1-L6), shared by area-large-text-az.yaml and area-large-text-ja.yaml.
+# Keeps the app's data (Android keeps the app language the runner set) and turns health information on in Me if it
+# is off, so the areas show their own states (a fresh user's areas are Not added). Checks, without scrolling first,
+# that the next step button is on the first screen for Fitness and strength and Health numbers (the longest AZ area
+# names), and that Mood shows "Need help?" and the next step card. Saves screenshots for the truncation review: a
+# person checks them for cut-off or overlapping words (Maestro cannot see a cut-off word).
+# Inputs (env): LANGUAGE, LOCALE.
+appId: com.tothe100.app
+---
+- runFlow:
+    file: home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.healthData
+- runFlow:
+    when:
+      visible:
+        id: me.privacy.healthData.off
+    commands:
+      - tapOn:
+          id: me.privacy.healthData
+      - extendedWaitUntil:
+          visible:
+            id: snap.healthConsent
+          timeout: 5000
+      - scrollUntilVisible:
+          element:
+            id: snap.healthConsent.checkbox
+      - tapOn:
+          id: snap.healthConsent.checkbox
+      - scrollUntilVisible:
+          element:
+            id: snap.healthConsent.agree
+      - tapOn:
+          id: snap.healthConsent.agree
+      - extendedWaitUntil:
+          visible:
+            id: me.privacy.healthData.on
+          timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+
+# Fitness and strength.
+- scrollUntilVisible:
+    element:
+      id: home.area.fitness
+- tapOn:
+    id: home.area.fitness
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.fitness
+    timeout: 5000
+# No scroll before this: name, level line and the whole next step card with its button on the first screen.
+- assertVisible:
+    id: area.detail.title
+- assertVisible:
+    id: area.detail.nextStep
+- assertVisible:
+    id: area\.detail\.nextStep\.(addNow|makeFocus|startCheckIn|seeFocus)
+- takeScreenshot: area-large-text-01-fitness-top-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: area.detail.weight
+- takeScreenshot: area-large-text-02-fitness-points-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: area.detail.howScoreWorks
+- takeScreenshot: area-large-text-03-fitness-end-${LANGUAGE}
+- tapOn:
+    id: area.back
+
+# Health numbers.
+- scrollUntilVisible:
+    element:
+      id: home.area.healthNumbers
+- tapOn:
+    id: home.area.healthNumbers
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.healthNumbers
+    timeout: 5000
+- assertVisible:
+    id: area.detail.title
+- assertVisible:
+    id: area\.detail\.nextStep\.(addReading|makeFocus|allPoints)
+- takeScreenshot: area-large-text-04-health-numbers-top-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: area.detail.reading.cholesterol
+- takeScreenshot: area-large-text-05-health-numbers-readings-${LANGUAGE}
+- tapOn:
+    id: area.back
+
+# Mood: Need help? and the next step card's title on the first screen (the button may be below the fold).
+- scrollUntilVisible:
+    element:
+      id: home.area.mood
+- tapOn:
+    id: home.area.mood
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.mood
+    timeout: 5000
+- assertVisible:
+    id: area.detail.needHelp
+- assertVisible:
+    id: area.detail.nextStep
+- takeScreenshot: area-large-text-06-mood-top-${LANGUAGE}
+- tapOn:
+    id: area.back
+
+# How your score works: group headings and area rows wrap, nothing truncates.
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: tabs.me.howScoreWorks
+- tapOn:
+    id: tabs.me.howScoreWorks
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen
+    timeout: 5000
+- takeScreenshot: area-large-text-07-score-info-top-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.group.mindPeople
+- takeScreenshot: area-large-text-08-score-info-mind-people-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.section.levels
+- takeScreenshot: area-large-text-09-score-info-levels-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.screen.footer
+- takeScreenshot: area-large-text-10-score-info-end-${LANGUAGE}
+- tapOn:
+    id: scoreInfo.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home

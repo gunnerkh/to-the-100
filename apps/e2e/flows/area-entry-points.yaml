@@ -1,0 +1,287 @@
+# F8 entry points (docs/design/pillar-detail.md 2.1, 2.2; test cases 1, 2 and 16 in part; F8 test plan N1-N4).
+# Expected:
+#   - each of the 11 Home area rows (`home.area.<pillarId>`) opens area detail for that area
+#     (`area.detail.pillar.<pillarId>`) in exactly one state, and Back returns to Home with the row still on screen
+#     (scroll position kept);
+#   - Mood shows "Need help?" directly under the header in every state;
+#   - Today's Sleep row (sleep confirmed today) opens Sleep; the Steps row opens Activity.
+# Setup: a fresh install, then the `sixAreas` seed (score consent, body, smoke-free, alcohol (non-drinker) and family
+# and friends from onboarding, sleep on the last 4 mornings including today, food on the last 3 days; no steps).
+# PENDING until F8 lands: IDs are proposals (apps/e2e/src/areaTestIds.ts, pillar-detail 19). Today the rows open the
+# "not built" stub. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Area detail - every Home area row and Today row opens its area, Back keeps the scroll
+tags:
+  - area
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# Today rows first (they sit above Your areas).
+- scrollUntilVisible:
+    element:
+      id: home.today.sleepRow
+- tapOn:
+    id: home.today.sleepRow
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 5000
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.today.stepsRow
+    timeout: 5000
+- tapOn:
+    id: home.today.stepsRow
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.activity
+    timeout: 5000
+# No steps on a simulator or emulator: Not added, device route.
+- assertVisible:
+    id: area.detail.state.notAdded
+- assertVisible:
+    id: area.detail.nextStep.checkSettings
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.today.stepsRow
+    timeout: 5000
+
+# The 11 area rows, in Home order. After Back the same row must be on screen without scrolling again.
+- scrollUntilVisible:
+    element:
+      id: home.area.activity
+- tapOn:
+    id: home.area.activity
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.activity
+    timeout: 5000
+- assertVisible:
+    id: area\.detail\.state\.(notAdded|building|partial|full)
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.activity
+    timeout: 5000
+
+- scrollUntilVisible:
+    element:
+      id: home.area.fitness
+- tapOn:
+    id: home.area.fitness
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.fitness
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.notAdded
+- assertVisible:
+    id: area.detail.nextStep.addNow
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.fitness
+    timeout: 5000
+
+- scrollUntilVisible:
+    element:
+      id: home.area.sleep
+- tapOn:
+    id: home.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 5000
+# Sleep from check-in confirms, no "rested" faces: measured, with the optional part as a gap.
+- assertVisible:
+    id: area\.detail\.state\.(partial|full)
+- scrollUntilVisible:
+    element:
+      id: area.detail.data
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.sleep
+    timeout: 5000
+
+- scrollUntilVisible:
+    element:
+      id: home.area.body
+- tapOn:
+    id: home.area.body
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.body
+    timeout: 5000
+- assertVisible:
+    id: area\.detail\.state\.(partial|full)
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.body
+    timeout: 5000
+
+- scrollUntilVisible:
+    element:
+      id: home.area.food
+- tapOn:
+    id: home.area.food
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.food
+    timeout: 5000
+- assertVisible:
+    id: area\.detail\.state\.(partial|full)
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.food
+    timeout: 5000
+
+# Never smoked, no one smokes at home: measured, no quit plan state.
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- tapOn:
+    id: home.area.smokeFree
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- assertVisible:
+    id: area\.detail\.state\.(partial|full)
+- assertNotVisible:
+    id: area.detail.state.quitPlan
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.smokeFree
+    timeout: 5000
+
+# Non-drinker: "You told us you don't drink", no "Your data" list (9.7, test case 23).
+- scrollUntilVisible:
+    element:
+      id: home.area.alcohol
+- tapOn:
+    id: home.area.alcohol
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.alcohol
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.detail.part.pattern
+- assertVisible:
+    id: area.detail.part.pattern
+    text: ".*You told us you don't drink.*"
+- assertNotVisible:
+    id: area.detail.data
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.alcohol
+    timeout: 5000
+
+# Mood: "Need help?" is the first control after the header (test case 16).
+- scrollUntilVisible:
+    element:
+      id: home.area.mood
+- tapOn:
+    id: home.area.mood
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.mood
+    timeout: 5000
+- assertVisible:
+    id: area.detail.needHelp
+- assertVisible:
+    id: area\.detail\.state\.(notAdded|building)
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.mood
+    timeout: 5000
+
+- scrollUntilVisible:
+    element:
+      id: home.area.familyFriends
+- tapOn:
+    id: home.area.familyFriends
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.familyFriends
+    timeout: 5000
+- assertVisible:
+    id: area\.detail\.state\.(partial|full)
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.familyFriends
+    timeout: 5000
+
+# Purpose never answered: Not added (test case 5 is in scoreinfo-screen.yaml).
+- scrollUntilVisible:
+    element:
+      id: home.area.purpose
+- tapOn:
+    id: home.area.purpose
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.purpose
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.notAdded
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.purpose
+    timeout: 5000
+
+- scrollUntilVisible:
+    element:
+      id: home.area.healthNumbers
+- tapOn:
+    id: home.area.healthNumbers
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.healthNumbers
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.notAdded
+- assertVisible:
+    id: area.detail.nextStep.addReading
+- takeScreenshot: area-entry-health-numbers-${LANGUAGE}
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: home.area.healthNumbers
+    timeout: 5000

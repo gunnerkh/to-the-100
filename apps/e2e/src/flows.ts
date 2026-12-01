@@ -17,6 +17,8 @@ export const appId = 'com.tothe100.app'
  * `backend` flows check a rule the server enforces (for example the AI read limits in `ai_log_reserve`); against a
  * development build they check the fake client's copy of it (through the snap-fake link, so they are also `seed`),
  * and the same steps are still owed against a local backend as the release check (each flow says how).
+ * `area` flows cover area detail and How your score works (F8, docs/design/pillar-detail.md); written before the
+ * screens, so they are also `pending` until F8 lands (areaFlows.test.ts).
  */
 export const knownTags = [
   'smoke',
@@ -27,6 +29,7 @@ export const knownTags = [
   'needHelp',
   'snap',
   'weeklyReview',
+  'area',
   'largeText',
   'seed',
   'offline',

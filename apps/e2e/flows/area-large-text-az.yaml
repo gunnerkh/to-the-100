@@ -1,0 +1,22 @@
+# Area detail and How your score works at 200% text in Azerbaijani (docs/design/pillar-detail.md 15, 17; test case 29;
+# F8 test plan L1-L6). The checks and screenshots are in subflows/area-large-text.yaml. Run on both screen sizes the
+# spec names: 390 x 844 (iPhone 17 simulator) and 360 x 800 (an Android emulator with that size, or the Pixel 7 with
+# `adb shell wm size 1080x2400` and `wm density 480`). After the run a person checks the screenshots in
+# apps/e2e/output/ for cut-off, overlapping or ellipsed words, and Azerbaijani line breaks.
+# The runner (`pnpm e2e`) sets the text size and, on Android, the app language for flows tagged `largeText`.
+# PENDING until F8 lands (IDs: apps/e2e/src/areaTestIds.ts).
+appId: com.tothe100.app
+name: Area detail - 200% text, Azerbaijani
+tags:
+  - area
+  - largeText
+  - pending
+env:
+  LANGUAGE: az
+  LOCALE: az_AZ
+---
+- runFlow:
+    file: subflows/area-large-text.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
