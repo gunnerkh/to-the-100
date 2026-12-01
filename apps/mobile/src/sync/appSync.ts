@@ -7,6 +7,7 @@ import {
   createPeriodicAnswersRepository,
   createSyncOutboxRepository,
   createSyncStateRepository,
+  createUserSettingsRepository,
   createWeeklyAnswersRepository,
   createHealthEraseStore,
   runPendingVacuum,
@@ -46,13 +47,11 @@ import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTable
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
 
 /**
- * Tables with a local copy, pulled in every build (in platform-sync's order). `weekly_review_state` is local only.
- * `consents` comes first, so a second phone knows the user's AI logging decision before it pulls anything else.
- *
- * TODO(Gunduz): add `user_settings` first (platform-sync syncs it before consents, C3) once its local table and
- * repository are in platform-storage; then give `localSyncTables` its repository too.
+ * Tables with a local copy, pulled in every build, in the order a pass pulls them. `weekly_review_state` is local only.
+ * `user_settings` (the consent market) and then `consents` come first (platform-sync's `firstTables`, architecture
+ * 13.4 "Sync order as built"), so a second phone knows the market and the user's decisions before anything else.
  */
-export const appPullTables: readonly SyncTable[] = ['consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
+export const appPullTables: readonly SyncTable[] = ['user_settings', 'consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
 
 /**
  * The complement of `appPullTables`: local tables whose live rows (`deleted = 0`) never reach the server, so a sign-out
@@ -325,6 +324,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const deviceId = await state.deviceId(newId)
   const listeners = new Map<SyncTable, Set<() => void>>()
   const tables = localSyncTables({
+    userSettings: createUserSettingsRepository(db),
     consents: createConsentSyncRepository(db),
     checkIns,
     foodDays,

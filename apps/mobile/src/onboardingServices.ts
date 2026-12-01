@@ -37,6 +37,7 @@ import {
   finishPendingWipe,
   mealLogSyncTables,
   onAnyTableChanged,
+  removeDeviceSettingsFrom,
   weeklyReviewSyncTables,
   type AppSync,
   type PendingWipeSteps,
@@ -130,6 +131,7 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   marker: expoSecureKeyStore,
   deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
   cancelNotifications: cancelScheduledNotifications,
+  removeDeviceSettings: removeDeviceSettingsFrom(expoSecureKeyStore),
 })
 
 // One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again. A sign-out wipe
