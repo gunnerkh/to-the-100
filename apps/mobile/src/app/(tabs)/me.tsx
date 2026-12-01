@@ -50,6 +50,18 @@ const MeScreen = () => {
           {t('help.link')}
         </Text>
       </Pressable>
+      {/* K3: "How your score works" opens the in-app screen; every area row there opens its area detail. */}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/how-score-works')}
+        testID="tabs.me.howScoreWorks"
+        style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Ionicons name="information-circle-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
+          {t('scoreInfo.title')}
+        </Text>
+      </Pressable>
       <PrivacySection
         gate={appAiConsentGate()}
         onTurnOnAiReading={() => router.push('/ai-consent')}

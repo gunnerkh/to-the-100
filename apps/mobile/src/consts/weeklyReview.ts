@@ -149,7 +149,8 @@ export const focusLibrary: readonly FocusIdea[] = [
   idea('healthNumbers', 'bookCheck', 1),
   idea('healthNumbers', 'writeDown', 1),
   idea('smokeFree', 'cravingPlan', 1),
-  idea('smokeFree', 'smokeFreeHome', 5),
+  // F8: a one-off idea with a 1-day target, offered only when someone smokes at home (pillar-detail 11)
+  idea('smokeFree', 'smokeFreeHome', 1),
   idea('smokeFree', 'tellSomeone', 1),
 ]
 

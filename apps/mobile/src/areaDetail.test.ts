@@ -1,0 +1,175 @@
+import type { ComponentResult, PillarResult, ScoringInput } from '@tothe100/core-scoring'
+import {
+  areaStateFor,
+  isLowBmiForIdeas,
+  nextStepFor,
+  partGapFor,
+  partPointsFor,
+  roundHalfUp,
+  shownParts,
+  type NextStepContext,
+} from './areaDetail'
+
+const part = (id: string, max: number, earned: number | null) => ({ id, max, earned }) as ComponentResult
+
+const pillarResult = (overrides: Partial<PillarResult>): PillarResult => ({
+  id: 'activity',
+  weight: 15,
+  measured: true,
+  earned: 10,
+  available: 15,
+  fraction: 0.67,
+  level: 'good',
+  components: [part('steps', 8, 6), part('activeMinutes', 5, 3), part('sitting', 1, 0.5), part('tv', 1, 0.5)],
+  progress: null,
+  ...overrides,
+})
+
+const input: ScoringInput = { ageYears: 55, sex: 'female', country: 'GB', wheelchair: false }
+
+const context = (overrides: Partial<NextStepContext>): NextStepContext => {
+  const pillar = overrides.pillar ?? pillarResult({})
+  const shown = overrides.shown ?? shownParts(pillar, false)
+  return {
+    pillar,
+    state: areaStateFor({ status: 'ready', pillar }, shown),
+    shown,
+    input,
+    today: null,
+    hasHealthSleep: false,
+    heightCm: 170,
+    smokeAtHome: false,
+    ageYears: 55,
+    wheelchair: false,
+    typicalDay: null,
+    focus: null,
+    ...overrides,
+  }
+}
+
+describe('areaStateFor (pillar-detail 4.1)', () => {
+  it('maps the score source and the result to one state', () => {
+    expect(areaStateFor({ status: 'noConsent' }, [])).toBe('scoreOff')
+    expect(areaStateFor({ status: 'loading' }, [])).toBe('loading')
+    expect(areaStateFor({ status: 'error' }, [])).toBe('error')
+    const smoker = pillarResult({ id: 'smokeFree', level: 'quitPlan' })
+    expect(areaStateFor({ status: 'ready', pillar: smoker }, [])).toBe('quitPlan')
+  })
+
+  it('is Building only with some progress below the minimum, Not added at 0 or with no progress', () => {
+    const building = pillarResult({ id: 'sleep', measured: false, level: 'notMeasured', progress: { have: 2, need: 4, unit: 'nights' } })
+    const empty = pillarResult({ id: 'sleep', measured: false, level: 'notMeasured', progress: { have: 0, need: 4, unit: 'nights' } })
+    const oneAnswer = pillarResult({ id: 'purpose', measured: false, level: 'notMeasured', progress: null })
+    expect(areaStateFor({ status: 'ready', pillar: building }, [])).toBe('building')
+    expect(areaStateFor({ status: 'ready', pillar: empty }, [])).toBe('notAdded')
+    expect(areaStateFor({ status: 'ready', pillar: oneAnswer }, [])).toBe('notAdded')
+  })
+
+  it('is Partial when a part this user can add has no value, Full otherwise', () => {
+    const partial = pillarResult({ components: [part('steps', 8, 6), part('activeMinutes', 5, 3), part('sitting', 1, null), part('tv', 1, null)] })
+    expect(areaStateFor({ status: 'ready', pillar: partial }, shownParts(partial, false))).toBe('partial')
+    expect(areaStateFor({ status: 'ready', pillar: pillarResult({}) }, shownParts(pillarResult({}), false))).toBe('full')
+  })
+
+  it('leaves out the coming-soon functional test and WHO-5 where it is off, so they never make an area Partial', () => {
+    const fitness = pillarResult({ id: 'fitness', components: [part('cardio', 5, 4), part('strength', 3, 3), part('functional', 2, null)] })
+    expect(shownParts(fitness, false).map((entry) => entry.id)).toEqual(['cardio', 'strength'])
+    expect(areaStateFor({ status: 'ready', pillar: fitness }, shownParts(fitness, false))).toBe('full')
+    const mood = pillarResult({ id: 'mood', components: [part('trend', 3, 2), part('who5', 2, null), part('practice', 1, 1)] })
+    expect(shownParts(mood, false).map((entry) => entry.id)).toEqual(['trend', 'practice'])
+    expect(shownParts(mood, true).map((entry) => entry.id)).toEqual(['trend', 'who5', 'practice'])
+  })
+})
+
+describe('points rounding (section 8)', () => {
+  it('rounds the area half up', () => {
+    expect(roundHalfUp(10.5)).toBe(11)
+    expect(roundHalfUp(10.49)).toBe(10)
+  })
+
+  it('splits part points by the largest remainder so they add up to the area line (test 11)', () => {
+    const points = partPointsFor([part('a', 4, 3.4), part('b', 4, 3.4), part('c', 4, 3.4)])
+    expect([...points.values()].reduce((sum, value) => sum + value, 0)).toBe(10)
+    expect([...points.values()].sort()).toEqual([3, 3, 4])
+  })
+
+  it('skips parts without a value', () => {
+    expect([...partPointsFor([part('a', 4, 2.6), part('b', 4, null)]).entries()]).toEqual([['a', 3]])
+  })
+})
+
+describe('isLowBmiForIdeas (F3)', () => {
+  it('uses the config bands: under 18.5 before 65, under 22 from 65, the under-65 rule with no birth year', () => {
+    expect(isLowBmiForIdeas(18, 40)).toBe(true)
+    expect(isLowBmiForIdeas(21, 67)).toBe(true)
+    expect(isLowBmiForIdeas(21, 50)).toBe(false)
+    expect(isLowBmiForIdeas(21, null)).toBe(false)
+    expect(isLowBmiForIdeas(null, 40)).toBe(false)
+  })
+})
+
+describe('nextStepFor (section 5)', () => {
+  it('shows the score-off card with the score off', () => {
+    expect(nextStepFor({ ...context({}), state: 'scoreOff' })).toEqual({ kind: 'scoreOff' })
+  })
+
+  it('asks Not added areas to add, with the area button', () => {
+    const purpose = pillarResult({ id: 'purpose', weight: 3, measured: false, level: 'notMeasured', components: [part('purpose', 3, null)] })
+    expect(nextStepFor(context({ pillar: purpose }))).toEqual({ kind: 'add', lineKey: 'pillar.purpose.add', action: 'addNow' })
+    const body = pillarResult({ id: 'body', measured: false, level: 'notMeasured', components: [part('bmi', 3, null), part('waistToHeight', 3, null)] })
+    expect(nextStepFor(context({ pillar: body, heightCm: null }))).toMatchObject({ lineKey: 'pillar.body.addWithHeight' })
+  })
+
+  it('offers today\'s check-in while Building, or says nothing more today once it is answered', () => {
+    const food = pillarResult({ id: 'food', measured: false, level: 'notMeasured', progress: { have: 1, need: 3, unit: 'days' }, components: [] })
+    expect(nextStepFor(context({ pillar: food }))).toMatchObject({ kind: 'building', action: 'checkIn', helper: null })
+    const answered = { goodGroups: ['fruit'] } as unknown as NextStepContext['today']
+    expect(nextStepFor(context({ pillar: food, today: answered }))).toMatchObject({ kind: 'building', action: null, helper: 'doneToday' })
+    const activity = pillarResult({ measured: false, level: 'notMeasured', progress: { have: 2, need: 4, unit: 'days' }, components: [] })
+    expect(nextStepFor(context({ pillar: activity }))).toMatchObject({ kind: 'building', action: null, helper: 'auto' })
+  })
+
+  it('shows the focus when this area is this week\'s focus', () => {
+    const focus = { pillar: 'activity' as const, action: 'activity.moveEveryHour', actionKey: 'focusIdea.activity.moveEveryHour' as const, daysDone: 3, target: 5 }
+    expect(nextStepFor(context({ focus }))).toEqual({ kind: 'focus', actionKey: 'focusIdea.activity.moveEveryHour', daysDone: 3, target: 5 })
+  })
+
+  it('says all points when the area has them, and otherwise offers the first fitting idea', () => {
+    const full = pillarResult({ earned: 15, available: 15, components: [part('steps', 8, 8), part('activeMinutes', 5, 5), part('sitting', 1, 1), part('tv', 1, 1)] })
+    expect(nextStepFor(context({ pillar: full }))).toEqual({ kind: 'allPoints', points: 15, addPart: null })
+    expect(nextStepFor(context({}))).toMatchObject({ kind: 'idea', idea: { id: 'activity.walkAfterDinner' } })
+    expect(nextStepFor(context({ wheelchair: true }))).toMatchObject({ kind: 'idea', idea: { id: 'activity.moveEveryHour' } })
+  })
+
+  it('offers no Body idea in a low BMI band (F3)', () => {
+    const body = pillarResult({ id: 'body', weight: 6, earned: 3, available: 6, components: [part('bmi', 3, 1), part('waistToHeight', 3, 2)] })
+    const thin = { ...input, body: { bmi: 18 } }
+    expect(nextStepFor(context({ pillar: body, input: thin, ageYears: 40 }))).toEqual({ kind: 'nothing' })
+  })
+
+  it('Smoke-free: a quit plan for smokers and vapers, the home idea only when someone smokes at home', () => {
+    const smokeFree = (status: NonNullable<ScoringInput['tobacco']>['status'], earned: number) =>
+      pillarResult({ id: 'smokeFree', weight: 13, earned, available: 13, level: status === 'current' ? 'quitPlan' : 'good', components: [part('tobaccoStatus', 13, earned)] })
+    const tobacco = (status: NonNullable<ScoringInput['tobacco']>['status']) => ({ ...input, tobacco: { status, smokingAtHome: false, yearsSinceQuit: 3 } })
+
+    expect(nextStepFor(context({ pillar: smokeFree('current', 0), input: tobacco('current') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.quitBody', action: 'startQuit' })
+    expect(nextStepFor(context({ pillar: smokeFree('vapeOnly', 3), input: tobacco('vapeOnly') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.vapeQuit', action: 'startQuit' })
+    expect(nextStepFor(context({ pillar: smokeFree('never', 12), input: tobacco('never'), smokeAtHome: true }))).toMatchObject({ kind: 'idea', idea: { id: 'smokeFree.smokeFreeHome', targetDays: 1 } })
+    expect(nextStepFor(context({ pillar: smokeFree('formerSmoker', 9), input: tobacco('formerSmoker') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.risesEachYear', action: null })
+  })
+
+  it('Health numbers asks for the first missing number', () => {
+    const numbers = pillarResult({ id: 'healthNumbers', weight: 10, earned: 3, available: 4, components: [part('bloodPressure', 4, 3), part('bloodSugar', 3, null), part('cholesterol', 3, null)] })
+    expect(nextStepFor(context({ pillar: numbers }))).toMatchObject({ kind: 'add', lineKey: 'pillar.healthNumbers.addFromTest', number: 'bloodSugar' })
+  })
+})
+
+describe('partGapFor (6.2)', () => {
+  it('never says missing: device, weekly review or not added, with the right link', () => {
+    expect(partGapFor('activity', 'steps', 170)).toEqual({ line: { key: 'pillar.detail.gapDevice' }, action: 'checkSettings' })
+    expect(partGapFor('activity', 'sitting', 170)).toEqual({ line: { key: 'pillar.detail.gapWeeklyReview' }, action: null })
+    expect(partGapFor('fitness', 'cardio', 170)).toEqual({ line: { key: 'pillar.fitness.cardio.gap' }, action: null })
+    expect(partGapFor('body', 'bmi', null)).toEqual({ line: { key: 'pillar.body.bmi.gapHeight' }, action: null })
+    expect(partGapFor('mood', 'practice', 170)).toEqual({ line: { key: 'pillar.detail.notAddedYet' }, action: null })
+  })
+})

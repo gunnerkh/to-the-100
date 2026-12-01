@@ -1,0 +1,266 @@
+import { scoringConfigV1, type PillarId, type PillarResult } from '@tothe100/core-scoring'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import {
+  areaStateFor,
+  nextStepFor,
+  shownParts,
+  sourcesFor,
+  type AreaState,
+  type CurrentFocus,
+  type ScoreSource,
+  type SourceId,
+} from '../../areaDetail'
+import { addDays } from '../../checkInAnswers'
+import { focusIdeaById, focusTargetDays, levelLabelKeys, pillarLabelKeys, spacing, who5Enabled, type FocusIdea } from '../../consts'
+import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
+import { currentFocusFor } from '../../weeklyReview'
+import { Toast } from '../HomeScreen'
+import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
+import { dataListFor, formattersFor, joinList, mediumDate } from './areaFormat'
+import { ChangeFocusSheet } from './ChangeFocusSheet'
+import { NextStepCard } from './NextStepCard'
+import { PointsSection } from './PointsSection'
+import { TopBar } from './TopBar'
+import type { OpenAreaLink } from './types'
+import { WhatCountsSection } from './WhatCountsSection'
+import { YourDataSection } from './YourDataSection'
+
+export type AreaDetailScreenProps = {
+  pillar: PillarId
+  onOpen: OpenAreaLink
+  onBack: () => void
+}
+
+const sourceKeys = {
+  checkIns: 'pillar.source.checkIns',
+  weeklyReview: 'pillar.source.weeklyReview',
+  answers: 'pillar.source.answers',
+  readings: 'pillar.source.readings',
+} as const
+
+const levelKeyFor = (pillar: PillarResult) => (pillar.level in levelLabelKeys ? levelLabelKeys[pillar.level as keyof typeof levelLabelKeys] : null)
+
+// Area detail (docs/design/pillar-detail.md): next step first, numbers last. Everything comes from the stored score
+// the Home card uses, so the two never disagree.
+export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetailScreenProps) => {
+  const { t, i18n } = useTranslation()
+  const themeColors = useThemeColors()
+  const insets = useSafeAreaInsets()
+  const checkIn = useCheckIn()
+  const weekly = useOptionalWeeklyReview()
+  const { answers, services } = useOnboarding()
+  const [pendingIdea, setPendingIdea] = useState<FocusIdea | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+
+  const language = i18n.language
+  const locale = services.region ? `${language}-${services.region}` : language
+  const area = t(pillarLabelKeys[pillarId])
+  const today = checkIn.checkInDay
+  const format = formattersFor(t, locale)
+  const now = services.now()
+  const ageYears = answers.profile.birthYear ? now.getFullYear() - answers.profile.birthYear : null
+
+  const score = checkIn.score
+  const pillar = score.status === 'ready' ? (score.result.pillars.find((entry) => entry.id === pillarId) ?? null) : null
+  const input = score.status === 'ready' ? (score.input ?? null) : null
+  const source: ScoreSource =
+    score.status === 'noConsent'
+      ? { status: 'noConsent' }
+      : checkIn.status === 'error'
+        ? { status: 'error' }
+        : pillar
+          ? { status: 'ready', pillar }
+          : { status: 'loading' }
+
+  const parts = pillar ? shownParts(pillar, who5Enabled[language as keyof typeof who5Enabled] ?? false) : []
+  const state: AreaState = areaStateFor(source, parts)
+
+  const focusRows = weekly?.status === 'ready' ? weekly.data.focus : []
+  const focusRow = currentFocusFor(focusRows, today)
+  const focusIdea = focusRow ? focusIdeaById(focusRow.action) : undefined
+  const focus: CurrentFocus | null = focusRow
+    ? {
+        pillar: focusRow.pillar as PillarId,
+        action: focusRow.action,
+        actionKey: focusIdea?.labelKey ?? null,
+        daysDone: focusRow.progressDays,
+        target: focusIdea?.targetDays ?? focusTargetDays,
+      }
+    : null
+
+  const step = pillar
+    ? nextStepFor({
+        pillar,
+        state,
+        shown: parts,
+        input,
+        today: checkIn.answersFor(today),
+        hasHealthSleep: (checkIn.health?.nights ?? []).some((night) => night.sessionCount > 0),
+        heightCm: answers.profile.heightCm,
+        smokeAtHome: answers.tobacco.smokeAtHome,
+        ageYears,
+        wheelchair: answers.profile.wheelchair === true,
+        typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
+        focus,
+      })
+    : state === 'scoreOff'
+      ? ({ kind: 'scoreOff' } as const)
+      : null
+
+  const saveFocus = async (idea: FocusIdea) => {
+    setPendingIdea(null)
+    if (!weekly) return
+    try {
+      await weekly.saveFocus({ weekStart: today, pillar: idea.pillar, action: idea.id, progressDays: 0, dismissedPillars: [] })
+      setToast(t('pillar.detail.focusSavedToast', { action: t(idea.labelKey) }))
+    } catch {
+      // weekly.saveError owns the message; the card stays as it was.
+    }
+  }
+
+  const makeFocus = (idea: FocusIdea) => {
+    if (focus) setPendingIdea(idea)
+    else void saveFocus(idea)
+  }
+
+  const sourceName = (id: SourceId) =>
+    id === 'health' ? t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect') : t(sourceKeys[id])
+
+  const levelLine = (() => {
+    if (!pillar || state === 'scoreOff') return null
+    if (state === 'notAdded') return t('pillar.detail.notAddedYet')
+    if (state === 'building' && pillar.progress) return t('pillar.detail.levelBuilding', { progress: t('pillar.detail.progress', { ...pillar.progress }) })
+    if (state === 'quitPlan') return t('home.areas.quitPlan')
+    const key = levelKeyFor(pillar)
+    return key ? t(key) : null
+  })()
+
+  const dataList =
+    pillar && (state === 'partial' || state === 'full' || state === 'building')
+      ? dataListFor(pillarId, { today, answersFor: checkIn.answersFor, health: checkIn.health, nonDrinker: input?.alcohol?.nonDrinker ?? false }, t, format)
+      : null
+
+  return (
+    <View style={[styles.screen, { backgroundColor: themeColors.background }]}>
+      <ScrollView testID="area.detail" contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
+        <TopBar onBack={onBack} testID="area.back" />
+        {/* For Maestro only: which area opened. Empty and not an accessibility element. */}
+        <View testID={`area.detail.pillar.${pillarId}`} pointerEvents="none" style={styles.marker} />
+        <View accessible accessibilityRole="header" accessibilityLabel={levelLine ? t('pillar.detail.headerA11y', { area, level: levelLine }) : area} style={styles.header}>
+          <AppText variant="title" testID="area.detail.title">
+            {area}
+          </AppText>
+          {levelLine ? (
+            <AppText variant="secondary" testID="area.detail.level">
+              {levelLine}
+            </AppText>
+          ) : null}
+        </View>
+        {pillarId === 'mood' ? <SecondaryButton label={t('help.link')} onPress={() => onOpen({ to: 'needHelp' })} testID="area.detail.needHelp" /> : null}
+
+        {state === 'loading' ? (
+          <View testID="area.detail.state.loading" accessible accessibilityLabel={t('pillar.detail.loadingA11y', { area })} style={styles.centered}>
+            <ActivityIndicator color={themeColors.accent} />
+          </View>
+        ) : null}
+
+        {state === 'error' ? (
+          <View testID="area.detail.state.error" style={styles.section}>
+            <AppText>{t('pillar.detail.error')}</AppText>
+            <TextLink label={t('common.tryAgain')} onPress={checkIn.retry} testID="area.detail.tryAgain" />
+          </View>
+        ) : null}
+
+        {state !== 'loading' && state !== 'error' ? (
+          <View testID={`area.detail.state.${state}`} style={styles.section}>
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} onOpen={onOpen} onMakeFocus={makeFocus} /> : null}
+            {pillar ? (
+              <WhatCountsSection
+                pillar={pillarId}
+                state={state}
+                parts={parts}
+                input={input}
+                format={format}
+                wheelchair={answers.profile.wheelchair === true}
+                heightCm={answers.profile.heightCm}
+                smokeAtHome={answers.tobacco.smokeAtHome}
+                measuredDate={(daysAgo) => mediumDate(addDays(today, -daysAgo), language)}
+                onOpen={onOpen}
+              />
+            ) : null}
+            {dataList ? <YourDataSection list={dataList} today={today} language={language} locale={locale} /> : null}
+            {pillar ? (
+              <PointsSection
+                pillar={pillar}
+                state={state}
+                area={area}
+                parts={parts}
+                sources={joinList(sourcesFor(pillarId).map(sourceName), language)}
+                hidePoints={pillarId === 'body' && answers.profile.hideWeight}
+                wheelchair={answers.profile.wheelchair === true}
+                onOpen={onOpen}
+              />
+            ) : (
+              <ScoreOffPoints area={area} pillar={pillarId} onOpen={onOpen} />
+            )}
+          </View>
+        ) : null}
+      </ScrollView>
+      {pendingIdea && focus ? (
+        <ChangeFocusSheet
+          currentAction={focus.actionKey ? t(focus.actionKey) : t(pillarLabelKeys[focus.pillar])}
+          onConfirm={() => void saveFocus(pendingIdea)}
+          onKeep={() => setPendingIdea(null)}
+        />
+      ) : null}
+      {toast ? <Toast text={toast} onHide={() => setToast(null)} testID="home.toast.focusSaved" /> : null}
+    </View>
+  )
+}
+
+type ScoreOffPointsProps = { area: string; pillar: PillarId; onOpen: OpenAreaLink }
+
+// S1 (4.2): the weight line and the two links only. No result is calculated with the score off, so the weight is
+// read from the scoring config.
+const ScoreOffPoints = ({ area, pillar, onOpen }: ScoreOffPointsProps) => {
+  const { t } = useTranslation()
+  return (
+    <View testID="area.detail.points" style={styles.section}>
+      <AppText variant="secondary" accessibilityRole="header">
+        {t('pillar.detail.pointsTitle')}
+      </AppText>
+      <View testID="area.detail.weight">
+        <AppText variant="secondary">{t('pillar.detail.weight', { area, weight: scoringConfigV1.weights[pillar] })}</AppText>
+      </View>
+      <TextLink label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar })} testID="area.detail.whyMatters" />
+      <TextLink label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: spacing.screenPadding,
+    gap: spacing.card,
+  },
+  marker: {
+    width: 1,
+    height: 1,
+  },
+  header: {
+    gap: 4,
+  },
+  section: {
+    gap: spacing.section,
+  },
+  centered: {
+    paddingVertical: spacing.section,
+    alignItems: 'center',
+  },
+})

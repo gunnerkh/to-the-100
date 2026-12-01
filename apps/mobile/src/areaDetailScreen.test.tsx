@@ -1,0 +1,247 @@
+import { fireEvent, render, screen, within } from '@testing-library/react-native'
+import type { PillarId } from '@tothe100/core-scoring'
+import { addDays } from './checkInAnswers'
+import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
+import { AreaDetailScreen, ScoreInfoScreen, WhyMattersScreen } from './components'
+import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
+
+// Monday 30 November 2026, 15:00 (the harness clock).
+const today = '2026-11-30'
+
+const neverSmoker: CheckInSetup['onboarding'] = {
+  tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+  alcohol: 'noOrRarely',
+  profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
+  baseline: { ...emptyBaseline, closePeople: '3-5' },
+}
+
+const sleepNight = (offset: number) => ({
+  sleepStart: new Date(2026, 10, 29 + offset, 23, 0).toISOString(),
+  sleepEnd: new Date(2026, 10, 30 + offset, 7, 0).toISOString(),
+})
+const foodAnswers = { goodGroups: ['vegetables', 'fruit', 'fishSeafood'], limitAnswer: false }
+
+const renderArea = async (pillar: PillarId, setup: CheckInSetup = {}) => {
+  const { Providers, store } = setUpCheckIn({ onboarding: neverSmoker, ...setup })
+  const onOpen = jest.fn()
+  const onBack = jest.fn()
+  await render(
+    <Providers>
+      <AreaDetailScreen pillar={pillar} onOpen={onOpen} onBack={onBack} />
+    </Providers>,
+  )
+  await screen.findByTestId(`area.detail.pillar.${pillar}`)
+  return { onOpen, onBack, store }
+}
+
+const settle = async (stateID: string) => screen.findByTestId(stateID)
+
+describe('Area detail: Not added (S3, test 5)', () => {
+  it('Purpose never answered: how to add it, the weight and the not-counted line, no 0 anywhere', async () => {
+    const { onOpen } = await renderArea('purpose')
+    await settle('area.detail.state.notAdded')
+
+    expect(screen.getByTestId('area.detail.title')).toHaveTextContent('Purpose')
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Not added yet')
+    expect(screen.getByText('Answer 2 short questions. About 30 seconds.')).toBeOnTheScreen()
+    expect(screen.getByText("Areas you haven't added don't lower your score.")).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.weight')).toHaveTextContent('Purpose is worth up to 3 of the 100 points in your score.')
+    expect(screen.getByText("Not counted yet. Areas you haven't added don't lower your score.")).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.data')).toBeNull()
+    expect(screen.queryByText(/ of 3 points/)).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('area.detail.nextStep.addNow'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'areasToAdd', pillar: 'purpose' })
+  })
+
+  it('has one primary button at most', async () => {
+    await renderArea('purpose')
+    await settle('area.detail.state.notAdded')
+    const buttons = screen.getAllByRole('button').filter((button) => button.props.testID?.startsWith('area.detail.nextStep.'))
+    expect(buttons).toHaveLength(1)
+  })
+})
+
+describe('Area detail: Building (S4, tests 7 and 8)', () => {
+  it('Sleep on 2 nights with today confirmed: the progress, and nothing more to do today', async () => {
+    await renderArea('sleep', { records: [-1, 0].map((offset) => checkInRecord(addDays(today, offset), sleepNight(offset))) })
+    await settle('area.detail.state.building')
+
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Building · 2 of 4 nights')
+    expect(screen.getByText('2 of 4 nights so far. Sleep joins your score at 4.')).toBeOnTheScreen()
+    expect(screen.getByText('Nothing more to do today.')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.nextStep.startCheckIn')).toBeNull()
+    // Your data shows the nights that have a value; a night with nothing is "—", never 0.
+    expect(screen.getByTestId('area.detail.data.row0')).toHaveTextContent('Today so far8 h 0 min')
+    expect(screen.getByTestId('area.detail.data.row2')).toHaveTextContent('Sat 28 Nov—')
+    expect(screen.getByTestId('area.detail.data.row2').props.accessibilityLabel).toMatch(/nothing recorded\.$/)
+  })
+
+  it('Food with today still open offers the check-in', async () => {
+    const { onOpen } = await renderArea('food', { records: [checkInRecord(addDays(today, -1), foodAnswers)] })
+    await settle('area.detail.state.building')
+
+    expect(screen.getByText('1 of 3 days so far. Food joins your score at 3.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('area.detail.nextStep.startCheckIn'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'checkIn' })
+  })
+})
+
+describe('Area detail: measured', () => {
+  it('Food on 3 days: level, status lines, a focus idea and the points', async () => {
+    await renderArea('food', { records: [-2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), foodAnswers)) })
+    const state = await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+
+    expect(screen.getByTestId('area.detail.level')).toBeOnTheScreen()
+    expect(within(state).getByTestId('area.detail.part.goodGroups').props.accessibilityLabel).toContain('3 a day on average, 3 days logged')
+    expect(screen.getByTestId('area.detail.nextStep.makeFocus').props.accessibilityLabel).toBe('Make it my focus: Vegetables at two meals a day')
+    expect(screen.getByText(/^\d+ of 15 points$/)).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.source')).toHaveTextContent('From your check-ins')
+    expect(screen.getByTestId('area.detail.data')).toBeOnTheScreen()
+  })
+
+  it('Alcohol for a non-drinker: the answer, no list and no alcohol-free count (test 23)', async () => {
+    await renderArea('alcohol')
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+
+    expect(screen.getByTestId('area.detail.part.pattern').props.accessibilityLabel).toContain("You told us you don't drink")
+    expect(screen.queryByTestId('area.detail.data')).toBeNull()
+  })
+
+  it('Body with "Hide weight numbers": level kept, points replaced by the hidden line (test 17)', async () => {
+    await renderArea('body', { onboarding: { ...neverSmoker, profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: true } } })
+    await settle('area.detail.state.partial')
+
+    expect(screen.getByTestId('area.detail.level')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.pointsHidden')).toHaveTextContent('Points are hidden because you chose to hide weight numbers.')
+    expect(screen.queryByText(/ of \d+ points$/)).toBeNull()
+    // The waist was never added: a gap line with its Add link and the helper, never "missing".
+    expect(screen.getByTestId('area.detail.addPart.waistToHeight')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.gapHelper')).toHaveTextContent("Parts you haven't added don't lower this area.")
+  })
+})
+
+describe('Area detail: Smoke-free (section 11, test 22)', () => {
+  it('a current smoker sees the quit plan, no points lines, and when points start', async () => {
+    const { onOpen } = await renderArea('smokeFree', {
+      onboarding: { ...neverSmoker, tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], perDay: 10, smokeAtHome: true } },
+    })
+    await settle('area.detail.state.quitPlan')
+
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Quit plan')
+    expect(screen.getByText("When you're ready, a quit plan helps one day at a time.")).toBeOnTheScreen()
+    expect(screen.queryByText(/of 13/)).toBeNull()
+    expect(screen.getByText('Points start from your quit date and rise over the years after.')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.part.smokeFreeHome')).toHaveTextContent('Your answer: someone smokes inside your home')
+    await fireEvent.press(screen.getByTestId('area.detail.nextStep.startQuit'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'quitPlan' })
+  })
+})
+
+describe('Area detail: score off, Mood, error (tests 16 and 24)', () => {
+  it('with the score off: no level, points, data or statuses; the weight line and Turn it on', async () => {
+    const { onOpen } = await renderArea('sleep', { consent: false })
+    await settle('area.detail.state.scoreOff')
+
+    expect(screen.queryByTestId('area.detail.level')).toBeNull()
+    expect(screen.getByText('Your score is off')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.weight')).toHaveTextContent('Sleep is worth up to 8 of the 100 points in your score.')
+    expect(screen.queryByTestId('area.detail.whatCounts')).toBeNull()
+    expect(screen.queryByTestId('area.detail.data')).toBeNull()
+    expect(screen.queryByText(/ points$/)).toBeNull()
+    await fireEvent.press(screen.getByTestId('area.detail.nextStep.turnOn'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'scoreConsent' })
+  })
+
+  it('Mood shows Need help? straight after the header, also with the score off', async () => {
+    const { onOpen } = await renderArea('mood', { consent: false })
+    await settle('area.detail.state.scoreOff')
+    await fireEvent.press(screen.getByTestId('area.detail.needHelp'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'needHelp' })
+  })
+
+  it('shows the error with Try again when the check-ins cannot be read', async () => {
+    const { Providers, store } = setUpCheckIn({ onboarding: neverSmoker })
+    store.loadDays = async () => {
+      throw new Error('locked')
+    }
+    await render(
+      <Providers>
+        <AreaDetailScreen pillar="mood" onOpen={jest.fn()} onBack={jest.fn()} />
+      </Providers>,
+    )
+    await settle('area.detail.state.error')
+    expect(screen.getByText("Couldn't load this area. Try again.")).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.tryAgain')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.needHelp')).toBeOnTheScreen()
+  })
+
+  it('Back and the two links', async () => {
+    const { onOpen, onBack } = await renderArea('purpose')
+    await settle('area.detail.state.notAdded')
+    await fireEvent.press(screen.getByTestId('area.back'))
+    expect(onBack).toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('area.detail.whyMatters'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'why', pillar: 'purpose' })
+    await fireEvent.press(screen.getByTestId('area.detail.howScoreWorks'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'howScoreWorks' })
+  })
+})
+
+describe('How your score works (section 14, tests 25 and 26)', () => {
+  const renderInfo = async (setup: CheckInSetup = {}) => {
+    const { Providers } = setUpCheckIn({ onboarding: neverSmoker, ...setup })
+    const onOpen = jest.fn()
+    await render(
+      <Providers>
+        <ScoreInfoScreen onOpen={onOpen} onBack={jest.fn()} />
+      </Providers>,
+    )
+    await screen.findByTestId('scoreInfo.screen')
+    return { onOpen }
+  }
+
+  it('explains the method: groups, weights, research words and the K5 line; no method link in v1', async () => {
+    const { onOpen } = await renderInfo()
+
+    expect(await screen.findByText('4 of 11 areas measured. Add 2 more to see your score.')).toBeOnTheScreen()
+    expect(screen.getByText('Physical · 39 points')).toBeOnTheScreen()
+    expect(screen.getByText('Daily habits · 34 points')).toBeOnTheScreen()
+    expect(screen.getByText('Mind and people · 17 points')).toBeOnTheScreen()
+    expect(screen.getByText('Health numbers · 10 points')).toBeOnTheScreen()
+    expect(screen.getByTestId('scoreInfo.area.alcohol')).toHaveTextContent(/Up to 6 points · Research: Moderate/)
+    expect(screen.getByTestId('scoreInfo.area.fitness')).toHaveTextContent(/Functional test \(2 points\): coming soon/)
+    expect(screen.getByTestId('scoreInfo.area.smokeFree')).toHaveTextContent(
+      /For people who smoke, this area counts 0 points until their quit date\. From that date it gives part of the points, with more after 1, 5 and 15 years\./,
+    )
+    expect(screen.queryByText(/Research: Good/)).toBeNull()
+    expect(screen.getByText(/doesn't diagnose anything or predict how long you'll live/)).toBeOnTheScreen()
+    expect(screen.getByTestId('scoreInfo.screen.footer')).toHaveTextContent('A habits score, not a medical test.')
+    expect(screen.queryByText('Full method and sources')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('scoreInfo.area.purpose'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'area', pillar: 'purpose' })
+  })
+
+  it('with the score off, the first line is "Your score is off · Turn it on" and the rest stays', async () => {
+    const { onOpen } = await renderInfo({ consent: false })
+    await fireEvent.press(await screen.findByTestId('scoreInfo.turnOn'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'scoreConsent' })
+    expect(screen.getByTestId('scoreInfo.area.sleep')).toBeOnTheScreen()
+  })
+})
+
+describe('Why this matters (section 12)', () => {
+  it('shows the why line, the research line and the sources', async () => {
+    const { Providers } = setUpCheckIn({ onboarding: neverSmoker })
+    await render(
+      <Providers>
+        <WhyMattersScreen pillar="smokeFree" onOpen={jest.fn()} onBack={jest.fn()} />
+      </Providers>,
+    )
+    expect(await screen.findByTestId('area.why.title')).toHaveTextContent('Why Smoke-free matters')
+    expect(screen.getByTestId('area.why.text')).toHaveTextContent(/the points go up at 1, 5 and 15 years/)
+    expect(screen.getByTestId('area.why.evidence')).toHaveTextContent(/Research: Strong/)
+    expect(screen.getByTestId('area.why.source0')).toHaveTextContent('Jha et al., NEJM 2013')
+  })
+})

@@ -1,0 +1,211 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { scoringConfigV1, type PillarId } from '@tothe100/core-scoring'
+import type { TranslationKey } from '@tothe100/core-i18n'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { missingAreasForNumber } from '../../firstScore'
+import {
+  areaGroups,
+  evidenceByPillar,
+  evidenceMeaningKeys,
+  evidenceWordKeys,
+  maxFontSizeMultiplier,
+  minTapTarget,
+  pillarLabelKeys,
+  spacing,
+  typography,
+} from '../../consts'
+import { useCheckIn, useThemeColors } from '../../hooks'
+import { TopBar, type OpenAreaLink } from '../AreaDetailScreen'
+import { AppText, TextLink } from '../OnboardingParts'
+
+export type ScoreInfoScreenProps = {
+  onOpen: OpenAreaLink
+  onBack: () => void
+}
+
+type Group = { id: string; testID: string; titleKey: TranslationKey; pillars: readonly PillarId[] }
+
+// Home order (14.3), Health numbers as its own group.
+const groups: readonly Group[] = [
+  ...areaGroups.map((group) => ({ id: group.id, testID: `scoreInfo.group.${group.id}`, titleKey: group.titleKey, pillars: group.pillars })),
+  { id: 'healthNumbers', testID: 'scoreInfo.group.healthNumbers', titleKey: 'term.pillar.healthNumbers', pillars: ['healthNumbers'] },
+]
+
+const weights = scoringConfigV1.weights
+
+const Section = ({ testID, title, children }: { testID: string; title: string; children: ReactNode }) => (
+  <View testID={testID} style={styles.section}>
+    <AppText variant="question">{title}</AppText>
+    {children}
+  </View>
+)
+
+// How your score works (pillar-detail 14): the method, the same for everyone. No primary button, nothing behind a
+// tap, no user levels or points. The public method link is hidden in v1 (K4).
+export const ScoreInfoScreen = ({ onOpen, onBack }: ScoreInfoScreenProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const insets = useSafeAreaInsets()
+  const { score } = useCheckIn()
+
+  const measuredLine = (() => {
+    if (score.status === 'noConsent') {
+      return <TextLink label={t('home.score.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="scoreInfo.turnOn" />
+    }
+    if (score.status !== 'ready') return null
+    const { result } = score
+    const text =
+      result.score === null
+        ? t('scoreInfo.measuredBuilding', { count: result.measuredCount, missing: missingAreasForNumber(result) })
+        : t('scoreInfo.measuredCount', { count: result.measuredCount })
+    return <AppText>{text}</AppText>
+  })()
+
+  return (
+    <View style={[styles.screen, { backgroundColor: themeColors.background }]}>
+      <ScrollView testID="scoreInfo.screen" contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
+        <TopBar onBack={onBack} testID="scoreInfo.back" />
+        <AppText variant="title" testID="scoreInfo.screen.title">
+          {t('scoreInfo.title')}
+        </AppText>
+        <View testID="scoreInfo.screen.measured">{measuredLine}</View>
+
+        <Section testID="scoreInfo.section.whatItIs" title={t('scoreInfo.whatItIsTitle')}>
+          <AppText>{t('scoreInfo.intro')}</AppText>
+        </Section>
+        <Section testID="scoreInfo.section.whatItIsnt" title={t('scoreInfo.whatItIsntTitle')}>
+          <AppText>{t('scoreInfo.whatItIsnt')}</AppText>
+        </Section>
+
+        <Section testID="scoreInfo.section.addsUp" title={t('scoreInfo.addsUpTitle')}>
+          <AppText>{t('scoreInfo.addsUpLine')}</AppText>
+          {groups.map((group) => (
+            <View key={group.id} testID={group.testID} style={styles.group}>
+              <AppText variant="secondary" accessibilityRole="header">
+                {t('scoreInfo.groupPoints', { group: t(group.titleKey), points: group.pillars.reduce((sum, id) => sum + weights[id], 0) })}
+              </AppText>
+              {group.pillars.map((id) => {
+                const area = t(pillarLabelKeys[id])
+                const lines = [
+                  t('scoreInfo.areaRow', { weight: weights[id], level: t(evidenceWordKeys[evidenceByPillar[id]]) }),
+                  id === 'fitness' ? t('scoreInfo.fitnessComingSoon') : null,
+                  id === 'smokeFree' ? t('scoreInfo.smokeFreeQuit') : null,
+                ].filter((line): line is string => line !== null)
+                return (
+                  <Pressable
+                    key={id}
+                    accessibilityRole="button"
+                    accessibilityLabel={[
+                      t('scoreInfo.areaRowA11y', { area, weight: weights[id], level: t(evidenceWordKeys[evidenceByPillar[id]]) }),
+                      ...lines.slice(1),
+                    ].join(' ')}
+                    onPress={() => onOpen({ to: 'area', pillar: id })}
+                    testID={`scoreInfo.area.${id}`}
+                    style={({ pressed }) => [styles.areaRow, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+                  >
+                    <View style={styles.areaText}>
+                      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.areaName, { color: themeColors.text }]}>
+                        {area}
+                      </Text>
+                      {lines.map((line) => (
+                        <AppText key={line} variant="secondary">
+                          {line}
+                        </AppText>
+                      ))}
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
+                  </Pressable>
+                )
+              })}
+            </View>
+          ))}
+        </Section>
+
+        <View testID="scoreInfo.section.extras">
+          <AppText>{t('scoreInfo.extras')}</AppText>
+        </View>
+
+        <Section testID="scoreInfo.section.missing" title={t('scoreInfo.missingTitle')}>
+          <AppText>{`${t('scoreInfo.measured')} ${t('scoreInfo.minimum')}`}</AppText>
+        </Section>
+
+        <Section testID="scoreInfo.section.levels" title={t('scoreInfo.levelsTitle')}>
+          <AppText>{t('scoreInfo.levelsLine')}</AppText>
+          <AppText>{t('scoreInfo.level.gettingStarted')}</AppText>
+          <AppText>{t('scoreInfo.level.good')}</AppText>
+          <AppText>{t('scoreInfo.level.great')}</AppText>
+          <AppText>{t('scoreInfo.level.notAdded')}</AppText>
+        </Section>
+
+        <Section testID="scoreInfo.section.evidence" title={t('scoreInfo.evidenceTitle')}>
+          <AppText>{t('scoreInfo.evidenceIntro')}</AppText>
+          {(['strong', 'moderate', 'early'] as const).map((level) => (
+            <View key={level} accessible style={styles.evidence}>
+              <AppText>{t('scoreInfo.evidence.label', { level: t(evidenceWordKeys[level]) })}</AppText>
+              <AppText variant="secondary">{t(evidenceMeaningKeys[level])}</AppText>
+            </View>
+          ))}
+        </Section>
+
+        <Section testID="scoreInfo.section.updates" title={t('scoreInfo.updatesTitle')}>
+          <AppText>{t('scoreInfo.updates')}</AppText>
+        </Section>
+        {/* TODO(Sulaman): What changed this week (14.4) once weekly snapshots and the scoring-update check exist. */}
+
+        <View testID="scoreInfo.screen.version">
+          <AppText variant="secondary">{t('scoreInfo.version', { version: scoringConfigV1.version })}</AppText>
+        </View>
+        <View testID="scoreInfo.screen.footer">
+          <AppText variant="secondary">{t('scoreInfo.footer')}</AppText>
+        </View>
+      </ScrollView>
+    </View>
+  )
+}
+
+// Exported for Why this matters, which shows the same research line.
+export const useEvidenceLine = () => {
+  const { t } = useTranslation()
+  return (id: PillarId) => ({
+    label: t('scoreInfo.evidence.label', { level: t(evidenceWordKeys[evidenceByPillar[id]]) }),
+    meaning: t(evidenceMeaningKeys[evidenceByPillar[id]]),
+  })
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: spacing.screenPadding,
+    gap: spacing.section,
+  },
+  section: {
+    gap: spacing.item,
+  },
+  group: {
+    gap: spacing.item,
+  },
+  areaRow: {
+    minHeight: minTapTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.item,
+    paddingVertical: spacing.item,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  areaText: {
+    flex: 1,
+    gap: 2,
+  },
+  areaName: {
+    fontSize: typography.body,
+    lineHeight: typography.body * 1.4,
+  },
+  evidence: {
+    gap: 2,
+  },
+})

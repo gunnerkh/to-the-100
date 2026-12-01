@@ -50,17 +50,26 @@ env:
 - takeScreenshot: home-score-number-${LANGUAGE}
 - tapOn:
     id: home.score.state.number
+# The number card opens How your score works (pillar-detail 2.1, F8).
 - extendedWaitUntil:
     visible:
-      id: home.notBuilt
+      id: scoreInfo.screen
     timeout: 5000
-# The number card opens How your score works.
-- assertVisible:
-    id: home.notBuilt.target.howScoreWorks
 - tapOn:
-    id: home.notBuilt.back
+    id: scoreInfo.back
 - scrollUntilVisible:
     element:
       id: home.area.sleep
+- assertVisible:
+    id: home.areas
+# An area row opens its area detail; Back returns to Home.
+- tapOn:
+    id: home.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 5000
+- tapOn:
+    id: area.back
 - assertVisible:
     id: home.areas

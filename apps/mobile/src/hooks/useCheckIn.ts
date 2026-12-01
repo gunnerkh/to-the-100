@@ -1,4 +1,4 @@
-import type { ScoreResult } from '@tothe100/core-scoring'
+import { calculateScore, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
@@ -12,7 +12,7 @@ import {
   type AnswersPatch,
   type CheckInPlan,
 } from '../checkInAnswers'
-import { calculateCheckInScore, hasSleepForLastNight } from '../checkInScore'
+import { checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { weeklyScoringSources } from '../weeklyReviewScore'
@@ -27,7 +27,11 @@ export const historyDayCount = 30
 export type CheckInStatus = 'loading' | 'error' | 'ready'
 
 // Without the score consent nothing is scored (compliance 3.3); the answers stay on the phone only.
-export type CheckInScoreState = { status: 'loading' } | { status: 'noConsent' } | { status: 'ready'; result: ScoreResult }
+// `input` is what the result was calculated from (area detail quotes it); optional so tests can pass a result alone.
+export type CheckInScoreState =
+  | { status: 'loading' }
+  | { status: 'noConsent' }
+  | { status: 'ready'; result: ScoreResult; input?: ScoringInput }
 
 // 'snapSaved': "Saved to today." after a Snap or say log (snap-confirm 7.3).
 export type CheckInToast = 'checkInDone' | 'changesSaved' | 'snapSaved' | 'weekSaved'
@@ -233,16 +237,14 @@ export const useCheckInState = (
     if (!hasScoreConsent) return { status: 'noConsent' }
     if (status !== 'ready') return { status: 'loading' }
     const today = dateKeys.at(-1) ?? checkInDayFor(services.now())
-    return {
-      status: 'ready',
-      result: calculateCheckInScore(answers, records, {
-        now: services.now(),
-        country: services.region ?? '',
-        dateKeys,
-        health,
-        weekly: weeklyData ? weeklyScoringSources(weeklyData, today, answers.profile.heightCm) : undefined,
-      }),
-    }
+    const input = checkInScoringInputFor(answers, records, {
+      now: services.now(),
+      country: services.region ?? '',
+      dateKeys,
+      health,
+      weekly: weeklyData ? weeklyScoringSources(weeklyData, today, answers.profile.heightCm) : undefined,
+    })
+    return { status: 'ready', result: calculateScore(input), input }
   }, [answers, dateKeys, hasScoreConsent, health, records, services, status, weeklyData])
 
   const dismissToast = useCallback(() => setToast(null), [])
