@@ -38,6 +38,7 @@ import {
   mealLogSyncTables,
   onAnyTableChanged,
   removeDeviceSettingsFrom,
+  takeDeletedNotice,
   weeklyReviewSyncTables,
   type AppSync,
   type PendingWipeSteps,
@@ -117,6 +118,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     },
     emailSignIn: auth ? { sendCode: auth.sendEmailCode, verifyCode: auth.verifyEmailCode } : null,
     isSignedIn: async () => (auth ? (await auth.current()).userId !== null : false),
+    takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
   }
 }
 

@@ -62,9 +62,9 @@ describe('createDeleteAccountFlow', () => {
     const wipePhone = jest.fn(async () => {
       if (wipe.shift() === 'fails') throw new Error('disk')
     })
-    const onDeleted = jest.fn()
-    const flow = createDeleteAccountFlow({ deleteAccountOnServer, wipePhone, onDeleted }, (phase) => phases.push(phase))
-    return { flow, phases, deleteAccountOnServer, wipePhone, onDeleted }
+    const flow = createDeleteAccountFlow({ deleteAccountOnServer, wipePhone }, (phase) => phases.push(phase))
+    const isDone = () => phases.at(-1)?.kind === 'done'
+    return { flow, phases, deleteAccountOnServer, wipePhone, isDone }
   }
 
   it('"Continue" and "Keep my account" change nothing', () => {
@@ -76,67 +76,75 @@ describe('createDeleteAccountFlow', () => {
     expect(wipePhone).not.toHaveBeenCalled()
   })
 
-  it('deletes on the server first, then wipes the phone, then starts again', async () => {
-    const { flow, deleteAccountOnServer, wipePhone, onDeleted } = setup()
+  it('deletes on the server first, then wipes the phone, then shows the done state', async () => {
+    const { flow, deleteAccountOnServer, wipePhone, isDone } = setup()
     await flow.confirm()
     expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
     expect(wipePhone).toHaveBeenCalledTimes(1)
     expect(deleteAccountOnServer.mock.invocationCallOrder[0]).toBeLessThan(wipePhone.mock.invocationCallOrder[0] ?? 0)
-    expect(onDeleted).toHaveBeenCalledTimes(1)
+    expect(isDone()).toBe(true)
   })
 
   it('without a server account (phone-only beta) it wipes the phone', async () => {
-    const { flow, wipePhone, onDeleted } = setup({ server: ['noAccount'] })
+    const { flow, wipePhone, isDone } = setup({ server: ['noAccount'] })
     await flow.confirm()
     expect(wipePhone).toHaveBeenCalledTimes(1)
-    expect(onDeleted).toHaveBeenCalledTimes(1)
+    expect(isDone()).toBe(true)
   })
 
   it('offline: refused, and nothing on the phone changes (E9)', async () => {
-    const { flow, phases, wipePhone, onDeleted } = setup({ server: ['offline'] })
+    const { flow, phases, wipePhone } = setup({ server: ['offline'] })
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'offline' })
     expect(wipePhone).not.toHaveBeenCalled()
-    expect(onDeleted).not.toHaveBeenCalled()
   })
 
   it('a server failure deletes nothing on the phone; "Try again" asks the server again', async () => {
-    const { flow, phases, deleteAccountOnServer, wipePhone, onDeleted } = setup({ server: ['throws', 'deleted'] })
+    const { flow, phases, deleteAccountOnServer, wipePhone, isDone } = setup({ server: ['throws', 'deleted'] })
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'failed' })
     expect(wipePhone).not.toHaveBeenCalled()
     await flow.confirm()
     expect(deleteAccountOnServer).toHaveBeenCalledTimes(2)
-    expect(onDeleted).toHaveBeenCalledTimes(1)
+    expect(isDone()).toBe(true)
   })
 
   it('the Apple sheet closed (cancelled): back to step 1 with no message, nothing deleted', async () => {
-    const { flow, phases, wipePhone, onDeleted } = setup({ server: ['cancelled'] })
+    const { flow, phases, wipePhone } = setup({ server: ['cancelled'] })
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'review' })
     expect(wipePhone).not.toHaveBeenCalled()
-    expect(onDeleted).not.toHaveBeenCalled()
   })
 
   it('no answer (unknown): the phone keeps its data; "Try again" asks the server again, then wipes (A14)', async () => {
-    const { flow, phases, deleteAccountOnServer, wipePhone, onDeleted } = setup({ server: ['unknown', 'deleted'] })
+    const { flow, phases, deleteAccountOnServer, wipePhone, isDone } = setup({ server: ['unknown', 'deleted'] })
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'unknown' })
     expect(wipePhone).not.toHaveBeenCalled()
     await flow.confirm()
     expect(deleteAccountOnServer).toHaveBeenCalledTimes(2)
     expect(wipePhone).toHaveBeenCalledTimes(1)
-    expect(onDeleted).toHaveBeenCalledTimes(1)
+    expect(isDone()).toBe(true)
+  })
+
+  it.each(['offline', 'throws', 'unknown'] as const)('after an unknown, a retry that ends %s stays unknown, never offline or failed (A14)', async (outcome) => {
+    const { flow, phases, wipePhone } = setup({ server: ['unknown', outcome, 'unknown'] })
+    await flow.confirm()
+    await flow.confirm()
+    expect(phases.at(-1)).toEqual({ kind: 'unknown' })
+    await flow.confirm()
+    expect(phases.filter((phase) => phase.kind === 'offline' || phase.kind === 'failed')).toEqual([])
+    expect(phases.filter((phase) => phase.kind === 'unknown')).toHaveLength(3)
+    expect(wipePhone).not.toHaveBeenCalled()
   })
 
   it('a failed wipe after the server deleted: "Try again" only runs the wipe', async () => {
-    const { flow, phases, deleteAccountOnServer, wipePhone, onDeleted } = setup({ wipe: ['fails', 'ok'] })
+    const { flow, phases, deleteAccountOnServer, wipePhone, isDone } = setup({ wipe: ['fails', 'ok'] })
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'wipeFailed' })
-    expect(onDeleted).not.toHaveBeenCalled()
     await flow.confirm()
     expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
     expect(wipePhone).toHaveBeenCalledTimes(2)
-    expect(onDeleted).toHaveBeenCalledTimes(1)
+    expect(isDone()).toBe(true)
   })
 })

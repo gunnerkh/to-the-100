@@ -15,7 +15,15 @@ export {
   weeklyReviewSyncTables,
 } from './appSync'
 export type { AccountBinding, AccountDeletionDeps, AppSync, AppSyncBackend, AppSyncDependencies, SignOutCheck } from './appSync'
-export { appLockSettingKey, finishPendingWipe, removeDeviceSettingsFrom, runLocalDataWipe, wipePendingKey } from './localDataWipe'
+export {
+  appLockSettingKey,
+  deletedNoticeKey,
+  finishPendingWipe,
+  removeDeviceSettingsFrom,
+  runLocalDataWipe,
+  takeDeletedNotice,
+  wipePendingKey,
+} from './localDataWipe'
 export type { LocalDataWipeSteps, PendingWipeSteps, WipeMarkerStore, WipeMode } from './localDataWipe'
 export {
   createOutboxAdapter,

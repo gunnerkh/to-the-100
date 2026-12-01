@@ -58,7 +58,7 @@ env:
     timeout: 5000
 - assertVisible:
     id: me.deleteAccount.title
-    text: 'Delete everything\?'
+    text: 'Delete your account\?'
 - scrollUntilVisible:
     element:
       id: me.deleteAccount.storeNotice
