@@ -2,7 +2,7 @@ import { createOnboardingRepository } from '@tothe100/platform-storage'
 import { randomUUID } from 'expo-crypto'
 import { getLocales } from 'expo-localization'
 import { createAiConsentGate, type AiConsentGate } from './aiConsent'
-import { openAppDatabase, openAppSync } from './onboardingServices'
+import { appHealthConsentChanges, openAppDatabase, openAppSync } from './onboardingServices'
 
 let gate: AiConsentGate | null = null
 
@@ -15,6 +15,7 @@ export const appAiConsentGate = (): AiConsentGate => {
     newId: randomUUID,
     now: () => new Date(),
     region: getLocales()[0]?.regionCode ?? null,
+    onHealthConsentChanged: appHealthConsentChanges.notify,
   })
   return gate
 }

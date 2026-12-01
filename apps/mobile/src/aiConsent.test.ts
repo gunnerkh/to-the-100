@@ -240,6 +240,32 @@ describe('createAiConsentGate', () => {
     expect(await azGate.withdrawHealth()).toEqual({ aiWithdrawn: false })
   })
 
+  it('bug A4: tells the app after a stored health grant or withdrawal, never after an AI decision or a failed write', async () => {
+    const onHealthConsentChanged = jest.fn()
+    const consents = createOnboardingRepository(db)
+    let failsNext = false
+    const failing = {
+      ...consents,
+      recordConsent: async (record: Parameters<typeof consents.recordConsent>[0]) => {
+        if (failsNext) throw new Error('disk full')
+        return consents.recordConsent(record)
+      },
+    }
+    const notifyingGate = createAiConsentGate({ openConsents: async () => failing, openSync: async () => sync, newId, now, onHealthConsentChanged })
+
+    await notifyingGate.decide(true, 'en')
+    expect(onHealthConsentChanged).not.toHaveBeenCalled()
+
+    await notifyingGate.withdrawHealth()
+    expect(onHealthConsentChanged).toHaveBeenCalledTimes(1)
+    await notifyingGate.grantHealth()
+    expect(onHealthConsentChanged).toHaveBeenCalledTimes(2)
+
+    failsNext = true
+    await expect(notifyingGate.grantHealth()).rejects.toThrow('disk full')
+    expect(onHealthConsentChanged).toHaveBeenCalledTimes(2)
+  })
+
   it('the market comes from the region: unknown is the default market', () => {
     expect(gate.market).toBe('default')
   })
