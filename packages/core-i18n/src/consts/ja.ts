@@ -167,6 +167,11 @@ export const ja: TranslationResource = {
       questionYesterday: '昨日はたばこを吸わずに過ごせましたか？',
       slipped: '少し吸いました',
       slippedReply: '大丈夫です。たばこを吸わなかった日は、ちゃんと記録に残っています。',
+      // Seima, 2 Dec 2026 (quit-plan 12.5; glossary G107, G108; needs native review). 電子たばこ only, never
+      // 加熱式たばこ (that is tobacco, smoker flow). 「少し吸いました」 (G55) covers vaping too.
+      questionVape: '今日は電子たばこを吸わずに過ごせましたか？',
+      questionVapeYesterday: '昨日は電子たばこを吸わずに過ごせましたか？',
+      slippedReplyVape: '大丈夫です。電子たばこを吸わなかった日は、ちゃんと記録に残っています。',
     },
     extras: {
       question: '今日はほかに何かしましたか？',
@@ -457,6 +462,9 @@ export const ja: TranslationResource = {
       notAddedA11yLabel: '{area}、まだ追加していません',
       quitPlan: '禁煙プラン',
       quitPlanA11yLabel: '{area}。禁煙プラン',
+      // Seima, 2 Dec 2026 (inventory 421). Japanese ordinals have only `other`; the selectordinal matches English
+      quitPlanDay: '禁煙プラン・{day, selectordinal, other {#}}日目',
+      quitPlanDayA11yLabel: '{area}。禁煙プラン、{day, selectordinal, other {#}}日目',
     },
     notBuilt: {
       title: 'この画面はまだできていません',
@@ -484,6 +492,8 @@ export const ja: TranslationResource = {
       quiet: '静かな1週間でした。それで大丈夫です。',
       insightTeaser: 'Plusなら毎週ここにあなただけの気づきが表示されます',
       smokeFreeDays: '今週たばこを吸わなかった日：{count, plural, other {#日}}',
+      // Seima, 2 Dec 2026 (quit-plan 12.5, G108; needs native review)
+      vapeFreeDays: '今週電子たばこを吸わなかった日：{count, plural, other {#日}}',
       stepsDays: '7日中{count}日、{steps}歩以上',
       alcoholFreeDays: '今週お酒を飲まなかった日：{count, plural, other {#日}}',
       vegetableDays: '野菜を食べた日：{count, plural, other {#日}}',
@@ -839,14 +849,27 @@ export const ja: TranslationResource = {
       add: 'たばこについての質問1つに答えてください。10秒ほどです。',
       startQuit: '禁煙プランを始める',
       quitBody: '準備ができたら、禁煙プランが1日ずつ支えます。',
-      vapeQuit: '準備ができたら、禁煙プランは電子たばこにも使えます。',
+      // Seima, 2 Dec 2026: was 「禁煙プランは電子たばこにも使えます」, which can be misread as "you can use e-cigarettes in
+      // the quit plan" (the switching message ruling 4 forbids). Now "you can use the quit plan to stop e-cigarettes too".
+      vapeQuit: '準備ができたら、電子たばこをやめるときにも禁煙プランを使えます。',
       // Seima's draft, 1 Dec 2026 (inventory 517; needs native review)
       risesEachYear: 'やめてから1年、5年、15年の節目に、点数が上がります。ここで追加するものは、ほかにありません。',
       // Seima, 1 Dec 2026 (inventory 523; decision 54, F10; needs native review): 「翌日から」 = from the next day
       pointsFromQuit: '点数は禁煙開始日の翌日から入りはじめ、その後、年がたつにつれて上がっていきます。',
-      // Seima, 1 Dec 2026 (inventory 523a, 523b; decision 54; HW, needs native review). Area name G11 in 「」; 「明日から」 first.
-      quitDayOne: '禁煙プラン1日目です。明日から、「たばこなし」の点数が入りはじめます。最初のまる1日を終えてからのスタートです。',
-      pointsStartTomorrow: '明日から、点数が入りはじめます。禁煙して最初のまる1日を終えてからのスタートです。',
+      // Seima, 2 Dec 2026 (inventory 523a, 523b redone for the {time} change; HW signed EN; needs native review).
+      // Area name G11 in 「」. No 「明日から」: the plan's own day and the time, 「2日目の{time}から」 (4:00).
+      quitDayOne: '禁煙プラン1日目です。「たばこなし」の点数は、2日目の{time}から入りはじめます。',
+      pointsStartTomorrow: '点数は、禁煙プラン2日目の{time}から入りはじめます。',
+      // Seima, 2 Dec 2026 (quit-plan 12.1, inventory 520-522, 633-637; needs native review)
+      openQuit: '禁煙プランを開く',
+      quitDate: '禁煙開始日は{date}です。',
+      quitDay: '禁煙プラン{day, selectordinal, other {#}}日目です。',
+      pointsPaused: '点数は今、一時的に止まっています。たばこを吸わない日が何日かあると、自然に戻ります。',
+      pointsPausedVape:
+        '「たばこなし」の点数は今、はじめの点数に戻っています。電子たばこを吸わない日が何日かあると、自然にまた上がります。',
+      quitDayOneVape: '禁煙プラン1日目です。「たばこなし」の点数は、2日目の{time}から上がります。',
+      pointsFromQuitVape: '「たばこなし」の点数は、禁煙開始日までは今のままです。翌日から上がります。',
+      pointsUpTomorrowVape: '「たばこなし」の点数は、禁煙プラン2日目の{time}から上がります。',
       why: 'たばこを吸わないことは、健康で長生きすることと最も強く関連している習慣です。やめてから1年、5年、15年の節目に、点数が上がります。',
       tobaccoStatus: {
         name: 'たばこ・ニコチン',
@@ -926,9 +949,69 @@ export const ja: TranslationResource = {
     areaRowA11y: '{area}。最大{weight}点。研究の裏付け：{level}。',
     fitnessComingSoon: '体力テスト（2点）：近日対応予定',
     // Seima, 1 Dec 2026 (inventory 585; decision 54, F10; needs native review and Dr. Fatima's back-translation check):
-    // 「当日まで」 includes the quit date; 「翌日から」 starts the points the next day.
+    // 「当日まで」 includes the quit date; 「翌日から」 starts the points the next day. Sentence 3, Seima, 2 Dec 2026.
     smokeFreeQuit:
-      'たばこを吸う人の場合、この項目は禁煙開始日の当日まで0点です。翌日から点数の一部が入り、1年、5年、15年たつと、さらに増えます。',
+      'たばこを吸う人の場合、この項目は禁煙開始日の当日まで0点です。翌日から点数の一部が入り、1年、5年、15年たつと、さらに増えます。直近7日のうち3日以上たばこを吸ったと記録された場合は、その状況が変わるまで、また0点になります。',
+  },
+  // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). 「禁煙プラン」 (G53) and
+  // 「禁煙開始日」 are the plan's names for everyone, vapers included; vaper branches say 電子たばこ and never pair it
+  // with 禁煙 as a means ("電子たばこで禁煙"). 電子たばこ only, never 加熱式たばこ. No 療法 / 治療, no brands.
+  quitPlan: {
+    title: '禁煙プラン',
+    startsOn: '{date}に始まります',
+    dayHero: '{day, selectordinal, other {#}}日目',
+    quitDateLine: '禁煙開始日：{date}',
+    freeDays:
+      '{product, select, vape {これまでに電子たばこを吸わなかった日：{count, plural, other {#日}}} other {これまでにたばこを吸わなかった日：{count, plural, other {#日}}}}',
+    freeDaysHelper: '今日のチェックの回答から数えています。',
+    howTitle: 'プランのしくみ',
+    how: {
+      checkIn:
+        '{product, select, vape {禁煙開始日からは、今日のチェックで「今日は電子たばこを吸わずに過ごせましたか？」とおたずねします。} other {禁煙開始日からは、今日のチェックで「今日はたばこを吸わずに過ごせましたか？」とおたずねします。}}',
+      everyDay: '今日のチェックで毎日おたずねします。答えるのは数秒で終わります。',
+      slips:
+        '{product, select, vape {吸った日があれば、「少し吸いました」をタップしてください。プランはそのまま続きます。電子たばこを吸わなかった日は、どの日もちゃんと数に入ります。} other {吸った日があれば、「少し吸いました」をタップしてください。プランはそのまま続きます。たばこを吸わなかった日は、どの日もちゃんと数に入ります。}}',
+    },
+    // "nicotine replacement" as 「ニコチンパッチやガム」 (product types, no brand), not ニコチン置換療法 (Dr. Fatima, Q5)
+    support: 'やめるためのサポートは、ニコチンパッチやガムのことも含めて、薬剤師や医師に相談してみてください。',
+    changeDate: '禁煙開始日を変更する',
+    stopLink: '禁煙プランを終了する',
+    setup: {
+      title: '{product, select, vape {電子たばこをやめる日を、いつにしますか？} other {たばこをやめる日を、いつにしますか？}}',
+      helper: 'ご自身に合う日を選んでください。あとから変更できます。',
+      today: '今日',
+      tomorrow: '明日',
+      anotherDay: '別の日',
+      anotherDayHelper: '今日から2週間先まで',
+      datesA11y: '下に{count, plural, other {#日分}}の日付があります',
+      chooseFirst: '先に日にちを選んでください。',
+      confirm: '禁煙開始日を決める',
+      savedToast: '禁煙プランを設定しました。',
+      saveError: '禁煙開始日を保存できませんでした。もう一度お試しください。',
+    },
+    change: {
+      title: '禁煙開始日の変更',
+      current: '現在の禁煙開始日：{date}',
+      restartNote:
+        '{product, select, vape {日数は新しい日付から数えなおします。これまでに電子たばこを吸わなかった日は、今日のチェックの記録に残ります。} other {日数は新しい日付から数えなおします。これまでにたばこを吸わなかった日は、今日のチェックの記録に残ります。}}',
+      pointsRestart:
+        '{product, select, vape {「たばこなし」の点数は、いったんはじめの点数に戻り、新しい禁煙開始日の翌日から、また上がります。} other {「たばこなし」の点数は、新しい禁煙開始日の翌日から、また入りはじめます。}}',
+      confirm: '新しい日付を保存する',
+      savedToast: '禁煙開始日を変更しました。',
+    },
+    stop: {
+      title: '禁煙プランを終了しますか？',
+      body: '{product, select, vape {禁煙開始日は削除され、毎日の電子たばこについての質問も終わります。新しいプランはいつでも始められます。} other {禁煙開始日は削除され、毎日のたばこについての質問も終わります。新しいプランはいつでも始められます。}}',
+      confirm: 'プランを終了する',
+      keep: 'プランを続ける',
+      question: '{product, select, vape {今、電子たばこもたばこも吸わずに過ごせていますか？} other {今、たばこを吸わずに過ごせていますか？}}',
+      yes: 'はい、禁煙開始日はそのままにする',
+      yesHelper: '毎日の質問は終わります。禁煙開始日は{date}のままです。',
+      no: 'いいえ、今はまだ',
+      noHelper: '禁煙開始日は削除されます。新しいプランはいつでも始められます。',
+      toast: '禁煙プランを終了しました。',
+      keptToast: '禁煙開始日はそのままです。',
+    },
   },
   help: {
     link: '困ったときは',

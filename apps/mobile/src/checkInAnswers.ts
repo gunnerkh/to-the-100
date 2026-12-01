@@ -134,6 +134,13 @@ export const checkInDayFor = (now: Date, rules: CheckInDayRules = defaultDayRule
 // at 02:00 is the day before. Day 1 then scores 0 and points start at 04:00 the next morning.
 export const quitDateForToday = (now: Date, rules: CheckInDayRules = defaultDayRules): string => checkInDayFor(now, rules)
 
+// The start of the check-in day as a clock time in the app language ("04:00", "4:00 AM", 「4:00」), for the
+// day-1 quit-plan lines' {time} (Dr. Fatima, 2 Dec 2026): it comes from the day rules, never typed into a string.
+export const dayStartTimeLabel = (locale: string, rules: CheckInDayRules = defaultDayRules): string =>
+  new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(
+    new Date(2000, 0, 1, Math.floor(rules.dayStartsAtMinutes / 60), rules.dayStartsAtMinutes % 60),
+  )
+
 export const isMorningWindow = (now: Date, rules: CheckInDayRules = defaultDayRules): boolean => {
   const minutes = minutesOf(now)
   return minutes >= rules.dayStartsAtMinutes && minutes < rules.morningUntilMinutes
