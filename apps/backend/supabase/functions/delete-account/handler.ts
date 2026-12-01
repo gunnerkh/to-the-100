@@ -1,0 +1,182 @@
+import { json, type Logger, readBodyWithLimit } from '../_shared/http.ts'
+
+/**
+ * POST /delete-account (F15 plan section 6, Hirao; compliance 3.5).
+ *
+ * As the user (their session token), body `{}` or `{"appleAuthorizationCode": "<code>"}` for Sign in with Apple users:
+ *   1. account_deletion_start: every registered row of the user is deleted and the request recorded, in one transaction;
+ *   2. the RevenueCat subscriber is deleted;
+ *   3. Apple: the code is exchanged for a token and the token revoked (Apple's rule for account deletion);
+ *   4. the auth user is deleted.
+ * Answers 200 `{"status": "deleted", "pending": [...]}` once step 1 is done: the user's data is gone then, and a step
+ * that failed is retried by the hourly job (2 and 4; Apple's code is single-use, so a failed revoke is left for a
+ * person, by its error code). Answers 503 when step 1 failed: nothing was deleted and the phone keeps its data.
+ *
+ * As the service role (the hourly retry job), body `{"retryPending": true}`: finishes unfinished deletions.
+ *
+ * Responses and logs carry step names, codes and counts, never user data.
+ */
+
+export type DeletionStep = 'revenuecat' | 'apple' | 'auth'
+
+export type DeletionRecord = {
+  dataDeleted: boolean
+  revenuecatDeleted: boolean
+  appleRequired: boolean
+  appleRevoked: boolean
+  authDeleted: boolean
+}
+
+export type DueDeletion = { userId: string; dataDeleted: boolean; revenuecatDeleted: boolean; authDeleted: boolean }
+
+/** The account_deletion_* functions (service role). */
+export type AccountDeletionStore = {
+  start: (userId: string, appleRequired: boolean) => Promise<DeletionRecord>
+  /** `errorCode` null marks the step done. */
+  step: (userId: string, step: DeletionStep, errorCode: string | null) => Promise<void>
+  due: (limit: number) => Promise<readonly DueDeletion[]>
+}
+
+/** A failed outside call. `code` is short and safe to store: `revenuecat_http_500`, `apple_token_http_400`. */
+export class DeletionStepError extends Error {
+  readonly code: string
+
+  constructor(code: string) {
+    super(`account deletion step failed: ${code}`)
+    this.name = 'DeletionStepError'
+    this.code = code
+  }
+}
+
+export type DeleteAccountDeps = {
+  /** The signed-in user's id from the session token, or null. */
+  authenticate: (req: Request) => Promise<string | null>
+  /** True only for a request carrying the service role key (the retry job). */
+  isServiceRequest: (req: Request) => boolean
+  store: AccountDeletionStore
+  /** Null when RevenueCat is not configured on this project: the step stays pending with a code. */
+  revenueCat: { deleteSubscriber: (appUserId: string) => Promise<void> } | null
+  /** Null when Sign in with Apple is not configured: the step stays pending with a code. */
+  apple: { revoke: (authorizationCode: string) => Promise<void> } | null
+  auth: { deleteUser: (userId: string) => Promise<void> }
+  log: Logger
+}
+
+const retryBatch = 50
+
+const errorCode = (error: unknown, fallback: string): string =>
+  error instanceof DeletionStepError && /^[a-z0-9_]{1,48}$/.test(error.code) ? error.code : fallback
+
+const runStep = async (
+  deps: DeleteAccountDeps,
+  userId: string,
+  step: DeletionStep,
+  call: (() => Promise<void>) | null,
+): Promise<boolean> => {
+  if (!call) {
+    await deps.store.step(userId, step, `${step}_not_configured`)
+    deps.log({ event: 'account_deletion_step', step, ok: false, code: `${step}_not_configured` })
+    return false
+  }
+  try {
+    await call()
+  } catch (error) {
+    const code = errorCode(error, `${step}_failed`)
+    await deps.store.step(userId, step, code)
+    deps.log({ event: 'account_deletion_step', step, ok: false, code })
+    return false
+  }
+  await deps.store.step(userId, step, null)
+  deps.log({ event: 'account_deletion_step', step, ok: true, code: null })
+  return true
+}
+
+const finishSteps = async (
+  deps: DeleteAccountDeps,
+  userId: string,
+  done: { revenuecat: boolean; auth: boolean },
+  appleCode: string | null,
+): Promise<DeletionStep[]> => {
+  const pending: DeletionStep[] = []
+  const { revenueCat, apple } = deps
+  if (!done.revenuecat) {
+    const ok = await runStep(deps, userId, 'revenuecat', revenueCat ? () => revenueCat.deleteSubscriber(userId) : null)
+    if (!ok) pending.push('revenuecat')
+  }
+  if (appleCode !== null) {
+    const ok = await runStep(deps, userId, 'apple', apple ? () => apple.revoke(appleCode) : null)
+    if (!ok) pending.push('apple')
+  }
+  if (!done.auth) {
+    const ok = await runStep(deps, userId, 'auth', () => deps.auth.deleteUser(userId))
+    if (!ok) pending.push('auth')
+  }
+  return pending
+}
+
+const parseBody = (text: string): Record<string, unknown> | null => {
+  if (text.trim() === '') return {}
+  try {
+    const body: unknown = JSON.parse(text)
+    return typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+const retryPending = async (deps: DeleteAccountDeps): Promise<Response> => {
+  const due = await deps.store.due(retryBatch)
+  let finished = 0
+  for (const row of due) {
+    try {
+      let done = { revenuecat: row.revenuecatDeleted, auth: row.authDeleted }
+      if (!row.dataDeleted) {
+        const record = await deps.store.start(row.userId, false)
+        done = { revenuecat: record.revenuecatDeleted, auth: record.authDeleted }
+      }
+      const pending = await finishSteps(deps, row.userId, done, null)
+      if (pending.length === 0) finished += 1
+    } catch {
+      deps.log({ event: 'account_deletion_retry', ok: false, code: 'store_failed' })
+    }
+  }
+  return json(200, { status: 'ok', due: due.length, finished })
+}
+
+export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (req: Request): Promise<Response> => {
+  if (req.method !== 'POST') return json(405, { status: 'method_not_allowed' })
+  const text = await readBodyWithLimit(req, 4096)
+  if (text === null) return json(413, { status: 'too_large' })
+  const body = parseBody(text)
+  if (!body) return json(400, { status: 'bad_request', field: 'body', problem: 'is not a JSON object' })
+
+  if (body.retryPending === true) {
+    if (!deps.isServiceRequest(req)) return json(401, { status: 'unauthorized' })
+    return retryPending(deps)
+  }
+
+  const keys = Object.keys(body)
+  if (keys.some((key) => key !== 'appleAuthorizationCode')) {
+    return json(400, { status: 'bad_request', field: 'body', problem: 'only appleAuthorizationCode is accepted' })
+  }
+  const appleCode = body.appleAuthorizationCode
+  if (appleCode !== undefined && (typeof appleCode !== 'string' || appleCode.length === 0 || appleCode.length > 1024)) {
+    return json(400, { status: 'bad_request', field: 'appleAuthorizationCode', problem: 'must be a non-empty string' })
+  }
+
+  const userId = await deps.authenticate(req)
+  if (!userId) return json(401, { status: 'unauthorized' })
+
+  let record: DeletionRecord
+  try {
+    record = await deps.store.start(userId, typeof appleCode === 'string')
+  } catch {
+    deps.log({ event: 'account_deletion_start', ok: false, code: 'store_failed' })
+    return json(503, { status: 'unavailable' })
+  }
+  deps.log({ event: 'account_deletion_start', ok: true, code: null })
+
+  const appleToRevoke = typeof appleCode === 'string' && !record.appleRevoked ? appleCode : null
+  const pending = await finishSteps(deps, userId, { revenuecat: record.revenuecatDeleted, auth: record.authDeleted }, appleToRevoke)
+  return json(200, { status: 'deleted', pending })
+}

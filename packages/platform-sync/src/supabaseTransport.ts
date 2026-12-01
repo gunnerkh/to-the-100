@@ -10,18 +10,26 @@ import type {
 } from './types'
 
 /** The error shape PostgREST returns through supabase-js. */
-export type RpcError = { message?: string; code?: string; status?: number }
+export type RpcError = { message?: string; code?: string; status?: number; details?: string | null }
 
 /**
  * The one method of a Supabase client the transport needs. `(fn, args) => client.rpc(fn, args)`
  * fits; keeping it this narrow means the package does not import supabase-js.
  */
+export type RpcFunction =
+  | 'sync_push'
+  | 'sync_pull'
+  | 'health_consent_floors'
+  | 'erase_my_health_data'
+  | 'health_erase_status'
+  | 'health_import_since'
+
 export type RpcCaller = (
-  fn: 'sync_push' | 'sync_pull',
+  fn: RpcFunction,
   args: Record<string, unknown>,
 ) => PromiseLike<{ data: unknown; error: RpcError | null; status?: number }>
 
-export type SyncTransportErrorKind = 'auth' | 'request' | 'server' | 'response' | 'consentRequired'
+export type SyncTransportErrorKind = 'auth' | 'request' | 'server' | 'response' | 'consentRequired' | 'healthErased'
 
 /**
  * A call that did not reach a result. Carries a kind and the database error code only, never the
@@ -29,18 +37,24 @@ export type SyncTransportErrorKind = 'auth' | 'request' | 'server' | 'response' 
  * trying again with the same session and arguments cannot help. `consentRequired`: the server does
  * not count the user's health-data consent (missing, below the floor for its market or another
  * market; architecture 13.4), so it refuses that table. The pass stops and nothing is parked.
+ * `healthErased`: the user deleted their health information on another phone (or this one, and the server's epoch is
+ * ahead of the one this phone sent). `healthEpoch` is the server's epoch. The phone must erase its own health data
+ * first (`followHealthErase`); the pass stops and nothing is parked.
  */
 export class SyncTransportError extends Error {
   readonly kind: SyncTransportErrorKind
   readonly code: string | undefined
   readonly retryable: boolean
+  /** The server's health epoch, for `healthErased` only. */
+  readonly healthEpoch: number | null
 
-  constructor(kind: SyncTransportErrorKind, code: string | undefined) {
+  constructor(kind: SyncTransportErrorKind, code: string | undefined, healthEpoch: number | null = null) {
     super(`Sync request failed: ${kind}${code ? ` (${code})` : ''}`)
     this.name = 'SyncTransportError'
     this.kind = kind
     this.code = code
     this.retryable = kind === 'server' || kind === 'response'
+    this.healthEpoch = kind === 'healthErased' ? healthEpoch : null
   }
 }
 
@@ -55,10 +69,22 @@ const requestCodes = new Set(['22023', 'PGRST202'])
 
 // PT403: sync_push or sync_pull refused a health table because the health-data consent does not count.
 const consentRequiredCode = 'PT403'
+// PT409: sync_push or sync_pull refused a health table because the caller's health epoch is behind (F15 5.3).
+const healthErasedCode = 'PT409'
+
+/** The server's epoch from a `health_erased` answer, or null when the error is something else. */
+export const healthErasedEpoch = (error: unknown): number | null =>
+  error instanceof SyncTransportError && error.kind === 'healthErased' ? error.healthEpoch : null
+
+const parseEpoch = (details: string | null | undefined): number | null => {
+  const epoch = Number(details)
+  return details && Number.isInteger(epoch) && epoch > 0 ? epoch : null
+}
 
 const kindOf = (error: RpcError, status: number | undefined): SyncTransportErrorKind => {
   const httpStatus = error.status ?? status
   if (error.code === consentRequiredCode) return 'consentRequired'
+  if (error.code === healthErasedCode) return 'healthErased'
   if ((error.code && authCodes.has(error.code)) || httpStatus === 401 || httpStatus === 403) return 'auth'
   if ((error.code && requestCodes.has(error.code)) || httpStatus === 400 || httpStatus === 404) return 'request'
   return 'server'
@@ -147,7 +173,18 @@ export const parsePullPage = (data: unknown): PullPage => {
  * The `SyncTransport` for the Supabase backend: the `sync_push` and `sync_pull` RPCs of
  * apps/backend, with camelCase records mapped to snake_case columns and back.
  */
-export const createSupabaseTransport = (rpc: RpcCaller): SyncTransport => {
+export type SupabaseTransportOptions = {
+  /**
+   * The health epoch this phone has caught up with (F15 5.3), sent with every push and pull as `p_health_epoch`.
+   * Without it nothing is sent, and the server treats the phone as epoch 0.
+   */
+  healthEpoch?: () => Promise<number>
+}
+
+export const createSupabaseTransport = (rpc: RpcCaller, options: SupabaseTransportOptions = {}): SyncTransport => {
+  const epochArgs = async (): Promise<Record<string, unknown>> =>
+    options.healthEpoch ? { p_health_epoch: await options.healthEpoch() } : {}
+
   const call = async (fn: 'sync_push' | 'sync_pull', args: Record<string, unknown>): Promise<unknown> => {
     let response: Awaited<ReturnType<RpcCaller>>
     try {
@@ -156,7 +193,10 @@ export const createSupabaseTransport = (rpc: RpcCaller): SyncTransport => {
       // Offline, DNS, TLS: retried by the client.
       throw new SyncTransportError('server', undefined)
     }
-    if (response.error) throw new SyncTransportError(kindOf(response.error, response.status), response.error.code)
+    if (response.error) {
+      const kind = kindOf(response.error, response.status)
+      throw new SyncTransportError(kind, response.error.code, kind === 'healthErased' ? parseEpoch(response.error.details) : null)
+    }
     return response.data
   }
 
@@ -166,9 +206,10 @@ export const createSupabaseTransport = (rpc: RpcCaller): SyncTransport => {
         await call('sync_push', {
           p_table: table,
           p_records: changes.map(({ operation, record }) => ({ op: operation, record: toWireRecord(record) })),
+          ...(await epochArgs()),
         }),
       ),
     pull: async (table, cursor, limit) =>
-      parsePullPage(await call('sync_pull', { p_table: table, p_cursor: cursor, p_limit: limit })),
+      parsePullPage(await call('sync_pull', { p_table: table, p_cursor: cursor, p_limit: limit, ...(await epochArgs()) })),
   }
 }

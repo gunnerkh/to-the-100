@@ -1,0 +1,169 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { openMemoryDatabase } from '../testing/testDatabase'
+import { migrations } from './consts/migrations'
+import { createHealthEraseStore, eraseHealthData, healthEraseStateKeys, localHealthTables, localTableClasses, runPendingVacuum } from './healthErase'
+import { runMigrations } from './runMigrations'
+import type { SqlDatabase } from './types'
+
+let db: SqlDatabase
+
+const at = '2026-12-01T09:00:00.000Z'
+
+const answers = {
+  version: 1,
+  reasons: ['grandchildren'],
+  reasonOther: 'to dance at a wedding',
+  mainFocus: 'sleep',
+  healthConnection: 'connected',
+  profile: { birthYear: 1960, sex: 'female', heightCm: 165, weightKg: 70, wheelchair: true, hideWeight: true },
+  tobacco: { status: 'former', stoppedAgo: 'years', products: ['cigarettes'], perDay: null, wantsQuitPlan: null, smokeAtHome: false },
+  alcohol: 'weekly',
+  baseline: { vegDays: 3, closePeople: 2, strengthDays: 1, bloodPressure: 'normal' },
+  checkIn: { mood: 4, drinksToday: 1 },
+  focusPillar: 'sleep',
+  rhythm: { checkInTime: '20:00', reviewDay: 'sun', appLock: true },
+}
+
+const queue = (table: string, id: string, sequence: number) =>
+  db.run('INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence) VALUES (?, ?, ?, ?, ?)', [
+    table,
+    id,
+    'insert',
+    JSON.stringify({ id }),
+    sequence,
+  ])
+
+const count = async (table: string) => (await db.getFirst<{ n: number }>(`SELECT count(*) AS n FROM "${table}"`))?.n ?? 0
+
+const state = async (key: string) => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key]))?.value ?? null
+
+beforeEach(async () => {
+  db = await openMemoryDatabase()
+  await runMigrations(db, migrations)
+  await db.run(
+    `INSERT INTO profile (id, birth_year, sex, height_cm, wheelchair, hide_weight, updated_at) VALUES ('p1', 1960, 'female', 165, 1, 1, ?)`,
+    [at],
+  )
+  await db.run(`INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at) VALUES ('k1', 'health_processing', '0.1-eu', 1, ?, ?)`, [at, at])
+  await db.run(`INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, 'done', ?, ?, ?)`, [
+    JSON.stringify(answers),
+    at,
+    at,
+  ])
+  await db.run(`INSERT INTO checkins (id, day, mood, updated_at) VALUES ('c1', '2026-11-30', 4, ?)`, [at])
+  await db.run(`INSERT INTO checkins (id, day, mood, updated_at, deleted) VALUES ('c0', '2026-11-29', 2, ?, 1)`, [at])
+  await db.run(`INSERT INTO food_days (id, day, source, updated_at) VALUES ('f1', '2026-11-30', 'tap', ?)`, [at])
+  await db.run(`INSERT INTO weekly_answers (id, week_start, social_days, updated_at) VALUES ('w1', '2026-11-23', 3, ?)`, [at])
+  await db.run(`INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES ('pa1', 'weight', '2026-11-30', 70, ?)`, [at])
+  await db.run(`INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('fo1', '2026-11-30', 'sleep', 'bed', ?)`, [at])
+  await db.run(`INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('draft', '{}', ?)`, [at])
+  await queue('checkins', 'c1', 101)
+  await queue('food_days', 'f1', 102)
+  await queue('consents', 'k1', 103)
+  await db.run(`INSERT INTO sync_state (key, value) VALUES ('cursor.checkins', 'x'), ('fullPull.focus', '[]'), ('cursor.consents', 'y'), ('deviceId', 'd1')`)
+})
+
+describe('localTableClasses', () => {
+  it('classifies every table the migrations create', async () => {
+    const tables = await db.getAll<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+    expect(tables.map(({ name }) => name).filter((name) => !(name in localTableClasses))).toEqual([])
+  })
+})
+
+describe('eraseHealthData', () => {
+  it('deletes every health table, live rows and tombstones', async () => {
+    await eraseHealthData(db, { at, serverErasePending: false })
+    for (const table of localHealthTables) expect(await count(table)).toBe(0)
+  })
+
+  it("removes the health tables' outbox entries and cursors, keeping consent entries and other state (E6)", async () => {
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await db.getAll<{ table_name: string }>('SELECT table_name FROM sync_outbox')).toEqual([{ table_name: 'consents' }])
+    expect(await state('cursor.checkins')).toBeNull()
+    expect(await state('fullPull.focus')).toBeNull()
+    expect(await state('cursor.consents')).toBe('y')
+    expect(await state('deviceId')).toBe('d1')
+  })
+
+  it('keeps consents and the profile, with wheelchair back to unanswered (null, never 0)', async () => {
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await count('consents')).toBe(1)
+    expect(await db.getFirst('SELECT birth_year, sex, height_cm, wheelchair, hide_weight FROM profile')).toEqual({
+      birth_year: 1960,
+      sex: 'female',
+      height_cm: 165,
+      wheelchair: null,
+      hide_weight: 1,
+    })
+  })
+
+  it('clears the health answers of onboarding and keeps the rest', async () => {
+    await eraseHealthData(db, { at, serverErasePending: false })
+    const row = await db.getFirst<{ answers: string; completed_at: string }>('SELECT answers, completed_at FROM onboarding_state')
+    const stored = JSON.parse(row?.answers ?? '{}')
+    expect(stored).toMatchObject({
+      reasons: [],
+      reasonOther: '',
+      mainFocus: null,
+      focusPillar: null,
+      alcohol: null,
+      tobacco: { status: null, products: [] },
+      baseline: { vegDays: null, bloodPressure: null },
+      checkIn: { mood: null, drinksToday: null },
+      profile: { birthYear: 1960, sex: 'female', heightCm: 165, weightKg: null, wheelchair: null, hideWeight: true },
+      rhythm: answers.rhythm,
+      healthConnection: 'connected',
+    })
+    expect(row?.completed_at).toBe(at)
+  })
+
+  it('sets the import floor; the pending flag only for a phone bound to an account (E2, E16)', async () => {
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await state(healthEraseStateKeys.importSince)).toBe(at)
+    expect(await state(healthEraseStateKeys.serverErasePending)).toBeNull()
+    await eraseHealthData(db, { at: '2026-12-02T09:00:00.000Z', serverErasePending: true })
+    expect(await state(healthEraseStateKeys.importSince)).toBe('2026-12-02T09:00:00.000Z')
+    expect(await state(healthEraseStateKeys.serverErasePending)).toBe('2026-12-02T09:00:00.000Z')
+  })
+
+  it('never moves the import floor back', async () => {
+    await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [healthEraseStateKeys.importSince, '2026-12-05T00:00:00.000Z'])
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await state(healthEraseStateKeys.importSince)).toBe('2026-12-05T00:00:00.000Z')
+  })
+
+  it('compacts the file after the commit and clears the vacuum flag', async () => {
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await state(healthEraseStateKeys.vacuumPending)).toBeNull()
+  })
+
+  it('is all or nothing: a failure inside the transaction deletes nothing (E3)', async () => {
+    await db.run('DROP TABLE weekly_review_state')
+    await expect(eraseHealthData(db, { at, serverErasePending: true })).rejects.toThrow()
+    expect(await count('checkins')).toBe(2)
+    expect(await count('sync_outbox')).toBe(3)
+    expect(await state(healthEraseStateKeys.serverErasePending)).toBeNull()
+  })
+})
+
+describe('runPendingVacuum', () => {
+  it('runs a vacuum left over from a killed app, once', async () => {
+    await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [healthEraseStateKeys.vacuumPending, at])
+    await runPendingVacuum(db)
+    expect(await state(healthEraseStateKeys.vacuumPending)).toBeNull()
+    await runPendingVacuum(db)
+  })
+})
+
+describe('createHealthEraseStore', () => {
+  it('reads and records the erase state', async () => {
+    const store = createHealthEraseStore(db)
+    expect(await store.getState()).toEqual({ healthEpoch: 0, serverErasePending: false, healthImportSince: null })
+    await store.erase({ at, serverErasePending: true })
+    expect(await store.getState()).toEqual({ healthEpoch: 0, serverErasePending: true, healthImportSince: at })
+    await store.recordServerState({ healthEpoch: 3, healthImportSince: '2026-12-01T09:00:01.000Z' })
+    expect(await store.getState()).toEqual({ healthEpoch: 3, serverErasePending: false, healthImportSince: '2026-12-01T09:00:01.000Z' })
+    await store.recordServerState({ healthEpoch: 3, healthImportSince: '2026-11-01T00:00:00.000Z' })
+    expect((await store.getState()).healthImportSince).toBe('2026-12-01T09:00:01.000Z')
+  })
+})

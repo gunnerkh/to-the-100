@@ -120,7 +120,9 @@ begin
                'sync_table_mode', 'sync_push', 'sync_pull', 'ai_log_reserve', 'ai_log_finish',
                'ai_log_quota', 'set_entitlement', 'sync_settle_window', 'sync_natural_key', 'sync_cursor_max_age',
                'focus_week_max_days', 'consent_markets', 'consent_market', 'consent_major',
-               'health_consent_ok', 'health_consent_floors', 'sync_table_needs_health_consent')) then
+               'health_consent_ok', 'health_consent_floors', 'sync_table_needs_health_consent',
+               'health_erase_conflict', 'erase_my_health_data', 'health_erase_status', 'health_import_since',
+               'account_deletion_start', 'account_deletion_step', 'account_deletions_due')) then
     raise exception 'rollback left functions behind';
   end if;
 end

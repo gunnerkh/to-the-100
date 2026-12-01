@@ -1,0 +1,169 @@
+import { type AccountDeletionStore, DeletionStepError } from '../delete-account/handler.ts'
+import type { SupabaseEnv } from './supabaseRest.ts'
+
+/**
+ * Outside calls for delete-account: the account_deletion_* RPCs and the auth admin API (service role), RevenueCat and
+ * Apple. Every key comes from the environment (`supabase secrets set`), never from code. Nothing here logs a response
+ * body: errors carry the HTTP status only.
+ */
+
+const serviceHeaders = (env: SupabaseEnv): Record<string, string> => {
+  const headers: Record<string, string> = { apikey: env.serviceRoleKey, 'content-type': 'application/json' }
+  if (env.serviceRoleKey.split('.').length === 3) headers.authorization = `Bearer ${env.serviceRoleKey}`
+  return headers
+}
+
+const rpc = async (env: SupabaseEnv, fetchImpl: typeof fetch, name: string, args: Record<string, unknown>): Promise<unknown> => {
+  const response = await fetchImpl(`${env.url}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: serviceHeaders(env),
+    body: JSON.stringify(args),
+  })
+  if (!response.ok) {
+    await response.body?.cancel()
+    throw new Error(`${name} failed with HTTP ${response.status}`)
+  }
+  return response.json()
+}
+
+const flag = (row: Record<string, unknown>, key: string): boolean => row[key] !== null && row[key] !== undefined && row[key] !== false
+
+export const supabaseAccountDeletionStore = (env: SupabaseEnv, fetchImpl: typeof fetch = fetch): AccountDeletionStore => ({
+  start: async (userId, appleRequired) => {
+    const row = (await rpc(env, fetchImpl, 'account_deletion_start', { p_user_id: userId, p_apple_required: appleRequired })) as Record<string, unknown>
+    return {
+      dataDeleted: flag(row, 'data_deleted_at'),
+      revenuecatDeleted: flag(row, 'revenuecat_deleted_at'),
+      appleRequired: row.apple_required === true,
+      appleRevoked: flag(row, 'apple_revoked_at'),
+      authDeleted: flag(row, 'auth_deleted_at'),
+    }
+  },
+  step: async (userId, step, errorCode) => {
+    await rpc(env, fetchImpl, 'account_deletion_step', { p_user_id: userId, p_step: step, p_error_code: errorCode })
+  },
+  due: async (limit) => {
+    const rows = (await rpc(env, fetchImpl, 'account_deletions_due', { p_limit: limit })) as Record<string, unknown>[]
+    return rows.map((row) => ({
+      userId: String(row.user_id),
+      dataDeleted: row.data_deleted === true,
+      revenuecatDeleted: row.revenuecat_deleted === true,
+      authDeleted: row.auth_deleted === true,
+    }))
+  },
+})
+
+/** True when the request carries the service role key (the retry job), compared in constant time. */
+export const isServiceRoleRequest = (env: SupabaseEnv) => (req: Request): boolean => {
+  const header = req.headers.get('authorization') ?? ''
+  const expected = `Bearer ${env.serviceRoleKey}`
+  if (header.length !== expected.length) return false
+  let difference = 0
+  for (let index = 0; index < header.length; index += 1) difference |= header.charCodeAt(index) ^ expected.charCodeAt(index)
+  return difference === 0
+}
+
+/** Deletes the auth user. 404 counts as done (already deleted). */
+export const supabaseAuthAdmin = (env: SupabaseEnv, fetchImpl: typeof fetch = fetch) => ({
+  deleteUser: async (userId: string): Promise<void> => {
+    const response = await fetchImpl(`${env.url}/auth/v1/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      headers: serviceHeaders(env),
+    })
+    await response.body?.cancel()
+    if (!response.ok && response.status !== 404) throw new DeletionStepError(`auth_http_${response.status}`)
+  },
+})
+
+/** RevenueCat REST v1. The app user id is the Supabase user id (decision on entitlements). 404 counts as done. */
+export const revenueCatClient = (secretApiKey: string, fetchImpl: typeof fetch = fetch) => ({
+  deleteSubscriber: async (appUserId: string): Promise<void> => {
+    const response = await fetchImpl(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`, {
+      method: 'DELETE',
+      headers: { authorization: `Bearer ${secretApiKey}` },
+    })
+    await response.body?.cancel()
+    if (!response.ok && response.status !== 404) throw new DeletionStepError(`revenuecat_http_${response.status}`)
+  },
+})
+
+export type AppleSignInConfig = {
+  teamId: string
+  /** The app's bundle id (Sign in with Apple client id). */
+  clientId: string
+  keyId: string
+  /** The .p8 private key (PKCS#8 PEM). */
+  privateKeyPem: string
+}
+
+const base64Url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+const encodeJson = (value: unknown): string => base64Url(new TextEncoder().encode(JSON.stringify(value)))
+
+const pemToPkcs8 = (pem: string): Uint8Array<ArrayBuffer> => {
+  const base64 = pem.replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/\s+/g, '')
+  return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+}
+
+/** The client secret Apple asks for: an ES256 JWT signed with the Sign in with Apple key, valid 5 minutes. */
+export const appleClientSecret = async (config: AppleSignInConfig, now: Date = new Date()): Promise<string> => {
+  const key = await crypto.subtle.importKey('pkcs8', pemToPkcs8(config.privateKeyPem), { name: 'ECDSA', namedCurve: 'P-256' }, false, [
+    'sign',
+  ])
+  const issuedAt = Math.floor(now.getTime() / 1000)
+  const unsigned = `${encodeJson({ alg: 'ES256', kid: config.keyId })}.${encodeJson({
+    iss: config.teamId,
+    iat: issuedAt,
+    exp: issuedAt + 300,
+    aud: 'https://appleid.apple.com',
+    sub: config.clientId,
+  })}`
+  // WebCrypto returns the raw r||s signature, which is the JWS ES256 format.
+  const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned)))
+  return `${unsigned}.${base64Url(signature)}`
+}
+
+/** Exchanges the authorization code for a refresh token and revokes it. The token is never stored or logged. */
+export const appleRevoker = (config: AppleSignInConfig, fetchImpl: typeof fetch = fetch) => ({
+  revoke: async (authorizationCode: string): Promise<void> => {
+    const clientSecret = await appleClientSecret(config)
+    const tokenResponse = await fetchImpl('https://appleid.apple.com/auth/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: authorizationCode,
+        client_id: config.clientId,
+        client_secret: clientSecret,
+      }),
+    })
+    if (!tokenResponse.ok) {
+      await tokenResponse.body?.cancel()
+      throw new DeletionStepError(`apple_token_http_${tokenResponse.status}`)
+    }
+    const { refresh_token: refreshToken } = (await tokenResponse.json()) as { refresh_token?: unknown }
+    if (typeof refreshToken !== 'string') throw new DeletionStepError('apple_token_missing')
+    const revokeResponse = await fetchImpl('https://appleid.apple.com/auth/revoke', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        token: refreshToken,
+        token_type_hint: 'refresh_token',
+        client_id: config.clientId,
+        client_secret: clientSecret,
+      }),
+    })
+    await revokeResponse.body?.cancel()
+    if (!revokeResponse.ok) throw new DeletionStepError(`apple_revoke_http_${revokeResponse.status}`)
+  },
+})
+
+export const appleConfigFrom = (env: (name: string) => string | undefined): AppleSignInConfig | null => {
+  const teamId = env('APPLE_TEAM_ID')
+  const clientId = env('APPLE_CLIENT_ID')
+  const keyId = env('APPLE_SIGN_IN_KEY_ID')
+  const privateKeyPem = env('APPLE_SIGN_IN_PRIVATE_KEY')
+  if (!teamId || !clientId || !keyId || !privateKeyPem) return null
+  return { teamId, clientId, keyId, privateKeyPem }
+}

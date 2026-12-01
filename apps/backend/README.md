@@ -283,6 +283,45 @@ transaction block. Tests: `supabase/tests/09_purge_job.test.sql` (batches, cut-o
 schedule) and `scripts/test-purge-job.sh` (the procedure itself, run by `pnpm test`). Rollback
 removes the schedule and functions and keeps the pg_cron extension.
 
+## Delete my health information and account deletion (F15)
+
+Migration `20261209100000_health_erase_and_account_deletion.sql`, tests
+`supabase/tests/14_health_erase_and_account_deletion.test.sql` (F15 plan sections 5 and 6).
+
+- **`erase_my_health_data()`** (signed-in user): hard-deletes the caller's rows in every registry table marked
+  `erase_with_health` (checkins, food_days, activities, health_daily, health_numbers, weekly_answers,
+  periodic_answers, tobacco, extras, focus, score_snapshots), sets `profile.wheelchair` to null, and raises the
+  caller's **health epoch** in `private.health_epochs` (user_id, epoch, erased_at; nothing else). Returns the new
+  epoch. The account, other profile fields, consents, `user_settings`, buddy links and events stay. Buddies stop
+  seeing shared values in the same transaction.
+- **Import floor (decision 53).** `erased_at` is kept on the server, so a new phone, a reinstall or a new sign-in reads
+  it (`health_erase_status()` returns epoch and erased_at; `health_import_since()` returns erased_at alone) before its
+  first Apple Health or Health Connect read and imports nothing earlier.
+- **Epoch on sync.** `sync_push` and `sync_pull` take `p_health_epoch` (the old signatures are dropped). For a health
+  table, a caller whose epoch is behind gets `health_erased` (SQLSTATE PT409, HTTP 409, `details` = current epoch).
+  A push share-locks the epoch row, so a push and an erase never interleave.
+- **`delete-account`** (edge function): data first (`account_deletion_start`: `delete_user_data` and the log row in
+  one transaction), then RevenueCat, Apple token revoke (when the phone sends a fresh authorization code), and the
+  auth user. 200 `{"status":"deleted","pending":[...]}` once the data is gone; 503 if not. Each step is recorded in
+  `private.account_deletions` (ids, times, attempts and a short error code only; no foreign key, outside the export
+  and deletion registry on purpose: it is the record that the deletion ran). `{"retryPending": true}` with the
+  service role key retries RevenueCat and auth for unfinished rows; Apple is not retried (the code is single-use),
+  so a failed revoke stays visible by its `last_error_code`. Rows are purged 30 days after the auth user is gone
+  (pg_cron `purge-account-deletions`, 03:45 UTC). Secrets: `REVENUECAT_SECRET_API_KEY`, `APPLE_TEAM_ID`,
+  `APPLE_CLIENT_ID`, `APPLE_SIGN_IN_KEY_ID`, `APPLE_SIGN_IN_PRIVATE_KEY`; without them the step stays pending with
+  `*_not_configured`.
+- **Not scheduled yet:** the hourly call of `delete-account` with `{"retryPending": true}` (needs a hosted project and
+  `pg_net` or an external scheduler).
+
+### Restoring a backup (runbook step, Dr. Fatima's condition for hard delete)
+
+Backups expire within 30 days. Before restored data is used, replay every health erase made after the backup:
+restore `private.health_epochs` from the **current** database (not the backup), then, for every user whose
+`erased_at` is later than the backup time, delete their rows in every `erase_with_health` table and set
+`profile.wheelchair` to null (the same statements as `erase_my_health_data`, run as the service role with the user id).
+Do the same for `private.account_deletions`: run `delete_user_data` for every user deleted after the backup time.
+Not yet rehearsed on a local restore.
+
 ## Edge functions
 
 Deno, under `supabase/functions`. The extraction logic (request parser, prompts, strict output
@@ -458,8 +497,8 @@ environment with real users.
   sync integration test (the Sync point below), for check-ins only.
 - **Rollbacks not tested on a copy of staging data** (PR checklist L), because there is no
   staging yet.
-- **Edge functions** `invite`, `export-data`, `delete-account` and `revenuecat-webhook` are not
-  written. `delete-account` must also delete the auth user and the RevenueCat subscriber link.
+- **Edge functions** `invite`, `export-data` and `revenuecat-webhook` are not written. `delete-account` has run only
+  against fakes (Deno tests), not against RevenueCat, Apple or a hosted Auth.
 - **`ai-extract` and `quota` have not run against a real vendor.** They run in the local edge
   runtime (`supabase start` or `supabase functions serve`) with the fake vendor; the app's
   end-to-end test (`apps/mobile`, `pnpm test:ai-integration`) passes all its cases, but Jest

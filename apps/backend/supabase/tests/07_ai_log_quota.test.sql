@@ -77,8 +77,9 @@ select ok(
 select results_eq(
   $$ select table_schema, table_name, include_in_export from private.user_data_tables
      where table_schema = 'private' order by table_name $$,
-  $$ values ('private'::text, 'ai_log_attempts'::text, true), ('private', 'entitlements', true) $$,
-  'both server-only tables are in the export and deletion registry');
+  $$ values ('private'::text, 'ai_log_attempts'::text, true), ('private', 'entitlements', true),
+            ('private', 'health_epochs', false) $$,
+  'both server-only tables are in the export and deletion registry (and the F15 health epoch, deletion only)');
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and p.prosecdef

@@ -1,5 +1,6 @@
 // Server tables the phone syncs (apps/backend/supabase/migrations). Names match on both sides.
-// `consents` and `events` are append-only on the server: a change is a new row, never an update.
+// `consents` and `events` are append-only on the server: a change is a new row, never an update. `user_settings` holds
+// only the consent market (architecture 13.4, C3) and syncs without the health-data consent, like `consents`.
 export const syncTables = [
   'profile',
   'consents',
@@ -16,6 +17,7 @@ export const syncTables = [
   'focus',
   'score_snapshots',
   'events',
+  'user_settings',
 ] as const
 
 // Tables pulled by default: all but `events`, which are write-only product events (another

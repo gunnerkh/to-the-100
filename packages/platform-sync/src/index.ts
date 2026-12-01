@@ -6,13 +6,51 @@ export { backoffDelay, defaultRetryOptions, withRetry } from './retry'
 export {
   createSupabaseTransport,
   fromWireRecord,
+  healthErasedEpoch,
   isRetryableSyncError,
   parsePullPage,
   parsePushResult,
   SyncTransportError,
   toWireRecord,
 } from './supabaseTransport'
-export type { RpcCaller, RpcError, SyncTransportErrorKind } from './supabaseTransport'
+export type { RpcCaller, RpcError, RpcFunction, SupabaseTransportOptions, SyncTransportErrorKind } from './supabaseTransport'
+export {
+  consentMajor,
+  consentMarket,
+  consentMarkets,
+  effectiveHealthConsentFloor,
+  fetchHealthConsentFloors,
+  healthGrantCounts,
+} from './consentVersions'
+export type { ConsentMarketCode, HealthConsentFloors, HealthDecision } from './consentVersions'
+export {
+  AccountDataError,
+  completePendingHealthErase,
+  createHealthEraseAwareSync,
+  createPrivacyDeletionServices,
+  createSupabaseAccountServer,
+  deleteAccount,
+  deleteAccountOnServer,
+  deleteHealthData,
+  followHealthErase,
+  readHealthImportFloor,
+} from './accountData'
+export type {
+  AccountDataErrorKind,
+  AccountDeletionPendingStep,
+  AccountDeletionServer,
+  DeleteAccountDeps,
+  DeleteAccountResult,
+  DeleteHealthDataResult,
+  EdgeFunctionCaller,
+  HealthEraseAwareSyncResult,
+  HealthEraseDeps,
+  HealthEraseLocal,
+  HealthEraseServer,
+  HealthImportFloor,
+  PendingHealthEraseOutcome,
+  PrivacyDeletionServices,
+} from './accountData'
 export { createSyncClient } from './syncClient'
 export { SyncError } from './SyncError'
 export type {
