@@ -438,9 +438,10 @@ export const en = {
     focus: {
       title: "This week's focus · {area}",
       titleNone: "This week's focus",
-      days: '{done} of {target} days',
-      startsToday: '{done} of {target} days · starts today',
-      reached: '{done} of {target} days · done for this week',
+      // `target` is a plural so "1 of 1 day" reads correctly (Seima, 1 Dec 2026).
+      days: '{done} of {target, plural, one {# day} other {# days}}',
+      startsToday: '{done} of {target, plural, one {# day} other {# days}} · starts today',
+      reached: '{done} of {target, plural, one {# day} other {# days}} · done for this week',
       // new (K5): a focus saved on review day starts the next day
       startsTomorrow: 'Starts tomorrow',
       pick: 'Pick one small step for this week.',

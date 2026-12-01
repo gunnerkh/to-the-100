@@ -165,6 +165,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 
 - Progress bar: neutral fill on a neutral track, with the words always beside it. Not a second ring.
 - Screen reader: "This week's focus, Activity. Walk 20 minutes after lunch. 3 of 5 days. Button."
+- **One-off ideas (target 1 day, 1 Dec 2026):** same states with "0 of 1 day · starts today", "0 of 1 day" and "1 of 1 day · done for this week" (full bar). Tapping still opens focus detail; the card never marks anything done. The progress keys are ICU plurals on `target`. Rules: [weekly review 8.1](weekly-review.md#81-the-focus-library-check-type-and-target-one-off-ideas-1-dec-2026).
 - **Fit rule:** at default text the card's title starts on the first screen, fully visible, on 390 x 844 and 360 x 800 (team decision, 29 Nov). The rest may continue below.
 
 ### 6. Your areas: the pillar row (slot F)

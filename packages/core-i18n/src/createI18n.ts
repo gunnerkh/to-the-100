@@ -5,6 +5,7 @@ import { az } from './consts/az'
 import { en } from './consts/en'
 import { ja } from './consts/ja'
 import { defaultLanguage, pseudoLanguage, supportedLanguages } from './consts/locales'
+import { installIntlPolyfills } from './intlPolyfills'
 import { pseudoLocalizeTree } from './pseudoLocalize'
 import type { SupportedLanguage, TranslationTree } from './types'
 
@@ -41,7 +42,9 @@ export const resolveLanguage = (preferredLocales: readonly string[]): SupportedL
 }
 
 // Creates an isolated, synchronously initialised i18next instance with ICU message format.
+// Installs the Intl plural polyfills first, so plurals and ordinals format on Hermes too.
 export const createI18n = (options: CreateI18nOptions): I18nInstance => {
+  installIntlPolyfills()
   const instance = i18next.createInstance()
   instance.use(ICU)
   void instance.init({
