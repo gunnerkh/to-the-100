@@ -7,6 +7,7 @@ import {
   restedFromCheckIns,
   sleepFromNightlyHours,
   smokingDaysFromCheckIns,
+  tobaccoInputForQuitPlan,
   withWeeklyReviewInputs,
   type CheckInDay,
   type ScoreResult,
@@ -15,7 +16,7 @@ import {
 } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInRecord } from '@tothe100/platform-storage'
-import { isLimitAnswered } from './checkInAnswers'
+import { checkInDayFor, isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 
@@ -71,12 +72,27 @@ export type CheckInScoringContext = {
   health: HealthCoverageReport | null
   // Weekly review answers (weekly_answers, periodic_answers), when the review store is open.
   weekly?: WeeklyReviewSources
+  // Quit mode's quit date, a check-in day "YYYY-MM-DD" (decision 54); null or left out when quit mode is off.
+  quitDate?: string | null
+}
+
+// Smoke-free from the check-ins. In quit mode the quit date is day 1 and scores 0; points start on the next check-in
+// day (decision 54, scoring spec 6.3). Only when the onboarding answer gave a tobacco input, so the consent gate stays,
+// and only for someone who smokes tobacco: the quit plan rule is about smoking, so a vaper's level is left as it is.
+const tobaccoFor = (
+  base: ScoringInput['tobacco'],
+  days: readonly CheckInDay[],
+  { now, quitDate }: Pick<CheckInScoringContext, 'now' | 'quitDate'>,
+): ScoringInput['tobacco'] => {
+  if (!base) return undefined
+  if (!quitDate || base.status !== 'current') return { ...base, smokingDaysLast7: smokingDaysFromCheckIns(days) }
+  return tobaccoInputForQuitPlan({ quitDate, checkInDay: checkInDayFor(now), smokingAtHome: base.smokingAtHome, checkInDays: days })
 }
 
 export const toCheckInScoringInput = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
-  { now, country, dateKeys, health }: CheckInScoringContext,
+  { now, country, dateKeys, health, quitDate }: CheckInScoringContext,
 ): ScoringInput => {
   const activity = health ? activityFromDailySteps(health.days.map((day) => day.steps), { lastDayIsToday: true }) : undefined
   const base = toScoringInput(answers, { now, country, health: activity ? { activity, sleep: undefined } : null })
@@ -92,7 +108,7 @@ export const toCheckInScoringInput = (
     alcohol,
     mood: moodFromCheckIns(days) ?? base.mood,
     sleep: sleep ? { ...sleep, ...rested } : undefined,
-    tobacco: base.tobacco ? { ...base.tobacco, smokingDaysLast7: smokingDaysFromCheckIns(days) } : undefined,
+    tobacco: tobaccoFor(base.tobacco, days, { now, quitDate }),
   }
 }
 

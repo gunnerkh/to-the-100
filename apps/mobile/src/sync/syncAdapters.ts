@@ -1,13 +1,16 @@
-import type {
-  CheckInRepository,
-  CheckInSyncRecord,
-  ConsentSyncRecord,
-  ConsentSyncRepository,
-  FoodDayRepository,
-  FoodDaySyncRecord,
-  SyncOutboxEntry,
-  SyncOutboxRepository,
-  SyncStateRepository,
+import {
+  isConsentMarketSetting,
+  type CheckInRepository,
+  type CheckInSyncRecord,
+  type ConsentSyncRecord,
+  type ConsentSyncRepository,
+  type FoodDayRepository,
+  type FoodDaySyncRecord,
+  type SyncOutboxEntry,
+  type SyncOutboxRepository,
+  type SyncStateRepository,
+  type UserSettingsRepository,
+  type UserSettingsSyncRecord,
 } from '@tothe100/platform-storage'
 import { syncTables, type Outbox, type OutboxEntry, type SyncRecord, type SyncStore, type SyncTable } from '@tothe100/platform-sync'
 import type { TableSyncRepository } from './tableSync'
@@ -96,6 +99,19 @@ export const toConsentSyncRecord = (record: SyncRecord): ConsentSyncRecord | nul
   }
 }
 
+/** The consent market row (`user_settings`, architecture 13.4). A row without a market this app knows is not stored. */
+export const toUserSettingsSyncRecord = (record: SyncRecord): UserSettingsSyncRecord | null => {
+  const fields: Record<string, unknown> = record
+  if (!isConsentMarketSetting(fields.consentMarket)) return null
+  return {
+    id: record.id,
+    updatedAt: record.updatedAt,
+    deleted: record.deleted,
+    deviceId: record.deviceId,
+    consentMarket: fields.consentMarket,
+  }
+}
+
 const foodSources: readonly FoodDaySyncRecord['source'][] = ['tap', 'photo', 'voice']
 
 /** A food day from the server. Records without a day or a known source are not stored. */
@@ -140,19 +156,26 @@ export const localSyncTable = <TRecord extends SyncRecord>(
   listIds: () => repository.listIds(),
 })
 
-/** The tables this app keeps locally: consents, check-ins, food days and the weekly review tables (not its local state). */
+/**
+ * The tables this app keeps locally: the consent market, consents, check-ins, food days and the weekly review tables
+ * (not its local state).
+ */
 export const localSyncTables = ({
+  userSettings,
   consents,
   checkIns,
   foodDays,
   weekly,
 }: {
+  /** The consent market row; syncs without the health-data consent (platform-storage createUserSettingsRepository). */
+  userSettings?: UserSettingsRepository
   /** Append-only history: pulled decisions are added, never edited (platform-storage createConsentSyncRepository). */
   consents?: ConsentSyncRepository
   checkIns: CheckInRepository
   foodDays: FoodDayRepository
   weekly: WeeklySyncRepositories
 }): LocalSyncTables => ({
+  ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
   checkins: localSyncTable(checkIns, toCheckInSyncRecord),
   food_days: localSyncTable(foodDays, toFoodDaySyncRecord),
@@ -161,8 +184,13 @@ export const localSyncTables = ({
   focus: localSyncTable(weekly.focus, toFocusSyncRecord),
 })
 
-/** The tables to pull: exactly those with a local copy, in the order platform-sync lists them. */
-export const pullTablesFor = (tables: LocalSyncTables): readonly SyncTable[] => syncTables.filter((table) => tables[table] !== undefined)
+// The consent market, then consent decisions, before every other table: platform-sync's `firstTables` (architecture
+// 13.4, "Sync order as built"). The client reorders the pull list the same way; listing it here keeps the two equal.
+const firstPullTables: readonly SyncTable[] = ['user_settings', 'consents']
+
+/** The tables to pull: exactly those with a local copy, in the order a pass pulls them. */
+export const pullTablesFor = (tables: LocalSyncTables): readonly SyncTable[] =>
+  [...firstPullTables, ...syncTables.filter((table) => !firstPullTables.includes(table))].filter((table) => tables[table] !== undefined)
 
 export type SyncStoreAdapterOptions = {
   tables: LocalSyncTables

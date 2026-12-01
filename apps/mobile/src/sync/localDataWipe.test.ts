@@ -18,6 +18,7 @@ const fakeSteps = (marker = new Map<string, string>()) => {
     signOut: async () => void done.push('signOut'),
     deleteDatabase: async () => void done.push('deleteDatabase'),
     cancelNotifications: async () => void done.push('cancelNotifications'),
+    removeDeviceSettings: async () => void done.push('removeDeviceSettings'),
   }
   return { steps, done, marker }
 }
@@ -37,14 +38,14 @@ describe('finishPendingWipe', () => {
     expect(marker.has(wipePendingKey)).toBe(true)
 
     expect(await finishPendingWipe(steps)).toBe(true)
-    expect(done).toEqual(['signOut', 'signOut', 'deleteDatabase', 'cancelNotifications'])
+    expect(done).toEqual(['signOut', 'signOut', 'deleteDatabase', 'cancelNotifications', 'removeDeviceSettings'])
     expect(marker.has(wipePendingKey)).toBe(false)
   })
 
   it('finishes a keep-session wipe (account mismatch) without signing out', async () => {
     const { steps, done } = fakeSteps(new Map([[wipePendingKey, 'keepSession']]))
     expect(await finishPendingWipe(steps)).toBe(true)
-    expect(done).toEqual(['deleteDatabase', 'cancelNotifications'])
+    expect(done).toEqual(['deleteDatabase', 'cancelNotifications', 'removeDeviceSettings'])
   })
 
   it('keeps the marker when a step fails again, so the start after that tries again', async () => {
