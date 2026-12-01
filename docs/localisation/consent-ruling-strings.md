@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.2 (in the app) |
+| Version | 0.3 (`healthOff.body` redrafted for decision 51, not yet in the app; 0.2 in the app) |
 | Owner | Seima (localisation). English: Halimat. Legal and health wording: Dr. Fatima, then counsel per market |
 | Last updated | 1 December 2026 |
 | Source | [Consent ruling, 30 Nov 2026](../compliance/consent-ruling-2026-11-30.md) (required changes 3-5), [snap-confirm 15](../design/snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026), decision 44, Halimat's final English in [other-screens, "Consent ruling copy"](../design/other-screens.md#consent-ruling-copy-halimat-30-nov-2026) |
@@ -44,7 +44,7 @@ Halimat's final English (other-screens, "Consent ruling copy" 2) added the rest 
 | `me.privacy.healthData` | Health information for your score | Balınız üçün sağlamlıq məlumatları | スコアに使う健康情報 | Row label. "sağlamlıq məlumatları" / 「健康情報」 as in the health-data checkbox |
 | `me.privacy.healthDataHelper` | Used only to build your score and suggestions. | Yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunur. | スコアと提案をつくるためだけに使います。 | Reuses `onboarding.consent.pointUse` (AZ moved to the passive, as a row helper has no "we" subject; JA identical) |
 | `me.privacy.healthOff.title` | Turn off use of your health information? | Sağlamlıq məlumatlarınızdan istifadə söndürülsün? | 健康情報の利用をオフにしますか？ | Same pattern as `aiOff.title` |
-| `me.privacy.healthOff.body` | Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me. | Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz. | スコア、各項目のレベル、週のふりかえりはオフになります。すでに保存した記録はそのまま残ります。マイページから、またオンにできます。 | G02, G40, G38; "area levels" is new G101. "Saved stays" matches `aiOff.body` in both languages |
+| `me.privacy.healthOff.body` (**changed 1 Dec 2026**, Dr. Fatima's ruling, decision 51; interim) | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can turn this back on in Me. | Balınız, sahələrin səviyyələri, həftəlik icmal və sağlamlıq göstəriciləri söndürüləcək, {healthApp} tətbiqindən addım və yuxu məlumatları da artıq oxunmayacaq. Məlumat paylaşdığınız insanlar balınızı görməyəcək. Artıq saxladıqlarınız bu telefonda qalır, amma istifadə olunmur. Bunu Profil bölməsində yenidən aça bilərsiniz. | スコア、各項目のレベル、週のふりかえり、健康の数値はオフになり、{healthApp}から歩数と睡眠のデータを読み込むこともなくなります。共有している相手にも、スコアは表示されなくなります。すでに保存した記録はこのスマートフォンに残りますが、使われることはありません。マイページから、またオンにできます。 | **Redrafted, not yet in `az.ts` / `ja.ts`** (the app still has the old text: "Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. …" / 「スコア、各項目のレベル、週のふりかえりはオフになります。すでに保存した記録はそのまま残ります。…」). Sulaman to paste with the English change. G02, G13, G40, G38, G101; `{healthApp}` bare, no AZ suffix (G86, G87). From F15 replaced by `bodyWithDelete` ([inventory](string-inventory.md) rows 582, 586). Needs a native legal reader |
 | `me.privacy.healthOff.confirm` · `.cancel` | Turn off · Keep on | Söndürün · Açıq saxlayın | オフにする · オンのままにする | G95 |
 
 ## 4. Health-data consent first (decision 44)
