@@ -431,6 +431,15 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 
 See [scoring spec](../scoring/scoring-spec.md) for the rules.
 
+### 6.1 Follow-ups (1 Dec 2026, Hirao; no code changed yet)
+
+1. **`releasedOn` next to `version` (Halimat, [pillar detail](../design/pillar-detail.md), her answers on branch `halimat-answers-day1`).** `ScoringConfig` gains `releasedOn: string` (ISO date, `YYYY-MM-DD`), set once when a config version is locked and never changed after, so "Method version {version} · {date}" on the area detail and How your score works shows it. The date is formatted per locale in the app; the config holds only the ISO value. A `core-scoring` test checks every exported config has a valid `releasedOn` that is not in the future. Owner: whoever next touches `core-scoring` (about 0.5 day with the screen change); it doesn't change any score, so it needs no new config version.
+2. **Decision 54: the quit date scores 0 Smoke-free points; points start on the next check-in day.** **The engine does not do this today, and nothing does it yet.** Checked in the code: `core-scoring` has no quit date. `scoreSmokeFree` reads only `tobacco.status` and `yearsSinceQuit`, and the only thing that fills them is the onboarding answer (`firstScore.ts`, `yearsSinceQuitFor(stoppedAgo)`). The app's quit date is used only to plan the check-in's Smoke-free card (`checkInAnswers.ts`: `day >= quitDate`, which correctly asks on the quit day itself). Scoring spec 6.3 says "once the quit date has passed", which doesn't name the day boundary. Change needed:
+   - `core-scoring`: a pure `tobaccoInputForQuitPlan({ quitDate, checkInDay, smokingDaysLast7, smokingAtHome })`. When `checkInDay <= quitDate` it returns `status: 'current'` (0 points in config v1). From `checkInDay > quitDate` it returns `formerSmoker` with `yearsSinceQuit` counted from the day after the quit date. Exported from `index.ts`; the app builds the scoring input with it.
+   - The app passes the **check-in day** (04:00 boundary, `checkInDayFor`, the same function the check-in uses), never the calendar date, so a quit date of 2 Dec scores 0 until 04:00 on 3 Dec.
+   - Tests: quit day at 23:00 → 0; next day at 03:59 → 0; at 04:00 → the quit-under-1-year band; 3 slips in the last 7 days → current (quit mode, 6.3).
+   - Scoring spec 6.3 (Kataoka and Dr. Fatima): "from the check-in day after the quit date (the day starts at 04:00)". It is a rule change for scores, so the next config version records it in its release notes.
+
 ## 7. AI pipeline
 
 ### 7.1 Food photos
