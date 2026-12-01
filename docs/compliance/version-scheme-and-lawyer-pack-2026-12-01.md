@@ -1,6 +1,6 @@
 # Health-consent versions, K5 disclosure, lawyer pack and the health-off dialog: Dr. Fatima, 1 Dec 2026
 
-The founder approved this task on 1 Dec 2026. **Guidance, not legal or medical advice.** Items marked **(verify)** go to counsel in that market. Background: [F8 and consent answers](f8-and-consent-answers-2026-12-01.md), [consent ruling](consent-ruling-2026-11-30.md), [architecture 13.3](../architecture/architecture.md#133-health-data-consent-versions-proposal-1-dec-2026-hirao-dr-fatima-to-confirm), [compliance 3.3](compliance.md#33-consent-matrix).
+The founder approved this task on 1 Dec 2026. **Guidance, not legal or medical advice.** Items marked **(verify)** go to counsel in that market. Background: [F8 and consent answers](f8-and-consent-answers-2026-12-01.md), [consent ruling](consent-ruling-2026-11-30.md), [architecture 13.3](../architecture/architecture.md#133-health-data-consent-versions-1-dec-2026-hirao-ruled-by-dr-fatima-with-changes-c1-c7), [compliance 3.3](compliance.md#33-consent-matrix).
 
 ## 1. Hirao's health-consent version scheme (architecture 13.3)
 
