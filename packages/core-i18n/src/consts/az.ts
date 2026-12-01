@@ -1365,6 +1365,9 @@ export const az: TranslationResource = {
       healthOff: {
         title: 'Sağlamlıq məlumatlarınızdan istifadə söndürülsün?',
         body: 'Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz.',
+        // From F15 (decision 51; inventory row 586). {healthApp} stays bare, no suffix (G86, G87).
+        bodyWithDelete:
+          'Balınız, sahələrin səviyyələri, həftəlik icmal və sağlamlıq göstəriciləri söndürüləcək, {healthApp} tətbiqindən addım və yuxu məlumatları da artıq oxunmayacaq. Məlumat paylaşdığınız insanlar balınızı görməyəcək. Artıq saxladıqlarınız bu telefonda qalır, amma istifadə olunmur. Profil bölməsində onları silə və ya bunu yenidən aça bilərsiniz.',
         // Its own paragraph, only while AI reading is on.
         aiLine: 'Şəkil və səsin süni intellektlə oxunması da söndürüləcək.',
         confirm: 'Söndürün',

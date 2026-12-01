@@ -189,6 +189,8 @@ Why an epoch, not only tombstones: a second phone that was offline can hold new,
 
 If the server call fails, nothing on the phone is deleted, and the user can try again. If the wipe is interrupted, the wipe marker finishes it on the next start (already built).
 
+**Deletion receipt (added 1 Dec 2026, [architecture 5.4.1](architecture.md#541-account-delete-retry-after-the-token-expires-1-dec-2026-hirao-founder-approved-the-round)).** Before step 3 the phone saves a random receipt in secure storage and sends only its SHA-256 (`receiptHash`); `account_deletion_start` records the hash in `private.account_deletion_receipts` in the same transaction as `delete_user_data`. When the answer was lost (`unknown`), "Try again" and the next app start ask the read-only, JWT-free `account-deletion-status` with the receipt: `deleted` goes straight to step 4, `not_found` sends step 3 again with the same receipt. This keeps the retry working after the access token expires (about 1 hour) and the auth user is gone. Gunduz: about 2.5 days more (5.4.1).
+
 **Family and buddies.** Rows that point at the user go with `delete_user_data` (buddy links, family membership). If a family payer deletes the account, the group ends and members return to Free, as when a payer leaves (decision 27). Their own data is untouched.
 
 Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple calls with fakes in tests).
@@ -217,6 +219,9 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E18 | App lock on, user switches away for 30 seconds, then 90 seconds | 30 s: no lock, cover only; 90 s: locked (decision 52) |
 | E19 | Health deleted on phone A; user signs in on a new phone B (or reinstalls on A) | B fetches `health_import_since()` before its first Health read; only days after the erase are imported (decision 53) |
 | E20 | Same as E19, but B is offline at first start | No Health read until the check succeeds; Home shows "no data yet" |
+| E21 | Account deletion: the answer is lost, "Try again" more than an hour later (token expired, auth user gone) | The stored receipt is checked with `account-deletion-status`: `deleted`, so the phone wipes and shows Welcome. No sign-in needed (architecture 5.4.1) |
+| E22 | Account deletion: the answer is lost, the app is force-quit, reopened later | The start check finds the receipt; online and `deleted`: wipe, then Welcome. Offline or `not_found`: the app starts as normal and nothing is deleted without a tap |
+| E23 | Account deletion: the session was dropped (refresh refused) but the database belongs to an account | Never treated as "no account". With a receipt, the status check decides; without one, `failed` (true: nothing was sent). A receipt for a different account is dropped without a call |
 
 ## 8. Test strategy
 
@@ -242,6 +247,8 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | Delete my account | 1 day (screens, flow, result states) | 3 days (`delete-account`, deletion log, retry job; Apple re-sign-in, wipe additions, `createDeleteAccount`) |
 | Tests across the above | 1.5 days | 1.5 days (two-phone and deletion integration, the phone erase) |
 | **Total** | **about 8 days** | **about 9.5 days**, after the phone part of the consent versions (architecture 13.4, about 3 days) |
+
+Added 1 Dec 2026: the deletion receipt (architecture 5.4.1, E21-E23): Gunduz about 2.5 days, Sulaman 0.5 day (review and device run), Malik 0.5 day (DA11-DA13).
 
 Plus Malik about 2 days (test cases, Maestro flows, device run), and copy from Halimat, Seima and Dr. Fatima before the screens merge.
 
