@@ -327,23 +327,21 @@ figcaption b{display:block;font-size:15px;margin-bottom:4px}
 
 <!-- HS9 consent off iOS -->
 <figure>
-<figcaption><b>HS9 · Score consent off · iPhone 390</b><span class="tag spec">H1</span></figcaption>
+<figcaption><b>HS9 · Score consent off · iPhone 390</b><span class="tag spec">H1 · F6</span></figcaption>
 <div class="phone ios">
   <div class="status"><span>9:41</span><span class="sys"><i></i><i></i><i></i></span></div>
   <div class="scr">
     <header class="hd"><p class="greet">Good evening, Leyla</p><p class="date">Saturday 12 December</p></header>
     <section class="card score" data-k="score"><div class="ringrow"><div class="ring off"><div></div></div></div><div class="txt"><p class="b">To-the-100 score</p><p class="tx">Your score is off · <span class="lnk">Turn it on</span></p><p class="s"><span class="lnk">How it works</span></p></div></section>
     <section class="card today" data-k="today"><h2>Today</h2><div class="rows">
-      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div>
-      <div class="li"><span class="tick"></span><span class="lab">Sleep</span><span class="val">Confirm in check-in</span></div>
-      <div class="li"><span class="tick no"></span><span class="lab">Steps</span><span class="val">No step data · <span class="lnk">Check settings</span></span></div></div>
+      <div class="li"><span class="tick"></span><span class="lab">Check-in</span><span class="val">3 questions</span></div></div>
       <div class="acts pair"><span class="btn pri" data-k="checkin">Start check-in</span><span class="btn sbtn">Snap or say a meal</span></div></section>
     <section class="card"><h2>Family</h2><p class="tx">Health habits stick better with someone you know.</p><div class="btnrow"><span class="btn sbtn">Invite a buddy</span></div></section>
   </div>
   <nav class="tabs"><span class="on"><i></i>Home</span><span><i></i>Progress</span><span><i></i>Family</span><span><i></i>Me</span></nav>
   <div class="fold"><span>fold · 714 pt</span></div>
 </div>
-<ul class="notes"><li>Track-only ring, nothing inside. One status line is the only nudge. No review, focus, areas, Health numbers or Areas to add.</li><li>Check-in still works (Sleep, Mood, Food; no Alcohol or Smoke-free, daily check-in 8). Answers stay on the phone until Dr. Fatima rules on open point 4.</li><li>Also what Home shows after onboarding without consent (screen 8 says "add data to see your score").</li></ul>
+<ul class="notes"><li>Track-only ring, nothing inside. One status line is the only nudge. No review, focus, areas, Health numbers or Areas to add.</li><li><b>Updated 1 Dec 2026 (F6, Dr. Fatima):</b> Today shows the Check-in row only. No Sleep or Steps row (<code>home.today.sleepRow</code>, <code>home.today.stepsRow</code> not rendered): no health values on Home without the score consent (<a href="../score-display-rules.md#priority-table">score display rules H1</a>, area detail test 24). No "Check settings" link either, since there is no Steps row to carry it.</li><li>Check-in still works (Sleep, Mood, Food; no Alcohol or Smoke-free, daily check-in 8). Answers stay on the phone until Dr. Fatima rules on open point 4.</li><li>Also what Home shows after onboarding without consent (screen 8 says "add data to see your score").</li></ul>
 </figure>
 </div>
 

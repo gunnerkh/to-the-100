@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 30 Nov 2026 (Halimat). Dr. Fatima's answers to F1-F8 added the same day ([section](#dr-fatimas-answers-f1-f8-30-nov-2026)); copy changed in 4.1, 4.2, 5.3, 5.5, 6.1, 7, 16 and tests 15-15b. Every step and card with final English copy, the first-review rules, monthly and quarterly blocks, what is stored, how the review updates the score and focus, the focus picker, edit after done, skipped week, offline, consent off, 200% text, AZ/JA length risks, accessibility and test cases. What changed since the 29 Nov draft is listed in [Build notes for Sulaman](#build-notes-for-sulaman) |
+| Status | **1.0 for build**, 30 Nov 2026 (Halimat). Dr. Fatima's answers to F1-F8 added the same day ([section](#dr-fatimas-answers-f1-f8-30-nov-2026)); copy changed in 4.1, 4.2, 5.3, 5.5, 6.1, 7, 16 and tests 15-15b. **1 Dec 2026:** new 8.1 (focus library check type and target; one-off ideas with a 1-day target; ICU plurals for the focus progress keys) and tests 34-38. Every step and card with final English copy, the first-review rules, monthly and quarterly blocks, what is stored, how the review updates the score and focus, the focus picker, edit after done, skipped week, offline, consent off, 200% text, AZ/JA length risks, accessibility and test cases. What changed since the 29 Nov draft is listed in [Build notes for Sulaman](#build-notes-for-sulaman) |
 | Goal | A rewarding 1-minute look back, the slower-changing answers, and one focus for next week |
 | Entry points | Home review card (review day); the review-day reminder; Progress → Past weekly reviews (continue or change answers) |
 | Related | [PRD F5](../product/prd.md), [scoring spec 5, 6.1, 6.4, 6.7, 6.10, 6.11, 8, 9](../scoring/scoring-spec.md), [glossary](../process/glossary.md) (G40 weekly review, G41 focus), [string inventory 276-305](../localisation/string-inventory.md), [score display rules](score-display-rules.md), [Home](home-and-pillars.md), [daily check-in](daily-check-in.md), [paywall 3.6](paywall.md#3-when-the-paywall-appears) |
@@ -129,8 +129,8 @@ Shown top to bottom, in this order. Nothing on it can be answered.
 | "One thing we noticed" card heading | One thing we noticed | `weeklyReview.week.noticedTitle` | Plus only, not the first review, an insight qualifies (4.2) |
 | Plus teaser (Free users), a text link, not a card | See a personal insight here each week with Plus | `weeklyReview.week.insightTeaser` **new** | Free user, not the first review, online, at most once a calendar month ([paywall 3.6](paywall.md#3-when-the-paywall-appears)) |
 | Focus result card | "This week's focus · Activity" / "Walk 20 minutes after lunch" / bar / "4 of 5 days" | `home.focus.title`, `home.focus.days` (reused, as built in `en.ts`); the action from the focus library | A focus exists for this week |
-| Focus target reached | 5 of 5 days · done for this week | `home.focus.reached` (reused) | Progress ≥ target |
-| Focus with 0 days | The action only, **no bar and no count** | — | Progress = 0. "0 of 5" is never shown in the review |
+| Focus target reached | 5 of 5 days · done for this week (one-off idea: "1 of 1 day · done for this week", 8.1) | `home.focus.reached` (reused, ICU plural on `target`, 8.1) | Progress ≥ target |
+| Focus with 0 days | The action only, **no bar and no count** | — | Progress = 0. "0 of 5" (or "0 of 1") is never shown in the review |
 | Primary | Continue | `common.continue` | Always |
 
 - The score card is **not a button** here (no trip to How your score works in the middle of the review). Only "See why" and "See what changed" are links; they push their screen and Back returns to step 1.
@@ -358,7 +358,7 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 - No candidate (for example fewer than 6 areas and none measured but Smoke-free): the onboarding main focus area. Nothing at all: the line and ideas are left out and only "Choose another area" shows.
 
 **Ideas**
-- Three from the focus library (content file, not config) for that area, in library order, minus this week's action and minus ideas that don't fit the user: typical day (no "walk after lunch" ideas for shift or night work), wheelchair users (no step ideas), quit mode. Each idea has a stable id, its text and its target days ("5 days").
+- Three from the focus library (content file, not config) for that area, in library order, minus this week's action and minus ideas that don't fit the user: typical day (no "walk after lunch" ideas for shift or night work), wheelchair users (no step ideas), quit mode, and one-off ideas already done in the last 4 focus weeks (8.1). Each idea has a stable id, its text, its check type and its target days ("5 days"; one-off ideas "1 day", 8.1).
 - "Keep this week's focus" shows only when a focus exists this week and isn't one of the three.
 - **Nothing is pre-selected.** One tap ticks one answer; tapping another moves the tick. There is no way to un-tick except choosing another answer; saving with nothing ticked keeps this week's focus.
 
@@ -370,7 +370,60 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 - Writes next week's `focus` row (`week_start` = review day + 1): the ticked idea's area and action id, `progress_days` 0. "Keep" or nothing ticked: a copy of this week's area and action. No focus this week and nothing ticked: no row (Home shows "Pick one small step for this week.", `home.focus.pick`).
 - If the saved area is not the suggested one, the suggested area is written to `dismissed_pillars` on the new row.
 - Marks the review done (Build notes, `completed_at`), closes to Home and shows the toast. "See you next {weekday}." uses the user's review day. The toast is announced and stays at least 4 seconds. **Changed in 1.0:** the closing line is in the toast at every size (no second line in the footer), so the footer keeps one button.
-- **Home after saving on review day:** the focus card shows the new focus with **"Starts tomorrow"** in place of the bar (`home.focus.startsTomorrow` **new**, [Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)). From tomorrow it reads "0 of 5 days · starts today", then counts.
+- **Home after saving on review day:** the focus card shows the new focus with **"Starts tomorrow"** in place of the bar (`home.focus.startsTomorrow` **new**, [Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)). From tomorrow it reads "0 of 5 days · starts today" (a one-off idea: "0 of 1 day · starts today", 8.1), then counts.
+- **A one-off focus that was done this week** (8.1) is never copied forward: no "Keep" answer for it, and with nothing ticked no row is written, so Home shows "Pick one small step for this week."
+
+### 8.1 The focus library: check type and target (one-off ideas, 1 Dec 2026)
+
+Every focus library entry (content file) has: a stable `id` (≤ 64 characters), its area, its text key (`focusIdea.<pillarId>.<id>`), a **check type** (`automatic` or `tap`, team decision K6) and a **target** in days (`targetDays`). Most ideas are habits with a target of 3 to 7 days. A few are **one-off ideas** with a target of **1 day**.
+
+**Which ideas may have a 1-day target.** All four must be true; a content-file test fails the build otherwise:
+1. **It's done once and then it's done.** Doing it a second time in the same week adds nothing (a conversation, setting something up). A habit is never 1 day, even a hard one: "Go to bed by 23:00" or "A 10-minute walk after dinner" stay at their normal targets.
+2. **Check type is `tap`.** The phone can't see a one-off action, and an `automatic` check measures repeated behaviour. `targetDays: 1` with `checkType: 'automatic'` is invalid.
+3. **A bigger target would make it unreachable or absurd.** With 5 days the user would be asked to have the same talk five times, or would see "1 of 5 days" all week, which reads as failing.
+4. **Dr. Fatima has checked the wording** (no health claim, no blame of anyone), as for every idea.
+
+**v1 library: exactly one one-off idea,** `focusIdea.smokeFree.smokeFreeHome` "Talk with the people you live with about smoking outside" (check type `tap`, target 1; Dr. Fatima F8, 1 Dec 2026; [area detail 11](pillar-detail.md#11-smoke-free)). Shown only when the home answer is "someone". A "get a reading" idea for Health numbers would also be one-off, but waits for the usability round (team decision K4). Hirao: `targetDays` must accept 1 (1-7).
+
+**Home's focus card** ([Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)) uses the same states and keys as any focus; only the numbers and the plural change:
+
+| State | Card | Bar |
+|---|---|---|
+| Saved on review day | "Starts tomorrow" | None |
+| First day of the focus | "0 of 1 day · starts today" (`home.focus.startsToday`) | Empty |
+| Not done yet, later days | "0 of 1 day" (`home.focus.days`) | Empty |
+| Done (today, or yesterday marked before 12:00) | "1 of 1 day · done for this week" (`home.focus.reached`) | Full. No praise word, no confetti, no colour change |
+
+The "0 of 1 day" line is plain and neutral, as "0 of 5 days" is on a first day. Screen reader: "This week's focus, Smoke-free. Talk with the people you live with about smoking outside. 1 of 1 day, done for this week. Button."
+
+**Tapping the card** opens **focus detail**, as for every focus (Home 5). The card itself never marks anything done: one tap target, one behaviour, and no risk of a scroll ticking it by accident. In focus detail (K6):
+- Not done: primary **"Done today"**. Before 12:00, the yesterday option from K6 also shows, **but only for a day inside this focus's own counting range** (a focus chosen today can't mark yesterday).
+- Done: "Done today" is replaced by the reached line "1 of 1 day · done for this week" and a text link **"Undo"** for the rest of that check-in day (K6 undo rule). Undo brings back "0 of 1 day" and the "Done today" button. After that check-in day ends, no undo and no button: for a one-off, a second "Done today" in the same week would count nothing, so it isn't offered. ("Change focus" stays.)
+- Focus detail is still to be specced in full (K6 item 6); these are the one-off rules it must follow.
+
+**"Make it my focus" mid-week (area detail 13, K2).** The one-off keeps its own target: "normal target" means the action's library target, which is 1 here. So:
+- **Changing to it:** it counts from today, "0 of 1 day · starts today", and can be done the same day. Never a target cut to the days left (K2) and never the old focus's target.
+- **Changing away from it after it was done:** its 1 day stays counted in its history (K2); the new focus shows its own target from today.
+- **Offering it again:** once a one-off idea has been counted in a focus week, it isn't offered as an idea (area detail 5.3, the picker's three ideas, "Keep") for the rest of that week **and the next 4 focus weeks**, the same window as `dismissed_pillars`. It comes from the last 4 `focus` rows (action id with a counted day), so no new column. After that it may be offered again while the home answer is still "someone". Not done in its week: no such rule, it can be kept or offered again at once.
+
+**How the weekly review counts it.**
+- Counted days are 0 or 1 (`done_days` holds at most one date, H9; `progress_days` at most 1). Reached = 1. Focus progress never changes the score and adds no "What went well" line (4.1).
+- **Step 1, focus result card:** done: full bar and "1 of 1 day · done for this week". Not done: the action only, no bar and no count (the "Focus with 0 days" row), so "0 of 1 day" never appears in the review.
+- **Step 5, focus picker:** done: no "Keep this week's focus" and not among the three ideas (rule above); nothing ticked writes no row. Not done: "Keep" is offered as usual, and next week starts again at "0 of 1 day".
+- **Skipped review:** a done one-off is not carried over (the carried-over focus would read "done" for a week the user never did it in); Home shows "Pick one small step for this week." A not-done one-off is carried over as usual.
+
+**Strings: ICU plurals on `target`** (Seima, aligned with her one/other conversion; whole sentence inside each branch so AZ and JA can reorder). English is final:
+
+| Key | English (ICU) | Renders |
+|---|---|---|
+| `home.focus.days` | `{target, plural, one {{done} of # day} other {{done} of # days}}` | "0 of 1 day" · "3 of 5 days" |
+| `home.focus.reached` | `{target, plural, one {{done} of # day · done for this week} other {{done} of # days · done for this week}}` | "1 of 1 day · done for this week" · "5 of 5 days · done for this week" |
+| `home.focus.startsToday` | `{target, plural, one {{done} of # day · starts today} other {{done} of # days · starts today}}` | "0 of 1 day · starts today" · "0 of 5 days · starts today" |
+
+- The plural is on `target`, not `done` ("0 of 1 day", "1 of 5 days").
+- **AZ:** `one` and `other` are the same text (no plural noun after a number; the "Günlər: {done}/#" pattern from batch 3 rows 211-213, with the row 213 fix "bu həftəlik tamamlandı" for `reached`).
+- **JA:** CLDR gives Japanese only `other`, so a `one` branch is never chosen; keep `one` and `other` identical for the shared structure. **Check (Seima, native reviewer):** with target 1 the batch 3 pattern gives 「1日中0日」, and 「1日中」 reads as いちにちじゅう ("all day long"). If it does, use an `=1` branch (exact match, works in JA) with a different shape, for example 「{done}/1日」; Seima's call.
+- `home.focus.a11yLabel` takes the rendered progress line, so it needs no change.
 
 ## 9. What is stored (unanswered is not "no")
 
@@ -564,6 +617,11 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks only b
 31. Open the review on review day, Close after step 1: Home shows "Finish your weekly review"; tapping it opens the first screen not yet reached; after "Save my week" the card is gone (K1).
 32. Plus user, 20 days of data, 4 alcohol-free nights averaging 7 h 40 and 4 nights after drinks averaging 7 h: "You slept 40 minutes longer on alcohol-free nights." The reverse data shows no card and no placeholder (K2).
 33. Focus "A 10-minute walk after dinner" (tap type): "Done today" twice on one day counts 1; at 11:00 "Done today" for yesterday counts; at 13:00 yesterday can't be marked (K6).
+34. One-off focus "Talk with the people you live with about smoking outside" (8.1), saved in the review: Home "Starts tomorrow"; next day "0 of 1 day · starts today", empty bar; day after "0 of 1 day". Never "1 of 1 days" or "0 of 1 days" in EN.
+35. Same focus, tap the Home card: focus detail opens, nothing is marked. "Done today": Home shows "1 of 1 day · done for this week", full bar, no colour change. Focus detail shows "Undo" until the check-in day ends; Undo returns "0 of 1 day". Next day: no "Done today" and no Undo.
+36. Content-file test: an idea with `targetDays: 1` and `checkType: 'automatic'` fails; `smokeFree.smokeFreeHome` has `tap` and 1.
+37. One-off done this week, review day: step 1 shows "1 of 1 day · done for this week"; step 5 has no "Keep" and doesn't list it; Save with nothing ticked writes no row; Home "Pick one small step for this week."; it isn't offered for the next 4 focus weeks. Not done: step 1 shows the action only (no "0 of 1"); "Keep" is offered.
+38. Plurals, all three languages: target 1 and 5 with done 0 and 1 render from the ICU keys in 8.1; JA shows no 「1日中」 if Seima uses the `=1` branch.
 
 ## 19. Wireframes
 
@@ -672,6 +730,8 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 **Changed** (inventory rows; Seima redoes AZ and JA): 277 `weeklyReview.week.stepsDays`, 278 `.alcoholFreeDays`, 281 `.focusResult` (**retired**: step 1 reuses the Home focus card keys), 284 `.smokeFreeDays`, 285 `q.conversationDays`, 286 `q.inPersonOrPhone` (+ buttons), 287 `q.strengthDays`, 288 `q.sittingHours`, 289 `q.screenHours`, 290 `q.cigarettes`, 291 `q.quitOffer`, 292 `q.missedDays`, 293 `monthly.intro`, 297 `typicalDay.onFeet`, 301-304 renamed from `weeklyReview.goal.*` to `weeklyReview.focus.*` (`title`, `keep`, `otherArea`, `save`), 305 `goal.closing` **retired** (now in `focus.savedToast`).
 
 **New:** `weeklyReview.week.title`, `.insightTeaser`, `.vegetableDays`, `.sleepNights`, `.checkInDays`; `weeklyReview.typicalDay.helper`; `weeklyReview.value.days`, `.hours`, `.cigarettes`; `weeklyReview.sameAsLastWeek`; `weeklyReview.q.halfAndHalf`, `.strengthHelper`, `.strengthLogged`, `.sittingHoursAll`, `.sittingHelper`, `.quitOfferOpen`; `weeklyReview.otherDays.helper`, `.add`, `.added`, `.foodQuestion`, `.limitQuestion`, `.drinksTitle`; `weeklyReview.who5.timeFrame` and the five statements and six answers (licensed text, per language); `weeklyReview.weight.title`; `weeklyReview.quarterly.intro`, `.purpose1`, `.purpose2`, purpose answers, close people answers; `weeklyReview.waist.title`; `weeklyReview.focus.ideasFor`, `.savedToast`; `weeklyReview.areaPicker.title`, `.helper`; `weeklyReview.edit.open`, `.hint`; `weeklyReview.continue`; `weeklyReview.moreBelow`; `weeklyReview.step.time` (plural minutes), `.questions`, `.monthly`, `.quarterly`, `.last`; `weeklyReview.catchUp.tag`, `.conversationDays`, `.strengthDays`, `.sittingHours`, `.screenHours`, `.cigarettes`; `home.focus.startsTomorrow`; `common.clear`, `common.changesSaved`, `common.done` (move from `checkIn` or alias).
+
+**Changed 1 Dec 2026 (one-off focus ideas, 8.1):** `home.focus.days`, `home.focus.reached`, `home.focus.startsToday` become ICU plurals on `target` (one / other in EN, AZ and JA; exact English in 8.1). No new keys.
 
 **From Dr. Fatima's answers (30 Nov):** new `weeklyReview.who5.instruction` (licensed), `weeklyReview.q.quitOfferZero`, `weeklyReview.quarterly.purposeHelper`; changed `weeklyReview.q.quitOffer`, `.q.strengthHelper`, `.insight.sleepAlcohol` (string 280), purpose answers, `weeklyReview.quarterly.closePeople` (and the onboarding screen 7 string); 293 `weeklyReview.monthly.intro` **retired** (the official instruction replaces it).
 

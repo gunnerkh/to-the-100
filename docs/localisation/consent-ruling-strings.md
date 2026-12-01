@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| Version | 0.1 (drafts) |
+| Version | 0.2 (in the app) |
 | Owner | Seima (localisation). English: Halimat. Legal and health wording: Dr. Fatima, then counsel per market |
-| Last updated | 30 November 2026 |
-| Source | [Consent ruling, 30 Nov 2026](../compliance/consent-ruling-2026-11-30.md) (required changes 3-5), [snap-confirm 15](../design/snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026), decision 44 |
-| Status | **Drafts, not in the locale files.** Sulaman is adding the keys; I paste these into `az.ts` and `ja.ts` after his PR merges. Halimat may still change the English: if she does, these rows go back to me. Nothing here is native-approved, and every row is **LEGAL** |
+| Last updated | 1 December 2026 |
+| Source | [Consent ruling, 30 Nov 2026](../compliance/consent-ruling-2026-11-30.md) (required changes 3-5), [snap-confirm 15](../design/snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026), decision 44, Halimat's final English in [other-screens, "Consent ruling copy"](../design/other-screens.md#consent-ruling-copy-halimat-30-nov-2026) |
+| Status | **Sections 1-3 are in `az.ts` and `ja.ts`** (1 Dec 2026, on top of Sulaman's keys from #89), marked "Seima-reviewed, needs native legal reader". Section 4 is **not** in the app: no keys and no English yet. Nothing here is native-approved, and every row is **LEGAL**. Also listed as rows 576-584 in the [string inventory](string-inventory.md#ai-consent-and-me--privacy-and-data-consent-ruling-keys-in-the-app-1-dec-2026) |
 
-Key names in *italics* are my guesses. Sulaman's PR decides the real names; I'll match them when I paste.
+**Real key names (from #89).** `aiConsent.checkboxLabel` became `aiConsent.statementCheckbox`. `aiConsent.tickBoxError` and `me.privacy.healthOff.aiLine` kept my names. Halimat's English for sections 1-3 is word for word the English below, so no translation needed re-checking for that reason.
 
 ## 1. The AI statement (sticky footer, above "Agree and continue")
 
@@ -16,7 +16,7 @@ Ruling change 4: the statement names health information. The rest of the sentenc
 
 | Key | English (ruling) | AZ draft | JA draft | Notes |
 |---|---|---|---|---|
-| `aiConsent.statement` (changed) | By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. | “Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。 | **Both use brackets** so the phrase covers the whole list, not only lab reports. A relative clause before the list ("sağlamlıq məlumatlarımı göstərə bilən yemək şəkillərimi…") would seem to cover only the photos. JA 「いずれも」 makes "all of these" explicit. "health information": AZ "sağlamlıq məlumatları" and JA 「健康情報」, as in the health-data consent checkbox. AZ: no suffix on `{AI_VENDOR_NAME}` (G96). Length: AZ about 300 characters, JA about 130; in the sticky footer at 200% text this is 8-10 lines in AZ. Sulaman and Malik should check that the button stays visible (it scrolls with the line, ruling 2) |
+| `aiConsent.statement` (changed, in app) | By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. | “Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。 | **Both use brackets** so the phrase covers the whole list, not only lab reports. A relative clause before the list ("sağlamlıq məlumatlarımı göstərə bilən yemək şəkillərimi…") would seem to cover only the photos. JA 「いずれも」 makes "all of these" explicit. "health information": AZ "sağlamlıq məlumatları" and JA 「健康情報」, as in the health-data consent checkbox. AZ: no suffix on `{AI_VENDOR_NAME}` (G96). Length: AZ about 300 characters, JA about 130; in the sticky footer at 200% text this is 8-10 lines in AZ. Sulaman and Malik should check that the button stays visible (it scrolls with the line, ruling 2) |
 
 ## 2. Checkbox variant (per-market setting, on for Azerbaijan)
 
@@ -26,8 +26,8 @@ The setting is per **market**, not per language: someone in Azerbaijan can use t
 
 | Key | English | AZ draft | JA draft | Notes |
 |---|---|---|---|---|
-| *`aiConsent.checkboxLabel`* | *(Seima's proposed English)* I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. | To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam. | 上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。 | AZ ends "…razıyam", like the health-data checkbox (`onboarding.consent.checkbox.az`). Ruling 2 says Azerbaijani law may need written or e-signed consent, so **counsel must confirm the AZ text before release** (AZ lawyer question 7) |
-| *`aiConsent.tickBoxError`* | Tick the box to continue. | Davam etmək üçün xanaya işarə qoyun. | 続けるには、チェックを入れてください。 | Same wording as the health-data error (`onboarding.consent.tickBoxError`: "xanaya işarə qoyun", 「チェックを入れてください」). Calm, no blame. Shown inline under the box and announced by the screen reader |
+| `aiConsent.statementCheckbox` (in app) | *(Halimat's final English, same as my proposal)* I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. | To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam. | 上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。 | AZ ends "…razıyam", like the health-data checkbox (`onboarding.consent.checkbox.az`). Ruling 2 says Azerbaijani law may need written or e-signed consent, so **counsel must confirm the AZ text before release** (AZ lawyer question 7) |
+| `aiConsent.tickBoxError` (in app) | Tick the box to continue. | Davam etmək üçün xanaya işarə qoyun. | 続けるには、チェックを入れてください。 | Same wording as the health-data error (`onboarding.consent.tickBoxError`: "xanaya işarə qoyun", 「チェックを入れてください」). Calm, no blame. Shown inline under the box and announced by the screen reader |
 
 ## 3. Turning off the health-data consent (cascade)
 
@@ -35,13 +35,23 @@ Ruling 3: turning off the health-data consent also turns off AI reading. The hea
 
 | Key | English (ruling) | AZ draft | JA draft | Notes |
 |---|---|---|---|---|
-| *`me.privacy.healthOff.aiLine`* | AI reading of photos and voice will turn off too. | Şəkil və səsin süni intellektlə oxunması da sönəcək. | AIによる写真・音声の読み取りもオフになります。 | Uses the setting row's name (G91: AZ "Şəkil və səsin süni intellektlə oxunması", JA 「AIによる写真・音声の読み取り」), so people can find the row in Me afterwards. AZ "sönəcək" matches "Söndürün" (G95). Neutral, no warning tone |
+| `me.privacy.healthOff.aiLine` (in app) | AI reading of photos and voice will turn off too. | Şəkil və səsin süni intellektlə oxunması da söndürüləcək. | AIによる写真・音声の読み取りもオフになります。 | Uses the setting row's name (G91: AZ "Şəkil və səsin süni intellektlə oxunması", JA 「AIによる写真・音声の読み取り」), so people can find the row in Me afterwards. **AZ changed on paste** from "sönəcək" to "söndürüləcək", to match the dialog body and title ("söndürülsün"). Neutral, no warning tone |
+
+Halimat's final English (other-screens, "Consent ruling copy" 2) added the rest of the dialog and the Me row. Translated on paste, 1 Dec 2026:
+
+| Key | English (Halimat) | AZ (in app) | JA (in app) | Notes |
+|---|---|---|---|---|
+| `me.privacy.healthData` | Health information for your score | Balınız üçün sağlamlıq məlumatları | スコアに使う健康情報 | Row label. "sağlamlıq məlumatları" / 「健康情報」 as in the health-data checkbox |
+| `me.privacy.healthDataHelper` | Used only to build your score and suggestions. | Yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunur. | スコアと提案をつくるためだけに使います。 | Reuses `onboarding.consent.pointUse` (AZ moved to the passive, as a row helper has no "we" subject; JA identical) |
+| `me.privacy.healthOff.title` | Turn off use of your health information? | Sağlamlıq məlumatlarınızdan istifadə söndürülsün? | 健康情報の利用をオフにしますか？ | Same pattern as `aiOff.title` |
+| `me.privacy.healthOff.body` | Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me. | Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz. | スコア、各項目のレベル、週のふりかえりはオフになります。すでに保存した記録はそのまま残ります。マイページから、またオンにできます。 | G02, G40, G38; "area levels" is new G101. "Saved stays" matches `aiOff.body` in both languages |
+| `me.privacy.healthOff.confirm` · `.cancel` | Turn off · Keep on | Söndürün · Açıq saxlayın | オフにする · オンのままにする | G95 |
 
 ## 4. Health-data consent first (decision 44)
 
 When Snap or say (or a lab report import) needs AI reading and the health-data consent is off, the user sees the health-data consent first, then the AI consent. If they decline the health-data consent, no AI screen follows and they go back to where they were (ruling 3). **That return needs no message**, like the AI "No" in snap-confirm 15.3.
 
-**No English exists yet for this flow.** The ruling and decision 44 describe the order, not the words. The two lines below are **my placeholder English** so the AZ and JA are ready; Halimat writes the real English, and I'll re-check the translations against it.
+**Not in the app (1 Dec 2026).** #89 added no keys for this, and Halimat's "Consent ruling copy" has no lines for it, so nothing was pasted. **No English exists yet for this flow.** The ruling and decision 44 describe the order, not the words. The two lines below are **my placeholder English** so the AZ and JA are ready; Halimat writes the real English, and I'll re-check the translations against it.
 
 | Key | English | AZ draft | JA draft | Notes |
 |---|---|---|---|---|
