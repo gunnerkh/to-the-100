@@ -103,6 +103,9 @@ export type NextStepContext = {
   wheelchair: boolean
   typicalDay: TypicalDay | null
   focus: CurrentFocus | null
+  // Today (the check-in day) is the quit plan's quit date: day 1 (section 11, decision 54). Picked from the quit date,
+  // never from the points.
+  isQuitDayOne?: boolean
 }
 
 // 5.1: the line and button to add an area for the first time.
@@ -155,6 +158,9 @@ const buildingStepFor = (context: NextStepContext, progress: PillarProgress): Ne
 
 const smokeFreeStepFor = (context: NextStepContext): NextStep | null => {
   const status = context.input?.tobacco?.status
+  // Day 1 has a plan already, so no "Start a quit plan". TODO(Sulaman): "Open your quit plan" (`pillar.smokeFree.openQuit`,
+  // section 11) once the key and the quit plan screen exist.
+  if (status === 'current' && context.isQuitDayOne) return { kind: 'info', lineKey: 'pillar.smokeFree.quitDayOne', action: null }
   if (status === 'current') return { kind: 'info', lineKey: 'pillar.smokeFree.quitBody', action: 'startQuit' }
   if (status === 'vapeOnly') return { kind: 'info', lineKey: 'pillar.smokeFree.vapeQuit', action: 'startQuit' }
   // Never smoked or quit: the home idea only when someone smokes at home (F8), else rule 2 or "rises each year".

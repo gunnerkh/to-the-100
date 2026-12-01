@@ -1,12 +1,19 @@
 /**
  * The sign-out wipe (architecture 5.3.3): the database, its key, the session, the outbox and cursors (both inside the
- * database) and the scheduled notifications. Account deletion (5.4) uses the same wipe after the server deletion.
+ * database), the scheduled notifications and the app lock setting. Account deletion (5.4) uses the same wipe after the
+ * server deletion.
  *
  * A marker in secure storage is written first and cleared last. If the app stops half way, the next start finds the
  * marker and finishes the wipe before it opens the database, so a crash never leaves a bound database without a
  * session, or a key without its file.
  */
 export const wipePendingKey = 'tothe100.wipe-pending.v1'
+
+/**
+ * The app lock setting in secure storage (F15 plan 3, "Storage"; local only, never synced). The wipe removes it (plan
+ * E15). The onboarding answer "Lock the app" lives in the database and goes with it.
+ */
+export const appLockSettingKey = 'tothe100.app-lock.v1'
 
 /**
  * `signOut`: sign-out and account deletion. `keepSession`: the account mismatch screen's "Delete the data on this
@@ -30,6 +37,12 @@ export type PendingWipeSteps = {
   /** Closes the connection if there is one, deletes the database file (and `-wal`, `-shm`), then the key. */
   deleteDatabase: () => Promise<void>
   cancelNotifications: () => Promise<void>
+  /**
+   * Removes the phone-only settings kept outside the database: the app lock setting (`appLockSettingKey`). Removing one
+   * that isn't there is not an error.
+   * TODO(Sulaman): also empty the export folder (`cacheDirectory/export/`, F15 plan 4) once Export my data writes it.
+   */
+  removeDeviceSettings: () => Promise<void>
 }
 
 export type LocalDataWipeSteps = PendingWipeSteps & {
@@ -37,10 +50,18 @@ export type LocalDataWipeSteps = PendingWipeSteps & {
   stopSync: () => Promise<void>
 }
 
-const finish = async ({ marker, signOut, deleteDatabase, cancelNotifications }: PendingWipeSteps, mode: WipeMode) => {
+/** The app's `removeDeviceSettings` over secure storage (platform-storage's `expoSecureKeyStore` in the app). */
+export const removeDeviceSettingsFrom =
+  (secureStore: Pick<WipeMarkerStore, 'removeItem'>) =>
+  async (): Promise<void> => {
+    await secureStore.removeItem(appLockSettingKey)
+  }
+
+const finish = async ({ marker, signOut, deleteDatabase, cancelNotifications, removeDeviceSettings }: PendingWipeSteps, mode: WipeMode) => {
   if (mode === 'signOut') await signOut()
   await deleteDatabase()
   await cancelNotifications()
+  await removeDeviceSettings()
   await marker.removeItem(wipePendingKey)
 }
 

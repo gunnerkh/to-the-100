@@ -49,9 +49,9 @@ export const createAppDeleteAccountOnServer =
 
 /**
  * The phone part of account deletion: the existing wipe (architecture 5.3.3), which also removes the Health import
- * floor and the erase state with the database.
+ * floor and the erase state with the database, and the app lock setting from secure storage (F12, plan E15). The export
+ * folder joins the wipe when Export my data writes one (`PendingWipeSteps.removeDeviceSettings`).
  */
 export const createAppWipePhone = (openSync: () => Promise<DeletionSync>) => async (): Promise<void> => {
-  // TODO(Sulaman): also remove the app lock setting and the export folder once those exist (plan E15).
   await (await openSync()).wipe('signOut')
 }
