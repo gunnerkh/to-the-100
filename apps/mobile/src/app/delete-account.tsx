@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react'
 import { Platform } from 'react-native'
 import { createFakeDeleteAccountOnServer, currentAccountDeleteFake, fakeContextFor } from '../accountDeleteFake'
 import { DeleteAccountScreen } from '../components'
+import { useAppLock } from '../hooks'
 import { appSeedFlags, isDebugSeedEnabled } from '../debugSeed'
 import { openAppSync, resetAppServices } from '../onboardingServices'
 import { createAppDeleteAccountContext, createAppDeleteAccountOnServer, createAppWipePhone } from '../privacyDeletionServices'
@@ -25,6 +26,7 @@ const servicesForThisVisit = () => {
 const DeleteAccountRoute = () => {
   const router = useRouter()
   const services = useMemo(servicesForThisVisit, [])
+  const { confirmIdentity } = useAppLock()
   const onDeleted = useCallback(() => {
     router.dismissAll()
     router.replace('/')
@@ -35,6 +37,7 @@ const DeleteAccountRoute = () => {
       deleteAccountOnServer={services.deleteAccountOnServer}
       loadContext={services.loadContext}
       wipePhone={appWipePhone}
+      confirmIdentity={confirmIdentity}
       onDeleted={onDeleted}
       onClose={() => router.back()}
     />

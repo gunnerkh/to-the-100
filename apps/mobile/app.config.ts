@@ -56,6 +56,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-sqlite', { useSQLCipher: true }],
     // No Face ID prompt: the database key is not biometric-protected (app lock is a separate feature).
     ['expo-secure-store', { faceIDPermission: false }],
+    // F15 app lock (plan 3, platform setup): the Face ID usage text (translated in ./locales) and Android's
+    // USE_BIOMETRIC. The release-safety test fails a build without them.
+    ['expo-local-authentication', { faceIDPermission: englishLocale.ios.NSFaceIDUsageDescription }],
     // HealthKit entitlement and the read-only usage text. No write text and no background-delivery
     // entitlement: the app reads only while it is open.
     [

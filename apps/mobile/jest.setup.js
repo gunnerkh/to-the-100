@@ -8,3 +8,6 @@ jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: true, 
 // Camera, gallery and resizing are native. Tests pass a fake SnapCapture, so these only stop the modules loading.
 jest.mock('expo-image-picker', () => ({}))
 jest.mock('expo-image-manipulator', () => ({}))
+// App lock's native modules. Tests pass fake AppLockServices, so these only stop the modules loading.
+jest.mock('expo-local-authentication', () => ({ SecurityLevel: { NONE: 0, SECRET: 1, BIOMETRIC_WEAK: 2, BIOMETRIC_STRONG: 3 } }))
+jest.mock('expo-screen-capture', () => ({}))
