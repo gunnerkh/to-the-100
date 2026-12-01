@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.2 (adds rows 576-584, the consent ruling keys now in the app, under section 9 "Me tab"; row 236 notes the focus plurals. 1.1 added section 7a: area detail and How your score works, F8, with AZ and JA drafts; rows 253, 255 changed, 262, 263 retired, 265, 266 split) |
+| Version | 1.3 (1 Dec 2026, Halimat: row 523 and 582 English changed; rows 585 `scoreInfo.smokeFreeQuit` and 586-597 deleting health information added; AZ and JA for these are Seima's to draft). 1.2 (adds rows 576-584, the consent ruling keys now in the app, under section 9 "Me tab"; row 236 notes the focus plurals. 1.1 added section 7a: area detail and How your score works, F8, with AZ and JA drafts; rows 253, 255 changed, 262, 263 retired, 265, 266 split) |
 | Owner | Seima (localisation). Key names checked with Sulaman; English fixes to agree with Halimat; health strings to Dr. Fatima |
 | Last updated | 1 December 2026 |
 | Source | Every quoted user-facing string in `docs/design/*.md` (README, onboarding, daily-check-in, home-and-pillars, weekly-review, other-screens, notifications, score-display-rules), plus the four new strings recommended in `docs/design/wireframes/README.md` |
@@ -631,13 +631,13 @@ All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2).
 
 | # | Key | English | AZ draft | JA draft | Notes | Flags |
 |---|---|---|---|---|---|---|
-| 517 | `pillar.smokeFree.risesEachYear` | Your points rise each year after quitting. Nothing else to add here. | Tərk etdikdən sonra xallarınız hər il artır. Burada başqa əlavə ediləcək bir şey yoxdur. | やめてから、点数は毎年上がります。ここで追加するものは、ほかにありません。 | — | HW |
+| 517 | `pillar.smokeFree.risesEachYear` | Your points rise each year after quitting. Nothing else to add here. | Tərk etdikdən sonra xallarınız hər il artır. Burada başqa əlavə ediləcək bir şey yoxdur. | やめてから、点数は毎年上がります。ここで追加するものは、ほかにありません。 | **Same "each year" problem as row 523; waiting for Dr. Fatima** (pillar-detail 18.3 item 3). Hold the translation. Row 538 likewise | HW |
 | 518 | `pillar.smokeFree.vapeQuit` | A quit plan works for vaping too, when you're ready. | Hazır olanda tərk etmə planı elektron siqaret üçün də işləyir. | 準備ができたら、禁煙プランは電子たばこにも使えます。 | **Dr. Fatima, JA:** in Japan 加熱式たばこ (IQOS and similar) is very common and **is tobacco**. 電子たばこ means liquid vapes. The onboarding answer must keep them apart | HW, GL G53, LOC |
 | 519 | `pillar.smokeFree.quitBody` | When you're ready, a quit plan helps one day at a time. | Hazır olanda tərk etmə planı sizə gündən-günə kömək edəcək. | 準備ができたら、禁煙プランが1日ずつ支えます。 | No pressure | HW, GL G53 |
 | 520 | `pillar.smokeFree.quitDate` | Your quit date is {date}. | Tərk etmə tarixiniz: {date}. | 禁煙開始日は{date}です。 | — | PZ |
 | 521 | `pillar.smokeFree.openQuit` | Open your quit plan | Tərk etmə planınızı açın | 禁煙プランを開く | — | GL G53 |
 | 522 | `pillar.smokeFree.quitDay` | Day {day} of your quit plan. | Tərk etmə planınızın {day, selectordinal, one {#-ci} few {#-cü} many {#-cı} other {#-cu}} günü. | 禁煙プラン{day}日目です。 | AZ ordinal as row 421 | PZ, GL G53, NR |
-| 523 | `pillar.smokeFree.pointsFromQuit` | Points start from your quit date and rise each year after. | Xallar tərk etmə tarixinizdən başlayır və sonra hər il artır. | 点数は禁煙開始日から始まり、その後は毎年上がります。 | — | HW |
+| 523 | `pillar.smokeFree.pointsFromQuit` | **Changed (1 Dec 2026, Dr. Fatima's wording):** Points start from your quit date and rise over the years after. | **Seima to redraft.** Old draft said "hər il" (each year): Xallar tərk etmə tarixinizdən başlayır və sonra hər il artır. | **Seima to redraft.** Old draft said 「毎年」 (each year): 点数は禁煙開始日から始まり、その後は毎年上がります。 | Points rise in steps (scoring spec 6.3), not every year ([version scheme 2](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#2-k5-smoke-free-disclosure-scoreinfosmokefreequit)). English approved | HW |
 | 524 | `pillar.smokeFree.tobaccoStatus.name` | Tobacco and nicotine | Tütün və nikotin | たばこ・ニコチン | — | GL G11 |
 | 525 | `…tobaccoStatus.status.never` | Never used tobacco or nicotine | Heç vaxt tütün və ya nikotin istifadə etməmisiniz | たばこ・ニコチンは使ったことがない | — | HW |
 | 526 | `…tobaccoStatus.status.quit` | Quit {years, plural, one {# year} other {# years}} ago | {years, plural, other {# il}} əvvəl tərk etmisiniz | {years, plural, other {#年}}前にやめた | — | HW, PZ |
@@ -702,6 +702,7 @@ All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2).
 | 573 | `scoreInfo.areaRowA11y` | {area}. Up to {weight} points. Research: {level}. | {area}. Ən çox {weight} xal. Elmi əsas: {level}. | {area}。最大{weight}点。研究の裏付け：{level}。 | Screen reader | PZ, A11Y |
 | 574 | `scoreInfo.fitnessComingSoon` | Functional test (2 points): coming soon | Funksional test (2 xal): tezliklə | 体力テスト（2点）：近日対応予定 | — | — |
 | 575 | `scoreInfo.change.updated` · `scoreInfo.change.paused` | Scoring updated on {date}. · {area} isn't counted right now. It comes back when new data arrives. | Hesablama yeniləndi: {date}. · {area} sahəsi hazırda hesablanmır. Yeni məlumat gələndə yenidən sayılacaq. | {date}に計算方法を更新しました。 · {area}は、今はスコアに入っていません。新しいデータが届くと、また加わります。 | Never "dropped", "lost", "expired" | PZ |
+| 585 | `scoreInfo.smokeFreeQuit` | **New (1 Dec 2026, K5 condition, Dr. Fatima's co-signed wording):** For people who smoke, this area counts 0 points until their quit date. From that date it gives part of the points, with more after 1, 5 and 15 years. | **Seima to draft** | **Seima to draft** | Third line of the Smoke-free row on How your score works (pillar-detail 14.3). General method text, never the user's state. Keep "people who smoke" (not "smoke or vape": vaping scores 3). The 1, 5 and 15 follow the `smokeFree` config bands; if they change, this changes. AZ: no suffix on the numbers | HW, LEN |
 
 **Length (LEN) at 200% text, AZ on 360 x 800:** rows 382, 396, 403, 405, 439, 440, 448 and 572 run 50-90% over the English. They all wrap and none truncates, but Malik should screenshot Fitness and strength, Health numbers and Mood area detail, plus the How your score works group headings, in AZ (pillar-detail 22, test 29).
 
@@ -836,7 +837,26 @@ Source: Halimat's final English ([other-screens, "Consent ruling copy"](../desig
 | 579 | `me.privacy.healthData` | Health information for your score | Balınız üçün sağlamlıq məlumatları | スコアに使う健康情報 | Row label | LEGAL, GL G02 |
 | 580 | `me.privacy.healthDataHelper` | Used only to build your score and suggestions. | Yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunur. | スコアと提案をつくるためだけに使います。 | Same words as `onboarding.consent.pointUse` | LEGAL, HW |
 | 581 | `me.privacy.healthOff.title` | Turn off use of your health information? | Sağlamlıq məlumatlarınızdan istifadə söndürülsün? | 健康情報の利用をオフにしますか？ | Same pattern as `aiOff.title` | LEGAL |
-| 582 | `me.privacy.healthOff.body` | Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me. | Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz. | スコア、各項目のレベル、週のふりかえりはオフになります。すでに保存した記録はそのまま残ります。マイページから、またオンにできます。 | "area levels": no glossary term yet; proposed G101 | LEGAL, GL G04, G38, G40, NR |
+| 582 | `me.privacy.healthOff.body` | **Changed (1 Dec 2026, Dr. Fatima's fuller wording, decision 51):** Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can turn this back on in Me. To delete everything, use Delete my account. | **Seima to redraft** (in-app AZ is the old text) | **Seima to redraft** (in-app JA is the old text) | Interim, until row 586 ships (F15). `{healthApp}` = Apple Health / Health Connect, no AZ suffix. "Delete my account" = row 355's name. Spec: [other-screens, Health-off and deleting](../design/other-screens.md#health-off-and-deleting-health-information-decision-51-1-dec-2026) | LEGAL, HW, PZ, LEN, GL G38, G40, G101 |
+
+### Me → Privacy and data: deleting health information (decision 51, 1 Dec 2026)
+
+Source: Halimat's English draft ([other-screens, Health-off and deleting](../design/other-screens.md#health-off-and-deleting-health-information-decision-51-1-dec-2026)). Built in F15. **All need Dr. Fatima's check (HW) and Seima's AZ and JA.** Status: English draft; nothing translated.
+
+| # | Key | English | Context | Flags |
+|---|---|---|---|---|
+| 586 | `me.privacy.healthOff.bodyWithDelete` | Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me. | Health-off dialog from F15; replaces row 582 | LEGAL, HW, PZ, LEN |
+| 587 | `me.privacy.deleteHealth.row` · `.rowHelper` | Delete my health information · Your account and settings stay. | Privacy and data row and helper | LEGAL |
+| 588 | `me.privacy.deleteHealth.title` · `.intro` | Delete your health information? · This deletes your health information from this phone. Your account stays, so you can keep using the app. | Step 1 screen | LEGAL, HW |
+| 589 | `me.privacy.deleteHealth.deletedTitle` · `.keptTitle` | What's deleted · What stays | Step 1 headings | — |
+| 590 | `me.privacy.deleteHealth.deleted.answers` · `.logs` · `.numbers` · `.fromHealthApp` · `.tobacco` · `.history` | Your answers from check-ins, weekly reviews and other questions · Meals, activities and extras you logged · Health numbers, waist and weight you added · Steps, sleep and other data copied from {healthApp} · Your tobacco answers and your quit plan · Your score history and focus history | Step 1 list, noun phrases, no full stop | LEGAL, HW, PZ, GL G41, G53 |
+| 591 | `me.privacy.deleteHealth.kept.account` · `.profile` · `.settings` · `.choices` · `.healthApp` | Your account and your plan. Deleting doesn't cancel your plan. · Your profile, like your birth year and height. You can change it in Me. · Your settings, reminders and buddies · A record of what you agreed to and turned off. We have to keep it. · Everything in {healthApp}. We only delete our copy. | Step 1 list | LEGAL, HW, PZ |
+| 592 | `me.privacy.deleteHealth.restartLine` | Your score will start again from the beginning, and the app will read steps and sleep from {healthApp} again. | Step 1, only while health information is on | HW, PZ |
+| 593 | `me.privacy.deleteHealth.exportLine` · `.undoLine` | To keep a copy, export your data first. · This can't be undone. | Step 1; export line only once Export exists; "export your data" is a link | LEGAL |
+| 594 | `me.privacy.deleteHealth.continue` · `.cancel` | Continue · Cancel | Step 1 footer | — |
+| 595 | `me.privacy.deleteHealth.confirmTitle` · `.confirmBody` · `.confirm` · `.keep` | Delete your health information now? · It's deleted from this phone straight away. This can't be undone. · Delete · Keep it | Step 2 dialog | LEGAL |
+| 596 | `me.privacy.deleteHealth.working` · `.doneTitle` · `.doneBody` · `.doneOffLine` · `.done` | Deleting your health information… · Your health information is deleted · Your account and settings are still here. You can start adding again whenever you like. · Your score stays off. You can turn it back on in Me. · Done | Working and done states | — |
+| 597 | `me.privacy.deleteHealth.failedTitle` · `.failedBody` · `.retry` · `.notNow` | Your health information wasn't deleted · Something stopped it, and nothing was changed. You can try again. · Try again · Not now | Failed state; never "error" | — |
 | 583 | `me.privacy.healthOff.aiLine` | AI reading of photos and voice will turn off too. | Şəkil və səsin süni intellektlə oxunması da söndürüləcək. | AIによる写真・音声の読み取りもオフになります。 | Uses the row name (G91). AZ changed from my draft "sönəcək" to match the body | LEGAL, GL G91 |
 | 584 | `me.privacy.healthOff.confirm` · `.cancel` | Turn off · Keep on | Söndürün · Açıq saxlayın | オフにする · オンのままにする | G95 | GL G95 |
 
