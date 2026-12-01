@@ -21,7 +21,28 @@ export type AllowListEntry = {
 
 export const todoPrefix = 'TODO: fix (Seima/Sulaman)'
 
+// The quit plan's "day {day}" in Azerbaijani (glossary G53, Seima, 30 Nov 2026): the ending follows the number inside
+// an ICU `selectordinal`, one branch per CLDR ordinal category (1-ci, 3-cü, 6-cı, 9-cu), so vowel harmony is always
+// right. That is the safe form the placeholder rule asks for; the check only sees "#" with letters after it.
+const azOrdinalDayKeys = [
+  'home.areas.quitPlanDay',
+  'home.areas.quitPlanDayA11yLabel',
+  'pillar.smokeFree.quitDay',
+  'quitPlan.dayHero',
+] as const
+const azOrdinalEndings = ['#-ci', '#-cü', '#-cı', '#-cu'] as const
+const azOrdinalDays: AllowListEntry[] = azOrdinalDayKeys.flatMap((key) =>
+  azOrdinalEndings.map((match) => ({
+    check: 'azSuffix' as const,
+    language: 'az' as const,
+    key,
+    match,
+    reason: 'Seima, 2 Dec 2026 (glossary G53, quit-plan 12): the ending is chosen per CLDR ordinal branch of a selectordinal, so it always matches the number',
+  })),
+)
+
 export const allowList: readonly AllowListEntry[] = [
+  ...azOrdinalDays,
   { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'diagnos*', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
   { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'predict*', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
   { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'how long you will live', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },

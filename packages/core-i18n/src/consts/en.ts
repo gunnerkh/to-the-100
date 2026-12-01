@@ -167,6 +167,10 @@ export const en = {
       questionYesterday: 'Smoke-free yesterday?',
       slipped: 'I slipped',
       slippedReply: "That's okay. Every smoke-free day still counts.",
+      // Vapers in quit mode (quit-plan.md 12.5, decision 59; reply HW signed by Dr. Fatima, 2 Dec 2026)
+      questionVape: 'Vape-free today?',
+      questionVapeYesterday: 'Vape-free yesterday?',
+      slippedReplyVape: "That's okay. Every vape-free day still counts.",
     },
     extras: {
       question: 'Anything extra today?',
@@ -461,6 +465,10 @@ export const en = {
       notAddedA11yLabel: '{area}, not added yet',
       quitPlan: 'Quit plan',
       quitPlanA11yLabel: '{area}. Quit plan',
+      // quit-plan.md 12.1. `day` is a selectordinal in every language so the Azerbaijani ending (1-ci, 3-cü, 6-cı,
+      // 9-cu) can follow the number (glossary G53); English and Japanese only use `other`. Pass `day` as a number.
+      quitPlanDay: 'Quit plan · day {day, selectordinal, other {#}}',
+      quitPlanDayA11yLabel: '{area}. Quit plan, day {day, selectordinal, other {#}}',
     },
     // Development stub for screens Home links to that are not built yet
     notBuilt: {
@@ -491,6 +499,8 @@ export const en = {
       quiet: "A quiet week. That's okay.",
       insightTeaser: 'See a personal insight here each week with Plus',
       smokeFreeDays: '{count, plural, one {# smoke-free day this week} other {# smoke-free days this week}}',
+      // Vapers in quit mode (quit-plan.md 12.5): never "smoke-free days" for a vaper
+      vapeFreeDays: '{count, plural, one {# vape-free day this week} other {# vape-free days this week}}',
       // {steps} is already formatted for the language ("8,000")
       stepsDays: 'Over {steps} steps on {count} of 7 days',
       alcoholFreeDays: '{count, plural, one {# alcohol-free day this week} other {# alcohol-free days this week}}',
@@ -858,10 +868,24 @@ export const en = {
       // Dr. Fatima, 1 Dec 2026 (version-scheme-and-lawyer-pack 2): points rise in steps, not every year.
       // Decision 54 change approved by Dr. Fatima (F10): points start the day after the quit date.
       pointsFromQuit: 'Points start the day after your quit date and rise over the years after.',
-      // Decision 54 (Halimat, pillar-detail 11, 1 Dec 2026; HW: Dr. Fatima): quit date is today, day 1, no points yet.
-      // `pointsStartTomorrow` replaces `pointsFromQuit` on that day.
-      quitDayOne: 'Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day.',
-      pointsStartTomorrow: 'Points start tomorrow, after your first full smoke-free day.',
+      // Decision 54 (Halimat, pillar-detail 11). Changed 2 Dec 2026 (HW signed, Dr. Fatima, vape quit-plan ruling 6,
+      // item 6): "tomorrow" was wrong between 00:00 and 04:00. `{time}` is the check-in day start from config
+      // (`checkIn.dayStartsAt`), formatted with Intl hour and minute. Key names keep "Tomorrow" so code doesn't churn.
+      // `pointsStartTomorrow` replaces `pointsFromQuit` on day 1.
+      quitDayOne: 'Day 1 of your quit plan. Your Smoke-free points start on day 2, from {time}.',
+      pointsStartTomorrow: 'Points start on day 2 of your quit plan, from {time}.',
+      // Quit plan (quit-plan.md 12.1, Halimat, 2 Dec 2026; HW lines signed by Dr. Fatima, 2 Dec 2026)
+      openQuit: 'Open your quit plan',
+      quitDate: 'Your quit date is {date}.',
+      quitDay: 'Day {day, selectordinal, other {#}} of your quit plan.',
+      // Smokers, day 2 and on, 3 or more slip days in 7. Ships only with `scoreInfo.smokeFreeQuit` sentence 3 (K5)
+      pointsPaused: 'Points are paused for now. They come back by themselves after a few smoke-free days.',
+      // Vapers (decision 59). The "go up" lines ship with the engine change (quit-plan 11.3)
+      pointsPausedVape:
+        'Your Smoke-free points are back where they started for now. They go up again by themselves after a few vape-free days.',
+      quitDayOneVape: 'Day 1 of your quit plan. Your Smoke-free points go up on day 2, from {time}.',
+      pointsFromQuitVape: 'Your Smoke-free points stay as they are until your quit date. From the next day, they go up.',
+      pointsUpTomorrowVape: 'Your Smoke-free points go up on day 2 of your quit plan, from {time}.',
       why: 'Being smoke-free is the habit most strongly linked to a longer, healthier life. After quitting, the points go up at 1, 5 and 15 years.',
       tobaccoStatus: {
         name: 'Tobacco and nicotine',
@@ -944,9 +968,73 @@ export const en = {
     areaRowA11y: '{area}. Up to {weight} points. Research: {level}.',
     fitnessComingSoon: 'Functional test (2 points): coming soon',
     // K5 condition, Halimat's final copy with Dr. Fatima's wording (1 Dec 2026); decision 54 change approved by
-    // Dr. Fatima (F10): 0 up to and including the quit date, points from the next day.
+    // Dr. Fatima (F10): 0 up to and including the quit date, points from the next day. Sentence 3 added 2 Dec 2026
+    // (HW pre-approved, vape quit-plan ruling 6, item 1a): the condition for `pillar.smokeFree.pointsPaused`.
+    // Smokers only ("people who smoke"): a vaper's 3-of-7 case goes back to 3, never 0.
     smokeFreeQuit:
-      'For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years.',
+      'For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years. If smoking is reported on 3 or more of the last 7 days, it counts 0 again until that changes.',
+  },
+  // Quit plan (docs/design/quit-plan.md 12.2-12.4, Halimat, 2 Dec 2026). `product` is `vape` (vape is the only
+  // product) or `smoke` (any tobacco, including heated tobacco). HW lines signed by Dr. Fatima, 2 Dec 2026.
+  // `{date}` is passed already formatted (weekday, day, long month).
+  quitPlan: {
+    title: 'Your quit plan',
+    startsOn: 'Starts {date}',
+    dayHero: 'Day {day, selectordinal, other {#}}',
+    quitDateLine: 'Quit date: {date}',
+    freeDays:
+      '{product, select, vape {{count, plural, one {# vape-free day so far} other {# vape-free days so far}}} other {{count, plural, one {# smoke-free day so far} other {# smoke-free days so far}}}}',
+    freeDaysHelper: 'Counted from your daily check-in.',
+    howTitle: 'How your plan works',
+    how: {
+      checkIn:
+        '{product, select, vape {From your quit date, your daily check-in asks “Vape-free today?”} other {From your quit date, your daily check-in asks “Smoke-free today?”}}',
+      everyDay: 'Your check-in asks every day. Answering takes a few seconds.',
+      slips:
+        '{product, select, vape {If you slip, tap “I slipped”. Your plan carries on, and every vape-free day still counts.} other {If you slip, tap “I slipped”. Your plan carries on, and every smoke-free day still counts.}}',
+    },
+    // HW signed for smokers and vapers, all markets (Q5)
+    support: 'For help with quitting, including nicotine replacement, talk to a pharmacist or your doctor.',
+    changeDate: 'Change quit date',
+    stopLink: 'Stop the quit plan',
+    setup: {
+      title: '{product, select, vape {When do you want to stop vaping?} other {When do you want to stop smoking?}}',
+      helper: 'Pick a day that feels right. You can change it later.',
+      today: 'Today',
+      tomorrow: 'Tomorrow',
+      anotherDay: 'Another day',
+      anotherDayHelper: 'Up to 2 weeks from today',
+      datesA11y: '{count, plural, one {# date below} other {# dates below}}',
+      chooseFirst: 'Choose a day first.',
+      confirm: 'Set my quit date',
+      savedToast: 'Your quit plan is set.',
+      saveError: "Couldn't save your quit date. Try again.",
+    },
+    change: {
+      title: 'Change your quit date',
+      current: 'Your quit date now: {date}',
+      restartNote:
+        "{product, select, vape {Your day count starts again from the new date. The vape-free days you've had stay in your check-ins.} other {Your day count starts again from the new date. The smoke-free days you've had stay in your check-ins.}}",
+      // HW signed
+      pointsRestart:
+        '{product, select, vape {Your Smoke-free points go back to where they started until the day after your new quit date.} other {Smoke-free points start again the day after your new quit date.}}',
+      confirm: 'Save new date',
+      savedToast: 'Quit date changed.',
+    },
+    stop: {
+      title: 'Stop your quit plan?',
+      body: '{product, select, vape {Your quit date is removed and the daily Vape-free question stops. You can start a new plan any time.} other {Your quit date is removed and the daily Smoke-free question stops. You can start a new plan any time.}}',
+      confirm: 'Stop the plan',
+      keep: 'Keep my plan',
+      // HW signed (Q3); the vaper branch asks about vaping and smoking (ruling 2.3)
+      question: '{product, select, vape {Are you vape-free and smoke-free now?} other {Are you smoke-free now?}}',
+      yes: 'Yes, keep my quit date',
+      yesHelper: 'The daily question stops. Your quit date stays {date}.',
+      no: 'No, not right now',
+      noHelper: 'Your quit date is removed. You can start a new plan any time.',
+      toast: 'Quit plan stopped.',
+      keptToast: 'Your quit date is kept.',
+    },
   },
   // Need help? (docs/design/need-help.md 0.4, section 7.1: EN approved by Dr. Fatima). Keys marked new are not in 7.1.
   help: {
