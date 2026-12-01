@@ -285,3 +285,25 @@ describe('Flow helpers', () => {
     }
   })
 })
+
+// A Home link that the Home route sends to a real screen never shows the "not built yet" stub. The ID check above
+// can't see a flow waiting for `home.notBuilt.target.<link>` after its screen is built (both IDs stay in the app), so
+// a stale stub step only failed on a device (F15 test plan F9: `scoreConsent`, decision 55, #112). This reads the
+// links the Home route handles itself and fails when any flow still expects the stub for one of them.
+describe('Home links that are built never expect the "not built yet" stub', () => {
+  const homeRoute = readFileSync(join(mobileSource, 'app', '(tabs)', 'index.tsx'), 'utf8')
+  const routedLinks = new Set([...homeRoute.matchAll(/link\.to === '([A-Za-z]+)'/g)].map((match) => match[1]))
+
+  it('reads the links the Home route handles (and the stub stays the fallback)', () => {
+    expect(routedLinks.has('checkIn')).toBe(true)
+    expect(routedLinks.has('scoreConsent')).toBe(true)
+    expect(homeRoute).toContain("pathname: '/not-built'")
+  })
+
+  it.each(flows.map((flow) => [flow.name, flow] as const))('%s expects the stub only for links that still open it', (_name, flow) => {
+    const stubTargets = idsUsedBy(flow)
+      .map((testId) => /^home\.notBuilt\.target\.([A-Za-z]+)$/.exec(testId)?.[1])
+      .filter((target): target is string => target !== undefined)
+    expect(stubTargets.filter((target) => routedLinks.has(target))).toEqual([])
+  })
+})

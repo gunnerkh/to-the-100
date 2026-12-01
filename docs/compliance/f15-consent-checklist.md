@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 1.0, 1 Dec 2026. **Guidance, not legal or medical advice.** Items marked **(verify)** go to counsel in the lawyer pack (section 7) |
+| Status | 1.1, 1 Dec 2026 (1.1: R4 server part built in #113; new A13; section 9, sign-offs for Round 18). 1.0, 1 Dec 2026. **Guidance, not legal or medical advice.** Items marked **(verify)** go to counsel in the lawyer pack (section 7) |
 | Author | Dr. Fatima (clinical and compliance) |
 | For | Sulaman (screens and phone erase), Gunduz (server erase and `delete-account`), Halimat and Seima (copy), Malik (test cases), Hirao (review) |
 | Founder decisions | **51** (turning health information off keeps the data, unused; a separate two-step "Delete my health information" in F15 deletes it; declining in onboarding still clears the answers), **53** (after that delete, past Health days are never re-imported; new days still come in if health is on), **55** ("Turn it on" opens the health consent; nothing turns on without agreement) |
@@ -59,7 +59,7 @@ Every item is a **must** unless it says "should". IDs are stable so Malik can ma
 - **R1.** `healthImportSince` is set to the **moment of deletion** (not the start of the day). Flooring to midnight would copy back data from earlier that day, which the user just deleted.
 - **R2.** It persists through turning health off and on, a new consent grant, a new Health permission grant, an app update and a consent re-ask after a version floor change. Only account deletion or the sign-out wipe removes it, and then R4 applies.
 - **R3.** Phones that follow another phone's erase (the `health_erased` path) set `healthImportSince` to **no earlier than the server's `erased_at`**. Using the server time is preferred; using the follower's own "now" is also compliant (it can only skip new data, never bring old data back).
-- **R4.** **A new phone, a reinstall or signing in again** to an account with `erased_at` set reads `erased_at` from the server before its first Health read and uses it as the floor. Without this, the 30-day first read on a new phone brings back the deleted days. **Gap in the F15 plan today; Hirao and Gunduz to add it** (sync pull of the user's own epoch row, or return it from `sync_pull`). Phone-only beta: a reinstall has no account to link to, so a fresh install with a fresh consent is a new start; acceptable.
+- **R4.** **A new phone, a reinstall or signing in again** to an account with `erased_at` set reads `erased_at` from the server before its first Health read and uses it as the floor. Without this, the 30-day first read on a new phone brings back the deleted days. **Server part built (#113, 1 Dec 2026):** `public.health_erase_status()` returns the caller's epoch and `erased_at`. Still open: the phone must call it before its first Health read after sign-in, and Malik's fresh-sign-in test (section 8) must pass on a real hosted project. Phone-only beta: a reinstall has no account to link to, so a fresh install with a fresh consent is a new start; acceptable.
 - **R5.** New days come in as usual while health is on; nothing comes in while health is off.
 - **R6.** Copy says what happens: `restartLine` is shown only while health is on. **Change request (Halimat, Seima):** "from today on" should read **"from now on"** to match R1: "Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from now on. To stop that, turn off health information first." The privacy policy already says "from the moment you deleted onwards".
 
@@ -82,6 +82,8 @@ Every item is a **must** unless it says "should". IDs are stable so Malik can ma
 - **A10.** **Consent records after account deletion:** deleted with the account in v1 (A1). Keeping a minimal record (purpose, version, decision, time, a non-reversible id) for a limited period as proof of consent is a counsel question (section 7, L3). Don't build retention until counsel answers.
 - **A11.** Google Play: a **web link** where users can request account deletion without the app, listed in the Play Console Data safety form (Play's account deletion policy) **(verify current Play requirements)**. Apple: deletion starts inside the app (guideline 5.1.1(v)); done.
 - **A12.** Device authentication first when app lock is on; Sign in with Apple users re-authenticate once for the revoke code.
+- **A13.** (Added 1 Dec 2026) **The user's other signed-in phones.** The F15 plan doesn't yet say what another phone does when its account is gone. Before any account-delete text says "your other phones", that phone must run the same wipe (A5) the next time it reaches the server and learns the account is gone, and Malik tests it. Until then, the account-delete text names only "this phone" and "our servers" (Hirao, Gunduz).
+- **A14.** (Added 1 Dec 2026) **A lost answer is not a failure.** `delete-account` answers success once step 1 is done. If the request was sent but no answer came back (timeout, connection dropped), the phone can't know whether the data is gone, so "nothing was changed" may be false (W9). That case needs its own state and copy (section 9.2, item 7). A retry after the server finished must lead to the phone wipe, not to a second "failed" (for example, treat "account no longer exists" after a sent request as done) (Hirao, Sulaman, Gunduz).
 
 ### 3.2 Time limits that this design meets
 
@@ -156,5 +158,57 @@ Applies to step 1 and step 2 of both flows, the done and failed states, the heal
 ## 8. My review in the later round
 
 I will check, on a phone-only build and later on a hosted build: every H, K, B, R, A, W and T item; the AZ and JA screens at 200% text; the policy 0.2 text against what the build does (G2); and Malik's evidence for R1-R4 (a delete at midday leaves the morning's steps out; a second phone and a fresh sign-in don't bring deleted days back). Sign-off is recorded in compliance 3.3.
+
+## 9. F15 round sign-offs, 1 Dec 2026 (Round 18)
+
+Dr. Fatima. Guidance, not legal or medical advice. Founder decisions 52-55 checked in the [decisions log](../product/decisions-log.md).
+
+### 9.1 F10: Smoke-free lines after decision 54: **approved**
+
+| Key | Approved English | Note |
+|---|---|---|
+| `pillar.smokeFree.pointsFromQuit` (inventory 523) | Points start the day after your quit date and rise over the years after. | Replaces "Points start from your quit date…". Shown only before points start (no plan, quit date ahead), so "rise over the years after" looks forward and is true |
+| `scoreInfo.smokeFreeQuit` (inventory 585, K5 condition) | For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years. | Keeps the K5 co-sign condition exactly true with decision 54. Replaces the wording in [version scheme 2](version-scheme-and-lawyer-pack-2026-12-01.md#2-k5-smoke-free-disclosure-scoreinfosmokefreequit) |
+| `pillar.smokeFree.quitDayOne` | Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day. | Also in F10: approved. No praise, pressure or slip warning |
+| `pillar.smokeFree.pointsStartTomorrow` | Points start tomorrow, after your first full smoke-free day. | Also in F10: approved. A slip on day 1 still gives points on day 2 (pillar-detail 11), so the line errs toward encouragement, never toward a promise the score takes back |
+
+- **For Seima (AZ, JA):** translate the meaning "0 up to and including the quit date; points from the next day" (JA e.g. 「禁煙開始日の翌日から」). Avoid a form that reads "until the end of the day after". Area name per G11.
+- **For Halimat and Malik:** pillar-detail test 22 ("Points start from your quit date…") and test 25 ("…until their quit date…") must use the new strings. If the `smokeFree` quit-year bands change, `scoreInfo.smokeFreeQuit` changes with them (HW).
+
+### 9.2 Account-delete copy (Sulaman's draft, `me.privacy.deleteAccount.*`): **changes required**
+
+Checked against W1-W10 and A1-A14. Fine as drafted: two steps; Cancel and Keep account are full buttons next to the action; no countdown; "Delete account" / "Keep account" on step 2 (W2); no "wipe", "lose" or guilt (W3, W4); no health words (W5); the store notice and store link are on step 1 (W7); offline and failed bodies (W9, given item 7); `wipeFailed` keeps the user on the retry.
+
+Required changes (Halimat owns the final words; the suggested table in section 4 is still a safe start):
+1. **Step 1 must list what is deleted and what stays (W1, W3).** Today it has only the intro, the store notice and the Health app line. Add "What's deleted" and "What stays" as in the health delete. Deleted: your account and sign-in; your health information, score history, check-ins and logs; your profile and settings, including reminders and app lock; your buddy connections; your family plan membership (once Family exists). Stays: everything in {healthApp} (we only delete our copy); a paid plan bought in a store, until you cancel it (item 4).
+2. **Two variants for the scope words, chosen by whether the user has a server account (W6, G2, G3).**
+   - No server account (phone-only beta, `noAccount`): intro "This deletes everything To-the-100 has saved on this phone. The app will start again from the beginning."; `confirmBody` "Everything is deleted from this phone straight away. This can't be undone."
+   - Server account: intro "This deletes your account and everything in it, on this phone and on our servers."; `confirmBody` "It's deleted from our servers straight away, and from backup copies within 30 days. This can't be undone."
+   - The draft `confirmBody` "Your account and everything in it are deleted straight away" is **not acceptable** in either build: it implies backups go at once, and it promises a server account where there is none.
+3. **No "your other phones"** in the account text until A13 is built and tested. The health delete may say it once H-S3 passes (the epoch covers it).
+4. **Store notice (W7):** `{store}` comes from the phone's platform, which is wrong for someone who bought on the other platform. Use the store the purchase came from when known (RevenueCat), otherwise neutral wording: "Deleting your account doesn't cancel your paid plan. To stop paying, cancel it in the store where you bought it, before you delete." Keep the "Manage your paid plan" link.
+5. **Export link (W8):** when Export my data ships in the same release (F15 plan 4), step 1 shows `exportLine` as a link, not an extra step.
+6. **Family payer line (A8):** shown only to a family payer, once Family exists: "Your family plan ends, and the people in it go back to the free plan. Their own information isn't deleted."
+7. **Unknown result (W9, A14):** new state for "request sent, no answer". Suggested: title "We couldn't check if your account was deleted", body "Your connection stopped before we heard back. Try again to finish." Buttons "Try again" and "Not now". Never "nothing was changed" there.
+8. **Should:** `wipeFailedBody` adds "It also finishes the next time you open the app." (true: the wipe marker, A5). After a successful delete, onboarding screen 1 shows a one-time line "Your account is deleted." so the user knows it worked.
+9. **W10:** every line, including the new ones, goes through Seima (AZ, JA) and stays LEGAL until counsel answers L6. Malik checks A12 (device authentication first when app lock is on) and that step 1's Continue is not in destructive style (W4).
+
+### 9.3 Scoring spec 6.3 wording for decision 54 (for Hirao): **this wording accepted**
+
+Replace the "Quit mode" and "Years since quitting" bullets with:
+
+> - **Quit mode (decision 54).** The quit date is day 1. Up to and including the quit date, Smoke-free counts 0 (level `quitPlan`), as for current smokers. From the next check-in day (which starts at 04:00 local time, as everywhere in this spec), the user counts as "quit less than 1 year", unless they have reported smoking on 3 or more of the last 7 days, in which case they count as current. Single slips do not change status. Choosing "Today" sets the quit date to the current check-in day.
+> - Years since quitting are counted from the quit date, so the 1, 5 and 15-year steps come on those anniversaries without new input.
+
+Add test case: "Quit mode, today's check-in day is the quit date → Smoke-free = 0, level `quitPlan`; the next check-in day from 04:00, no smoking days reported → 6".
+
+- "Once the quit date has passed" is retired: it doesn't say whether that means midnight or 04:00, or whether the quit date itself counts.
+- **Recommendation, not a condition (Hirao and Kataoka decide):** don't count smoking reported **on the quit date itself** toward the 3-of-7 rule. Decision 54 exists because people often smoke on the morning they quit. Counting that day as a slip works against the same reason.
+- The method text in 9.1 stays true with this wording. If the rule changes, `scoreInfo.smokeFreeQuit` changes too (K5).
+
+### 9.4 Privacy policy and compliance 3.4
+
+- `{DELETE_HEALTH_SERVER_SCOPE}` and the account line: the server part exists (#113). Both stay **pending a real-server test** ([policy 3.1](privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone)). Phone-only wording is used until G3 passes on a hosted project.
+- "Detailed records" corrected: the phone keeps no raw Health samples, only day values and the sleep times the user confirms (Hirao, F15 plan 4). Fixed in the policy (0.3) and [compliance 3.4](compliance.md#34-data-inventory-and-retention).
 
 *This checklist is guidance from the clinical and compliance advisor, not legal or medical advice. Items marked (verify) need a qualified lawyer in that market.*

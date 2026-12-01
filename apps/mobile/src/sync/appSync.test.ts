@@ -167,6 +167,8 @@ describe('createAppSync', () => {
     expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
     expect(server.pushes).toEqual([
       {
+        // The phone's health epoch (F15 5.3): 0 before any erase.
+        p_health_epoch: 0,
         p_table: 'checkins',
         p_records: [
           {

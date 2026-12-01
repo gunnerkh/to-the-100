@@ -10,8 +10,10 @@
 #     health off and on again (decision 51), nothing comes back.
 # The dialog text: health-off-promise.yaml still asserts today's interim `body`; the copy PR that switches to
 # `bodyWithDelete` updates that flow too (the gate in other-screens: both delete rows ship with `bodyWithDelete`).
-# Setup: fresh install, then the `sixAreas` seed. PENDING until F15's delete screens land (IDs:
-# apps/e2e/src/privacyTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+# Setup: fresh install, then the `sixAreas` seed. PENDING until (1) the delete is wired (on main it is a stub that
+# always ends in "wasn't deleted") and (2) `bodyWithDelete` replaces the health-off `body` (gate G1, F15 test plan
+# F6). Steps: docs/qa/f15-test-plan.md section 8 (IDs: apps/e2e/src/privacyTestIds.ts).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my health information with health off, then Turn it on starts from nothing
 tags:

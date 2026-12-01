@@ -131,7 +131,7 @@ describe('Area detail: Smoke-free (section 11, test 22)', () => {
     expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Quit plan')
     expect(screen.getByText("When you're ready, a quit plan helps one day at a time.")).toBeOnTheScreen()
     expect(screen.queryByText(/of 13/)).toBeNull()
-    expect(screen.getByText('Points start from your quit date and rise over the years after.')).toBeOnTheScreen()
+    expect(screen.getByText('Points start the day after your quit date and rise over the years after.')).toBeOnTheScreen()
     expect(screen.getByTestId('area.detail.part.smokeFreeHome')).toHaveTextContent('Your answer: someone smokes inside your home')
     await fireEvent.press(screen.getByTestId('area.detail.nextStep.startQuit'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'quitPlan' })
@@ -212,7 +212,7 @@ describe('How your score works (section 14, tests 25 and 26)', () => {
     expect(screen.getByTestId('scoreInfo.area.alcohol')).toHaveTextContent(/Up to 6 points · Research: Moderate/)
     expect(screen.getByTestId('scoreInfo.area.fitness')).toHaveTextContent(/Functional test \(2 points\): coming soon/)
     expect(screen.getByTestId('scoreInfo.area.smokeFree')).toHaveTextContent(
-      /For people who smoke, this area counts 0 points until their quit date\. From that date it gives part of the points, with more after 1, 5 and 15 years\./,
+      /For people who smoke, this area counts 0 points until the day after their quit date\. From then it gives part of the points, with more after 1, 5 and 15 years\./,
     )
     expect(screen.queryByText(/Research: Good/)).toBeNull()
     expect(screen.getByText(/doesn't diagnose anything or predict how long you'll live/)).toBeOnTheScreen()

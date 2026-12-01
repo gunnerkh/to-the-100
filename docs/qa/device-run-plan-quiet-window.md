@@ -1,12 +1,12 @@
-# Device run plan: the next quiet window (A2, A3, A4, health off)
+# Device run plan: the next quiet window (A2, A3, A4, A5, health off)
 
 | | |
 |---|---|
-| Owner | Malik (QA), 1 Dec 2026. Runs only in the founder's quiet window (decision 50) |
-| Covers | **A2** plurals on Hermes (fixed in #96), **A3** AI consent without the health-data consent (likely fixed in #89), **A4** health off reaches Home at once (fixed in #97), Dr. Fatima's health-off checks ([version-scheme-and-lawyer-pack, section 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-mehprivacyhealthoffbody)), then the rest of the suite and the leftovers of the 1 Dec run ([e2e-run-2026-12-01.md, "Still to run"](e2e-run-2026-12-01.md#still-to-run)) |
+| Owner | Malik (QA), 1 Dec 2026; updated after #112 and #113 (A5 fixed, F15 screens and server parts on main) |
+| Covers | **A2** plurals on Hermes (fixed in #96), **A3** AI consent without the health-data consent (likely fixed in #89), **A4** health off reaches Home at once (fixed in #97), **A5** no Sleep or Steps rows with health off (fixed in #112), Dr. Fatima's health-off checks ([version-scheme-and-lawyer-pack, section 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-mehprivacyhealthoffbody)), then the rest of the suite and the leftovers of the 1 Dec run ([e2e-run-2026-12-01.md, "Still to run"](e2e-run-2026-12-01.md#still-to-run)) |
 | Based on | [e2e.md section 7, quiet-machine checklist](e2e.md#before-a-device-run-quiet-machine-checklist) |
-| Not in this run | F8 flows (`area-*`, `scoreinfo-screen`; still `pending`, the screens aren't built) |
-| Decision 51 | Turning health off **keeps** the saved data; the delete action ("Delete my health information") comes with F15. So in this run "data kept" is the expected result, and the dialog offers no deletion |
+| Not in this run | F8 flows (`area-*`, `scoreinfo-screen`; still `pending`, the screens aren't built). The F15 delete flows unless Sulaman's wiring PR is merged before the window: then add [F15 test plan section 8](f15-test-plan.md#8-from-pending-to-running-when-sulamans-wiring-pr-lands) after section 4 |
+| Decision 51 | Turning health off **keeps** the saved data. "Delete my health information" is on main since #112, but until the wiring lands its delete is a stub that always ends in "wasn't deleted" (nothing changes). So in this run "data kept" is the expected result. Don't tap Delete during the health-off checks (3.4): it would add nothing and could confuse check 6 |
 
 **Estimated length:** founder preparation about 30 minutes, then about **1 h 45 min for the required part** (build and setup, A2, A3, A4, health-off checks) and about **1 h 15 min more** for the rest of the Android suite: about **3 hours** for Android. The optional iOS part adds about 45-60 minutes. Ordered so the required results are in even if the window ends early.
 
@@ -30,7 +30,7 @@
 
 ## 2. Build and setup (about 20 minutes)
 
-From a fresh worktree of `main` with this branch merged (it carries the A5 checks and the K6 subflow fix), in `apps/mobile`:
+From a fresh worktree of `main` (it has the A5 fix and its checks, #112, and the K6 subflow fix), in `apps/mobile`:
 
 | Step | Command | Expected |
 |---|---|---|
@@ -74,14 +74,15 @@ Since #89 the AI reading row opens the health-data consent first when health is 
 
 Manual repro of the 1 Dec steps (3 minutes): fresh install (`adb shell pm clear com.tothe100.app`); onboarding with "Not now" on Your data and every question skipped; Me → Privacy and data → AI reading. **Expected:** the health-data consent screen first; tick, "Agree" → the AI consent screen → "Agree and continue" → both rows On. **Never** "Your choice wasn't saved. Please try again."
 
-### 3.3 A4, health off reaches Home at once (about 5 minutes)
+### 3.3 A4 and A5, health off reaches Home at once, without Sleep or Steps (about 5 minutes)
 
 | Flow | Expected |
 |---|---|
-| `health-off-promise` | **Expected to fail at one step only, A5** (below). Everything before it passes: after "Turn off", Home shows "To-the-100 score is off. Turn it on" at once, no review card, no focus card, no Your areas (A4 fixed by #97). If it fails earlier, A4 is back: record the step |
-| `home-consent-off` | **Expected to fail on A5 only** (the new Sleep and Steps checks); all earlier steps pass as on 1 Dec |
+| `health-off-promise` | **PASS, completely.** After "Turn off", Home shows "To-the-100 score is off. Turn it on" at once, no review card, no focus card, no Your areas (A4, #97), and Today keeps the check-in row without the Sleep and Steps rows (A5, #112). A failure before the Today checks means A4 is back; at the Today checks, A5 is back: record the step and the screenshot |
+| `home-consent-off` | **PASS, completely**, including the Sleep and Steps checks (A5) and the last block: "Turn it on" opens the health-data consent (decision 55, #112), ✕ leaves the score off (flow fixed in #121, [F15 test plan F9](f15-test-plan.md#1-findings-please-read-first)). A "not built yet" screen there is an App failure |
+| `home-building`, `home-check-in-done` (also in 3.1) | Unchanged by the A5 fix: with health **on**, the Sleep and Steps rows are still there |
 
-**A5** (found from the code on 1 Dec, [f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)): Today's Sleep and Steps rows stay on Home with health off. If Sulaman's fix has landed before the window, both flows should pass completely.
+**A5** (found from the code on 1 Dec, [f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)) is fixed in #112: `useHomeView` gives Today no Sleep or Steps row without the health consent, and the Jest case in `apps/mobile/src/healthOffPromise.test.tsx` is a plain `it` that passes. This run is its device confirmation.
 
 ### 3.4 Dr. Fatima's health-off checks (about 25 minutes)
 
@@ -90,14 +91,14 @@ Her list from [section 4 of her ruling](../compliance/version-scheme-and-lawyer-
 | # | Check | Steps | Expected | Also covered by |
 |---|---|---|---|---|
 | 1 | No new Health reads | a) Positive control: open the check-in and close it, go to Home, wait 1 minute. Settings → Security and privacy → Privacy → Health Connect (or search Settings for "Health Connect") → **Recent access**: To-the-100 listed at this time (if it is not, Recent access can't prove anything: note it and use step 1d). b) Me → Privacy and data → Health information for your score → read the dialog → Turn off; note time T. c) Wait 2 minutes; open Home, open and close the check-in, send the app to the background and back, then force-stop and reopen it. Check Recent access again. d) If Recent access showed nothing in (a): `adb logcat -d \| grep -i "healthconnect" \| grep -i tothe100` after T | No To-the-100 access after T | Jest (`useCheckIn` reads Health only with consent, #97) |
-| 2 | Steps and Sleep rows hidden | After (b), Home → Today | Check-in row and Snap or say only; **no Sleep or Steps row**. Expected to **fail today: A5** | `health-off-promise`, `home-consent-off` |
+| 2 | Steps and Sleep rows hidden | After (b), Home → Today | Check-in row and Snap or say only; **no Sleep or Steps row** (A5 fixed in #112; a row here reopens A5) | `health-off-promise`, `home-consent-off` |
 | 3 | Score hidden for buddies | — | **Not testable**: buddies (F10) aren't built. Record "N/A, no buddy feature"; recheck when F10 lands | — |
 | 4 | No sync of health tables | — | **Not testable in this build**: no backend is configured (no hosted project, decision 30). Record "N/A". Ask Gunduz to cover it in the local sync integration test (`pnpm --filter @tothe100/mobile test:sync-integration`): after a health withdrawal, a push sends no health-table rows | — |
 | 5 | AI reading set to off | Before (b): Me → AI reading → agree (On). After (b): the AI row | The dialog showed the extra line "AI reading of photos and voice will turn off too."; the row shows Off | `health-off-promise`, Jest (consents rows) |
 | 6 | Saved data still on the phone, unchanged (decision 51) | Before (b): screenshot Home (score card line, check-in row) and the check-in's answers for today. After (b): open the check-in from Today: today's answers are still there. Then (step 7) turn health back on and compare Home with the first screenshot | Answers unchanged; after turning back on, the same score card line as before. The dialog's body says what you saved stays and offers no deletion (decision 51; deletion comes with F15) | Jest (decision 51 case), `health-off-promise` screenshots 01 and 05 |
 | 7 | Turning back on shows the consent text, AI stays off | Me → Health information → the consent screen opens (with its text and checkbox) → tick → Agree | Health row On, AI row **Off**; Home has the score card again without a restart; the next "Take a photo" asks for AI reading only | `health-off-promise` |
 
-**The dialog text:** record exactly what it says. Today: "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me." Dr. Fatima's replacement (beta wording, until F15): "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can turn this back on in Me. To delete everything, use Delete account." If the replacement has landed before the window, expect it (and `health-off-promise` asserts it); if not, note "old text, copy PR pending" (not a run failure).
+**The dialog text:** record exactly what it says. On main today (`me.privacy.healthOff.body`): "Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me." Both delete rows are on main since #112, so the next copy is `bodyWithDelete` (other-screens, gate G1): "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." If it has landed before the window, expect it (`health-off-promise` must be updated in the same PR); if not, note "old text, `bodyWithDelete` pending" (not a run failure here, but a release gate: [F15 test plan F6](f15-test-plan.md#1-findings-please-read-first)).
 
 Screenshots: `apps/e2e/output/manual-health-off/` (dialog, Home after Turn off, Recent access, Home after turning back on).
 
@@ -109,7 +110,7 @@ Screenshots: `apps/e2e/output/manual-health-off/` (dialog, Home after Turn off, 
 
 ## 5. Optional: iOS (about 45-60 minutes, founder's Terminal)
 
-Only with more than 20 GB free after the Android part. Shut the emulator down (`adb emu kill`) and stop Metro first. Follow [ios-maestro-from-terminal.md](ios-maestro-from-terminal.md) with Metro on port 8082, on the iPhone 17 simulator (iOS 26.4.1). Flows: `smoke-launch`, `home-building`, `home-check-in-done` (A2 on iOS Hermes), `snap-ai-consent` (A3), `health-off-promise` (A4, A5). Same expected results as above.
+Only with more than 20 GB free after the Android part. Shut the emulator down (`adb emu kill`) and stop Metro first. Follow [ios-maestro-from-terminal.md](ios-maestro-from-terminal.md) with Metro on port 8082, on the iPhone 17 simulator (iOS 26.4.1). Flows: `smoke-launch`, `home-building`, `home-check-in-done` (A2 on iOS Hermes), `snap-ai-consent` (A3), `health-off-promise` (A4, A5: expected to pass completely). Same expected results as above.
 
 ## 6. After the run
 
@@ -122,4 +123,4 @@ Only with more than 20 GB free after the Android part. Shut the emulator down (`
 | A2 | Closed on Android (and iOS if run) | Reopen for Sulaman with the screen and language |
 | A3 | Closed | Reopen with the step that fails |
 | A4 | Closed | Reopen; `health-off-promise` step and screenshot |
-| A5 | Open (fails in two flows and check 2) unless the fix landed. Sulaman is fixing it (1 Dec); the re-run list is in [F15 test plan 7](f15-test-plan.md#7-a5-being-fixed-by-sulaman-what-to-re-run-when-it-lands) | — |
+| A5 | Closed (fixed in #112; Jest passes). `health-off-promise` passes, `home-consent-off` passes, check 2 passes. Re-run list: [F15 test plan 7](f15-test-plan.md#7-a5-fixed-in-112-the-device-re-run) | Reopen for Sulaman with the flow step, screenshot and whether health was on or off |
