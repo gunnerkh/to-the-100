@@ -128,6 +128,19 @@ export type ComponentResult<P extends PillarId = PillarId> = {
   earned: number | null
 }
 
+/** What a Building count is counted in (pillar detail 4.3). */
+export type ProgressUnit = 'days' | 'nights' | 'taps' | 'weeks'
+
+/**
+ * Progress toward the minimum data of the pillar's count-gated required part (scoring spec 5).
+ * `have` counts only entries the engine can score, so `have >= need` exactly when that part is measured.
+ */
+export type PillarProgress = {
+  have: number
+  need: number
+  unit: ProgressUnit
+}
+
 export type PillarResult = {
   id: PillarId
   weight: number
@@ -137,6 +150,12 @@ export type PillarResult = {
   fraction: number | null
   level: Level
   components: ComponentResult[]
+  /**
+   * Null when one answer measures the pillar for this user, so it can never be Building:
+   * Smoke-free (quit mode included), Body, Purpose, Health numbers, non-drinkers, a close-people answer,
+   * a VO2 max value, a WHO-5 answer.
+   */
+  progress: PillarProgress | null
 }
 
 export type ScoreResult = {
