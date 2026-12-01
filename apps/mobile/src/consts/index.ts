@@ -117,3 +117,5 @@ export {
 export type { DishEntry, SnapLanguage } from './snap'
 export { aiConsentCheckboxMarkets, aiConsentLanguageOf, aiConsentPlaceholders, aiConsentText, aiConsentUsesCheckbox, aiConsentVersionFor } from './aiConsent'
 export type { AiConsentLanguage } from './aiConsent'
+export { evidenceByPillar, evidenceMeaningKeys, evidenceWordKeys, isPillarId, pillarIds, researchSources } from './scoreInfo'
+export type { EvidenceLevel } from './scoreInfo'

@@ -1,0 +1,265 @@
+# How your score works (docs/design/pillar-detail.md 14; test cases 3, 4, 5, 25; F8 test plan M1-M9, N5-N8).
+# Expected:
+#   - Me has the row "How your score works" (K3) and it opens the screen; so does the score card on Home.
+#   - "6 of 11 areas measured."; "What it isn't" in Dr. Fatima's F2 wording; four groups 39 · 34 · 17 · 10; eleven
+#     area rows "Up to … points · Research: …"; Fitness "Functional test (2 points): coming soon"; Smoke-free with the
+#     K5 method line in Dr. Fatima's wording of 1 Dec 2026 (#94, replaces "After that, points rise each year");
+#     "Research: Moderate", never "Research: Good" (F1); footer "A habits score, not a medical test.";
+#     no "Full method and sources" link anywhere (K4), and no primary button.
+#   - Purpose never answered (test case 5): Not added, "Answer 2 short questions…" with "Add now", no "Your data",
+#     Points has only the weight line and the not-counted line, no 0 anywhere.
+#   - Area detail's "How your score works" pops back to the screen under it (no second copy; test case 3).
+#   - Deep links (test case 4): tothe100://area/sleep opens Sleep and Back goes to Home; an unknown area opens How
+#     your score works; ?section=whatChanged with nothing changed opens at the top.
+# Setup: a fresh install, then the `sixAreas` seed. PENDING until F8 lands (IDs: apps/e2e/src/areaTestIds.ts).
+# English copy is the spec's (pillar-detail 14, Dr. Fatima #94); switch to core-i18n checks once the keys exist.
+appId: com.tothe100.app
+name: How your score works - method text, K3 to K5, F1, F2, pop back and deep links
+tags:
+  - area
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# K3: the Me row.
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: tabs.me.howScoreWorks
+- assertVisible:
+    id: tabs.me.howScoreWorks
+    text: '.*How your score works.*'
+- tapOn:
+    id: tabs.me.howScoreWorks
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen
+    timeout: 5000
+- assertVisible:
+    id: scoreInfo.screen.title
+    text: 'How your score works'
+- assertVisible:
+    id: scoreInfo.screen.measured
+    text: '6 of 11 areas measured\.'
+- assertNotVisible:
+    id: scoreInfo.turnOn
+- takeScreenshot: scoreinfo-01-top-${LANGUAGE}
+
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.section.whatItIsnt
+- assertVisible:
+    id: scoreInfo.section.whatItIsnt
+    text: '.*It''s a habits score, not a medical test\. It doesn''t diagnose anything or predict how long you''ll live\. Talk to your doctor if you have questions about your health\..*'
+
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.group.physical
+- assertVisible:
+    id: scoreInfo.group.physical
+    text: 'Physical · 39 points'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.activity
+- assertVisible:
+    id: scoreInfo.area.activity
+    text: '.*Up to 15 points.*Research: Strong.*'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.fitness
+- assertVisible:
+    id: scoreInfo.area.fitness
+    text: '.*Functional test \(2 points\): coming soon.*'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.sleep
+- assertVisible:
+    id: scoreInfo.area.sleep
+    text: '.*Up to 8 points.*Research: Moderate.*'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.body
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.group.dailyHabits
+- assertVisible:
+    id: scoreInfo.group.dailyHabits
+    text: 'Daily habits · 34 points'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.food
+# K5 condition, Dr. Fatima's co-signed wording (#94, version-scheme-and-lawyer-pack-2026-12-01.md section 2).
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.smokeFree
+- assertVisible:
+    id: scoreInfo.area.smokeFree
+    text: '.*Up to 13 points.*Research: Strong.*For people who smoke, this area counts 0 points until their quit date\. From that date it gives part of the points, with more after 1, 5 and 15 years\..*'
+- assertNotVisible:
+    text: '.*points rise each year.*'
+- takeScreenshot: scoreinfo-02-smoke-free-${LANGUAGE}
+# F1: the Alcohol row reads "Research: Moderate", never "Good".
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.alcohol
+- assertVisible:
+    id: scoreInfo.area.alcohol
+    text: '.*Up to 6 points.*Research: Moderate.*'
+- assertNotVisible:
+    text: '.*Research: Good.*'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.group.mindPeople
+- assertVisible:
+    id: scoreInfo.group.mindPeople
+    text: 'Mind and people · 17 points'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.mood
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.familyFriends
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.purpose
+- assertVisible:
+    id: scoreInfo.area.purpose
+    text: '.*Up to 3 points.*Research: Early.*'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.group.healthNumbers
+- assertVisible:
+    id: scoreInfo.group.healthNumbers
+    text: 'Health numbers · 10 points'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.healthNumbers
+
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.section.levels
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.section.evidence
+- assertVisible:
+    id: scoreInfo.section.evidence
+    text: '.*Moderate.*Large studies point the same way, with some open questions\..*'
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.screen.footer
+- assertVisible:
+    id: scoreInfo.screen.footer
+    text: 'A habits score, not a medical test\.'
+- assertVisible:
+    id: scoreInfo.screen.version
+# K4: no "Full method and sources" link in v1. At the end of the screen, so "not visible" means "not there".
+- assertNotVisible:
+    id: scoreInfo.screen.methodLink
+- assertNotVisible:
+    text: 'Full method and sources'
+- takeScreenshot: scoreinfo-03-end-${LANGUAGE}
+
+# Test case 5 and 3: Purpose, then area detail's "How your score works" pops back.
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.purpose
+    direction: UP
+- tapOn:
+    id: scoreInfo.area.purpose
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.purpose
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.notAdded
+- assertVisible:
+    id: area.detail.level
+    text: 'Not added yet'
+- assertVisible:
+    id: area.detail.nextStep
+    text: '.*Answer 2 short questions\. About 30 seconds\..*'
+- assertVisible:
+    id: area.detail.nextStep.addNow
+- assertNotVisible:
+    id: area.detail.data
+- scrollUntilVisible:
+    element:
+      id: area.detail.weight
+- assertVisible:
+    id: area.detail.weight
+    text: 'Purpose is worth up to 3 of the 100 points in your score\.'
+- assertVisible:
+    text: "Not counted yet\\. Areas you haven't added don't lower your score\\."
+- assertNotVisible:
+    id: area.detail.points.part.purpose
+- assertNotVisible:
+    text: '.*\b0 of 3\b.*'
+- assertNotVisible:
+    id: area.detail.latest
+- takeScreenshot: scoreinfo-04-purpose-not-added-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: area.detail.howScoreWorks
+- tapOn:
+    id: area.detail.howScoreWorks
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen
+    timeout: 5000
+# Popped, not pushed: one Back from here leaves How your score works for Me, not for a second copy or Purpose.
+- tapOn:
+    id: scoreInfo.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- assertNotVisible:
+    id: area.detail.pillar.purpose
+
+# Test case 4: deep links.
+- openLink: tothe100://area/sleep
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 10000
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: tabs\.home|tabs\.me
+    timeout: 5000
+- openLink: tothe100://area/nonsense
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen
+    timeout: 10000
+- tapOn:
+    id: scoreInfo.back
+# Nothing changed in the last 7 days: the section is hidden and the screen opens at the top.
+- openLink: tothe100://how-score-works?section=whatChanged
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen.measured
+    timeout: 10000
+- assertNotVisible:
+    id: scoreInfo.section.whatChanged
+- tapOn:
+    id: scoreInfo.back

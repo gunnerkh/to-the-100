@@ -245,6 +245,37 @@ describe('the health-off promise: "Your score, area levels and weekly review wil
     expectHomeOff()
   })
 
+  // A5 (Malik, 1 Dec 2026, found from the code): score display rules H1 and Dr. Fatima's F6 hide Today's Sleep and
+  // Steps rows when the health consent is off ("no health values on Home without this consent"), and her health-off
+  // device checks list it. TodayCard renders both rows in every state (components/HomeScreen/TodayCard.tsx, the
+  // `rows` block). Owner: Sulaman. `.failing` documents the bug and turns red once it is fixed: then drop `.failing`.
+  it.failing('A5: after "Turn off", Today hides the Sleep and Steps rows and keeps the check-in row', async () => {
+    const phone = await setUpPhone()
+    await phone.renderHomeAndMe()
+    await screen.findByTestId('home.score.state.number')
+    expect(screen.getByTestId('home.today.sleepRow')).toBeTruthy()
+    await turnHealthOffInMe()
+    await waitFor(() => expect(screen.getByTestId('home.score.state.off')).toBeTruthy())
+    expect(screen.getByTestId('home.today.checkInRow')).toBeTruthy()
+    expect(screen.queryByTestId('home.today.sleepRow')).toBeNull()
+    expect(screen.queryByTestId('home.today.stepsRow')).toBeNull()
+  })
+
+  // Decision 51 (founder, 1 Dec 2026): turning health off keeps what was saved; deleting it comes with F15.
+  it('decision 51: turning health off keeps the saved data, so turning it back on shows the same score', async () => {
+    const phone = await setUpPhone()
+    await phone.renderHomeAndMe()
+    const before = (await screen.findByTestId('home.score.number', { includeHiddenElements: true })).props.children
+    await turnHealthOffInMe()
+    const onDone = jest.fn()
+    await phone.renderHealthConsentFromMe(onDone)
+    await fireEvent.press(await screen.findByTestId('snap.healthConsent.checkbox'))
+    await fireEvent.press(screen.getByTestId('snap.healthConsent.agree'))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    await phone.restart()
+    expect((await screen.findByTestId('home.score.number', { includeHiddenElements: true })).props.children).toEqual(before)
+  })
+
   it('turning health back on from Me never turns AI reading back on', async () => {
     const phone = await setUpPhone()
     await phone.renderHomeAndMe()

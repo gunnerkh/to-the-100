@@ -1,0 +1,221 @@
+# Area detail and How your score works with health information off (docs/design/pillar-detail.md 4.2 S1, 5.4,
+# 14.5; F6; test cases 16 and 24; decision 51; F8 test plan H1-H8).
+# Expected after Me → "Health information for your score" → "Turn off":
+#   - Home: no Today Sleep or Steps rows (F6, also A5 in health-off-promise.yaml); the check-in row stays.
+#   - How your score works (from Me, the only way in while Home hides the areas): "Your score is off · Turn it on",
+#     no What changed; the method text and all 11 area rows unchanged.
+#   - Sleep area detail: no level, "Your score is off" card with the "Turn it on" link (no primary button), What
+#     counts without statuses, no Your data, no part points, no "Latest data"; the weight line stays.
+#   - Mood: "Need help?" still first.
+#   - "Turn it on" → the health-data consent → back to Sleep in its normal state, with its data list again
+#     (decision 51: turning health off keeps what was saved; deleting it comes with F15).
+# Setup: a fresh install, then the `sixAreas` seed (sleep on the last 4 mornings). PENDING until F8 lands (IDs:
+# apps/e2e/src/areaTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Area detail - health information off, score-off card, data kept for when it comes back on
+tags:
+  - area
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+# Before: Sleep has its data list.
+- scrollUntilVisible:
+    element:
+      id: home.area.sleep
+- tapOn:
+    id: home.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.detail.data.row3
+- takeScreenshot: area-health-off-01-sleep-before-${LANGUAGE}
+- tapOn:
+    id: area.back
+
+# Turn off in Me.
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.healthData
+- tapOn:
+    id: me.privacy.healthData
+- extendedWaitUntil:
+    visible:
+      id: me.healthOff
+    timeout: 3000
+- tapOn:
+    id: me.healthOff.confirm
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData.off
+    timeout: 5000
+
+# Home: Today keeps the check-in row, hides Sleep and Steps (F6).
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.off
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home.today.checkInRow
+- assertNotVisible:
+    id: home.today.sleepRow
+- assertNotVisible:
+    id: home.today.stepsRow
+
+# How your score works from Me.
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: tabs.me.howScoreWorks
+- tapOn:
+    id: tabs.me.howScoreWorks
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen
+    timeout: 5000
+- assertVisible:
+    id: scoreInfo.screen.measured
+    text: '.*Your score is off.*Turn it on.*'
+- assertVisible:
+    id: scoreInfo.turnOn
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.section.addsUp
+- assertNotVisible:
+    id: scoreInfo.section.whatChanged
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.sleep
+- assertVisible:
+    id: scoreInfo.area.sleep
+    text: '.*Up to 8 points.*Research: Moderate.*'
+- takeScreenshot: area-health-off-02-score-info-${LANGUAGE}
+
+# Sleep, score off.
+- tapOn:
+    id: scoreInfo.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.scoreOff
+- assertVisible:
+    id: area.detail.title
+    text: 'Sleep'
+- assertNotVisible:
+    id: area.detail.level
+- assertVisible:
+    id: area.detail.nextStep
+    text: '.*Your score is off.*Turn it on to see your level, points and next step for this area\..*'
+- assertVisible:
+    id: area.detail.nextStep.turnOn
+- assertNotVisible:
+    id: area.detail.nextStep.makeFocus
+- assertNotVisible:
+    id: area.detail.nextStep.startCheckIn
+- scrollUntilVisible:
+    element:
+      id: area.detail.weight
+- assertVisible:
+    id: area.detail.weight
+    text: 'Sleep is worth up to 8 of the 100 points in your score\.'
+- assertNotVisible:
+    id: area.detail.data
+- assertNotVisible:
+    id: area.detail.points.part.duration
+- assertNotVisible:
+    id: area.detail.latest
+- assertNotVisible:
+    id: area.detail.source
+- assertNotVisible:
+    text: '.*\b\d+ of 8 points\b.*'
+- assertNotVisible:
+    text: '.*\d+ h \d+ min.*'
+- takeScreenshot: area-health-off-03-sleep-off-${LANGUAGE}
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen
+    timeout: 5000
+
+# Mood, score off: Need help? first.
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.mood
+- tapOn:
+    id: scoreInfo.area.mood
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.mood
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.scoreOff
+- assertVisible:
+    id: area.detail.needHelp
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: scoreInfo.screen
+    timeout: 5000
+
+# Turn it on from Sleep: consent, then back to Sleep with its data (decision 51).
+- scrollUntilVisible:
+    element:
+      id: scoreInfo.area.sleep
+    direction: UP
+- tapOn:
+    id: scoreInfo.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: area.detail.nextStep.turnOn
+    timeout: 5000
+- tapOn:
+    id: area.detail.nextStep.turnOn
+- extendedWaitUntil:
+    visible:
+      id: snap.healthConsent
+    timeout: 5000
+- tapOn:
+    id: snap.healthConsent.checkbox
+- tapOn:
+    id: snap.healthConsent.agree
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 5000
+- assertVisible:
+    id: area\.detail\.state\.(partial|full)
+- assertNotVisible:
+    id: area.detail.state.scoreOff
+- scrollUntilVisible:
+    element:
+      id: area.detail.data.row3
+- takeScreenshot: area-health-off-04-sleep-back-on-${LANGUAGE}

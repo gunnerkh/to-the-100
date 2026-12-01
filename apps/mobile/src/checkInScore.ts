@@ -96,11 +96,19 @@ export const toCheckInScoringInput = (
   }
 }
 
+// The full input the score is calculated from, weekly review answers included. Area detail quotes its values in
+// the part status lines, so they always match the points (pillar-detail 1, rule 7).
+export const checkInScoringInputFor = (
+  answers: OnboardingAnswers,
+  records: readonly CheckInRecord[],
+  context: CheckInScoringContext,
+): ScoringInput => {
+  const input = toCheckInScoringInput(answers, records, context)
+  return context.weekly ? withWeeklyReviewInputs(input, context.weekly) : input
+}
+
 export const calculateCheckInScore = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
   context: CheckInScoringContext,
-): ScoreResult => {
-  const input = toCheckInScoringInput(answers, records, context)
-  return calculateScore(context.weekly ? withWeeklyReviewInputs(input, context.weekly) : input)
-}
+): ScoreResult => calculateScore(checkInScoringInputFor(answers, records, context))

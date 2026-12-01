@@ -152,6 +152,14 @@ The founder agreed with Kataoka's plan of 1 Dec 2026.
 | 49 | Lawyer questions | **The founder sends the lawyer questions this week**, using Dr. Fatima's cover note. | The Azerbaijani lawyer must be hired by 12 December (decision 30), and hosting depends on that advice. The questions cover the UK statement and button, the Azerbaijan consent form, Japan's foreign transfer, US MHMDA "sharing", and erasure after a health withdrawal. |
 | 50 | Device test runs | **Malik's full device runs happen in a quiet window** (simulators and other apps closed, disk and memory freed first), following the checklist in [e2e 7](../qa/e2e.md). | The 30 Nov and 1 Dec runs were unreliable because the Mac was overloaded (#90). |
 
+## Round 17: turning health information off (1 Dec 2026)
+
+The founder agreed with Kataoka's plan of 1 Dec 2026 ("Agree, start team"), including the team plan in [status](../process/status.md) (Sulaman F8 build; Halimat F8 Smoke-free line and the new deletion copy; Hirao consent-version architecture C1-C7, then the F15 technical plan; Gunduz the server part of C1-C7 and the `test.sh` Docker timeout; Malik F8 test cases and the quiet-window device run plan).
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 51 | Health information off, and deleting it | **Turning health information off in Me does not wipe the health answers.** They stay on the phone, unused (not scored, not synced, not sent anywhere). **A separate two-step "Delete my health information" action** in Me → Privacy and data is added and built as part of F15. **Until that action exists,** the health-off dialog uses Dr. Fatima's fuller wording and points to "Delete account". **Declining the health-data consent in onboarding still clears the answers**, because there is no history yet. | Dr. Fatima's ruling: [version scheme and lawyer pack 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-meprivacyhealthoffbody). Keeping the data means a user who turns health back on doesn't lose their history; deleting stays one clear, deliberate choice. "Delete my health information" deletes health logs, check-in answers, health numbers and score history on the phone, and keeps the account, the settings and the `consents` rows (proof of consent and withdrawal). Interim last sentence of the dialog: "You can turn this back on in Me. To delete everything, use Delete account." Halimat writes the copy, Seima translates it, Dr. Fatima checks it; Hirao plans it in the F15 technical plan. **Before any hosted backend**, the dialog must also say what happens to server copies (after counsel answers EU Q28). |
+
 ## Version 1 scope
 
 **Version 1 (build now)**

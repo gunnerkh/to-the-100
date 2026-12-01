@@ -21,4 +21,13 @@ export type AllowListEntry = {
 
 export const todoPrefix = 'TODO: fix (Seima/Sulaman)'
 
-export const allowList: readonly AllowListEntry[] = []
+export const allowList: readonly AllowListEntry[] = [
+  { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'diagnos*', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
+  { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'predict*', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
+  { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'how long you will live', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
+  { check: 'healthWord', language: 'az', key: 'scoreInfo.whatItIsnt', match: 'diaqnoz', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
+  { check: 'healthWord', language: 'az', key: 'scoreInfo.whatItIsnt', match: 'proqnoz', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
+  { check: 'healthWord', language: 'ja', key: 'scoreInfo.whatItIsnt', match: '診断', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
+  { check: 'healthWord', language: 'ja', key: 'scoreInfo.whatItIsnt', match: '予測', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
+  { check: 'healthWord', language: 'ja', key: 'scoreInfo.whatItIsnt', match: '寿命', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
+]
