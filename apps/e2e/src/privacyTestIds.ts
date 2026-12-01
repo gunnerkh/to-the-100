@@ -82,10 +82,10 @@ export const isPrivacyF15Id = (testId: string): boolean =>
 export const deleteHealthCopy = {
   row: 'Delete my health information',
   title: 'Delete your health information?',
-  // "from now on" (Dr. Fatima's F15 checklist R1/R6; Halimat, PR #110): the import restarts from the moment of
-  // deletion, not from midnight.
+  // Decision 58 (Round 20, Halimat; wording by Dr. Fatima): sleep comes back from the moment of deletion, steps from
+  // the next full calendar day, because Health gives steps as one total per day.
   restartLine:
-    'Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from now on. To stop that, turn off health information first.',
+    'Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first.',
   undoLine: "This can't be undone.",
   confirmTitle: 'Delete your health information now?',
   confirmBody: "It's deleted from this phone straight away. This can't be undone.",
