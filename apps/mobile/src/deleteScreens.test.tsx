@@ -187,11 +187,12 @@ describe('Delete my account', () => {
     await fireEvent.press(screen.getByTestId('me.deleteAccountConfirm.confirm'))
   }
 
-  it('step 1: "Delete everything?", the store notice with its link, and "This can\'t be undone."', async () => {
+  it('step 1: "Delete your account?", the store notice with its link, and "This can\'t be undone."', async () => {
     await renderScreen()
-    expect(screen.getByTestId('me.deleteAccount.title')).toHaveTextContent('Delete everything?')
-    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent("doesn't cancel a paid plan", { exact: false })
-    expect(screen.getByTestId('me.deleteAccount.storeLink')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.title')).toHaveTextContent('Delete your account?')
+    expect(screen.getByTestId('me.deleteAccount.storeNotice')).toHaveTextContent("doesn't cancel your paid plan", { exact: false })
+    // The link names this phone's store (other-screens 3, link rule); never a raw "{store}".
+    expect(screen.getByTestId('me.deleteAccount.storeLink')).toHaveTextContent(/Open subscriptions in (App Store|Google Play)/)
     expect(screen.getByTestId('me.deleteAccount.undoLine')).toHaveTextContent("This can't be undone.")
   })
 
@@ -229,7 +230,7 @@ describe('Delete my account', () => {
   it('offline: says so, changes nothing; "Not now" goes back', async () => {
     const { wipePhone, onDeleted, onClose } = await renderScreen({ server: ['offline'] })
     await confirm()
-    expect(await screen.findByTestId('me.deleteAccount.offline.body')).toHaveTextContent('Connect to the internet to delete your account.', {
+    expect(await screen.findByTestId('me.deleteAccount.offline.body')).toHaveTextContent('To delete your account, connect to the internet and try again.', {
       exact: false,
     })
     expect(wipePhone).not.toHaveBeenCalled()
