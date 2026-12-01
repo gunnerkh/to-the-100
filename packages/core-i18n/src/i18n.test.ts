@@ -40,7 +40,10 @@ describe('translation resources', () => {
   })
 
   it.each(supportedLanguages)('%s uses the same placeholders as English', (language) => {
-    const placeholders = (message: string) => [...message.matchAll(/\{(\w+)/g)].map((match) => match[1]).sort()
+    // An ICU argument is a name followed by "}" or "," ({done}, {target, plural, …}); text inside a plural branch
+    // such as "{Gün: …" is not one. A placeholder used in several branches counts once.
+    const placeholders = (message: string) =>
+      [...new Set([...message.matchAll(/\{(\w+)\s*[},]/g)].map((match) => match[1]))].sort()
     for (const key of englishKeys) {
       expect(placeholders(valueAt(translations[language], key) as string), `${language}:${key}`).toEqual(
         placeholders(valueAt(translations.en, key) as string),

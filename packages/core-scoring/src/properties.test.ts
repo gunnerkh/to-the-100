@@ -8,6 +8,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { calculateScore, pillarOrder } from './calculateScore'
 import { scoringConfigV1 } from './consts/scoringConfig'
+import { isBuilding, pillarProgress } from './progress'
 import type { ClosePeopleAnswer, HealthNumberInput, PillarId, ScoringInput } from './types'
 
 // Read env vars without depending on @types/node (this package has no Node types).
@@ -261,6 +262,27 @@ describe('score invariants (property-based)', () => {
         expect(after.pillars.find((entry) => entry.id === id)?.measured).toBe(false)
         const others = (result: typeof after) => result.pillars.filter((entry) => entry.id !== id)
         expect(others(after)).toEqual(others(before))
+      }),
+      params,
+    )
+  })
+
+  it('Building and the progress count never disagree: have >= need exactly when measured', () => {
+    const oneAnswerPillars: PillarId[] = ['smokeFree', 'healthNumbers', 'body', 'purpose']
+    fc.assert(
+      fc.property(scoringInput, (input) => {
+        for (const entry of calculateScore(input).pillars) {
+          const { progress } = entry
+          expect(progress).toEqual(pillarProgress(entry.id, input))
+          if (oneAnswerPillars.includes(entry.id)) expect(progress).toBeNull()
+          if (progress === null) {
+            expect(isBuilding(entry)).toBe(false)
+            continue
+          }
+          expect(progress.have).toBeGreaterThanOrEqual(0)
+          expect(progress.have >= progress.need).toBe(entry.measured)
+          expect(isBuilding(entry)).toBe(progress.have > 0 && progress.have < progress.need)
+        }
       }),
       params,
     )

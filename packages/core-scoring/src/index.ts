@@ -10,6 +10,7 @@ export type { AlcoholFromCheckInsOptions, CheckInDay, RestedInput } from './chec
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
 export { stepGoalFor } from './pillars'
+export { isBuilding, pillarProgress } from './progress'
 export {
   bodyMassIndexFor,
   closePeopleAnswerFor,
@@ -43,7 +44,9 @@ export type {
   HealthNumberInput,
   Level,
   PillarId,
+  PillarProgress,
   PillarResult,
+  ProgressUnit,
   ScoreResult,
   ScoringInput,
   Sex,

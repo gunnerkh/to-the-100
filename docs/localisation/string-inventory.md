@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | 1.1 (adds section 7a: area detail and How your score works, F8, with AZ and JA drafts; rows 253, 255 changed, 262, 263 retired, 265, 266 split) |
+| Version | 1.2 (adds rows 576-584, the consent ruling keys now in the app, under section 9 "Me tab"; row 236 notes the focus plurals. 1.1 added section 7a: area detail and How your score works, F8, with AZ and JA drafts; rows 253, 255 changed, 262, 263 retired, 265, 266 split) |
 | Owner | Seima (localisation). Key names checked with Sulaman; English fixes to agree with Halimat; health strings to Dr. Fatima |
-| Last updated | 30 November 2026 |
+| Last updated | 1 December 2026 |
 | Source | Every quoted user-facing string in `docs/design/*.md` (README, onboarding, daily-check-in, home-and-pillars, weekly-review, other-screens, notifications, score-display-rules), plus the four new strings recommended in `docs/design/wireframes/README.md` |
 | Status | All keys and fixes are **proposed**. Nothing here is native-approved. |
 | Related | [Glossary](../process/glossary.md), [core-i18n key naming](../../packages/core-i18n/README.md#key-naming), [design foundations 4 and 6](../design/README.md), [PR checklist E and F](../process/pr-checklist.md), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
@@ -368,7 +368,7 @@ These strings appear on many screens. One key each, so a term changes in one pla
 | 233 | `home.today.finishCheckIn` | Finish check-in | Primary on day 1 (wireframes rec. 4) | 24 | — | — | new, LEN |
 | 234 | `home.today.allDone` | All done for today. See you tomorrow. | Replaces the button when done | wrap | — | — | — |
 | 235 | `home.focus.title` | This week's focus · Activity | Focus card heading | 40 | `{area}` from `term.pillar.*` | — | GL G41, PZ |
-| 236 | `home.focus.progress` | 3 of 5 days | Under the progress bar | 16 | `{done}`, `{target, plural, …}` | — | PZ |
+| 236 | `home.focus.progress` | 3 of 5 days | Under the progress bar | 16 | `{done}`, `{target, plural, …}` | — | PZ. **In the app (1 Dec 2026)** as `home.focus.days` and `home.focus.reached`, with `target` as an ICU plural in EN, AZ and JA: EN "1 of 1 day"; AZ "Gün: 1/1" / "Günlər: 3/5"; JA 「5日中3日」 (`other` only). `home.focus.startsToday` still has a plain `{target}` ("1 of 1 days · starts today"); same fix needed, not yet made |
 | 237 | `home.focus.change` | Change focus | Focus detail | 20 | — | — | GL G41 |
 | 238 | `home.areas.title` | Your areas | Heading below the fold | 20 | — | — | GL G04 |
 | 239 | `home.areas.quitPlanLink` | Quit plan → | On the Smoke-free row (current smokers) | 16 | Arrow is an icon, not text (mirrors for RTL later) | Quit plan | GL G53 |
@@ -823,6 +823,24 @@ All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2).
 | 361 | `settings.section.language` | Language and units | Section | 30 | — | — | — |
 | 362 | `settings.section.help` | Help and contact | Section | 30 | — | — | — |
 | 363 | `settings.delete.confirmTitle` | Delete everything? | Delete step 1 | 30 | — | — | LEGAL |
+
+### AI consent and Me → Privacy and data: consent ruling keys (in the app, 1 Dec 2026)
+
+Source: Halimat's final English ([other-screens, "Consent ruling copy"](../design/other-screens.md#consent-ruling-copy-halimat-30-nov-2026)) and my drafts in [consent-ruling-strings.md](consent-ruling-strings.md). Rows 576-584 are new. **All are in `en.ts`, `az.ts` and `ja.ts`** (Sulaman added the keys in #89; Seima pasted AZ and JA on 1 Dec 2026). Status: `seima-reviewed`, **needs a native legal reader** in both languages, and counsel per market. Nothing here is native-approved.
+
+| # | Key | English | AZ (in app) | JA (in app) | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 576 | `aiConsent.statement` | By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. | “Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。 | Brackets cover the whole list. Sticky footer: AZ 8-10 lines at 200% | LEGAL, HW, LEN, NR |
+| 577 | `aiConsent.statementCheckbox` | I agree that To-the-100 sends my meal photos, … which can show health information, to {AI_VENDOR_NAME} to be read, as described above. | To-the-100 tətbiqinin yemək şəkillərimi, … (bunlarda sağlamlıq məlumatlarım görünə bilər) … {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam. | 上記のとおり、To-the-100が…（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。 | Per market (on for Azerbaijan), so all 3 languages. AZ counsel to confirm (AZ lawyer question 7) | LEGAL, HW, LEN, NR |
+| 578 | `aiConsent.tickBoxError` | Tick the box to continue. | Davam etmək üçün xanaya işarə qoyun. | 続けるには、チェックを入れてください。 | Matches `onboarding.consent.tickBoxError` | LEGAL |
+| 579 | `me.privacy.healthData` | Health information for your score | Balınız üçün sağlamlıq məlumatları | スコアに使う健康情報 | Row label | LEGAL, GL G02 |
+| 580 | `me.privacy.healthDataHelper` | Used only to build your score and suggestions. | Yalnız balınızı hesablamaq və sizə təkliflər hazırlamaq üçün istifadə olunur. | スコアと提案をつくるためだけに使います。 | Same words as `onboarding.consent.pointUse` | LEGAL, HW |
+| 581 | `me.privacy.healthOff.title` | Turn off use of your health information? | Sağlamlıq məlumatlarınızdan istifadə söndürülsün? | 健康情報の利用をオフにしますか？ | Same pattern as `aiOff.title` | LEGAL |
+| 582 | `me.privacy.healthOff.body` | Your score, area levels and weekly review will turn off. What you've already saved stays. You can turn this back on in Me. | Balınız, sahələrin səviyyələri və həftəlik icmal söndürüləcək. Artıq saxladıqlarınız qalır. Bunu Profil bölməsində yenidən aça bilərsiniz. | スコア、各項目のレベル、週のふりかえりはオフになります。すでに保存した記録はそのまま残ります。マイページから、またオンにできます。 | "area levels": no glossary term yet; proposed G101 | LEGAL, GL G04, G38, G40, NR |
+| 583 | `me.privacy.healthOff.aiLine` | AI reading of photos and voice will turn off too. | Şəkil və səsin süni intellektlə oxunması da söndürüləcək. | AIによる写真・音声の読み取りもオフになります。 | Uses the row name (G91). AZ changed from my draft "sönəcək" to match the body | LEGAL, GL G91 |
+| 584 | `me.privacy.healthOff.confirm` · `.cancel` | Turn off · Keep on | Söndürün · Açıq saxlayın | オフにする · オンのままにする | G95 | GL G95 |
+
+The health-first intro (decision 44, consent-ruling-strings section 4) is **not** in the app: no key exists and Halimat hasn't written the English.
 
 ### Need help?
 
