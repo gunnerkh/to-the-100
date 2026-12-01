@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 1.1, 1 Dec 2026 (1.1: R4 server part built in #113; new A13; section 9, sign-offs for Round 18). 1.0, 1 Dec 2026. **Guidance, not legal or medical advice.** Items marked **(verify)** go to counsel in the lawyer pack (section 7) |
+| Status | 1.2, 1 Dec 2026 (1.2: 9.5, Round 20 sign-off of the account-delete text, `restartLine` reworded, deletion receipts retention). 1.1, 1 Dec 2026 (1.1: R4 server part built in #113; new A13; section 9, sign-offs for Round 18). 1.0, 1 Dec 2026. **Guidance, not legal or medical advice.** Items marked **(verify)** go to counsel in the lawyer pack (section 7) |
 | Author | Dr. Fatima (clinical and compliance) |
 | For | Sulaman (screens and phone erase), Gunduz (server erase and `delete-account`), Halimat and Seima (copy), Malik (test cases), Hirao (review) |
 | Founder decisions | **51** (turning health information off keeps the data, unused; a separate two-step "Delete my health information" in F15 deletes it; declining in onboarding still clears the answers), **53** (after that delete, past Health days are never re-imported; new days still come in if health is on), **55** ("Turn it on" opens the health consent; nothing turns on without agreement) |
@@ -210,5 +210,25 @@ Add test case: "Quit mode, today's check-in day is the quit date → Smoke-free 
 
 - `{DELETE_HEALTH_SERVER_SCOPE}` and the account line: the server part exists (#113). Both stay **pending a real-server test** ([policy 3.1](privacy-policy-health-connect.md#31-placeholders-and-lines-waiting-on-someone)). Phone-only wording is used until G3 passes on a hosted project.
 - "Detailed records" corrected: the phone keeps no raw Health samples, only day values and the sleep times the user confirms (Hirao, F15 plan 4). Fixed in the policy (0.3) and [compliance 3.4](compliance.md#34-data-inventory-and-retention).
+
+### 9.5 Round 20 sign-off, account-delete text (Halimat's revision, other-screens section 3): **approved with one wording change**
+
+Dr. Fatima, 1 Dec 2026. Checked against W1-W10, A13-A14, G2-G3 and decision 58. HW signed off; every line stays **LEGAL** until counsel answers L6. Seima may translate the key table in [other-screens section 3](../design/other-screens.md#3-delete-my-account-f15) as it now stands.
+
+| # | Item | Verdict |
+|---|---|---|
+| 1 | `unknownBody` and "never Nothing was changed after an unknown" | **Approved.** "May already be deleted" is honest in both directions; "Try again to finish" is true whichever way the first request ended; no blame, no "error" (W3, W9). The rule that an unknown is never followed by `offlineBody` or `failedBody` is required (A14). Signed-in only, so it ships outside the team only with G3. **Condition:** the "delete pending check" after Not now (Hirao, Sulaman) is built and tested before signed-in text leaves the team; until then a phone may keep data for an account that is gone |
+| 2 | `restartLine` (decision 58) | **Changed.** The build (`healthImportFloor.ts`) drops steps by calendar date (midnight), which is privacy-safe at every hour: no step taken before the delete comes back. But after a delete between 00:00 and 03:59, the app's own "today" is still the previous check-in day (04:00), so "steps from tomorrow" points to a day whose steps are not copied. New words: "…and steps from the next full day, starting at midnight." True at any hour. **Condition (Malik):** test a delete at 23:30, 00:30 and 03:30 local time; no step total for the delete date or earlier is imported; the delete date counts as missing, never 0 |
+| 3 | `storeNotice`, `storeNoticeAnyStore` | **Approved** (W7). The any-store version is true for free users, family members and plans bought on the other platform. "Before you delete" is advice, not a claim that cancelling later is impossible, so it stays |
+| 4 | `keptPaidPlan` for someone with no plan | **Approved.** "If you have one" keeps it true, and the phone can't reliably know there is no plan (another platform). Keep it always shown |
+| 5 | "Account" in the phone-only build (`row`, `title`, `wipeFailedTitle`, `doneTitle`, `deletedNotice`) | **Approved under W2.** The row must match the action name, and stores expect "delete account" wording (Apple 5.1.1(v)). The scope sentences (`intro`, `confirmBody`, `doneBody`) say "this phone" only and claim nothing about servers, so G2 holds. **Condition for `wipeFailedTitle`:** true only because the wipe marker makes the delete committed and it finishes on the next open. Sulaman must confirm the marker survives a thrown wipe (open point in section 3); if not, both that title and the "next time you open it" sentence must change before any build leaves the team. **For counsel (L6):** the phone-only privacy policy should say that "account" means the profile and data on this phone |
+| 6 | `deletedNotice` on onboarding screen 1 | **Approved.** Shown once, only after a start-up wipe that succeeded. The flag that shows it must hold nothing but "show once" (no user id, no data). Announced to the screen reader like the other state titles. The same line may later be used for the pending-check path in item 1 |
+
+**Server deletion receipts (Hirao, PR #124, architecture 5.4.1): 1-year retention accepted, with conditions.** `private.account_deletion_receipts` holds only a SHA-256 hash of a secret held on the phone and `created_at`, with no user id, no health content and no account data. It exists so a phone can learn that its account is gone and finish the local wipe, which protects the user (A14, A13). With content this small, keeping it for 1 year is proportionate (GDPR Art. 5(1)(c) and (e)): a phone left unused after "Not now" may not reach the server for months, and an expired receipt would leave health data on that phone. Conditions:
+- The secret is random, at least 32 bytes, made on the phone, never derived from the user id, email or device id, and never sent anywhere in plain form; the phone deletes it once the check succeeds.
+- No other table or log links the hash to the user id. Request logs that hold an IP address next to the hash follow the normal log retention, not 1 year.
+- `created_at` at day precision is enough (should); a nightly job purges rows older than 1 year, and a test proves it.
+- A backup restore must not bring back purged receipts beyond the 30-day backup window (A3).
+- The privacy policy mentions it in one line ("After you delete your account, we keep a code that can't identify you for up to 1 year, so your phone can confirm the delete"). Add to L3 for counsel **(verify)**. A shorter period (for example 90 days) is also acceptable if product prefers; longer than 1 year is not.
 
 *This checklist is guidance from the clinical and compliance advisor, not legal or medical advice. Items marked (verify) need a qualified lawyer in that market.*
