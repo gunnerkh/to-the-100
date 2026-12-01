@@ -16,6 +16,8 @@
 | Delete my health information | Yes: on the phone | Also on the server, and on the user's other phones (health epoch, section 6) |
 | Delete my account | Yes: the phone wipe (there is no server account yet) | Server first (`delete-account`), then the wipe |
 
+**Gate (Dr. Fatima, compliance 3.3 ruling of 1 Dec 2026, item 2; compliance checklist 7):** "Delete my health information" and "Delete my account" ship **together**, and the health-off dialog switches to `bodyWithDelete` in the same release. No build reaches anyone outside the team before that. Until then the dialog ends "You can turn this back on in Me." (internal builds only).
+
 Decision 48 puts deletion before notifications because it is needed even for the internal beta, so the phone parts come first. The server parts are built and tested against local Supabase. They aren't used until a hosted project exists. Gunduz starts them after the consent-version work (architecture 13.4).
 
 ## 2. Components
@@ -84,16 +86,27 @@ No `feature-*` package: the app keeps screens in `apps/mobile` today, and these 
 
 Turning the health consent off keeps the data (decision 51). Deleting it is this separate action in Me → Privacy and data, also offered from the health-off dialog ("You can delete it, or turn this back on, in Me"). It works whether the health consent is on or off.
 
-**Two steps** (like account deletion): step 1 lists what goes and what stays; step 2 confirms ("Delete my health information"). Device authentication first when app lock is on.
+**Two steps** (like account deletion): step 1 lists what goes and what stays, naming the kept profile fields; step 2 confirms with the button **"Delete"** (Dr. Fatima, item 4; copy `me.privacy.deleteHealth.*`). Device authentication first when app lock is on.
 
 ### 5.1 What is deleted, and the table classification
 
 | Deleted (health data) | Kept |
 |---|---|
-| Check-ins, meal logs (`food_days`), activities, Health daily totals (`health_daily`), health numbers, weekly and periodic answers (typed weight and waist included), tobacco status and quit dates, extras, focus history, score snapshots, the weekly review's local state | The account and sign-in, `profile` (pending question 3), `user_settings`, every `consents` row (proof of consent and withdrawal, Art. 7(1); not health data), local settings (app lock, check-in time), product events (neutral, pseudonymous) |
+| Check-ins, meal logs (`food_days`), activities, Health daily totals (`health_daily`), health numbers and **lab reports** (values and any kept lab file), weekly and periodic answers (typed weight and waist included), tobacco status and quit dates, extras, focus history, score snapshots, the weekly review's local state | The account, sign-in and paid plan |
+| **Wheelchair use** (`profile.wheelchair`): set back to unanswered (`NULL`), never "No", so Activity asks again before it scores steps | `profile`: birth year, sex, height, typical day, hide-weight flag |
+| **Onboarding main focus** (`mainFocus`) and the **"stay healthy for"** answers (`reasons` and `reasonOther`, including any text or voice) | `user_settings`, every `consents` row (purpose, version, language, time and decision only: proof of consent and withdrawal, Art. 7(1) and 17(3)(e)) |
+| Product events that reveal a health fact (none today: the names are neutral; the test below keeps it that way) | Local settings (app lock, check-in time, review day), neutral product events |
+
+Dr. Fatima ruled the list on 1 Dec 2026 (compliance 3.3, item 3).
+
+**Where these live today (checked in the code, 1 Dec 2026):**
+- **Main focus and "stay healthy for":** only in the phone's `onboarding_state.answers` JSON (`OnboardingAnswers.mainFocus`, `reasons`, `reasonOther`; `apps/mobile/src/onboardingAnswers.ts`). That row is local only, never synced, and is kept after onboarding completes. There is no server column. There is no voice answer in the build yet; if one is added, its transcript goes in the same JSON and is covered.
+- **Wheelchair:** `profile.wheelchair` on the phone and on the server (`public.profile.wheelchair`).
+- **Lab reports:** not built yet (F7). Values will be `health_numbers` rows (source `lab`). A lab file is kept only if the user chooses encrypted storage (compliance 3.4); if F7 adds one, it lives outside SQLite and is deleted after commit with a retry flag (5.2).
+- **Weekly focus** (the week's action, distinct from the onboarding main focus): the `focus` table, deleted as a health table.
 
 - **Phone:** one list in `platform-storage`, `localTableClasses: Record<string, 'health' | 'setting' | 'consent' | 'syncInternal'>`. A test reads `sqlite_master` after all migrations and fails when a table has no class, so a new table can't be missed by the erase or the export.
-- **Server:** `private.user_data_tables` gains `erase_with_health boolean not null default false`, set to true for `checkins`, `food_days`, `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`, `tobacco`, `extras`, `focus`, `score_snapshots`. A pgTAP case lists the expected value for every registry row, so a new table can't join the registry without someone deciding.
+- **Server:** `private.user_data_tables` gains `erase_with_health boolean not null default false`, set to true for `checkins`, `food_days`, `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`, `tobacco`, `extras`, `focus`, `score_snapshots`. `erase_my_health_data()` also sets `profile.wheelchair = null` (a column, not a table). A pgTAP case lists the expected value for every registry row, so a new table can't join the registry without someone deciding.
 - **Apple Health and Health Connect** keep their own data: we only read it. Anything the app wrote back (alcohol, State of Mind, if decision 4 in section 16 goes ahead) stays there; the step 1 text says where to delete it.
 
 ### 5.2 On the phone
@@ -102,19 +115,25 @@ Turning the health consent off keeps the data (decision 51). Deleting it is this
 1. Delete every row of every `health` table (live rows and tombstones).
 2. Delete the `sync_outbox` entries of those tables, parked ones included. Consent and setting entries stay queued, so a withdrawal still reaches the server.
 3. Reset the pull cursors of those tables.
-4. Set `sync_state` `healthImportSince` = now (see below) and, when the database is bound to an account (5.3.3), `healthErasePending` = the request time.
+4. `UPDATE profile SET wheelchair = NULL` (queued as a profile update when profile syncs) and, in `onboarding_state.answers`, set `mainFocus` to `null` and `reasons` and `reasonOther` to empty.
+5. Set `sync_state` `healthImportSince` = now (see below) and, when the database is bound to an account (5.3.3), `healthErasePending` = the request time. When F7 keeps lab files, also `labFilesErasePending`.
 
-After commit: `PRAGMA wal_checkpoint(TRUNCATE)` and `VACUUM` outside the transaction queue, so deleted pages don't stay in the file. If the app is killed before that, a `vacuumPending` flag runs it on the next start. The app then resets its in-memory stores (check-in, meal log, weekly review, Home), reschedules notifications (focus nudges point at a deleted focus), and Home shows its "no data yet" state.
+After commit: lab files deleted (the flag is cleared only when every file is gone, retried on each start), then `PRAGMA wal_checkpoint(TRUNCATE)` and `VACUUM` outside the transaction queue, so deleted pages don't stay in the file. If the app is killed before that, a `vacuumPending` flag runs it on the next start. The app then resets its in-memory stores (check-in, meal log, weekly review, Home), reschedules notifications (focus nudges point at a deleted focus), and Home shows its "no data yet" state.
 
 The transaction makes a crash safe: either nothing was deleted (the user sees the data and can try again) or all of it was, with the pending flag set.
 
-**Health import after deletion.** If the health consent is on, the next Health read would copy the past 30 days back from Apple Health or Health Connect. `healthImportSince` stops that: `platform-health` reads only from that time on. The user's score builds again from new data. Question 2 for Kataoka below.
+**Health import after deletion.** If the health consent is on, the next Health read would copy the past 30 days back from Apple Health or Health Connect. `healthImportSince` stops that: `platform-health` reads only from that time on. The user's score builds again from new data ("from today on"; Dr. Fatima supports no re-import, item 4). Kataoka to confirm the product side.
 
 ### 5.3 On the server, and the user's other phones (before a hosted project)
 
 Gunduz, one migration (about 2 days with pgTAP):
-- **`private.health_epochs`**: `user_id uuid primary key references auth.users on delete cascade`, `epoch integer not null default 0`, `erased_at timestamptz`.
-- **`public.erase_my_health_data() returns integer`**: `security definer`, `search_path = ''`, executable by `authenticated`, acts only on `auth.uid()`. In one transaction: `delete` (hard, not tombstones) from every registry table with `erase_with_health` for the caller, then increment the epoch and set `erased_at`. Returns the new epoch. Hard delete because tombstones keep the row's data for 30 days, and other phones learn through the epoch, not through tombstones. Backups expire within 30 days, as for account deletion.
+- **`private.health_epochs`**: `user_id uuid primary key references auth.users on delete cascade`, `epoch integer not null default 0`, `erased_at timestamptz`. No other columns (a pgTAP column allow-list).
+- **`public.erase_my_health_data() returns integer`**: `security definer`, `search_path = ''`, executable by `authenticated`, acts only on `auth.uid()`. In one transaction: `delete` (hard, not tombstones) from every registry table with `erase_with_health` for the caller, then increment the epoch and set `erased_at`. Returns the new epoch. Hard delete because tombstones keep the row's data for 30 days, and other phones learn through the epoch, not through tombstones. Dr. Fatima confirmed hard delete at once, whatever counsel says on Q28 (item 7), on these conditions, all part of this work:
+  - **Backups** expire within 30 days, and **a restore replays erasures** before any restored data is used: `private.health_epochs` (with `erased_at`) is restored too, and the restore runbook re-runs `erase_my_health_data` for every user whose `erased_at` is after the backup time. Gunduz writes that runbook step and tests it once on a local restore.
+  - **The epoch row holds no content**: only `user_id`, `epoch`, `erased_at`. It goes with the account (cascade).
+  - **Buddies stop seeing it at once**: the shared view reads the deleted tables, so it is empty in the same transaction (pgTAP case).
+  - **Nothing health-related sits with processors**: Sentry breadcrumbs carry no health values (section 4 of the architecture), and the AI vendor keeps nothing per its DPA.
+  - **Offline**: `healthErasePending` blocks every sync pass until the server erase succeeds (E2, below).
 - **`sync_push` and `sync_pull` take `p_health_epoch integer default null`.** Drop the old signatures in the same migration (an added default parameter makes a second overload, and PostgREST can't pick between them). For a table with `erase_with_health`, when the caller's epoch is higher than `coalesce(p_health_epoch, 0)`: `raise exception 'health_erased' using errcode = 'PT409', detail = <current epoch>`.
 - **Phone side (Sulaman):** `healthEpoch` in `sync_state`, sent with every push and pull. On `health_erased`: run `eraseHealthData` without the pending flag (this phone didn't ask; it follows the other one), store the new epoch, and start the pass again. While `healthErasePending` is set, a sync pass first calls `erase_my_health_data()`, stores the returned epoch and clears the flag, and syncs nothing else until that succeeds. Without this, a pull would bring the deleted rows back before the server had deleted them.
 
@@ -167,10 +186,10 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | Level | What | Owner |
 |---|---|---|
 | Unit (Vitest) | `platform-app-lock`: lock after the grace time, not before; cold start locks; allowlisted routes; no screen lock → turns off; turning on needs a successful authentication (fake `LocalAuthentication`) | Sulaman |
-| Unit (Vitest) | `platform-storage`: every local table has a class; `eraseHealthData` deletes health tables and their outbox entries and keeps consents, settings and consent outbox entries; atomic on a thrown error; export contains every non-internal table and no outbox | Sulaman |
+| Unit (Vitest) | `platform-storage`: every local table has a class; `eraseHealthData` deletes health tables and their outbox entries and keeps consents, settings and consent outbox entries; `profile.wheelchair` becomes `NULL` (never 0) and the other profile fields are unchanged; `mainFocus`, `reasons` and `reasonOther` are cleared in `onboarding_state`; atomic on a thrown error; no product event name in `consts` matches a health word list; export contains every non-internal table and no outbox | Sulaman |
 | Unit (Vitest) | `platform-sync`: `health_erased` runs the erase, stores the epoch, retries; a pending erase blocks pull and push until the RPC succeeds; epoch sent on every call | Sulaman |
 | Component (RNTL) | Two-step flows (cancel at each step stores nothing); export share and cleanup; lock overlay with the Need help link; Home "no data yet" after an erase | Sulaman |
-| pgTAP | `erase_my_health_data` removes only `erase_with_health` tables, only the caller's rows, raises the epoch; push and pull with an old epoch answer `health_erased`; the registry guard; `account_deletions` steps idempotent; `export_user_data` unchanged | Gunduz |
+| pgTAP | `erase_my_health_data` removes only `erase_with_health` tables, only the caller's rows, sets `profile.wheelchair` to null and leaves the other profile columns, raises the epoch; `buddy_shared_status()` returns nothing for the erased days in the same transaction; `health_epochs` columns are exactly `user_id`, `epoch`, `erased_at`; push and pull with an old epoch answer `health_erased`; the registry guard; `account_deletions` steps idempotent; `export_user_data` unchanged | Gunduz |
 | Integration (local Supabase) | Two phones: A erases, B (offline with a new check-in) syncs and ends empty with nothing pushed; account deletion end to end with fake RevenueCat and Apple endpoints | Gunduz |
 | End to end (Maestro) | Export opens the share sheet; delete health information then Home shows "no data yet"; delete account returns to onboarding; app lock on an iOS simulator with enrolled Face ID (`simctl`), Android with the lock off | Malik |
 | Device run | Malik's quiet-window run (decision 50): app switcher shows the cover on both platforms; Android screenshot blocked with the lock on; deletion and export on a real phone | Malik |
@@ -192,9 +211,7 @@ Plus Malik about 2 days (test cases, Maestro flows, device run), and copy from H
 
 ## 10. Open questions
 
-**Dr. Fatima**
-1. **Profile on "Delete my health information".** Birth year, sex, height and wheelchair use sit in `profile`. The plan keeps them as settings (the score needs them to restart). Should height and wheelchair use be deleted as health data?
-2. **Server copies.** The plan deletes server copies at once (hard delete) on "Delete my health information". That seems safe whatever counsel answers on Q28, because the user asked for deletion. Please confirm.
+**Dr. Fatima: answered 1 Dec 2026** (compliance 3.3, items 3-7): wheelchair, main focus, "stay healthy for" and lab reports are deleted, other profile fields kept (5.1); server copies are hard-deleted at once on the conditions in 5.3; the step 2 button is "Delete"; both delete rows ship together before any external build (section 1).
 
 **Kataoka**
 1. **App lock grace time:** 60 seconds in the background before it locks again. Shorter is safer, longer is less annoying.
