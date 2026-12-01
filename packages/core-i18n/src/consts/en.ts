@@ -34,6 +34,8 @@ export const en = {
     loading: 'Loading…',
     // new
     close: 'Close',
+    // F15 (other-screens "App lock"): the button on the one-time `appLock.turnedOffNotice` dialog
+    ok: 'OK',
     // Shared by the check-in and the weekly review (moved from checkIn.*)
     done: 'Done',
     changesSaved: 'Changes saved.',
@@ -853,8 +855,13 @@ export const en = {
       vapeQuit: "A quit plan works for vaping too, when you're ready.",
       // Dr. Fatima, 1 Dec 2026: points rise in steps at 1, 5 and 15 years
       risesEachYear: 'Your points go up at 1, 5 and 15 years after quitting. Nothing else to add here.',
-      // Dr. Fatima, 1 Dec 2026 (version-scheme-and-lawyer-pack 2): points rise in steps, not every year
-      pointsFromQuit: 'Points start from your quit date and rise over the years after.',
+      // Dr. Fatima, 1 Dec 2026 (version-scheme-and-lawyer-pack 2): points rise in steps, not every year.
+      // Decision 54 change approved by Dr. Fatima (F10): points start the day after the quit date.
+      pointsFromQuit: 'Points start the day after your quit date and rise over the years after.',
+      // Decision 54 (Halimat, pillar-detail 11, 1 Dec 2026; HW: Dr. Fatima): quit date is today, day 1, no points yet.
+      // `pointsStartTomorrow` replaces `pointsFromQuit` on that day.
+      quitDayOne: 'Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day.',
+      pointsStartTomorrow: 'Points start tomorrow, after your first full smoke-free day.',
       why: 'Being smoke-free is the habit most strongly linked to a longer, healthier life. After quitting, the points go up at 1, 5 and 15 years.',
       tobaccoStatus: {
         name: 'Tobacco and nicotine',
@@ -936,9 +943,10 @@ export const en = {
     areaRow: 'Up to {weight} points · Research: {level}',
     areaRowA11y: '{area}. Up to {weight} points. Research: {level}.',
     fitnessComingSoon: 'Functional test (2 points): coming soon',
-    // K5 condition, Halimat's final copy with Dr. Fatima's wording (1 Dec 2026)
+    // K5 condition, Halimat's final copy with Dr. Fatima's wording (1 Dec 2026); decision 54 change approved by
+    // Dr. Fatima (F10): 0 up to and including the quit date, points from the next day.
     smokeFreeQuit:
-      'For people who smoke, this area counts 0 points until their quit date. From that date it gives part of the points, with more after 1, 5 and 15 years.',
+      'For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years.',
   },
   // Need help? (docs/design/need-help.md 0.4, section 7.1: EN approved by Dr. Fatima). Keys marked new are not in 7.1.
   help: {
@@ -1370,6 +1378,15 @@ export const en = {
   },
   // Me → Privacy and data (snap-confirm 15.4). New, not in the inventory yet: `title`, `on`, `off`, `loadError`
   // (Sulaman's English; Seima to confirm). LEGAL: `aiReadingHelper` and `aiOff.*`.
+  // F15 app lock screen and notices (Halimat, other-screens "App lock" under Me, 1 Dec 2026).
+  appLock: {
+    title: 'To-the-100 is locked',
+    unlock: 'Unlock',
+    stillLocked: 'Still locked. Tap Unlock to try again.',
+    needsScreenLock: 'To use app lock, first set up a screen lock on your phone.',
+    turnedOffNotice:
+      'App lock is off because this phone has no screen lock now. You can turn it on again in Me after you set one up.',
+  },
   me: {
     privacy: {
       title: 'Privacy and data',
@@ -1378,6 +1395,12 @@ export const en = {
       on: 'On',
       off: 'Off',
       loadError: "This setting couldn't be loaded.",
+      // F15 app lock row. The spec's `me.privacy.appLock` (row) is `me.privacy.appLock.row` here: one key can't be
+      // both a string and the parent of `.helper`. "1 minute" follows `appLockGraceSeconds` (decision 52).
+      appLock: {
+        row: 'App lock',
+        helper: "Asks for your phone's screen lock when you open the app, or come back after 1 minute away.",
+      },
       // Consent ruling 3 (Halimat's final English, docs/design/other-screens.md "Consent ruling copy").
       healthData: 'Health information for your score',
       healthDataHelper: 'Used only to build your score and suggestions.',
