@@ -10,6 +10,9 @@ import { createSyncOutboxRepository } from './syncOutboxRepository'
 import type { SqlDatabase } from './types'
 import { createWeeklyAnswersRepository } from './weeklyAnswersRepository'
 
+// Migration 8 (user_settings) has its own backfill test in userSettingsRepository.test.ts.
+const upToMigration7 = migrations.slice(0, 7)
+
 // Migration 7: the one-time local backfill (weekly review rows before #72, consents before #73, decision 44,
 // checkins.done_at).
 
@@ -62,7 +65,7 @@ describe('migration 7 backfill', () => {
     const db = await atVersion6()
     await seedOldRows(db)
 
-    await runMigrations(db, migrations)
+    await runMigrations(db, upToMigration7)
 
     expect(await outboxOf(db)).toEqual([
       { table: 'weekly_answers', id: 'w-old', operation: 'insert', sequence: 1 },
@@ -95,7 +98,7 @@ describe('migration 7 backfill', () => {
     await createSyncOutboxRepository(db).enqueue('weekly_answers', { id: 'w-old', updatedAt: phoneTime, deleted: false, deviceId: null, tvHours: 4 }, 'insert')
     await createSyncOutboxRepository(db).enqueue('consents', { id: 'c-health', updatedAt: phoneTime, deleted: false, deviceId: null }, 'insert')
 
-    await runMigrations(db, migrations)
+    await runMigrations(db, upToMigration7)
 
     const entries = await createSyncOutboxRepository(db).peek(100)
     expect(entries.filter((entry) => entry.id === 'w-old')).toEqual([expect.objectContaining({ sequence: 1, record: expect.objectContaining({ tvHours: 4 }) })])
@@ -112,7 +115,7 @@ describe('migration 7 backfill', () => {
     await outbox.enqueue('focus', { id: 'f-old', updatedAt: phoneTime, deleted: false, deviceId: null }, 'update')
     await db.run("INSERT INTO sync_state (key, value) VALUES ('cursor.focus', 'c1')")
 
-    await runMigrations(db, migrations)
+    await runMigrations(db, upToMigration7)
 
     const operations = new Map((await outbox.peek(100)).map((entry) => [entry.id, entry.operation]))
     expect(operations.get('w-old')).toBe('insert')
@@ -131,7 +134,7 @@ describe('migration 7 backfill', () => {
     await consent('ai-ok', 'aiLogging', 1, '2026-11-30T08:00:00.000Z')
     await consent('ai-no', 'aiLogging', 0, '2026-11-30T06:00:00.000Z')
 
-    await runMigrations(db, migrations)
+    await runMigrations(db, upToMigration7)
 
     expect((await outbox.peek(100)).map((entry) => entry.id).sort()).toEqual(['ai-no', 'ai-ok', 'h'])
     // The row itself stays as history.
@@ -151,7 +154,7 @@ describe('migration 7 backfill', () => {
     )
     await outbox.enqueue('checkins', { id: 'waiting', updatedAt: phoneTime, deleted: false, deviceId: null, day: '2026-11-27', mood: 3 }, 'insert')
 
-    await runMigrations(db, migrations)
+    await runMigrations(db, upToMigration7)
 
     const entries = await outbox.peek(100)
     expect(entries.map(({ id, operation }) => ({ id, operation }))).toEqual([
@@ -166,7 +169,7 @@ describe('migration 7 backfill', () => {
 
   it('on a fresh database queues nothing', async () => {
     const db = await openMemoryDatabase()
-    await runMigrations(db, migrations)
+    await runMigrations(db, upToMigration7)
 
     expect(await outboxOf(db)).toEqual([])
     expect(await db.getFirst("SELECT value FROM sync_state WHERE key = 'outbox.sequence'")).toEqual({ value: '0' })

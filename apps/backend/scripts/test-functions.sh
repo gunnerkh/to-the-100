@@ -19,6 +19,6 @@ if ! command -v deno >/dev/null 2>&1; then
 fi
 
 echo "@tothe100/backend: checking edge functions with Deno $(deno --version | head -1 | cut -d' ' -f2)"
-deno check --config deno.json --frozen ai-extract/index.ts quota/index.ts delete-account/index.ts
+deno check --config deno.json --frozen ai-extract/index.ts quota/index.ts delete-account/index.ts export-data/index.ts
 deno lint --config deno.json .
 deno test --config deno.json --frozen --no-prompt .

@@ -51,6 +51,8 @@ export type {
   PendingHealthEraseOutcome,
   PrivacyDeletionServices,
 } from './accountData'
+export { exportMyData, serverExportSection } from './exportData'
+export type { ServerDataExport, ServerExportSection } from './exportData'
 export { createSyncClient } from './syncClient'
 export { SyncError } from './SyncError'
 export type {

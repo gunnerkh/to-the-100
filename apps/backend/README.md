@@ -310,6 +310,17 @@ Migration `20261209100000_health_erase_and_account_deletion.sql`, tests
   (pg_cron `purge-account-deletions`, 03:45 UTC). Secrets: `REVENUECAT_SECRET_API_KEY`, `APPLE_TEAM_ID`,
   `APPLE_CLIENT_ID`, `APPLE_SIGN_IN_KEY_ID`, `APPLE_SIGN_IN_PRIVATE_KEY`; without them the step stays pending with
   `*_not_configured`.
+  **Already deleted:** when Supabase Auth answers `user_not_found` for the session token (it checked the signature;
+  the user no longer exists), `delete-account` answers 200 `{"status":"deleted","pending":[]}` and runs nothing, so a
+  phone whose first answer was lost moves on to its wipe on "Try again". Limit: once the access token has expired
+  (1 hour by default) the phone cannot refresh it for a deleted user, so Auth answers `bad_jwt`, not
+  `user_not_found`, and the function answers 401.
+- **`export-data`** (edge function, F15 4, "Export my data"): POST with the user's session token and an empty body.
+  Calls `export_data_document(uid)` with the service role (`export_user_data` plus a format header and
+  `healthErase.erasedAt`) and adds `account` (email, created and last sign-in times, sign-in methods) from Auth's
+  answer. One JSON file, `content-disposition: attachment; filename="tothe100-server-export-YYYY-MM-DD.json"`,
+  `cache-control: no-store`. Erased health rows are not in it: the erase hard-deletes them (pgTAP 15). 401 without a
+  session (or for a deleted account), 503 when the database fails. Logs: outcome, table count and size only.
 - **Not scheduled yet:** the hourly call of `delete-account` with `{"retryPending": true}` (needs a hosted project and
   `pg_net` or an external scheduler).
 
@@ -497,8 +508,8 @@ environment with real users.
   sync integration test (the Sync point below), for check-ins only.
 - **Rollbacks not tested on a copy of staging data** (PR checklist L), because there is no
   staging yet.
-- **Edge functions** `invite`, `export-data` and `revenuecat-webhook` are not written. `delete-account` has run only
-  against fakes (Deno tests), not against RevenueCat, Apple or a hosted Auth.
+- **Edge functions** `invite` and `revenuecat-webhook` are not written. `delete-account` and `export-data` have run
+  only against fakes (Deno tests), not against RevenueCat, Apple or a hosted Auth.
 - **`ai-extract` and `quota` have not run against a real vendor.** They run in the local edge
   runtime (`supabase start` or `supabase functions serve`) with the fake vendor; the app's
   end-to-end test (`apps/mobile`, `pnpm test:ai-integration`) passes all its cases, but Jest

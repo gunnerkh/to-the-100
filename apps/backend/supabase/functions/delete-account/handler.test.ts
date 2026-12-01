@@ -51,7 +51,12 @@ const setup = (overrides: Partial<DeleteAccountDeps> = {}, storeOptions: { failS
   const logs: LogEvent[] = []
   const outside: string[] = []
   const deps: DeleteAccountDeps = {
-    authenticate: async (req) => (req.headers.get('authorization') === 'Bearer user-token' ? userId : null),
+    lookUpSession: async (req) => {
+      const header = req.headers.get('authorization')
+      if (header === 'Bearer user-token') return { kind: 'user', user: { id: userId, email: null, createdAt: null, lastSignInAt: null, providers: [] } }
+      if (header === 'Bearer deleted-user-token') return { kind: 'gone' }
+      return { kind: 'invalid' }
+    },
     isServiceRequest: (req) => req.headers.get('authorization') === 'Bearer service-key',
     store,
     revenueCat: { deleteSubscriber: async (id) => void outside.push(`revenuecat:${id}`) },
@@ -177,4 +182,32 @@ Deno.test('the Apple client secret is an ES256 JWT with the right claims', async
   )
   const valid = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, raw, new TextEncoder().encode(`${header}.${payload}`))
   assertEquals(valid, true)
+})
+
+Deno.test('an account already deleted (Auth: user_not_found) answers deleted and runs nothing, so Try again moves on', async () => {
+  const { handler, calls, outside, logs } = setup()
+  const response = await handler(request({}, 'deleted-user-token'))
+  assertEquals(response.status, 200)
+  assertEquals(await response.json(), { status: 'deleted', pending: [] })
+  assertEquals(calls, [])
+  assertEquals(outside, [])
+  assertEquals(logs, [{ event: 'account_deletion_start', ok: true, code: 'already_deleted' }])
+})
+
+Deno.test('a second call after a completed deletion whose answer was lost still ends in deleted', async () => {
+  let deleted = false
+  const { handler } = setup({
+    lookUpSession: async () =>
+      deleted ? { kind: 'gone' } : { kind: 'user', user: { id: userId, email: null, createdAt: null, lastSignInAt: null, providers: [] } },
+    auth: {
+      deleteUser: async () => {
+        deleted = true
+      },
+    },
+  })
+  assertEquals((await (await handler(request({}))).json()).status, 'deleted')
+  // The phone never saw that answer (connection dropped) and taps Try again.
+  const retry = await handler(request({}))
+  assertEquals(retry.status, 200)
+  assertEquals(await retry.json(), { status: 'deleted', pending: [] })
 })

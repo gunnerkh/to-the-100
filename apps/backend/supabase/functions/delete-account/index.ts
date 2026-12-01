@@ -7,7 +7,7 @@ import {
   supabaseAuthAdmin,
 } from '../_shared/accountDeletion.ts'
 import { consoleLogger } from '../_shared/http.ts'
-import { authenticateWithSupabase, supabaseEnvFrom } from '../_shared/supabaseRest.ts'
+import { lookUpSessionWithSupabase, supabaseEnvFrom } from '../_shared/supabaseRest.ts'
 import { createDeleteAccountHandler } from './handler.ts'
 
 // Wiring only; the logic and its tests are in handler.ts.
@@ -20,7 +20,7 @@ const apple = appleConfigFrom(env)
 
 Deno.serve(
   createDeleteAccountHandler({
-    authenticate: authenticateWithSupabase(supabase),
+    lookUpSession: lookUpSessionWithSupabase(supabase),
     isServiceRequest: isServiceRoleRequest(supabase),
     store: supabaseAccountDeletionStore(supabase),
     revenueCat: revenueCatKey ? revenueCatClient(revenueCatKey) : null,

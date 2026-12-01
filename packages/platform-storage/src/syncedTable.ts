@@ -14,8 +14,9 @@ export type SyncedTableSpec<TRow extends SyncRow, TRecord extends SyncPayload> =
   // The table's own columns (besides id, updated_at, deleted and device_id) and their values for a record.
   columns: readonly string[]
   values: (record: TRecord) => SqlValue[]
-  // The column holding one live row per value (the backend's sync_natural_key), or null when there is none.
-  naturalKey: { column: string; value: (record: TRecord) => string } | null
+  // The column holding one live row per value (the backend's sync_natural_key), 'singleRow' for a table with one live
+  // row in all (natural key '{}' on the server: user_settings), or null when there is none.
+  naturalKey: { column: string; value: (record: TRecord) => string } | 'singleRow' | null
 }
 
 export type SyncedTable<TRecord> = {
@@ -86,10 +87,13 @@ export const createSyncedTable = <TRow extends SyncRow, TRecord extends SyncPayl
   // next push is rekeyed onto the server's row), otherwise the local row becomes a tombstone.
   const putOne = async (transaction: SqlDatabase, record: TRecord) => {
     if (naturalKey && !record.deleted) {
-      const other = await transaction.getFirst<{ id: string }>(
-        `SELECT id FROM ${table} WHERE ${naturalKey.column} = ? AND deleted = 0 AND id <> ?`,
-        [naturalKey.value(record), record.id],
-      )
+      const other =
+        naturalKey === 'singleRow'
+          ? await transaction.getFirst<{ id: string }>(`SELECT id FROM ${table} WHERE deleted = 0 AND id <> ?`, [record.id])
+          : await transaction.getFirst<{ id: string }>(`SELECT id FROM ${table} WHERE ${naturalKey.column} = ? AND deleted = 0 AND id <> ?`, [
+              naturalKey.value(record),
+              record.id,
+            ])
       if (other) {
         if (await isPending(transaction, other.id)) return
         await transaction.run(`UPDATE ${table} SET deleted = 1 WHERE id = ?`, [other.id])

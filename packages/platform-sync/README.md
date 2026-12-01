@@ -89,6 +89,17 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
 - `createPrivacyDeletionServices`: the two shapes the F15 screens take (`deleteHealthData: () => Promise<void>`,
   `deleteAccountOnServer: () => Promise<'deleted' | 'noAccount' | 'offline'>`).
 
+## Export my data (F15 4)
+
+`src/exportData.ts`. `exportMyData(invoke)` calls the `export-data` edge function and returns the server's copy
+(`ServerDataExport`: format header, `account`, `healthErase.erasedAt`, `tables` with rows as stored); it throws
+`AccountDataError` (`offline`, `auth`, `server`, `response`). `serverExportSection({ invoke })` never throws and gives
+the export file's `server` section: the document, or `server: null` with `serverIncluded: false` and a reason
+(`noAccount`, `offline`, `auth`, `server`). Erased health rows are never in the server copy.
+
+The sync order (market, then consents, then the rest) is proven against a fake server that refuses a grant until the
+market row exists and refuses health tables until a grant (`syncClient.test.ts`, Hirao's request in #118).
+
 ## Where the rest lives
 
 - **Persistent outbox and store:** `platform-storage` (`sync_outbox` and `sync_state` tables, migration 4; `createSyncOutboxRepository`, `createSyncStateRepository`, the check-in repository's sync methods). A check-in save and its outbox entry commit in one transaction. Platform packages cannot import each other, so the app joins the two (`apps/mobile/src/sync/syncAdapters.ts`). Only `checkins` has a local table so far; the app pulls only `checkins` until the other repositories get sync methods.

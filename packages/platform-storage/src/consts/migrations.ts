@@ -324,4 +324,55 @@ export const migrations: readonly Migration[] = [
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
     ],
   },
+  {
+    version: 8,
+    name: 'create_user_settings',
+    // The consent market (architecture 13.4, C3): the same columns as the server's public.user_settings and nothing
+    // else (Dr. Fatima, 1 Dec 2026: the row syncs without the health consent, so nothing health-related goes in it).
+    // One live row. Kept by "Delete my health information" (class `setting`).
+    //
+    // Backfill, once: an install that already has a health-data decision gets the market of that decision's version
+    // suffix ("0.1-eu" -> eu, "2026-11-29-default" -> ww), queued as an insert so the server learns it.
+    statements: [
+      `CREATE TABLE user_settings (
+        id TEXT PRIMARY KEY NOT NULL,
+        consent_market TEXT NOT NULL CHECK (consent_market IN ('eu', 'uk', 'us', 'jp', 'az', 'ww')),
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT
+      ) STRICT`,
+      'CREATE UNIQUE INDEX user_settings_one_live ON user_settings (deleted) WHERE deleted = 0',
+      `INSERT INTO user_settings (id, consent_market, updated_at, device_id)
+       SELECT substr(h, 1, 8) || '-' || substr(h, 9, 4) || '-4' || substr(h, 14, 3) || '-'
+           || substr('89ab', 1 + (abs(random()) % 4), 1) || substr(h, 18, 3) || '-' || substr(h, 21, 12),
+         market, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), device_id
+       FROM (
+         SELECT lower(hex(randomblob(16))) AS h, device_id, CASE
+             WHEN version LIKE '%-default' THEN 'ww'
+             WHEN version LIKE '%-eu' THEN 'eu'
+             WHEN version LIKE '%-uk' THEN 'uk'
+             WHEN version LIKE '%-us' THEN 'us'
+             WHEN version LIKE '%-jp' THEN 'jp'
+             WHEN version LIKE '%-az' THEN 'az'
+             WHEN version LIKE '%-ww' THEN 'ww'
+           END AS market
+         FROM consents
+         WHERE purpose = 'healthProcessing' AND deleted = 0
+         ORDER BY recorded_at DESC, rowid DESC
+         LIMIT 1
+       )
+       WHERE market IS NOT NULL`,
+      `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence)
+       SELECT 'user_settings', id, 'insert', json_object(
+           'id', id, 'updatedAt', updated_at, 'deleted', json('false'), 'deviceId', device_id, 'consentMarket', consent_market),
+         max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
+             coalesce((SELECT max(sequence) FROM sync_outbox), 0)) + 1
+       FROM user_settings`,
+      `INSERT INTO sync_state (key, value)
+       SELECT 'outbox.sequence', CAST(max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
+                                         coalesce((SELECT max(sequence) FROM sync_outbox), 0)) AS TEXT)
+       WHERE true
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+    ],
+  },
 ]
