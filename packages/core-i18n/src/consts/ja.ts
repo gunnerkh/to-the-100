@@ -1403,9 +1403,9 @@ export const ja: TranslationResource = {
           choices: '同意したことと、オフにしたことの記録。ご希望どおりに対応したことを示すために保管します。',
           healthApp: '{healthApp}のデータすべて。削除するのは、このアプリに取り込んだ分だけです。',
         },
-        // "from now on" = 「今後の」 (Seima, 1 Dec 2026, inventory 592): 「これ以降の」 put a second 「これ」 in the line
+        // Decision 58, Round 20 (Seima, inventory 592): 「睡眠は今から、歩数は次の午前0時から」. No 「明日」: wrong after midnight.
         restartLine:
-          'スコアはもう一度はじめから計算されます。また、今後の歩数と睡眠のデータを、{healthApp}から再び取り込みます。これを止めたい場合は、先に健康情報の利用をオフにしてください。',
+          'スコアはもう一度はじめから計算されます。{healthApp}から、睡眠のデータは今から、歩数のデータは次の午前0時からの分を、再び取り込みます。これを止めたい場合は、先に健康情報の利用をオフにしてください。',
         undoLine: 'この操作は取り消せません。',
         continue: '次へ',
         cancel: 'キャンセル',
@@ -1423,31 +1423,61 @@ export const ja: TranslationResource = {
         retry: 'もう一度試す',
         notNow: 'あとで',
       },
-      // NEEDS NATIVE LEGAL REVIEW: Sulaman's draft from his draft English, in the words of `deleteHealth`; Seima-reviewed
-      // 1 Dec 2026 (inventory 610-619). `storeNotice` changed. English may still change (Halimat).
+      // NEEDS NATIVE LEGAL REVIEW. Seima's JA of Halimat's final English (other-screens section 3; Dr. Fatima 9.5,
+      // Round 20), inventory 610-619 and 620-631. "our servers" = 「当社のサーバー」 as in `aiConsent`. List items are noun
+      // phrases with no full stop. Unchanged keys keep their earlier translations.
       deleteAccount: {
         row: 'アカウントを削除する',
-        title: 'すべて削除しますか？',
-        intro: 'アカウントと、To-the-100に保存したすべての記録を削除します。そのあと、アプリは最初からはじまります。',
-        storeNotice: 'アカウントを削除しても、{store}で購入した有料プランは解約されません。お支払いを止めるには、{store}で解約してください。',
+        title: 'アカウントを削除しますか？',
+        intro: 'この操作で、To-the-100がこのスマートフォンに保存したデータがすべて削除されます。そのあと、アプリは最初の画面からはじまります。',
+        introSignedIn:
+          'この操作で、アカウントとその中のすべてのデータが、このスマートフォンと当社のサーバーから削除されます。そのあと、アプリは最初の画面からはじまります。',
+        storeNotice: 'アカウントを削除しても、有料プランは解約されません。お支払いを止めるには、先に{store}で解約してください。',
+        storeNoticeAnyStore:
+          '有料プランをご利用中の場合、アカウントを削除しても解約されません。お支払いを止めるには、削除する前に、購入したストアで解約してください。',
         storeApple: 'App Store',
         storeGoogle: 'Google Play',
-        manageSubscription: '有料プランを管理する',
-        keptHealthApp: '{healthApp}のデータはそのまま残ります。削除するのは、このアプリに取り込んだ分だけです。',
+        manageSubscription: '{store}のサブスクリプションを開く',
+        familyPayerLine: 'ファミリープランは終了し、参加しているご家族は無料プランに戻ります。ご家族ご自身の情報は削除されません。',
+        deletedTitle: '削除されるもの',
+        deleted: {
+          account: 'アカウントとログイン情報',
+          health: '健康情報、スコアの履歴、今日のチェックの回答、日々の記録',
+          profile: 'お知らせやアプリのロックを含む、プロフィールと設定',
+          buddies: '仲間とのつながり',
+          family: 'ファミリープランへの参加',
+        },
+        keptTitle: '残るもの',
+        keptHealthApp: '{healthApp}のデータすべて。削除するのは、このアプリに取り込んだ分だけです。',
+        keptPaidPlan: 'ご利用中の有料プラン（ストアで解約するまで）',
+        // Link text: 「データを書き出して」 (as `deleteHealth.exportLine`, inventory 593).
+        exportLine: '控えを残したい場合は、先にデータを書き出してください。',
         undoLine: 'この操作は取り消せません。',
         continue: '次へ',
         cancel: 'キャンセル',
         confirmTitle: 'アカウントを今すぐ削除しますか？',
-        confirmBody: 'アカウントとその中のすべての記録が、すぐに削除されます。この操作は取り消せません。',
+        confirmBody: 'このスマートフォンから、すべてのデータがすぐに削除されます。この操作は取り消せません。',
+        confirmBodySignedIn:
+          'データは、このスマートフォンと当社のサーバーからすぐに削除され、バックアップからも30日以内に削除されます。この操作は取り消せません。',
         confirm: 'アカウントを削除する',
         keep: 'アカウントを残す',
         working: 'アカウントを削除しています…',
         offlineTitle: 'インターネットに接続されていません',
-        offlineBody: 'アカウントを削除するには、インターネットに接続してください。何も変更されていません。',
+        offlineBody: 'アカウントを削除するには、インターネットに接続して、もう一度お試しください。何も変更されていません。',
         failedTitle: 'アカウントは削除されませんでした',
         failedBody: '何らかの理由で完了できなかったため、何も変更されていません。もう一度お試しください。',
+        unknownTitle: 'アカウントが削除されたかどうか確認できませんでした',
+        unknownBody:
+          '当社のサーバーから応答がなかったため、アカウントはすでに削除されている可能性があります。インターネット接続を確認してから、「もう一度試す」をタップして完了してください。',
         wipeFailedTitle: 'アカウントを削除しました',
-        wipeFailedBody: 'このスマートフォンからのデータ削除が完了しませんでした。もう一度お試しください。',
+        wipeFailedBody:
+          '一部の情報が、まだこのスマートフォンに残っています。「もう一度試す」をタップすると、削除が完了します。アプリを閉じた場合は、次に開いたときに完了します。',
+        doneTitle: 'アカウントを削除しました',
+        doneBody: 'To-the-100がこのスマートフォンに保存していたデータは、すべて削除されました。',
+        doneBodySignedIn: 'データは、このスマートフォンと当社のサーバーから削除されました。バックアップは30日以内に削除されます。',
+        donePlanLine: '{store}で購入した有料プランは、まだ有効です。お支払いを止めるには、{store}で解約してください。',
+        done: '完了',
+        deletedNotice: 'アカウントを削除しました。',
         retry: 'もう一度試す',
         notNow: 'あとで',
       },
