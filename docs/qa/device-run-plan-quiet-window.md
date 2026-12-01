@@ -122,4 +122,4 @@ Only with more than 20 GB free after the Android part. Shut the emulator down (`
 | A2 | Closed on Android (and iOS if run) | Reopen for Sulaman with the screen and language |
 | A3 | Closed | Reopen with the step that fails |
 | A4 | Closed | Reopen; `health-off-promise` step and screenshot |
-| A5 | Open (fails in two flows and check 2) unless the fix landed | — |
+| A5 | Open (fails in two flows and check 2) unless the fix landed. Sulaman is fixing it (1 Dec); the re-run list is in [F15 test plan 7](f15-test-plan.md#7-a5-being-fixed-by-sulaman-what-to-re-run-when-it-lands) | — |

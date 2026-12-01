@@ -1,0 +1,22 @@
+# Me → Privacy and data → "Delete my health information" → step 1 (F15). Ends on step 1, scrolled to the top.
+# PENDING with the flows that use it (IDs: apps/e2e/src/privacyTestIds.ts).
+appId: com.tothe100.app
+---
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.deleteHealth
+- assertVisible:
+    id: me.privacy.deleteHealth
+    text: '.*Delete my health information.*'
+- tapOn:
+    id: me.privacy.deleteHealth
+- extendedWaitUntil:
+    visible:
+      id: me.deleteHealth
+    timeout: 5000

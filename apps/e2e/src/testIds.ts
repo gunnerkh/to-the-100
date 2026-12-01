@@ -19,6 +19,7 @@ export const testIdFeatures = [
   'paywall',
   'quit',
   'needHelp',
+  'lock',
   'permission',
   'debug',
   'common',

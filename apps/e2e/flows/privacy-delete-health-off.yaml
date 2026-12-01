@@ -1,0 +1,117 @@
+# "Delete my health information" with health information OFF, then turning it back on (F15; decisions 51 and 55;
+# docs/design/other-screens.md "Health-off and deleting health information"; F15 test plan DH15-DH19, TO1-TO3).
+# Expected:
+#   - Turning health off shows the F15 dialog text (`bodyWithDelete`: "…You can delete it, or turn this back on, in
+#     Me."). Turning off alone keeps the data (decision 51; covered by area-health-off.yaml and health-off-promise.yaml).
+#   - Step 1 has NO restart line (health is off, nothing will be copied).
+#   - Done shows "Your score stays off. You can turn it back on in Me."; Home stays score off.
+#   - Home's "Turn it on" opens the health-data consent screen (decision 55), not a stub.
+#   - After agreeing, Home shows the building state, NOT the old number: the data was deleted, so unlike turning
+#     health off and on again (decision 51), nothing comes back.
+# The dialog text: health-off-promise.yaml still asserts today's interim `body`; the copy PR that switches to
+# `bodyWithDelete` updates that flow too (the gate in other-screens: both delete rows ship with `bodyWithDelete`).
+# Setup: fresh install, then the `sixAreas` seed. PENDING until F15's delete screens land (IDs:
+# apps/e2e/src/privacyTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my health information with health off, then Turn it on starts from nothing
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# Turn health off in Me; the dialog now points to the delete row.
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.healthData
+- tapOn:
+    id: me.privacy.healthData
+- extendedWaitUntil:
+    visible:
+      id: me.healthOff
+    timeout: 3000
+- assertVisible:
+    id: me.healthOff.body
+    text: 'Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from .*\. People you share with won.t see your score\. What you.ve already saved stays on this phone but isn.t used\. You can delete it, or turn this back on, in Me\.'
+- takeScreenshot: privacy-delete-health-off-01-dialog-${LANGUAGE}
+- tapOn:
+    id: me.healthOff.confirm
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData.off
+    timeout: 5000
+
+# Step 1 without the restart line.
+- runFlow: subflows/open-delete-health.yaml
+- scrollUntilVisible:
+    element:
+      id: me.deleteHealth.undoLine
+- assertNotVisible:
+    id: me.deleteHealth.restartLine
+- takeScreenshot: privacy-delete-health-off-02-step1-${LANGUAGE}
+
+# Step 2, Delete; done with the "stays off" line.
+- runFlow: subflows/delete-health-confirm.yaml
+- assertVisible:
+    id: me.deleteHealth.done.offLine
+    text: 'Your score stays off\. You can turn it back on in Me\.'
+- takeScreenshot: privacy-delete-health-off-03-done-${LANGUAGE}
+- tapOn:
+    id: me.deleteHealth.done.close
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData
+    timeout: 5000
+- assertVisible:
+    id: me.privacy.healthData.off
+
+# Home stays off; "Turn it on" opens the health-data consent (decision 55).
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.off
+    timeout: 5000
+- tapOn:
+    id: home.score.state.off
+- extendedWaitUntil:
+    visible:
+      id: snap.healthConsent
+    timeout: 5000
+- takeScreenshot: privacy-delete-health-off-04-consent-${LANGUAGE}
+- tapOn:
+    id: snap.healthConsent.checkbox
+- tapOn:
+    id: snap.healthConsent.agree
+
+# Back on: the score builds from nothing; the old number does not come back.
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 5000
+- assertNotVisible:
+    id: home.score.state.number
+- assertNotVisible:
+    id: home.score.state.off
+- assertNotVisible:
+    text: '.*\d+ h \d+ min.*'
+- takeScreenshot: privacy-delete-health-off-05-home-on-${LANGUAGE}
