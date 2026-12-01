@@ -13,7 +13,9 @@
 # Not covered here: the re-import floor against real Health data (decision 53) needs Health samples on the device;
 # see the F15 test plan DH21 (device run) and Sulaman's Vitest case on `healthImportSince`.
 # Setup: fresh install, then the `sixAreas` seed (health consent given; sleep on the last 4 mornings including today,
-# food on 3 days: the number shows). PENDING until F15's delete screens land (IDs: apps/e2e/src/privacyTestIds.ts).
+# food on 3 days: the number shows). PENDING until (1) the delete is wired (on main it is a stub that always ends in
+# "wasn't deleted") and (2) Export my data adds `me.deleteHealth.exportLine` (the step below waits for it). Steps:
+# docs/qa/f15-test-plan.md section 8 (IDs: apps/e2e/src/privacyTestIds.ts).
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my health information with health on, Home starts again from nothing
@@ -58,6 +60,7 @@ env:
     id: me.deleteHealth.restartLine
     text: 'Your score will start again from the beginning, and the app will copy steps and sleep from .* again, from now on\. To stop that, turn off health information first\.'
 # Export my data ships in F15 too, so the export line is shown (not tapped here: export is its own flow later).
+# Not in the app yet (privacyIdsAwaitingApp): this step fails until Export lands. Don't drop it to pass sooner.
 - scrollUntilVisible:
     element:
       id: me.deleteHealth.exportLine

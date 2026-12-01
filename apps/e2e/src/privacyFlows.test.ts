@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { en, flattenKeys } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
+import { appHasTestId, readAppTestIds } from './appTestIds'
 import { extractSubflowFiles, extractTestIds, flowMatchesText, isRunnableByDefault, listFlows } from './flows'
 import type { FlowFile } from './flows'
 import {
@@ -9,20 +11,23 @@ import {
   deleteAccountCopy,
   deleteHealthCopy,
   deleteHealthTestIds,
-  designTextAwaitingMerge,
   isPrivacyF15Id,
+  privacyIdsAwaitingApp,
   proposedPrivacyFlowTestIds,
   retiredPrivacyCopy,
 } from './privacyTestIds'
 import { isValidTestId } from './testIds'
 
-// F15 flows (Me → Privacy and data: delete my health information, delete my account) are written before the screens
-// (tags `privacy` + `pending`). These checks keep them on one list of proposed IDs, keep the delete-health IDs in
-// Halimat's design table, keep the asserted copy equal to the design, and hold the two-step rule: no flow reaches a
-// Delete button without going through step 1's Continue. Plan: docs/qa/f15-test-plan.md.
+// F15 flows (Me → Privacy and data: delete my health information, delete my account), written before the screens and
+// still `pending` until the delete functions are wired (the screens are on main since PR #112). These checks keep them
+// on one list of IDs, keep every ID they select in the app (except the named ones waiting for Export), keep the
+// delete-health IDs in Halimat's design table, keep the asserted copy equal to the design, and hold the two-step rule:
+// no flow reaches a Delete button without going through step 1's Continue. Plan: docs/qa/f15-test-plan.md.
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const flowsDirectory = join(packageRoot, 'flows')
+const mobileSource = join(packageRoot, '..', 'mobile', 'src')
 const designPath = join(packageRoot, '..', '..', 'docs', 'design', 'other-screens.md')
+const appIds = readAppTestIds(mobileSource, new Set(flattenKeys(en)))
 const privacyFlows = listFlows(flowsDirectory).filter((flow) => flow.tags.includes('privacy'))
 
 const withSubflows = (path: string, text: string): string[] => [
@@ -101,6 +106,20 @@ describe('Privacy flows (F15)', () => {
     expect(testIdTable.length).toBeGreaterThan(0)
     expect(deleteHealthTestIds.filter((testId) => !designListsId(testId))).toEqual([])
   })
+
+  // The screens are on main (PR #112): a renamed or removed ID fails here, not on a device.
+  it.each(privacyFlows.map((flow) => [flow.name, flow] as const))('%s selects only IDs the app sets (or named as waiting)', (_name, flow) => {
+    const ids = [...new Set(withSubflows(flow.path, flow.text).flatMap(extractTestIds))]
+    expect(ids.filter((testId) => !appHasTestId(appIds, testId) && !(testId in privacyIdsAwaitingApp))).toEqual([])
+  })
+
+  it('the IDs named as waiting are still missing from the app and still used by a flow (drop each when it lands)', () => {
+    const used = new Set(privacyFlows.flatMap((flow) => withSubflows(flow.path, flow.text).flatMap(extractTestIds)))
+    for (const testId of Object.keys(privacyIdsAwaitingApp)) {
+      expect(appHasTestId(appIds, testId), `${testId} is in the app now: remove it from privacyIdsAwaitingApp`).toBe(false)
+      expect(used.has(testId), testId).toBe(true)
+    }
+  })
 })
 
 describe('The two-step rule (decision 51; Hirao\'s F15 plan 5 and 6)', () => {
@@ -144,9 +163,13 @@ describe('The two-step rule (decision 51; Hirao\'s F15 plan 5 and 6)', () => {
 
 describe('Deletion copy the flows assert (docs/design/other-screens.md)', () => {
   it.each(Object.entries(deleteHealthCopy))('%s is still the design\'s English', (key, english) => {
-    // Until the copy PR merges, the design on main may still have the line a later ruling replaced.
-    const awaiting = designTextAwaitingMerge[key as keyof typeof deleteHealthCopy]
-    expect(design.includes(english) || (awaiting !== undefined && design.includes(awaiting)), key).toBe(true)
+    expect(design.includes(english), key).toBe(true)
+  })
+
+  it('the design no longer has the retired restart line ("from today on" went with PR #110)', () => {
+    for (const phrase of retiredPrivacyCopy) {
+      expect(deleteHealthSection).not.toContain(deleteHealthCopy.restartLine.replace('from now on', phrase))
+    }
   })
 
   it.each(privacyFlows.map((flow) => [flow.name, flow] as const))('%s never expects retired wording', (_name, flow) => {
