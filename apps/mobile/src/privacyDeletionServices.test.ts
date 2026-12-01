@@ -7,7 +7,7 @@ import { createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-
 import type { EdgeFunctionCaller, RpcCaller } from '@tothe100/platform-sync'
 import { createFlooredHealthAdapter } from './healthImportFloor'
 import { createAppDeleteAccountOnServer, createAppDeleteHealthData, createAppWipePhone } from './privacyDeletionServices'
-import { createAppSync, HealthErasePendingError, type AppSync, type AppSyncDependencies } from './sync'
+import { appLockSettingKey, createAppSync, HealthErasePendingError, removeDeviceSettingsFrom, wipePendingKey, type AppSync, type AppSyncDependencies } from './sync'
 import { openTestDatabase } from './sync/testDatabase'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -90,6 +90,7 @@ const open = (overrides: Partial<AppSyncDependencies> = {}) =>
       marker: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
       deleteDatabase: async () => undefined,
       cancelNotifications: async () => undefined,
+      removeDeviceSettings: async () => undefined,
     },
     ...overrides,
   })
@@ -334,5 +335,28 @@ describe('Delete my account', () => {
   it('a server failure rejects, so the phone keeps its data', async () => {
     const { deleteOnServer } = await setup({ invoke: answered(500, { status: 'failed' }) })
     await expect(deleteOnServer()).rejects.toThrow()
+  })
+
+  it('the phone wipe also removes the app lock setting from secure storage (F12, plan E15)', async () => {
+    const secure = new Map<string, string>([[appLockSettingKey, 'on']])
+    const marker = {
+      getItem: async (key: string) => secure.get(key) ?? null,
+      setItem: async (key: string, value: string) => void secure.set(key, value),
+      removeItem: async (key: string) => void secure.delete(key),
+    }
+    const sync = await open({
+      backend: { auth: fakeAuth(), rpc: fakeServer().rpc },
+      localData: {
+        marker,
+        deleteDatabase: async () => undefined,
+        cancelNotifications: async () => undefined,
+        removeDeviceSettings: removeDeviceSettingsFrom(marker),
+      },
+    })
+
+    await createAppWipePhone(async () => sync)()
+
+    expect(secure.has(appLockSettingKey)).toBe(false)
+    expect(secure.has(wipePendingKey)).toBe(false)
   })
 })

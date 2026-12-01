@@ -130,6 +130,10 @@ export const addDays = (day: string, days: number): string => {
 export const checkInDayFor = (now: Date, rules: CheckInDayRules = defaultDayRules): string =>
   minutesOf(now) < rules.dayStartsAtMinutes ? addDays(dateKey(now), -1) : dateKey(now)
 
+// The quit plan's "Today" (scoring spec 6.3, decision 54): the current check-in day, not the calendar date, so "Today"
+// at 02:00 is the day before. Day 1 then scores 0 and points start at 04:00 the next morning.
+export const quitDateForToday = (now: Date, rules: CheckInDayRules = defaultDayRules): string => checkInDayFor(now, rules)
+
 export const isMorningWindow = (now: Date, rules: CheckInDayRules = defaultDayRules): boolean => {
   const minutes = minutesOf(now)
   return minutes >= rules.dayStartsAtMinutes && minutes < rules.morningUntilMinutes
