@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 0.1, 1 Dec 2026 (Kataoka): first version, after Hirao's F15 plan (decisions 51-55), Dr. Fatima's checklist 1.0 and Malik's F15 test plan |
+| Status | 0.2, 1 Dec 2026 (Kataoka): founder decisions 56-58 (export before public launch, not before the first test build; account-delete retry off in test builds until hosting; the deletion day's steps are dropped). 0.1: first version, after Hirao's F15 plan (decisions 51-55), Dr. Fatima's checklist 1.0 and Malik's F15 test plan |
 | Based on | [PRD F15](../prd.md#f15-privacy-and-account-p0), [Hirao's F15 plan](../../architecture/f15-privacy-and-account-plan.md), [Dr. Fatima's F15 checklist](../../compliance/f15-consent-checklist.md), [Me tab, app lock and deleting health information](../../design/other-screens.md#me-tab), [pillar detail 11 (quit day 1)](../../design/pillar-detail.md#11-smoke-free), [Malik's F15 test plan](../../qa/f15-test-plan.md) |
 | Build spec | These stories describe **behaviour only**. Halimat's specs win on layout, wording and test IDs; Hirao's plan wins on how it is built; Dr. Fatima's checklist wins on what must be deleted, kept and said. Tell Kataoka if one of them changes a behaviour below |
 | Checklist IDs | In brackets after each criterion: Dr. Fatima's checklist IDs (G, H, K, B, R, A, W, T). Quit day 1 has no checklist items; its criteria map to Malik's cases (QD) and Dr. Fatima's health-wording check (HW) |
@@ -32,6 +32,8 @@ Acceptance criteria:
 - Afterwards Home shows the building state from nothing: no old number, areas with no data show "—", never 0; Activity asks the wheelchair question again before scoring steps (H1, H3).
 - Wording: no "wipe", "lose", "lost", "erase forever", no guilt, no condition names; "from this phone" until the server part is live (W3-W6, G2).
 - **(hosted)** Server copies are hard-deleted at once; buddies see nothing of it in the same transaction; other phones erase on their next sync; offline, nothing syncs until the server erase succeeds; backups go within 30 days and a restore replays the erase (H-S1 to H-S5, K5).
+- On the day of the deletion, that whole day's steps are dropped, including steps taken after the deletion; steps come back from the next day (decision 58, Malik's F17). Apple Health and Health Connect give one daily total, so part of a day can't be kept.
+- The step 1 line about new data, today "from now on", tells the user that today's steps won't count and steps come back from tomorrow (Halimat's new wording, then Seima's AZ/JA, then Dr. Fatima; decision 58).
 - **Same release as PD3**, and the health-off dialog switches to `bodyWithDelete` in that release (G1).
 
 ## PD2. Deleted days stay deleted, and I choose when the score comes back
@@ -39,10 +41,10 @@ Acceptance criteria:
 As a user who deleted my health information, I want my old steps and sleep never to come back, and the score to restart only if I agree.
 
 Acceptance criteria (decisions 53 and 55):
-- The import floor is the **moment** of deletion, not midnight: this morning's steps don't come back after a midday delete (R1).
+- Nothing from before the deletion comes back: this morning's steps don't come back after a midday delete (R1). For steps, the whole deletion day is dropped and import restarts with the next day (decision 58).
 - The floor survives turning health off and on, a new consent, a new Health permission, an app update and a consent re-ask (R2).
 - With health on, new days after the deletion still come in and the score builds from them; with health off, nothing comes in (R5).
-- The step 1 restart line shows only while health is on and says "from now on" (R6).
+- The step 1 restart line shows only while health is on and matches decision 58 (steps from tomorrow; Halimat rewords "from now on") (R6).
 - **(hosted)** A second phone uses the server's erase time; a new phone, a reinstall or a new sign-in reads the erase time before its first Health read, and offline it waits rather than reading (R3, R4). Phone-only beta: a reinstall is a fresh start (accepted for internal builds, Dr. Fatima to confirm).
 - Every "Turn it on" (Home, area detail, How your score works, Me) opens the health consent screen at the current version; nothing switches on, no Health read and no permission prompt before "Agree"; Back stores nothing; "Not now" stores a refusal (T1, T2, T4, T7).
 - Agreeing stores a new consent record (checkbox form in Azerbaijan); AI reading stays off until its own consent (T3, T5).
@@ -62,7 +64,7 @@ Acceptance criteria:
 - **(hosted)** Server first, then phone: all user data on the server goes at once and the function answers success only then; the store subscriber record, Apple token and sign-in record go at once or within 24 hours by retry (must be within 30 days); backups within 30 days; the deletion log keeps only ids and times and goes 30 days later (A1-A4).
 - Copy by Halimat (starting from Dr. Fatima's suggested table), AZ and JA by Seima, checked by Dr. Fatima; deletion lines stay marked LEGAL until counsel answers (W10).
 - **Same release as PD1** (G1). Google Play web deletion link before the Play listing (A11, verify).
-- Retry behaviour on test builds is an open question for the founder (see Open 1).
+- **Test builds:** the server retry stays off until a hosted project exists; it is built and tested on local Supabase and switched on with hosting (decision 57).
 
 ## PD4. Export my data
 
@@ -76,7 +78,7 @@ Acceptance criteria:
 - The file sits in a non-backed-up cache folder, is deleted when the share sheet closes, and the folder is emptied on every start (F15 plan E14). Account deletion and sign-out remove it (A5).
 - The sheet says once, plainly, that the file isn't protected once it leaves the app (Halimat's copy).
 - Once Export exists, the export link appears on step 1 of both deletes, as a link, not a step (W8).
-- When Export ships relative to the first test build is an open question for the founder (see Open 1).
+- **Release gate:** Export my data must work before public launch; it is not required for the first test build, whose gate stays G1 (both deletes) (decision 56). The builder and `export-data` are merged (#120); Sulaman wires the button in a later round.
 
 ## PD5. App lock
 
@@ -116,8 +118,9 @@ Acceptance criteria (decision 54):
 - Unit tests as in Hirao's plan section 8 (lock at 60 s not 59; every local table classified; erase atomic; import floor; export has no outbox; quit day 1 counts 0, day 2 counts as quit).
 - Maestro flows tagged `privacy` leave `pending` (Malik's entry criteria).
 - Dr. Fatima's written sign-off in the PR (checklist 8). Hirao approves; local checks and CI pass.
-- **External builds unblocked only when PD1 and PD3 both work** (G1).
+- **External builds unblocked only when PD1 and PD3 both work** (G1). **Public launch also needs PD4** (decision 56).
 
-## Open (founder, not decided)
-1. Kataoka's two recommendations, waiting for the founder's answer (status.md "Founder, open"): **Export my data before public launch, but not required before the first test build**; **account-delete retry off for test builds until a hosted project exists**. Until the founder answers, PD3 and PD4 are built as above and the release gate stays G1 only.
-2. Dr. Fatima's open item: the phone-only beta forgets the erase time on a reinstall (PD2). Acceptable for internal builds?
+## Open
+1. Dr. Fatima's open item: the phone-only beta forgets the erase time on a reinstall (PD2). Acceptable for internal builds?
+
+Decided 1 Dec 2026: export timing (56), account-delete retry on test builds (57), the deletion day's steps (58).
