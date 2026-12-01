@@ -1,0 +1,31 @@
+# Me → Privacy and data → "Delete my account" → step 1 → Continue → step 2 → "Delete account" (F15). Ends right
+# after the tap, while the screen shows working or an end state. The two steps are the rule: Delete account is only
+# ever reached through Continue (privacyFlows.test.ts). PENDING with the flows that use it (IDs: privacyTestIds.ts).
+appId: com.tothe100.app
+---
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.deleteAccount
+- tapOn:
+    id: me.privacy.deleteAccount
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.deleteAccount.continue
+- tapOn:
+    id: me.deleteAccount.continue
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccountConfirm
+    timeout: 3000
+- tapOn:
+    id: me.deleteAccountConfirm.confirm

@@ -1,0 +1,136 @@
+# "Delete my account" when the request went out and no answer came back (checklist A14; Sulaman's `unknown` state,
+# PR #119; Halimat's other-screens 3 "Unknown", round 19; F15 test plan DA11-DA16, finding F16). Hosted only in real
+# life; on a development build the account-delete-fake link makes the fake server give no answer
+# (apps/e2e/src/privacyTestIds.ts). IDs only: Halimat and Seima are still on the text.
+# Expected:
+#   - After "Delete account": `me.deleteAccount.state.unknown` with its title and body (`.unknown.title`,
+#     `.unknown.body`), "Try again" and "Not now". Never the failed or offline state, never "nothing was changed"
+#     (it may already be deleted, W9).
+#   - "Try again" runs without step 2. With still no answer: the unknown state again (never offline or failed).
+#   - "Not now": back to Privacy and data; the phone is untouched (Home keeps its number).
+#   - "Try again" when the server answers "already deleted": the phone is wiped, the done state shows, Done opens
+#     Welcome. A restart keeping the app's data stays on Welcome.
+#   - By hand (H): the title gets focus and is announced, again after a second unknown (DA13).
+# Setup: fresh install, `sixAreas` seed, then the fake link: scenario noAnswer for part 1, noAnswerThenDeleted for
+# part 2.
+# PENDING until (1) the account-delete-fake link exists (privacyDebugLinksAwaitingApp), (2) the done state is built
+# (privacyPhasesAwaitingApp) and (3) the unknown state shows its title and body (F16, privacyTextAwaitingApp).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account with no answer from the server, Not now, then Try again
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# 1. No answer → unknown → Try again, still no answer → unknown again → Not now: nothing on the phone changed.
+- openLink: tothe100://debug/account-delete-fake?scenario=noAnswer
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- assertVisible:
+    id: me.deleteAccount.unknown.title
+- assertVisible:
+    id: me.deleteAccount.unknown.body
+- assertVisible:
+    id: me.deleteAccount.unknown.retry
+- assertVisible:
+    id: me.deleteAccount.unknown.notNow
+- assertNotVisible:
+    id: me.deleteAccount.state.failed
+- assertNotVisible:
+    id: me.deleteAccount.state.offline
+- assertNotVisible:
+    text: '.*[Nn]othing was changed.*'
+- takeScreenshot: privacy-delete-account-unknown-01-state-${LANGUAGE}
+- tapOn:
+    id: me.deleteAccount.unknown.retry
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- assertNotVisible:
+    id: me.deleteAccountConfirm
+- assertVisible:
+    id: me.deleteAccount.unknown.title
+- assertNotVisible:
+    id: me.deleteAccount.state.failed
+- assertNotVisible:
+    id: me.deleteAccount.state.offline
+- assertNotVisible:
+    text: '.*[Nn]othing was changed.*'
+- tapOn:
+    id: me.deleteAccount.unknown.notNow
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000
+
+# 2. No answer, then Try again: the server says "already deleted", the phone is wiped, done, Welcome.
+- openLink: tothe100://debug/account-delete-fake?scenario=noAnswerThenDeleted
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- tapOn:
+    id: me.deleteAccount.unknown.retry
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.done
+    timeout: 15000
+- assertNotVisible:
+    id: me.deleteAccountConfirm
+- assertVisible:
+    id: me.deleteAccount.done.title
+- takeScreenshot: privacy-delete-account-unknown-02-done-${LANGUAGE}
+- tapOn:
+    id: me.deleteAccount.done.close
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 15000
+- assertNotVisible:
+    id: tabs.bar.home
+
+# 3. Restart keeping the app's data: still Welcome.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
