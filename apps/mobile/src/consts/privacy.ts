@@ -1,0 +1,15 @@
+// F15: "Delete my health information" step 1 lists, in the spec's display order (other-screens, step 1; Dr. Fatima
+// placed `wheelchair` and `focusAndWhy` after `tobacco`, before `history`).
+export const deleteHealthDeletedItems = ['answers', 'logs', 'numbers', 'fromHealthApp', 'tobacco', 'wheelchair', 'focusAndWhy', 'history'] as const
+
+export const deleteHealthKeptItems = ['account', 'profile', 'settings', 'choices', 'healthApp'] as const
+
+// "Deleting is usually under a second": the working line shows only after this, so it doesn't flash.
+export const deletingLineDelayMs = 300
+
+// The store's own subscription settings (Hirao's F15 plan 6, step 1: deleting the account doesn't cancel a store
+// subscription). Opened in the store, never inside the app.
+export const storeSubscriptionUrls = {
+  ios: 'https://apps.apple.com/account/subscriptions',
+  android: 'https://play.google.com/store/account/subscriptions',
+} as const

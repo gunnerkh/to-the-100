@@ -667,8 +667,8 @@ export const az: TranslationResource = {
     },
     smokeFree: {
       cravingPlan: 'Siqaret istəyi gələndə nə edəcəyinizi planlaşdırın',
-      // TODO(Seima): English until translated (F8 wording changed, 1 Dec 2026)
-      smokeFreeHome: 'Talk with the people you live with about smoking outside',
+      // Seima's draft, 1 Dec 2026 (F8; needs native review). "tütün", not "siqaret" (G11: includes hookah)
+      smokeFreeHome: 'Evdəkilərlə bayırda tütün çəkmək barədə danışın',
       tellSomeone: 'Tüstüsüz qaldığınızı kiməsə deyin',
     },
   },
@@ -682,7 +682,7 @@ export const az: TranslationResource = {
       levelBuilding: 'Formalaşır · {progress}',
       progress:
         '{unit, select, days {{have}/{need} gün} nights {{have}/{need} gecə} taps {{have}/{need} əhval qeydi} weeks {{have}/{need} həftə} other {{have}/{need}}}',
-      buildingLine: 'Hələlik {progress}. Say {unit, select, other {{need}}} olanda {area} sahəsi balınıza qoşulacaq.',
+      buildingLine: 'Hələlik {progress}. Bu say {unit, select, other {{need}}} olanda, {area} sahəsi balınıza qoşulacaq.',
       buildingDoneToday: 'Bu gün başqa heç nə lazım deyil.',
       buildingAuto: 'Məlumatlar telefonunuzdan və ya ağıllı saatınızdan özü gəlir.',
       seeFocus: 'Həftənin hədəfinə baxın',
@@ -738,7 +738,7 @@ export const az: TranslationResource = {
       data: 'Addımlar, son 7 gün',
       why: 'Gün ərzində daha çox hərəkət etmək, o cümlədən gəzmək, uzun və sağlam həyatla əlaqəlidir. Ən böyük fərq ilk bir neçə min addımdadır, sonra artım yavaşlayır, ona görə həddindən artıq çox addım lazım deyil.',
       steps: { name: 'Addımlar', status: 'Gündə orta hesabla {steps} addım' },
-      pushes: { name: 'Arabanı itələmələr', status: 'Gündə orta hesabla {pushes} itələmə' },
+      pushes: { name: 'Təkərli kreslo itələmələri', status: 'Gündə orta hesabla {pushes} itələmə' },
       activeMinutes: {
         name: 'Aktiv dəqiqələr',
         help: 'Cəld yerişdən başlayaraq. Daha ağır məşq iki qat sayılır.',
@@ -760,7 +760,7 @@ export const az: TranslationResource = {
       limitFoods: {
         name: 'Azaltmağa dəyər qidalar',
         help: 'Kolbasa və sosiska, şirin içkilər, qızartma və fast-fud, şirniyyat və şirin xəmir, çox duzlu yeməklər',
-        status: 'Gündə orta hesabla {avg}, {days, plural, other {# gün}} qeyd olunub',
+        status: 'Gündə orta hesabla {avg} növ, {days, plural, other {# gün}} qeyd olunub',
       },
     },
     alcohol: {
@@ -794,7 +794,7 @@ export const az: TranslationResource = {
     },
     mood: {
       add: 'Bugünkü gündəlik qeyddə özünüzü necə hiss etdiyinizi seçin.',
-      why: 'Çox günlər özünüzü yaxşı hiss etmək və özünüzə qayğı göstərməyin yollarını bilmək uzun və sağlam həyatla əlaqəlidir. Tətbiq heç vaxt əhvalınıza ad qoymur.',
+      why: 'Əksər günlərdə özünüzü yaxşı hiss etmək və özünüzə qayğı göstərməyin yollarını bilmək uzun və sağlam həyatla əlaqəlidir. Tətbiq heç vaxt əhvalınıza ad qoymur.',
       trend: { name: 'Əhval qeydləri', status: 'Son 30 gündə {count, plural, other {# qeyd}}' },
       who5: { name: 'Rifah halı sualları', help: 'Ayda bir dəfə, həftəlik icmalda 5 qısa ifadə' },
       practice: {
@@ -853,7 +853,7 @@ export const az: TranslationResource = {
           current: 'Hazırda tütün çəkirsiniz',
         },
       },
-      // TODO(Seima): inventory 531-532 with the "Your answer:" prefix of row 479 added (F8); please confirm
+      // Inventory 531-532 with the "Your answer:" prefix of row 479 (F8). Confirmed by Seima, 1 Dec 2026; needs native review
       home: {
         noOne: 'Cavabınız: evinizdə heç kim tütün çəkmir',
         someone: 'Cavabınız: evinizdə kimsə tütün çəkir',
@@ -1355,6 +1355,77 @@ export const az: TranslationResource = {
         body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
+      },
+      // F15. `deleteHealth`: Seima's AZ from the string inventory, rows 587-597 (needs native legal reader).
+      deleteHealth: {
+        row: 'Sağlamlıq məlumatlarınızı silin',
+        rowHelper: 'Hesabınız və ayarlarınız qalır.',
+        title: 'Sağlamlıq məlumatlarınız silinsin?',
+        intro: 'Bu, sağlamlıq məlumatlarınızı bu telefondan silir. Hesabınız qalır, ona görə tətbiqdən istifadəyə davam edə bilərsiniz.',
+        deletedTitle: 'Nələr silinir',
+        deleted: {
+          answers: 'Gündəlik qeydlərdə, həftəlik icmallarda və digər suallarda verdiyiniz cavablar',
+          logs: 'Qeyd etdiyiniz yeməklər, fəaliyyətlər və xırda vərdişlər',
+          numbers: 'Əlavə etdiyiniz sağlamlıq göstəriciləri, analiz cavabları, bel ölçüsü və çəki',
+          fromHealthApp: '{healthApp} tətbiqindən köçürülmüş addım, yuxu və digər məlumatlar',
+          tobacco: 'Tütünlə bağlı cavablarınız və tərk etmə planınız',
+          wheelchair: 'Əlil arabasından istifadə barədə cavabınız',
+          focusAndWhy: 'Ən çox yaxşılaşdırmaq istədiyiniz şey və sağlam qalmaq istəməyinizin səbəbi',
+          history: 'Balınızın və həftəlik hədəflərinizin tarixçəsi',
+        },
+        keptTitle: 'Nələr qalır',
+        kept: {
+          account: 'Hesabınız və varsa, ödənişli tarifiniz. Silmək tarifinizi ləğv etmir.',
+          profile: 'Doğum iliniz, cinsiniz, boyunuz və adi gününüz. Bunları Profil bölməsində dəyişə bilərsiniz.',
+          settings: 'Ayarlarınız, xatırlatmalarınız və sağlamlıq yoldaşlarınız',
+          choices: 'Nəyə razılıq verdiyinizin və nəyi söndürdüyünüzün qeydi. Seçimlərinizə əməl etdiyimizi göstərmək üçün onu saxlayırıq.',
+          healthApp: '{healthApp} tətbiqindəki hər şey. Biz yalnız öz nüsxəmizi silirik.',
+        },
+        restartLine:
+          'Balınız əvvəldən formalaşmağa başlayacaq və bundan sonra {healthApp} tətbiqindən addım və yuxu məlumatları yenidən köçürüləcək. Bunu istəmirsinizsə, əvvəlcə sağlamlıq məlumatlarından istifadəni söndürün.',
+        undoLine: 'Bunu geri qaytarmaq mümkün deyil.',
+        continue: 'Davam edin',
+        cancel: 'Ləğv edin',
+        confirmTitle: 'Sağlamlıq məlumatlarınız indi silinsin?',
+        confirmBody: 'Məlumatlar bu telefondan dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+        confirm: 'Silin',
+        keep: 'Silməyin',
+        working: 'Sağlamlıq məlumatlarınız silinir…',
+        doneTitle: 'Sağlamlıq məlumatlarınız silindi',
+        doneBody: 'Hesabınız və ayarlarınız yerindədir. İstədiyiniz vaxt yenidən məlumat əlavə etməyə başlaya bilərsiniz.',
+        doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
+        done: 'Hazırdır',
+        failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',
+        failedBody: 'Nəsə buna mane oldu və heç nə dəyişmədi. Yenidən cəhd edə bilərsiniz.',
+        retry: 'Yenidən cəhd edin',
+        notNow: 'İndi yox',
+      },
+      // NEEDS SEIMA AND NATIVE REVIEW, LEGAL: Sulaman's draft from his draft English, in the words of `deleteHealth`.
+      deleteAccount: {
+        row: 'Hesabınızı silin',
+        title: 'Hər şey silinsin?',
+        intro: 'Bu, hesabınızı və To-the-100 tətbiqində saxladığınız hər şeyi silir. Sonra tətbiq yenidən əvvəldən başlayır.',
+        storeNotice: 'Hesabınızı silmək {store} mağazasında aldığınız ödənişli tarifi ləğv etmir. Ödənişi dayandırmaq üçün onu orada ləğv edin.',
+        storeApple: 'App Store',
+        storeGoogle: 'Google Play',
+        manageSubscription: 'Ödənişli tarifinizi idarə edin',
+        keptHealthApp: '{healthApp} tətbiqindəki hər şey orada qalır. Biz yalnız öz nüsxəmizi silirik.',
+        undoLine: 'Bunu geri qaytarmaq mümkün deyil.',
+        continue: 'Davam edin',
+        cancel: 'Ləğv edin',
+        confirmTitle: 'Hesabınız indi silinsin?',
+        confirmBody: 'Hesabınız və içindəki hər şey dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+        confirm: 'Hesabı silin',
+        keep: 'Hesab qalsın',
+        working: 'Hesabınız silinir…',
+        offlineTitle: 'İnternet bağlantısı yoxdur',
+        offlineBody: 'Hesabınızı silmək üçün internetə qoşulun. Heç nə dəyişmədi.',
+        failedTitle: 'Hesabınız silinmədi',
+        failedBody: 'Nəsə buna mane oldu və heç nə dəyişmədi. Yenidən cəhd edə bilərsiniz.',
+        wipeFailedTitle: 'Hesabınız silindi',
+        wipeFailedBody: 'Məlumatların bu telefondan silinməsi başa çatmadı. Yenidən cəhd edin.',
+        retry: 'Yenidən cəhd edin',
+        notNow: 'İndi yox',
       },
     },
   },

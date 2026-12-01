@@ -1,0 +1,84 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useEffect, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { minTapTarget, spacing } from '../../consts'
+import { useThemeColors } from '../../hooks'
+
+export type DeletionFrameProps = {
+  // Null while a delete runs: no back arrow, and Android back does nothing (other-screens, "Working": Back disabled).
+  onBack: (() => void) | null
+  // Literal, so the e2e ID check sees it.
+  backTestID: 'me.deleteHealth.back' | 'me.deleteAccount.back'
+  children: ReactNode
+  // Sticky footer, primary first; it grows at 200% text while the body scrolls.
+  footer?: ReactNode
+  testID: 'me.deleteHealth' | 'me.deleteAccount'
+}
+
+// The pushed screen of both F15 delete flows: back arrow top left, a scrolling body and a sticky footer.
+export const DeletionFrame = ({ onBack, backTestID, children, footer, testID }: DeletionFrameProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const insets = useSafeAreaInsets()
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      onBack?.()
+      return true
+    })
+    return () => subscription.remove()
+  }, [onBack])
+
+  return (
+    <View testID={testID} style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+            onPress={onBack}
+            testID={backTestID}
+            style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Ionicons name="arrow-back" size={26} color={themeColors.accent} />
+          </Pressable>
+        ) : null}
+      </View>
+      <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+      {footer ? (
+        <View style={[styles.footer, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>{footer}</View>
+      ) : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  header: {
+    minHeight: minTapTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.screenPadding,
+  },
+  iconButton: {
+    minWidth: minTapTarget,
+    minHeight: minTapTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    paddingHorizontal: spacing.screenPadding,
+    paddingBottom: spacing.section,
+    gap: spacing.item,
+  },
+  footer: {
+    gap: spacing.item,
+    paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.card,
+    borderTopWidth: 1,
+  },
+})

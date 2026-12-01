@@ -116,7 +116,7 @@ env:
     id: home.focus
 - assertNotVisible:
     id: home.areas
-# F6 (score display rules H1): Today keeps the check-in row and hides Sleep and Steps. Fails on A5 until fixed.
+# F6 (score display rules H1): Today keeps the check-in row and hides Sleep and Steps.
 - assertVisible:
     id: home.today.checkInRow
 - assertNotVisible:

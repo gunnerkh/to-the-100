@@ -67,6 +67,8 @@ const MeScreen = () => {
         onTurnOnAiReading={() => router.push('/ai-consent')}
         onTurnOnHealthData={() => router.push('/health-consent')}
         reloadKey={reloadKey}
+        onDeleteHealth={() => router.push('/delete-health')}
+        onDeleteAccount={() => router.push('/delete-account')}
       />
       {signedIn ? (
         <Pressable

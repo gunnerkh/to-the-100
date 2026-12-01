@@ -52,6 +52,10 @@ apps/e2e/
     area-focus.yaml              PENDING, SEED: Make it my focus, the change sheet, normal target from today (K2)
     area-large-text-az.yaml, -ja.yaml  PENDING: 200% text, next step button on the first screen, screenshots
     scoreinfo-screen.yaml        PENDING, SEED: How your score works (K3, K4, K5, F1, F2), Purpose Not added, pop back, deep links
+    privacy-delete-health-on.yaml      PENDING, SEED: F15 delete my health information with health on: two steps, restart line, Home builds again, still empty after a restart
+    privacy-delete-health-off.yaml     PENDING, SEED: health off (bodyWithDelete), delete, "stays off" line, Home "Turn it on" opens the health consent (decision 55), score from nothing
+    privacy-delete-health-cancel.yaml  PENDING, SEED: Cancel, back arrow and "Keep it" change nothing; Home keeps its number after a restart
+    privacy-delete-account.yaml        PENDING, SEED: F15 delete my account (phone-only beta): cancel at both steps, then Welcome, still Welcome after a restart (IDs guessed)
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
       connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch)
@@ -73,6 +77,8 @@ apps/e2e/
       weeklyreview-to-other-days.yaml  Step 1, typical day, Skip on each question, to "Fill in other days"
       start-quit-plan.yaml       Home Smoke-free row → area detail → "Start a quit plan" → setup → back to area detail (K6)
       area-large-text.yaml       The 200% checks and screenshots for area detail and How your score works (AZ and JA flows)
+      open-delete-health.yaml    Me → Privacy and data → "Delete my health information" → step 1 (F15)
+      delete-health-confirm.yaml Step 1 Continue → step 2 (checked) → Delete → the done state (F15)
   assets/
     meal-photo.png               Generated picture of a plate for the gallery (no real photo, no person, no metadata)
   src/
@@ -269,7 +275,7 @@ Rules:
 - Segments are camelCase ASCII: start with a lowercase letter or a digit, then letters and digits. No hyphens, underscores, spaces or non-ASCII. 2 to 5 segments.
 - **Never translated and never built from translated text.** IDs name the meaning (`sex.preferNotToSay`), not the label.
 - **Literal in flows.** No variables inside an ID in a flow file, so a search for the ID finds every flow that uses it.
-- The first segment is one of: `tabs`, `onboarding`, `home`, `area`, `scoreInfo`, `checkIn`, `snap`, `progress`, `weeklyReview`, `family`, `me`, `paywall`, `quit`, `needHelp`, `permission`, `debug`, `common`. Add a new one here and in `apps/e2e/src/testIds.ts` together. `area` (area detail, Why this matters and their sheets) and `scoreInfo` (How your score works) were added on 30 Nov 2026; their IDs are listed in [pillar detail 19](../design/pillar-detail.md#19-test-ids).
+- The first segment is one of: `tabs`, `onboarding`, `home`, `area`, `scoreInfo`, `checkIn`, `snap`, `progress`, `weeklyReview`, `family`, `me`, `paywall`, `quit`, `needHelp`, `lock`, `permission`, `debug`, `common`. Add a new one here and in `apps/e2e/src/testIds.ts` together. `area` (area detail, Why this matters and their sheets) and `scoreInfo` (How your score works) were added on 30 Nov 2026; their IDs are listed in [pillar detail 19](../design/pillar-detail.md#19-test-ids). `lock` (the app lock screen and its one-time dialog, F15, decision 52) was added on 1 Dec 2026 at Halimat's request; its IDs are in [other-screens, App lock](../design/other-screens.md#me-tab) (section below).
 - Common element names, used the same way everywhere: `continue` (primary button), `skip`, `back`, `close`, `title`, `option.<value>` (one of several answers), `state.<name>` (an empty, error or permission state view), `answer.<value>` (one answer of a single question).
 - Option values in IDs are camelCase meanings, with number ranges written like `0to2`, `6to7`, `6plus`.
 - Selection state is checked with `selected: true`, so selectable chips and options must set `accessibilityState={{ selected }}`.
@@ -380,6 +386,24 @@ Need help: "Change country" is now saved until the user changes it, and unverifi
 
 **Open for Sulaman** (Home and Need help):
 - Done (Malik, 30 Nov 2026): the seed link (section 2), `home.notBuilt.target.*`, and `home.today.checkInDone` outside the row button; `subflows/check-in-done.yaml` asserts both the ID and the row label.
+
+### F15 test IDs (proposed, Malik, 1 Dec 2026)
+
+Written before the screens. The pending `privacy-*` flows use only the IDs in `apps/e2e/src/privacyTestIds.ts`; `privacyFlows.test.ts` keeps the two in step. Plan: [f15-test-plan.md](f15-test-plan.md).
+
+| Area | Root | Elements | Source |
+|---|---|---|---|
+| Delete my health information, row | `me.privacy.deleteHealth` | — | [other-screens](../design/other-screens.md) test ID table (Halimat) |
+| Step 1 (pushed screen) | `me.deleteHealth` | `.back`, `.title`, `.intro`, `.deletedList`, `.keptList`, `.restartLine`, `.exportLine`, `.undoLine`, `.continue`, `.cancel`; states `.state.working`, `.state.done`, `.state.failed`; `.done.title`, `.done.body`, `.done.offLine`, `.done.close`; `.failed.title`, `.failed.body`, `.failed.retry`, `.failed.notNow` | Same |
+| Step 2 (dialog) | `me.deleteHealthConfirm` | `.title`, `.body`, `.confirm`, `.keep` | Same |
+| Delete my account, row | `me.privacy.deleteAccount` | — | **Guessed** (Malik): no table yet |
+| Step 1 (pushed screen) | `me.deleteAccount` | `.back`, `.title`, `.storeNotice`, `.storeLink`, `.continue`, `.cancel` | **Guessed** |
+| Step 2 (dialog) | `me.deleteAccountConfirm` | `.confirm`, `.keep` | **Guessed** |
+| App lock (decision 52) | `lock.screen` | `lock.title`, `lock.unlock`, `lock.stillLocked`, `lock.needHelp`; dialog `lock.turnedOff` with `lock.turnedOff.ok` | Halimat, other-screens "App lock" (branch `halimat-answers-day1`) |
+| App lock row in Me | `me.privacy.appLock` | `.on`, `.off`, `.needsScreenLock` | Same |
+| Smoke-free points line (decision 54) | `area.detail.pointsFromQuit` | One ID on whichever S2 points line shows (`pointsFromQuit` or `pointsStartTomorrow`) | Halimat, pillar detail 11 and 19 (branch `halimat-answers-day1`). Added to `areaTestIds.ts` and `area-smoke-free.yaml` once that branch is on main: `areaFlows.test.ts` checks every area ID against section 19 on main |
+
+No flow uses the `lock` IDs yet: the app lock cases need a simulator with enrolled Face ID or an emulator fingerprint (F15 test plan 4.5).
 
 ### Weekly review flows (Malik, 30 Nov 2026)
 

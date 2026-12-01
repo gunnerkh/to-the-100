@@ -19,6 +19,8 @@ export const appId = 'com.tothe100.app'
  * and the same steps are still owed against a local backend as the release check (each flow says how).
  * `area` flows cover area detail and How your score works (F8, docs/design/pillar-detail.md); written before the
  * screens, so they are also `pending` until F8 lands (areaFlows.test.ts).
+ * `privacy` flows cover Me → Privacy and data in F15 (delete my health information, delete my account; Hirao's F15
+ * plan); written before the screens, so they are also `pending` until F15 lands (privacyFlows.test.ts).
  */
 export const knownTags = [
   'smoke',
@@ -30,6 +32,7 @@ export const knownTags = [
   'snap',
   'weeklyReview',
   'area',
+  'privacy',
   'largeText',
   'seed',
   'offline',
