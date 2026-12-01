@@ -1,9 +1,11 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import type { AiConsentGate } from '../../aiConsent'
 import { aiConsentPlaceholders, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useAiReadingSetting, useHealthDataSetting, useThemeColors } from '../../hooks'
+import { ConfirmDialog } from '../ConfirmDialog'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 export type PrivacySectionProps = {
@@ -14,6 +16,9 @@ export type PrivacySectionProps = {
   onTurnOnHealthData: () => void
   // Changes when Me comes back into view, so the rows show what the consent screens stored.
   reloadKey: number
+  // F15: the two delete rows, last and in this order (other-screens, Me tab 5). Each opens its step 1 screen.
+  onDeleteHealth: () => void
+  onDeleteAccount: () => void
 }
 
 type SettingRowProps = {
@@ -55,17 +60,38 @@ const SettingRow = ({ label, helper, isOn, onPress, testID }: SettingRowProps) =
   )
 }
 
-// A small dialog, no red: turning a consent off is a normal choice (15.4).
-const ConfirmDialog = ({ visible, onCancel, testID, children }: { visible: boolean; onCancel: () => void; testID: string; children: ReactNode }) => {
+type LinkRowProps = {
+  label: string
+  helper?: string
+  onPress: () => void
+  testID: 'me.privacy.deleteHealth' | 'me.privacy.deleteAccount'
+}
+
+// A plain row with a chevron, the same style as the setting rows. No red and no bin icon (other-screens, Delete my
+// health information, entry row).
+const LinkRow = ({ label, helper, onPress, testID }: LinkRowProps) => {
   const themeColors = useThemeColors()
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
-      <View style={styles.backdrop}>
-        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: themeColors.background, borderColor: themeColors.border }]} testID={testID}>
-          {children}
-        </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={helper}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <View style={styles.rowTop}>
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
+          {label}
+        </Text>
+        <Ionicons name="chevron-forward" size={22} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
       </View>
-    </Modal>
+      {helper ? (
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.helper, { color: themeColors.secondaryText }]}>
+          {helper}
+        </Text>
+      ) : null}
+    </Pressable>
   )
 }
 
@@ -80,9 +106,9 @@ const LoadingRow = ({ testID }: { testID: string }) => {
   )
 }
 
-// Me → Privacy and data (snap-confirm 15.4, consent ruling 3): the health-data consent and AI reading. Export,
-// deletion and the other consents join them later.
-export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, reloadKey }: PrivacySectionProps) => {
+// Me → Privacy and data (snap-confirm 15.4, consent ruling 3, F15): the health-data consent, AI reading and the two
+// delete rows. Export, app lock and the other consents join them later.
+export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, reloadKey, onDeleteHealth, onDeleteAccount }: PrivacySectionProps) => {
   const { t, i18n } = useTranslation()
   // Turning health off can turn AI reading off too: the AI row reads the table again afterwards.
   const [cascadeCount, setCascadeCount] = useState(0)
@@ -149,6 +175,14 @@ export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, re
           </ConfirmDialog>
         </>
       ) : null}
+      {/* The delete rows don't depend on the consent rows loading: deleting works with health on or off. */}
+      <LinkRow
+        label={t('me.privacy.deleteHealth.row')}
+        helper={t('me.privacy.deleteHealth.rowHelper')}
+        onPress={onDeleteHealth}
+        testID="me.privacy.deleteHealth"
+      />
+      <LinkRow label={t('me.privacy.deleteAccount.row')} onPress={onDeleteAccount} testID="me.privacy.deleteAccount" />
     </View>
   )
 }
@@ -190,17 +224,5 @@ const styles = StyleSheet.create({
   helper: {
     fontSize: typography.secondary,
     lineHeight: typography.secondary * 1.4,
-  },
-  backdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: spacing.screenPadding,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-  },
-  dialog: {
-    gap: spacing.item,
-    padding: spacing.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
   },
 })

@@ -142,7 +142,7 @@ const setUpPhone = async (): Promise<Phone> => {
     const view = await render(
       <Providers>
         <HomeScreen onOpen={jest.fn()} />
-        <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={0} />
+        <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={0} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />
       </Providers>,
     )
     unmount = view.unmount

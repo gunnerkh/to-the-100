@@ -1,0 +1,132 @@
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native'
+import { deleteHealthDeletedItems, deleteHealthKeptItems, deletingLineDelayMs, spacing } from '../../consts'
+import { createDeleteHealthFlow, type DeleteHealthData, type DeleteHealthPhase } from '../../deleteHealthFlow'
+import { useDelayedFlag, useThemeColors } from '../../hooks'
+import { ConfirmDialog } from '../ConfirmDialog'
+import { BulletList, DeletionFrame } from '../DeletionParts'
+import { AppText, PrimaryButton, SecondaryButton } from '../OnboardingParts'
+
+export type DeleteHealthScreenProps = {
+  deleteHealthData: DeleteHealthData
+  // The health-data consent right now: on shows `restartLine` on step 1, off shows `doneOffLine` when done.
+  isHealthOn: boolean
+  // Back, Cancel, Done and Not now: back to Me → Privacy and data.
+  onClose: () => void
+}
+
+// Me → Privacy and data → "Delete my health information" (F15, decision 51; other-screens "Delete my health
+// information"). Step 1 is this screen, step 2 the dialog; working, done and failed replace the content here.
+// Turning health off never comes here: that keeps the data.
+export const DeleteHealthScreen = ({ deleteHealthData, isHealthOn, onClose }: DeleteHealthScreenProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const [phase, setPhase] = useState<DeleteHealthPhase>({ kind: 'review' })
+  const flow = useMemo(() => createDeleteHealthFlow(deleteHealthData, setPhase), [deleteHealthData])
+  const isWorking = phase.kind === 'working'
+  const showsWorkingLine = useDelayedFlag(isWorking, deletingLineDelayMs)
+  const healthApp = t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect')
+
+  if (phase.kind === 'done') {
+    return (
+      <DeletionFrame
+        onBack={onClose}
+        backTestID="me.deleteHealth.back"
+        testID="me.deleteHealth"
+        footer={<PrimaryButton label={t('me.privacy.deleteHealth.done')} onPress={onClose} testID="me.deleteHealth.done.close" />}
+      >
+        {/* Announced when it appears: no toast, it goes too fast for many readers. */}
+        <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteHealth.state.done">
+          <AppText variant="title" testID="me.deleteHealth.done.title">
+            {t('me.privacy.deleteHealth.doneTitle')}
+          </AppText>
+          <AppText testID="me.deleteHealth.done.body">{t('me.privacy.deleteHealth.doneBody')}</AppText>
+          {isHealthOn ? null : <AppText testID="me.deleteHealth.done.offLine">{t('me.privacy.deleteHealth.doneOffLine')}</AppText>}
+        </View>
+      </DeletionFrame>
+    )
+  }
+
+  if (phase.kind === 'failed') {
+    return (
+      <DeletionFrame
+        onBack={onClose}
+        backTestID="me.deleteHealth.back"
+        testID="me.deleteHealth"
+        footer={
+          <>
+            {/* Straight away, without step 2 again. */}
+            <PrimaryButton label={t('me.privacy.deleteHealth.retry')} onPress={() => void flow.confirm()} testID="me.deleteHealth.failed.retry" />
+            <SecondaryButton label={t('me.privacy.deleteHealth.notNow')} onPress={onClose} testID="me.deleteHealth.failed.notNow" />
+          </>
+        }
+      >
+        {/* No red, no warning icon, no "error" word. */}
+        <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteHealth.state.failed">
+          <AppText variant="title" testID="me.deleteHealth.failed.title">
+            {t('me.privacy.deleteHealth.failedTitle')}
+          </AppText>
+          <AppText testID="me.deleteHealth.failed.body">{t('me.privacy.deleteHealth.failedBody')}</AppText>
+        </View>
+      </DeletionFrame>
+    )
+  }
+
+  if (isWorking) {
+    return (
+      <DeletionFrame onBack={null} backTestID="me.deleteHealth.back" testID="me.deleteHealth">
+        <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteHealth.state.working">
+          {showsWorkingLine ? (
+            <>
+              <ActivityIndicator color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+              <AppText>{t('me.privacy.deleteHealth.working')}</AppText>
+            </>
+          ) : null}
+        </View>
+      </DeletionFrame>
+    )
+  }
+
+  // Step 1, with the step 2 dialog over it.
+  return (
+    <DeletionFrame
+      onBack={onClose}
+      backTestID="me.deleteHealth.back"
+      testID="me.deleteHealth"
+      footer={
+        <>
+          <PrimaryButton label={t('me.privacy.deleteHealth.continue')} onPress={flow.askToConfirm} testID="me.deleteHealth.continue" />
+          <SecondaryButton label={t('me.privacy.deleteHealth.cancel')} onPress={onClose} testID="me.deleteHealth.cancel" />
+        </>
+      }
+    >
+      <AppText variant="title" testID="me.deleteHealth.title">
+        {t('me.privacy.deleteHealth.title')}
+      </AppText>
+      <AppText testID="me.deleteHealth.intro">{t('me.privacy.deleteHealth.intro')}</AppText>
+      <AppText variant="question">{t('me.privacy.deleteHealth.deletedTitle')}</AppText>
+      <BulletList items={deleteHealthDeletedItems.map((item) => t(`me.privacy.deleteHealth.deleted.${item}`, { healthApp }))} testID="me.deleteHealth.deletedList" />
+      <AppText variant="question">{t('me.privacy.deleteHealth.keptTitle')}</AppText>
+      <BulletList items={deleteHealthKeptItems.map((item) => t(`me.privacy.deleteHealth.kept.${item}`, { healthApp }))} testID="me.deleteHealth.keptList" />
+      {/* Decision 53: past days are never copied back after a delete, so the score starts again "from today on". */}
+      {isHealthOn ? <AppText testID="me.deleteHealth.restartLine">{t('me.privacy.deleteHealth.restartLine', { healthApp })}</AppText> : null}
+      {/* TODO(Sulaman): `exportLine` ("To keep a copy, export your data first.") once Export my data exists (F15). */}
+      <AppText testID="me.deleteHealth.undoLine">{t('me.privacy.deleteHealth.undoLine')}</AppText>
+      <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteHealthConfirm">
+        <AppText variant="question" testID="me.deleteHealthConfirm.title">
+          {t('me.privacy.deleteHealth.confirmTitle')}
+        </AppText>
+        <AppText testID="me.deleteHealthConfirm.body">{t('me.privacy.deleteHealth.confirmBody')}</AppText>
+        <PrimaryButton label={t('me.privacy.deleteHealth.confirm')} onPress={() => void flow.confirm()} testID="me.deleteHealthConfirm.confirm" />
+        <SecondaryButton label={t('me.privacy.deleteHealth.keep')} onPress={flow.keep} testID="me.deleteHealthConfirm.keep" />
+      </ConfirmDialog>
+    </DeletionFrame>
+  )
+}
+
+const styles = StyleSheet.create({
+  state: {
+    gap: spacing.item,
+  },
+})
