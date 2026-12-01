@@ -1,4 +1,4 @@
-import { satisfiesAiConsent, satisfiesAiReadingConsents, type ConsentDecision } from './aiConsent.ts'
+import { missingAiReadingConsent, type ConsentDecision, type MissingAiConsent } from './aiConsent.ts'
 import { InvalidQuotaInputError, type FailureReason, type Plan, type QuotaState, type QuotaStore, type Reservation } from './quotaStore.ts'
 
 /**
@@ -47,17 +47,12 @@ export const authenticateWithSupabase =
     return typeof user.id === 'string' ? user.id : null
   }
 
-// The caller's latest decision for a purpose, in the same order as public.has_consent.
-const latestConsentQuery = (purpose: 'ai_logging' | 'health_processing') =>
-  `select=granted,consent_version&purpose=eq.${purpose}&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1`
+// The caller's latest AI-logging decision, in the same order as public.has_consent.
+const latestAiConsentQuery =
+  'select=granted,consent_version&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1'
 
-const fetchLatestConsent = async (
-  env: SupabaseEnv,
-  token: string,
-  purpose: 'ai_logging' | 'health_processing',
-  fetchImpl: typeof fetch,
-): Promise<ConsentDecision | null> => {
-  const response = await fetchImpl(`${env.url}/rest/v1/consents?${latestConsentQuery(purpose)}`, {
+const fetchLatestAiConsent = async (env: SupabaseEnv, token: string, fetchImpl: typeof fetch): Promise<ConsentDecision | null> => {
+  const response = await fetchImpl(`${env.url}/rest/v1/consents?${latestAiConsentQuery}`, {
     headers: keyHeaders(env.anonKey, token),
   })
   if (!response.ok) {
@@ -68,21 +63,35 @@ const fetchLatestConsent = async (
   return Array.isArray(rows) ? ((rows[0] as ConsentDecision | undefined) ?? null) : null
 }
 
+// Whether the caller's health-data grant counts (public.health_consent_ok: floor per market, market setting).
+const fetchHealthConsentOk = async (env: SupabaseEnv, token: string, fetchImpl: typeof fetch): Promise<boolean> => {
+  const response = await fetchImpl(`${env.url}/rest/v1/rpc/health_consent_ok`, {
+    method: 'POST',
+    headers: keyHeaders(env.anonKey, token),
+    body: '{}',
+  })
+  if (!response.ok) {
+    await response.body?.cancel()
+    throw new Error(`health consent check failed with HTTP ${response.status}`)
+  }
+  return (await response.json()) === true
+}
+
 /**
- * AI consent (compliance 3.3, snap-confirm 15; decision 44 and Dr. Fatima's consent ruling of 30 Nov 2026),
- * checked as the user: row-level security lets the caller read only their own consent rows. The latest
- * `health_processing` decision and the latest `ai_logging` decision must both be grants, the AI one with a text
- * version of at least `requiredMajor` (_shared/aiConsent.ts, satisfiesAiReadingConsents).
+ * AI consent (compliance 3.3, snap-confirm 15; decision 44; Dr. Fatima's rulings of 30 Nov and 1 Dec 2026), checked
+ * as the user: row-level security lets the caller read only their own consent rows, and health_consent_ok answers
+ * for the caller only. Returns the missing consent, health first, or null when both count
+ * (_shared/aiConsent.ts, missingAiReadingConsent).
  */
-export const hasAiConsentWithSupabase =
+export const missingAiConsentWithSupabase =
   (env: SupabaseEnv, requiredMajor: number, fetchImpl: typeof fetch = fetch) =>
-  async (req: Request): Promise<boolean> => {
+  async (req: Request): Promise<MissingAiConsent | null> => {
     const token = bearerToken(req)
-    if (!token) return false
-    const ai = await fetchLatestConsent(env, token, 'ai_logging', fetchImpl)
-    if (!satisfiesAiConsent(ai, requiredMajor)) return false
-    const health = await fetchLatestConsent(env, token, 'health_processing', fetchImpl)
-    return satisfiesAiReadingConsents({ health, ai }, requiredMajor)
+    if (!token) return 'health_processing'
+    const healthOk = await fetchHealthConsentOk(env, token, fetchImpl)
+    if (!healthOk) return 'health_processing'
+    const ai = await fetchLatestAiConsent(env, token, fetchImpl)
+    return missingAiReadingConsent({ healthOk, ai }, requiredMajor)
   }
 
 const callRpc = async (env: SupabaseEnv, fetchImpl: typeof fetch, name: string, args: Record<string, unknown>): Promise<unknown> => {

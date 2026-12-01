@@ -14,11 +14,12 @@ import {
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
 import { createOnboardingRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { SyncTransportError } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
 import { fetch as nodeFetch } from 'undici'
 import { createCheckInStore, type CheckInStore } from '../checkInStore'
-import { aiLoggingConsentPurpose, healthConsentPurpose } from '../consts'
+import { aiLoggingConsentPurpose, consentVersionFor, healthConsentPurpose } from '../consts'
 import { createAppSync, type AppSync } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
@@ -74,7 +75,9 @@ const openPhone = async (name: string, email: string, { consent = true } = {}): 
   const db = await openTestDatabase()
   const consents = createOnboardingRepository(db)
   if (consent) {
-    await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: 'test', granted: true, recordedAt: new Date().toISOString() })
+    // The version today's app records: dated, so major 0, which counts only where the floor is 0 (local
+    // supabase/seed.sql), and only in the market of the server's user_settings row (set in beforeAll; architecture 13.4).
+    await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: healthVersion, granted: true, recordedAt: new Date().toISOString() })
   }
   const sync = await createAppSync({
     db,
@@ -99,11 +102,26 @@ const syncOk = async (phone: Phone) => {
   return result
 }
 
-// Syncs until the check (a pull result) holds, for at most the settle window plus a margin.
-const syncUntil = async (phone: Phone, check: () => Promise<boolean>) => {
+const healthVersion = consentVersionFor('default')
+
+// A pass the server stopped because the account's health-data consent no longer counts (PT403): the consents were
+// pulled first, the health tables refused.
+const isConsentRequired = (result: Awaited<ReturnType<AppSync['syncNow']>>) =>
+  result !== 'notAllowed' && result.status === 'failed' && result.error instanceof SyncTransportError && result.error.kind === 'consentRequired'
+
+// Syncs until the check (a pull result) holds, for at most the settle window plus a margin. With
+// `consentRequiredIsOk`, a pass stopped by the server's consent_required counts as done.
+const syncUntil = async (phone: Phone, check: () => Promise<boolean>, { consentRequiredIsOk = false } = {}) => {
   const deadline = Date.now() + settleWindowMs + 8000
   for (;;) {
-    await syncOk(phone)
+    if (consentRequiredIsOk) {
+      const result = await phone.sync.syncNow()
+      if (!isConsentRequired(result) && (result === 'notAllowed' || result.status !== 'complete')) {
+        throw new Error(`${phone.name}: sync did not complete`)
+      }
+    } else {
+      await syncOk(phone)
+    }
     if (await check()) return
     if (Date.now() > deadline) throw new Error(`${phone.name}: the change did not arrive`)
     await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -124,6 +142,9 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true })
     if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code} ${error?.name})`)
     userId = data.user.id
+    // The market setting the server checks health grants against (C3). The app does not sync it yet (after F8).
+    const settings = await admin().from('user_settings').insert({ user_id: userId, consent_market: 'ww' })
+    if (settings.error) throw new Error(`Could not set the market (${settings.error.code})`)
   })
 
   afterAll(async () => {
@@ -295,14 +316,16 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     await syncUntil(phoneA, async () => (await phoneA.sync.checkIns.loadDay(day))?.doneAt === null)
 
     // A turns the health-data consent off: AI logging goes off too, and B sees both.
-    await consentsA.withdrawHealthConsent({ version: 'test', recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
+    await consentsA.withdrawHealthConsent({ version: healthVersion, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
     // Without the consent A pushes only its waiting consent rows: both reach the server, nothing is pulled.
     const { data: before } = await admin().from('consents').select('id').eq('user_id', userId)
     expect(await syncOk(phoneA)).toMatchObject({ pushed: 2, rejected: [] })
     const { data: after } = await admin().from('consents').select('id').eq('user_id', userId)
     expect((after ?? []).length - (before ?? []).length).toBe(2)
 
-    await syncUntil(phoneB, async () => !(await consentsB.hasHealthConsent()))
+    // The server no longer counts the account's health grant, so B's pass stops at the health tables after the
+    // consents were pulled (architecture 13.4).
+    await syncUntil(phoneB, async () => !(await consentsB.hasHealthConsent()), { consentRequiredIsOk: true })
     expect(await consentsB.aiLoggingConsent()).toMatchObject({ granted: false })
 
     // Decision 44 on the server: an AI grant pushed while the latest health-data decision is "no" is refused.

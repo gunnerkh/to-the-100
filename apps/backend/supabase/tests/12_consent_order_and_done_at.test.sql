@@ -18,6 +18,11 @@ insert into public.checkins (id, user_id, day, mood, done_at, device_id, updated
    4, '2026-11-20T21:15:00+00', 'phone-a', now() - interval '1 hour');
 alter table public.checkins enable trigger set_updated_at;
 
+-- Market settings for A (eu) and C (jp): a health grant counts only in the user's market (architecture 13.4).
+insert into public.user_settings (user_id, consent_market) values
+  ('11111111-1111-1111-1111-111111111111', 'eu'),
+  ('33333333-3333-3333-3333-333333333333', 'jp');
+
 create temporary table pushes (name text primary key, result jsonb) on commit drop;
 grant select, insert on pushes to authenticated;
 
@@ -61,7 +66,7 @@ set local role authenticated;
 
 insert into pushes values ('a_both', public.sync_push('consents', $$[
   {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000011", "purpose": "health_processing",
-    "item": null, "consent_version": "2026-11-29-eu", "granted": true, "decided_at": "2026-11-30T09:00:00Z",
+    "item": null, "consent_version": "1.0-eu", "language": "en", "granted": true, "decided_at": "2026-11-30T09:00:00Z",
     "deleted": false, "device_id": "phone-a"}},
   {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000012", "purpose": "ai_logging",
     "item": null, "consent_version": "1.0-en", "granted": true, "decided_at": "2026-11-30T09:00:00Z",
@@ -102,13 +107,13 @@ set local role authenticated;
 
 insert into pushes values ('c_history', public.sync_push('consents', $$[
   {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000031", "purpose": "health_processing",
-    "item": null, "consent_version": "2026-11-29-jp", "granted": true, "decided_at": "2026-11-30T08:00:00Z",
+    "item": null, "consent_version": "1.0-jp", "language": "ja", "granted": true, "decided_at": "2026-11-30T08:00:00Z",
     "deleted": false, "device_id": "phone-c"}},
   {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000032", "purpose": "ai_logging",
     "item": null, "consent_version": "1.0-ja", "granted": true, "decided_at": "2026-11-30T08:01:00Z",
     "deleted": false, "device_id": "phone-c"}},
   {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000033", "purpose": "health_processing",
-    "item": null, "consent_version": "2026-11-29-jp", "granted": false, "decided_at": "2026-11-30T08:02:00Z",
+    "item": null, "consent_version": "1.0-jp", "language": "ja", "granted": false, "decided_at": "2026-11-30T08:02:00Z",
     "deleted": false, "device_id": "phone-c"}},
   {"op": "insert", "record": {"id": "e0000000-0000-0000-0000-000000000034", "purpose": "ai_logging",
     "item": null, "consent_version": "1.0-ja", "granted": false, "decided_at": "2026-11-30T08:02:00Z",

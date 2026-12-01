@@ -1,17 +1,24 @@
--- Pre-launch check (Dr. Fatima's consent ruling, 30 Nov 2026, condition 3 of section 1): before real users
--- arrive, a project that ever accepted test consents (major version 0, for example "0.1-en", or the older
--- "0.x-test") must have no such rows left. Fails (psql exit status 3 with ON_ERROR_STOP) when any row has
--- major 0, in any purpose and whether or not it is marked deleted. Dated health versions ("2026-11-29-eu")
--- never match. Read-only: it changes nothing.
+-- Pre-launch check (Dr. Fatima's consent ruling, 30 Nov 2026, condition 3 of section 1; health-consent versions,
+-- 1 Dec 2026, C1 and C6; architecture 13.2 rule (b) and 13.4). Before real users arrive, the project must have:
+--   1. no consents row with major version 0 in any purpose ("0.1-en", the older "0.x-test"), deleted or not;
+--   2. no health_processing row whose version is major 0 or does not parse (dated "2026-11-29-eu" rows are
+--      major 0, C1; "test-default" does not parse);
+--   3. a health floor of at least 1 for every market in public.consent_markets().
+-- AI versions end in a language ("1.0-en"), not a market, so rule 2 applies to health rows only.
+-- Fails (psql exit status 3 with ON_ERROR_STOP) on the first broken rule. Read-only: it changes nothing.
 --
 -- Run by scripts/check-launch.sh, or by hand:
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -f apps/backend/scripts/check-launch-consents.sql
--- Fix (founder's call, docs/process/first-testflight.md section 6): delete the rows, or don't launch on this project.
+-- Fix (founder's call, docs/process/first-testflight.md section 6): delete the rows, or don't launch on this
+-- project; raise a floor only through private.set_consent_floor in a reviewed migration.
 
 do $$
 declare
   test_rows bigint;
   test_users bigint;
+  health_rows bigint;
+  health_users bigint;
+  low_markets text;
 begin
   select count(*), count(distinct user_id)
     into test_rows, test_users
@@ -24,6 +31,29 @@ begin
       using hint = 'Delete them or launch on a clean project: docs/process/first-testflight.md, section 6.';
   end if;
 
-  raise notice 'launch check OK: no consents rows with major version 0';
+  select count(*), count(distinct user_id)
+    into health_rows, health_users
+  from public.consents
+  where purpose = 'health_processing'
+    and coalesce(public.consent_major(consent_version), 0) = 0;
+
+  if health_rows > 0 then
+    raise exception 'launch check FAILED: % health consent row(s) of % user(s) are major 0, dated or unparseable (C1)',
+      health_rows, health_users
+      using hint = 'Delete them or launch on a clean project: docs/process/first-testflight.md, section 6.';
+  end if;
+
+  select string_agg(m || '=' || coalesce(f.required_major::text, 'missing'), ', ' order by m)
+    into low_markets
+  from unnest(public.consent_markets()) as m
+  left join private.consent_floors f on f.purpose = 'health_processing' and f.market = m
+  where coalesce(f.required_major, 0) < 1;
+
+  if low_markets is not null then
+    raise exception 'launch check FAILED: health-consent floors under 1 or missing: %', low_markets
+      using hint = 'This project ran supabase/seed.sql (local only) or lost a floor. Raise floors with private.set_consent_floor.';
+  end if;
+
+  raise notice 'launch check OK: no major-0 or unparseable consents, every health floor is at least 1';
 end
 $$;

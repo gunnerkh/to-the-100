@@ -38,7 +38,7 @@ const setup = (
   const logs: LogEvent[] = []
   const handle = createAiExtractHandler({
     authenticate: async () => (options.user === undefined ? userId : options.user),
-    hasAiConsent: async () => options.consent ?? true,
+    missingAiConsent: async () => (options.consent ?? true ? null : 'ai_logging'),
     quota: store,
     adapter: options.adapter === undefined ? adapter : options.adapter,
     thresholds: defaultThresholds,
@@ -238,7 +238,7 @@ Deno.test('no session, no consent or no vendor: refused before any reservation',
   const noUser = setup(undefined, { user: null })
   assertEquals((await send(noUser)).status, 401)
   const noConsent = setup(undefined, { consent: false })
-  assertEquals((await send(noConsent)).body, { status: 'consent_required' })
+  assertEquals((await send(noConsent)).body, { status: 'consent_required', purpose: 'ai_logging' })
   const noVendor = setup(undefined, { adapter: null })
   assertEquals((await send(noVendor)).status, 503)
   for (const env of [noUser, noConsent, noVendor]) assertEquals(env.store.attempts.length, 0)

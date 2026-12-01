@@ -7,6 +7,7 @@ import {
   type VendorAdapter,
 } from '@tothe100/core-ai-extraction'
 import { json, readBodyWithLimit, type Logger } from '../_shared/http.ts'
+import type { MissingAiConsent } from '../_shared/aiConsent.ts'
 import { InvalidQuotaInputError, type FailureReason, type QuotaStore } from '../_shared/quotaStore.ts'
 
 /**
@@ -16,7 +17,7 @@ import { InvalidQuotaInputError, type FailureReason, type QuotaStore } from '../
  * Order, which the counting rules depend on:
  *   1. parse the body strictly (only photo, audio or text; nothing from Health)
  *   2. verify the session; the user id comes from the token, never from the body
- *   3. check AI consent
+ *   3. check the health-data and AI consents (403 `consent_required` with the missing `purpose`)
  *   4. reserve a slot (ai_log_reserve); refused -> "limit_reached" or "fair_use_limit", no vendor call
  *   5. call the vendor, at most 15 seconds, aborted if the phone disconnects
  *   6. validate the answer against the strict schema
@@ -28,7 +29,8 @@ import { InvalidQuotaInputError, type FailureReason, type QuotaStore } from '../
 
 export type AiExtractDeps = {
   authenticate: (req: Request) => Promise<string | null>
-  hasAiConsent: (req: Request) => Promise<boolean>
+  /** The consent that is missing (health first), or null when both count. */
+  missingAiConsent: (req: Request) => Promise<MissingAiConsent | null>
   quota: QuotaStore
   /** Null when no vendor is configured or its compliance gate is not passed. */
   adapter: VendorAdapter | null
@@ -74,7 +76,8 @@ export const createAiExtractHandler = (deps: AiExtractDeps) => async (req: Reque
   if (!userId) return json(401, { status: 'unauthorized' })
   if (!deps.adapter) return json(503, { status: 'ai_unavailable' })
   const adapter = deps.adapter
-  if (!(await deps.hasAiConsent(req))) return json(403, { status: 'consent_required' })
+  const missing = await deps.missingAiConsent(req)
+  if (missing) return json(403, { status: 'consent_required', purpose: missing })
 
   let reservation
   try {

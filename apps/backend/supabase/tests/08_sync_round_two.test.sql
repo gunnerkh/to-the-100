@@ -10,6 +10,14 @@ insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
   ('22222222-2222-2222-2222-222222222222', 'b@example.test');
 
+-- A health-data grant that counts (architecture 13.4): a market setting and a 1.0 grant with its language, which
+-- passes whether the local floors are 0 (seed.sql) or 1. sync_push, sync_pull and buddy_shared_status need it.
+insert into public.user_settings (user_id, consent_market)
+  select u.id, 'eu' from auth.users u where u.id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
+insert into public.consents (user_id, purpose, consent_version, language, granted, decided_at)
+  select u.id, 'health_processing', '1.0-eu', 'en', true, now() - interval '1 day'
+  from auth.users u where u.id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222');
+
 -- Decision 7: the settle window is only safe while every app write ends sooner. The timeout is
 -- read from the role settings (what PostgREST applies), not from this session.
 create temporary view role_timeouts as
@@ -183,8 +191,8 @@ select is_empty(
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r' and public.sync_natural_key(c.relname) is not null),
-  9,
-  'decision 1: nine tables have a natural key (seven per day or week, plus profile and tobacco)');
+  10,
+  'decision 1: ten tables have a natural key (seven per day or week, plus profile, tobacco and user_settings)');
 
 -- Decision 4: a cursor older than the purge can guarantee is flagged, not continued.
 select ok(

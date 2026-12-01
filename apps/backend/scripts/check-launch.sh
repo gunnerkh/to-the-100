@@ -3,7 +3,8 @@
 # Run before the first real users, and before every release that points the app at a new project:
 #   1. the repo's backend config switches nothing on (scripts/check-release-config.sh);
 #   2. the project's edge function secrets do not include AI_ALLOW_FAKE_VENDOR at all;
-#   3. no `consents` row has major version 0 (scripts/check-launch-consents.sql).
+#   3. no `consents` row has major version 0, no health row is dated or unparseable, and every market's
+#      health-consent floor is at least 1 (scripts/check-launch-consents.sql; architecture 13.4).
 #
 # Usage (from apps/backend, after `supabase login`):
 #   DATABASE_URL='postgresql://postgres.<ref>@<pooler host>:5432/postgres' bash scripts/check-launch.sh --project-ref <ref>
@@ -45,7 +46,7 @@ if echo "$secrets" | grep -qw 'AI_ALLOW_FAKE_VENDOR'; then
 fi
 echo "@tothe100/backend: AI_ALLOW_FAKE_VENDOR is not set"
 
-echo "@tothe100/backend: 3/3 consents with major version 0"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -f scripts/check-launch-consents.sql || stop "test consents found, or the database could not be reached"
+echo "@tothe100/backend: 3/3 consents with major version 0 and health-consent floors"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -X -q -f scripts/check-launch-consents.sql || stop "test consents or low health-consent floors found, or the database could not be reached"
 
 echo "@tothe100/backend: launch check OK for ${project_ref}"

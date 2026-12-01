@@ -65,8 +65,10 @@ enabled = true
 schema_paths = []
 
 [db.seed]
-# No seed data: tests create their own users and rows inside a rolled-back transaction.
-enabled = false
+# Local only (supabase start / db reset; never pushed to a hosted project): seed.sql lowers every health-consent
+# floor to 0 so development builds' major-0 test texts work (architecture 13.4). Tests create their own users and
+# rows inside a rolled-back transaction and set the floors they need themselves.
+enabled = true
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
 sql_paths = ["./seed.sql"]

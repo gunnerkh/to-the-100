@@ -23,7 +23,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   limit" below). Not synced, not in the Data API.
 - **Synced tables** (architecture 5.2): `profile`, `consents`, `checkins`, `food_days`,
   `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`,
-  `tobacco`, `extras`, `focus`, `score_snapshots`, `buddies`, `events`. Each has `id`,
+  `tobacco`, `extras`, `focus`, `score_snapshots`, `buddies`, `events`, `user_settings`. Each has `id`,
   `user_id`, `updated_at`, `deleted` and `device_id` (architecture 5.3).
 - **Only daily totals and user answers.** There are no columns for raw Health samples, photos,
   audio, OCR text or transcripts; a pgTAP guard fails if one is added.
@@ -38,10 +38,26 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   per item (score, steps, check-in, focus), all off by default. Links are created by the future
   `invite` edge function, so users have no insert policy. Buddies read
   **`shared_status`**, a `security_invoker` view over `buddy_shared_status()`. That function is
-  the only security-definer function in `public` (a guard test enforces this): it returns the
+  one of only three security-definer functions in `public`, with `health_consent_ok()` and
+  `health_consent_floors()` (a guard test enforces this): it returns the
   last 7 days for owners who share with the caller, and returns `null` for any item whose switch
   is off **or** whose latest `buddy_sharing` consent for that item is not a grant. Buddies can
   never read the owner's base tables, so mood and other check-in answers stay private.
+- **Health-consent versions and floors** (architecture 13.4; Dr. Fatima's ruling of 1 Dec 2026,
+  C1-C7; migration `20261208100000`). Health versions are `{major}.{minor}-{market}`, markets
+  `public.consent_markets()` = `eu`, `uk`, `us`, `jp`, `az`, `ww`. `consent_major()` and
+  `consent_market()` parse them; dated rows (`2026-11-29-eu`, `-default` = `ww`) are major 0;
+  anything else parses to null. `health_consent_ok()` is true only when the caller's latest
+  `health_processing` decision is a grant, parses, reaches `private.consent_floors` for its market,
+  and that market is the caller's `user_settings.consent_market` (no settings row: false).
+  `consents.language` (`en`, `az`, `ja`) is required on health rows of major 1 or more.
+  `user_settings` holds the market and the sync columns only (a pgTAP column allow-list keeps it
+  that way) and syncs without the health consent. Floors change only through
+  `private.set_consent_floor(...)` (service role or a reviewed migration; lowering needs
+  `approved_by`), which writes the append-only `private.consent_floor_changes`; direct writes fail
+  even for the owner. The migration seeds every floor at 1; `supabase/seed.sql` (local only, loaded
+  by `supabase start` and `db reset`) lowers them to 0 so major-0 development texts work.
+  `health_consent_floors()` is what the phone fetches.
 - **Table registry.** `private.user_data_tables` lists every table and user column.
   `export_user_data(uuid)` and `delete_user_data(uuid)` loop over it; both can be called only
   by `service_role` (edge functions). Guard tests fail if a public table, or any column
@@ -67,6 +83,11 @@ and the [compliance doc](../../docs/compliance/compliance.md).
     earlier one; 10 seconds is above the 8-second API statement timeout.
   - `sync_table_mode(table)`: the list of synced tables and how each accepts pushes. A guard
     test checks it against every public table and its grants.
+  - Both RPCs refuse every table except `consents`, `user_settings` and `events`
+    (`sync_table_needs_health_consent`) with the error `consent_required`, SQLSTATE `PT403`
+    (HTTP 403), while `health_consent_ok()` is false. `platform-sync` maps it to the
+    non-retryable `consentRequired` (the pass stops, nothing is parked) and pushes and pulls
+    `consents` before every other table, so a new grant or a withdrawal always gets through.
 - **Second region.** Migrations contain no project URL, region or key. A second regional
   project (Azerbaijan, if the legal answer requires it) runs the same migrations unchanged; the
   app picks the backend URL from the user's region (architecture 8). There are no cross-project
@@ -296,19 +317,19 @@ Order: parse, verify the session (user id from the token only), check `ai_loggin
 | 400 / 401 / 403 / 405 / 413 / 503 | `bad_request` / `unauthorized` / `consent_required` / ... / `too_large` / `ai_unavailable` | nothing reserved | |
 
 **Consent rule** (compliance 3.3, snap-confirm 15; founder decision 44 and Dr. Fatima's consent
-ruling of 30 Nov 2026): the caller's latest `health_processing` decision must be a grant (its
-versions are dated, so there is no major to check yet), and the caller's latest `ai_logging`
-decision (both read as the user, so row-level security applies) must be a grant **and** its `consent_version`
+rulings of 30 Nov and 1 Dec 2026): `health_consent_ok()` must be true (floor per market, market
+setting; called with the user's token), and the caller's latest `ai_logging`
+decision (read as the user, so row-level security applies) must be a grant **and** its `consent_version`
 (`{major}.{minor}-{lang}`, for example `1.0-az`) must have a major of at least
-`AI_CONSENT_REQUIRED_MAJOR` (server config, default 1). A lower major, or a version in another
-shape, is the same 403 `consent_required`. Code and tests: `functions/_shared/aiConsent.ts`.
+`AI_CONSENT_REQUIRED_MAJOR` (server config, default 1). Otherwise 403
+`{"status": "consent_required", "purpose": "health_processing" | "ai_logging"}`, health first. Code and tests: `functions/_shared/aiConsent.ts`.
 Development builds of the app record the consent text with its vendor placeholders as major 0
 (`0.1-en`, snap-confirm 15.2), so they never count on a hosted project; locally, set
 `AI_CONSENT_REQUIRED_MAJOR=0`, which start-up accepts only with `AI_VENDOR=fake` and `AI_ALLOW_FAKE_VENDOR=1`.
 The app pushes its consent rows through the sync outbox (`sync_push('consents', ...)`) before
 the first read, and pulls the other phones' rows as history. The database refuses an `ai_logging`
-grant unless the caller's latest `health_processing` decision is a grant (insert policy
-`owner_insert_health_first`, migration `20261207100000`; `forbidden` through `sync_push`).
+grant unless `health_consent_ok()` is true (insert policy `owner_insert_health_first`,
+migrations `20261207100000` and `20261208100000`; `forbidden` through `sync_push`).
 Withdrawing the health-data consent on the phone also records `ai_logging` granted = false
 (platform-storage `withdrawHealthConsent`); a phone without the health-data consent still pushes
 its waiting consent rows, and nothing else.
@@ -376,6 +397,10 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
 1. Skips with exit 0 and a printed reason when the Supabase CLI, Docker or this project's local
    database is not available. This is what happens in the "Typecheck and test" CI job, which has
    no database. With `REQUIRE_DATABASE=1` a missing database is a failure instead.
+   A Docker that is installed but does not answer is a failure, not a skip: every `docker`
+   call has a time limit (`scripts/lib/docker-timeout.sh`; `DOCKER_TIMEOUT_SECONDS`, default
+   20, for `docker inspect`, and `DOCKER_PSQL_TIMEOUT_SECONDS`, default 600, for each psql run),
+   so a stuck Docker Desktop ends the run with a message instead of hanging it.
 2. Fails if the local database's applied migrations differ from `supabase/migrations` (run
    `supabase db reset`), or if a migration has no rollback script.
 3. Runs each pgTAP file through `psql` inside the database container (no extra pg_prove image to pull) and fails on any `not ok`, error or unmet plan.

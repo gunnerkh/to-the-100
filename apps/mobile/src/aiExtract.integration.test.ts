@@ -77,11 +77,20 @@ const voice: AiExtractRequest = { kind: 'voice', transcript: 'Lentil soup and a 
 
 // Written with the service role, which skips the database's health-first check: the tests below set up states the
 // app cannot make, to check that ai-extract itself asks for both consents (decision 44).
+// Health rows: a 1.0 text with its language (C4), which counts whatever the local floors are (architecture 13.4).
 const recordServerConsent = async (userId: string, purpose: 'ai_logging' | 'health_processing', granted: boolean) => {
+  const version = purpose === 'ai_logging' ? { consent_version: '1.0-en' } : { consent_version: '1.0-ww', language: 'en' }
   const { error } = await admin()
     .from('consents')
-    .insert({ user_id: userId, purpose, consent_version: purpose === 'ai_logging' ? '1.0-en' : 'test-default', granted, decided_at: new Date().toISOString() })
+    .insert({ user_id: userId, purpose, ...version, granted, decided_at: new Date().toISOString() })
   if (error) throw new Error(`Could not record the server consent (${error.code})`)
+}
+
+// The market setting the server checks a health grant against (C3). The app does not sync it yet (Sulaman, after
+// F8), so the tests write it with the service role.
+const setServerMarket = async (userId: string) => {
+  const { error } = await admin().from('user_settings').insert({ user_id: userId, consent_market: 'ww' })
+  if (error) throw new Error(`Could not set the market (${error.code})`)
 }
 
 const grantServerConsent = async (userId: string) => {
@@ -97,6 +106,7 @@ describeIfStack('AI client against the local edge functions (fake vendor)', () =
     const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true })
     if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code})`)
     userId = data.user.id
+    await setServerMarket(userId)
   })
 
   afterAll(async () => {
@@ -167,6 +177,7 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true })
     if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code})`)
     userId = data.user.id
+    await setServerMarket(userId)
   })
 
   afterAll(async () => {
@@ -177,7 +188,9 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     const db = await openTestDatabase()
     const consents = createOnboardingRepository(db)
     // Sync needs the health-data consent (onboarding screen 3); it is pushed too.
-    await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: 'test-default', granted: true, recordedAt: new Date().toISOString() })
+    // The version today's app records (consentVersionFor): dated, so major 0, which counts only where the floor is 0
+    // (local supabase/seed.sql; architecture 13.4).
+    await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: '2026-11-29-default', granted: true, recordedAt: new Date().toISOString() })
     const gateRef: { status: () => Promise<string> } = { status: async () => 'needed' }
     const { auth, ai, rpc } = await signedInPhone(email, async () => (await gateRef.status()) === 'granted')
     const sync = await createAppSync({

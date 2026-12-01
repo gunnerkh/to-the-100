@@ -116,6 +116,7 @@ describe('createSupabaseTransport', () => {
 
   it.each([
     [{ code: '42501' }, 'auth', false],
+    [{ code: 'PT403', status: 403 }, 'consentRequired', false],
     [{ code: 'PGRST301', status: 401 }, 'auth', false],
     [{ code: '22023' }, 'request', false],
     [{ code: '57014' }, 'server', true],
