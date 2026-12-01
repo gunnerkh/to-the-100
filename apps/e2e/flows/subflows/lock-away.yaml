@@ -1,0 +1,35 @@
+# Sends the app to the background, waits, then brings it back without restarting it (decision 52: app lock locks
+# again after 60 seconds or more away, counted from the moment the app went to the background).
+# Input (env): AWAY, "short" (30 s: never locks) or "long" (90 s: always locks). Both are well clear of 60 s on
+# purpose, because Maestro adds about a second per command; the 59 s / 60 s boundary itself is a unit test with a fake
+# clock (platform-app-lock; app lock test plan AL3, AL4). appLockFlows.test.ts checks the two waits.
+# Maestro has no sleep command: the wait is an extendedWaitUntil for the lock screen, which can't be on screen while
+# the app is in the background, so it always runs to its timeout; it is optional, so the timeout isn't a failure.
+# `launchApp` with stopApp: false brings the running app back (no cold start).
+appId: com.tothe100.app
+---
+- pressKey: Home
+- runFlow:
+    when:
+      true: ${AWAY == 'short'}
+    commands:
+      - runFlow:
+          optional: true
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: lock.screen
+                timeout: 30000
+- runFlow:
+    when:
+      true: ${AWAY == 'long'}
+    commands:
+      - runFlow:
+          optional: true
+          commands:
+            - extendedWaitUntil:
+                visible:
+                  id: lock.screen
+                timeout: 90000
+- launchApp:
+    stopApp: false

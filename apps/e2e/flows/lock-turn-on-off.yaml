@@ -1,0 +1,155 @@
+# App lock: turning it on and off in Me → Privacy and data (F15, decision 52; other-screens "App lock"; story PD5;
+# app lock test plan AL1, AL2, AL16, AL17).
+# Expected:
+#   - The row is Off by default and its helper says "… after 1 minute away" (the same constant as the code).
+#   - Turning it on asks for the phone's own authentication once; cancelled means unchanged (still Off).
+#   - On survives a restart (the setting is local, in secure storage).
+#   - Turning it off asks too: cancelled leaves it On; authenticated turns it Off.
+#   - A phone with no screen lock: the toggle stays Off and "To use app lock, first set up a screen lock on your
+#     phone." shows under it.
+# The phone's own prompt is replaced by the development-only app-lock-fake link (appLockTestIds.ts, finding L1); the
+# real Face ID, Touch ID and fingerprint prompts are checked by hand (app lock test plan, section 4, "H").
+# Setup: fresh install, `sixAreas` seed. PENDING until app lock is built (Sulaman) and the fake link exists
+# (appLockIdsAwaitingApp, appLockDebugLinksAwaitingApp); then a device run. Tag `seed`: development build with
+# EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: App lock - on and off ask for the phone's authentication; no screen lock keeps it off
+tags:
+  - lock
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# 1. Off by default; the helper names 1 minute. Cancelling the prompt leaves it Off.
+- openLink: tothe100://debug/app-lock-fake?auth=cancel&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- assertVisible:
+    id: me.privacy.appLock.off
+- assertVisible:
+    text: 'Asks for your phone.s screen lock when you open the app, or come back after 1 minute away\.'
+- takeScreenshot: lock-turn-on-off-01-row-off-${LANGUAGE}
+- tapOn:
+    id: me.privacy.appLock
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.appLock.off
+    timeout: 5000
+- assertNotVisible:
+    id: me.privacy.appLock.on
+- assertNotVisible:
+    id: me.privacy.appLock.needsScreenLock
+
+# 2. Authenticated: On.
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/lock-turn-on.yaml
+- takeScreenshot: lock-turn-on-off-02-row-on-${LANGUAGE}
+
+# 3. Restart keeping the app's data: still On (the cold start locks; the fake unlocks at once).
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 60000
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- assertVisible:
+    id: me.privacy.appLock.on
+
+# 4. Turning it off asks too: cancelled stays On, authenticated turns Off.
+- openLink: tothe100://debug/app-lock-fake?auth=cancel&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- tapOn:
+    id: me.privacy.appLock
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.appLock.on
+    timeout: 5000
+- assertNotVisible:
+    id: me.privacy.appLock.off
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- tapOn:
+    id: me.privacy.appLock
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.appLock.off
+    timeout: 5000
+
+# 5. No screen lock on the phone: the toggle stays Off, with the line under it.
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=none
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- tapOn:
+    id: tabs.bar.me
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- tapOn:
+    id: me.privacy.appLock
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.appLock.needsScreenLock
+    timeout: 5000
+- assertVisible:
+    id: me.privacy.appLock.needsScreenLock
+    text: 'To use app lock, first set up a screen lock on your phone\.'
+- assertVisible:
+    id: me.privacy.appLock.off
+- takeScreenshot: lock-turn-on-off-03-needs-screen-lock-${LANGUAGE}
+
+- runFlow: subflows/lock-turn-off.yaml
