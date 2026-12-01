@@ -1,0 +1,97 @@
+# "Need help?" works while the app is locked (F15; other-screens "App lock": the link opens Need help without
+# unlocking; need-help 2; Hirao's F15 plan 3: Need help is on the app lock allowlist; app lock test plan AL9).
+# The crisis flow is never behind the lock: a person in crisis must not need Face ID or a passcode to see who to call.
+# Expected:
+#   - Locked → "Need help?" opens the Need help screen at once, with no prompt and without unlocking.
+#   - Nothing of the person's data is on it or under it (Home's number is not visible).
+#   - ✕ returns to the lock screen, still locked (no tab bar).
+#   - Unlock then opens Home.
+# The flow never taps a call, text, chat or directory button (no real call; homeAndHelpFlows.test.ts rule, repeated
+# in appLockFlows.test.ts). The phone's own prompt is the development-only app-lock-fake (`cancelAutomatic`: the
+# automatic prompt is cancelled, Unlock succeeds; appLockTestIds.ts, finding L1).
+# Setup: fresh install, `sixAreas` seed, app lock on. PENDING until app lock and the fake link exist; then a device
+# run. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: App lock - Need help opens while locked and returns to the lock screen
+tags:
+  - lock
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/lock-turn-on.yaml
+- openLink: tothe100://debug/app-lock-fake?auth=cancelAutomatic&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: lock.screen
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: lock.stillLocked
+    timeout: 10000
+
+# 1. Need help, while locked.
+- tapOn:
+    id: lock.needHelp
+- extendedWaitUntil:
+    visible:
+      id: needHelp.screen
+    timeout: 5000
+- assertVisible:
+    id: needHelp.title
+- assertNotVisible:
+    id: home.score.state.number
+- takeScreenshot: lock-need-help-01-need-help-while-locked-${LANGUAGE}
+
+# 2. ✕: back on the lock screen, still locked.
+- tapOn:
+    id: needHelp.close
+- extendedWaitUntil:
+    visible:
+      id: lock.screen
+    timeout: 5000
+- assertVisible:
+    id: lock.unlock
+- assertNotVisible:
+    id: tabs.bar.home
+- assertNotVisible:
+    id: home.score.state.number
+
+# 3. Unlock: Home.
+- tapOn:
+    id: lock.unlock
+- extendedWaitUntil:
+    notVisible:
+      id: lock.screen
+    timeout: 10000
+- assertVisible:
+    id: home.score.state.number
+
+- runFlow: subflows/lock-turn-off.yaml

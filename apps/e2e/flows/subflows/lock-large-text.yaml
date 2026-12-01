@@ -1,0 +1,105 @@
+# The App lock row and the lock screen at 200% text (other-screens "App lock": text 17 pt and up, wraps at 200% with
+# nothing cut off; the Unlock button stays on the first screen). Called by lock-large-text-az.yaml and -ja.yaml.
+# Keeps the app's data (Android keeps the app language the runner set) and finishes onboarding only on a fresh
+# install. If an earlier lock flow failed half-way the app may open locked: Unlock first (the fake is then `succeed`
+# or `cancelAutomatic`, and both let a tap unlock).
+# Screenshots go to apps/e2e/output/ for a person to check for cut-off, overlapping or ellipsed words (Maestro can't
+# see a cut-off word), on 390 x 844 and 360 x 800.
+# Inputs (env): LANGUAGE, LOCALE. PENDING with the flows that use it (IDs: apps/e2e/src/appLockTestIds.ts).
+appId: com.tothe100.app
+---
+- runFlow:
+    file: launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: tabs\.bar\.home|onboarding\.welcome|lock\.screen
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: lock.screen
+    commands:
+      - tapOn:
+          id: lock.unlock
+      - extendedWaitUntil:
+          notVisible:
+            id: lock.screen
+          timeout: 10000
+- runFlow:
+    when:
+      visible:
+        id: onboarding.welcome
+    file: complete-onboarding.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+
+# The row and its helper ("… after 1 minute away") at 200%.
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.appLock
+- runFlow:
+    when:
+      visible:
+        id: me.privacy.appLock.off
+    commands:
+      - tapOn:
+          id: me.privacy.appLock
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.appLock.on
+    timeout: 5000
+- takeScreenshot: lock-large-text-01-row-${LANGUAGE}
+
+# The lock screen after a cold start, with the automatic prompt cancelled: title, "Still locked", Unlock and
+# Need help; Unlock on the first screen without scrolling.
+- openLink: tothe100://debug/app-lock-fake?auth=cancelAutomatic&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    file: launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: lock.screen
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: lock.stillLocked
+    timeout: 10000
+- assertVisible:
+    id: lock.title
+- assertVisible:
+    id: lock.unlock
+- takeScreenshot: lock-large-text-02-locked-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: lock.needHelp
+- takeScreenshot: lock-large-text-03-need-help-link-${LANGUAGE}
+- tapOn:
+    id: lock.unlock
+- extendedWaitUntil:
+    notVisible:
+      id: lock.screen
+    timeout: 10000

@@ -2,18 +2,17 @@
 # phone wipe only; docs/design/other-screens.md Me tab "Delete account"; F15 test plan DA1-DA9).
 # Expected:
 #   - Me → Privacy and data: "Delete my account" is the last row, after "Delete my health information".
-#   - Step 1 "Delete everything?" says what goes, that it can't be undone, and that deleting doesn't cancel a store
+#   - Step 1 "Delete your account?" says what goes, that it can't be undone, and that deleting doesn't cancel a store
 #     subscription, with a link to the store's subscription settings (the flow checks the link is there, never taps it).
 #   - Cancel at step 1, the back arrow, and "Keep" at step 2 change nothing.
 #   - Step 2 confirm: the app wipes and shows the done state (other-screens 3); Done opens onboarding screen 1
 #     (Welcome). The done state's details are in privacy-delete-account-done.yaml.
 #   - A restart keeping the app's data still opens Welcome: nothing of the old user is left (wipe marker done).
 # Test IDs: Sulaman's screen (PR #112) uses the IDs proposed in PR #111 (apps/e2e/src/privacyTestIds.ts; not in the
-# design table yet). Only the step 1 title text is asserted ("Delete everything?", string inventory row 363); the rest
-# of the copy on main is Sulaman's draft, waiting for Halimat and Dr. Fatima.
-# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). PENDING until the done state is built
-# (privacyPhasesAwaitingApp; before it, the app went straight to Welcome and step 4 waits for Done); it leaves
-# `pending` after a device run (docs/qa/f15-test-plan.md section 8 and the gate checklist, section 10).
+# design table yet). Only the step 1 title text is asserted ("Delete your account?", string inventory row 363, Round
+# 19); the rest of the copy is final since #131 (Halimat, Dr. Fatima, Seima) and checked by ID here.
+# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). The done state is built (#131). PENDING
+# only until it passes once on a device (gate run, docs/qa/device-run-2026-12-gate.md; F15 test plan 8 and 10).
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account, two steps, then onboarding from the start

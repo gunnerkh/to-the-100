@@ -6,7 +6,7 @@
 | Feature | PRD F15; [Hirao's F15 plan](../architecture/f15-privacy-and-account-plan.md); [other-screens: Me tab, App lock, Health-off and deleting health information](../design/other-screens.md#me-tab) (Halimat) |
 | Decisions covered | **58** (on the day of a health delete, the whole day's steps are dropped; founder-approved, see F17), **51** (turning health off keeps the data; a separate two-step delete), **52** (app lock locks again after 60 s away), **53** (no re-import of past Health days after a delete; new days still come in while health is on), **54** (quit day 1: no points, "Day 1" message), **55** ("Turn it on" opens the health-data consent) |
 | Compliance | Dr. Fatima's [F15 consent and deletion checklist](../compliance/f15-consent-checklist.md). Every case below names the checklist items it proves (G, H, K, B, R, A, W, T). Section 6 maps it back |
-| Status | **Screens (#112), functions (#113) and the wiring (#119) are on main.** Still to build for the gate (Sulaman, last PR): `bodyWithDelete` in the health-off dialog (F6), the account-delete unknown text (F16) and done state (F19), and the `account-delete-fake` debug link (F20). All seven privacy flows are tagged `privacy` + `pending`; section 8 says how they leave `pending`, section 10 is the gate checklist I run after Sulaman's last PR |
+| Status | **Everything the gate needs is on main** (2 Dec 2026): screens (#112), functions (#113), wiring (#119), `bodyWithDelete`, the account-delete unknown and done states and the `account-delete-fake` link (#131), F14's two-phone erase test (#125), the account-delete receipt on the server and in platform-sync (#130; its phone wiring is Sulaman's). The seven privacy flows stay `pending` only until the gate device run: the step-by-step script is [device-run-2026-12-gate.md](device-run-2026-12-gate.md). App lock has its own plan: [app-lock-test-plan.md](app-lock-test-plan.md) |
 
 ## 1. Findings (please read first)
 
@@ -139,7 +139,7 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 | DH30 | E16 | Phone-only beta | No pending flag; nothing tries to reach a server | B1 | U (`accountData.test.ts`, "without an account"); H after the wiring |
 | DH31 | B5 | iOS: the database file is excluded from iCloud backup; Android: `allowBackup` off | Confirmed on the build | B5 | H |
 | DH32 | E2 | Offline, signed in (hosted only) | Phone erase at once, `healthErasePending`, no sync pass until the server erase | H-S5 | U (`accountData.test.ts`, done); local stack after F13 (section 9) |
-| DH33 | — | App lock on, open the row | Device authentication first, then step 1 | B3 | H |
+| DH33 | — | App lock on, delete | Device authentication before anything is deleted; cancelled: step 1, nothing deleted, no message. Exactly when: [app lock L2](app-lock-test-plan.md#1-findings-and-asks-please-read-first) | B3 | M `lock-deletes-ask-auth` (AL19, AL20), H |
 
 ### 4.6 Delete my account (phone-only beta)
 
@@ -153,7 +153,7 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 | DA6 | Force-quit during the wipe | The wipe marker finishes it on the next start: Welcome | A5 | H |
 | DA7 | Step 2 button | Says what it does ("Delete account"; on main since #112), never "OK", "Yes", "Continue" | W2 | R (done), H |
 | DA8 | Tap the store link (by hand only) | The store's subscription settings open; nothing deleted | W7 | H |
-| DA9 | App lock on | Device authentication first | A12 | H |
+| DA9 | App lock on | Device authentication after "Delete account"; cancelled: step 1, nothing changed, no message; afterwards no lock on restart (A5) | A12 | M `lock-deletes-ask-auth` (AL21, AL22), H |
 | DA10 | Hosted, later: offline; server failure; RevenueCat or Apple failing (E7-E9) | Offline refused, nothing changes; server failure deletes nothing on the phone; third-party failure still success, retry job | A1, A2, A7 | Deno (done, fakes); local stack (section 9); H later |
 
 **Unknown: the request went out, no answer came back** (A14, W9; F16, F20). Flow: `privacy-delete-account-unknown.yaml` (pending; IDs only). Data: D1 plus `account-delete-fake` (`noAnswer`, then `noAnswerThenDeleted`).
@@ -180,25 +180,7 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 
 ### 4.7 App lock (decision 52)
 
-IDs from Halimat's "App lock" section (other-screens, branch `halimat-answers-day1`). No Maestro flow yet: Face ID needs `xcrun simctl` enrolment and a matching-face command outside Maestro; I'll add one after a trial on the simulator.
-
-| ID | Steps | Expected | Level |
-|---|---|---|---|
-| AL1 | Me → App lock on (authenticate) | Row `me.privacy.appLock.on`; helper says "1 minute"; cancelling the prompt leaves it off | H, R |
-| AL2 | Phone without a screen lock | Toggle stays off, `me.privacy.appLock.needsScreenLock` shown | H (Android emulator, no PIN) |
-| AL3 | Background **59 s**, return | No lock; same screen and scroll | U (fake clock), H |
-| AL4 | Background **60 s**, return | `lock.screen`; the system prompt opens by itself once | U, H |
-| AL5 | Cold start | Locked | U, H |
-| AL6 | Control Centre or notification shade for 2 minutes; incoming-call banner | No lock (app inactive, not background) | H |
-| AL7 | Cancel the prompt | "Still locked. Tap Unlock to try again." (`lock.stillLocked`), no red, no count; Unlock works | H, R |
-| AL8 | Half-filled check-in, background 2 minutes, unlock | Same sheet, same answers | H |
-| AL9 | Locked → `lock.needHelp` | Need help opens without unlocking; Back returns to the lock screen | R, H |
-| AL10 | Notification tapped while locked | Lock first, then the target screen (also F8 N9) | H |
-| AL11 | App switcher | Cover with the app name only, iOS and Android; Android screenshots blocked while lock is on | H |
-| AL12 | Clock moved while in the background | Locks | U |
-| AL13 | Screen lock removed in system settings, reopen | App lock off, one-time `lock.turnedOff` dialog, `lock.turnedOff.ok` | H, R |
-| AL14 | Background sync and the health-off cascade while locked | Still run (key not bound to biometrics) | U |
-| AL15 | 200% text, AZ and JA, 360 x 800 | Title wraps, Unlock on the first screen, nothing cut off | H |
+Moved to its own plan on 2 Dec 2026: [app-lock-test-plan.md](app-lock-test-plan.md) (AL1-AL30, findings L1-L6, the pending `lock-*` flows and `appLockFlows.test.ts`). AL1-AL15 keep their numbers there; DH33 and DA9 are AL19-AL22.
 
 ### 4.8 Quit day 1 (decision 54; pillar detail 11, test case 22a)
 
@@ -320,11 +302,13 @@ Docker is down this round, so nothing here ran against the database yet. What ra
 | Retry job | `delete-account` with `{"retryPending": true}` and the service role key | RevenueCat and auth retried; Apple not retried; purge after 30 days (`test-purge-job.sh` pattern) | A2, A4 | To do (Gunduz; hourly schedule needs a hosted project) |
 | Backup restore replay | README runbook | Erasures replayed before restored data is used | H-S4, A3 | Not rehearsed (Gunduz; README says so) |
 
-**Device only** (no server can prove these): the screens and their order (DH1-DH7, DH10-DH19, DA1-DA9), Home after the delete (F10), the Health import floor against real Health samples (DH21-DH25, needs F8), force-quit during "Deleting…" and during the wipe (DH26, DA6), the check-in sheet open in the background (DH28), backup flags on the build (DH31), the store link (DA8), app lock (4.7, not built), quit day 1 (4.8, waits for F8 screens), 200% text in AZ and JA, screen readers.
+**Device only** (no server can prove these): the screens and their order (DH1-DH7, DH10-DH19, DA1-DA9), Home after the delete (F10), the Health import floor against real Health samples (DH21-DH25, needs F8), force-quit during "Deleting…" and during the wipe (DH26, DA6), the check-in sheet open in the background (DH28), backup flags on the build (DH31), the store link (DA8), app lock ([its own plan](app-lock-test-plan.md), not built), quit day 1 (4.8, waits for F8 screens), 200% text in AZ and JA, screen readers.
 
 **Not testable until a hosted project** (decision 30): Apple token revoke with a real code, RevenueCat deletion, the hourly retry schedule, processors (H-S6).
 
 ## 10. Build gate checklist (G1, F6, F16): what I check after Sulaman's last PR
+
+The evening's order, commands and recording are in [device-run-2026-12-gate.md](device-run-2026-12-gate.md); this section stays the list of what must pass.
 
 The founder approved the build gate. Testers outside the team get a build only when every blocking row below is **Pass**, recorded in a dated `docs/qa/e2e-run-<date>.md` with the commit, the build (Android development build with `EXPO_PUBLIC_E2E_SEED=1`, phone only, no `EXPO_PUBLIC_SUPABASE_URL`; iOS if the window allows) and screenshots. A "Fail" or "Not run" on a blocking row means no tester build: I name the row and the reason in the PR. I don't remove a check or a `pending` tag to get there.
 
