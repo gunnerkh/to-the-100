@@ -21,6 +21,15 @@ export type { ConsentSyncRepository, WithdrawHealthConsentInput } from './consen
 export type { OnboardingRepository } from './onboardingRepository'
 export { defaultDatabaseName, deleteEncryptedDatabase, expoSecureKeyStore, openEncryptedDatabase } from './openEncryptedDatabase'
 export type { DeleteEncryptedDatabaseOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
+export {
+  createHealthEraseStore,
+  eraseHealthData,
+  healthEraseStateKeys,
+  localHealthTables,
+  localTableClasses,
+  runPendingVacuum,
+} from './healthErase'
+export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalTableClass } from './healthErase'
 export { runMigrations } from './runMigrations'
 export { StorageError } from './StorageError'
 export { describeStorageFailure } from './describeStorageFailure'

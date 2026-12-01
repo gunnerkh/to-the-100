@@ -42,10 +42,13 @@ const checkSize = (name: string, value: number, max: number): number => {
   return value
 }
 
-// Pushed (and pulled) before every other table, whatever the outbox order: the server accepts consent decisions without the
-// health-data consent and refuses health tables until a grant that counts has arrived (architecture 13.4). A new
-// grant queued after older health changes must reach the server first, or the pass would stop at the older ones.
-const firstTables: readonly SyncTable[] = ['consents']
+// Pushed (and pulled) before every other table, whatever the outbox order: the server accepts the market setting and
+// consent decisions without the health-data consent and refuses health tables until a grant that counts has arrived
+// (architecture 13.4). A new grant queued after older health changes must reach the server first, or the pass would
+// stop at the older ones. The market setting goes first of all: a grant counts only in the user's market, and the
+// server refuses an AI-reading grant until the health grant counts (decision 44 with C2), so an AI grant pushed before
+// the first settings row would be refused and counted toward parking.
+const firstTables: readonly SyncTable[] = ['user_settings', 'consents']
 
 const groupByTable = (entries: readonly OutboxEntry[]): Map<SyncTable, OutboxEntry[]> => {
   const groups = new Map<SyncTable, OutboxEntry[]>()

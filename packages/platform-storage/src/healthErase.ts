@@ -1,0 +1,148 @@
+import type { SqlDatabase } from './types'
+
+/**
+ * "Delete my health information" on the phone (decision 51, F15 plan 5.1 and 5.2; Dr. Fatima's list of 1 Dec 2026).
+ *
+ * Every local table has a class. A test reads sqlite_master after all migrations and fails when a table has none, so a
+ * new table can't be missed by the erase or the export.
+ * - `health`: deleted by the erase (live rows and tombstones), with their outbox entries and pull cursors.
+ * - `setting`: kept, except the health answers inside it (profile.wheelchair; onboarding answers, below).
+ * - `consent`: kept, with its outbox entries, so a withdrawal still reaches the server (E6).
+ * - `syncInternal`: kept, except the health tables' entries and cursors.
+ */
+export type LocalTableClass = 'health' | 'setting' | 'consent' | 'syncInternal'
+
+export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
+  checkins: 'health',
+  food_days: 'health',
+  weekly_answers: 'health',
+  periodic_answers: 'health',
+  focus: 'health',
+  weekly_review_state: 'health',
+  profile: 'setting',
+  onboarding_state: 'setting',
+  consents: 'consent',
+  sync_outbox: 'syncInternal',
+  sync_state: 'syncInternal',
+}
+
+export const localHealthTables: readonly string[] = Object.entries(localTableClasses)
+  .filter(([, tableClass]) => tableClass === 'health')
+  .map(([table]) => table)
+
+/** `sync_state` keys of the health erase (F15 5.2 and 5.3). The pull-cursor keys are the app's (`cursor.`, `fullPull.`). */
+export const healthEraseStateKeys = {
+  /** The server's health epoch this phone has caught up with; sent with every push and pull. */
+  epoch: 'healthEpoch',
+  /** Set when this phone erased while signed in and the server erase has not succeeded yet: blocks every sync pass. */
+  serverErasePending: 'healthErasePending',
+  /** ISO time: Apple Health and Health Connect are read only from here on (decision 53). */
+  importSince: 'healthImportSince',
+  /** The erase committed but VACUUM did not run yet (app killed): run it on the next start. */
+  vacuumPending: 'healthVacuumPending',
+} as const
+
+const cursorKeys = (table: string) => [`cursor.${table}`, `fullPull.${table}`]
+
+// The answers of onboarding that are health data (Dr. Fatima, 1 Dec 2026): reasons and "stay healthy for", main focus,
+// tobacco, alcohol, baseline answers, the first check-in, weight and wheelchair use. Birth year, sex, height, the
+// hide-weight flag, rhythm (check-in time, review day, app lock) and the Health connection choice stay.
+const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json_set(answers,
+    '$.reasons', json('[]'),
+    '$.reasonOther', '',
+    '$.mainFocus', NULL,
+    '$.focusPillar', NULL,
+    '$.tobacco', json('{"status":null,"stoppedAgo":null,"products":[],"perDay":null,"wantsQuitPlan":null,"smokeAtHome":null}'),
+    '$.alcohol', NULL,
+    '$.baseline', json('{"vegDays":null,"closePeople":null,"strengthDays":null,"bloodPressure":null}'),
+    '$.checkIn', json('{"mood":null,"drinksToday":null}'),
+    '$.profile.weightKg', NULL,
+    '$.profile.wheelchair', NULL),
+  updated_at = ?
+  WHERE json_valid(answers)`
+
+const laterOf = (first: string | null, second: string): string =>
+  first !== null && Date.parse(first) > Date.parse(second) ? first : second
+
+export type EraseHealthDataOptions = {
+  /** ISO time of the request. Becomes the Health import floor (kept if a later one is already stored). */
+  at: string
+  /** True when the phone is bound to an account: the server erase must follow before anything syncs again (E2). */
+  serverErasePending: boolean
+}
+
+/**
+ * Deletes the phone's health data in ONE transaction: all or nothing (E3). Then compacts the file so deleted pages
+ * don't stay on disk; if the app is killed before that, `runPendingVacuum` finishes it on the next start.
+ */
+export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataOptions): Promise<void> => {
+  await db.transaction(async (transaction) => {
+    for (const table of localHealthTables) await transaction.run(`DELETE FROM "${table}"`)
+    const placeholders = localHealthTables.map(() => '?').join(', ')
+    await transaction.run(`DELETE FROM sync_outbox WHERE table_name IN (${placeholders})`, [...localHealthTables])
+    const keys = localHealthTables.flatMap(cursorKeys)
+    await transaction.run(`DELETE FROM sync_state WHERE key IN (${keys.map(() => '?').join(', ')})`, keys)
+    // Back to unanswered, never "No": Activity asks again before it scores steps.
+    await transaction.run('UPDATE profile SET wheelchair = NULL WHERE wheelchair IS NOT NULL')
+    await transaction.run(clearOnboardingHealthAnswers, [options.at])
+
+    const write = (key: string, value: string) =>
+      transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value])
+    const stored = await transaction.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthEraseStateKeys.importSince])
+    await write(healthEraseStateKeys.importSince, laterOf(stored?.value ?? null, options.at))
+    if (options.serverErasePending) await write(healthEraseStateKeys.serverErasePending, options.at)
+    await write(healthEraseStateKeys.vacuumPending, options.at)
+  })
+  await runPendingVacuum(db)
+}
+
+/** Compacts the database after an erase (outside any transaction). Call on app start too. */
+export const runPendingVacuum = async (db: SqlDatabase): Promise<void> => {
+  const pending = await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthEraseStateKeys.vacuumPending])
+  if (!pending) return
+  await db.run('PRAGMA wal_checkpoint(TRUNCATE)')
+  await db.run('VACUUM')
+  await db.run('DELETE FROM sync_state WHERE key = ?', [healthEraseStateKeys.vacuumPending])
+}
+
+export type HealthEraseState = {
+  healthEpoch: number
+  serverErasePending: boolean
+  /** ISO time or null. */
+  healthImportSince: string | null
+}
+
+/**
+ * The phone side of platform-sync's `HealthEraseLocal`: the erase, and the health-erase state in `sync_state`.
+ * Pass it to `deleteHealthData`, `completePendingHealthErase` and `followHealthErase`.
+ */
+export const createHealthEraseStore = (db: SqlDatabase) => {
+  const read = async (key: string) => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key]))?.value ?? null
+
+  return {
+    erase: (options: EraseHealthDataOptions) => eraseHealthData(db, options),
+    getState: async (): Promise<HealthEraseState> => {
+      const epoch = Number(await read(healthEraseStateKeys.epoch))
+      return {
+        healthEpoch: Number.isInteger(epoch) && epoch > 0 ? epoch : 0,
+        serverErasePending: (await read(healthEraseStateKeys.serverErasePending)) !== null,
+        healthImportSince: await read(healthEraseStateKeys.importSince),
+      }
+    },
+    /** After the server erase (or after learning of one): epoch and import floor stored, pending flag cleared, at once. */
+    recordServerState: async (state: { healthEpoch: number; healthImportSince: string | null }): Promise<void> => {
+      await db.transaction(async (transaction) => {
+        const write = (key: string, value: string) =>
+          transaction.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, value])
+        await write(healthEraseStateKeys.epoch, String(state.healthEpoch))
+        if (state.healthImportSince !== null) {
+          const stored = await transaction.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthEraseStateKeys.importSince])
+          await write(healthEraseStateKeys.importSince, laterOf(stored?.value ?? null, state.healthImportSince))
+        }
+        await transaction.run('DELETE FROM sync_state WHERE key = ?', [healthEraseStateKeys.serverErasePending])
+      })
+    },
+  }
+}
+
+export type HealthEraseStore = ReturnType<typeof createHealthEraseStore>

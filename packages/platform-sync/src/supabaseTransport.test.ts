@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createSupabaseTransport,
   fromWireRecord,
+  healthErasedEpoch,
   isRetryableSyncError,
   SyncTransportError,
   toWireRecord,
@@ -142,6 +143,23 @@ describe('createSupabaseTransport', () => {
   it('treats a malformed response as a retryable response error', async () => {
     const error = await createSupabaseTransport(respond({ accepted: 'nope' })).push('checkins', []).catch((caught: unknown) => caught)
     expect(error).toMatchObject({ kind: 'response', retryable: true })
+  })
+
+  it('sends the health epoch with every push and pull when given (F15 5.3)', async () => {
+    const rpc = respond({ records: [], next_cursor: null, has_more: false })
+    const transport = createSupabaseTransport(rpc, { healthEpoch: async () => 3 })
+    await transport.pull('checkins', null, 10)
+    await transport.push('checkins', [])
+    expect(rpc).toHaveBeenNthCalledWith(1, 'sync_pull', { p_table: 'checkins', p_cursor: null, p_limit: 10, p_health_epoch: 3 })
+    expect(rpc).toHaveBeenNthCalledWith(2, 'sync_push', { p_table: 'checkins', p_records: [], p_health_epoch: 3 })
+  })
+
+  it('maps health_erased (PT409) to a non-retryable error carrying the server epoch', async () => {
+    const rpc: RpcCaller = vi.fn(async () => ({ data: null, error: { code: 'PT409', message: 'health_erased', details: '4' }, status: 409 }))
+    const error = await createSupabaseTransport(rpc).pull('checkins', null, 10).catch((caught: unknown) => caught)
+    expect(error).toMatchObject({ kind: 'healthErased', retryable: false, healthEpoch: 4 })
+    expect(healthErasedEpoch(error)).toBe(4)
+    expect(healthErasedEpoch(new SyncTransportError('server', undefined))).toBeNull()
   })
 
   it('leaves other errors retryable', () => {

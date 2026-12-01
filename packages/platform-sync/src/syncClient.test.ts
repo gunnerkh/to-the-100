@@ -249,6 +249,15 @@ describe('createSyncClient: push', () => {
     expect(server.calls.push.map(({ table }) => table)).toEqual(['consents', 'checkins'])
   })
 
+  it('pushes the market setting first, then consents: a grant counts only with a market row (C2, C3)', async () => {
+    const { server, local, outbox, client } = setup()
+    await saveLocally(local, outbox, record('c1'), 'insert')
+    await outbox.enqueue('consents', record('k1'), 'insert')
+    await outbox.enqueue('user_settings', record('s1'), 'insert')
+    await client.sync()
+    expect(server.calls.push.map(({ table }) => table)).toEqual(['user_settings', 'consents', 'checkins'])
+  })
+
   it('keeps what reached the server when a later batch fails (partial failure)', async () => {
     const { server, local, outbox, client } = setup({ pushBatchSize: 2, retry: { maxAttempts: 1 } })
     for (const id of ['c1', 'c2', 'c3']) await saveLocally(local, outbox, record(id), 'insert')
@@ -535,6 +544,12 @@ describe('createSyncClient: pull', () => {
     expect(server.calls.pull).toHaveLength(3)
     expect([...local.rows('checkins').keys()].sort()).toEqual(['a', 'b', 'c', 'd', 'e'])
     expect(local.cursors.get('checkins')).toBe(`${server.rows('checkins').get('e')?.updatedAt},e`)
+  })
+
+  it('pulls the market setting, then consent decisions, before every other table (architecture 13.4)', async () => {
+    const { server, client } = setup({ pullTables: ['checkins', 'consents', 'user_settings'] })
+    await client.sync()
+    expect(server.calls.pull.map(({ table }) => table)).toEqual(['user_settings', 'consents', 'checkins'])
   })
 
   it('pulls consent decisions before every other table', async () => {

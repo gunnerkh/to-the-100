@@ -62,6 +62,33 @@ One entry per record, with an operation: `insert` for a record created on this d
 - Push answers: `accepted`, `rejected` (`id`, `reason`; an unknown reason counts as `invalid`), `dropped` and `rekeyed` (`from_id`, `record`). Pull answers: `records`, `next_cursor`, `has_more`, `cursor_expired`. **A missing field counts as `[]`, `null` or `false`**, so the app keeps working against a server without the latest migrations. `parked` is not a server field: the client decides it from the rejection counts.
 - Errors are `SyncTransportError` with a `kind` and the database code only, never the server message. `auth` (`42501`, `PGRST301`-`303`, HTTP 401/403) and `request` (`22023`, `PGRST202`, HTTP 400/404) are not retryable; pass `isRetryableSyncError` as `retry.isRetryable`. A thrown request (offline) and server errors are retried.
 
+## Consent versions on the phone (architecture 13.4, C1-C7)
+
+- `user_settings` (the consent market only) is a sync table. It and `consents` are pushed and pulled before every
+  other table: the server takes both without the health-data consent and refuses health tables until a grant that
+  counts has arrived. The market goes first, because a grant counts only in the user's market and an AI grant pushed
+  before it would be refused and counted toward parking.
+- `consent_required` (PT403) is `SyncTransportError` kind `consentRequired`: not retried, nothing parked.
+- `consentMarkets`, `consentMarket`, `consentMajor`: the same parsing as the server (a test compares the market list
+  with the migration). `effectiveHealthConsentFloor` and `healthGrantCounts`: the floor check (the higher of this
+  build's floor and the fetched one). `fetchHealthConsentFloors(rpc)`: the server's floors, fetched on app open.
+
+## Delete my health information and Delete my account (F15)
+
+`src/accountData.ts`. Everything comes in by injection; platform-storage's `createHealthEraseStore(db)` is the local
+side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
+
+- `deleteHealthData(deps)`: phone erase in one transaction (sets `healthImportSince`, and `healthErasePending` when
+  signed in), then `erase_my_health_data()`. Offline: the server part stays pending.
+- `createHealthEraseAwareSync(client, deps)`: a pending server erase blocks every pass until it succeeds; a
+  `health_erased` answer (PT409, another phone erased) erases this phone and runs the pass again. Give the transport
+  `healthEpoch` so every call sends `p_health_epoch`.
+- `readHealthImportFloor(deps)`: before the first Health read after sign-in. The later of the phone's and the server's
+  erase time; `canReadHealth: false` when offline (decision 53).
+- `deleteAccount(deps)`: offline check, Apple re-authorization, `delete-account`, then the injected wipe.
+- `createPrivacyDeletionServices`: the two shapes the F15 screens take (`deleteHealthData: () => Promise<void>`,
+  `deleteAccountOnServer: () => Promise<'deleted' | 'noAccount' | 'offline'>`).
+
 ## Where the rest lives
 
 - **Persistent outbox and store:** `platform-storage` (`sync_outbox` and `sync_state` tables, migration 4; `createSyncOutboxRepository`, `createSyncStateRepository`, the check-in repository's sync methods). A check-in save and its outbox entry commit in one transaction. Platform packages cannot import each other, so the app joins the two (`apps/mobile/src/sync/syncAdapters.ts`). Only `checkins` has a local table so far; the app pulls only `checkins` until the other repositories get sync methods.
