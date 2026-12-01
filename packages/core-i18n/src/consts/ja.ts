@@ -35,6 +35,8 @@ export const ja: TranslationResource = {
     tryAgain: 'もう一度試す',
     loading: '読み込み中…',
     close: '閉じる',
+    // Seima, 1 Dec 2026 (inventory 607, G106; needs native review): the system dialog word in Japanese
+    ok: 'OK',
     done: '完了',
     changesSaved: '変更を保存しました。',
     clear: '消す',
@@ -840,8 +842,11 @@ export const ja: TranslationResource = {
       vapeQuit: '準備ができたら、禁煙プランは電子たばこにも使えます。',
       // Seima's draft, 1 Dec 2026 (inventory 517; needs native review)
       risesEachYear: 'やめてから1年、5年、15年の節目に、点数が上がります。ここで追加するものは、ほかにありません。',
-      // Seima's draft, 1 Dec 2026 (inventory 523, 538; needs native review)
-      pointsFromQuit: '点数は禁煙開始日から入りはじめ、その後、年がたつにつれて上がっていきます。',
+      // Seima, 1 Dec 2026 (inventory 523; decision 54, F10; needs native review): 「翌日から」 = from the next day
+      pointsFromQuit: '点数は禁煙開始日の翌日から入りはじめ、その後、年がたつにつれて上がっていきます。',
+      // Seima, 1 Dec 2026 (inventory 523a, 523b; decision 54; HW, needs native review). Area name G11 in 「」; 「明日から」 first.
+      quitDayOne: '禁煙プラン1日目です。明日から、「たばこなし」の点数が入りはじめます。最初のまる1日を終えてからのスタートです。',
+      pointsStartTomorrow: '明日から、点数が入りはじめます。禁煙して最初のまる1日を終えてからのスタートです。',
       why: 'たばこを吸わないことは、健康で長生きすることと最も強く関連している習慣です。やめてから1年、5年、15年の節目に、点数が上がります。',
       tobaccoStatus: {
         name: 'たばこ・ニコチン',
@@ -920,9 +925,10 @@ export const ja: TranslationResource = {
     areaRow: '最大{weight}点・研究の裏付け：{level}',
     areaRowA11y: '{area}。最大{weight}点。研究の裏付け：{level}。',
     fitnessComingSoon: '体力テスト（2点）：近日対応予定',
-    // Seima's draft, 1 Dec 2026 (inventory 585; needs native review and Dr. Fatima's back-translation check)
+    // Seima, 1 Dec 2026 (inventory 585; decision 54, F10; needs native review and Dr. Fatima's back-translation check):
+    // 「当日まで」 includes the quit date; 「翌日から」 starts the points the next day.
     smokeFreeQuit:
-      'たばこを吸う人の場合、この項目は禁煙開始日まで0点です。その日から点数の一部が入り、1年、5年、15年たつと、さらに増えます。',
+      'たばこを吸う人の場合、この項目は禁煙開始日の当日まで0点です。翌日から点数の一部が入り、1年、5年、15年たつと、さらに増えます。',
   },
   help: {
     link: '困ったときは',
@@ -1329,6 +1335,15 @@ export const ja: TranslationResource = {
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts (snap-confirm 15.6), reviewed by Seima; `title` from her `choice`
   // draft. `on`, `off` and `loadError` by Seima.
+  // F15 app lock. Seima, 1 Dec 2026 (inventory 600-604; G104, G105; needs native review).
+  appLock: {
+    title: 'To-the-100はロックされています',
+    unlock: 'ロックを解除する',
+    stillLocked: 'まだロックされています。もう一度試すには、「ロックを解除する」をタップしてください。',
+    needsScreenLock: 'アプリのロックを使うには、先にスマートフォンの画面ロックを設定してください。',
+    turnedOffNotice:
+      'このスマートフォンに現在、画面ロックが設定されていないため、アプリのロックはオフになっています。画面ロックを設定したあと、マイページから、またオンにできます。',
+  },
   me: {
     privacy: {
       title: 'プライバシーとデータ',
@@ -1337,6 +1352,11 @@ export const ja: TranslationResource = {
       on: 'オン',
       off: 'オフ',
       loadError: 'この設定を読み込めませんでした。',
+      // F15 app lock row. Seima, 1 Dec 2026 (inventory 605, 606; needs native review). 「1分以上」: it locks at 60 s.
+      appLock: {
+        row: 'アプリのロック',
+        helper: 'アプリを開いたときや、1分以上離れてから戻ったときに、スマートフォンの画面ロックを求めます。',
+      },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // is onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
       healthData: 'スコアに使う健康情報',
@@ -1380,8 +1400,9 @@ export const ja: TranslationResource = {
           choices: '同意したことと、オフにしたことの記録。ご希望どおりに対応したことを示すために保管します。',
           healthApp: '{healthApp}のデータすべて。削除するのは、このアプリに取り込んだ分だけです。',
         },
+        // "from now on" = 「今後の」 (Seima, 1 Dec 2026, inventory 592): 「これ以降の」 put a second 「これ」 in the line
         restartLine:
-          'スコアはもう一度はじめから計算されます。また、これ以降の歩数と睡眠のデータを、{healthApp}から再び取り込みます。これを止めたい場合は、先に健康情報の利用をオフにしてください。',
+          'スコアはもう一度はじめから計算されます。また、今後の歩数と睡眠のデータを、{healthApp}から再び取り込みます。これを止めたい場合は、先に健康情報の利用をオフにしてください。',
         undoLine: 'この操作は取り消せません。',
         continue: '次へ',
         cancel: 'キャンセル',
@@ -1399,12 +1420,13 @@ export const ja: TranslationResource = {
         retry: 'もう一度試す',
         notNow: 'あとで',
       },
-      // NEEDS SEIMA AND NATIVE REVIEW, LEGAL: Sulaman's draft from his draft English, in the words of `deleteHealth`.
+      // NEEDS NATIVE LEGAL REVIEW: Sulaman's draft from his draft English, in the words of `deleteHealth`; Seima-reviewed
+      // 1 Dec 2026 (inventory 610-619). `storeNotice` changed. English may still change (Halimat).
       deleteAccount: {
         row: 'アカウントを削除する',
         title: 'すべて削除しますか？',
         intro: 'アカウントと、To-the-100に保存したすべての記録を削除します。そのあと、アプリは最初からはじまります。',
-        storeNotice: 'アカウントを削除しても、{store}で購入した有料プランは解約されません。お支払いを止めるには、そちらで解約してください。',
+        storeNotice: 'アカウントを削除しても、{store}で購入した有料プランは解約されません。お支払いを止めるには、{store}で解約してください。',
         storeApple: 'App Store',
         storeGoogle: 'Google Play',
         manageSubscription: '有料プランを管理する',

@@ -10,6 +10,8 @@ export type { AlcoholFromCheckInsOptions, CheckInDay, RestedInput } from './chec
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
 export { stepGoalFor } from './pillars'
+export { tobaccoInputForQuitPlan } from './quitPlan'
+export type { QuitPlanInput } from './quitPlan'
 export { isBuilding, pillarProgress } from './progress'
 export {
   bodyMassIndexFor,
