@@ -143,6 +143,7 @@ Answer rules:
 | Answers | Yes · I slipped | `common.yes`, `checkIn.smokeFree.slipped` (G55) |
 | Reply under the answers after "I slipped" | That's okay. Every smoke-free day still counts. | `checkIn.smokeFree.slippedReply` (G55) |
 
+- **Vapers in quit mode (decision 59, 2 Dec 2026):** "Vape-free today?" / "Vape-free yesterday?" (`checkIn.smokeFree.questionVape`, `.questionVapeYesterday`, **new**) and the reply "That's okay. Every vape-free day still counts." (`checkIn.smokeFree.slippedReplyVape`, **new**, HW). "I slipped" stays one tap and never asks which product. Never "smoke-free" to a vaper. [Quit plan 7](quit-plan.md#7-smokers-and-vapers-one-flow-different-words).
 - The reply is plain text in the card, no icon, no colour, and it stays until the sheet closes. It is read out by the screen reader after the answer.
 - A slip never changes Home's status line, never adds a Home message and never triggers a notification ([score display rules H11](score-display-rules.md#priority-table)). The scoring rule (3 or more slips in 7 days count as current smoking, scoring spec 6.3) is never mentioned on this card.
 - An unanswered card is not a slip and not a smoke-free day.
