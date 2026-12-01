@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.6 (decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
+| Version | 0.7 (decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
 | Last updated | 1 December 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
@@ -87,7 +87,7 @@ What makes it different:
 | **Total** | | **100** | |
 
 ### 6.3 Levels
-Each pillar shows one of three words: **Getting started**, **Good**, **Great**. Proposed thresholds (share of the pillar's points): under 45%, 45-79%, 80% and above. Areas not added show "—". A current smoker sees "Quit plan" on Smoke-free instead of a level. No group-level badges.
+Each pillar shows one of three words: **Getting started**, **Good**, **Great**. Proposed thresholds (share of the pillar's points): under 45%, 45-79%, 80% and above. Areas not added show "—". A current smoker sees "Quit plan" on Smoke-free instead of a level. With a quit date of "Today", Smoke-free shows a "Day 1" message and no points that day; points start from the first full smoke-free day (decision 54). No group-level badges.
 
 ### 6.4 Extras
 Hydration, Skin care, Nature time, Sauna and spa, Mindful minutes, Hobbies and Adventures earn badges and ticks only. They never add points to the score and never lower it.
@@ -234,6 +234,15 @@ Acceptance criteria (health information off and deletion, decision 51):
 - Until that action is built, the health-off dialog uses Dr. Fatima's fuller wording and ends "You can turn this back on in Me. To delete everything, use Delete account." ([version scheme and lawyer pack 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-meprivacyhealthoffbody)).
 - Before any hosted backend, the dialog also says what happens to server copies (after counsel answers EU Q28).
 - Copy by Halimat, AZ and JA by Seima, checked by Dr. Fatima; technical plan by Hirao in the F15 plan.
+- After "Delete my health information", past Apple Health / Health Connect days are never re-imported. If health information is on, new days still come in and the score builds again from them (decision 53; Dr. Fatima agrees).
+
+Acceptance criteria (app lock, decision 52):
+- When app lock is on, the app locks on every cold start and again after 60 seconds in the background. Coming back within 60 seconds does not ask again.
+
+Acceptance criteria (turning the score back on, decision 55):
+- "Your score is off · Turn it on" (Home, area detail, How your score works) opens the health consent screen. Nothing switches on unless the user agrees there; "Not now" or Back leaves everything off.
+
+External builds (beyond the internal beta) stay blocked until F15 ships both deletion rows: "Delete my health information" and "Delete account".
 
 ### F16. Notifications (P0)
 At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
@@ -282,7 +291,7 @@ Full detail, per market, is in the [compliance doc](../compliance/compliance.md)
 - **Wellness only:** wording such as "habits linked to a longer, healthier life"; never "predicts your lifespan", "+X years", "abnormal" or disease names attached to the user's data.
 - **No app-computed medical ranges;** lab reports are import and confirm only.
 - **WHO-5** shown as a continuous trend with no cut-offs or alarms.
-- **Consent:** separate consents for health data, AI features and buddy sharing; prayer and religion data not collected in v1. Withdrawing the health-data consent stops all use of health data and offers deletion through "Delete my health information" (decision 51, F15).
+- **Consent:** separate consents for health data, AI features and buddy sharing; prayer and religion data not collected in v1. Withdrawing the health-data consent stops all use of health data and offers deletion through "Delete my health information" (decision 51, F15); deleted past Health days are never re-imported (decision 53). Turning the score back on always goes through the health consent screen (decision 55).
 - **Privacy laws:** GDPR (EU users), Japan's APPI, Azerbaijan's personal-data law; local legal review before launch in each market.
 - **App stores:** HealthKit and Health Connect data never used for advertising; no health data in iCloud; account deletion in-app; Google Play health declarations.
 - **Questionnaire licensing:** confirm commercial permission for WHO-5, AUDIT-C, UCLA-3 and LSNS-6 before launch, or replace them.
