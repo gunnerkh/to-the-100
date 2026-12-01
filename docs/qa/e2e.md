@@ -19,7 +19,7 @@ apps/e2e/
     onboarding-large-text.yaml                    200% text in Azerbaijani: every screen reachable, screenshots
     home-building.yaml           Fewer than 6 areas: "X of 11", no number anywhere; default-text Today layout; loading never 0
     home-check-in-done.yaml      Today after Done: done message, "Check-in, done" row, kept after a restart
-    home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works (last block stale since #112, F15 plan F9)
+    home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works; "Turn it on" opens the health consent, ✕ keeps it off
     home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
     home-score-number.yaml       The number after enough check-ins, seeded with the development-only seed link (section 2)
     health-off-promise.yaml      Health information off in Me: Home turns score, areas, focus and review off at once and after a restart; no Sleep or Steps rows (A5, fixed in #112)
@@ -97,7 +97,7 @@ apps/e2e/
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
-| health-off-promise | home, seed | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. A4 is fixed (#97). It also checks that Today hides the Sleep and Steps rows (F6): **A5**, fixed in #112 ([f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)); expected to pass completely, device confirmation in the next quiet window. `home-consent-off` has the same check (its last block is stale since #112: [F15 plan F9](f15-test-plan.md#1-findings-please-read-first)). Jest twin: `apps/mobile/src/healthOffPromise.test.tsx` (the A5 case is a plain `it` and passes). |
+| health-off-promise | home, seed | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. A4 is fixed (#97). It also checks that Today hides the Sleep and Steps rows (F6): **A5**, fixed in #112 ([f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)); expected to pass completely, device confirmation in the next quiet window. `home-consent-off` has the same check (its "Turn it on" block was updated for decision 55 in #121: [F15 plan F9](f15-test-plan.md#1-findings-please-read-first)). Jest twin: `apps/mobile/src/healthOffPromise.test.tsx` (the A5 case is a plain `it` and passes). |
 | needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
 | needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
 | snap-photo-gallery, -voice-confirm-edits, -discard, -voice-drinks, -free-limit, -voice-not-understood | snap | Yes | Real IDs from Sulaman's Snap or say (PR #58), the development build's fake AI client. Syntax-checked; first device run still to do. Details: [Snap or say flows](#snap-or-say-flows-malik-30-nov-2026). |
@@ -485,8 +485,9 @@ fixed in #97, and that Jest case now passes. The device check is `health-off-pro
 
 Also from the code: **A5**, Today kept the Sleep and Steps rows with health off. Fixed in #112 (Jest case passes);
 `health-off-promise` and `home-consent-off` check it on the device in the next quiet window. Neither flow is expected
-to fail on A5 any more. `home-consent-off` does have a stale last block since #112 (decision 55: "Turn it on" opens
-the health-data consent, not the stub): a flow fix, [F15 test plan F9](f15-test-plan.md#1-findings-please-read-first).
+to fail on A5 any more. `home-consent-off` had a stale last block since #112 (decision 55: "Turn it on" opens the
+health-data consent, not the stub); fixed in #121, and `homeAndHelpFlows.test.ts` now catches a flow that waits for
+the stub behind a link Home routes itself ([F15 test plan F9](f15-test-plan.md#1-findings-please-read-first)).
 
 **Next run:** the plan for the next quiet window (A2, A3, A4, A5, Dr. Fatima's health-off checks, then the rest of the
 suite) is [device-run-plan-quiet-window.md](device-run-plan-quiet-window.md), with what the founder does first.

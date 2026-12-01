@@ -79,7 +79,7 @@ Manual repro of the 1 Dec steps (3 minutes): fresh install (`adb shell pm clear 
 | Flow | Expected |
 |---|---|
 | `health-off-promise` | **PASS, completely.** After "Turn off", Home shows "To-the-100 score is off. Turn it on" at once, no review card, no focus card, no Your areas (A4, #97), and Today keeps the check-in row without the Sleep and Steps rows (A5, #112). A failure before the Today checks means A4 is back; at the Today checks, A5 is back: record the step and the screenshot |
-| `home-consent-off` | **PASS up to its last block**, including the Sleep and Steps checks (A5). The last block still expects the old "not built yet" stub behind "Turn it on"; since #112 (decision 55) the card opens the health-data consent, so the flow fails there at `home.notBuilt` (**Flow**, not App: [F15 test plan F9](f15-test-plan.md#1-findings-please-read-first)). If the flow fix lands before the window, expect a full PASS |
+| `home-consent-off` | **PASS, completely**, including the Sleep and Steps checks (A5) and the last block: "Turn it on" opens the health-data consent (decision 55, #112), ✕ leaves the score off (flow fixed in #121, [F15 test plan F9](f15-test-plan.md#1-findings-please-read-first)). A "not built yet" screen there is an App failure |
 | `home-building`, `home-check-in-done` (also in 3.1) | Unchanged by the A5 fix: with health **on**, the Sleep and Steps rows are still there |
 
 **A5** (found from the code on 1 Dec, [f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)) is fixed in #112: `useHomeView` gives Today no Sleep or Steps row without the health consent, and the Jest case in `apps/mobile/src/healthOffPromise.test.tsx` is a plain `it` that passes. This run is its device confirmation.
@@ -123,4 +123,4 @@ Only with more than 20 GB free after the Android part. Shut the emulator down (`
 | A2 | Closed on Android (and iOS if run) | Reopen for Sulaman with the screen and language |
 | A3 | Closed | Reopen with the step that fails |
 | A4 | Closed | Reopen; `health-off-promise` step and screenshot |
-| A5 | Closed (fixed in #112; Jest passes). `health-off-promise` passes, `home-consent-off` passes its Sleep and Steps checks, check 2 passes. Re-run list: [F15 test plan 7](f15-test-plan.md#7-a5-fixed-in-112-the-device-re-run) | Reopen for Sulaman with the flow step, screenshot and whether health was on or off |
+| A5 | Closed (fixed in #112; Jest passes). `health-off-promise` passes, `home-consent-off` passes, check 2 passes. Re-run list: [F15 test plan 7](f15-test-plan.md#7-a5-fixed-in-112-the-device-re-run) | Reopen for Sulaman with the flow step, screenshot and whether health was on or off |
