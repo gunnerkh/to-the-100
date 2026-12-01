@@ -1,0 +1,127 @@
+# "Make it my focus" from area detail, with and without a focus this week: K2 (decision 47; docs/design/
+# pillar-detail.md 5.3, 13; test cases 13 and 14; F8 test plan K2-1 to K2-5).
+# Expected:
+#   - No focus this week: "Make it my focus" saves at once; the toast "This week's focus: …"; the card switches to
+#     "This week's focus" with "0 of N days" (the idea's own target) and "See your focus"; no primary button.
+#   - A focus exists: the change sheet opens with "Change this week's focus?" and "Your new focus starts today. Days
+#     already counted for … stay counted."; "Keep current focus" changes nothing; "Change focus" saves, and the new
+#     focus starts at "0 of N days" with its normal target, never a target cut to the days left (K2).
+#   - Home's focus card shows the new focus.
+# Setup: a fresh install, then the `sixAreas` seed (no focus; Food and Sleep measured, not all points). PENDING until
+# F8 lands (IDs: apps/e2e/src/areaTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and
+# --dev-server. The days count "N" is the library target; compare it by hand with the idea in focusIdea.* (a
+# one-off idea is "0 of 1 day").
+appId: com.tothe100.app
+name: Area detail - Make it my focus, and the change sheet mid-week (K2)
+tags:
+  - area
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# No focus yet: Food.
+- scrollUntilVisible:
+    element:
+      id: home.area.food
+- tapOn:
+    id: home.area.food
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.food
+    timeout: 5000
+- assertVisible:
+    id: area.detail.nextStep.makeFocus
+- tapOn:
+    id: area.detail.nextStep.makeFocus
+- assertNotVisible:
+    id: area.changeFocus
+- extendedWaitUntil:
+    visible:
+      id: home.toast.focusSaved
+    timeout: 3000
+- assertVisible:
+    id: home.toast.focusSaved
+    text: "This week's focus: .+"
+- assertVisible:
+    id: area.detail.nextStep.isFocus
+- assertVisible:
+    id: area.detail.nextStep
+    text: ".*This week's focus.*0 of \\d+ days?.*"
+- assertVisible:
+    id: area.detail.nextStep.seeFocus
+- assertNotVisible:
+    id: area.detail.nextStep.makeFocus
+- takeScreenshot: area-focus-01-food-saved-${LANGUAGE}
+- tapOn:
+    id: area.back
+
+# A focus exists: Sleep opens the change sheet. Keep first, then Change.
+- scrollUntilVisible:
+    element:
+      id: home.area.sleep
+- tapOn:
+    id: home.area.sleep
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.sleep
+    timeout: 5000
+- tapOn:
+    id: area.detail.nextStep.makeFocus
+- extendedWaitUntil:
+    visible:
+      id: area.changeFocus
+    timeout: 3000
+- assertVisible:
+    text: "Change this week's focus\\?"
+- assertVisible:
+    text: 'Your new focus starts today\. Days already counted for .+ stay counted\.'
+- takeScreenshot: area-focus-02-change-sheet-${LANGUAGE}
+- tapOn:
+    id: area.changeFocus.keep
+- assertNotVisible:
+    id: area.changeFocus
+- assertVisible:
+    id: area.detail.nextStep.makeFocus
+- assertNotVisible:
+    id: area.detail.nextStep.isFocus
+- tapOn:
+    id: area.detail.nextStep.makeFocus
+- extendedWaitUntil:
+    visible:
+      id: area.changeFocus
+    timeout: 3000
+- tapOn:
+    id: area.changeFocus.confirm
+- extendedWaitUntil:
+    visible:
+      id: home.toast.focusSaved
+    timeout: 3000
+- assertVisible:
+    id: area.detail.nextStep.isFocus
+- assertVisible:
+    id: area.detail.nextStep
+    text: ".*0 of \\d+ days?.*"
+- takeScreenshot: area-focus-03-sleep-saved-${LANGUAGE}
+- tapOn:
+    id: area.back
+
+# Home's focus card has the new focus.
+- scrollUntilVisible:
+    element:
+      id: home.focus
+- assertVisible:
+    id: home.focus
+    text: '.*Sleep.*'

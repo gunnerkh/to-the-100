@@ -1,0 +1,145 @@
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { areaEntryTestIds, areaPillarIds, areaRulingCopy, proposedAreaFlowTestIds, retiredAreaCopy } from './areaTestIds'
+import { extractSubflowFiles, extractTestIds, isRunnableByDefault, listFlows, listSubflows } from './flows'
+import type { FlowFile } from './flows'
+import { isValidTestId } from './testIds'
+
+// F8 flows (area detail and How your score works) are written before the screens (tags `area` + `pending`). These
+// checks keep them on one list of proposed IDs that matches the spec (pillar-detail 19), and keep the copy that
+// rulings fixed (K4, K5 with Dr. Fatima's #94 wording, F1, F2) the same in every flow. Plan: docs/qa/f8-test-plan.md.
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+const flowsDirectory = join(packageRoot, 'flows')
+const specPath = join(packageRoot, '..', '..', 'docs', 'design', 'pillar-detail.md')
+const flows = listFlows(flowsDirectory)
+const allFiles = [...flows, ...listSubflows(flowsDirectory)]
+const areaFlows = flows.filter((flow) => flow.tags.includes('area'))
+
+const withSubflows = (path: string, text: string): string[] => [
+  text,
+  ...extractSubflowFiles(text).flatMap((file) => {
+    const subflowPath = join(dirname(path), file)
+    return withSubflows(subflowPath, readFileSync(subflowPath, 'utf8'))
+  }),
+]
+const fullText = (flow: FlowFile): string => withSubflows(flow.path, flow.text).join('\n')
+const idsUsedBy = (flow: FlowFile): string[] => withSubflows(flow.path, flow.text).flatMap(extractTestIds)
+
+// IDs of screens F8 adds. Home, check-in and Need help IDs are checked by their own test files.
+const isAreaId = (testId: string): boolean =>
+  /^(area|scoreInfo)\./.test(testId) || (proposedAreaFlowTestIds.includes(testId) && !testId.startsWith('home.area.'))
+
+// Section 19 of the spec, where the test IDs are listed.
+const spec = readFileSync(specPath, 'utf8')
+const section19 = spec.slice(spec.indexOf('## 19. Test IDs'), spec.indexOf('## 20. Build notes'))
+
+/** The spec writes IDs in short forms: `area.detail.pillar.<pillarId>`, `.state.error`, `.row0` … `.row6`. */
+const specListsId = (testId: string): boolean => {
+  const segments = testId.split('.')
+  const last = segments.at(-1) ?? ''
+  const parent = segments.slice(0, -1).join('.')
+  const templated = [`${parent}.<pillarId>`, `${parent}.<componentId>`]
+  const forms = [
+    testId,
+    ...((areaPillarIds as readonly string[]).includes(last) ? templated : []),
+    ...(/^area\.detail\.(part|points\.part)\./.test(testId) ? templated : []),
+    `.${segments.slice(-2).join('.')}`,
+    `.${last}`,
+  ]
+  const inBackticks = forms.some((form) => section19.includes(`\`${form}\``))
+  const rowInRange = /^row[0-6]$/.test(last) && section19.includes(`\`${parent}.row0\``)
+  // "`area.detail.reading.bloodPressure` (`bloodSugar`, `cholesterol`)": a bare last segment next to its parent.
+  const siblingListed = section19.includes(`\`${last}\``) && section19.includes(`\`${parent}.`)
+  // A short form only counts when the full parent is listed in the same section.
+  const parentListed = segments.length <= 2 || section19.includes(`\`${parent}`) || section19.includes(`\`${segments[0]}.`)
+  return (inBackticks || rowInRange || siblingListed) && parentListed
+}
+
+const escapeForFlow = (text: string): string => text.replace(/[.()?]/g, (character) => `\\${character}`).replaceAll("'", "''")
+
+describe('Area detail flows (F8)', () => {
+  it('cover entry points, How your score works, Building, Smoke-free K5/K6, health off, focus K2 and 200% text', () => {
+    expect(areaFlows.map((flow) => flow.name)).toEqual([
+      'area-building.yaml',
+      'area-entry-points.yaml',
+      'area-focus.yaml',
+      'area-health-off.yaml',
+      'area-large-text-az.yaml',
+      'area-large-text-ja.yaml',
+      'area-smoke-free.yaml',
+      'scoreinfo-screen.yaml',
+    ])
+  })
+
+  it.each(areaFlows.map((flow) => [flow.name, flow] as const))('%s is pending until F8 lands', (_name, flow) => {
+    expect(flow.tags).toContain('pending')
+    expect(isRunnableByDefault(flow)).toBe(false)
+  })
+
+  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s uses only the proposed F8 IDs', (_name, flow) => {
+    const unknown = extractTestIds(flow.text).filter((testId) => isAreaId(testId) && !proposedAreaFlowTestIds.includes(testId))
+    expect(unknown).toEqual([])
+  })
+
+  it('use every proposed ID at least once, so the list has no dead entries', () => {
+    const used = new Set(allFiles.flatMap((flow) => extractTestIds(flow.text)))
+    expect(proposedAreaFlowTestIds.filter((testId) => !used.has(testId))).toEqual([])
+  })
+
+  it('propose only IDs that follow the convention, each once, and each listed in pillar-detail 19', () => {
+    expect(proposedAreaFlowTestIds.filter((testId) => !isValidTestId(testId))).toEqual([])
+    expect(new Set(proposedAreaFlowTestIds).size).toBe(proposedAreaFlowTestIds.length)
+    // Entry IDs live on other screens (Me, the toast host, the quit plan) and are not in section 19's own list.
+    const onF8Screens = proposedAreaFlowTestIds.filter((testId) => !areaEntryTestIds.includes(testId))
+    expect(onF8Screens.filter((testId) => !specListsId(testId))).toEqual([])
+  })
+
+  it('open all 11 areas from Home in the entry-point flow', () => {
+    const flow = areaFlows.find((candidate) => candidate.name === 'area-entry-points.yaml')
+    const ids = flow ? idsUsedBy(flow) : []
+    for (const pillarId of areaPillarIds) {
+      expect(ids, pillarId).toContain(`home.area.${pillarId}`)
+      expect(ids, pillarId).toContain(`area.detail.pillar.${pillarId}`)
+    }
+  })
+
+  it('check all 11 How your score works area rows', () => {
+    const flow = areaFlows.find((candidate) => candidate.name === 'scoreinfo-screen.yaml')
+    const ids = flow ? idsUsedBy(flow) : []
+    for (const pillarId of areaPillarIds) expect(ids, pillarId).toContain(`scoreInfo.area.${pillarId}`)
+  })
+})
+
+describe('Copy fixed by rulings, in every flow that checks it', () => {
+  it('K5: both Smoke-free lines use Dr. Fatima\'s wording of 1 Dec 2026 (#94)', () => {
+    const text = areaFlows.map(fullText).join('\n')
+    expect(text).toContain(escapeForFlow(areaRulingCopy.smokeFreeQuitMethod))
+    expect(text).toContain(escapeForFlow(areaRulingCopy.smokeFreePointsFromQuit))
+  })
+
+  it('F2: "What it isn\'t" is the approved text', () => {
+    const flow = areaFlows.find((candidate) => candidate.name === 'scoreinfo-screen.yaml')
+    expect(flow?.text).toContain(escapeForFlow(areaRulingCopy.whatItIsnt))
+  })
+
+  // A retired line may only appear as something that must NOT be on screen.
+  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s never expects retired wording on screen', (_name, flow) => {
+    const lines = flow.text.split('\n')
+    lines.forEach((line, index) => {
+      if (line.trimStart().startsWith('#')) return
+      if (!retiredAreaCopy.some((phrase) => line.includes(phrase))) return
+      expect(lines[index - 1]?.trim(), `${flow.name}:${index + 1}`).toBe('- assertNotVisible:')
+    })
+  })
+
+  // K4: the "Full method and sources" link is hidden in v1; no flow taps it or expects it.
+  it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s only checks that the method link is absent (K4)', (_name, flow) => {
+    const lines = flow.text.split('\n')
+    lines.forEach((line, index) => {
+      if (!/id: scoreInfo\.screen\.methodLink\s*$/.test(line)) return
+      expect(lines[index - 1]?.trim(), `${flow.name}:${index + 1}`).toBe('- assertNotVisible:')
+    })
+  })
+})

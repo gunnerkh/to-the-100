@@ -22,7 +22,7 @@ apps/e2e/
     home-consent-off.yaml        Score consent off: track only, no focus card, no Your areas; Today still works
     home-large-text.yaml         200% text in Azerbaijani: no date, Today buttons stacked above the rows
     home-score-number.yaml       The number after enough check-ins, seeded with the development-only seed link (section 2)
-    health-off-promise.yaml      Health information off in Me: Home turns score, areas, focus and review off at once and after a restart (fails on A4)
+    health-off-promise.yaml      Health information off in Me: Home turns score, areas, focus and review off at once and after a restart; no Sleep or Steps rows (fails on A5)
     needhelp-entry-points.yaml   Opened from the check-in Mood card and from Me; "Very low" never opens it
     needhelp-azerbaijan.yaml     Region AZ: 112, then "Talk to someone you trust", then the directory; no other number
     needhelp-not-covered.yaml    Region not covered (en_DE): local emergency fallback, Call 112, directory
@@ -45,6 +45,13 @@ apps/e2e/
     weeklyreview-questions.yaml       SEED: typical day, social stepper and follow-up, 0 and Clear, strength Skip, sitting 6.5, Back keeps answers
     weeklyreview-other-days.yaml      SEED: "Fill in other days": rows newest first, one open at a time, reopens there (answer taps wait for an ID rename)
     weeklyreview-starts-tomorrow.yaml SEED: focus step, Save my week, toast, review card gone, focus card "Starts tomorrow" after a restart
+    area-entry-points.yaml       PENDING, SEED: every Home area row and the Today Sleep and Steps rows open their area; Back keeps the scroll
+    area-building.yaml           PENDING, SEED: "Building · 2 of 4 nights" (#95 progress), "Start check-in" from Food returns to Food
+    area-smoke-free.yaml         PENDING: smoker sees no points (K5, Dr. Fatima's #94 wording), quit plan from area detail (K6)
+    area-health-off.yaml         PENDING, SEED: health off: score-off card, no data; Turn it on brings the same data back (decision 51)
+    area-focus.yaml              PENDING, SEED: Make it my focus, the change sheet, normal target from today (K2)
+    area-large-text-az.yaml, -ja.yaml  PENDING: 200% text, next step button on the first screen, screenshots
+    scoreinfo-screen.yaml        PENDING, SEED: How your score works (K3, K4, K5, F1, F2), Purpose Not added, pop back, deep links
     subflows/
       launch-app.yaml            Launch in a set language; opens Metro for development builds
       connect-dev-server.yaml    Development builds only: points the Expo dev launcher at Metro (used by every launch)
@@ -64,6 +71,8 @@ apps/e2e/
       weeklyreview-seed.yaml     fresh install, then the review-day seed (tothe100://debug/seed-home?scenario=reviewDay)
       weeklyreview-open.yaml     Home review card to the review screen it opens on
       weeklyreview-to-other-days.yaml  Step 1, typical day, Skip on each question, to "Fill in other days"
+      start-quit-plan.yaml       Home Smoke-free row → area detail → "Start a quit plan" → setup → back to area detail (K6)
+      area-large-text.yaml       The 200% checks and screenshots for area detail and How your score works (AZ and JA flows)
   assets/
     meal-photo.png               Generated picture of a plate for the gallery (no real photo, no person, no metadata)
   src/
@@ -82,7 +91,7 @@ apps/e2e/
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
-| health-off-promise | home, seed | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. Fails at the first Home check after Turn off until A4 is fixed ([e2e-run-2026-12-01.md](e2e-run-2026-12-01.md#a4-app-blocking-for-the-consent-ruling-turning-health-information-off-in-me-does-not-turn-home-off-until-a-restart)); not `pending`, so it stays red. Jest twin: `apps/mobile/src/healthOffPromise.test.tsx`. |
+| health-off-promise | home, seed | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. A4 is fixed (#97). Since 1 Dec it also checks that Today hides the Sleep and Steps rows (F6), which fails on **A5** until Sulaman's fix ([f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)); not `pending`, so it stays red. `home-consent-off` has the same check. Jest twin: `apps/mobile/src/healthOffPromise.test.tsx` (A5 as `it.failing`). |
 | needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
 | needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
 | snap-photo-gallery, -voice-confirm-edits, -discard, -voice-drinks, -free-limit, -voice-not-understood | snap | Yes | Real IDs from Sulaman's Snap or say (PR #58), the development build's fake AI client. Syntax-checked; first device run still to do. Details: [Snap or say flows](#snap-or-say-flows-malik-30-nov-2026). |
@@ -92,6 +101,8 @@ apps/e2e/
 | snap-paid-ceiling-24h, snap-upgrade-same-day | snap, seed, backend | Only with `--dev-server` | Tests 6d and 6e of snap-confirm 11, against the fake client's copy of the limits through the snap-fake link (`plan=plus`, `countedYesterday=N`). The limits are enforced by the server (`ai_log_reserve`), so the release check is still owed: local Supabase, real client, Plus test account (Gunduz). Details: [Weekly review flows](#weekly-review-flows-malik-30-nov-2026). |
 | weeklyreview-focus-picker | weeklyReview, seed | Only with `--dev-server` | Runs now: fresh install, then the `sixAreas` seed. |
 | weeklyreview-home-card, -questions, -other-days, -starts-tomorrow | weeklyReview, seed | Only with `--dev-server` | Use the `reviewDay` seed scenario, which moves the development build's clock to the next Sunday (section 2, "Seed link"). |
+| area-entry-points, area-building, area-smoke-free, area-health-off, area-focus, scoreinfo-screen | area, pending (+ seed, except area-smoke-free) | No (`--include-pending`) | F8, written before the screens from the [F8 test plan](f8-test-plan.md). Proposed IDs in `apps/e2e/src/areaTestIds.ts`; `areaFlows.test.ts` keeps them in step with [pillar detail 19](../design/pillar-detail.md#19-test-ids) and keeps the ruling copy (K4, K5 as worded in #94, F1, F2). When F8 lands: rename the IDs to Sulaman's in one change, run, remove `pending`. |
+| area-large-text-az, -ja | area, largeText, pending | No | 200% text on 390 x 844 and 360 x 800; a person checks the screenshots. |
 | onboarding-consent-declined | onboarding, pending | No (`--include-pending`) | Waits for Sulaman's change: a declined consent leaves out screens 5-7 and "Not now" never gives consent. Remove `pending` when it lands and the flow passes. |
 
 **What `pnpm test` checks without a device** (`apps/e2e/src/flows.test.ts`): every flow targets `com.tothe100.app`, has a name and known tags, uses only test IDs that follow [section 3](#3-test-id-convention), refers only to subflows that exist, every onboarding flow ends with `finish-onboarding.yaml` (so flows that keep state find Home), there is a 200% text flow in a language other than English, and the language flows expect exactly the tab titles in `packages/core-i18n`. A copy change in `core-i18n` without the flow change fails here, not on a simulator.
@@ -446,6 +457,9 @@ Android) and A3 (AI consent without the health-data consent). Flow fixes F3-F5 a
 Added afterwards from the code (no device run): **A4**, turning health information off in Me does not turn Home's score,
 areas, focus and review card off until a restart. Reproduced in Jest (`apps/mobile/src/healthOffPromise.test.tsx`);
 fixed in #97, and that Jest case now passes. The device check is `health-off-promise.yaml`, to run in the next quiet window.
+
+**Next run:** the plan for the next quiet window (A2, A3, A4, Dr. Fatima's health-off checks, then the rest of the
+suite) is [device-run-plan-quiet-window.md](device-run-plan-quiet-window.md), with what the founder does first.
 
 ### Before a device run: quiet-machine checklist
 
