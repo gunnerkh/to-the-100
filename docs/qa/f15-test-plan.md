@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Owner | Malik (QA), 1 Dec 2026; updated after #112 (Sulaman's screens, A5 fix) and #113 (Gunduz's phone and server functions) |
+| Owner | Malik (QA), 1 Dec 2026; updated after #112 (Sulaman's screens, A5 fix) and #113 (Gunduz's phone and server functions); build-gate round: pending flows for the health-off message, account-delete unknown and done, and the gate checklist (section 10) |
 | Feature | PRD F15; [Hirao's F15 plan](../architecture/f15-privacy-and-account-plan.md); [other-screens: Me tab, App lock, Health-off and deleting health information](../design/other-screens.md#me-tab) (Halimat) |
-| Decisions covered | **51** (turning health off keeps the data; a separate two-step delete), **52** (app lock locks again after 60 s away), **53** (no re-import of past Health days after a delete; new days still come in while health is on), **54** (quit day 1: no points, "Day 1" message), **55** ("Turn it on" opens the health-data consent) |
+| Decisions covered | **58** (on the day of a health delete, the whole day's steps are dropped; founder-approved, see F17), **51** (turning health off keeps the data; a separate two-step delete), **52** (app lock locks again after 60 s away), **53** (no re-import of past Health days after a delete; new days still come in while health is on), **54** (quit day 1: no points, "Day 1" message), **55** ("Turn it on" opens the health-data consent) |
 | Compliance | Dr. Fatima's [F15 consent and deletion checklist](../compliance/f15-consent-checklist.md). Every case below names the checklist items it proves (G, H, K, B, R, A, W, T). Section 6 maps it back |
-| Status | **Screens on main (#112), functions on main (#113); the wiring is Sulaman's PR #119 (open, reviewed by me against section 8: no blockers for the phone-only beta, see section 1).** On main today "Delete my health information" is a stub that always ends in "wasn't deleted" (nothing changes); "Delete my account" already wipes the phone when there is no server account. The Maestro flows are still tagged `privacy` + `pending`; section 8 says how they leave `pending`, section 9 where each case can run now |
+| Status | **Screens (#112), functions (#113) and the wiring (#119) are on main.** Still to build for the gate (Sulaman, last PR): `bodyWithDelete` in the health-off dialog (F6), the account-delete unknown text (F16) and done state (F19), and the `account-delete-fake` debug link (F20). All seven privacy flows are tagged `privacy` + `pending`; section 8 says how they leave `pending`, section 10 is the gate checklist I run after Sulaman's last PR |
 
 ## 1. Findings (please read first)
 
@@ -14,11 +14,14 @@ Blocking first. Statuses after my review of Sulaman's wiring PR #119 (branch `su
 
 | # | Finding | Where | Owner | Status |
 |---|---|---|---|---|
-| F6 | **Gate G1, still open.** Both delete rows work in #119, but `me.privacy.healthOff.bodyWithDelete` is not in core-i18n and the health-off dialog still shows the interim `body` (#119 adds a TODO(Seima) in `PrivacySection.tsx`). Acceptable for internal builds only (decision 42; other-screens gate). `privacy-delete-health-off.yaml` asserts `bodyWithDelete`; `health-off-promise.yaml` asserts `body`: the copy PR changes the key and both flows together. | core-i18n; HealthOff dialog; apps/e2e | Seima (key, AZ, JA), Sulaman (switch), Malik (flows, same PR) | **Open.** Blocks external builds and `privacy-delete-health-off` |
-| F16 | **NEW in #119: the account "unknown" state has no text.** When `delete-account` was sent and no answer came back (checklist A14), `DeleteAccountScreen` shows `me.deleteAccount.state.unknown` as an **empty view** with only "Try again" and "Not now" (TODO(Seima): `unknownTitle` and body, Halimat's other-screens 3, PR #115). A screen reader announces nothing, and the user isn't told the account may already be deleted. Only reachable while signed in (hosted), not in the phone-only beta. | `DeleteAccountScreen.tsx` (#119, the `unknown` branch) | Seima (keys), Sulaman | **Open.** Blocks a hosted release, not the beta |
+| F6 | **Gate G1, still open.** Both delete rows work (#119 on main), but `me.privacy.healthOff.bodyWithDelete` is not in core-i18n and the health-off dialog still shows the interim `body` (TODO(Seima) in `PrivacySection.tsx`). Acceptable for internal builds only (decision 42; other-screens gate). **New pending flow `privacy-health-off-dialog.yaml`** (HO1-HO4): the dialog shows `bodyWithDelete`, "Keep on" changes nothing, and the sentence "You can delete it … in Me" is true (the row is there and opens step 1); turning off kept the data. If Halimat's revision makes "delete it" a link in the dialog, the flow taps that link instead (new ID then). `privacy-delete-health-off.yaml` asserts `bodyWithDelete` too; `health-off-promise.yaml` asserts `body`: **Sulaman's switch PR changes `health-off-promise.yaml`'s body line in the same change** (it is not `pending`, so it goes red otherwise). | core-i18n; HealthOff dialog; apps/e2e | Seima (key, AZ, JA), Sulaman (switch), Malik (flows) | **Open.** Blocks external builds; gate 10.1 |
+| F16 | **The account "unknown" state has no text (#119, on main).** When `delete-account` was sent and no answer came back (checklist A14), `DeleteAccountScreen` shows `me.deleteAccount.state.unknown` as an **empty view** with only "Try again" and "Not now". A screen reader announces nothing, and the user isn't told the account may already be deleted. Halimat's revision (other-screens 3, round 19, not on main yet) adds `unknownTitle`, `unknownBody` and the IDs `me.deleteAccount.unknown.title` and `.unknown.body`; Try again with still no answer returns to unknown (announced again), never the offline or failed body. **New pending flow `privacy-delete-account-unknown.yaml`** (DA11-DA15), IDs only. `privacyTextAwaitingApp` holds `unknownTitle`/`unknownBody` until the screen calls `t()` with them (the ID check alone can't tell, F18). Reachable only while signed in (hosted), or on a development build through the fake link (F20). | `DeleteAccountScreen.tsx` (the `unknown` branch) | Seima (keys), Sulaman | **Open.** Gate 10.2; blocks a hosted release |
 | F14 | **No two-phone erase case in the sync integration test.** #119 adds unit cases with a fake server in `privacyDeletionServices.test.ts` (signed in, offline, `health_erased` followed, epoch on push), but `apps/mobile/src/sync/twoDevices.integration.test.ts` is unchanged. Ask: A erases → B syncs → B's health tables empty, B's offline check-in from before the erase is refused, consents still sync; a third "reinstalled" phone gets `erased_at` before its first Health read. | apps/mobile integration test | Sulaman with Gunduz | **Open.** Needed for H-S3, R3, R4 evidence on the local stack (section 9) |
 | F12 | **The account wipe doesn't remove the app lock setting or the export folder yet** (`createAppWipePhone`, TODO E15, unchanged in #119), and scheduled notifications are a no-op (no reminders yet). #119's wipe does remove the import floor and erase state with the database. | `privacyDeletionServices.ts` | Sulaman | **Open.** DA5 passes only in part until app lock and Export exist |
-| F17 | **NEW in #119, question for Dr. Fatima and Halimat: steps for the day of the deletion are skipped completely.** `createFlooredHealthAdapter` returns no steps for any day up to and including the floor's day, because steps come as one total per day. So steps walked **after** a midday deletion don't count until the next day, but sleep is cut exactly at the floor. This errs on the safe side for R1, but `restartLine` says "…copy steps and sleep … again, from now on". Either accept it (and the privacy policy wording covers it) or add "steps from tomorrow". | `healthImportFloor.ts` `readDailySteps` (#119) | Dr. Fatima (ruling), Halimat (copy if needed) | **Question**, not blocking |
+| F17 | **Accepted, wording changes (decision 58, founder-approved).** On the day of a health delete, the whole day's steps are dropped: `createFlooredHealthAdapter` returns no steps for any day up to and including the floor's day (steps come as one total per day), while sleep is cut exactly at the deletion moment. The behaviour stays as built in #119; the words change: Halimat's `restartLine` now says sleep "from now on" and steps "from tomorrow" (Dr. Fatima still reviewing). **The e2e side of the new `restartLine`** (`deleteHealthCopy.restartLine`, `privacy-delete-health-on.yaml`, `privacyFlows.test.ts`) **is updated in Halimat's PR**, not here, so the two don't conflict; "restartLine is still the design's English" fails until both land together. DH20-DH22 are updated for decision 58. Privacy policy wording: Dr. Fatima. | `healthImportFloor.ts` `readDailySteps`; other-screens 2 `restartLine` | Halimat (copy), Dr. Fatima (review), Seima (AZ, JA) | **Accepted** (decision 58); wording in Halimat's PR |
+| F18 | **The ID check can't see five of the new IDs.** `appTestIds.ts` reads the app's templates `me.deleteAccount.state.${end}` and `me.deleteAccount.${end}.title` / `.body`, so `me.deleteAccount.state.done`, `.done.title`, `.done.body`, `.unknown.title` and `.unknown.body` already "exist" for "selects only IDs the app sets", before the screen has them. Covered in the checks (this PR): `privacyPhasesAwaitingApp` (`done` must not be in `DeleteAccountPhase` yet) and `privacyTextAwaitingApp` (`unknownTitle`, `unknownBody` must not be in a `t()` call yet) fail the moment they land, so the entries go in Sulaman's PR and the flows leave `pending` only after a device run. `.done.planLine`, `.done.storeLink`, `.done.close` are in `privacyIdsAwaitingApp` as usual. | apps/e2e | Malik | **Fixed** (checks); entries removed with Sulaman's PR |
+| F19 | **The account done state isn't built.** On main the app goes from working straight to Welcome, so the person never sees that it worked or that a store plan is still active (Halimat, other-screens 3). **New pending flow `privacy-delete-account-done.yaml`** (DA17-DA19); `privacy-delete-account.yaml` now ends through `me.deleteAccount.done.close` too, so it **no longer passes on main** (it stays `pending`). | `deleteAccountFlow.ts`, `DeleteAccountScreen.tsx` | Sulaman | **Open.** Gate 10.3 |
+| F20 | **Ask (Sulaman): a development-only `account-delete-fake` link**, gated like the seed and snap-fake links, so the hosted-only answers run on a phone-only build: `tothe100://debug/account-delete-fake?scenario=<noAnswerThenDeleted, noAnswer, deleted or noAccount>[&storePlan=active]`, then Home (meaning of each in `privacyTestIds.ts`, `privacyDebugLinksAwaitingApp`). The check fails when `apps/mobile/src/app/debug/account-delete-fake.tsx` exists and the entry is still listed. Without it, the unknown flow and part 2 of the done flow can't run; DA11-DA15 then fall back to a local Supabase stack with the network cut by hand. | `apps/mobile/src/app/debug/` | Sulaman | **Ask.** Gate 10.2, 10.3 |
 | F8 | **The Health import floor is used on the phone: addressed in #119.** New `apps/mobile/src/healthImportFloor.ts` wraps the Health adapter: every steps, sleep and data-source read goes through `AppSync.healthImportFloor()` → `readHealthImportFloor`. Signed in, nothing is read until the server's erase time is known (fails closed), and the server is asked once per app start. Unit cases: "after a delete, 30 days of Health samples import only what came after the deletion", "a new phone or reinstall … no past day comes back (R3, R4)", "offline … nothing is read". The device check (DH21-DH24, real Health samples) is still mine. | `healthImportFloor.ts`, `onboardingServices.ts`, `appSync.ts` (#119) | Sulaman | **Addressed in #119** (see F17); device proof open |
 | F10 | **Home and the stores reload after a health delete: addressed in #119.** The erase fires the listeners of every synced health table and a new `onHealthErased`, which the onboarding store's external-change hook also follows (main focus, reasons, baseline). Unit case: "deletes the phone data, sets the import floor, reloads the screens". No Home-level Jest case (delete → Home building, no number, no restart) as I asked; `privacy-delete-health-on.yaml` is the end-to-end proof. | `appSync.ts`, `onboardingServices.ts` (#119) | Sulaman | **Addressed in #119**; suggestion: the Home-level Jest case |
 | F13 | **Sync is epoch-aware: addressed in #119.** `healthEpoch` on every push and pull (the tests now expect `p_health_epoch: 0`), `createHealthEraseAwareSync` around both clients (`HealthErasePendingError` while the server erase is pending), a pending erase syncs even with the health consent off, `runPendingVacuum` on start. | `appSync.ts` (#119) | Sulaman | **Addressed in #119**; local-stack proof waits for F14 and Docker |
@@ -103,13 +106,24 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 | TO4 | Version floor moved (consent version scheme), Turn it on | The current consent text, not the one the user saw before | T7 | R |
 | TO5 | Azerbaijan market, Turn it on | Checkbox form: Agree disabled until ticked | T3 | H (AZ) |
 
+**The health-off dialog with `bodyWithDelete`** (gate G1, F6; other-screens "Health-off and deleting health information" 1). Flow: `privacy-health-off-dialog.yaml` (pending).
+
+| ID | Steps | Expected | Checklist | Level |
+|---|---|---|---|---|
+| HO1 | D1. Me → Health information for your score | Dialog: title, `bodyWithDelete` (ends "You can delete it, or turn this back on, in Me."), no `aiLine` (AI reading off), "Turn off" and "Keep on". Never the interim `body` | G1, B4 | M |
+| HO2 | "Keep on" | Dialog closes; health still On | B2 | M |
+| HO3 | "Turn off" | Health Off; "Delete my health information" is in Privacy and data at once and opens step 1 (no restart line, health is off); Cancel deletes nothing | G1, R6 | M |
+| HO4 | After HO3, health back on (consent screen, agree) | Home shows a number again, not building: turning off deleted nothing (decision 51) | B4, T6 | M |
+| HO5 | AI reading on, then Me → Health information | `aiLine` as its own paragraph after the body | — | M (`health-off-promise`), H |
+| HO6 | 200% text, AZ and JA, 360 x 800 | Dialog scrolls; buttons at the end of the scroll, nothing cut off; `{healthApp}` without an AZ suffix | — | H |
+
 ### 4.4 No re-import after a delete (decision 53)
 
 | ID | Steps | Expected | Checklist | Level |
 |---|---|---|---|---|
-| DH20 | Unit: erase at 12:00, then a Health read | Reads only samples from 12:00 on; a 09:00 sample today is not imported | R1 | U: #119's "Health import floor" cases in `apps/mobile/src/privacyDeletionServices.test.ts` (the floor wraps the adapter in the app, not in `platform-health`); the floor itself in `healthErase.test.ts`, `accountData.test.ts` |
-| DH21 | D2 on a device, health on. Note the morning's steps. Delete at midday. Open Home and the check-in; wait 5 minutes; restart | No sleep or steps from before the deletion, **including this morning**; Home building | R1, R5 | H |
-| DH22 | After DH21: walk (or add a new Health sample after the deletion time); open the app | The new sample comes in; the score starts building from it | R5 | H |
+| DH20 | Unit: erase at 12:00, then a Health read | Sleep: only samples from 12:00 on. Steps: **nothing for the deletion day at all** (decision 58); the next day's total comes in. A 09:00 sample today is never imported | R1 | U: #119's "Health import floor" cases in `apps/mobile/src/privacyDeletionServices.test.ts` (the floor wraps the adapter in the app, not in `platform-health`); the floor itself in `healthErase.test.ts`, `accountData.test.ts` |
+| DH21 | D2 on a device, health on. Note the morning's steps. Delete at midday. Open Home and the check-in; wait 5 minutes; restart | No sleep or steps from before the deletion, **including this morning**; today's steps stay empty for the rest of the day (decision 58); Home building | R1, R5 | H |
+| DH22 | After DH21: add a sleep sample and a steps sample after the deletion time, open the app; the next day, add steps and open the app | Same day: the **sleep** sample comes in, the **steps** sample does not (decision 58). Next day: that day's steps come in; the score builds from new data only. Step 1's `restartLine` says the same once Halimat's wording lands (sleep from now on, steps from tomorrow) | R5 | H |
 | DH23 | After DH21: turn health off and on again (agree), and revoke and re-grant the Health permission | Still nothing from before the deletion | R2 | H |
 | DH24 | Health off at the time of the delete; turn on the next day | Only data from after the deletion moment | R1, R2, R5 | H |
 | DH25 | Phone-only beta: uninstall, reinstall, onboard with Health | A fresh start (30 days read back is acceptable here, checklist R4 note); record it | R4 | H |
@@ -141,6 +155,28 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 | DA8 | Tap the store link (by hand only) | The store's subscription settings open; nothing deleted | W7 | H |
 | DA9 | App lock on | Device authentication first | A12 | H |
 | DA10 | Hosted, later: offline; server failure; RevenueCat or Apple failing (E7-E9) | Offline refused, nothing changes; server failure deletes nothing on the phone; third-party failure still success, retry job | A1, A2, A7 | Deno (done, fakes); local stack (section 9); H later |
+
+**Unknown: the request went out, no answer came back** (A14, W9; F16, F20). Flow: `privacy-delete-account-unknown.yaml` (pending; IDs only). Data: D1 plus `account-delete-fake` (`noAnswer`, then `noAnswerThenDeleted`).
+
+| ID | Steps | Expected | Checklist | Level |
+|---|---|---|---|---|
+| DA11 | Fake `noAnswer`. Delete account (step 1 → Continue → Delete account) | `me.deleteAccount.state.unknown` with `.unknown.title`, `.unknown.body`, `.unknown.retry`, `.unknown.notNow`. No failed or offline state, no "Nothing was changed" | A14, W9 | M |
+| DA12 | Try again, still no answer | Working, then unknown again; step 2 not shown again; never the offline or failed body | A14, W9 | M |
+| DA13 | Screen reader on, DA11 and DA12 | Title focused and announced on show, and announced again after the second unknown | — | H (TalkBack, VoiceOver) |
+| DA14 | Not now | Privacy and data; Home keeps its number (the phone was not wiped) | A7 | M |
+| DA15 | Fake `noAnswerThenDeleted`. Delete account → unknown → Try again | The server answers "already deleted": phone wiped, done state, Done → Welcome; a restart stays on Welcome | A5, A14 | M |
+| DA16 | Phone-only build, no fake link | Unknown never shows (a phone-only delete never waits for a server) | G2 | R (Sulaman's `deleteFlows.test.ts`), H |
+
+**Done** (other-screens 3; F19). Flow: `privacy-delete-account-done.yaml` (pending; IDs only); `privacy-delete-account.yaml` also ends through Done.
+
+| ID | Steps | Expected | Checklist | Level |
+|---|---|---|---|---|
+| DA17 | D1, phone only, no store plan. Delete account | `me.deleteAccount.state.done` with `.done.title`, `.done.body` (the "this phone" body, not `doneBodySignedIn`), `.done.close`; no `.done.planLine`, no `.done.storeLink`; no tab bar | A5, W6 | M (IDs), H (which body) |
+| DA18 | Done | Welcome; a restart keeping the app's data stays on Welcome | A5 | M |
+| DA19 | Fake `noAccount&storePlan=active`. Delete account | Done state also has `.done.planLine` and `.done.storeLink` under it (link only when `{store}` is this phone's store) | W7 | M (presence; never tapped) |
+| DA20 | Tap `.done.storeLink` (by hand) | The store's own subscriptions page opens | W7 | H |
+| DA21 | Android back, iOS edge swipe on the done state | Same as Done (Welcome); never back into the deleted app | A5 | H |
+| DA22 | Signed in (fake `deleted`) | `doneBodySignedIn` ("…our servers… within 30 days"); internal builds only before G3 | G3, W6 | H |
 
 ### 4.7 App lock (decision 52)
 
@@ -183,8 +219,11 @@ IDs from Halimat's "App lock" section (other-screens, branch `halimat-answers-da
 | `privacy-delete-health-on.yaml` | privacy, seed, pending | D1 | DH2-DH7 |
 | `privacy-delete-health-cancel.yaml` | privacy, seed, pending | D1 | DH10, DH11, DH13, DH14 |
 | `privacy-delete-health-off.yaml` | privacy, seed, pending | D1 | DH15-DH19, TO2 (Home) |
-| `privacy-delete-account.yaml` | privacy, seed, pending | D1 | DA1-DA4, DH1 (order) |
-| subflows `open-delete-health.yaml`, `delete-health-confirm.yaml` | — | — | Shared steps |
+| `privacy-delete-account.yaml` | privacy, seed, pending | D1 | DA1-DA4 (now through Done), DH1 (order) |
+| `privacy-delete-account-unknown.yaml` | privacy, seed, pending | D1 + `account-delete-fake` | DA11, DA12, DA14, DA15 |
+| `privacy-delete-account-done.yaml` | privacy, seed, pending | D1 (twice) + `account-delete-fake` | DA17-DA19 |
+| `privacy-health-off-dialog.yaml` | privacy, seed, pending | D1 | HO1-HO4 |
+| subflows `open-delete-health.yaml`, `delete-health-confirm.yaml`, `delete-account-confirm.yaml` | — | — | Shared steps |
 
 `apps/e2e/src/privacyFlows.test.ts` (runs in `pnpm test`): the privacy flows stay `pending`; they use only the IDs in `privacyTestIds.ts`; **every ID they select (subflows included) exists in `apps/mobile/src`, except the ones named in `privacyIdsAwaitingApp`** (today only `me.deleteHealth.exportLine`), and each named one must still be missing from the app (so its entry goes when Export lands); every proposed ID is used, valid, unique, and the delete-health ones are in Halimat's design table; Delete is tapped only right after step 1's Continue, in every flow; the cancel flow never taps Delete; the account flow cancels at both steps before it deletes and never taps the store link; the asserted copy equals the design and avoids "lost", "wiped", "erased forever", "error"; no flow expects "from today on", and the design no longer has that restart line.
 
@@ -257,7 +296,7 @@ Then, in this order (each step only after the one before is green):
 | 1 | ID and copy checks on the PR branch | `pnpm --filter @tothe100/e2e test` | Green. A red "selects only IDs the app sets" names the missing ID |
 | 2 | Unit and component tests | `pnpm --filter @tothe100/mobile test`, then `pnpm test` at the root | Green |
 | 3 | Build | Quiet-window plan section 2 (development build, `EXPO_PUBLIC_E2E_SEED=1`, **no** `EXPO_PUBLIC_SUPABASE_URL`: phone-only, `server: null`) | Debug APK, Metro with the seed flag |
-| 4 | Flows that don't need the wiring first | `r --include-pending --flow privacy-delete-health-cancel`, `r --include-pending --flow privacy-delete-account` | Both PASS (they can pass on main today: cancel never deletes; the account wipe without an account is already real) |
+| 4 | Flows that don't need the wiring first | `r --include-pending --flow privacy-delete-health-cancel`, `r --include-pending --flow privacy-delete-account` | `-cancel` PASS. `-account` now ends through the done state (F19), so it passes only once Sulaman builds it |
 | 5 | Delete with health on | `r --include-pending --flow privacy-delete-health-on` | PASS up to the `me.deleteHealth.exportLine` step, which fails until Export adds the line. Record "PASS except exportLine (waits for Export)". Don't remove the step to make it pass |
 | 6 | Delete with health off | `r --include-pending --flow privacy-delete-health-off` | Fails at the dialog body until `bodyWithDelete` lands (F6). With it: PASS, including "Turn it on" → consent → building, not the old number |
 | 7 | Manual on the same build | DH12, DH13 (tap outside), DH26-DH28, DH31, DA5 (in part, F12), DA6, DA8, TO1, TO5; screenshots EN, AZ, JA at default and 200% | As in section 4 |
@@ -284,3 +323,51 @@ Docker is down this round, so nothing here ran against the database yet. What ra
 **Device only** (no server can prove these): the screens and their order (DH1-DH7, DH10-DH19, DA1-DA9), Home after the delete (F10), the Health import floor against real Health samples (DH21-DH25, needs F8), force-quit during "Deleting…" and during the wipe (DH26, DA6), the check-in sheet open in the background (DH28), backup flags on the build (DH31), the store link (DA8), app lock (4.7, not built), quit day 1 (4.8, waits for F8 screens), 200% text in AZ and JA, screen readers.
 
 **Not testable until a hosted project** (decision 30): Apple token revoke with a real code, RevenueCat deletion, the hourly retry schedule, processors (H-S6).
+
+## 10. Build gate checklist (G1, F6, F16): what I check after Sulaman's last PR
+
+The founder approved the build gate. Testers outside the team get a build only when every blocking row below is **Pass**, recorded in a dated `docs/qa/e2e-run-<date>.md` with the commit, the build (Android development build with `EXPO_PUBLIC_E2E_SEED=1`, phone only, no `EXPO_PUBLIC_SUPABASE_URL`; iOS if the window allows) and screenshots. A "Fail" or "Not run" on a blocking row means no tester build: I name the row and the reason in the PR. I don't remove a check or a `pending` tag to get there.
+
+### 10.1 G1 and F6: both deletes work, and the health-off dialog says so (blocking)
+
+| # | Check | How | Pass when |
+|---|---|---|---|
+| G1.1 | Both delete rows are wired | `PrivacyActionsProvider` uses the real health delete and account delete (#119); `pnpm --filter @tothe100/mobile test` | No stub left; mobile tests green |
+| G1.2 | The dialog uses `bodyWithDelete` | `PrivacySection.tsx`: `me.healthOff.body` renders `t('me.privacy.healthOff.bodyWithDelete', …)`; the TODO(Seima) is gone; `me.privacy.healthOff.body` is no longer used in `apps/mobile/src` | All true |
+| G1.3 | The key exists in EN, AZ and JA | `packages/core-i18n` (Seima): `bodyWithDelete` in all three, reviewed through the glossary workflow; string checks pass | All three present, Seima's review recorded |
+| G1.4 | The flows agree | `health-off-promise.yaml` body line updated in the same PR (F6); `pnpm --filter @tothe100/e2e test` green | Green, no assertion removed |
+| G1.5 | On a device | `r --include-pending --flow privacy-health-off-dialog`, `r --include-pending --flow privacy-delete-health-off`, `r --flow health-off-promise` | All PASS (EN); dialog screenshots in AZ and JA at default and 200% (HO6) |
+| G1.6 | The deletes themselves | `r --include-pending --flow privacy-delete-health-on` (PASS except `exportLine` while Export isn't in the app, recorded as such), `privacy-delete-health-cancel`, `privacy-delete-account` | PASS |
+| G1.7 | Decision 58 wording | Step 1's `restartLine` is Halimat's new line (sleep from now on, steps from tomorrow) in EN, AZ, JA, with Dr. Fatima's review; `privacy-delete-health-on` asserts it | True (Halimat's PR) |
+
+### 10.2 F16: the unknown state says something
+
+| # | Check | How | Pass when |
+|---|---|---|---|
+| F16.1 | Text on the screen | The unknown branch of `DeleteAccountScreen.tsx` renders `.unknown.title` (`unknownTitle`) and `.unknown.body` (`unknownBody`); keys in EN, AZ, JA; `privacyTextAwaitingApp` emptied in the same PR (the e2e check forces it) | All true, e2e checks green |
+| F16.2 | Retry behaviour | Sulaman's `deleteFlows.test.ts`: Try again with another lost answer, no internet or a server failure → `unknown` again, never `offline` or `failed` (other-screens 3) | Cases present and green |
+| F16.3 | On a device (needs F20) | `r --include-pending --flow privacy-delete-account-unknown` | PASS |
+| F16.4 | Screen reader | DA13 by hand (TalkBack; VoiceOver if iOS runs) | Title announced on show and after a second unknown |
+
+F16 blocks a hosted (signed-in) build, not the phone-only beta: the state can't happen without a server. For a phone-only tester build, F16.1 and F16.2 must pass; F16.3 and F16.4 may be "Not run (no fake link)" and then block the first signed-in build instead.
+
+### 10.3 The account done state (F19, blocking)
+
+| # | Check | How | Pass when |
+|---|---|---|---|
+| D.1 | The state exists | `DeleteAccountPhase` has `done`; `onDeleted` is called from the Done button, not the flow; `{store}` and the plan flag are captured before the server call; Back does what Done does. `privacyPhasesAwaitingApp` and the three `.done.*` entries in `privacyIdsAwaitingApp` removed in the same PR | All true, e2e checks green |
+| D.2 | On a device | `r --include-pending --flow privacy-delete-account-done` (part 2 needs F20), `r --include-pending --flow privacy-delete-account` | PASS (part 2 "Not run" without F20, then DA19 by hand with a sandbox store plan if possible) |
+| D.3 | By hand | DA20 (store link opens the store), DA21 (Back = Done), DA6 (force-quit during the wipe still ends on Welcome) | As in 4.6 |
+
+### 10.4 The rest of the same build
+
+| # | Check | Pass when |
+|---|---|---|
+| E.1 | `pnpm test`, `pnpm lint`, `pnpm typecheck` at the root (CI is paused: local run, output in the PR) | Green |
+| E.2 | Every non-pending flow on Android, `r --dev-server` (the quiet-window plan's list) | No new failures against the last recorded run |
+| E.3 | Need help from Me and from onboarding; Azerbaijan and not-covered lists (`needhelp-*`) | PASS (the crisis flow is never skipped for a gate) |
+| E.4 | No reminder notifications yet (F12); nothing health-related on the lock screen | Confirmed by hand |
+| E.5 | `pending` removed only from the privacy flows that passed on this run (section 8 step 8), with the explicit still-pending list in `privacyFlows.test.ts` | My follow-up PR |
+| E.6 | Dr. Fatima's written sign-off on the wired deletes (her checklist section 8), `bodyWithDelete` AZ/JA and the decision 58 wording | In the PR |
+
+**Not part of this gate** (recorded, not blocking a team-and-founder test build): Export my data (`exportLine`), app lock (4.7), F12 (app lock setting and export folder on wipe), F14 (two-phone integration case), the hosted-only rows (DA10, DA22, section 9).

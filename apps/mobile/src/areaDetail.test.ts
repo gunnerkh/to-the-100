@@ -153,6 +153,8 @@ describe('nextStepFor (section 5)', () => {
     const tobacco = (status: NonNullable<ScoringInput['tobacco']>['status']) => ({ ...input, tobacco: { status, smokingAtHome: false, yearsSinceQuit: 3 } })
 
     expect(nextStepFor(context({ pillar: smokeFree('current', 0), input: tobacco('current') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.quitBody', action: 'startQuit' })
+    // Quit plan day 1 (decision 54): the plan exists, so no "Start a quit plan".
+    expect(nextStepFor(context({ pillar: smokeFree('current', 0), input: tobacco('current'), isQuitDayOne: true }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.quitDayOne', action: null })
     expect(nextStepFor(context({ pillar: smokeFree('vapeOnly', 3), input: tobacco('vapeOnly') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.vapeQuit', action: 'startQuit' })
     expect(nextStepFor(context({ pillar: smokeFree('never', 12), input: tobacco('never'), smokeAtHome: true }))).toMatchObject({ kind: 'idea', idea: { id: 'smokeFree.smokeFreeHome', targetDays: 1 } })
     expect(nextStepFor(context({ pillar: smokeFree('formerSmoker', 9), input: tobacco('formerSmoker') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.risesEachYear', action: null })

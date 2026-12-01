@@ -54,6 +54,8 @@ export type CheckInContextValue = {
   status: CheckInStatus
   // Today's check-in day ("YYYY-MM-DD"); the day starts at 04:00.
   checkInDay: string
+  // Quit mode's quit date (a check-in day), or null when quit mode is off. Area detail picks the quit day 1 row from it.
+  quitDate: string | null
   answersFor: (day: string) => CheckInAnswers | null
   // The cards that apply right now. The sheet keeps the plan it opened with.
   planNow: () => CheckInPlan
@@ -243,9 +245,10 @@ export const useCheckInState = (
       dateKeys,
       health,
       weekly: weeklyData ? weeklyScoringSources(weeklyData, today, answers.profile.heightCm) : undefined,
+      quitDate,
     })
     return { status: 'ready', result: calculateScore(input), input }
-  }, [answers, dateKeys, hasScoreConsent, health, records, services, status, weeklyData])
+  }, [answers, dateKeys, hasScoreConsent, health, quitDate, records, services, status, weeklyData])
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
@@ -255,7 +258,7 @@ export const useCheckInState = (
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   return useMemo(
-    () => ({ status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, toastPlace, showToast, dismissToast, retry],
   )
 }

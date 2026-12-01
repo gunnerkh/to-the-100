@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 1 December 2026 (Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -420,6 +420,76 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 - Delete my health information (decision 51): deletes the health tables on the phone and, when signed in, on the server (`erase_my_health_data()`), keeps the account, settings and `consents` rows; other phones learn through a health epoch on sync.
 - Full plan, edge cases and estimates: [F15 technical plan](f15-privacy-and-account-plan.md).
 
+### 5.4.1 Account-delete retry after the token expires (1 Dec 2026, Hirao; founder approved the round)
+
+**Problem.** Since #120, `delete-account` answers 200 `deleted` when Auth says the token's user no longer exists (`user_not_found`), so "Try again" after Sulaman's `unknown` state (#119, checklist A14) moves on to the phone wipe. That only works while the access token is still valid (about 1 hour). After that, Auth answers `bad_jwt` (and the gateway refuses the expired token before the function runs), the refresh token died with the auth user, and every retry gets 401. The user can't sign in again either. A second gap: supabase-js clears a session whose refresh is refused, and `accountDeletionDeps` then sees no user, takes the "no account" path and wipes the phone as if there were no server copy. That is right here only by luck; after a revoked session it would say "deleted" while the server keeps the account.
+
+**Decision: a deletion receipt, checked by a separate read-only status endpoint.**
+
+1. Before the first request, the phone makes a receipt: 32 random bytes, base64url (43 characters). It stores `{ receipt, userId, createdAt }` in secure storage under `tothe100.account-deletion-receipt.v1` (keychain / Keystore, this device only, outside the database because the wipe deletes the database). Only after that write succeeds does it send `delete-account` with `receiptHash` = lowercase hex SHA-256 of the receipt's UTF-8 bytes. If the write fails, nothing is sent and the state is `failed` ("nothing was changed" is true).
+2. `delete-account` (still JWT-only, otherwise unchanged) passes the hash to `account_deletion_start`, which inserts it into `private.account_deletion_receipts` **after** `delete_user_data` and in the same transaction. So a receipt row exists if and only if that user's data was deleted. The row has no user id.
+3. New edge function **`account-deletion-status`** (`verify_jwt = false`, POST `{"receipt": "<43 chars>"}`): hashes the receipt, looks it up with the service role, answers 200 `{"status": "deleted"}` or 200 `{"status": "not_found"}`. It changes nothing.
+4. "Try again", and the app start, ask the status endpoint first whenever a receipt is stored. No JWT is needed for that question, so token expiry no longer matters.
+
+**Why this option**
+
+| Option | Verdict |
+|---|---|
+| **Receipt + read-only status endpoint (chosen)** | Works at any time after the request, with or without a session. The only new unauthenticated surface is a yes/no lookup by a 256-bit secret that only the phone holds. |
+| Status endpoint keyed by user id or email | Rejected: anyone could probe whether a person had an account and deleted it. |
+| Phone treats any 401 after a sent delete as "deleted" | Rejected: a 401 also comes from a revoked session (sign-out everywhere, password reset) or from a request that never arrived. The phone would wipe and say "deleted" while the server keeps the data: the mirror image of W9, and a false erasure confirmation (GDPR Art. 17). |
+| Accept an expired JWT (check the signature, ignore `exp`) for an "already deleted" answer | Rejected: supabase-js may already have dropped the token; accepting expired tokens is a pattern we don't want to defend in a security review; it breaks on signing-key rotation. |
+| Let `delete-account` itself accept the receipt without a JWT | Rejected: the endpoint that deletes stays strictly authenticated. A receipt can only ever read a status. |
+
+Trade-off: one more edge function, one small table and a secure-storage key on the phone, about 2.5 days in all. In return, the retry works at any time and no answer the phone shows can be false.
+
+**Security**
+- **Nobody can trigger a deletion with it.** The status endpoint is read-only; `delete-account` still requires a valid user session, as today.
+- **Nobody can probe.** The lookup key is a 256-bit random value held only by that phone: not guessable, not derivable from an id, email or device. The answer names no user. Both answers have the same status code and keys. The server stores only the SHA-256 of the receipt, so a database dump yields nothing that works against the endpoint (and a receipt only ever reveals "deleted").
+- **Request hygiene.** Body limit 256 bytes, exactly one key, receipt must match `^[A-Za-z0-9_-]{43}$` (400 otherwise), POST only (405), store failure 503. Logs carry `account_deletion_status` with `found: true|false` or a code, never the receipt or the hash. No CORS headers (the phone is not a browser).
+- **No user link on the server.** `private.account_deletion_receipts`: `receipt_hash bytea primary key check (octet_length(receipt_hash) = 32)`, `created_at timestamptz not null default now()`; RLS on, nothing granted to `anon` or `authenticated`. Read only through `public.account_deletion_receipt_found(p_hash bytea) returns boolean`, executable by `service_role` only. Kept 1 year, then purged by the existing daily pg_cron job (Dr. Fatima to confirm the period; a random hash with a date and no user id points at no one). Not in the export and deletion registry, like `account_deletions`.
+- **Phone side.** Secure storage, this device only, never in backups, never logged. Each phone that starts a deletion has its own receipt (several rows per user are fine).
+
+**Phone decision table (W9: never "nothing was changed" unless it's true)**
+
+| Situation | Calls | Phase shown |
+|---|---|---|
+| First "Delete", receipt write fails | none | `failed` (true: nothing sent) |
+| First "Delete", 200 `deleted` | `delete-account` | wipe, then onboarding |
+| First "Delete", 503, or 4xx other than 401 | `delete-account` | `failed` (true: step 1 rolled back) |
+| First "Delete", no answer | `delete-account` | `unknown` |
+| Retry or app start, receipt stored, status `deleted` | `account-deletion-status` | wipe, then onboarding (no `delete-account` call) |
+| Retry, status `not_found` | status, then `delete-account` with the **same** receipt hash (supabase-js refreshes the token if it can) | by that answer, as in the rows above |
+| Retry, status `not_found`, then `delete-account` 401 | both | `unknown`, never `failed`: another phone may have deleted the account, and the session is gone either way |
+| Retry, status call gets no answer or 5xx | status | `unknown` stays |
+| App start, receipt stored, status `not_found` or no answer | status | nothing; nothing is deleted without a tap |
+
+The start check runs once per app start when a receipt is stored, after the wipe-marker check (5.3.3) and before the scheduler's first pass, with a 5-second limit (on timeout, start as normal). A receipt whose `userId` is not this database's bound account (`syncedUserId`) is dropped without a call, so a reinstall that kept the keychain never wipes a different account. The receipt is removed after the account-delete wipe completes (after the wipe marker is cleared); if the wipe is interrupted, the marker finishes it and the receipt goes on that start.
+
+**Fix in the same PR: "no account" must mean no account.** `accountDeletionDeps` decides `server` from the current session; it must use the bound owner (`syncedUserId`), as `healthEraseDeps` already does. Bound owner and no session (supabase-js dropped it): with a receipt, the status check decides; without one, the answer is `failed` with reason `auth` (true: nothing was sent), never a `noAccount` wipe.
+
+**Server changes (Gunduz)**
+- Migration: `private.account_deletion_receipts` as above; `account_deletion_start(p_user_id, p_apple_required, p_receipt_hash bytea default null)` inserts the hash after `delete_user_data` (`on conflict do nothing`), in the same transaction; `public.account_deletion_receipt_found(p_hash)`; purge line in the daily pg_cron job; rollback file.
+- `delete-account`: accepts optional `receiptHash` (`^[0-9a-f]{64}$`, else 400 with `field: 'receiptHash'`) and passes it to `store.start`. Older phones without it behave as today.
+- New `functions/account-deletion-status/` (`handler.ts`, `handler.test.ts`, `index.ts`) using the shared `readBodyWithLimit`, `json` and logger; `[functions.account-deletion-status] verify_jwt = false`, and an explicit `[functions.delete-account] verify_jwt = true`, in `config.toml`; wire format in `apps/backend/README.md`.
+
+**Client changes (Gunduz in `platform-sync`, wiring in `apps/mobile`)**
+- `platform-sync`: a `DeletionReceiptStore` port (`read`, `save`, `remove`) and a `createReceipt` port (random bytes and SHA-256 come from the app, so the package stays free of Expo); `createSupabaseAccountServer` gains `deletionStatus(receipt)` calling `account-deletion-status`; `deleteAccount` follows the decision table; a new `finishAccountDeletionOnStart` export for the start check. No new result kind: `unknown` already exists in the app (#119).
+- `apps/mobile`: the secure-storage adapter (`expoSecureKeyValueStore` from `platform-auth`), `expo-crypto` for the receipt and hash, the start check in `_layout.tsx` next to the wipe marker, receipt removal in `createAppWipePhone`, and `accountDeletionDeps` on `syncedUserId`. `deleteAccountFlow.ts` needs no new phase; its `isServerDone` flag stays as a shortcut within one screen visit.
+
+**Tests**
+- Deno, `account-deletion-status`: 405; 413; 400 for a missing, extra, short or non-base64url receipt; `deleted` and `not_found` with a fake store; works with no `authorization` header; store failure 503; the logger never receives the receipt or its hash (assert on every logged value); same status code and keys for both answers.
+- Deno, `delete-account`: a valid `receiptHash` reaches `store.start`; an invalid one is 400 and nothing runs; absent still works.
+- pgTAP (new `15_account_deletion_receipts`): a start with a hash writes one receipt; a start where `delete_user_data` raises leaves no receipt (rolled back together); a repeat start with the same hash keeps one row; two hashes for one user are both kept; `receipt_found` true and false; the columns are exactly `receipt_hash`, `created_at` (allow-list, so a user id can't be added quietly); `anon` and `authenticated` can't select the table or execute `receipt_found`; a 31-byte hash is refused; the purge removes only rows older than 1 year.
+- Vitest, `platform-sync`: the receipt is saved before `invoke` (call order), and a failed save means no `invoke` and `failed`; the request carries the SHA-256 of the saved receipt; every row of the decision table, including `not_found` then 401 giving `unknown`; the start check wipes only for `deleted` with a matching owner, drops a receipt for another owner without a call, and does nothing for `not_found` or a timeout; the receipt is removed only after the wipe; a bound owner without a session never gives `noAccount`.
+- Vitest, `apps/mobile` (`deleteAccountFlow`, `privacyDeletionServices`): `unknown`, then "Try again" an hour later against a fake server that answers 401 to `delete-account` and `deleted` to the status, ends in the wipe and `onDeleted`; `not_found` then 401 shows the `unknown` copy, never the `failed` copy.
+- Local stack (`scripts/test-functions.sh`): delete with a receipt, then `account-deletion-status` with no `Authorization` header answers `deleted`; a random receipt answers `not_found`; `delete-account` with the old token after the auth user is gone answers 401 (the original problem, kept as a regression marker).
+- Malik (F15 test plan, new DA11-DA13): `unknown`, then a retry after more than an hour (short JWT expiry on the local stack) finishes the deletion; force-quit in `unknown`, reopen online: Welcome; reopen offline: Home as before, nothing deleted.
+
+**Estimate.** Gunduz about 2.5 days (migration, rollback and pgTAP 0.5; status function and the `delete-account` change with Deno tests 0.5; `platform-sync` receipt flow, start check and owner fix with Vitest 1; app wiring and the local-stack script 0.5). Sulaman 0.5 day to review the app wiring and run the flow on a device. Malik 0.5 day (DA11-DA13). No new copy: the `unknown` texts from checklist item 7 cover every new path.
+
+**Docs to update when it lands:** `apps/backend/README.md` (Gunduz); F15 test plan DA11-DA13 (Malik); compliance 3.5, the retention line for the receipt table (Dr. Fatima). F15 plan 6, 7 and 9 are updated with this section.
+
 ## 6. Scoring engine (`core-scoring`)
 
 - Pure TypeScript, no platform or network code; runs on the phone and can run on the server for checks.
@@ -481,7 +551,7 @@ Original notes:
 | Postgres | Synced tables, buddy relationships, quotas, consent records, events |
 | Row-level security | Every table locked to `auth.uid()`; buddy view via a security-definer function honouring sharing settings |
 | Auth | Apple, Google, email; account linking |
-| Edge functions | `ai-extract`, `quota`, `revenuecat-webhook`, `export-data`, `delete-account`, `invite` (`export-data` and `delete-account`: [F15 plan](f15-privacy-and-account-plan.md)) |
+| Edge functions | `ai-extract`, `quota`, `revenuecat-webhook`, `export-data`, `delete-account`, `account-deletion-status` (no JWT, read-only, 5.4.1), `invite` (`export-data` and `delete-account`: [F15 plan](f15-privacy-and-account-plan.md)) |
 | Storage | Not used for user media in v1 |
 | Scheduled jobs | Quota reset, deletion of soft-deleted rows after 30 days, retry of unfinished account deletions (F15 plan) |
 | Consent floors | `private.consent_floors` and its append-only history, changed only through `private.set_consent_floor` (13.4) |

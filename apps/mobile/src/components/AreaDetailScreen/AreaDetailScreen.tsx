@@ -75,6 +75,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
           ? { status: 'ready', pillar }
           : { status: 'loading' }
 
+  // Quit plan day 1 (section 11): today's check-in day is the quit date.
+  const isQuitDayOne = pillarId === 'smokeFree' && checkIn.quitDate === today
   const parts = pillar ? shownParts(pillar, who5Enabled[language as keyof typeof who5Enabled] ?? false) : []
   const state: AreaState = areaStateFor(source, parts)
 
@@ -105,6 +107,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         wheelchair: answers.profile.wheelchair === true,
         typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
         focus,
+        isQuitDayOne,
       })
     : state === 'scoreOff'
       ? ({ kind: 'scoreOff' } as const)
@@ -201,6 +204,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
                 sources={joinList(sourcesFor(pillarId).map(sourceName), language)}
                 hidePoints={pillarId === 'body' && answers.profile.hideWeight}
                 wheelchair={answers.profile.wheelchair === true}
+                isQuitDayOne={isQuitDayOne}
                 onOpen={onOpen}
               />
             ) : (

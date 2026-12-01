@@ -1,8 +1,8 @@
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { checkInRecord } from './checkInTestHarness'
-import { addDays } from './checkInAnswers'
+import { addDays, checkInDayFor, quitDateForToday } from './checkInAnswers'
 import { calculateCheckInScore, hasSleepForLastNight, nightlyHours, toCheckInDay } from './checkInScore'
-import { emptyAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import { emptyAnswers, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 
 const today = '2026-11-30'
 const dateKeys = Array.from({ length: 30 }, (_, index) => addDays(today, index - 29))
@@ -77,5 +77,54 @@ describe('sleep from the phone', () => {
   it('prefers the phone over the check-in for the same night', () => {
     const confirmed = checkInRecord(today, { sleepStart: '2026-11-29T22:00:00.000Z', sleepEnd: '2026-11-30T08:00:00.000Z' })
     expect(nightlyHours([today], [confirmed], report(1))).toEqual([7])
+  })
+})
+
+// Decision 54 (scoring spec 6.3): the clock-to-check-in-day step with the real checkInDayFor (the day starts at 04:00).
+describe('quit mode: the quit date scores 0, points start on the next check-in day', () => {
+  const smoker: OnboardingAnswers = { ...emptyAnswers, tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], smokeAtHome: false } }
+  const vaper: OnboardingAnswers = { ...emptyAnswers, tobacco: { ...emptyTobacco, status: 'yes', products: ['vape'], smokeAtHome: false } }
+  const quitDate = '2026-12-02'
+
+  const scoreAt = (answers: OnboardingAnswers, now: Date, plan: string | null = quitDate) => {
+    const checkInDay = checkInDayFor(now)
+    const keys = Array.from({ length: 30 }, (_, index) => addDays(checkInDay, index - 29))
+    return calculateCheckInScore(answers, [], { now, country: 'AZ', dateKeys: keys, health: null, quitDate: plan })
+  }
+  const smokeFree = (result: ReturnType<typeof calculateCheckInScore>) => ({
+    points: pillar(result, 'smokeFree')?.components.find((part) => part.id === 'tobaccoStatus')?.earned,
+    level: pillar(result, 'smokeFree')?.level,
+  })
+
+  it('23:00 on the quit date: 0 points, level quitPlan', () => {
+    expect(smokeFree(scoreAt(smoker, new Date(2026, 11, 2, 23, 0)))).toEqual({ points: 0, level: 'quitPlan' })
+  })
+
+  it('03:59 the next morning is still the quit date: 0 points, level quitPlan', () => {
+    expect(smokeFree(scoreAt(smoker, new Date(2026, 11, 3, 3, 59)))).toEqual({ points: 0, level: 'quitPlan' })
+  })
+
+  it('04:00 the next morning: quit under 1 year, with no slips', () => {
+    const result = smokeFree(scoreAt(smoker, new Date(2026, 11, 3, 4, 0)))
+    expect(result.points).toBe(6)
+    expect(result.level).not.toBe('quitPlan')
+  })
+
+  it('a quit date ahead still scores as smoking', () => {
+    expect(smokeFree(scoreAt(smoker, new Date(2026, 11, 1, 12, 0)))).toEqual({ points: 0, level: 'quitPlan' })
+  })
+
+  it('without a quit date the onboarding answer is used as before', () => {
+    expect(smokeFree(scoreAt(smoker, new Date(2026, 11, 3, 4, 0), null)).points).toBe(0)
+  })
+
+  it('a vaper keeps the onboarding level: the quit date rule is about smoking', () => {
+    const now = new Date(2026, 11, 2, 23, 0)
+    expect(smokeFree(scoreAt(vaper, now))).toEqual(smokeFree(scoreAt(vaper, now, null)))
+  })
+
+  it('"Today" chosen at 02:00 on 3 December sets the quit date to 2 December (the check-in day)', () => {
+    expect(quitDateForToday(new Date(2026, 11, 3, 2, 0))).toBe('2026-12-02')
+    expect(quitDateForToday(new Date(2026, 11, 3, 4, 0))).toBe('2026-12-03')
   })
 })
