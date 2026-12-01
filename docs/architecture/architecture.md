@@ -133,7 +133,8 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 | Table | Contents |
 |---|---|
 | `profile` | Birth year, sex, height, wheelchair, typical day, region, language, hide-weight flag |
-| `consents` | Purpose, version, granted/withdrawn, timestamp |
+| `consents` | Purpose, version, granted/withdrawn, timestamp; for health rows the language of the text shown (13.4) |
+| `user_settings` | The consent market (`eu`, `jp`, `az`, `ww`), set once by the user, never from location (13.4) |
 | `health_daily` | Per day, from Apple Health or Health Connect only: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
 | `checkins` | Per day: the user's own answers: mood, mood tags, drinks, smoke-free answer, rested face, and the food answers (`good_groups`, `limit_answer`, `limit_groups`); the done time (synced, 5.3.4 decision 9) |
 | `food_days` | Per day: food groups from confirmed AI meal logs (photo, voice). When the day also has a check-in food answer, scoring uses the check-in answer (team decision, Kataoka, 29 Nov 2026; [snap-confirm 14](../design/snap-confirm.md#14-team-decisions)) |
@@ -153,7 +154,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
 
 | Synced | Not synced |
 |---|---|
-| Profile, consents, check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, score snapshots, buddy relationships and sharing settings, subscription status | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
+| Profile, consents, the market setting (`user_settings`), check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, score snapshots, buddy relationships and sharing settings, subscription status | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
 
 ### 5.3 Sync model
 - Every record has `id` (UUID), `user_id`, `updated_at`, `deleted` and `device_id`.
@@ -413,9 +414,11 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 
 **Docs to update:** Halimat marks H1-H8 as decided in the weekly review and changes the build notes (weight in `periodic_answers`, `completed_at` no longer a proposal, section 13 "per row"); Dr. Fatima and Kataoka sign off the scoring spec text for decisions 1-3.
 
-### 5.4 Account deletion and export
-- Export: an edge function builds a JSON file of all server data; the app adds local-only data and shares the file.
-- Deletion: the app wipes the local database and key (the same wipe as sign-out, 5.3.3); an edge function deletes all rows, auth user and RevenueCat subscriber link; backups expire within 30 days.
+### 5.4 Account deletion, health-data deletion and export
+- Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
+- Account deletion: the `delete-account` edge function deletes all rows, the RevenueCat subscriber and the auth user (and revokes the Sign in with Apple token); then the app wipes the local database and key (the same wipe as sign-out, 5.3.3); backups expire within 30 days.
+- Delete my health information (decision 51): deletes the health tables on the phone and, when signed in, on the server (`erase_my_health_data()`), keeps the account, settings and `consents` rows; other phones learn through a health epoch on sync.
+- Full plan, edge cases and estimates: [F15 technical plan](f15-privacy-and-account-plan.md).
 
 ## 6. Scoring engine (`core-scoring`)
 
@@ -460,9 +463,10 @@ See [scoring spec](../scoring/scoring-spec.md) for the rules.
 | Postgres | Synced tables, buddy relationships, quotas, consent records, events |
 | Row-level security | Every table locked to `auth.uid()`; buddy view via a security-definer function honouring sharing settings |
 | Auth | Apple, Google, email; account linking |
-| Edge functions | `ai-extract`, `quota`, `revenuecat-webhook`, `export-data`, `delete-account`, `invite` |
+| Edge functions | `ai-extract`, `quota`, `revenuecat-webhook`, `export-data`, `delete-account`, `invite` (`export-data` and `delete-account`: [F15 plan](f15-privacy-and-account-plan.md)) |
 | Storage | Not used for user media in v1 |
-| Scheduled jobs | Quota reset, deletion of soft-deleted rows after 30 days |
+| Scheduled jobs | Quota reset, deletion of soft-deleted rows after 30 days, retry of unfinished account deletions (F15 plan) |
+| Consent floors | `private.consent_floors` and its append-only history, changed only through `private.set_consent_floor` (13.4) |
 
 Region: EU (Frankfurt) by default. The data layer reads the backend URL from the user's region so that a second project (for example in Azerbaijan, if the law requires local storage) can be added without app changes. Japan stays on the EU project (EU-Japan mutual adequacy), subject to the APPI review.
 
@@ -525,23 +529,79 @@ From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md), 
 | Rule | App side (every EAS build) | Server side |
 |---|---|---|
 | (a) `AI_ALLOW_FAKE_VENDOR` never on a hosted project | `eas.json` carries no server AI setting (`AI_VENDOR`, `AI_ALLOW_FAKE_VENDOR`, `AI_CONSENT_REQUIRED_MAJOR`) | `apps/backend/scripts/check-release-config.sh` (in `pnpm test`): no tracked file sets it, `.env.example` leaves it empty, `config.toml` names no AI setting. `check-launch.sh --project-ref`: the hosted secrets don't include it |
-| (b) zero `consents` rows with major 0 before real users | - | `check-launch-consents.sql` (run by `check-launch.sh`, tested in `scripts/test.sh`) |
+| (b) zero `consents` rows with major 0 before real users (health too: dated health rows count as major 0, C1 in 13.3) | Health texts are `1.0-{market}` or later in every market before real users (13.4, phone 7) | `check-launch-consents.sql` (run by `check-launch.sh`, tested in `scripts/test.sh`): no row whose `consent_major()` is 0 or null; every market has a health floor of at least 1 (13.4, server 7) |
 | (c) required major at least 1 wherever a real vendor runs | The consent text is major 0 only while `{AI_VENDOR_NAME}` is unfilled; no shipped code lowers the gate's major below the text's | `ai-extract` start-up refuses `AI_CONSENT_REQUIRED_MAJOR=0` unless `AI_VENDOR=fake` **and** `AI_ALLOW_FAKE_VENDOR=1` (tightened: the flag alone with a real vendor now fails) |
 
 The real secrets are set only with `supabase secrets set` on the hosted project and are never in git. `supabase secrets list` shows names, not values, which is why (c) on the server is enforced at start-up instead of read by the launch script. Runbook: [first internal build, section 6](../process/first-testflight.md#6-before-real-users-launch-check).
 
-### 13.3 Health-data consent versions (proposal, 1 Dec 2026, Hirao; Dr. Fatima to confirm)
+### 13.3 Health-data consent versions (1 Dec 2026, Hirao; ruled by Dr. Fatima with changes C1-C7)
 
 **Problem.** Health-data consent versions are dated (`2026-11-29-eu`), so the server checks only "latest decision is a grant" (`satisfiesHealthConsent`) and nothing can force re-consent. Dr. Fatima's requirement ([F8 and consent answers](../compliance/f8-and-consent-answers-2026-12-01.md)): re-consent is forced before any further health processing or sync after a new kind of data, purpose or use; a new or replaced processor, or a new storage or transfer country; longer retention or a new controller; counsel ruling that an old way of asking no longer counts in a market; or a test-build grant reaching production. Wording, typo and translation fixes that keep the meaning never force it. The floor is set per market on the server without an app release, each version is marked forcing or not, and declining counts as withdrawing.
 
-**Recommendation: move health to the same `{major}.{minor}-{market}` scheme as AI reading** (for example `1.0-eu`, `1.1-jp`). A **major** is a forcing version, a **minor** isn't, so "forcing or not" is in the version itself and compliance 3.3's rule ("`{major}.{minor}`, all purposes") needs no amendment, except to say the suffix is the market for health and the language for AI. Test builds use major 0, so the launch check in 13.2 covers the "test grant reaches production" case with no extra code.
+**Decision: health moves to the same `{major}.{minor}-{market}` scheme as AI reading** (for example `1.0-eu`, `1.1-jp`). A **major** is a forcing version, a **minor** isn't, so "forcing or not" is in the version itself. Compliance 3.3 now says the suffix is the market for health and the language for AI reading. Dr. Fatima's [ruling](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#1-hiraos-health-consent-version-scheme-architecture-133) (1 Dec 2026): OK with seven changes, C1-C7. The build design is 13.4.
 
-- **Floor per market, on the server.** A small table `private.consent_floors (purpose, market, required_major)`, changed by a migration or by the service role (no app release). `ai-extract` and `sync_push` read it; a grant counts only when its major is at least the floor for its market. The AI floor can move into the same table later and replace `AI_CONSENT_REQUIRED_MAJOR`.
-- **Old rows.** Existing `YYYY-MM-DD-{market}` grants are read as major 1 (they were given to the first real text), so nobody is asked again by the switch itself. The first forcing change after launch is 2.0.
-- **What "forced" does.** Below the floor, the server answers `consent_required` to `ai-extract` and refuses health tables in `sync_push` (consent rows still go through, like decision 44). The app shows the health consent again with a "changed" line; declining stores `granted = false` and runs the existing withdrawal cascade.
-- **Trade-off.** It costs one migration, a parser change in the app and server (the market suffix is two letters, same pattern as today) and a mapping rule for old dated rows. Keeping dates would need a separate "forcing" list kept in sync on phone and server and an amendment to 3.3; the major/minor split carries that information with no list.
+- **Floor per market, on the server and on the phone.** `private.consent_floors (purpose, market, required_major)`, changed only through an audited function (C6), never by an app release. `ai-extract`, `sync_push` and `sync_pull` read it through `public.health_consent_ok()`. The phone applies the higher of its built-in floor and the last floor it fetched (C5). The AI floor can move into the same table later and replace `AI_CONSENT_REQUIRED_MAJOR`.
+- **Old rows (C1).** Existing `YYYY-MM-DD-{market}` rows count as **major 0**, not 1: no real user has seen a health text yet, the dated texts were never checked by counsel, and counting them as 1 would let test-build grants pass as real ones. The first text shown to real users is `1.0-{market}`. 0.x numbers are never reused. The launch check (13.2 (b)) now covers health too: no health `consents` row with major 0 on a launch project.
+- **Fail closed (C2).** A grant counts only if its market has a floor row, its major is at least that row's `required_major`, and its market is the user's current market. A missing floor row, an unknown market or a version that can't be parsed all mean "below the floor".
+- **Market is a stored setting (C3)**, chosen once and changed only by the user, never from GPS, IP or the phone's region setting at the time of the check. A market change makes the old market's grant stop counting until the new market's text is agreed.
+- **Language shown (C4).** Health `consents` rows also store the language of the text shown (`language`); the version string stays `1.0-jp`.
+- **What "forced" does.** Below the floor, the server answers `consent_required` to `ai-extract` and refuses health tables in `sync_push` and `sync_pull` (consent rows and the market setting still go through, like decision 44). The phone treats the consent as off (Home H1, no scoring, no Health reads, no health sync) and shows the health consent again with a "changed" line. Closing it stores nothing. Declining stores `granted = false` and runs the withdrawal cascade, including `ai_logging` (C7).
+- **Floor changes are audited (C6)**, never raised above the highest major whose text is in a released build for that market, and lowered only to fix a mistake, with Dr. Fatima's sign-off.
+- **Trade-off.** One migration, a parser in the app and the server, a market setting that syncs, and a floor audit table. Keeping dates would need a separate "forcing" list kept in sync on phone and server; the major/minor split carries that information with no list.
 
-Not built: waiting for Dr. Fatima's confirmation. Estimate once confirmed: Gunduz 1.5 days (table, `ai-extract` and `sync_push` checks, pgTAP), Sulaman 1 day (version scheme, "changed" state on the health screen).
+### 13.4 Health-consent versions: build design (C1-C7, 1 Dec 2026, Hirao)
+
+Gunduz builds the server part now, in parallel, from the ruling. This section is the reference to check that work against: if a name or shape differs but every pgTAP case in the server checklist below passes, keep yours and tell me so I can update this section. Sulaman builds the phone part after F8 (decision 48), before any hosted project goes live and before real users.
+
+**Market codes.** Health markets are `eu`, `jp`, `az` and `ww` (English worldwide, the fallback). The app's `ConsentMarket` value `default` becomes `ww`, because the version suffix and the server checks are two lower-case letters. Old dated rows ending in `-default` parse as market `ww`, major 0. One list, `public.consent_markets()` (immutable, returns `text[]`), is used by every check below; the app keeps the same list in `consts/onboarding.ts`, and a release-safety test compares them.
+
+**Version parsing (same cases on phone and server).**
+
+| Version | Major | Market |
+|---|---|---|
+| `1.0-eu`, `12.3-jp` | 1, 12 | `eu`, `jp` |
+| `0.1-ww` (test text) | 0 | `ww` |
+| `2026-11-29-eu`, `2026-11-29-default` (old dated rows, C1) | 0 | `eu`, `ww` |
+| `1.0-EU`, `1.0`, `1.0-uk`, `x`, empty, null | none: below the floor (C2) | none |
+
+#### Server (Gunduz, now): about 2.5 days
+
+One migration, **`20261208100000_health_consent_versions.sql`** (next free number if that one is taken), with its rollback in `supabase/rollbacks/` and pgTAP in **`supabase/tests/13_health_consent_versions.test.sql`**.
+
+1. **Parsers (C1, C2).** `public.consent_major(p_version text) returns integer` and `public.consent_market(p_version text) returns text`, both immutable, `security invoker`, executable by `authenticated` and `service_role`. Patterns: `^(\d{1,4})\.(\d{1,4})-([a-z]{2})$` gives the major and the market; `^\d{4}-\d{2}-\d{2}-([a-z]{2}|default)$` gives major 0 and the market (`default` → `ww`). Anything else gives null. The market must also be in `consent_markets()`, otherwise both return null.
+2. **Language shown (C4).** `alter table public.consents add column language text check (language in ('en', 'az', 'ja'))`, plus `check (purpose <> 'health_processing' or language is not null or coalesce(public.consent_major(consent_version), 0) = 0)`: required on every health row of major 1 or more (grant or decline), optional on AI rows (their suffix is already the language) and on major-0 rows. `sync_push` and `sync_pull` pick the column up from the table; wire name `language`. Export includes it with no change (`to_jsonb`).
+3. **Market setting (C3).** New synced table **`public.user_settings`**: `id uuid`, `user_id` (unique), `consent_market text not null check (consent_market = any (public.consent_markets()))`, `updated_at`, `deleted`, `device_id`; `private.secure_user_table('user_settings')` (so export and deletion include it); sync mode `edit`, natural key `{user_id}` (one live row per user, rekey path as 5.3.2). It is a setting, not health data, so a phone without the health consent may push it, like `consents` (Dr. Fatima to confirm, question 1 at the end of this section). Wire name `consentMarket`.
+4. **Floors (C2, C6).**
+   - **`private.consent_floors`**: `purpose text check (purpose = 'health_processing')` (AI may join later), `market text check (market = any (public.consent_markets()))`, `required_major integer not null check (required_major >= 0)`, `updated_at timestamptz not null default now()`, primary key `(purpose, market)`.
+   - **`private.consent_floor_changes`** (append-only history): `id bigint generated always as identity`, `purpose`, `market`, `old_required_major integer` (null for the first row), `new_required_major integer not null`, `text_version text not null` (the text version that justifies the change, for example `2.0-eu`), `reason text not null check (char_length(reason) >= 10)`, `changed_by text not null` (the person, by name), `approved_by text` (required when lowering), `db_role text not null default session_user`, `changed_at timestamptz not null default now()`. A trigger refuses every `update` and `delete`; nobody has those grants.
+   - **`private.set_consent_floor(p_purpose, p_market, p_required_major, p_text_version, p_reason, p_changed_by, p_approved_by default null)`**, `security definer`, executable by `service_role` only. In one transaction it updates or inserts the floor row and appends the history row. It refuses: a market not in the list; lowering without `p_approved_by` (C6: Dr. Fatima's sign-off, name recorded); raising when `consent_major(p_text_version)` is not the new floor or `consent_market(p_text_version)` is not the market. It cannot check which texts are in released builds (C6): that is a runbook step, below.
+   - A trigger on `private.consent_floors` refuses any insert, update or delete unless the transaction-local setting `tothe100.consent_floor_change` is `on`, which only `set_consent_floor` sets (`set_config(..., true)`). So even the service role can't edit a floor silently, and a floor row can never be deleted.
+   - The migration seeds every market at **1** through `set_consent_floor` (history row `changed_by = 'migration 20261208100000'`). A new local-only **`supabase/seed.sql`** (`[db.seed]` in `config.toml`, never run on a hosted project) lowers every market to 0 with `approved_by = 'local development seed'`, so the major-0 test texts work locally. The launch check (below) fails any hosted project with a floor under 1.
+   - **`public.health_consent_floors()`** returns `(market text, required_major integer)` for the health purpose, `security definer`, stable, executable by `authenticated`. The phone fetches it (C5).
+5. **The check (C2, C3).** **`public.health_consent_ok() returns boolean`**, `security definer`, stable, `search_path = ''`, executable by `authenticated`. True only when the caller's latest `health_processing` decision (item null, not deleted, order as `has_consent`) is a grant, `consent_major` and `consent_market` of its version are not null, a floor row exists for that market, the major is at least `required_major`, and the caller's live `user_settings.consent_market` equals that market. No settings row means false.
+6. **Gates.**
+   - `sync_push` and `sync_pull`: for every table except `consents`, `user_settings` and `events` (which has its own `product_improvement` gate), `raise exception 'consent_required' using errcode = 'PT403'` when `health_consent_ok()` is false. PostgREST answers 403; the transport maps the message to a new non-retryable `consent_required` (the pass stops, nothing is parked). Put the table list in `public.sync_table_needs_health_consent(p_table text)`, immutable.
+   - Insert policy on `consents`: `owner_insert_health_first` uses `public.health_consent_ok()` instead of `public.has_consent('health_processing')`, so an AI grant needs a health grant at the floor (decision 44 with C2).
+   - `ai-extract`: `satisfiesHealthConsent` is replaced by a call to `rpc('health_consent_ok')` with the user's token; below the floor it answers `consent_required` with `{ "purpose": "health_processing" }`. `satisfiesAiConsent` is unchanged. C7 needs no new state: a forced user's AI grant stays, but it is useless until the health consent is agreed again, because `ai-extract` checks both.
+7. **Launch check (C1, C6).** `scripts/check-launch-consents.sql` fails when any `consents` row has `consent_major(consent_version) = 0` **or is null** (any purpose, deleted or not), when any market in `consent_markets()` has no health floor row, or when any floor is under 1. Update 13.2 rule (b) and `scripts/test-launch-consents-check.sh` with a dated health row, a `0.1-en` AI row, an unparseable version, a missing market and a floor of 0.
+
+**pgTAP checklist (13_health_consent_versions):** every row of the parsing table above; `health_consent_ok` is false for no decision, a decline, a dated grant with floor 1, `0.1-eu` with floor 1, an unknown market, a market that differs from `user_settings`, and no `user_settings` row, and true for `1.0-eu` with floor `eu` = 1 and setting `eu`; a health row of major 1 without `language` is refused, an AI row without it is accepted; `sync_push('checkins')` and `sync_pull('checkins')` answer `consent_required` below the floor while `consents` and `user_settings` go through; an AI grant insert is refused when the health grant is below the floor; direct insert, update and delete on `consent_floors` fail even as `service_role`; update and delete on `consent_floor_changes` fail; `set_consent_floor` refuses lowering without an approver and raising with a mismatched text version, and is not executable by `authenticated`; `health_consent_floors()` returns all four markets; C7 sequence: AI grant at floor, floor raised to 2, health `1.0-eu` → health not OK and AI refused; new `2.0-eu` grant → both OK with no new AI row; decline → health and AI `granted = false` rows accepted; export includes `consents.language` and `user_settings`; `delete_user_data` removes `user_settings` and leaves the floor tables alone.
+
+**Raising a floor (runbook, C6).** Before calling `set_consent_floor`: the new major's text is in a release of the app for that market (store version noted in `reason`), and Dr. Fatima has named the legal trigger. Users on older builds see "Update the app to keep using your score" until they update. The legal trigger decides the date; the rollout plan follows it. Add the steps to [first internal build, section 6](../process/first-testflight.md#6-before-real-users-launch-check) when the first hosted project exists.
+
+#### Phone (Sulaman, after F8): about 3 days
+
+1. **Versions and markets (C1).** `healthConsentText: Record<ConsentMarket, { major: number; minor: number }>` replaces `healthConsentTextVersion`; every market starts at `0.1` (test text, not reviewed by counsel; 0.0 is the old dated rows). `healthConsentVersionFor(market)` → `0.1-eu`. Pure parsers `consentMajor` and `consentMarket` with the parsing table above as their tests. `ConsentMarket` `default` → `ww`.
+2. **Language (C4).** Local migration: `consents` gains `language TEXT` (`'en' | 'az' | 'ja'`; pseudo-locales record `en`, as for AI reading). Every health decision stores the language of the screen it was shown in; `toConsentSyncRecord` sends `language`.
+3. **Market setting (C3).** Local synced table `user_settings` (same columns as the server). The market is set once, on onboarding screen 3, with the device region as the default only; it is never derived again from locale, GPS or IP. Installs that already have a health row get the market of that row's suffix, once, by migration. Changing it (Me → Privacy and data; Halimat to place the row) makes the old grant stop counting and shows the new market's text.
+4. **Floor check (C2, C5).** One function, `healthConsentStatus(db, floors)`, returns `granted`, `none`, `declined`, `askAgain` (with `belowFloor` or `marketChanged`) or `updateApp`. The effective floor per market is the higher of the built-in floor (the major of the text this build ships for that market) and the last fetched floor (`health_consent_floors()`, fetched on app open when signed in, cached in `sync_state` as `consentFloor.health.{market}`). In the phone-only beta only the built-in floor applies. Everything that today asks "is the health consent on" (Home H1, Health reads, scoring, check-in and meal saves, `consentsOnlyOutbox`, the AI gate) reads this one status; `healthConsentChanges` notifies on every change, as after A4 (#97). Anything but `granted` means consent off.
+5. **Screens.** `askAgain`: the health consent screen with the "changed" line; closing stores nothing; agreeing stores a grant with the new version and language (the AI grant is kept, C7); declining runs `withdrawHealthConsent` (health and AI `granted = false`, C7). `updateApp` (fetched floor above this build's text major): "Update the app to keep using your score" with the store link, no consent offered. Halimat writes the copy, Seima translates, Dr. Fatima checks.
+6. **Texts kept (C4, compliance 3.3).** A frozen copy of the health consent text for each version, market and language under `apps/mobile/src/consents/texts/health/` (for example `0.1/eu.en.json`). A test fails when the live strings differ from the frozen copy of the current version, so a text change without a version change can't merge.
+7. **Release safety.** `releaseSafety.test.ts`: every market has a text, every version parses, the market list matches the server's `consent_markets()` (read from the migration), and a build whose texts are major 1 or more has no market left at major 0.
+
+**Open questions for Dr. Fatima.** (1) May the phone push its `user_settings` row (the market only) without the health consent, like `consents`? It is a setting, not health data, and without it the server can't check C3. (2) Do the UK and the US stay in `ww`, or get their own markets (`uk`, `us`)? Floors are per market, so a UK-only trigger (for example EU list Q31) would force every `ww` user. Adding a market later is a migration plus a text; deciding before `1.0` texts are written is cheaper.
+
+**Order.** Server first (it fails closed and changes nothing for the phone-only beta). The phone's `language` column and `user_settings` push must land before the first hosted project, or every health sync would be refused there (no settings row, C2). Before real users: texts `1.0-{market}` reviewed by counsel, floors raised to 1, launch check green.
 
 ## 14. Effort estimate (rough)
 

@@ -1,0 +1,201 @@
+# F15 technical plan: app lock, export, health-data deletion and account deletion
+
+| | |
+|---|---|
+| Owner | Hirao (tech lead) |
+| Date | 1 Dec 2026 (the founder approved the plan) |
+| Builds | Sulaman (phone), Gunduz (server) |
+| Sources | [PRD F15](../product/prd.md#f15-privacy-and-account-p0), decision 48 (F15 after F8), decision 51 (turning health off keeps the data; deleting it is a separate two-step action), [Dr. Fatima's ruling, section 4](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#4-the-health-off-dialog-meprivacyhealthoffbody), [Me tab](../design/other-screens.md#me-tab), [compliance 3.3 and 3.5](../compliance/compliance.md), [architecture 5.3.3 (sign-out wipe) and 5.4](architecture.md#54-account-deletion-health-data-deletion-and-export) |
+
+## 1. What ships when
+
+| Part | Internal beta (phone only, decision 30) | Before the first hosted project |
+|---|---|---|
+| App lock | Yes | Same |
+| Export my data | Yes: the phone's data | The server's copy is added (`export-data`) |
+| Delete my health information | Yes: on the phone | Also on the server, and on the user's other phones (health epoch, section 6) |
+| Delete my account | Yes: the phone wipe (there is no server account yet) | Server first (`delete-account`), then the wipe |
+
+Decision 48 puts deletion before notifications because it is needed even for the internal beta, so the phone parts come first. The server parts are built and tested against local Supabase. They aren't used until a hosted project exists. Gunduz starts them after the consent-version work (architecture 13.4).
+
+## 2. Components
+
+| Piece | Where | Owner |
+|---|---|---|
+| App lock logic: settings, when to lock, authenticate, privacy cover state | New `packages/platform-app-lock` (`expo-local-authentication`, `expo-screen-capture`, `AppState`). Exports `createAppLock`, `useAppLock`, `AppLockSettings` from `index.ts` | Sulaman |
+| Lock overlay, privacy cover, Me row, onboarding 9a toggle (`RhythmStep` TODO) | `apps/mobile` (root `_layout.tsx` overlay, `components/AppLock/`) | Sulaman |
+| Local export builder | `packages/platform-storage`: `exportLocalData(db)` | Sulaman |
+| Local health erase | `packages/platform-storage`: `eraseHealthData(db, { reason })` and the table classification (section 5.1) | Sulaman |
+| Erase and epoch in sync | `packages/platform-sync`: `health_erased` handling, `erasePending` pass | Sulaman, with Gunduz on the transport |
+| Flows and screens | `apps/mobile`: `exportFlow.ts`, `deleteHealthFlow.ts`, `deleteAccountFlow.ts` (same shape as `signOutFlow.ts`), routes `delete-health.tsx`, `delete-account.tsx` | Sulaman |
+| Server export | Edge function `export-data` (calls `export_user_data`) | Gunduz |
+| Server health erase | Migration: registry column, `private.health_epochs`, `erase_my_health_data()`, epoch on `sync_push` and `sync_pull` | Gunduz |
+| Server account deletion | Edge function `delete-account`, `private.account_deletions`, retry job | Gunduz |
+| Copy | Lock screen, export sheet, both deletion flows, health-off dialog's last sentence | Halimat writes, Seima translates, Dr. Fatima checks the deletion wording (HW) |
+
+No `feature-*` package: the app keeps screens in `apps/mobile` today, and these flows share the wipe code there. Logic that touches the database stays in `platform-storage`, as for sign-out.
+
+## 3. App lock
+
+**Behaviour.**
+- Off by default. Turned on in onboarding 9a or Me → Privacy and data. Turning it on or off asks for the device's own authentication once, so it can't be turned on where it can't be unlocked.
+- Uses the device's own methods: Face ID, Touch ID, fingerprint, face unlock, with the device passcode or PIN as fallback (`disableDeviceFallback: false`). No app-specific PIN, no own lock-out counter: the OS handles failed attempts.
+- Locks on a cold start, and on return to the foreground after **60 seconds** in the background (`appLockGraceSeconds`, one constant). Question for Kataoka below.
+- **Privacy cover:** while app lock is on, a blank cover with the app name is shown whenever the app goes inactive or to the background, so the iOS app-switcher snapshot has no content (score display rules H17). On Android, `preventScreenCaptureAsync()` (FLAG_SECURE) runs while app lock is on: it is the only reliable way to hide the recent-apps thumbnail. Trade-off: screenshots are blocked too while app lock is on.
+- **The lock is an overlay** above the navigation stack, not a route. The screen under it and any deep link (notification tap, area detail link) wait and open after unlock (area detail 2.1).
+- **Not locked:** Need help (link under the Unlock button, need-help spec 2) and the Health Connect rationale screen (permissions spec: bundled text, no personal data). Both are on an allowlist in `platform-app-lock`.
+- If the phone no longer has any screen lock (`getEnrolledLevelAsync()` returns `NONE`), the app turns app lock off and shows a one-time notice. Without a device screen lock there is nothing to unlock with.
+
+**Storage.** The setting is local only (5.2: not synced) in secure storage, key `tothe100.app-lock.v1`. The sign-out wipe (5.3.3) and account deletion remove it.
+
+**Decision: the database key is not bound to biometrics.** The SQLCipher key (#77) stays in the Keychain and Keystore without `requireAuthentication`.
+- Reason: background sync, scheduled notification planning and the health-off cascade need the database while the app is locked. A biometric-bound key is also invalidated by the OS when the user adds a fingerprint or face, which would make the database unreadable, with no recovery for unsynced data.
+- Trade-off: app lock protects against someone using the unlocked phone, not against someone who already has the phone's passcode. That is the threat the PRD names ("optional app lock"). The data at rest is still encrypted, the files have protection `complete` on iOS, and they are excluded from backups (section 11).
+
+**Platform setup.** iOS `NSFaceIDUsageDescription` (localised in the InfoPlist strings, Seima). Android `USE_BIOMETRIC` through the config plugin. Both are added to the release-safety test, so a build without them fails.
+
+## 4. Export my data
+
+**Format.** One JSON file, `tothe100-export-YYYY-MM-DD.json`:
+
+```json
+{
+  "format": "tothe100-export",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-01T09:00:00.000Z",
+  "appVersion": "1.0.0 (42)",
+  "phone": { "tables": { "checkins": [], "consents": [] }, "settings": { "appLock": false } },
+  "server": null
+}
+```
+
+- `phone.tables`: every user-data table in the local database, by the classification in 5.1 (health data, settings, consents). It leaves out the sync internals (`sync_outbox`, `sync_state`) and the database key. Column names and units are as stored (kg, cm, ISO dates), so the file is machine-readable (GDPR Art. 20, compliance 3.5).
+- `phone.settings`: local-only settings from secure storage (app lock, Need help country, check-in time).
+- `server`: the result of `export-data` (`export_user_data(uid)`: every registered table, tombstones included) when signed in and online, otherwise `null` with `"serverIncluded": false`. Kept as a separate section, not merged: merging would need sync logic in the export, and two copies of the same row are easy to read.
+- No raw Health samples (we never store them), no photos, no audio (we never keep them).
+
+**Flow.** Me → Privacy and data → Export my data → device authentication when app lock is on → "Preparing…" → the system share sheet. Allowed with the health consent off: the right of access doesn't depend on that consent, and building the file isn't scoring.
+
+**File handling.** Written to `cacheDirectory/export/` (not backed up on iOS; Android backups are off), with iOS file protection `complete`. Deleted when the share sheet closes, and the folder is emptied on every app start, in case the app was killed in between. The sheet says once that the file isn't encrypted once it leaves the app (Halimat's copy).
+
+**Server.** `export-data`: user JWT only, calls `export_user_data(auth.uid())` with the service role, answers `application/json`. Gunduz: about 1 day with tests.
+
+## 5. Delete my health information (decision 51)
+
+Turning the health consent off keeps the data (decision 51). Deleting it is this separate action in Me → Privacy and data, also offered from the health-off dialog ("You can delete it, or turn this back on, in Me"). It works whether the health consent is on or off.
+
+**Two steps** (like account deletion): step 1 lists what goes and what stays; step 2 confirms ("Delete my health information"). Device authentication first when app lock is on.
+
+### 5.1 What is deleted, and the table classification
+
+| Deleted (health data) | Kept |
+|---|---|
+| Check-ins, meal logs (`food_days`), activities, Health daily totals (`health_daily`), health numbers, weekly and periodic answers (typed weight and waist included), tobacco status and quit dates, extras, focus history, score snapshots, the weekly review's local state | The account and sign-in, `profile` (pending question 3), `user_settings`, every `consents` row (proof of consent and withdrawal, Art. 7(1); not health data), local settings (app lock, check-in time), product events (neutral, pseudonymous) |
+
+- **Phone:** one list in `platform-storage`, `localTableClasses: Record<string, 'health' | 'setting' | 'consent' | 'syncInternal'>`. A test reads `sqlite_master` after all migrations and fails when a table has no class, so a new table can't be missed by the erase or the export.
+- **Server:** `private.user_data_tables` gains `erase_with_health boolean not null default false`, set to true for `checkins`, `food_days`, `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`, `tobacco`, `extras`, `focus`, `score_snapshots`. A pgTAP case lists the expected value for every registry row, so a new table can't join the registry without someone deciding.
+- **Apple Health and Health Connect** keep their own data: we only read it. Anything the app wrote back (alcohol, State of Mind, if decision 4 in section 16 goes ahead) stays there; the step 1 text says where to delete it.
+
+### 5.2 On the phone
+
+`eraseHealthData(db)`, in **one transaction** on the keyed connection (#77):
+1. Delete every row of every `health` table (live rows and tombstones).
+2. Delete the `sync_outbox` entries of those tables, parked ones included. Consent and setting entries stay queued, so a withdrawal still reaches the server.
+3. Reset the pull cursors of those tables.
+4. Set `sync_state` `healthImportSince` = now (see below) and, when the database is bound to an account (5.3.3), `healthErasePending` = the request time.
+
+After commit: `PRAGMA wal_checkpoint(TRUNCATE)` and `VACUUM` outside the transaction queue, so deleted pages don't stay in the file. If the app is killed before that, a `vacuumPending` flag runs it on the next start. The app then resets its in-memory stores (check-in, meal log, weekly review, Home), reschedules notifications (focus nudges point at a deleted focus), and Home shows its "no data yet" state.
+
+The transaction makes a crash safe: either nothing was deleted (the user sees the data and can try again) or all of it was, with the pending flag set.
+
+**Health import after deletion.** If the health consent is on, the next Health read would copy the past 30 days back from Apple Health or Health Connect. `healthImportSince` stops that: `platform-health` reads only from that time on. The user's score builds again from new data. Question 2 for Kataoka below.
+
+### 5.3 On the server, and the user's other phones (before a hosted project)
+
+Gunduz, one migration (about 2 days with pgTAP):
+- **`private.health_epochs`**: `user_id uuid primary key references auth.users on delete cascade`, `epoch integer not null default 0`, `erased_at timestamptz`.
+- **`public.erase_my_health_data() returns integer`**: `security definer`, `search_path = ''`, executable by `authenticated`, acts only on `auth.uid()`. In one transaction: `delete` (hard, not tombstones) from every registry table with `erase_with_health` for the caller, then increment the epoch and set `erased_at`. Returns the new epoch. Hard delete because tombstones keep the row's data for 30 days, and other phones learn through the epoch, not through tombstones. Backups expire within 30 days, as for account deletion.
+- **`sync_push` and `sync_pull` take `p_health_epoch integer default null`.** Drop the old signatures in the same migration (an added default parameter makes a second overload, and PostgREST can't pick between them). For a table with `erase_with_health`, when the caller's epoch is higher than `coalesce(p_health_epoch, 0)`: `raise exception 'health_erased' using errcode = 'PT409', detail = <current epoch>`.
+- **Phone side (Sulaman):** `healthEpoch` in `sync_state`, sent with every push and pull. On `health_erased`: run `eraseHealthData` without the pending flag (this phone didn't ask; it follows the other one), store the new epoch, and start the pass again. While `healthErasePending` is set, a sync pass first calls `erase_my_health_data()`, stores the returned epoch and clears the flag, and syncs nothing else until that succeeds. Without this, a pull would bring the deleted rows back before the server had deleted them.
+
+Why an epoch, not only tombstones: a second phone that was offline can hold new, unpushed health rows from before the deletion (new ids). Tombstones don't stop those; the epoch does. Deletion is a privacy action and has to stick (5.3.1, decision 3).
+
+## 6. Delete my account
+
+**Two steps** as in the Me spec ("Delete everything?" then confirm), device authentication first when app lock is on. Step 1 includes the store subscription notice and the link to the store's subscription settings: deleting the account doesn't cancel a store subscription.
+
+**Order: server first, then the phone.**
+1. Online check. Signed in but offline: "Connect to the internet to delete your account"; nothing changes. Phone-only beta (no account): skip to step 4.
+2. Sign in with Apple users: the app runs the Apple sign-in sheet once more to get a fresh authorization code (Apple requires the token to be revoked on account deletion; Supabase doesn't keep Apple's refresh token).
+3. `delete-account` (Gunduz), with the user's JWT and the Apple code if there is one. Steps, each recorded in **`private.account_deletions`** (`user_id uuid primary key` with no foreign key, `requested_at`, `data_deleted_at`, `revenuecat_deleted_at`, `apple_revoked_at`, `auth_deleted_at`, `attempts`, `last_error_code`):
+   1. `delete_user_data(uid)` (every registered table);
+   2. RevenueCat `DELETE /v1/subscribers/{app_user_id}`;
+   3. Apple: exchange the code at `appleid.apple.com/auth/token` and call `/auth/revoke` (the signing key is a Supabase secret);
+   4. `auth.admin.deleteUser(uid)`.
+   Each step is idempotent and skipped when already done. The function answers 200 once step 1 is done, because the user's data is gone at that point. A scheduled job retries unfinished rows every hour, and a row is removed 30 days after `auth_deleted_at`. The row holds only the id and times.
+4. The phone runs the existing wipe (`AppSync.wipe`, 5.3.3: marker, stop the scheduler, close and delete the database and key, the session, notifications), also removes the app lock setting and the export folder, and starts again at onboarding screen 1.
+
+If the server call fails, nothing on the phone is deleted, and the user can try again. If the wipe is interrupted, the wipe marker finishes it on the next start (already built).
+
+**Family and buddies.** Rows that point at the user go with `delete_user_data` (buddy links, family membership). If a family payer deletes the account, the group ends and members return to Free, as when a payer leaves (decision 27). Their own data is untouched.
+
+Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple calls with fakes in tests).
+
+## 7. Edge cases
+
+| # | Case | What happens |
+|---|---|---|
+| E1 | Delete health information while the health consent is on | Data deleted; scoring continues from new data only; past Health days are not re-imported (`healthImportSince`) |
+| E2 | Delete health information offline, signed in | Phone erase now, `healthErasePending` set, no sync until the server erase succeeds |
+| E3 | App killed during the health erase | Transaction: all or nothing. Killed before `VACUUM`: `vacuumPending` runs it on the next start |
+| E4 | Second phone, offline, with unpushed health rows | Its next push or pull gets `health_erased`; it erases locally, its outbox entries for health tables go, and nothing comes back |
+| E5 | Health erase while the check-in, a meal confirm or the weekly review is open | The flow closes open sheets first (unsaved answers are dropped, which is what the user asked for); stores are reset after commit |
+| E6 | Unsynced consent rows at the time of an erase | Kept in the outbox and pushed: the withdrawal must reach the server |
+| E7 | Account deletion with an active store subscription | Step 1 shows the notice and the store link; deletion goes ahead; the RevenueCat subscriber is deleted |
+| E8 | Account deletion: RevenueCat or Apple call fails | User data is already deleted; the retry job finishes; the user sees success |
+| E9 | Account deletion offline | Refused with a message; nothing changes |
+| E10 | App lock on, and the device's screen lock is removed | App lock turns off with a one-time notice |
+| E11 | App lock on, notification tapped | Lock overlay first; the target screen opens after unlock |
+| E12 | App lock on, background sync or the health-off cascade | Runs as normal: the database key isn't bound to biometrics |
+| E13 | Export with the health consent off, or below the version floor | Allowed |
+| E14 | Export file left behind (app killed during sharing) | Export folder emptied on the next start |
+| E15 | Sign-out or account mismatch wipe | Also removes the app lock setting and the export folder (add both to the wipe list in 5.3.3) |
+| E16 | Health erase on a phone-only beta install | Phone erase only; no pending flag (no account) |
+
+## 8. Test strategy
+
+| Level | What | Owner |
+|---|---|---|
+| Unit (Vitest) | `platform-app-lock`: lock after the grace time, not before; cold start locks; allowlisted routes; no screen lock → turns off; turning on needs a successful authentication (fake `LocalAuthentication`) | Sulaman |
+| Unit (Vitest) | `platform-storage`: every local table has a class; `eraseHealthData` deletes health tables and their outbox entries and keeps consents, settings and consent outbox entries; atomic on a thrown error; export contains every non-internal table and no outbox | Sulaman |
+| Unit (Vitest) | `platform-sync`: `health_erased` runs the erase, stores the epoch, retries; a pending erase blocks pull and push until the RPC succeeds; epoch sent on every call | Sulaman |
+| Component (RNTL) | Two-step flows (cancel at each step stores nothing); export share and cleanup; lock overlay with the Need help link; Home "no data yet" after an erase | Sulaman |
+| pgTAP | `erase_my_health_data` removes only `erase_with_health` tables, only the caller's rows, raises the epoch; push and pull with an old epoch answer `health_erased`; the registry guard; `account_deletions` steps idempotent; `export_user_data` unchanged | Gunduz |
+| Integration (local Supabase) | Two phones: A erases, B (offline with a new check-in) syncs and ends empty with nothing pushed; account deletion end to end with fake RevenueCat and Apple endpoints | Gunduz |
+| End to end (Maestro) | Export opens the share sheet; delete health information then Home shows "no data yet"; delete account returns to onboarding; app lock on an iOS simulator with enrolled Face ID (`simctl`), Android with the lock off | Malik |
+| Device run | Malik's quiet-window run (decision 50): app switcher shows the cover on both platforms; Android screenshot blocked with the lock on; deletion and export on a real phone | Malik |
+
+## 9. Estimate and split
+
+| Work | Sulaman | Gunduz |
+|---|---|---|
+| App lock (package, overlay, cover, Me and onboarding wiring, platform setup) | 2.5 days | — |
+| Export (local builder, share, cleanup, flow) | 1.5 days | 1 day (`export-data`) |
+| Delete my health information (classification, erase, pending and vacuum flags, import floor, flow, store resets) | 3 days | 2 days (epoch, `erase_my_health_data`, sync signatures, pgTAP) |
+| Delete my account (flow, Apple re-sign-in, wipe additions) | 1.5 days | 2.5 days (`delete-account`, deletion log, retry job) |
+| Tests across the above | 1.5 days | 1 day (two-phone and deletion integration) |
+| **Total** | **about 10 days** | **about 6.5 days** |
+
+Plus Malik about 2 days (test cases, Maestro flows, device run), and copy from Halimat, Seima and Dr. Fatima before the screens merge.
+
+**Order.** Sulaman: app lock and the phone deletions first (the beta needs them), then export. Gunduz: the consent-version work (architecture 13.4) first, then the health epoch (it changes the sync RPCs Sulaman's sync code calls), then `delete-account` and `export-data`. One PR per row of the table, each with its tests.
+
+## 10. Open questions
+
+**Dr. Fatima**
+1. **Profile on "Delete my health information".** Birth year, sex, height and wheelchair use sit in `profile`. The plan keeps them as settings (the score needs them to restart). Should height and wheelchair use be deleted as health data?
+2. **Server copies.** The plan deletes server copies at once (hard delete) on "Delete my health information". That seems safe whatever counsel answers on Q28, because the user asked for deletion. Please confirm.
+
+**Kataoka**
+1. **App lock grace time:** 60 seconds in the background before it locks again. Shorter is safer, longer is less annoying.
+2. **After deleting health information while the health consent is on**, should the app re-import past Health days? The plan says no (the user asked for deletion), so the score starts again from new data.
