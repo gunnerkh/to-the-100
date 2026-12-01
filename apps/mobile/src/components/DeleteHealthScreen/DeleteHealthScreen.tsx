@@ -10,6 +10,8 @@ import { AppText, PrimaryButton, SecondaryButton } from '../OnboardingParts'
 
 export type DeleteHealthScreenProps = {
   deleteHealthData: DeleteHealthData
+  // App lock's check before deleting (`useAppLock().confirmIdentity`): true straight away while app lock is off.
+  confirmIdentity: (reason: string) => Promise<boolean>
   // The health-data consent right now: on shows `restartLine` on step 1, off shows `doneOffLine` when done.
   isHealthOn: boolean
   // Back, Cancel, Done and Not now: back to Me → Privacy and data.
@@ -19,11 +21,15 @@ export type DeleteHealthScreenProps = {
 // Me → Privacy and data → "Delete my health information" (F15, decision 51; other-screens "Delete my health
 // information"). Step 1 is this screen, step 2 the dialog; working, done and failed replace the content here.
 // Turning health off never comes here: that keeps the data.
-export const DeleteHealthScreen = ({ deleteHealthData, isHealthOn, onClose }: DeleteHealthScreenProps) => {
+export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealthOn, onClose }: DeleteHealthScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<DeleteHealthPhase>({ kind: 'review' })
-  const flow = useMemo(() => createDeleteHealthFlow(deleteHealthData, setPhase), [deleteHealthData])
+  // The prompt's reason is the dialog's own question.
+  const flow = useMemo(
+    () => createDeleteHealthFlow(deleteHealthData, setPhase, () => confirmIdentity(t('me.privacy.deleteHealth.confirmTitle'))),
+    [deleteHealthData, confirmIdentity, t],
+  )
   const isWorking = phase.kind === 'working'
   const showsWorkingLine = useDelayedFlag(isWorking, deletingLineDelayMs)
   const healthApp = t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect')

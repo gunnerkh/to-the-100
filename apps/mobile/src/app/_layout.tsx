@@ -2,9 +2,11 @@ import { Stack, usePathname, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { CheckInProvider, MealLogProvider, OnboardingProvider, SyncProvider, WeeklyReviewProvider } from '../components'
+import { AppLockProvider, CheckInProvider, MealLogProvider, OnboardingProvider, SyncProvider, WeeklyReviewProvider } from '../components'
+import { createAppLockServices } from '../appLockServices'
 import { withAppDevClock } from '../debugSeedServices'
 import { i18n } from '../i18n'
+import { createNeedHelpServices } from '../needHelpServices'
 import {
   appLifecycle,
   createAppOnboardingServices,
@@ -20,6 +22,8 @@ import {
 const RootLayout = () => {
   // The dev clock (debugSeedServices.ts) only in a development build bundled with EXPO_PUBLIC_E2E_SEED=1.
   const services = useMemo(() => withAppDevClock(createAppOnboardingServices()), [])
+  const appLockServices = useMemo(createAppLockServices, [])
+  const needHelpServices = useMemo(createNeedHelpServices, [])
   const router = useRouter()
   const pathname = usePathname()
   // After a sign-out wipe the providers hold stores of the deleted database: a new key remounts them all, and they
@@ -35,48 +39,52 @@ const RootLayout = () => {
 
   return (
     <I18nextProvider i18n={i18n}>
-      <SyncProvider
-        key={servicesGeneration}
-        openSync={openAppSync}
-        onForeground={appLifecycle.onForeground}
-        onBackground={appLifecycle.onBackground}
-        onAccountMismatch={showAccountMismatch}
-      >
-        <OnboardingProvider openStore={openAppOnboardingStore} services={services}>
-          <WeeklyReviewProvider openStore={openAppWeeklyReviewStore}>
-            <CheckInProvider openStore={openAppCheckInStore}>
-              <MealLogProvider openStore={openAppMealLogStore}>
-                <StatusBar style="auto" />
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal' }} />
-                  {/* Modals too, so they open above the check-in sheet. */}
-                  <Stack.Screen name="snap" options={{ presentation: 'fullScreenModal' }} />
-                  <Stack.Screen name="need-help" options={{ presentation: 'fullScreenModal' }} />
-                  {/* The AI reading consent from Me (snap-confirm 15.4); Snap or say shows it inside its own modal. */}
-                  <Stack.Screen name="ai-consent" options={{ presentation: 'fullScreenModal' }} />
-                  {/* The health-data consent from Me when it is off (consent ruling 3). */}
-                  <Stack.Screen name="health-consent" options={{ presentation: 'fullScreenModal' }} />
-                  {/* Sign out from Me, and "This phone has data from another account" (architecture 5.3.3). */}
-                  <Stack.Screen name="sign-out" options={{ presentation: 'fullScreenModal' }} />
-                  <Stack.Screen name="account-mismatch" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-                  {/* Pushed screens without the tab bar (weekly review section 3). Back is handled inside, step by
-                      step, so the edge swipe is off rather than leaving the whole review. */}
-                  <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />
-                  <Stack.Screen name="focus-picker" options={{ gestureEnabled: false }} />
-                  {/* Area detail, Why this matters and How your score works: pushed, Back and the edge swipe pop (pillar-detail 2.2). */}
-                  <Stack.Screen name="area/[pillar]/index" />
-                  <Stack.Screen name="area/[pillar]/why" />
-                  <Stack.Screen name="how-score-works" />
-                  {/* F15 delete flows: pushed with their own Back arrow. No edge swipe, so Back stays disabled while a
-                      delete runs. */}
-                  <Stack.Screen name="delete-health" options={{ gestureEnabled: false }} />
-                  <Stack.Screen name="delete-account" options={{ gestureEnabled: false }} />
-                </Stack>
-              </MealLogProvider>
-            </CheckInProvider>
-          </WeeklyReviewProvider>
-        </OnboardingProvider>
-      </SyncProvider>
+      {/* F15 app lock: above everything, so the lock covers every screen and modal. A wipe's reset makes it read the
+          setting again (gone after the wipe), so a wiped phone never asks to unlock an empty app. */}
+      <AppLockProvider services={appLockServices} needHelpServices={needHelpServices} generation={servicesGeneration}>
+        <SyncProvider
+          key={servicesGeneration}
+          openSync={openAppSync}
+          onForeground={appLifecycle.onForeground}
+          onBackground={appLifecycle.onBackground}
+          onAccountMismatch={showAccountMismatch}
+        >
+          <OnboardingProvider openStore={openAppOnboardingStore} services={services}>
+            <WeeklyReviewProvider openStore={openAppWeeklyReviewStore}>
+              <CheckInProvider openStore={openAppCheckInStore}>
+                <MealLogProvider openStore={openAppMealLogStore}>
+                  <StatusBar style="auto" />
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal' }} />
+                    {/* Modals too, so they open above the check-in sheet. */}
+                    <Stack.Screen name="snap" options={{ presentation: 'fullScreenModal' }} />
+                    <Stack.Screen name="need-help" options={{ presentation: 'fullScreenModal' }} />
+                    {/* The AI reading consent from Me (snap-confirm 15.4); Snap or say shows it inside its own modal. */}
+                    <Stack.Screen name="ai-consent" options={{ presentation: 'fullScreenModal' }} />
+                    {/* The health-data consent from Me when it is off (consent ruling 3). */}
+                    <Stack.Screen name="health-consent" options={{ presentation: 'fullScreenModal' }} />
+                    {/* Sign out from Me, and "This phone has data from another account" (architecture 5.3.3). */}
+                    <Stack.Screen name="sign-out" options={{ presentation: 'fullScreenModal' }} />
+                    <Stack.Screen name="account-mismatch" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+                    {/* Pushed screens without the tab bar (weekly review section 3). Back is handled inside, step by
+                        step, so the edge swipe is off rather than leaving the whole review. */}
+                    <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />
+                    <Stack.Screen name="focus-picker" options={{ gestureEnabled: false }} />
+                    {/* Area detail, Why this matters and How your score works: pushed, Back and the edge swipe pop (pillar-detail 2.2). */}
+                    <Stack.Screen name="area/[pillar]/index" />
+                    <Stack.Screen name="area/[pillar]/why" />
+                    <Stack.Screen name="how-score-works" />
+                    {/* F15 delete flows: pushed with their own Back arrow. No edge swipe, so Back stays disabled while a
+                        delete runs. */}
+                    <Stack.Screen name="delete-health" options={{ gestureEnabled: false }} />
+                    <Stack.Screen name="delete-account" options={{ gestureEnabled: false }} />
+                  </Stack>
+                </MealLogProvider>
+              </CheckInProvider>
+            </WeeklyReviewProvider>
+          </OnboardingProvider>
+        </SyncProvider>
+      </AppLockProvider>
     </I18nextProvider>
   )
 }

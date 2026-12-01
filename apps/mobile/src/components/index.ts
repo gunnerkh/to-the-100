@@ -1,4 +1,6 @@
-export { CheckInCard, DrinksCard, ExtrasRow, FaceScale, FoodCard, MoodCard, SleepCard, SmokeFreeCard } from './CheckInCards'
+export { AppLockProvider } from './AppLockProvider'
+export type { AppLockProviderProps } from './AppLockProvider'
+export { CheckInCard,DrinksCard, ExtrasRow, FaceScale, FoodCard, MoodCard, SleepCard, SmokeFreeCard } from './CheckInCards'
 export type { CardProps, CheckInCardProps, ExtrasRowProps, FaceScaleProps, MoodCardProps } from './CheckInCards'
 export { CheckInProvider } from './CheckInProvider'
 export type { CheckInProviderProps } from './CheckInProvider'

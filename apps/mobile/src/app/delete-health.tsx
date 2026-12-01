@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { DeleteHealthScreen } from '../components'
-import { useOnboarding } from '../hooks'
+import { useAppLock, useOnboarding } from '../hooks'
 import { openAppSync } from '../onboardingServices'
 import { createAppDeleteHealthData } from '../privacyDeletionServices'
 
@@ -10,7 +10,8 @@ const appDeleteHealthData = createAppDeleteHealthData(openAppSync)
 const DeleteHealthRoute = () => {
   const router = useRouter()
   const { healthConsent } = useOnboarding()
-  return <DeleteHealthScreen deleteHealthData={appDeleteHealthData} isHealthOn={healthConsent === 'granted'} onClose={() => router.back()} />
+  const { confirmIdentity } = useAppLock()
+  return <DeleteHealthScreen deleteHealthData={appDeleteHealthData} confirmIdentity={confirmIdentity} isHealthOn={healthConsent === 'granted'} onClose={() => router.back()} />
 }
 
 export default DeleteHealthRoute

@@ -23,6 +23,9 @@ const Providers = ({ children }: { children: ReactNode }) => (
 
 const render = (element: ReactElement) => renderView(element, { wrapper: Providers })
 
+// App lock off: the identity check answers yes without a prompt. appLockGate.test.tsx covers app lock on.
+const identityConfirmed = async () => true
+
 describe('Me → Privacy and data: the delete rows', () => {
   it('shows "Delete my health information" then "Delete my account", last, and opens each flow', async () => {
     const onDeleteHealth = jest.fn()
@@ -55,7 +58,7 @@ describe('Delete my health information', () => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
     })
     const onClose = jest.fn()
-    await render(<DeleteHealthScreen deleteHealthData={deleteHealthData} isHealthOn={isHealthOn} onClose={onClose} />)
+    await render(<DeleteHealthScreen confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn={isHealthOn} onClose={onClose} />)
     return { deleteHealthData, onClose }
   }
 
@@ -136,7 +139,7 @@ describe('Delete my health information', () => {
           finish = resolve
         }),
     )
-    await render(<DeleteHealthScreen deleteHealthData={deleteHealthData} isHealthOn onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn onClose={jest.fn()} />)
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(screen.getByTestId('me.deleteHealth.state.working')).toBeTruthy()
@@ -187,7 +190,7 @@ describe('Delete my account', () => {
     const onDeleted = jest.fn()
     const onClose = jest.fn()
     await render(
-      <DeleteAccountScreen
+      <DeleteAccountScreen confirmIdentity={identityConfirmed}
         deleteAccountOnServer={deleteAccountOnServer}
         wipePhone={wipePhone}
         loadContext={async () => context}
@@ -420,7 +423,7 @@ describe('Delete my account', () => {
 
   it('a context that cannot be read falls back to the phone-only words and the any-store notice', async () => {
     await render(
-      <DeleteAccountScreen
+      <DeleteAccountScreen confirmIdentity={identityConfirmed}
         deleteAccountOnServer={jest.fn()}
         wipePhone={jest.fn()}
         loadContext={async () => Promise.reject(new Error('locked'))}
@@ -437,7 +440,7 @@ describe('Delete my account', () => {
 // out on purpose: the line waits for Export my data.
 describe('F15 test IDs used by the Maestro flows', () => {
   it('step 1 and step 2 of both flows carry them', async () => {
-    await render(<DeleteHealthScreen deleteHealthData={jest.fn(async () => undefined)} isHealthOn onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async () => undefined)} isHealthOn onClose={jest.fn()} />)
     for (const id of ['back', 'title', 'intro', 'deletedList', 'keptList', 'restartLine', 'undoLine', 'continue', 'cancel']) {
       expect(screen.getByTestId(`me.deleteHealth.${id}`)).toBeTruthy()
     }
@@ -445,7 +448,7 @@ describe('F15 test IDs used by the Maestro flows', () => {
     for (const id of ['title', 'body', 'confirm', 'keep']) expect(screen.getByTestId(`me.deleteHealthConfirm.${id}`)).toBeTruthy()
 
     await render(
-      <DeleteAccountScreen deleteAccountOnServer={jest.fn()} wipePhone={jest.fn()} loadContext={async () => phoneOnly} onDeleted={jest.fn()} onClose={jest.fn()} />,
+      <DeleteAccountScreen confirmIdentity={identityConfirmed} deleteAccountOnServer={jest.fn()} wipePhone={jest.fn()} loadContext={async () => phoneOnly} onDeleted={jest.fn()} onClose={jest.fn()} />,
     )
     await screen.findByTestId('me.deleteAccount.title')
     for (const id of ['back', 'title', 'storeNotice', 'storeLink', 'deletedList', 'keptList', 'healthAppLine', 'continue', 'cancel']) {

@@ -119,4 +119,5 @@ export { aiConsentCheckboxMarkets, aiConsentLanguageOf, aiConsentPlaceholders, a
 export type { AiConsentLanguage } from './aiConsent'
 export { evidenceByPillar, evidenceMeaningKeys, evidenceWordKeys, isPillarId, pillarIds, researchSources } from './scoreInfo'
 export type { EvidenceLevel } from './scoreInfo'
-export { deleteHealthDeletedItems, deleteHealthKeptItems, deletingLineDelayMs, storeSubscriptionUrls } from './privacy'
+export { appLockClockToleranceMs, appLockGraceSeconds, appLockOnValue } from './appLock'
+export { deleteHealthDeletedItems,deleteHealthKeptItems, deletingLineDelayMs, storeSubscriptionUrls } from './privacy'
