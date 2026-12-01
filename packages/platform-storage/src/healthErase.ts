@@ -21,6 +21,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   weekly_review_state: 'health',
   profile: 'setting',
   onboarding_state: 'setting',
+  // The consent market only (C3). Kept by the erase (F15 5.1, K2).
+  user_settings: 'setting',
   consents: 'consent',
   sync_outbox: 'syncInternal',
   sync_state: 'syncInternal',

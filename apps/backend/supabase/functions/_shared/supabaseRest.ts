@@ -47,6 +47,85 @@ export const authenticateWithSupabase =
     return typeof user.id === 'string' ? user.id : null
   }
 
+/** The signed-in user as Supabase Auth returns it: only the fields the export shows, never tokens or metadata. */
+export type SessionUser = {
+  id: string
+  email: string | null
+  createdAt: string | null
+  lastSignInAt: string | null
+  /** Sign-in methods (`apple`, `email`, ...), sorted, no identity ids. */
+  providers: readonly string[]
+}
+
+/**
+ * The result of checking a session token with Supabase Auth:
+ * - `user`: the token is valid and the user exists;
+ * - `gone`: Auth checked the token's signature and its user no longer exists (`user_not_found`): the account was
+ *   deleted. Only Auth can say this, so a made-up token never gets it;
+ * - `invalid`: no token, a bad or expired one, or Auth could not be asked.
+ */
+export type SessionLookup = { kind: 'user'; user: SessionUser } | { kind: 'gone' } | { kind: 'invalid' }
+
+const stringOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null)
+
+const providersOf = (user: Record<string, unknown>): string[] => {
+  const identities = Array.isArray(user.identities) ? (user.identities as unknown[]) : []
+  const names = identities
+    .map((identity) => (typeof identity === 'object' && identity !== null ? (identity as { provider?: unknown }).provider : null))
+    .filter((provider): provider is string => typeof provider === 'string' && /^[a-z0-9_]{1,32}$/.test(provider))
+  return [...new Set(names)].sort()
+}
+
+export const lookUpSessionWithSupabase =
+  (env: SupabaseEnv, fetchImpl: typeof fetch = fetch) =>
+  async (req: Request): Promise<SessionLookup> => {
+    const token = bearerToken(req)
+    if (!token) return { kind: 'invalid' }
+    let response: Response
+    try {
+      response = await fetchImpl(`${env.url}/auth/v1/user`, { headers: keyHeaders(env.anonKey, token) })
+    } catch {
+      return { kind: 'invalid' }
+    }
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { error_code?: unknown }
+      const userGone = (response.status === 403 || response.status === 404) && body.error_code === 'user_not_found'
+      return userGone ? { kind: 'gone' } : { kind: 'invalid' }
+    }
+    const user = (await response.json().catch(() => null)) as Record<string, unknown> | null
+    if (!user || typeof user.id !== 'string') return { kind: 'invalid' }
+    return {
+      kind: 'user',
+      user: {
+        id: user.id,
+        email: stringOrNull(user.email),
+        createdAt: stringOrNull(user.created_at),
+        lastSignInAt: stringOrNull(user.last_sign_in_at),
+        providers: providersOf(user),
+      },
+    }
+  }
+
+/** export_data_document(uid) with the service role: the user's registered rows as one JSON document (F15 4). */
+export const supabaseExportStore = (env: SupabaseEnv, fetchImpl: typeof fetch = fetch) => ({
+  exportDocument: async (userId: string): Promise<Record<string, unknown>> => {
+    const response = await fetchImpl(`${env.url}/rest/v1/rpc/export_data_document`, {
+      method: 'POST',
+      headers: keyHeaders(env.serviceRoleKey, null),
+      body: JSON.stringify({ p_user_id: userId }),
+    })
+    if (!response.ok) {
+      await response.body?.cancel()
+      throw new Error(`export_data_document failed with HTTP ${response.status}`)
+    }
+    const document = (await response.json()) as unknown
+    if (typeof document !== 'object' || document === null || Array.isArray(document)) {
+      throw new Error('export_data_document returned no document')
+    }
+    return document as Record<string, unknown>
+  },
+})
+
 // The caller's latest AI-logging decision, in the same order as public.has_consent.
 const latestAiConsentQuery =
   'select=granted,consent_version&purpose=eq.ai_logging&item=is.null&deleted=is.false&order=decided_at.desc,updated_at.desc&limit=1'

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createMemoryOutbox } from './memoryOutbox'
 import { backoffDelay } from './retry'
+import { SyncTransportError } from './supabaseTransport'
 import { createSyncClient } from './syncClient'
 import type {
   FullPullState,
@@ -256,6 +257,60 @@ describe('createSyncClient: push', () => {
     await outbox.enqueue('user_settings', record('s1'), 'insert')
     await client.sync()
     expect(server.calls.push.map(({ table }) => table)).toEqual(['user_settings', 'consents', 'checkins'])
+  })
+
+  describe('against a server that gates consents on the market and health tables on a grant (C2, C3; Hirao, #118)', () => {
+    // The real server's rules, reduced: a consent grant is refused while the user has no live user_settings row (no
+    // market, so the grant cannot count), and a health table answers consent_required (PT403) while no grant counts.
+    const gatedTransport = (server: ReturnType<typeof createFakeServer>): SyncTransport => ({
+      pull: server.transport.pull,
+      push: async (table, changes) => {
+        const hasMarket = [...server.rows('user_settings').values()].some((row) => !row.deleted)
+        const hasGrant = server.rows('consents').size > 0
+        if (table === 'consents' && !hasMarket) {
+          server.calls.push.push({ table, changes })
+          return { accepted: [], rejected: changes.map(({ record: change }) => ({ id: change.id, reason: 'invalid' as const })), dropped: [], rekeyed: [] }
+        }
+        if (table === 'checkins' && !hasGrant) {
+          server.calls.push.push({ table, changes })
+          throw new SyncTransportError('consentRequired', 'PT403')
+        }
+        return server.transport.push(table, changes)
+      },
+    })
+
+    it('the client order gets everything in, from the worst outbox order: check-in, grant, market', async () => {
+      const server = createFakeServer()
+      const local = createFakeStore()
+      const outbox = createMemoryOutbox()
+      const client = createSyncClient({ transport: gatedTransport(server), outbox, store: local.store, pullTables: ['checkins'] })
+      await saveLocally(local, outbox, record('c1'), 'insert')
+      await outbox.enqueue('consents', record('k1'), 'insert')
+      await outbox.enqueue('user_settings', record('s1'), 'insert')
+
+      const result = await client.sync()
+
+      expect(result).toMatchObject({ status: 'complete', pushed: 3, rejected: [] })
+      expect(server.calls.push.map(({ table }) => table)).toEqual(['user_settings', 'consents', 'checkins'])
+      expect([...server.rows('user_settings').keys(), ...server.rows('consents').keys(), ...server.rows('checkins').keys()]).toEqual([
+        's1',
+        'k1',
+        'c1',
+      ])
+      expect(await outbox.size()).toBe(0)
+    })
+
+    it('the order matters: the same server refuses a grant pushed before the market, and health tables before a grant', async () => {
+      const server = createFakeServer()
+      const transport = gatedTransport(server)
+      await expect(transport.push('checkins', [{ operation: 'insert', record: record('c1') }])).rejects.toMatchObject({ kind: 'consentRequired' })
+      expect((await transport.push('consents', [{ operation: 'insert', record: record('k1') }])).rejected).toEqual([{ id: 'k1', reason: 'invalid' }])
+      expect(server.rows('consents').size).toBe(0)
+
+      await transport.push('user_settings', [{ operation: 'insert', record: record('s1') }])
+      expect((await transport.push('consents', [{ operation: 'insert', record: record('k1') }])).accepted.map(({ id }) => id)).toEqual(['k1'])
+      expect((await transport.push('checkins', [{ operation: 'insert', record: record('c1') }])).accepted.map(({ id }) => id)).toEqual(['c1'])
+    })
   })
 
   it('keeps what reached the server when a later batch fails (partial failure)', async () => {

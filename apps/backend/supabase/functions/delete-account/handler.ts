@@ -1,4 +1,5 @@
 import { json, type Logger, readBodyWithLimit } from '../_shared/http.ts'
+import type { SessionLookup } from '../_shared/supabaseRest.ts'
 
 /**
  * POST /delete-account (F15 plan section 6, Hirao; compliance 3.5).
@@ -11,6 +12,11 @@ import { json, type Logger, readBodyWithLimit } from '../_shared/http.ts'
  * Answers 200 `{"status": "deleted", "pending": [...]}` once step 1 is done: the user's data is gone then, and a step
  * that failed is retried by the hourly job (2 and 4; Apple's code is single-use, so a failed revoke is left for a
  * person, by its error code). Answers 503 when step 1 failed: nothing was deleted and the phone keeps its data.
+ *
+ * Already deleted: when Supabase Auth says the session's user no longer exists (it checked the token's signature), the
+ * account is gone, so the answer is 200 `{"status": "deleted", "pending": []}` and nothing runs. A phone that lost the
+ * connection after the server deleted everything then moves on to its wipe on "Try again" instead of failing on a
+ * sign-in that no longer works (Halimat's account-delete spec, section 3).
  *
  * As the service role (the hourly retry job), body `{"retryPending": true}`: finishes unfinished deletions.
  *
@@ -49,8 +55,8 @@ export class DeletionStepError extends Error {
 }
 
 export type DeleteAccountDeps = {
-  /** The signed-in user's id from the session token, or null. */
-  authenticate: (req: Request) => Promise<string | null>
+  /** The session token checked with Supabase Auth: a user, an account that no longer exists, or invalid. */
+  lookUpSession: (req: Request) => Promise<SessionLookup>
   /** True only for a request carrying the service role key (the retry job). */
   isServiceRequest: (req: Request) => boolean
   store: AccountDeletionStore
@@ -164,8 +170,13 @@ export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (re
     return json(400, { status: 'bad_request', field: 'appleAuthorizationCode', problem: 'must be a non-empty string' })
   }
 
-  const userId = await deps.authenticate(req)
-  if (!userId) return json(401, { status: 'unauthorized' })
+  const session = await deps.lookUpSession(req)
+  if (session.kind === 'gone') {
+    deps.log({ event: 'account_deletion_start', ok: true, code: 'already_deleted' })
+    return json(200, { status: 'deleted', pending: [] })
+  }
+  if (session.kind !== 'user') return json(401, { status: 'unauthorized' })
+  const userId = session.user.id
 
   let record: DeletionRecord
   try {

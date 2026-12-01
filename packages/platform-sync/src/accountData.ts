@@ -278,7 +278,7 @@ export const createPrivacyDeletionServices = (deps: {
  * `async (name, body) => { const r = await fetch(`${url}/functions/v1/${name}`, ...); return { status: r.status, data: await r.json() } }`.
  * Throws when the request did not reach the server (offline).
  */
-export type EdgeFunctionCaller = (name: 'delete-account', body: Record<string, unknown>) => Promise<{ status: number; data: unknown }>
+export type EdgeFunctionCaller = (name: 'delete-account' | 'export-data', body: Record<string, unknown>) => Promise<{ status: number; data: unknown }>
 
 const pendingSteps: ReadonlySet<string> = new Set<AccountDeletionPendingStep>(['revenuecat', 'apple', 'auth'])
 
