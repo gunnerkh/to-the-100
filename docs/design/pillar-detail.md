@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 30 Nov 2026 (Halimat). Scope approved by the founder on 30 Nov 2026. Replaces the short "How your score works" and "Pillar detail" sections in [Home, pillars and Progress](home-and-pillars.md) |
+| Status | **1.1**, 1 Dec 2026 (Halimat): founder decisions 54 (quit day 1) and 55 ("Turn it on"), and answers to Sulaman's three F8 questions (S1-S3, below). 1.0 for build, 30 Nov 2026. Scope approved by the founder on 30 Nov 2026. Replaces the short "How your score works" and "Pillar detail" sections in [Home, pillars and Progress](home-and-pillars.md) |
 | Goal | Show one area plainly: where you are, what counts, what's missing (without blame), and one small next step. Explain the score honestly: what it is, what it isn't, and how strong the research behind each area is |
 | Entry points | Home: Your areas rows, Health numbers row, Today's Sleep and Steps rows, score card ("How it works"). Me: "How your score works". Progress: Why my score moved (when Progress is built). Deep links (section 2.3) |
 | Related | [PRD F8, F2, F5, F7, F9, F13](../product/prd.md), [scoring spec 3-10](../scoring/scoring-spec.md), [score display rules](score-display-rules.md), [Home build spec 6](home-and-pillars.md#6-your-areas-the-pillar-row-slot-f), [weekly review 8 (focus picker) and K6 (focus days)](weekly-review.md), [Need help 2](need-help.md#2-how-to-reach-it), [compliance 2.2, 2.3, 6.3, 6.4](../compliance/compliance.md), [glossary](../process/glossary.md) (G03, G04, G24-G27, G42, G46, G53, G59-G63), [string inventory 252-268](../localisation/string-inventory.md), [e2e test IDs](../qa/e2e.md#3-test-id-convention) |
@@ -24,6 +24,15 @@
 > - **F5:** agreed. Never "safe", "within limits" or "moderate drinking"; the limit is "the score's weekly line" (section 9.7).
 > - **F6:** agreed. Also, Home's Today Sleep and Steps rows are hidden when score consent is off ([score display rules H1](score-display-rules.md#priority-table); section 2.1).
 > - **F8:** new home lines and focus idea (section 11).
+
+> **Founder decisions 54 and 55, 1 Dec 2026:**
+> - **54, quit day 1:** when today is the quit date (the setup choice "Today", or the day a chosen date arrives), Smoke-free shows **no points** and a **"Day 1" message**. Points start from the first full smoke-free day, so they appear the next day (day 2). Section 11.
+> - **55, "Turn it on":** the score-off "Turn it on" link opens the **health-data consent screen** (onboarding screen 3's consent, on its own), then returns. Sections 5.4, 14.1.
+
+> **Answers for Sulaman (F8, PR #104), Halimat, 1 Dec 2026.** The spec now matches the build; no code change is needed for S1 or S2.
+> - **S1, research meaning keys:** use `scoreInfo.evidenceMeaning.<level>` as built. A key can't be both a string and a branch, so `scoreInfo.evidence.<level>.meaning` was wrong in the spec. Sections 12, 14.2, 18.1.
+> - **S2, "Not added yet":** use `pillar.detail.notAddedYet` ("Not added yet", G27) as built, for the visible level line (4.2) and the gap line (6.2). `term.level.notAddedA11yLabel` doesn't exist, and `home.areas.notAddedA11yLabel` is a screen-reader label with `{area}` in it, so it can't be the visible text. Sections 4.2, 6.2, 18.1.
+> - **S3, the method date:** the date comes from the **scoring config**: a new `releasedOn` field (ISO date) next to `version`, set when a config version is locked (Hirao, `core-scoring`). The same date feeds "Scoring updated on {date}" (14.4). **Until `releasedOn` exists, ship the version line without a date**, as built ("Method version {version}"). Then `scoreInfo.version` becomes "Method version {version} · {date}" in one change with Seima. Section 14.1 row 12.
 
 "Pillar" is an internal word (glossary G05). On screen it is always **area**. This spec calls the screen **area detail**; code may keep `pillar` in names and keys.
 
@@ -118,7 +127,7 @@ Partial is not worse than Full. Both show the level, the next step and points; t
 
 | Slot | S1 Score off | S3 Not added | S4 Building | S5 Partial | S6 Full |
 |---|---|---|---|---|---|
-| B level line | Nothing under the name | "Not added yet" (`term.level.notAddedA11yLabel`, G27), plain text | "Building · 2 of 4 days" (`pillar.detail.levelBuilding`) | Level pill | Level pill |
+| B level line | Nothing under the name | "Not added yet" (`pillar.detail.notAddedYet`, G27; S2 answer), plain text | "Building · 2 of 4 days" (`pillar.detail.levelBuilding`) | Level pill | Level pill |
 | C (Mood) | Need help? | Need help? | Need help? | Need help? | Need help? |
 | D next step | Score-off card (section 5.4) | How to add it (5.1) | Progress and how to continue (5.2) | One small step (5.3) | One small step (5.3) |
 | E what counts | Part names and help lines only, no status | Every part as a gap line | Required part: progress line; others: status or gap | Status lines; gap lines for empty parts | Status lines |
@@ -199,7 +208,13 @@ Area exceptions:
 
 - Card title: "Your score is off" (`pillar.detail.scoreOffTitle`) in place of "Your next step".
 - Line: "Turn it on to see your level, points and next step for this area." (`pillar.detail.scoreOffBody`).
-- Text link (not a primary button; H1 allows no nag): "Turn it on" (`pillar.detail.scoreOffTurnOn`) → the score consent screen → back to area detail.
+- Text link (not a primary button; H1 allows no nag): "Turn it on" (`pillar.detail.scoreOffTurnOn`) → the **health-data consent screen** → back to area detail (**decision 55**, 1 Dec 2026). The score consent *is* the health-data consent; there is no separate score consent screen.
+  - The screen is onboarding screen 3's consent shown on its own (same text, same keys, same consent version and test IDs as the Me → Privacy and data toggle, [other screens, consent ruling copy 2](other-screens.md#consent-ruling-copy-halimat-30-nov-2026)), pushed over area detail, with **Back** instead of the onboarding progress bar. No other onboarding screens follow.
+  - **Agree** (the screen's primary button, "Connect Apple Health" / "Connect Health Connect", with the tick box where the market has it): stores the health-data consent (`granted = true`) at the current version, then runs the same connect step as onboarding (if the phone already asked for Health access, it continues without a new prompt). Then it closes, and area detail shows the area's normal state at once (the score recalculates; answers kept under decision 51 count again). Focus goes to the header. **Health access denied, Health Connect not installed or not supported:** the consent is still stored (it also covers answers the user types), the screen closes the same way, and Activity and Sleep show their usual "Check settings" gaps. No onboarding "Continue" screens in this route.
+  - **"Not now" or Back:** stores nothing new, returns to the same S1 card. No message, no second ask.
+  - **AI reading stays off** after agreeing (other screens, consent ruling copy 2: turning health back on never turns AI back on).
+  - The same route serves every "Turn it on" link: Home's "Your score is off · Turn it on" (Home 3.3), How your score works row 1 (14.1), and this card. Each returns to the screen it came from.
+  - Test IDs: the link `area.detail.nextStep.turnOn` (exists); the consent screen uses its existing onboarding screen 3 IDs.
 
 ## 6. What counts (slot E)
 
@@ -218,7 +233,7 @@ Area exceptions:
 
 | Gap | Line | Link |
 |---|---|---|
-| Never added, can add now | "Not added yet" (`term.level.notAddedA11yLabel`) | "Add" (`pillar.detail.addPart`), to the same target as 5.1 for that part |
+| Never added, can add now | "Not added yet" (`pillar.detail.notAddedYet`) | "Add" (`pillar.detail.addPart`), to the same target as 5.1 for that part |
 | Comes from the weekly review | "Asked in your weekly review" (`pillar.detail.gapWeeklyReview`) | None (review day brings it) |
 | Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`) |
 | Expired (scoring spec 5) | "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`) | "Add" |
@@ -408,10 +423,29 @@ Order of missing numbers: blood pressure, blood sugar, cholesterol.
 | Vapes only, no tobacco | Level pill | "A quit plan works for vaping too, when you're ready." (`pillar.smokeFree.vapeQuit`) + primary "Start a quit plan" (`pillar.smokeFree.startQuit`, inventory 267) | Same | All lines |
 | **Current tobacco smoker, no quit plan** (S2) | Outline pill "Quit plan" (`home.areas.quitPlan`), as on Home | "When you're ready, a quit plan helps one day at a time." (`pillar.smokeFree.quitBody`) + primary "Start a quit plan" | Same | **No points lines.** Weight line, then "Points start from your quit date and rise over the years after." (`pillar.smokeFree.pointsFromQuit`, **changed 1 Dec 2026**: Dr. Fatima's wording, [version scheme 2](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#2-k5-smoke-free-disclosure-scoreinfosmokefreequit); points rise in steps, not every year) |
 | **Quit mode, quit date ahead** (S2) | Outline pill "Quit plan" | "Your quit date is {date}." (`pillar.smokeFree.quitDate`) + primary "Open your quit plan" (`pillar.smokeFree.openQuit`) | Same | As current smoker |
-| **Quit mode, date passed** | Outline pill "Quit plan · day 12" (`home.areas.quitPlanDay`, Home 6) | "Day {day} of your quit plan." (`pillar.smokeFree.quitDay`) + "Open your quit plan" | Same | All lines (counts as quit under 1 year, scoring 6.3) |
+| **Quit mode, today is the quit date: day 1** (S2; **decision 54**) | Outline pill "Quit plan · day 1" (`home.areas.quitPlanDay`) | "Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day." (`pillar.smokeFree.quitDayOne`, **N**, HW) + primary "Open your quit plan" | Same; status "Quit plan · day 1" | **No points lines.** Weight line, then "Points start tomorrow, after your first full smoke-free day." (`pillar.smokeFree.pointsStartTomorrow`, **N**, HW) in place of `pointsFromQuit` |
+| **Quit mode, date passed: day 2 and on** | Outline pill "Quit plan · day 12" (`home.areas.quitPlanDay`, Home 6) | "Day {day} of your quit plan." (`pillar.smokeFree.quitDay`) + "Open your quit plan" | Same | All lines (counts as quit under 1 year, scoring 6.3) |
 | Tobacco question skipped (S3) | "Not added yet" | 5.1 | Gap | Not counted line |
 
-**No points for current smokers (K5, decided 30 Nov 2026; co-signed by Dr. Fatima on 1 Dec 2026).** In the two S2 rows without a passed quit date, slot G shows no area points, counted-parts or part lines: "0 of 13" in the user's biggest area reads as a verdict. The score itself still counts 0 for the area; only the display changes. **Condition of the co-sign:** How your score works says so for everyone (section 14.3, `scoreInfo.smokeFreeQuit`), so the 0 is never hidden from the method.
+**No points for current smokers (K5, decided 30 Nov 2026; co-signed by Dr. Fatima on 1 Dec 2026).** In the three S2 rows without a passed quit date (no plan, quit date ahead, quit day 1), slot G shows no area points, counted-parts or part lines: "0 of 13" in the user's biggest area reads as a verdict. The score itself still counts 0 for the area; only the display changes. **Condition of the co-sign:** How your score works says so for everyone (section 14.3, `scoreInfo.smokeFreeQuit`), so the 0 is never hidden from the method.
+
+**Quit day 1 (decision 54, founder, 1 Dec 2026).** Answers Malik's Q3 ([F8 test plan 1](../qa/f8-test-plan.md)): a plan whose quit date is today is neither "quit date ahead" nor "date passed"; it has its own row above.
+- **When:** today (the check-in day, which starts at 04:00 as everywhere else) **is** the quit date. That covers the setup choice "Today" and the morning a "Tomorrow" or picked date arrives. Day number = check-in days since the quit date + 1, so the quit date is always day 1.
+- **Why no points on day 1:** the user may already have smoked that morning, and showing points for a day that hasn't happened yet would be a promise the score then takes back. Points start from the **first full smoke-free day**: on day 2 the area counts as "quit under 1 year" (scoring spec 6.3, "once the quit date has passed"), and all points lines show as in the row below it.
+- **The message is a start, not a wait.** It names the day first ("Day 1 of your quit plan."), then says plainly when points start. No countdown, no "only", no praise words, no "stay strong", and nothing that says what happens if they smoke today.
+- **A slip on day 1** ("I slipped" in the check-in) changes nothing on this screen: day 2 still shows the points. The status rule (3 or more smoking days in 7 means current again) stays with the scoring spec.
+- Home row: outline pill "Quit plan · day 1 ›" (Home 6, same key with `{day}` = 1); screen reader "Smoke-free. Quit plan, day 1."
+- **Engine (Hirao):** on the quit date, `smokeFree` has `level = quitPlan` and counts 0, as for "quit date ahead"; from the next check-in day it scores as quit under 1 year. Area detail picks the day-1 row from the quit date, not from the points.
+- **Method text follows (K5 condition):** `scoreInfo.smokeFreeQuit` says "0 points until their quit date. From that date…". With decision 54 the points start the day after, so section 14.3 has a proposed change for Dr. Fatima. Same for `pointsFromQuit` ("Points start from your quit date…"), shown before the quit date: proposed below, HW.
+
+| Key | English | Status |
+|---|---|---|
+| `pillar.smokeFree.quitDayOne` (**N**) | Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day. | Halimat, 1 Dec 2026. HW: Dr. Fatima |
+| `pillar.smokeFree.pointsStartTomorrow` (**N**) | Points start tomorrow, after your first full smoke-free day. | Halimat, 1 Dec 2026. HW: Dr. Fatima |
+| `pillar.smokeFree.pointsFromQuit` (**C**, proposed) | Points start the day after your quit date and rise over the years after. | Proposed, HW: Dr. Fatima. Until she signs, the app keeps the approved "Points start from your quit date and rise over the years after." |
+
+- AZ: "Smoke-free" in `quitDayOne` is the area name (G11, AZ "Tütünsüz", never "Siqaretsiz") and takes no suffix; put a noun after it ("Tütünsüz sahəsi üzrə…", Seima). JA: the area name is G11 「たばこなし」, never 「禁煙」 for the area; 「禁煙」 is fine for the quit plan itself (G53, G54), so "Day 1 of your quit plan" can use it. Put 「明日から」 at the start of the second sentence.
+- Test IDs: the next step line uses the card's text; the points line gets **`area.detail.pointsFromQuit`**, one ID on whichever S2 points line shows (`pointsFromQuit` or `pointsStartTomorrow`), so Malik's K5 checks don't depend on the language (his F8 question 2).
 
 **What counts rows for Smoke-free:**
 - `tobaccoStatus` name "Tobacco and nicotine"; status by answer (`pillar.smokeFree.tobaccoStatus.status.*`): never "Never used tobacco or nicotine" · quit "Quit {years, plural, one {# year} other {# years}} ago" · quit under a year "Quit less than a year ago" · vape "Vapes only, no tobacco" · current "Currently smoking" · quit mode "Quit plan · day {day}".
@@ -431,7 +465,7 @@ Order of missing numbers: blood pressure, blood sugar, cholesterol.
 | Top bar | Back | — |
 | Title | "Why {area} matters" | `pillar.why.title` (AZ: `{area}` must not take a suffix; Seima) |
 | Why text | 1-3 sentences per area (table below) | `pillar.<pillarId>.why` **HW** |
-| Research line | "Research: Strong" / "Research: Moderate" / "Research: Early" with the one-line meaning (section 14.2) | `scoreInfo.evidence.label`, `scoreInfo.evidence.<level>`, `scoreInfo.evidence.<level>.meaning` |
+| Research line | "Research: Strong" / "Research: Moderate" / "Research: Early" with the one-line meaning (section 14.2) | `scoreInfo.evidence.label`, `scoreInfo.evidence.<level>`, `scoreInfo.evidenceMeaning.<level>` |
 | Sources heading | "Sources" | `pillar.why.sourcesTitle` |
 | Source list | One row per study: authors, year, journal (never translated); tapping opens the DOI in the in-app browser; offline: "Needs internet" under the list | From the content file (build note 20.4) |
 | Link | "How your score works" | `scoreInfo.title` |
@@ -476,7 +510,7 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 
 | # | Section | Content (English) | Key |
 |---|---|---|---|
-| 1 | Measured line | "{count} of 11 areas measured." (G04); fewer than 6: "{count} of 11 areas measured. Add {missing} more to see your score." · Score off: "Your score is off · Turn it on" (link, same as Home) | `scoreInfo.measuredCount`, `scoreInfo.measuredBuilding` (plural), `home.score.off` |
+| 1 | Measured line | "{count} of 11 areas measured." (G04); fewer than 6: "{count} of 11 areas measured. Add {missing} more to see your score." · Score off: "Your score is off · Turn it on" (link, same as Home; opens the health-data consent screen and returns here, decision 55, section 5.4) | `scoreInfo.measuredCount`, `scoreInfo.measuredBuilding` (plural), `home.score.off` |
 | 2 | What it is | Heading "What the score is". "Your To-the-100 score adds up 11 habit areas linked to a longer, healthier life. Each area's points are based on published research." | `scoreInfo.whatItIsTitle`, `scoreInfo.intro` (**changed**: inventory 253 fixed English) |
 | 3 | What it isn't | Heading "What it isn't". "It's a habits score, not a medical test. It doesn't diagnose anything or predict how long you'll live. Talk to your doctor if you have questions about your health." | `scoreInfo.whatItIsntTitle`, `scoreInfo.whatItIsnt` (Dr. Fatima's wording, F2, 1 Dec 2026) |
 | 4 | How it adds up | Heading "How it adds up". Line "Points for each area, out of 100:". Then four group blocks in Home order, each a heading with its total, then its area rows (14.3) | `scoreInfo.addsUpTitle`, `scoreInfo.addsUpLine`, `scoreInfo.groupPoints` ("{group} · {points} points", inventory 254 fixed) |
@@ -487,16 +521,18 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 | 9 | When it changes | Heading "When your score changes". "Your score is calculated on your phone when you open the app and after you add something. Your first 7 days build your baseline. After that, it's compared with your last weekly review day." | `scoreInfo.updatesTitle`, `scoreInfo.updates` (**changed 1 Dec 2026**: "worked out" → "calculated"; Seima: "worked out" is an idiom that also means "exercised", and it translates badly) |
 | 10 | What changed this week | Only when something changed in the last 7 days (14.4). Heading "What changed this week" | `scoreInfo.whatChanged` (inventory 257, now a heading) |
 | 11 | Links | **Hidden in v1** (K4: the public method page is Coming soon). When the page exists: "Full method and sources" (public page, in-app browser, in the app language; offline: "Needs internet"). Gate it on a method page URL being set in the content file, so it appears without an app change | `scoreInfo.methodLink` (inventory 256; keep the key, not shown in v1) |
-| 12 | Version line | "Method version {version} · {date}" (secondary), from the scoring config | `scoreInfo.version` |
+| 12 | Version line | **Now (as built):** "Method version {version}" (secondary). **Once the scoring config has `releasedOn`:** "Method version {version} · {date}". Both values come from the scoring config: `version` and the new `releasedOn` (ISO date the config version was locked; Hirao adds it in `core-scoring`, S3). `{date}` is a full date in the app language (`Intl.DateTimeFormat`, day, long month, year: "1 December 2026"; AZ "1 dekabr 2026"; JA 「2026年12月1日」). `{version}` is shown without the internal "v" ("Method version 1", not "v1"). Never the date the phone calculated the score | `scoreInfo.version` (**C** when the date arrives: one change, Seima) |
 | 13 | Footer | "A habits score, not a medical test." | `scoreInfo.footer` (inventory 258, G62, exists in batch 1) |
 
 ### 14.2 Research words (evidence level)
 
 | Level | Word on screen | Meaning line | Keys |
 |---|---|---|---|
-| `strong` | Strong | "Many large studies over many years point the same way." | `scoreInfo.evidence.strong`, `.strong.meaning` |
-| `moderate` | Moderate | "Large studies point the same way, with some open questions." | `scoreInfo.evidence.moderate`, `.moderate.meaning` (was `good`; F1) |
-| `early` | Early | "Fewer studies so far, so the area has fewer points." | `scoreInfo.evidence.early`, `.early.meaning` |
+| `strong` | Strong | "Many large studies over many years point the same way." | `scoreInfo.evidence.strong`, `scoreInfo.evidenceMeaning.strong` |
+| `moderate` | Moderate | "Large studies point the same way, with some open questions." | `scoreInfo.evidence.moderate`, `scoreInfo.evidenceMeaning.moderate` (was `good`; F1) |
+| `early` | Early | "Fewer studies so far, so the area has fewer points." | `scoreInfo.evidence.early`, `scoreInfo.evidenceMeaning.early` |
+
+The meaning keys are `scoreInfo.evidenceMeaning.<level>`, a sibling of `scoreInfo.evidence`, not `scoreInfo.evidence.<level>.meaning`: a key can't be both a string and a branch (S1, as Sulaman built it).
 
 - Shown as "Research: Strong" (`scoreInfo.evidence.label`, "Research: {level}"). Plain text, no pill, no colour, no stars or bars, so it can't be confused with a level word.
 - **"Moderate", not "Good" (F1, Dr. Fatima, 1 Dec 2026).** "Good" is a level word (G25), so the middle research word is "Moderate". It is **never shown without "Research:" in front**, so it can't read as "moderate drinking" (on the Alcohol line it reads "Research: Moderate"). Never in a pill. Seima: AZ and JA must use a root different from the level word "Good" (G25) and from any word for moderate drinking (for example JA research 「中程度」, never 「適度」).
@@ -509,6 +545,7 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 - Area rows under it, in Home order, each **one button** (48 pt or more) to that area's detail: line 1 area name (body); line 2 secondary "Up to {weight} points · Research: {level}" (`scoreInfo.areaRow`). Chevron at the end (decorative).
 - Fitness and strength adds a third line: "Functional test (2 points): coming soon" (`scoreInfo.fitnessComingSoon`).
 - **Smoke-free adds a third line (K5 condition, Dr. Fatima, 1 Dec 2026):** "For people who smoke, this area counts 0 points until their quit date. From that date it gives part of the points, with more after 1, 5 and 15 years." (`scoreInfo.smokeFreeQuit`; **changed 1 Dec 2026** to Dr. Fatima's co-signed wording, [version scheme 2](../compliance/version-scheme-and-lawyer-pack-2026-12-01.md#2-k5-smoke-free-disclosure-scoreinfosmokefreequit), because the points rise in steps, not every year). Keep "people who smoke": vaping alone scores 3, not 0, so never widen it to "smoke or vape". The 1, 5 and 15 years are the quit-year bands of the `smokeFree` scoring config (scoring spec 6.3); if the bands change, this string changes with them (HW). It is general method text, the same for every user, so the screen still shows nobody's own state. It is the one place the 0 is said, because area detail hides the points for current smokers (section 11).
+  - **Proposed change for decision 54 (HW, Dr. Fatima; not shipped until she signs):** "For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years." The approved text says "until their quit date. From that date…", which is one day off now that day 1 has no points. Since this line is the condition of the K5 co-sign, it must stay exactly true.
 - No user levels or points in these rows (this screen explains the method; Home and area detail show the user's state). Rows look the same in every state.
 
 ### 14.4 What changed this week
@@ -606,6 +643,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 | Key | English | Seima | Flags |
 |---|---|---|---|
 | `pillar.detail.nextStepTitle` | Your next step | E (inventory 259) | GL G42 |
+| `pillar.detail.notAddedYet` | Not added yet | N (in `en.ts` since #104; S2) | GL G27 |
 | `pillar.detail.addNow` | Add now | E (260) | — |
 | `pillar.detail.addHelper` | Areas you haven't added don't lower your score. | N | GL G43 |
 | `pillar.detail.levelBuilding` | Building · {progress} | N | PZ |
@@ -664,7 +702,8 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 3. **Dr. Fatima first (HW), then Seima:** the 11 why lines (F9), `pillar.healthNumbers.askDoctor` (F7), `pillar.alcohol.pattern.nonDrinker`.
    - **Approved English (Dr. Fatima, 1 Dec 2026), ready for Seima:** `scoreInfo.smokeFreeQuit` (new, K5 condition, inventory 585) "For people who smoke, this area counts 0 points until their quit date. From that date it gives part of the points, with more after 1, 5 and 15 years." and `pillar.smokeFree.pointsFromQuit` (changed, inventory 523) "Points start from your quit date and rise over the years after."
    - **Ruled (Dr. Fatima, 1 Dec 2026), ready for Seima and Sulaman:** `pillar.smokeFree.risesEachYear` (inventory 517) "Your points go up at 1, 5 and 15 years after quitting. Nothing else to add here." and `pillar.smokeFree.why` (inventory 538) "Being smoke-free is the habit most strongly linked to a longer, healthier life. After quitting, the points go up at 1, 5 and 15 years." Not "over the years": this line is shown to everyone who quit, including people who quit 15 or more years ago, whose points no longer rise. The key name stays `risesEachYear` (renaming costs more than it saves); the text is what counts. The AZ and JA drafts say "hər il" / 「毎年」 and must be redrafted. HW: the 1, 5 and 15 follow the `smokeFree` config bands.
-4. **Approved English, ready for Seima (Dr. Fatima, 1 Dec 2026):** `scoreInfo.whatItIsnt` (F2), `scoreInfo.evidence.*` with `moderate` replacing `good` (F1), `pillar.smokeFree.home.noOne` / `.someone` (F8), `focusIdea.smokeFree.smokeFreeHome` (F8). Also the ICU plural on `target` for `home.focus.days`, `.reached` and `.startsToday`, exact English in [weekly review 8.1](weekly-review.md#81-the-focus-library-check-type-and-target-one-off-ideas-1-dec-2026).
+   - **New for decision 54 (Halimat, 1 Dec 2026), Dr. Fatima first (HW), then Seima:** `pillar.smokeFree.quitDayOne`, `pillar.smokeFree.pointsStartTomorrow` (section 11); proposed changes to `pillar.smokeFree.pointsFromQuit` (section 11) and `scoreInfo.smokeFreeQuit` (section 14.3).
+4. **Approved English, ready for Seima (Dr. Fatima, 1 Dec 2026):** `scoreInfo.whatItIsnt` (F2), `scoreInfo.evidence.*` and `scoreInfo.evidenceMeaning.*` with `moderate` replacing `good` (F1), `pillar.smokeFree.home.noOne` / `.someone` (F8), `focusIdea.smokeFree.smokeFreeHome` (F8). Also the ICU plural on `target` for `home.focus.days`, `.reached` and `.startsToday`, exact English in [weekly review 8.1](weekly-review.md#81-the-focus-library-check-type-and-target-one-off-ideas-1-dec-2026).
 6. **Changed English (1 Dec 2026, Seima's points):** `pillar.body.bmi.gapHeight` "Add your height in Me"; `pillar.healthNumbers.gapExpired` (**N**, split from `pillar.detail.gapExpired`) "Last added {monthYear}. Add a reading from the last 12 months."; `scoreInfo.updates` "Your score is calculated on your phone when you open the app and after you add something. Your first 7 days build your baseline. After that, it's compared with your last weekly review day."
 5. Inventory updates: 253 and 255 changed, 262 and 263 retired, 265 and 266 split.
 
@@ -680,7 +719,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments
 | Next step | `area.detail.nextStep` | `area.detail.nextStep.makeFocus`, `.nextStep.addNow`, `.nextStep.startCheckIn`, `.nextStep.checkSettings`, `.nextStep.addReading`, `.nextStep.seeFocus`, `.nextStep.turnOn`, `.nextStep.startQuit`, `.nextStep.openQuit`, `.nextStep.allPoints`, `.nextStep.isFocus` |
 | What counts | `area.detail.whatCounts` | Part rows `area.detail.part.<componentId>` (for example `area.detail.part.steps`); add links `area.detail.addPart.<componentId>`; `area.detail.gapHelper` |
 | Your data | `area.detail.data` | Rows `area.detail.data.row0` … `.row6` (newest first) |
-| Points | `area.detail.points` | `area.detail.points.part.<componentId>`, `area.detail.weight`, `area.detail.source`, `area.detail.latest`, `area.detail.whyMatters`, `area.detail.howScoreWorks`, `area.detail.pointsHidden` |
+| Points | `area.detail.points` | `area.detail.points.part.<componentId>`, `area.detail.weight`, `area.detail.source`, `area.detail.latest`, `area.detail.whyMatters`, `area.detail.howScoreWorks`, `area.detail.pointsHidden`, `area.detail.pointsFromQuit` (new, 1 Dec 2026: the Smoke-free S2 points line, either text, section 11) |
 | Health numbers rows | | `area.detail.reading.bloodPressure` (`bloodSugar`, `cholesterol`); `area.detail.readingTarget.<number>` (the target line button); `area.detail.readingAdd.<number>` |
 | Target answer sheet | `area.target` | `area.target.answer.yes`, `.answer.no`, `.answer.notSure`, `area.target.close` |
 | Change focus sheet | `area.changeFocus` | `area.changeFocus.confirm`, `.keep`, `.close` |
@@ -745,8 +784,9 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 20. Change the target answer from the row: sheet with three answers; choose "Yes"; points rise; the row says "Yes".
 21. Blood pressure reading 13 months old: "Last added {month year}. Add a reading from the last 12 months."; not counted.
 22. Current smoker: pill "Quit plan", "Start a quit plan" primary, no points lines, "Points start from your quit date…". Vape only: level pill and "A quit plan works for vaping too…". Quit mode day 12: "Day 12 of your quit plan." and "Open your quit plan".
+22a. **Quit day 1 (decision 54):** start a quit plan with "Today": back on area detail, pill "Quit plan · day 1", next step "Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day." with "Open your quit plan"; no points lines; `area.detail.pointsFromQuit` reads "Points start tomorrow, after your first full smoke-free day."; Home row "Quit plan · day 1". Move the clock past 04:00 the next day: pill "Quit plan · day 2", "Day 2 of your quit plan.", all points lines shown. A plan with "Tomorrow": the first day shows the quit-date-ahead row, the next day the day-1 row. "I slipped" on day 1: day 2 still shows the points.
 23. Non-drinker: "You told us you don't drink"; no data list; no alcohol-free count.
-24. Score consent off: Home shows no Today Sleep or Steps row (`home.today.sleepRow`, `home.today.stepsRow` not visible). Me → How your score works → `scoreInfo.area.sleep` opens Sleep with no level, "Your score is off" card with "Turn it on" link, no data, Points shows the weight line only; Turn it on → consent → back to Sleep in its normal state.
+24. Score consent off: Home shows no Today Sleep or Steps row (`home.today.sleepRow`, `home.today.stepsRow` not visible). Me → How your score works → `scoreInfo.area.sleep` opens Sleep with no level, "Your score is off" card with "Turn it on" link, no data, Points shows the weight line only; Turn it on → the health-data consent screen (onboarding screen 3's consent, with Back) → agree → back to Sleep in its normal state; AI reading still Off in Me. Again with "Not now": back to the same "Your score is off" card (decision 55).
 25. How your score works: four groups with 39 · 34 · 17 · 10, eleven area rows with "Up to … points · Research: …", Fitness shows "Functional test (2 points): coming soon"; Smoke-free shows "For people who smoke, this area counts 0 points until their quit date…" (K5 condition); the middle research word is "Research: Moderate", never "Good" (F1); "What it isn't" reads "…doesn't diagnose anything or predict how long you'll live…" (F2); level lines; footer "A habits score, not a medical test."
 26. Fewer than 6 areas: How your score works line "5 of 11 areas measured. Add 1 more to see your score."
 27. Scoring config update within 7 days: Home "See what changed" opens How your score works scrolled to What changed this week with the release lines. Older than 7 days: section hidden, screen opens at the top.
@@ -775,3 +815,7 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 | F7 | **Health numbers:** the "Not sure" helper "Ask your doctor what your target is." and the expired line "Last added {month year}. Add a reading from the last 12 months." (English changed 1 Dec 2026 from "from this year", Seima) | Dr. Fatima, before release |
 | F8 | **Resolved (Dr. Fatima, 1 Dec 2026).** Home lines "Your answer: someone smokes inside your home" / "Your answer: no one smokes inside your home"; focus idea "Talk with the people you live with about smoking outside" (tap, target 1 day, so it works with focus-day counting). Section 11 | — |
 | F9 | **The 11 why lines** in section 12 | Dr. Fatima, before release |
+| F10 | **Decision 54 copy (new, 1 Dec 2026):** `pillar.smokeFree.quitDayOne`, `pillar.smokeFree.pointsStartTomorrow`, and the proposed one-day corrections to `pillar.smokeFree.pointsFromQuit` and `scoreInfo.smokeFreeQuit` (sections 11, 14.3) | Dr. Fatima, then Seima |
+| S1 | **Answered (Halimat, 1 Dec 2026).** Research meaning keys are `scoreInfo.evidenceMeaning.<level>`, as built. Sections 12, 14.2 | — |
+| S2 | **Answered (Halimat, 1 Dec 2026).** The visible "Not added yet" is `pillar.detail.notAddedYet`, as built. Sections 4.2, 6.2, 18.1 | — |
+| S3 | **Answered (Halimat, 1 Dec 2026).** The method date is a new `releasedOn` field in the scoring config (Hirao). Until it exists the version line has no date, as built. Section 14.1 row 12 | Hirao (`releasedOn`), then Sulaman and Seima |

@@ -33,6 +33,8 @@
 2. "What usually makes you want to smoke?" chips: Coffee · After meals · Stress · With friends · Alcohol · Driving · Other.
 3. "Price of a pack" (for money saved), optional.
 
+**Day 1 (decision 54, 1 Dec 2026):** the quit date is always day 1. On that day Smoke-free shows no points and the "Day 1" message; points start the next day, after the first full smoke-free day ([pillar detail 11](pillar-detail.md#11-smoke-free)).
+
 **Daily:** the check-in shows "Smoke-free today?" Yes · I slipped. Slips: "That's okay. Every smoke-free day still counts." Status rule follows the scoring spec (3 or more smoking days in 7 means current again).
 
 **Quit plan screen:**
@@ -60,6 +62,45 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
 9. Language and units.
 10. Help and contact; About; Terms.
+
+### App lock (decision 52, 1 Dec 2026)
+
+Halimat, 1 Dec 2026. Built in F15; the technical rules are in [Hirao's F15 plan 3](../architecture/f15-privacy-and-account-plan.md#3-app-lock) (overlay, privacy cover, allowlist). This section is the screen behaviour and copy. **Decision 52 (founder):** the app locks again after **60 seconds** away (answers the F15 plan's question 1).
+
+**When it locks** (only while app lock is on; it is off by default):
+- On a cold start, always.
+- On return after **60 seconds or more** in the background, counted from the moment the app went to the background. Under 60 seconds: no lock, the user is exactly where they were.
+- **Not** for short interruptions that leave the app visible or "inactive": the Control Centre or notification shade, an incoming-call banner, the system Face ID prompt itself. The privacy cover still shows in the app switcher (score display rules H17).
+- If the time away can't be measured reliably (the phone's clock moved), lock.
+
+**What the user keeps:** the lock is an overlay, not a new route. After unlocking they're back on the same screen with the same scroll, including a half-done check-in or a typed meal that wasn't saved yet. A notification or link tapped while locked opens after unlock (pillar detail 2.3). This keeps a daily check-in under 20 seconds even after the phone rang.
+
+**Lock screen layout** (one column, centred, no personal data, nothing from the screen under it):
+1. App name.
+2. Title "To-the-100 is locked" (`appLock.title`, heading).
+3. Primary button "Unlock" (`appLock.unlock`), full width, 48 pt. One word on every phone; the system prompt itself names Face ID, Touch ID, fingerprint or the passcode.
+4. Text link "Need help?" (`help.link`, exists), 48 pt, under the button; opens Need help without unlocking ([need help 2](need-help.md#2-how-to-reach-it)).
+
+- **The system prompt opens by itself** once when the lock screen appears, so most people unlock with no tap. If they cancel it or it fails, the prompt closes and the lock screen shows one calm line under the title: "Still locked. Tap Unlock to try again." (`appLock.stillLocked`), announced. No red, no shake, no count of attempts; the phone's own system handles repeated failures.
+- No "Forgot?" link and no app PIN: the phone's passcode is always the fallback.
+- Screen reader: focus on the title; order title, (still locked line), Unlock, Need help?. Text 17 pt and up, wraps at 200% with nothing cut off; the button stays on the first screen. Reduced motion: no animation.
+
+**Turning it on and off** (Me → Privacy and data, and onboarding 9a):
+
+| Key | English |
+|---|---|
+| `me.privacy.appLock` (row) | App lock |
+| `me.privacy.appLock.helper` | Asks for your phone's screen lock when you open the app, or come back after 1 minute away. |
+| `appLock.needsScreenLock` | To use app lock, first set up a screen lock on your phone. |
+| `appLock.turnedOffNotice` | App lock is off because this phone has no screen lock now. You can turn it on again in Me after you set one up. |
+
+- The toggle asks for the phone's own authentication once, both to turn it on and to turn it off; cancelled means unchanged. No screen lock on the phone: the toggle stays off and `needsScreenLock` shows under it.
+- `turnedOffNotice`: a one-time dialog with "OK" (`common.ok`, **new**: no OK key exists yet), the next time the app opens after the screen lock was removed.
+- The helper says "1 minute" from the same constant as the code (`appLockGraceSeconds`); if the constant changes, the copy changes.
+
+**Test IDs** (new first segment `lock`, Malik to register in e2e 3; none equals a key): `lock.screen`, `lock.title`, `lock.unlock`, `lock.stillLocked`, `lock.needHelp`; `me.privacy.appLock` with `.on` / `.off`, `me.privacy.appLock.needsScreenLock`; dialog `lock.turnedOff` with `lock.turnedOff.ok`.
+
+**Tests (Malik):** away 59 s, no lock; 60 s, lock; cold start, lock; Control Centre pulled down for 2 minutes, no lock; cancel the prompt, "Still locked" line, Unlock works; a half-filled check-in is still there after unlock; Need help opens while locked and Back returns to the lock screen; a notification tap while locked opens its screen after unlock; AZ and JA at 200% on 360 x 800 with nothing cut off.
 
 **Delete account:** two steps ("Delete everything?" then confirm). Explains what is deleted and that it can't be undone; cancels subscription guidance link to the app store.
 
@@ -161,7 +202,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Item | `me.privacy.deleteHealth.kept.settings` (new) | Your settings, reminders and buddies | Always |
 | Item | `me.privacy.deleteHealth.kept.choices` (new; **changed by Dr. Fatima**: no unconfirmed legal duty) | A record of what you agreed to and turned off. We keep it to show we followed your choices. | Always |
 | Item | `me.privacy.deleteHealth.kept.healthApp` (new) | Everything in {healthApp}. We only delete our copy. | Always |
-| Line | `me.privacy.deleteHealth.restartLine` (new; **changed by Dr. Fatima**: says plainly what comes back, and how to stop it) | Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from today on. To stop that, turn off health information first. | Only while health information is **on**. "From today on" matches Hirao's F15 plan 5.2 (`healthImportSince`: past days are not re-imported). If Kataoka decides otherwise (his question 2), this line changes |
+| Line | `me.privacy.deleteHealth.restartLine` (new; **changed by Dr. Fatima**: says plainly what comes back, and how to stop it) | Your score will start again from the beginning, and the app will copy steps and sleep from {healthApp} again, from now on. To stop that, turn off health information first. | Only while health information is **on**. **Changed 1 Dec 2026 (Dr. Fatima):** "from now on", not "from today on". The import restarts from the moment of deletion (Hirao's F15 plan 5.2, `healthImportSince`), not from midnight, which would copy back the steps the user just deleted. If Kataoka decides otherwise (his question 2), this line changes |
 | Line | `me.privacy.deleteHealth.exportLine` (new) | To keep a copy, export your data first. ("export your data" is a link to Export my data) | Only once Export my data exists (F15) |
 | Line | `me.privacy.deleteHealth.undoLine` (new) | This can't be undone. | Always, last line before the footer |
 | Primary | `me.privacy.deleteHealth.continue` (new) | Continue | Always |

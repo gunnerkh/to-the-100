@@ -114,7 +114,7 @@ Default layout: ring at the start, text column beside it, vertically centred; th
 
 | Target | Goes to | Notes |
 |---|---|---|
-| Whole card (one button) | How your score works. Building state: Areas to add. Consent off: the score consent screen, then back to Home | Screen reader label from the decision table, then "Button" |
+| Whole card (one button) | How your score works. Building state: Areas to add. Consent off: the health-data consent screen (onboarding screen 3's consent on its own, with Back; decision 55, [pillar detail 5.4](pillar-detail.md#54-score-off-s1)), then back to Home | Screen reader label from the decision table, then "Button" |
 | "See why" (in the trend line) | Progress → Why my score moved | Separate target, 48 pt tall hit area, read after the card ("See why, link") |
 | "See what changed" | How your score works → What changed this week | Same as See why |
 | "How it works" | How your score works | Visual cue only when the card already goes there; a separate link in the building and consent-off states |
@@ -179,6 +179,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 | Not measured | "—" (no pill) | "Purpose, not added yet. Button." (G27) |
 | Current smoker, no quit plan | Outline pill "Quit plan ›" | "Smoke-free. Quit plan. Button." |
 | Quit mode | Outline pill "Quit plan · day 12 ›" | "Smoke-free. Quit plan, day 12. Button." |
+| Quit mode, today is the quit date (decision 54) | Outline pill "Quit plan · day 1 ›" (the quit date is always day 1; no points that day, [pillar detail 11](pillar-detail.md#11-smoke-free)) | "Smoke-free. Quit plan, day 1. Button." |
 
 - **Never** points, trend arrows, colour without its word, or red. "—" never becomes 0.
 - **Wrapping:** when the name and label don't fit on one line (Azerbaijani "Dözümlülük və güc" + "Başlanğıc", or any large text), the label moves to its own line, end-aligned. Nothing truncates.
