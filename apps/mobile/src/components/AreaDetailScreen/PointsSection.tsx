@@ -1,0 +1,74 @@
+import type { ComponentResult, PillarResult } from '@tothe100/core-scoring'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View } from 'react-native'
+import { partNameKey, partPointsFor, roundHalfUp, type AreaState } from '../../areaDetail'
+import { spacing } from '../../consts'
+import { AppText, TextLink } from '../OnboardingParts'
+import type { OpenAreaLink } from './types'
+
+export type PointsSectionProps = {
+  pillar: PillarResult
+  state: AreaState
+  area: string
+  parts: readonly ComponentResult[]
+  sources: string
+  hidePoints: boolean
+  wheelchair: boolean
+  onOpen: OpenAreaLink
+}
+
+const Line = ({ text, testID }: { text: string; testID?: string }) => (
+  <View testID={testID}>
+    <AppText variant="secondary">{text}</AppText>
+  </View>
+)
+
+// Slot G (section 8): small text after everything else. The area's weight and the user's points inside it (K1);
+// never the area's share of today's total.
+export const PointsSection = ({ pillar, state, area, parts, sources, hidePoints, wheelchair, onOpen }: PointsSectionProps) => {
+  const { t } = useTranslation()
+  const isMeasured = state === 'partial' || state === 'full'
+  const partPoints = partPointsFor(parts)
+  const measuredParts = parts.filter((part) => part.earned !== null)
+
+  const pointLines = () => {
+    if (!isMeasured) return null
+    if (hidePoints) return <Line text={t('pillar.body.pointsHidden')} testID="area.detail.pointsHidden" />
+    return (
+      <>
+        <Line text={t('pillar.detail.points', { points: roundHalfUp(pillar.earned), max: pillar.available })} />
+        {pillar.available < pillar.weight ? <Line text={t('pillar.detail.pointsCounted')} /> : null}
+        {measuredParts.map((part) => (
+          <Line
+            key={part.id}
+            testID={`area.detail.points.part.${part.id}`}
+            text={t('pillar.detail.partPoints', { part: t(partNameKey(pillar.id, part.id, wheelchair)), points: partPoints.get(part.id) ?? 0, max: part.max })}
+          />
+        ))}
+      </>
+    )
+  }
+
+  return (
+    <View testID="area.detail.points" style={styles.section}>
+      <AppText variant="secondary" accessibilityRole="header">
+        {t('pillar.detail.pointsTitle')}
+      </AppText>
+      {pointLines()}
+      <Line text={t('pillar.detail.weight', { area, weight: pillar.weight })} testID="area.detail.weight" />
+      {/* K5 (co-signed by Dr. Fatima): no points lines for current smokers, only when points start. */}
+      {state === 'quitPlan' ? <Line text={t('pillar.smokeFree.pointsFromQuit')} /> : null}
+      {state === 'notAdded' || state === 'building' ? <Line text={t('pillar.detail.notCounted')} /> : null}
+      {isMeasured ? <Line text={t('pillar.detail.source', { sources })} testID="area.detail.source" /> : null}
+      {/* TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. */}
+      <TextLink label={t('pillar.detail.whyMatters')} onPress={() => onOpen({ to: 'why', pillar: pillar.id })} testID="area.detail.whyMatters" />
+      <TextLink label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="area.detail.howScoreWorks" />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  section: {
+    gap: spacing.item,
+  },
+})

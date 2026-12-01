@@ -1,0 +1,162 @@
+import type { TranslationKey } from '@tothe100/core-i18n'
+import type { PillarId } from '@tothe100/core-scoring'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View } from 'react-native'
+import type { AreaAction, NextStep } from '../../areaDetail'
+import type { FocusIdea } from '../../consts'
+import { radius, spacing } from '../../consts'
+import { useThemeColors } from '../../hooks'
+import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
+import type { AreaLink, OpenAreaLink } from './types'
+
+const actionLabelKeys: Record<AreaAction, TranslationKey> = {
+  checkIn: 'home.startCheckIn',
+  checkSettings: 'home.checkSettings',
+  addNow: 'pillar.detail.addNow',
+  addReading: 'pillar.healthNumbers.addReading',
+  startQuit: 'pillar.smokeFree.startQuit',
+}
+
+const actionTestIDs: Record<AreaAction, string> = {
+  checkIn: 'area.detail.nextStep.startCheckIn',
+  checkSettings: 'area.detail.nextStep.checkSettings',
+  addNow: 'area.detail.nextStep.addNow',
+  addReading: 'area.detail.nextStep.addReading',
+  startQuit: 'area.detail.nextStep.startQuit',
+}
+
+export const linkForAction = (action: AreaAction, pillar: PillarId): AreaLink => {
+  switch (action) {
+    case 'checkIn':
+      return { to: 'checkIn' }
+    case 'checkSettings':
+      return { to: 'connectedData' }
+    case 'startQuit':
+      return { to: 'quitPlan' }
+    case 'addNow':
+    case 'addReading':
+      return { to: 'areasToAdd', pillar }
+  }
+}
+
+export type NextStepCardProps = {
+  step: NextStep
+  pillar: PillarId
+  area: string
+  onOpen: OpenAreaLink
+  onMakeFocus: (idea: FocusIdea) => void
+}
+
+// Slot D (section 5): the only card on the screen, and the only place a primary button can be.
+export const NextStepCard = ({ step, pillar, area, onOpen, onMakeFocus }: NextStepCardProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+
+  const button = (action: AreaAction, label?: string) => (
+    <PrimaryButton
+      label={t(actionLabelKeys[action])}
+      accessibilityLabel={label}
+      onPress={() => onOpen(linkForAction(action, pillar))}
+      testID={actionTestIDs[action]}
+    />
+  )
+
+  const body = (() => {
+    switch (step.kind) {
+      case 'scoreOff':
+        return (
+          <>
+            <AppText>{t('pillar.detail.scoreOffBody')}</AppText>
+            <TextLink label={t('pillar.detail.scoreOffTurnOn')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="area.detail.nextStep.turnOn" />
+          </>
+        )
+      case 'add': {
+        const number = step.number ? t(`pillar.healthNumbers.${step.number}.name`) : null
+        const params = step.number && step.number !== 'bloodPressure' ? { number: t(`pillar.healthNumbers.${step.number}.nameInSentence`) } : {}
+        return (
+          <>
+            <AppText>{t(step.lineKey, params)}</AppText>
+            {step.action !== 'addReading' ? <AppText variant="secondary">{t('pillar.detail.addHelper')}</AppText> : null}
+            {button(step.action, number ? t('pillar.healthNumbers.addReadingA11y', { number }) : undefined)}
+          </>
+        )
+      }
+      case 'building':
+        return (
+          <>
+            <AppText>
+              {t('pillar.detail.buildingLine', {
+                progress: t('pillar.detail.progress', { ...step.progress }),
+                area,
+                need: step.progress.need,
+                unit: step.progress.unit,
+              })}
+            </AppText>
+            {step.helper === 'doneToday' ? <AppText variant="secondary">{t('pillar.detail.buildingDoneToday')}</AppText> : null}
+            {step.helper === 'auto' ? <AppText variant="secondary">{t('pillar.detail.buildingAuto')}</AppText> : null}
+            {step.action ? button(step.action) : null}
+          </>
+        )
+      case 'focus':
+        return (
+          <View testID="area.detail.nextStep.isFocus" style={styles.lines}>
+            <AppText variant="secondary">{t('home.focus.titleNone')}</AppText>
+            <AppText>{t(step.actionKey)}</AppText>
+            <AppText variant="secondary">{t('home.focus.days', { done: step.daysDone, target: step.target })}</AppText>
+            <TextLink label={t('pillar.detail.seeFocus')} onPress={() => onOpen({ to: 'focusDetail' })} testID="area.detail.nextStep.seeFocus" />
+          </View>
+        )
+      case 'allPoints':
+        return (
+          <View testID="area.detail.nextStep.allPoints" style={styles.lines}>
+            <AppText>{t('pillar.detail.allPoints', { points: step.points })}</AppText>
+            {step.addPart ? (
+              <TextLink label={t('pillar.detail.addNow')} onPress={() => onOpen(linkForAction(step.addPart ?? 'addNow', pillar))} testID="area.detail.nextStep.addNow" />
+            ) : null}
+          </View>
+        )
+      case 'idea': {
+        const action = t(step.idea.labelKey)
+        return (
+          <>
+            <AppText>{action}</AppText>
+            <PrimaryButton
+              label={t('common.makeItMyFocus')}
+              accessibilityLabel={t('pillar.detail.makeFocusA11y', { action })}
+              onPress={() => onMakeFocus(step.idea)}
+              testID="area.detail.nextStep.makeFocus"
+            />
+          </>
+        )
+      }
+      case 'info':
+        return (
+          <>
+            <AppText>{t(step.lineKey)}</AppText>
+            {step.action ? button(step.action) : null}
+          </>
+        )
+      case 'nothing':
+        return <AppText>{t('pillar.detail.nothingToChange')}</AppText>
+    }
+  })()
+
+  return (
+    <View testID="area.detail.nextStep" style={[styles.card, { borderColor: themeColors.border }]}>
+      <AppText variant="question">{t(step.kind === 'scoreOff' ? 'pillar.detail.scoreOffTitle' : 'pillar.detail.nextStepTitle')}</AppText>
+      {body}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderWidth: 1,
+    borderRadius: radius.card,
+    padding: spacing.card,
+    gap: spacing.item,
+  },
+  lines: {
+    gap: spacing.item,
+  },
+})

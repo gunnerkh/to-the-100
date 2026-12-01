@@ -23,7 +23,16 @@ const HomeRoute = () => {
       router.push('/focus-picker')
       return
     }
-    router.push({ pathname: '/not-built', params: { target: link.to === 'area' ? `area.${link.pillar}` : link.to } })
+    // Area detail and How your score works (pillar-detail 2.1). What changed scrolls there once it is built.
+    if (link.to === 'area') {
+      router.push({ pathname: '/area/[pillar]', params: { pillar: link.pillar } })
+      return
+    }
+    if (link.to === 'howScoreWorks' || link.to === 'whatChanged') {
+      router.push(link.to === 'whatChanged' ? { pathname: '/how-score-works', params: { section: 'whatChanged' } } : '/how-score-works')
+      return
+    }
+    router.push({ pathname: '/not-built', params: { target: link.to } })
   }
 
   return <HomeScreen onOpen={open} />

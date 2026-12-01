@@ -63,6 +63,10 @@ const RootLayout = () => {
                       step, so the edge swipe is off rather than leaving the whole review. */}
                   <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />
                   <Stack.Screen name="focus-picker" options={{ gestureEnabled: false }} />
+                  {/* Area detail, Why this matters and How your score works: pushed, Back and the edge swipe pop (pillar-detail 2.2). */}
+                  <Stack.Screen name="area/[pillar]/index" />
+                  <Stack.Screen name="area/[pillar]/why" />
+                  <Stack.Screen name="how-score-works" />
                 </Stack>
               </MealLogProvider>
             </CheckInProvider>
