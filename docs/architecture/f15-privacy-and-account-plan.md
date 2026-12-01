@@ -101,6 +101,8 @@ export type PrivacyActions = { deleteHealthData: DeleteHealthData; deleteAccount
 - `server`: the result of `export-data` (`export_user_data(uid)`: every registered table, tombstones included) when signed in and online, otherwise `null` with `"serverIncluded": false`. Kept as a separate section, not merged: merging would need sync logic in the export, and two copies of the same row are easy to read.
 - No raw Health samples (we never store them), no photos, no audio (we never keep them).
 
+**What the phone keeps from Health (checked in the code, 1 Dec 2026).** No raw samples, on the phone or the server. `platform-health` reads samples from Apple Health or Health Connect when needed and reduces them in memory to day values (`dailySteps.ts`, `sleepNights.ts`); no local table holds samples (the migrations in `platform-storage/src/consts/migrations.ts` have none, and there is no local `health_daily` table yet). The only Health-derived values stored are the night the user **confirmed** in the check-in (`checkins.sleep_start`, `sleep_end`, local only, not synced) and, once built, the day totals in `health_daily`. So compliance 3.4's row "Raw Health samples ... Phone only (encrypted database)" and the privacy policy's "detailed records are kept on the phone" are wrong: the samples stay in Apple Health or Health Connect, and we keep only day totals and confirmed sleep times. Dr. Fatima corrects both to match. A test in `platform-storage` keeps it true: no local table has a column for a sample id, a sample time series or a heart-rate value.
+
 **Flow.** Me → Privacy and data → Export my data → device authentication when app lock is on → "Preparing…" → the system share sheet. Allowed with the health consent off: the right of access doesn't depend on that consent, and building the file isn't scoring.
 
 **File handling.** Written to `cacheDirectory/export/` (not backed up on iOS; Android backups are off), with iOS file protection `complete`. Deleted when the share sheet closes, and the folder is emptied on every app start, in case the app was killed in between. The sheet says once that the file isn't encrypted once it leaves the app (Halimat's copy).
@@ -148,6 +150,12 @@ After commit: lab files deleted (the flag is cleared only when every file is gon
 The transaction makes a crash safe: either nothing was deleted (the user sees the data and can try again) or all of it was, with the pending flag set.
 
 **Health import after deletion (decision 53, 1 Dec 2026).** Past Health days are never imported again after "Delete my health information". If the health consent is on, the next Health read would copy the past 30 days back from Apple Health or Health Connect; `healthImportSince` (the time of the deletion) stops that: `platform-health` reads only from that time on, on every later read. New days still come in while health is on, and if health is off at the time of deletion and turned on later, only days after the deletion are read. The user's score builds again from new data ("from today on"; Dr. Fatima supports no re-import, item 4). `healthImportSince` is cleared only by the sign-out or account-deletion wipe. Test: delete, then a Health read with 30 days of fake samples imports only samples after the deletion time.
+
+**The erase time also lives on the server (Dr. Fatima, 1 Dec 2026).** A phone-only `healthImportSince` is lost on a new phone, a reinstall or a sign-out and sign-in, and the first Health read would then bring the deleted days back. So:
+- **Server (Gunduz, with the epoch migration, 5.3).** `private.health_epochs.erased_at` is the record (already planned; no new column, the allow-list stays `user_id`, `epoch`, `erased_at`). New **`public.health_import_since() returns timestamptz`**: `security definer`, `stable`, `search_path = ''`, executable by `authenticated`, returns the caller's `erased_at` or null. It needs no health consent (it is what makes a later Health read safe). `erase_my_health_data()` keeps `erased_at` at the latest erase.
+- **Phone (Gunduz, below the seam).** On every signed-in start where this database has not yet confirmed it (a new binding: first sign-in, a reinstall, sign-in after the sign-out wipe), the app calls `health_import_since()` and stores `healthImportSince = max(local, server)` in `sync_state`, with `healthImportSinceCheckedFor = <user id>`. **No Health read runs before that check succeeds** on a signed-in install: offline, Health waits (Home shows the "no data yet" state, nothing is imported); it fails closed. After the check, later reads use the stored value with no network call. A local erase that is still `healthErasePending` already has the newer local time, so `max` keeps it.
+- **Phone-only beta (no account).** There is no server copy, so a reinstall or a new phone loses the time and re-imports up to 30 past days. Acceptable for internal builds only; it ends with the first hosted project, which is also the F15 gate for anyone outside the team (section 1). Dr. Fatima to confirm.
+- **Account deletion** removes the epoch row with the account (cascade), so a new account starts with no erase time, which is right: it has no deleted data.
 
 ### 5.3 On the server, and the user's other phones (before a hosted project)
 
@@ -207,6 +215,8 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | E16 | Health erase on a phone-only beta install | Phone erase only; no pending flag (no account) |
 | E17 | Health off at the time of deletion, turned on a week later | Only the days after the deletion are read (decision 53) |
 | E18 | App lock on, user switches away for 30 seconds, then 90 seconds | 30 s: no lock, cover only; 90 s: locked (decision 52) |
+| E19 | Health deleted on phone A; user signs in on a new phone B (or reinstalls on A) | B fetches `health_import_since()` before its first Health read; only days after the erase are imported (decision 53) |
+| E20 | Same as E19, but B is offline at first start | No Health read until the check succeeds; Home shows "no data yet" |
 
 ## 8. Test strategy
 
@@ -215,10 +225,10 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 | Unit (Vitest) | `platform-app-lock`: lock after 60 seconds away, not at 59 (decision 52); cold start locks; allowlisted routes; no screen lock → turns off; turning on needs a successful authentication (fake `LocalAuthentication`) | Sulaman |
 | Unit (Vitest) | `platform-storage`: every local table has a class; `eraseHealthData` deletes health tables and their outbox entries and keeps consents, settings and consent outbox entries; `profile.wheelchair` becomes `NULL` (never 0) and the other profile fields are unchanged; `mainFocus`, `reasons` and `reasonOther` are cleared in `onboarding_state`; atomic on a thrown error; `healthImportSince` set (decision 53); no product event name in `consts` matches a health word list | Gunduz |
 | Unit (Vitest) | `platform-storage`: export contains every non-internal table and no outbox | Sulaman |
-| Unit (Vitest) | `platform-sync`: `health_erased` runs the erase, stores the epoch, retries; a pending erase blocks pull and push until the RPC succeeds; epoch sent on every call | Gunduz |
+| Unit (Vitest) | `platform-sync`: `health_erased` runs the erase, stores the epoch, retries; a pending erase blocks pull and push until the RPC succeeds; epoch sent on every call; on a new binding, no Health read before `health_import_since()` succeeds, and the stored value is the later of local and server | Gunduz |
 | Component (RNTL) | Two-step flows with fake `PrivacyActions` (cancel at each step calls nothing; every result state of 2.1 shown); export share and cleanup; lock overlay with the Need help link; Home "no data yet" after an erase | Sulaman |
-| pgTAP | `erase_my_health_data` removes only `erase_with_health` tables, only the caller's rows, sets `profile.wheelchair` to null and leaves the other profile columns, raises the epoch; `buddy_shared_status()` returns nothing for the erased days in the same transaction; `health_epochs` columns are exactly `user_id`, `epoch`, `erased_at`; push and pull with an old epoch answer `health_erased`; the registry guard; `account_deletions` steps idempotent; `export_user_data` unchanged | Gunduz |
-| Integration (local Supabase) | Two phones: A erases, B (offline with a new check-in) syncs and ends empty with nothing pushed; account deletion end to end with fake RevenueCat and Apple endpoints | Gunduz |
+| pgTAP | `erase_my_health_data` removes only `erase_with_health` tables, only the caller's rows, sets `profile.wheelchair` to null and leaves the other profile columns, raises the epoch; `buddy_shared_status()` returns nothing for the erased days in the same transaction; `health_epochs` columns are exactly `user_id`, `epoch`, `erased_at`; `health_import_since()` returns only the caller's `erased_at` (null for another user's data, null before any erase) and works without the health consent; push and pull with an old epoch answer `health_erased`; the registry guard; `account_deletions` steps idempotent; `export_user_data` unchanged | Gunduz |
+| Integration (local Supabase) | Two phones: A erases, B (offline with a new check-in) syncs and ends empty with nothing pushed; a third, freshly signed-in phone gets A's erase time before its first Health read; account deletion end to end with fake RevenueCat and Apple endpoints | Gunduz |
 | End to end (Maestro) | Export opens the share sheet; delete health information then Home shows "no data yet"; delete account returns to onboarding; app lock on an iOS simulator with enrolled Face ID (`simctl`), Android with the lock off | Malik |
 | Device run | Malik's quiet-window run (decision 50): app switcher shows the cover on both platforms; Android screenshot blocked with the lock on; deletion and export on a real phone | Malik |
 
@@ -228,14 +238,14 @@ Gunduz: about 2.5 days (function, deletion log, retry job, RevenueCat and Apple 
 |---|---|---|
 | App lock (package, overlay, cover, Me and onboarding wiring, platform setup) | 2.5 days | — |
 | Export (local builder, share, cleanup, flow) | 1.5 days | 1 day (`export-data`) |
-| Delete my health information | 1.5 days (screens, flow, result states, store resets) | 3.5 days (classification, local erase, pending and vacuum flags, import floor; epoch, `erase_my_health_data`, sync signatures, pgTAP; `createDeleteHealthData`) |
+| Delete my health information | 1.5 days (screens, flow, result states, store resets) | 4 days (classification, local erase, pending and vacuum flags, import floor; epoch, `erase_my_health_data`, `health_import_since` and its check on a new binding, sync signatures, pgTAP; `createDeleteHealthData`) |
 | Delete my account | 1 day (screens, flow, result states) | 3 days (`delete-account`, deletion log, retry job; Apple re-sign-in, wipe additions, `createDeleteAccount`) |
 | Tests across the above | 1.5 days | 1.5 days (two-phone and deletion integration, the phone erase) |
-| **Total** | **about 8 days** | **about 9 days**, after the phone part of the consent versions (architecture 13.4, about 3 days) |
+| **Total** | **about 8 days** | **about 9.5 days**, after the phone part of the consent versions (architecture 13.4, about 3 days) |
 
 Plus Malik about 2 days (test cases, Maestro flows, device run), and copy from Halimat, Seima and Dr. Fatima before the screens merge.
 
-Split changed on 1 Dec 2026 (section 2.1): the phone erase and the Apple re-sign-in moved from Sulaman to Gunduz: about 2 days less for Sulaman, 2.5 more for Gunduz.
+Split changed on 1 Dec 2026 (section 2.1): the phone erase and the Apple re-sign-in moved from Sulaman to Gunduz: about 2 days less for Sulaman, 2.5 more for Gunduz; the server-side erase time (Dr. Fatima, decision 53) adds 0.5 day.
 
 **Order.** Sulaman: app lock and the delete screens first, against fake `PrivacyActions` (the beta needs them), then export. Gunduz: the phone part of the consent versions (architecture 13.4) first, then the phone erase and `createDeleteHealthData` (the beta needs it), then the health epoch (it changes the sync RPCs), then `delete-account` with `createDeleteAccount`, then `export-data`. The real functions replace the fakes in `PrivacyActionsProvider` as each lands. One PR per row of the table, each with its tests.
 
@@ -245,6 +255,8 @@ Split changed on 1 Dec 2026 (section 2.1): the phone erase and the Apple re-sign
 
 **Kataoka: answered, founder approved 1 Dec 2026**
 1. **App lock grace time (decision 52):** the app re-locks after 60 seconds away (section 3).
-2. **Re-import after deleting health information (decision 53):** past Health days are never re-imported; new days still come in while health is on (section 5.2, E1, E17).
+2. **Re-import after deleting health information (decision 53):** past Health days are never re-imported; new days still come in while health is on (section 5.2, E1, E17). The erase time is kept on the server too, so it holds on a new phone, a reinstall or a re-sign-in (5.2, E19, E20).
 
-None open.
+**Dr. Fatima: open**
+1. The phone-only beta can't keep the erase time across a reinstall (5.2). OK for internal builds only?
+2. Compliance 3.4 and the privacy policy say raw Health samples ("detailed records") are kept on the phone; the code keeps none (section 4). Please correct both.
