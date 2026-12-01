@@ -16,11 +16,10 @@ insert into public.focus (user_id, week_start, pillar, action) values
 
 -- Schema ----------------------------------------------------------------------------------------------------------------
 
-select results_eq(
-  $$ select a.attname::text from pg_catalog.pg_attribute a
-     where a.attrelid = 'private.account_deletion_receipts'::regclass and a.attnum > 0 and not a.attisdropped
-     order by a.attnum $$,
-  $$ values ('receipt_hash'::text), ('created_at') $$,
+select is(
+  (select string_agg(a.attname::text, ',' order by a.attnum) from pg_catalog.pg_attribute a
+   where a.attrelid = 'private.account_deletion_receipts'::regclass and a.attnum > 0 and not a.attisdropped),
+  'receipt_hash,created_at',
   'column allow-list: only receipt_hash and created_at (a user id can''t be added quietly)');
 select ok(
   not exists (select 1 from private.user_data_tables where table_name = 'account_deletion_receipts'),
