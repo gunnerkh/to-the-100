@@ -31,6 +31,11 @@ export type ComponentMaxima = { [P in PillarId]: Record<ComponentId<P>, number> 
 
 export type ScoringConfig = {
   version: string
+  /**
+   * The day this config version was locked, "YYYY-MM-DD". Set once and never changed after; the app shows it as
+   * "Method version {version} · {date}", formatted per locale (architecture 6.1).
+   */
+  releasedOn: string
   minPillarsForScore: number
   levels: { good: number; great: number }
   weights: Record<PillarId, number>
@@ -130,6 +135,7 @@ const defaultAlcohol: CountryAlcoholConfig = {
 /** Scoring config v1. Values marked provisional in the scoring spec need advisor sign-off. */
 export const scoringConfigV1: ScoringConfig = {
   version: 'v1',
+  releasedOn: '2026-11-30',
   minPillarsForScore: 6,
   levels: { good: 0.45, great: 0.8 },
   weights: {
