@@ -317,7 +317,20 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   the user no longer exists), `delete-account` answers 200 `{"status":"deleted","pending":[]}` and runs nothing, so a
   phone whose first answer was lost moves on to its wipe on "Try again". Limit: once the access token has expired
   (1 hour by default) the phone cannot refresh it for a deleted user, so Auth answers `bad_jwt`, not
-  `user_not_found`, and the function answers 401.
+  `user_not_found`, and the function answers 401. The deletion receipt below closes that gap.
+  **Receipt (architecture 5.4.1):** optional `"receiptHash": "<64 lowercase hex>"` (the SHA-256 of a random receipt the
+  phone stored first; anything else is 400 with `field: "receiptHash"`). `account_deletion_start(uid, apple, hash)`
+  inserts it into `private.account_deletion_receipts` after `delete_user_data`, in the same transaction, so a receipt
+  row exists only if that user's data is gone. Older phones without it behave as before. `verify_jwt = true` is
+  explicit in `config.toml`.
+- **`account-deletion-status`** (edge function, `verify_jwt = false`, read-only, architecture 5.4.1): POST
+  `{"receipt": "<43 base64url characters>"}` and nothing else (400 otherwise; 405 for other methods; 413 over 256
+  bytes). Hashes the receipt and asks `account_deletion_receipt_found(hash)` (service role only). 200
+  `{"status":"deleted"}` or 200 `{"status":"not_found"}`: same code and keys, no user named; 503 when the lookup fails.
+  No CORS headers. Logs `account_deletion_status` with `found` or a code, never the receipt or the hash. It works
+  with no session, so "Try again" and the app start can finish a deletion after the token expired. Receipts have no
+  user id, are not exported, and are purged after 1 year by the daily `purge-account-deletions` job (period to be
+  confirmed by Dr. Fatima). Migration `20261211100000_account_deletion_receipts.sql`, pgTAP 17.
 - **`export-data`** (edge function, F15 4, "Export my data"): POST with the user's session token and an empty body.
   Calls `export_data_document(uid)` with the service role (`export_user_data` plus a format header and
   `healthErase.erasedAt`) and adds `account` (email, created and last sign-in times, sign-in methods) from Auth's

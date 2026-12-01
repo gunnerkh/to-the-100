@@ -397,6 +397,20 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/deno.json"
 
+# Deletes everything: always with a valid user session (or the service role for the retry job). Explicit, so the
+# JWT-free account-deletion-status below can never be mistaken for it (architecture 5.4.1).
+[functions.delete-account]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+# Read-only yes/no by a 256-bit receipt only the phone holds; must answer after the token expired and the auth user is
+# gone, so no JWT (architecture 5.4.1). It never changes anything.
+[functions.account-deletion-status]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 [analytics]
 enabled = true
 port = 55427

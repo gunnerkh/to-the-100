@@ -88,9 +88,19 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   offline through two erases follows once. The server half is pgTAP 16.
 - `readHealthImportFloor(deps)`: before the first Health read after sign-in. The later of the phone's and the server's
   erase time; `canReadHealth: false` when offline (decision 53).
-- `deleteAccount(deps)`: offline check, Apple re-authorization, `delete-account`, then the injected wipe.
+- `deleteAccount(deps)`: offline check, Apple re-authorization, `delete-account`, then the injected wipe. With
+  `deps.receipts` (architecture 5.4.1) it follows the phone decision table (`decideAccountDeletion`, pure, one Vitest
+  case per row): the first "Delete" saves a receipt (`createDeletionReceipt`, 32 random bytes as base64url) before it
+  sends `receiptHash` (`deletionReceiptHash`, SHA-256 hex); "Try again" with a stored receipt asks
+  `account-deletion-status` first (`deleted`: wipe; `not_found`: send again with the same hash; then a 401 is
+  `unknown`, never `failed`). The receipt is removed only after the wipe. A bound owner without a server is `failed`
+  (auth), never a "no account" wipe (E23). Random bytes and SHA-256 come in through `DeletionReceiptCrypto`.
+- `finishAccountDeletionOnStart(deps)`: the app-start check (E22). Drops a receipt for another account without a call;
+  wipes only for `deleted`; `not_found`, no answer or the 5-second limit start the app as normal.
+- `createKeyValueDeletionReceiptStore(store)`: the receipt store over a key-value secure store (key
+  `deletionReceiptStorageKey`).
 - `createPrivacyDeletionServices`: the two shapes the F15 screens take (`deleteHealthData: () => Promise<void>`,
-  `deleteAccountOnServer: () => Promise<'deleted' | 'noAccount' | 'offline'>`).
+  `deleteAccountOnServer: () => Promise<'deleted' | 'noAccount' | 'offline' | 'unknown'>`; `unknown` only with receipts).
 
 ## Export my data (F15 4)
 

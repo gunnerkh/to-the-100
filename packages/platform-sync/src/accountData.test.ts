@@ -62,6 +62,13 @@ const fakeServer = (options: { offline?: boolean; epoch?: number; erasedAt?: str
 
 const deps = (local: HealthEraseLocal, server: HealthEraseServer | null): HealthEraseDeps => ({ local, server, now: () => now })
 
+// For the account deletion tests without receipts: the status endpoint is never asked.
+const noStatus = {
+  deletionStatus: async (): Promise<'not_found'> => {
+    throw new Error('deletionStatus is not used without receipts')
+  },
+}
+
 describe('deleteHealthData', () => {
   it('erases the phone, then the server, and keeps the server erase time as the import floor', async () => {
     const { local, state, erases } = fakeLocal()
@@ -193,6 +200,7 @@ describe('deleteAccount', () => {
     const calls: string[] = []
     const accountDeps: DeleteAccountDeps = {
       server: {
+        ...noStatus,
         deleteAccount: async ({ appleAuthorizationCode }) => {
           calls.push(`server:${appleAuthorizationCode ?? 'none'}`)
           return { pending: [] }
@@ -233,6 +241,7 @@ describe('deleteAccount', () => {
     ] as const) {
       const failing = setup({
         server: {
+          ...noStatus,
           deleteAccount: async () => {
             throw new AccountDataError(kind)
           },
@@ -250,13 +259,14 @@ describe('deleteAccount', () => {
   })
 
   it('passes on the steps the server will retry (E8)', async () => {
-    const { accountDeps } = setup({ server: { deleteAccount: async () => ({ pending: ['revenuecat'] }) } })
+    const { accountDeps } = setup({ server: { ...noStatus, deleteAccount: async () => ({ pending: ['revenuecat'] }) } })
     expect(await deleteAccount(accountDeps)).toEqual({ status: 'deleted', serverPending: ['revenuecat'] })
   })
 })
 
 describe('createPrivacyDeletionServices (the shapes apps/mobile injects)', () => {
   const accountServer = (fail?: 'offline' | 'server') => ({
+    ...noStatus,
     deleteAccount: async () => {
       if (fail) throw new AccountDataError(fail)
       return { pending: [] }

@@ -122,7 +122,7 @@ begin
                'focus_week_max_days', 'consent_markets', 'consent_market', 'consent_major',
                'health_consent_ok', 'health_consent_floors', 'sync_table_needs_health_consent',
                'health_erase_conflict', 'erase_my_health_data', 'health_erase_status', 'health_import_since',
-               'account_deletion_start', 'account_deletion_step', 'account_deletions_due',
+               'account_deletion_start', 'account_deletion_step', 'account_deletions_due', 'account_deletion_receipt_found',
                'export_data_document')) then
     raise exception 'rollback left functions behind';
   end if;

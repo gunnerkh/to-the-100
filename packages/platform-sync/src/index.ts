@@ -32,13 +32,16 @@ export {
   deleteAccount,
   deleteAccountOnServer,
   deleteHealthData,
+  finishAccountDeletionOnStart,
   followHealthErase,
   readHealthImportFloor,
 } from './accountData'
 export type {
   AccountDataErrorKind,
   AccountDeletionPendingStep,
+  AccountDeletionReceiptDeps,
   AccountDeletionServer,
+  AccountDeletionStartCheck,
   DeleteAccountDeps,
   DeleteAccountResult,
   DeleteHealthDataResult,
@@ -51,6 +54,25 @@ export type {
   PendingHealthEraseOutcome,
   PrivacyDeletionServices,
 } from './accountData'
+export {
+  base64UrlEncode,
+  createDeletionReceipt,
+  createKeyValueDeletionReceiptStore,
+  decideAccountDeletion,
+  deletionReceiptHash,
+  deletionReceiptStorageKey,
+  isDeletionReceipt,
+  parseStoredDeletionReceipt,
+} from './deletionReceipt'
+export type {
+  AccountDeletionDecision,
+  AccountDeletionSituation,
+  DeleteAccountAnswer,
+  DeletionReceiptCrypto,
+  DeletionReceiptStore,
+  DeletionStatusAnswer,
+  StoredDeletionReceipt,
+} from './deletionReceipt'
 export { exportMyData, serverExportSection } from './exportData'
 export type { ServerDataExport, ServerExportSection } from './exportData'
 export { createSyncClient } from './syncClient'

@@ -91,10 +91,10 @@ select ok(
   and not has_function_privilege('anon', 'public.health_import_since()', 'execute'),
   'signed-in users (not anonymous ones) can erase and read their erase status');
 select ok(
-  not has_function_privilege('authenticated', 'public.account_deletion_start(uuid, boolean)', 'execute')
+  not has_function_privilege('authenticated', 'public.account_deletion_start(uuid, boolean, bytea)', 'execute')
   and not has_function_privilege('authenticated', 'public.account_deletion_step(uuid, text, text)', 'execute')
   and not has_function_privilege('authenticated', 'public.account_deletions_due(integer)', 'execute')
-  and has_function_privilege('service_role', 'public.account_deletion_start(uuid, boolean)', 'execute')
+  and has_function_privilege('service_role', 'public.account_deletion_start(uuid, boolean, bytea)', 'execute')
   and has_function_privilege('service_role', 'public.account_deletion_step(uuid, text, text)', 'execute')
   and has_function_privilege('service_role', 'public.account_deletions_due(integer)', 'execute'),
   'account deletion functions are for the service role only');
