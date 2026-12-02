@@ -7,6 +7,7 @@ import {
   createSupabaseAccountServer,
   deleteAccount,
   type DeleteAccountDeps,
+  deleteAccountOnServerResult,
   finishAccountDeletionOnStart,
   keepAccount,
   type RefreshSession,
@@ -431,10 +432,10 @@ describe('deleteAccount with the receipt: "Try again"', () => {
     expect(backend.calls).toEqual(['status', `delete:${sha256Hex(stored.receipt)}`])
   })
 
-  it('status pending, then 401: unknown, never failed (another phone may have deleted it)', async () => {
+  it('status pending, then 401: unknown with signInToFinish, never failed; the receipt is kept', async () => {
     const { deps, backend, receipts, order } = setup({ stored: await storedFor() })
     backend.control.deleteAnswer = 401
-    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown', signInToFinish: true })
     expect(order).not.toContain('wipe')
     expect(receipts.current()).not.toBeNull()
   })
@@ -1061,5 +1062,60 @@ describe('keepAccount ("Keep my account", Dr. Fatima receipt check section 5)', 
     const rpc = vi.fn(async () => ({ data: true, error: null, status: 200 }))
     await createSupabaseAccountServer({ rpc, invoke: vi.fn() }).cancelDeletion(hash)
     expect(rpc).toHaveBeenCalledWith('cancel_account_deletion', { p_hash: `\\x${hash}` })
+  })
+})
+
+describe('signInToFinish (Hirao, 5.4.2; Dr. Fatima receipt check section 3)', () => {
+  it('not_found, the refresh confirms the account, re-registered, then 401: flagged, receipt kept', async () => {
+    const stored = await storedFor()
+    const { deps, backend, receipts } = setup({ stored, unregistered: true, session: 'refreshed' })
+    backend.control.deleteAnswer = 401
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown', signInToFinish: true })
+    expect(receipts.current()).not.toBeNull()
+  })
+
+  it('every other unknown stays unflagged: no answer on the first delete, then a status with no answer', async () => {
+    const { deps, backend } = setup()
+    backend.control.deleteAnswer = 'noAnswer'
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+    backend.control.deleteAnswer = 401
+    backend.control.statusAnswer = 'noAnswer'
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+  })
+
+  it('a resend that gets no answer stays unflagged', async () => {
+    const { deps, backend } = setup({ stored: await storedFor() })
+    backend.control.deleteAnswer = 'noAnswer'
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+  })
+
+  it('deleteAccountOnServerResult carries the flag for the app; plain unknown is false', async () => {
+    const flagged = setup({ stored: await storedFor() })
+    flagged.backend.control.deleteAnswer = 401
+    expect(await deleteAccountOnServerResult(flagged.deps)).toEqual({ status: 'unknown', signInToFinish: true })
+    const plain = setup()
+    plain.backend.control.deleteAnswer = 'noAnswer'
+    expect(await deleteAccountOnServerResult(plain.deps)).toEqual({ status: 'unknown', signInToFinish: false })
+    expect(await deleteAccountOnServerResult(setup().deps)).toEqual({ status: 'deleted' })
+    const phoneOnly = setup({ owner: null })
+    expect(await deleteAccountOnServerResult({ ...phoneOnly.deps, server: null })).toEqual({ status: 'noAccount' })
+  })
+
+  it('"Try again": a session refresh that never answers gives up after 5 seconds: unknown, nothing wiped', async () => {
+    vi.useFakeTimers()
+    try {
+      const { deps, order } = setup({ stored: await storedFor(), unregistered: true, session: 'never' })
+      const result = deleteAccount(deps)
+      await vi.advanceTimersByTimeAsync(4999)
+      let settled = false
+      void result.then(() => (settled = true))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(settled).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(await result).toEqual({ status: 'unknown' })
+      expect(order).toEqual(['status'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

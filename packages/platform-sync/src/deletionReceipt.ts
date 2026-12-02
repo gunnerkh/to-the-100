@@ -110,9 +110,9 @@ export type DeleteAccountAnswer = 'deleted' | 'unauthorized' | 'failed' | 'noAns
 export type DeletionStatusAnswer = 'deleted' | 'pending' | 'notFound' | 'noAnswer'
 
 /**
- * One session refresh before a wipe on `notFound` (Dr. Fatima's receipt check C2): a registration can be dropped at the
- * 5-row cap, so `notFound` alone is not proof. `refreshed`: the refresh worked for the bound owner, so the account
- * exists. `refused`: Auth refused it. `noSession`: no session on this phone (or one for another account). `noAnswer`:
+ * One session refresh before a wipe on `notFound` (Dr. Fatima's receipt check C2). A live account's registration is
+ * never deleted by the server, so `notFound` already means "gone"; the refresh is a safety net before a wipe (a restore,
+ * an operator mistake). `refreshed`: the refresh worked for the bound owner, so the account exists. `refused`: Auth refused it. `noSession`: no session on this phone (or one for another account). `noAnswer`:
  * no answer or a time-out; it can't be told.
  */
 export type SessionCheck = 'refreshed' | 'refused' | 'noSession' | 'noAnswer'
@@ -171,8 +171,8 @@ export const decideAccountDeletion = (situation: AccountDeletionSituation): Acco
     case 'statusAnswered':
       if (situation.answer === 'deleted') return 'wipe'
       // `notFound` means the account's data is gone: every receipt is registered with the live account before the
-      // delete is sent, and that registration is deleted with the account's data. A row dropped at the 5-row cap is
-      // the exception, so the session is checked first (C2).
+      // delete is sent, and that registration is deleted with the account's data. The session refresh first is a
+      // safety net before the wipe (C2).
       if (situation.answer === 'notFound') return 'checkSession'
       if (situation.answer === 'noAnswer') return situation.trigger === 'retry' ? 'unknown' : 'nothing'
       // `pending`: the account is there and nothing was deleted. "Try again" sends the delete again (same receipt);

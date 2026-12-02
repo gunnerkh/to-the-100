@@ -31,6 +31,7 @@ export {
   createSupabaseAccountServer,
   deleteAccount,
   deleteAccountOnServer,
+  deleteAccountOnServerResult,
   deleteHealthData,
   finishAccountDeletionOnStart,
   followHealthErase,

@@ -249,6 +249,9 @@ export type AccountDeletionReceiptDeps = {
  * worked; `refused` when Auth refused it; `noSession` when there is none; `noAnswer` on a network error. A refresh for a
  * user other than the bound owner counts as `noSession` (it proves nothing about the owner's account).
  */
+/** The limit for the status call and the session refresh, at start and on "Try again" (5 s). */
+const deletionStatusTimeoutMs = 5000
+
 export type RefreshSession = () => Promise<{ status: 'refreshed'; userId: string } | { status: 'refused' | 'noSession' | 'noAnswer' }>
 
 const sessionCheckOf = async (refresh: RefreshSession, owner: string, timeoutMs?: number): Promise<SessionCheck> => {
@@ -305,8 +308,11 @@ export type DeleteAccountResult =
   /**
    * With receipts only: the request went out and it is not known whether it ran (no answer; or a retry refused with 401
    * after the session went). The receipt stays; "Try again" and the next app start ask the status endpoint.
+   * `signInToFinish`: only when the status had just confirmed the account exists (`pending`, or `not_found` with a
+   * session refresh that worked) and the resend got 401: the delete did not run and needs a new sign-in (Dr. Fatima's
+   * receipt check, section 3: "Sign in again to finish deleting your account"). Absent on every other unknown.
    */
-  | { status: 'unknown' }
+  | { status: 'unknown'; signInToFinish?: true }
 
 const deleteAnswerOf = (error: unknown): DeleteAccountAnswer => {
   if (error instanceof AccountDataError && error.kind === 'auth') return 'unauthorized'
@@ -382,6 +388,8 @@ const deleteAccountWithReceipt = async (
       await removeReceipt(receipts.store)
       return { status: 'failed', reason: answer === 'unauthorized' ? 'auth' : 'server' }
     }
+    // A retry is only sent after the status confirmed the account exists; a 401 then means the session is gone.
+    if (attempt === 'retry' && answer === 'unauthorized') return { status: 'unknown', signInToFinish: true }
     return { status: 'unknown' }
   }
 
@@ -398,7 +406,7 @@ const deleteAccountWithReceipt = async (
     const settled = isSettled(stored, receipts.now())
     let decision = decideAccountDeletion({ kind: 'statusAnswered', trigger: 'retry', answer, settled })
     if (decision === 'checkSession') {
-      const session = await sessionCheckOf(receipts.refreshSession, owner)
+      const session = await sessionCheckOf(receipts.refreshSession, owner, deletionStatusTimeoutMs)
       decision = decideAccountDeletion({ kind: 'sessionChecked', trigger: 'retry', session })
     }
     if (decision === 'wipe') return wipe([])
@@ -490,6 +498,24 @@ export const deleteAccountOnServer = async (
   throw new AccountDataError(result.status === 'cancelled' ? 'cancelled' : result.reason)
 }
 
+/**
+ * `deleteAccountOnServer` with the `unknown` result as an object, so the app can see `signInToFinish` (Hirao, 5.4.2:
+ * the unknown state then offers "Sign in again to finish deleting your account"). Same throws as deleteAccountOnServer.
+ */
+export const deleteAccountOnServerResult = async (
+  deps: Omit<DeleteAccountDeps, 'wipe'>,
+): Promise<{ status: 'deleted' | 'noAccount' | 'offline' } | { status: 'unknown'; signInToFinish: boolean }> => {
+  if (!deps.receipts) {
+    const status = await deleteAccountOnServer(deps)
+    return status === 'unknown' ? { status, signInToFinish: false } : { status }
+  }
+  const result = await deleteAccountWithReceipt({ ...deps, wipe: async () => undefined }, deps.receipts, { removeAfterWipe: false })
+  if (deps.server === null && result.status === 'deleted') return { status: 'noAccount' }
+  if (result.status === 'deleted' || result.status === 'offline') return { status: result.status }
+  if (result.status === 'unknown') return { status: 'unknown', signInToFinish: result.signInToFinish === true }
+  throw new AccountDataError(result.status === 'cancelled' ? 'cancelled' : result.reason)
+}
+
 export type AccountDeletionStartCheck =
   /** No receipt stored: nothing to check. */
   | 'noReceipt'
@@ -538,7 +564,7 @@ export const finishAccountDeletionOnStart = async (deps: {
   if (!deps.server) return 'notDeleted'
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<'timeout'>((resolve) => {
-    timer = setTimeout(() => resolve('timeout'), deps.timeoutMs ?? 5000)
+    timer = setTimeout(() => resolve('timeout'), deps.timeoutMs ?? deletionStatusTimeoutMs)
   })
   const server = deps.server
   const answer = await Promise.race([statusAnswerOf(server, stored.receipt), timeout.then((): DeletionStatusAnswer => 'noAnswer')])
@@ -547,7 +573,7 @@ export const finishAccountDeletionOnStart = async (deps: {
   let decision = decideAccountDeletion({ kind: 'statusAnswered', trigger: 'appStart', answer, settled })
   if (decision === 'checkSession') {
     // The same limit again for the refresh: on time-out the app starts as normal and nothing is wiped.
-    const session = await sessionCheckOf(deps.receipts.refreshSession, stored.userId, deps.timeoutMs ?? 5000)
+    const session = await sessionCheckOf(deps.receipts.refreshSession, stored.userId, deps.timeoutMs ?? deletionStatusTimeoutMs)
     decision = decideAccountDeletion({ kind: 'sessionChecked', trigger: 'appStart', session })
   }
   if (decision === 'stillPending') return 'stillPending'

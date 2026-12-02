@@ -107,6 +107,11 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   C2): a refresh that works for the bound owner proves the account exists, so the start check gives `stillPending` and
   "Try again" registers the same receipt again (idempotent) and sends the delete. Refused or no session: wipe. No
   answer or a time-out: nothing is wiped. A refusal of a new receipt above 20 per account is `failed` (server).
+- `signInToFinish`: an `unknown` result carries `signInToFinish: true` only when the status had just confirmed the
+  account exists (`pending`, or `not_found` with a refresh that worked) and the resend got 401; the receipt is kept.
+  `deleteAccountOnServerResult(deps)` is `deleteAccountOnServer` with that flag (`{ status: 'unknown',
+  signInToFinish }`), for the screen's "Sign in again to finish deleting your account". The session refresh on "Try
+  again" has the same 5-second limit as the start check.
 - `keepAccount({ server, receipts: { store, owner, crypto } })`: "Keep my account". Removes the local receipt; with a
   server (signed in, through `boundRpc`) also this phone's registration (`cancel_account_deletion`). `cancelled`,
   `localOnly` (no session or the call failed: the server row stays harmlessly) or `noReceipt`.
