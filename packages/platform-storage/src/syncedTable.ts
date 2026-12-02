@@ -45,7 +45,8 @@ export const queueRow = async <TRow extends SyncRow, TRecord extends SyncPayload
 }
 
 // Tombstones a live row (delete wins: it syncs as an update and is never brought back) and queues it. An unknown
-// or already deleted id changes and queues nothing.
+// or already deleted id changes and queues nothing. The row's content is emptied by the table's tombstone trigger
+// (migration 9, consts/tombstoneContent.ts) inside the UPDATE, so the queued record carries no content either.
 export const tombstoneRow = async <TRow extends SyncRow, TRecord extends SyncPayload>(
   transaction: SqlDatabase,
   spec: Pick<SyncedTableSpec<TRow, TRecord>, 'table' | 'selectColumns' | 'toSyncRecord'>,
