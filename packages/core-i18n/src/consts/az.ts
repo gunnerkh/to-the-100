@@ -1440,6 +1440,18 @@ export const az: TranslationResource = {
         row: 'Tətbiq kilidi',
         helper: 'Tətbiqi açanda və ya ondan çıxıb ən azı 1 dəqiqə sonra qayıdanda telefonunuzun ekran kilidini istəyir.',
       },
+      // Seima, 2 Dec 2026 (other-screens "Export my data"; AI draft, needs native review; `notProtected` LEGAL, HW).
+      // "ixrac" as in onboarding `consent.rights`. Row in Siz imperative without "my", like `deleteHealth.row`.
+      // `linkWords` = the words inside both `exportLine` values, exactly once.
+      export: {
+        row: 'Məlumatlarınızı ixrac edin',
+        helper: 'Tətbiqin sizin haqqınızda saxladığı məlumatlar bir faylda.',
+        notProtected: 'Faylı paylaşdıqda və ya yadda saxladıqda tətbiq onu artıq qorumur. Fayl kimdə olsa, onu oxuya bilər.',
+        preparing: 'Faylınız hazırlanır…',
+        failed: 'Faylınızı hazırlamaq mümkün olmadı. Heç nə dəyişmədi.',
+        authReason: 'Məlumatlarınızı ixrac etmək üçün kimliyinizi təsdiqləyin.',
+        linkWords: 'məlumatlarınızı ixrac edin',
+      },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // follows onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
       healthData: 'Balınız üçün sağlamlıq məlumatları',
@@ -1490,6 +1502,7 @@ export const az: TranslationResource = {
         // gündən". No "sabah" (tomorrow): wrong after midnight.
         restartLine:
           'Balınız əvvəldən formalaşmağa başlayacaq. {healthApp} tətbiqindən yuxu məlumatları bundan sonra, addım məlumatları isə gecə yarısından başlayan növbəti tam gündən etibarən yenidən köçürüləcək. Bunu istəmirsinizsə, əvvəlcə sağlamlıq məlumatlarından istifadəni söndürün.',
+        exportLine: 'Nüsxəsini saxlamaq istəsəniz, əvvəlcə məlumatlarınızı ixrac edin.',
         undoLine: 'Bunu geri qaytarmaq mümkün deyil.',
         continue: 'Davam edin',
         cancel: 'Ləğv edin',

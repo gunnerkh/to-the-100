@@ -790,7 +790,7 @@ All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2).
 | 334 | `quitPlan.screen.cravingHelp` | Craving help | Button | 24 | — | — | GL G56, ID |
 | 335 | `quitPlan.craving.logTrigger` | Log what triggered it | After breathing, optional | 30 | — | What made you want to smoke? | ID ("triggered" is jargon), PZ |
 | 336 | ~~`quitPlan.screen.tellBuddy`~~ | ~~Tell a buddy you're quitting?~~ | **Retired (decision 62, 2 Dec 2026):** the buddy prompt is dropped for good because smoking is never shareable (quit-plan Q4). Not translated; no key in the app; don't add AZ or JA | — | — | — | RETIRED |
-| 337 | `quitPlan.share.dayLine` | Quit plan day 12 | What the buddy sees | 24 | `{day}` | Quit plan · day 12 (same form as Home) | GL G53, PZ |
+| 337 | ~~`quitPlan.share.dayLine`~~ | ~~Quit plan day 12~~ | **Retired (decision 62, 2 Dec 2026):** smoking is never shareable, so a buddy never sees the quit plan. Not translated; no key in the app | — | — | — | RETIRED |
 | 338 | `quitPlan.timeline.*` | (recovery timeline, not quoted) | Public health content | wrap | — | — | HW, NR (not counted) |
 
 Rows 323-338 are the old sketch. The build uses the date flow below; triggers, pack price, money saved, craving help, the timeline and the buddy prompt are "Later" (quit-plan 14) and have no keys yet.
@@ -839,6 +839,20 @@ Conventions for this block:
 | 661 | `checkIn.smokeFree.slippedReplyVape` | That's okay. Every vape-free day still counts. | Eybi yoxdur. Elektron siqaretsiz keçən hər gün yenə də sayılır. | 大丈夫です。電子たばこを吸わなかった日は、ちゃんと記録に残っています。 | Same as the G55 reply with G108 | HW, GL G55, G108 |
 | 662 | `weeklyReview.week.vapeFreeDays` | {count, plural, one {# vape-free day this week} other {# vape-free days this week}} | Bu həftə elektron siqaretsiz günlər: {count, plural, one {#} other {#}} | 今週電子たばこを吸わなかった日：{count, plural, other {#日}} | Pattern of `smokeFreeDays` | PZ, GL G108 |
 
+### Export my data (other-screens "Export my data", PD4, 2 Dec 2026, in the app)
+
+All AZ and JA are AI drafts (Seima) and need native review.
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 663 | `me.privacy.export.row` | Export my data | Məlumatlarınızı ixrac edin | データを書き出す | Siz imperative without "my"; replaces row 354 | LEGAL |
+| 664 | `me.privacy.export.helper` | One file with the information the app keeps about you. | Tətbiqin sizin haqqınızda saxladığı məlumatlar bir faylda. | アプリが保存している、あなたについての情報を1つのファイルにまとめます。 | Not "everything" (Dr. Fatima H2) | LEGAL, NR |
+| 665 | `me.privacy.export.notProtected` | When you share or save the file, the app no longer protects it. Anyone who has the file can read it. | Faylı paylaşdıqda və ya yadda saxladıqda tətbiq onu artıq qorumur. Fayl kimdə olsa, onu oxuya bilər. | ファイルを共有したり保存したりすると、アプリによる保護はなくなります。ファイルを持っている人は誰でも中身を読めます。 | PD4 notice, always shown on the row; AZ ~100 chars vs EN 99 | HW, LEGAL, NR |
+| 666 | `me.privacy.export.preparing` | Preparing your file… | Faylınız hazırlanır… | ファイルを準備しています… | Announced once | — |
+| 667 | `me.privacy.export.failed` | Your file couldn't be prepared. Nothing was changed. | Faylınızı hazırlamaq mümkün olmadı. Heç nə dəyişmədi. | ファイルを準備できませんでした。何も変更されていません。 | "Heç nə dəyişmədi" as in the delete failure lines | LEGAL |
+| 668 | `me.privacy.export.authReason` | Confirm it's you to export your data. | Məlumatlarınızı ixrac etmək üçün kimliyinizi təsdiqləyin. | データを書き出すには、ご本人であることを確認してください。 | System prompt: Android title; iOS Touch ID / passcode | NR |
+| 669 | `me.privacy.export.linkWords` | export your data | məlumatlarınızı ixrac edin | データを書き出して | Must be inside rows 593 and 627, exactly once | PZ |
+
 ### Paywall
 
 | # | Key | English source | Context | Max | Plural / placeholders | Fixed English | Flags |
@@ -863,7 +877,7 @@ Conventions for this block:
 | 351 | `settings.section.profile` | Profile and goals | Section | 30 | — | — | — |
 | 352 | `settings.section.plan` | Plan and family | Section | 30 | — | — | GL G72 |
 | 353 | `settings.section.privacy` | Privacy and data | Section | 30 | — | — | — |
-| 354 | `settings.privacy.export` | export my data | Row | 30 | — | Export my data | TONE (sentence case) |
+| 354 | ~~`settings.privacy.export`~~ | ~~export my data~~ | **Retired (2 Dec 2026):** replaced by `me.privacy.export.row` (row 663). Not translated | — | — | — | RETIRED |
 | 355 | `settings.privacy.delete` | delete my account | Row | 30 | — | Delete my account | TONE (sentence case) |
 | 356 | `settings.section.notifications` | Notifications | Section | 30 | — | — | — |
 | 357 | `settings.notifications.showDetails` | Show details in notifications | Toggle (notifications spec) | 36 | — | — | N, HW |
