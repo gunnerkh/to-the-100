@@ -55,12 +55,11 @@ export const checkInEntryTestIds = [
   'home.today.checkInDone',
   'home.toast.checkInDone',
   // K6 (decision 47): the Smoke-free row opens area detail, whose "Start a quit plan" starts the setup
-  // (subflows/start-quit-plan.yaml; the area IDs are in areaTestIds.ts).
+  // (subflows/start-quit-plan.yaml; the area IDs are in areaTestIds.ts). Quit IDs: docs/design/quit-plan.md 10.
   'home.area.smokeFree',
   'quit.setup',
-  'quit.setup.stopDate.today',
-  'quit.setup.continue',
-  'quit.setup.skip',
+  'quit.setup.option.today',
+  'quit.setup.confirm',
 ] as const
 
 export const proposedCheckInFlowTestIds: readonly string[] = [...checkInTestIds, ...checkInEntryTestIds]

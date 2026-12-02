@@ -1,0 +1,20 @@
+# After a tap on Export (the Me row or the "export your data" link on a delete's step 1): "Preparing…" goes, the phone's
+# share sheet opens, and Back closes it without sharing. The parts follow Sulaman's ExportLine (#147): `<id>.preparing`
+# while the file is built, `<id>.tryAgain` when it failed. The share sheet is the system's, so only its file name is
+# asserted, and only on Android (its preview shows the name). iOS: by hand (export test plan EX5).
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    notVisible:
+      id: me\.(privacy\.export|deleteHealth\.exportLine|deleteAccount\.exportLine)\.preparing
+    timeout: 15000
+- assertNotVisible:
+    id: me\.(privacy\.export|deleteHealth\.exportLine|deleteAccount\.exportLine)\.tryAgain
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          text: '.*tothe100-export-\d{4}-\d{2}-\d{2}\.json.*'
+- takeScreenshot: export-share-sheet
+- pressKey: back

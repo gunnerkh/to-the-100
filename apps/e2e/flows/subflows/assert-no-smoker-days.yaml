@@ -1,0 +1,8 @@
+# Vapers never see "smoke-free days" (vape quit-plan ruling 4; quit-plan.md 1.5 and 7; glossary G54 vs G107/G108).
+# Run on every screen a vaper flow reaches. The area name "Smoke-free" (G11) is allowed ("Your Smoke-free points"), so
+# the pattern is the day wording and the smoker check-in question only. EN only here: the flows run in English; the
+# AZ and JA patterns are checked over core-i18n in quitPlanFlows.test.ts (`smokerDayWording`).
+appId: com.tothe100.app
+---
+- assertNotVisible:
+    text: '(?i).*smoke-free (days?|today|yesterday)\b.*'

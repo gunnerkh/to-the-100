@@ -1,0 +1,16 @@
+# From Home, opens Smoke-free area detail (K6: the Home row always opens area detail, never the plan).
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- tapOn:
+    id: home.area.smokeFree
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000

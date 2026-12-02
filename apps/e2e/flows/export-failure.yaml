@@ -1,0 +1,77 @@
+# Export my data when building the file fails (story PD4; W9: no word "error"; export test plan EX10-EX12).
+# Needs the development-only `export-fake` link (finding EF2): `build=failOnce` fails the next build and then works;
+# `build=fail` fails every build until the app restarts.
+# Expected:
+#   - Failed state: "Try again" under the row (Sulaman's ExportLine pattern, #147: `<id>.tryAgain`); nothing was shared,
+#     no file is left; no "error" (W9). The words that say so wait for Halimat's copy (finding EF1).
+#   - Try again after failOnce: Preparing, then the share sheet.
+#   - With `fail`: Try again fails again calmly; leaving goes back to Home with its number (nothing changed).
+# PENDING until the Export button and the link exist. Tag `seed`: --dev-server.
+appId: com.tothe100.app
+name: Export my data - the file can't be made, Try again
+tags:
+  - export
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# Fails once, then works.
+- openLink: tothe100://debug/export-fake?build=failOnce
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/open-export.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.export.tryAgain
+    timeout: 15000
+- assertNotVisible:
+    text: '(?i).*\berror\b.*'
+- takeScreenshot: export-failed-${LANGUAGE}
+- tapOn:
+    id: me.privacy.export.tryAgain
+- runFlow: subflows/export-share-and-close.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+
+# Fails every time: Try again stays calm; leaving changes nothing.
+- openLink: tothe100://debug/export-fake?build=fail
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/open-export.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.export.tryAgain
+    timeout: 15000
+- tapOn:
+    id: me.privacy.export.tryAgain
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.export.tryAgain
+    timeout: 15000
+- assertNotVisible:
+    text: '(?i).*\berror\b.*'
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000

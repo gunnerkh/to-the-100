@@ -1,0 +1,18 @@
+# Me → Privacy and data → "Export my data" (story PD4; F15 plan 4), then taps the row. Export IDs are proposals
+# (apps/e2e/src/exportTestIds.ts, export test plan finding EF1).
+appId: com.tothe100.app
+---
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.export
+- assertVisible:
+    id: me.privacy.export
+    text: '.*Export my data.*'
+- tapOn:
+    id: me.privacy.export

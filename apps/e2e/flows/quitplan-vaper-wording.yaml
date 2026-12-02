@@ -1,0 +1,109 @@
+# A vaper never sees "smoke-free days" (vape quit-plan ruling 4 "Accuracy"; quit-plan.md 1.5, 7 and 13 test 8b;
+# pillar-detail 22c; quit-plan test plan QW1-QW6). Day 12 of a vaper's plan with 8 "Yes" days and 2 slips earlier.
+# Expected, on every screen the vaper reaches:
+#   - Plan screen: "Day 12", "8 vape-free days so far", the vaper slips line ("…every vape-free day still counts.");
+#     no slip count anywhere; no buddy prompt (decision 62).
+#   - Area detail: pill "Quit plan · day 12", "Day 12 of your quit plan.", 6 of 13.
+#   - Check-in card E: "Vape-free today?" or "Vape-free yesterday?" (morning window); "I slipped" shows "That's okay.
+#     Every vape-free day still counts."; no product question.
+#   - Nowhere: "smoke-free day(s)", "Smoke-free today/yesterday?" (subflows/assert-no-smoker-days.yaml). The area name
+#     "Smoke-free" stays (G11).
+# The weekly review line ("6 vape-free days this week") needs the review day: manual, QW5 in the plan.
+# PENDING until the quit-plan screen and the `seed-quit-plan` link land. Tag `seed`: --dev-server.
+appId: com.tothe100.app
+name: Quit plan - vaper wording, never "smoke-free days"
+tags:
+  - quitPlan
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow:
+    file: subflows/seed-quit-plan.yaml
+    env:
+      TOBACCO: vape
+      QUIT_DATE: 2027-02-27
+      TODAY: 2027-03-10
+      SLIPS: "9,10"
+      YES: "1,2,3,4,5,6,7,8"
+
+# Home.
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- assertVisible:
+    id: home.area.smokeFree
+    text: '.*Quit plan · day 12.*'
+- runFlow: subflows/assert-no-smoker-days.yaml
+
+# Area detail.
+- runFlow: subflows/open-smoke-free.yaml
+- assertVisible:
+    text: '.*Day 12 of your quit plan\..*'
+- assertVisible:
+    text: '.*\b6 of 13 points\b.*'
+- runFlow: subflows/assert-no-smoker-days.yaml
+
+# Plan screen.
+- scrollUntilVisible:
+    element:
+      id: area.detail.nextStep.openQuit
+- tapOn:
+    id: area.detail.nextStep.openQuit
+- extendedWaitUntil:
+    visible:
+      id: quit.screen
+    timeout: 5000
+- assertVisible:
+    id: quit.screen.phase.dayN
+- assertVisible:
+    id: quit.screen.hero
+    text: 'Day 12'
+- assertVisible:
+    id: quit.screen.freeDays
+    text: '8 vape-free days so far.*'
+- scrollUntilVisible:
+    element:
+      id: quit.screen.how
+- assertVisible:
+    text: '.*If you slip, tap .I slipped.\. Your plan carries on, and every vape-free day still counts\..*'
+- assertNotVisible:
+    text: '.*\b2 (slips|slipped)\b.*'
+- assertNotVisible:
+    text: '(?i).*\bbudd(y|ies)\b.*'
+- runFlow: subflows/assert-no-smoker-days.yaml
+- takeScreenshot: quitplan-vaper-wording-plan-${LANGUAGE}
+- tapOn:
+    id: quit.screen.back
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- tapOn:
+    id: area.back
+
+# Check-in card E.
+- runFlow:
+    file: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.smokeFree.answer.slipped
+- assertVisible:
+    id: checkIn.smokeFree
+    text: '.*Vape-free (today|yesterday)\?.*'
+- tapOn:
+    id: checkIn.smokeFree.answer.slipped
+- assertVisible:
+    id: checkIn.smokeFree.slipMessage
+    text: "That's okay\\. Every vape-free day still counts\\."
+- runFlow: subflows/assert-no-smoker-days.yaml
+- takeScreenshot: quitplan-vaper-wording-checkin-${LANGUAGE}
+- tapOn:
+    id: checkIn.sheet.close
