@@ -3,7 +3,7 @@
 -- service_role (the edge function), the erase as A (authenticated, JWT claims set).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -78,7 +78,12 @@ select is_empty(
   'only the user''s own rows');
 select is(
   jsonb_array_length(public.export_data_document('11111111-1111-1111-1111-111111111111') -> 'tables' -> 'checkins'),
-  2, 'before the erase: the live check-in and the tombstone');
+  1, 'before the erase: the live check-in only; the deleted one is not exported (Dr. Fatima R2)');
+select is_empty(
+  $$ select t.key from jsonb_each(public.export_data_document('11111111-1111-1111-1111-111111111111') -> 'tables') as t,
+       jsonb_array_elements(t.value) as r
+     where (r ->> 'deleted')::boolean $$,
+  'no exported row is a deleted item, in any table');
 select is(
   (select r -> 'consent_market'
    from jsonb_array_elements(public.export_data_document('11111111-1111-1111-1111-111111111111') -> 'tables' -> 'user_settings') as r),

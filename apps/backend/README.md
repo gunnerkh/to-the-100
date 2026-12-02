@@ -341,7 +341,8 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   original problem); anon cannot call `account_deletion_receipt_found`; the edge runtime logs hold no receipt or
   hash. Keys, tokens, the receipt and the password are never printed.
 - **`export-data`** (edge function, F15 4, "Export my data"): POST with the user's session token and an empty body.
-  Calls `export_data_document(uid)` with the service role (`export_user_data` plus a format header and
+  Calls `export_data_document(uid)` with the service role (`export_user_data`, deleted items left out since migration
+  `20261213100000`, plus a format header and
   `healthErase.erasedAt`) and adds `account` (email, created and last sign-in times, sign-in methods) from Auth's
   answer. One JSON file, `content-disposition: attachment; filename="tothe100-server-export-YYYY-MM-DD.json"`,
   `cache-control: no-store`. Erased health rows are not in it: the erase hard-deletes them (pgTAP 15). 401 without a
