@@ -1,6 +1,6 @@
 // Test IDs for F15, the two delete paths in Me → Privacy and data. Written before the screens (PR #111); the screens
-// are on main since PR #112 (Sulaman) and set every ID below except `me.deleteHealth.exportLine`, which waits for
-// Export my data (`privacyIdsAwaitingApp`). privacyFlows.test.ts checks both directions against apps/mobile/src.
+// are on main since PR #112 (Sulaman) and set every ID below; `me.deleteHealth.exportLine` came with the export link
+// (round 22, W8). privacyFlows.test.ts checks both directions against apps/mobile/src.
 // The flows stay `pending` until the delete functions are wired to the screens (Sulaman, after PR #113); the steps to
 // remove `pending` are in docs/qa/f15-test-plan.md section 8.
 //
@@ -87,10 +87,7 @@ export const proposedPrivacyFlowTestIds: readonly string[] = [...deleteHealthTes
  * IDs a privacy flow selects that the app does not set yet, with what each waits for. privacyFlows.test.ts fails when
  * one of them appears in apps/mobile/src, so the entry goes in the same change that adds the ID to the app.
  */
-export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {
-  // other-screens: "Only once Export my data exists (F15)". Gunduz builds the server part of Export this round.
-  'me.deleteHealth.exportLine': 'Export my data (F15)',
-}
+export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {}
 
 /**
  * Phases a privacy flow expects that `DeleteAccountPhase` (apps/mobile/src/deleteAccountFlow.ts) doesn't have yet.

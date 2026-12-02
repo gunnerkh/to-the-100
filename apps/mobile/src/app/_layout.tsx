@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { AppLockProvider, CheckInProvider, MealLogProvider, OnboardingProvider, SyncProvider, WeeklyReviewProvider } from '../components'
 import { createAppLockServices } from '../appLockServices'
 import { withAppDevClock } from '../debugSeedServices'
+import { clearExportFolder } from '../exportServices'
 import { i18n } from '../i18n'
 import { createNeedHelpServices } from '../needHelpServices'
 import {
@@ -29,6 +30,10 @@ const RootLayout = () => {
   // After a sign-out wipe the providers hold stores of the deleted database: a new key remounts them all, and they
   // open a fresh database (architecture 5.3.3).
   const [servicesGeneration, setServicesGeneration] = useState(0)
+  // F15 plan 4, E14: an export file left behind when the app was killed during sharing goes on the next start.
+  useEffect(() => {
+    void clearExportFolder()
+  }, [])
   useEffect(() => onAppServicesReset(() => setServicesGeneration((generation) => generation + 1)), [])
   // Sync tells this on every pass it refuses; open the screen once, not again while it is open.
   const pathnameRef = useRef(pathname)

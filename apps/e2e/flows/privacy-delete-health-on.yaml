@@ -13,10 +13,9 @@
 # Not covered here: the re-import floor against real Health data (decision 53) needs Health samples on the device;
 # see the F15 test plan DH21 (device run) and Sulaman's Vitest case on `healthImportSince`.
 # Setup: fresh install, then the `sixAreas` seed (health consent given; sleep on the last 4 mornings including today,
-# food on 3 days: the number shows). The delete is wired (#119). PENDING until Export my data adds
-# `me.deleteHealth.exportLine` (the step below waits for it; decision 56: Export is needed before public launch, not
-# before the first test build). The gate run records "PASS except exportLine". Steps: docs/qa/f15-test-plan.md
-# section 8 (IDs: apps/e2e/src/privacyTestIds.ts).
+# food on 3 days: the number shows). The delete is wired (#119) and step 1 has `me.deleteHealth.exportLine` (round 22,
+# W8). Still `pending` until it passes once on a device (docs/qa/f15-test-plan.md section 8, step 9); then remove the
+# tag. (IDs: apps/e2e/src/privacyTestIds.ts.)
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my health information with health on, Home starts again from nothing
@@ -60,8 +59,7 @@ env:
 - assertVisible:
     id: me.deleteHealth.restartLine
     text: 'Your score will start again from the beginning\. The app will copy sleep from .* again from now on, and steps from the next full day, starting at midnight\. To stop that, turn off health information first\.'
-# Export my data ships in F15 too, so the export line is shown (not tapped here: export is its own flow later).
-# Not in the app yet (privacyIdsAwaitingApp): this step fails until Export lands. Don't drop it to pass sooner.
+# The export line is a link to Export my data (W8). Not tapped here: tapping it opens the share sheet.
 - scrollUntilVisible:
     element:
       id: me.deleteHealth.exportLine

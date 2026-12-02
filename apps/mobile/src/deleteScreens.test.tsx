@@ -8,6 +8,10 @@ import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { DeleteAccountScreen, DeleteHealthScreen, PrivacySection } from './components'
 import { colors } from './consts'
 import { phoneOnlyContext as phoneOnly, type DeleteAccountContext, type DeleteAccountOnServerResult } from './deleteAccountFlow'
+import type { ExportMyData } from './exportFlow'
+
+// The export line's link isn't tapped in these tests; exportLine.test.tsx covers it.
+const exportNotUsed: ExportMyData = async () => 'shared'
 
 // F15: Me → Privacy and data's two delete rows and their screens (other-screens "Delete my health information";
 // other-screens 3 "Delete my account"; Hirao's F15 plan 5 and 6). Cancelling at any step deletes nothing.
@@ -58,7 +62,7 @@ describe('Delete my health information', () => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
     })
     const onClose = jest.fn()
-    await render(<DeleteHealthScreen confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn={isHealthOn} onClose={onClose} />)
+    await render(<DeleteHealthScreen exportMyData={exportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn={isHealthOn} onClose={onClose} />)
     return { deleteHealthData, onClose }
   }
 
@@ -139,7 +143,7 @@ describe('Delete my health information', () => {
           finish = resolve
         }),
     )
-    await render(<DeleteHealthScreen confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen exportMyData={exportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn onClose={jest.fn()} />)
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(screen.getByTestId('me.deleteHealth.state.working')).toBeTruthy()
@@ -190,7 +194,7 @@ describe('Delete my account', () => {
     const onDeleted = jest.fn()
     const onClose = jest.fn()
     await render(
-      <DeleteAccountScreen confirmIdentity={identityConfirmed}
+      <DeleteAccountScreen exportMyData={exportNotUsed} confirmIdentity={identityConfirmed}
         deleteAccountOnServer={deleteAccountOnServer}
         wipePhone={wipePhone}
         loadContext={async () => context}
@@ -230,8 +234,8 @@ describe('Delete my account', () => {
     expect(screen.getByTestId('me.deleteAccount.healthAppLine')).toHaveTextContent('Everything in Apple Health. We only delete our copy.', { exact: false })
     expect(screen.getByTestId('me.deleteAccount.keptList')).toHaveTextContent('Your paid plan, if you have one, until you cancel it in the store', { exact: false })
     expect(screen.getByTestId('me.deleteAccount.undoLine')).toHaveTextContent("This can't be undone.")
-    // Not shipped yet: the export line and the family lines.
-    expect(screen.queryByTestId('me.deleteAccount.exportLine')).toBeNull()
+    // The export line is a link to Export my data (W8); the family lines wait for Family.
+    expect(screen.getByTestId('me.deleteAccount.exportLine')).toHaveTextContent('To keep a copy, export your data first.')
     expect(screen.queryByTestId('me.deleteAccount.familyLine')).toBeNull()
     // Screen reader order is tree order (other-screens 3): the notice comes before the lists.
     const tree = JSON.stringify(screen.toJSON())
@@ -423,7 +427,7 @@ describe('Delete my account', () => {
 
   it('a context that cannot be read falls back to the phone-only words and the any-store notice', async () => {
     await render(
-      <DeleteAccountScreen confirmIdentity={identityConfirmed}
+      <DeleteAccountScreen exportMyData={exportNotUsed} confirmIdentity={identityConfirmed}
         deleteAccountOnServer={jest.fn()}
         wipePhone={jest.fn()}
         loadContext={async () => Promise.reject(new Error('locked'))}
@@ -436,19 +440,18 @@ describe('Delete my account', () => {
   })
 })
 
-// The IDs Malik's F15 flows select (PR #111, apps/e2e/src/privacyTestIds.ts). `me.deleteHealth.exportLine` is left
-// out on purpose: the line waits for Export my data.
+// The IDs Malik's F15 flows select (PR #111, apps/e2e/src/privacyTestIds.ts), the export line included (W8).
 describe('F15 test IDs used by the Maestro flows', () => {
   it('step 1 and step 2 of both flows carry them', async () => {
-    await render(<DeleteHealthScreen confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async () => undefined)} isHealthOn onClose={jest.fn()} />)
-    for (const id of ['back', 'title', 'intro', 'deletedList', 'keptList', 'restartLine', 'undoLine', 'continue', 'cancel']) {
+    await render(<DeleteHealthScreen exportMyData={exportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async () => undefined)} isHealthOn onClose={jest.fn()} />)
+    for (const id of ['back', 'title', 'intro', 'deletedList', 'keptList', 'restartLine', 'exportLine', 'undoLine', 'continue', 'cancel']) {
       expect(screen.getByTestId(`me.deleteHealth.${id}`)).toBeTruthy()
     }
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     for (const id of ['title', 'body', 'confirm', 'keep']) expect(screen.getByTestId(`me.deleteHealthConfirm.${id}`)).toBeTruthy()
 
     await render(
-      <DeleteAccountScreen confirmIdentity={identityConfirmed} deleteAccountOnServer={jest.fn()} wipePhone={jest.fn()} loadContext={async () => phoneOnly} onDeleted={jest.fn()} onClose={jest.fn()} />,
+      <DeleteAccountScreen exportMyData={exportNotUsed} confirmIdentity={identityConfirmed} deleteAccountOnServer={jest.fn()} wipePhone={jest.fn()} loadContext={async () => phoneOnly} onDeleted={jest.fn()} onClose={jest.fn()} />,
     )
     await screen.findByTestId('me.deleteAccount.title')
     for (const id of ['back', 'title', 'storeNotice', 'storeLink', 'deletedList', 'keptList', 'healthAppLine', 'continue', 'cancel']) {

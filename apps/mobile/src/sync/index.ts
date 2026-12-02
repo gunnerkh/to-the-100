@@ -14,7 +14,7 @@ export {
   unparkAfterUpdate,
   weeklyReviewSyncTables,
 } from './appSync'
-export type { AccountBinding, AccountDeletionDeps, AppSync, AppSyncBackend, AppSyncDependencies, SignOutCheck } from './appSync'
+export type { AccountBinding, AccountDeletionDeps, AppSync, AppSyncBackend, AppSyncDependencies, ExportSources, SignOutCheck } from './appSync'
 export {
   appLockSettingKey,
   deletedNoticeKey,
