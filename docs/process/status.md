@@ -1,8 +1,42 @@
 # Project status and handoff
 
-Last updated: 2 December 2026 (PRs up to #131 merged; founder decisions 59-60 and the round 21 team plan agreed, "Agree, start team"; PRD 0.9, F15 stories 0.3). Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 2 December 2026, round 22 (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (2 Dec 2026, round 21)
+## Now (2 Dec 2026, round 22)
+
+**Merged since round 21 (#132-#140):** app lock (Sulaman, #137); account-delete receipt round trip proven on a running local Supabase, 508 database tests pass (Gunduz, #135); quit-plan screen spec for smokers and vapers, health wording signed off (Halimat, Dr. Fatima, #138); app-lock test cases and the gate device-run script (Malik, #139); quit-plan text in EN/AZ/JA (Seima, #140). Also: decisions 59-60 and PRD 0.9 (Kataoka, #132); the vape quit-plan ruling (Dr. Fatima, #133, `docs/compliance/vape-quit-plan-ruling-2026-12-02.md`); the receipt-in-the-app plan with the vaper scoring note (Hirao, #134); native review pack batch 4 and the vaper rule in scoring spec 6.3 (Seima, #136).
+
+**Founder decisions 61-62 (agreed with "Agree, start team"):**
+- **61:** the quit plan ends by itself, quietly, at the first anniversary of the quit date, with no message (finishes as "Yes, keep my quit date").
+- **62:** "Tell a buddy you're quitting?" is removed from the quit plan for good, not "Coming soon" (smoking and vaping are never shareable).
+- **Note under 59 (Dr. Fatima's condition):** the vaper quit-plan text ships only together with Hirao's `core-scoring` vaper change. No build shows the vaper lines without it.
+
+PRD 0.10 (F9 and 6.3) and scoring spec 7, 9 and 12 (vaper level exception, focus excludes anyone with an active quit plan, tests 13-18) updated. **Quit-plan spec Q2 and Q4 are answered** by decisions 61 and 62; Halimat updates `docs/design/quit-plan.md` (section 6 "After the first anniversary" from recommendation to decided; remove the buddy prompt from section 14; close Q2 and Q4 in section 15).
+
+**Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). **Malik's written gate result** still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
+
+**Team now (round 22, agreed 2 Dec):**
+
+| Who | Task | Done means |
+|---|---|---|
+| **Sulaman** | Export button, then receipt wiring | Sole editor of `apps/mobile`. First the Export my data button (PD4) with device authentication and the export link on step 1 of both deletes (W8). Then the account-delete receipt wired into the app per Hirao's plan, using Gunduz's client part. Order per decision 60; the quit-plan screen comes after. Hirao reviews; local checks pass |
+| **Gunduz** | Receipt client part | The phone client part of the account-delete receipt (store, check, result states) ready for Sulaman to wire, per Hirao's plan; no `apps/mobile` screen edits. Hirao reviews; local and database tests pass |
+| **Hirao** | Vaper rule; quit-plan storage | The vaper baseline in `tobaccoInputForQuitPlan` (`core-scoring`) with scoring spec tests 13-18 and config release notes; quit-plan storage in `architecture.md` (plan status incl. `finished`, the anniversary end of decision 61, "Delete my health information" removes it, Dr. Fatima's Q3 conditions). Reviews Sulaman's and Gunduz's PRs |
+| **Halimat** | Copy follow-ups | Quit-plan spec updated for decisions 61-62 (Q2, Q4); `scoreInfo.smokeFreeQuit` 3-of-7 line placed (Dr. Fatima's 1a condition); pillar detail 11 and test 22 matched to the new day-1 lines. Then hands new lines to Seima |
+| **Dr. Fatima** | AZ/JA check of #140; sign-offs; Export privacy check | Written check of Seima's AZ and JA quit-plan text (#140); sign-off on Halimat's new lines; a privacy check of the Export my data file (what is in it, what is left out) before Sulaman's PR merges |
+| **Seima** | Batch 5, then Halimat's new lines | Native-review batch 5 for the reviewers (decision 33); then AZ and JA for Halimat's new lines through the glossary workflow; string checks pass |
+| **Malik** | Gate evening; vaper and export tests | Gate device run in the quiet evening once the founder says "go" (decision 50), with a **written G1 gate result** in the PR; test cases for the vaper rule (scoring tests 13-18, no "smoke-free days" shown to a vaper, no vaper lines without the engine change) and for Export my data |
+| **Kataoka** | Decisions and status | Decisions 61-62 and the note under 59, PRD 0.10, scoring spec 7, 9 and 12, this status (this change) |
+
+**Not this round:** RevenueCat (waits for the developer accounts, decision 60); the quit-plan screen build (after Export and receipt wiring).
+
+**Founder, open:**
+1. **A quiet evening for Malik's gate run, and free disk to over 20 GB first** (decision 50). Say "go" when ready.
+2. **Send the lawyer pack** (decision 49). The Azerbaijani lawyer must be hired by **12 Dec** (decision 30).
+3. **Apple and Google developer accounts** (blocking the first internal build and RevenueCat), **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
+4. **Send native-review batches 1-4 to the native reviewers** (decision 33).
+
+### Round 21 (2 Dec, kept for reference)
 
 **Merged in round 20:** up to #131, including the pending gate flows for the health-off message and the account-delete "unknown" and "done" states (Malik, #128); account-delete text in EN/AZ/JA (Seima, #129); health-off message with delete, account-delete lists and the "unknown" and "done" states (Sulaman, #131); account-delete receipt and status check, the "already deleted" fix (Gunduz, #130); the two-phone health erase test F14 (#125). See `git log` for the rest.
 
@@ -14,9 +48,9 @@ PRD 0.9 (F9, F14, F15, flow 5) and F15 stories 0.3 (PD6 for vapers) updated.
 
 **Build gate (G1):** the gate items are merged (#128-#131). **Malik's written gate result is still needed** before the first internal build, and his device run needs Docker. The build itself is blocked on the Apple and Google developer accounts (founder).
 
-**Docker is still down.** Malik's device run and Gunduz's receipt proof on a running local server wait for the founder to restart Docker. Everything else in the table below can start now.
+**Docker was down at the start of round 21** (back since; Gunduz's receipt proof ran in #135).
 
-**Team now (round 21, agreed 2 Dec):**
+**Round 21 team plan (agreed 2 Dec; done in #132-#140 except the receipt client part and Malik's gate result; superseded by "Team now" above):**
 
 | Who | Task | Done means |
 |---|---|---|
@@ -29,9 +63,9 @@ PRD 0.9 (F9, F14, F15, flow 5) and F15 stories 0.3 (PD6 for vapers) updated.
 | **Hirao** | Reviews; receipt app plan | Reviews Sulaman's and Gunduz's PRs; a short written plan for the receipt in the app (where it is stored, when it is checked, what the user sees) so Sulaman can wire it after the Export button; the vaper rule in `core-scoring` once Dr. Fatima rules |
 | **Kataoka** | Decisions and status | Decisions 59-60, PRD 0.9, stories 0.3 and this status (this change) |
 
-**Not this round:** RevenueCat (waits for the developer accounts, decision 60).
+**Not in round 21:** RevenueCat (waits for the developer accounts, decision 60).
 
-**Founder, open:**
+**Founder, open (round 21 list; current list above):**
 1. **Send the lawyer pack** (decision 49). The Azerbaijani lawyer must be hired by 12 Dec (decision 30).
 2. **Restart Docker and clean up disk (97% full)**, then a quiet evening for Malik's device run (decision 50). Gunduz's receipt proof also needs Docker.
 3. **Apple and Google developer accounts** (blocking the first internal build and RevenueCat), **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
@@ -165,7 +199,8 @@ PRD 0.7 (F15, 6.3 and section 12) updated.
   - Merged since: **#106-#113** (decisions 52-55 recorded, architecture and F15 plan updates, Halimat's answers and quit day 1 copy, Malik's F15 test plan, Sulaman's A5 fix and F15 screens, Gunduz's phone C1-C7 and server delete; see "Now" above).
   - Merged since: **#114-#121** (round 19 work, #117-#121 listed in "Now" above; see `git log` for #114-#116).
   - Merged since: **#122-#131** (round 20 work; see "Now" above and `git log`).
-  - Open: Kataoka's PR for decisions 59-60, PRD 0.9, stories 0.3 and the round 21 status update (this change).
+  - Merged since: **#132-#140** (round 21 work; see "Now" above and `git log`).
+  - Open: Kataoka's PR for decisions 61-62, the note under 59, PRD 0.10, scoring spec 7, 9 and 12 and the round 22 status update (this change).
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 

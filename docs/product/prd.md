@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.9 (decisions 59-60, 2 Dec 2026: the quit plan covers vapers too, same date flow as smokers, Dr. Fatima sets how vaper points work; mobile build order app lock, then Export my data, then the quit-plan screen and receipt wiring; RevenueCat waits for the developer accounts. 0.8: decisions 56-58, 1 Dec 2026: Export my data required before public launch, not before the first test build; account-delete retry off in test builds until a hosted project exists; on the day of "Delete my health information" that whole day's steps are dropped. 0.7: decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
+| Version | 0.10 (decisions 61-62, 2 Dec 2026: the quit plan ends quietly at the first anniversary, no message; "Tell a buddy you're quitting?" is removed for good; F9 now follows Dr. Fatima's vaper ruling, and vaper quit-plan text ships only with the `core-scoring` vaper change. 0.9: decisions 59-60, 2 Dec 2026: the quit plan covers vapers too, same date flow as smokers, Dr. Fatima sets how vaper points work; mobile build order app lock, then Export my data, then the quit-plan screen and receipt wiring; RevenueCat waits for the developer accounts. 0.8: decisions 56-58, 1 Dec 2026: Export my data required before public launch, not before the first test build; account-delete retry off in test builds until a hosted project exists; on the day of "Delete my health information" that whole day's steps are dropped. 0.7: decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
 | Last updated | 2 December 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
@@ -87,7 +87,7 @@ What makes it different:
 | **Total** | | **100** | |
 
 ### 6.3 Levels
-Each pillar shows one of three words: **Getting started**, **Good**, **Great**. Proposed thresholds (share of the pillar's points): under 45%, 45-79%, 80% and above. Areas not added show "—". A current smoker sees "Quit plan" on Smoke-free instead of a level. With a quit date of "Today", Smoke-free shows a "Day 1" message and no points that day; points start from the first full smoke-free day (decision 54). No group-level badges.
+Each pillar shows one of three words: **Getting started**, **Good**, **Great**. Proposed thresholds (share of the pillar's points): under 45%, 45-79%, 80% and above. Areas not added show "—". A current smoker, or a vape-only user before their quit date, sees "Quit plan" on Smoke-free instead of a level. With a quit date of "Today", Smoke-free shows a "Day 1" message and no points that day; points start from the first full smoke-free day (decision 54). No group-level badges.
 
 ### 6.4 Extras
 Hydration, Skin care, Nature time, Sauna and spa, Mindful minutes, Hobbies and Adventures earn badges and ticks only. They never add points to the score and never lower it.
@@ -193,9 +193,15 @@ Each pillar shows the next step first, then level, points, data source and "Why 
 ### F9. Quit-smoking mode (P1)
 Quit date, daily "smoke-free today?", progress (days, money saved), a craving help button with a 2-minute breathing exercise, kind handling of slips. Optional cut-down counter for smokers not ready to quit.
 
-Acceptance criteria (decision 59):
-- The quit plan is open to vapers as well as smokers (anyone who uses tobacco or nicotine), with the same date flow: set a date ("Today", "Tomorrow" or a chosen date), "Day 1" on the quit date (decision 54), then the daily "smoke-free today?" tap.
-- How a vaper's Smoke-free points work in the quit plan (day 1 and after) follows Dr. Fatima's ruling (pending, round 21); Hirao builds it in `core-scoring`. Until she rules, vapers keep today's provisional 3 of 13 ([scoring spec](../scoring/scoring-spec.md)).
+This build ships the date flow, Day 1, the daily tap and kind slips ([quit-plan spec](../design/quit-plan.md)). Money saved, craving help, a recovery timeline and the cut-down counter come in later specs within F9 (quit-plan 14).
+
+Acceptance criteria (decisions 59, 61 and 62):
+- The quit plan is open to vapers as well as smokers (anyone who uses tobacco or nicotine), with the same date flow: set a date ("Today", "Tomorrow" or a chosen date), "Day 1" on the quit date (decision 54), then the daily tap ("Smoke-free today?" for smokers, "Vape-free today?" for vapers).
+- A vape-only user's Smoke-free points follow Dr. Fatima's ruling ([vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md), [scoring spec 6.3](../scoring/scoring-spec.md#63-smoke-free-13)): 3 of 13 up to and including the quit date (never lowered by starting a plan), 6 from the next check-in day, then the smoker ladder; 3 or more slip days in the last 7 return them to 3, not 0. Hirao builds it in `core-scoring`.
+- **Vaper quit-plan text ships only together with that `core-scoring` change** (Dr. Fatima's condition, note to decision 59). A build without it shows no vaper quit-plan lines.
+- Vaper text never says "smoke-free days", never compares vaping with smoking and makes no health claim (ruling section 4).
+- The plan ends by itself at the first anniversary of the quit date, the morning after day 365, with no message; it finishes as "Yes, keep my quit date" does (decision 61).
+- The plan never asks the user to tell a buddy; there is no buddy prompt now or later (decision 62). Smoking and vaping are never shared with buddies or family.
 - Build order: the quit-plan screen comes after app lock and Export my data (decision 60).
 
 ### F10. Buddy (P1)
