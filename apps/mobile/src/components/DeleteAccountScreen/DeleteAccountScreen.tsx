@@ -15,7 +15,7 @@ import {
 } from '../../deleteAccountFlow'
 import { useAnnounceOnShow, useDelayedFlag, useThemeColors } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { BulletList, DeletionFrame } from '../DeletionParts'
+import { BulletList, DeletionFrame, ExportLine } from '../DeletionParts'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
 
 export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdentity'> & {
@@ -27,6 +27,9 @@ export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdent
   onDeleted: () => void
   // Back, Cancel and Not now: back to Me → Privacy and data with nothing changed.
   onClose: () => void
+  // The export line's link on step 1 (W8): back to Me → Privacy and data, where the Export row is (Dr. Fatima H6).
+  // Null hides the line: until the Export row and its notice ship, builds outside the team don't show it (R1).
+  onOpenExport: (() => void) | null
 }
 
 type EndState = Extract<DeleteAccountPhase['kind'], 'offline' | 'failed' | 'wipeFailed'>
@@ -44,7 +47,15 @@ const phoneStore: StoreId = Platform.OS === 'ios' ? 'apple' : 'google'
 // Me → Privacy and data → "Delete my account" (F15; other-screens 3; Hirao's F15 plan 6). Step 1 lists what's
 // deleted and what stays, step 2 is the dialog; server first, then the phone wipe, then the done state, whose Done
 // starts the app again at onboarding screen 1. Phone-only and signed-in builds use different words (G2, G3).
-export const DeleteAccountScreen = ({ deleteAccountOnServer, wipePhone, confirmIdentity, loadContext, onDeleted, onClose }: DeleteAccountScreenProps) => {
+export const DeleteAccountScreen = ({
+  deleteAccountOnServer,
+  wipePhone,
+  confirmIdentity,
+  loadContext,
+  onDeleted,
+  onClose,
+  onOpenExport,
+}: DeleteAccountScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<DeleteAccountPhase>({ kind: 'review' })
@@ -247,7 +258,7 @@ export const DeleteAccountScreen = ({ deleteAccountOnServer, wipePhone, confirmI
         ]}
         testID="me.deleteAccount.keptList"
       />
-      {/* TODO(Sulaman): `exportLine` (`me.deleteAccount.exportLine`) once the Export my data screen is wired (W8). */}
+      {onOpenExport ? <ExportLine onPress={onOpenExport} testID="me.deleteAccount.exportLine" /> : null}
       <AppText testID="me.deleteAccount.undoLine">{t('me.privacy.deleteAccount.undoLine')}</AppText>
       <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteAccountConfirm">
         <AppText variant="question" testID="me.deleteAccountConfirm.title">

@@ -30,6 +30,8 @@ export {
   runPendingVacuum,
 } from './healthErase'
 export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalTableClass } from './healthErase'
+export { exportedLocalTables, exportLocalData } from './exportLocalData'
+export type { ExportedRow, LocalDataExport } from './exportLocalData'
 export { runMigrations } from './runMigrations'
 export { StorageError } from './StorageError'
 export { describeStorageFailure } from './describeStorageFailure'

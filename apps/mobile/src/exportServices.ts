@@ -1,0 +1,77 @@
+import { exportLocalData, expoSecureKeyStore } from '@tothe100/platform-storage'
+import { serverExportSection } from '@tothe100/platform-sync'
+import Constants from 'expo-constants'
+import { Directory, File, Paths } from 'expo-file-system'
+import { shareAsync } from 'expo-sharing'
+import { readAppLockSetting } from './appLock'
+import { buildExportDocument, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+import type { ExportSources } from './sync'
+
+// The app's wiring for "Export my data" (F15 plan 4) over Expo's file system and share sheet. The rules are in
+// exportFlow.ts.
+
+// The cache folder: not backed up on iOS (Android backups are off), and the system may clear it. iOS file protection
+// `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement
+// `com.apple.developer.default-data-protection` = `NSFileProtectionComplete` in the iOS entitlements covers this file
+// too; it waits for the Apple developer account (separate PR, Hirao's #147 review).
+const exportFolder = (): Directory => new Directory(Paths.cache, 'export')
+
+/** Empties the export folder: on every app start (E14) and in the sign-out and account wipe (E15). Never throws. */
+export const clearExportFolder = async (): Promise<void> => {
+  try {
+    const folder = exportFolder()
+    if (folder.exists) folder.delete()
+  } catch {
+    // Nothing to tell the person; the next start tries again.
+  }
+}
+
+const writeExportFile = async (name: string, contents: string): Promise<string> => {
+  const folder = exportFolder()
+  folder.create({ idempotent: true, intermediates: true })
+  const file = new File(folder, name)
+  if (file.exists) file.delete()
+  file.create()
+  file.write(contents)
+  return file.uri
+}
+
+const removeExportFile = async (uri: string): Promise<void> => {
+  const file = new File(uri)
+  if (file.exists) file.delete()
+}
+
+const shareExportFile = (uri: string): Promise<void> => shareAsync(uri, { mimeType: 'application/json', UTI: 'public.json' })
+
+const appVersion = (): string => {
+  const version = Constants.expoConfig?.version ?? '0.0.0'
+  const build = Constants.expoConfig?.ios?.buildNumber ?? Constants.expoConfig?.android?.versionCode
+  return build === undefined ? version : `${version} (${build})`
+}
+
+/** The whole file: the phone's tables, the app lock setting, and the server section (allowed with health off, E13). */
+export const createBuildExportDocument =
+  (openSources: () => Promise<ExportSources>) =>
+  async (): Promise<ExportDocument> => {
+    const { db, invoke, serverSkipped } = await openSources()
+    const [tables, serverSection, appLock] = await Promise.all([
+      exportLocalData(db),
+      serverExportSection({ invoke }),
+      readAppLockSetting(expoSecureKeyStore),
+    ])
+    return buildExportDocument({ tables, serverSection, serverSkipped, appLock, appVersion: appVersion(), now: new Date() })
+  }
+
+/**
+ * Export my data for this app. `confirmIdentity` is app lock's check with the prompt's reason already given. Only the
+ * Me → Privacy and data Export row starts it (Dr. Fatima H6); that row comes with #148's keys.
+ */
+export const createAppExportMyData = (openSources: () => Promise<ExportSources>, confirmIdentity: () => Promise<boolean>): ExportMyData =>
+  createExportMyData({
+    confirmIdentity,
+    buildDocument: createBuildExportDocument(openSources),
+    writeFile: writeExportFile,
+    share: shareExportFile,
+    removeFile: removeExportFile,
+    now: () => new Date(),
+  })

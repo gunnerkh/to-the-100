@@ -46,9 +46,8 @@ export type PendingWipeSteps = {
   deleteDatabase: () => Promise<void>
   cancelNotifications: () => Promise<void>
   /**
-   * Removes the phone-only settings kept outside the database: the app lock setting (`appLockSettingKey`). Removing one
-   * that isn't there is not an error.
-   * TODO(Sulaman): also empty the export folder (`cacheDirectory/export/`, F15 plan 4) once Export my data writes it.
+   * Removes the phone-only things kept outside the database: the app lock setting (`appLockSettingKey`) and the export
+   * folder (`cacheDirectory/export/`, F15 plan 4 and E15). Removing one that isn't there is not an error.
    */
   removeDeviceSettings: () => Promise<void>
 }
@@ -58,11 +57,15 @@ export type LocalDataWipeSteps = PendingWipeSteps & {
   stopSync: () => Promise<void>
 }
 
-/** The app's `removeDeviceSettings` over secure storage (platform-storage's `expoSecureKeyStore` in the app). */
+/**
+ * The app's `removeDeviceSettings` over secure storage (platform-storage's `expoSecureKeyStore` in the app) and the
+ * export folder (`clearExportFolder` from exportServices.ts in the app).
+ */
 export const removeDeviceSettingsFrom =
-  (secureStore: Pick<WipeMarkerStore, 'removeItem'>) =>
+  (secureStore: Pick<WipeMarkerStore, 'removeItem'>, clearExportFolder: () => Promise<void> = async () => undefined) =>
   async (): Promise<void> => {
     await secureStore.removeItem(appLockSettingKey)
+    await clearExportFolder()
   }
 
 const finishBeforeMarker = async ({ signOut, deleteDatabase, cancelNotifications, removeDeviceSettings }: PendingWipeSteps, mode: WipeMode) => {

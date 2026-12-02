@@ -1,0 +1,182 @@
+import type { ServerDataExport } from '@tothe100/platform-sync'
+import { buildExportDocument, createExportMyData, exportFileName, type ExportDocument, type ExportMyDataDeps, type ExportPhase } from './exportFlow'
+
+// Export my data (PD4; Hirao's F15 plan 4): app lock first, then the file, the share sheet, and no file left behind.
+
+const now = new Date(2026, 11, 2, 9, 30)
+
+const serverCopy: ServerDataExport = {
+  format: 'tothe100-server-export',
+  formatVersion: 1,
+  exportedAt: '2026-12-02T09:30:00.000Z',
+  userId: 'u1',
+  account: { email: null, createdAt: null, lastSignInAt: null, providers: [] },
+  healthErase: { erasedAt: null },
+  tables: { checkins: [] },
+}
+
+const phoneDocument = (): ExportDocument =>
+  buildExportDocument({
+    tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] },
+    serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
+    appLock: true,
+    appVersion: '1.0.0 (42)',
+    now,
+  })
+
+type Fake = ExportMyDataDeps & { files: Map<string, string>; shared: string[]; phases: ExportPhase['kind'][] }
+
+const fakeDeps = (overrides: Partial<ExportMyDataDeps> = {}): Fake => {
+  const files = new Map<string, string>()
+  const shared: string[] = []
+  return {
+    files,
+    shared,
+    phases: [],
+    confirmIdentity: async () => true,
+    buildDocument: async () => phoneDocument(),
+    writeFile: async (name, contents) => {
+      const uri = `file:///cache/export/${name}`
+      files.set(uri, contents)
+      return uri
+    },
+    share: async (uri) => {
+      // The sheet reads the file while it is open.
+      expect(files.has(uri)).toBe(true)
+      shared.push(uri)
+    },
+    removeFile: async (uri) => void files.delete(uri),
+    now: () => now,
+    ...overrides,
+  }
+}
+
+const run = async (deps: Fake) => createExportMyData(deps)((phase) => deps.phases.push(phase.kind))
+
+describe('exportFileName', () => {
+  it('is tothe100-export-YYYY-MM-DD.json on the phone’s local date', () => {
+    expect(exportFileName(new Date(2026, 0, 5, 23, 59))).toBe('tothe100-export-2026-01-05.json')
+  })
+})
+
+describe('buildExportDocument (F15 plan 4 format)', () => {
+  it('keeps the phone and the server apart, and says when the server is not included', () => {
+    const document = phoneDocument()
+    expect(document).toMatchObject({
+      format: 'tothe100-export',
+      formatVersion: 1,
+      appVersion: '1.0.0 (42)',
+      phone: { tables: { checkins: [{ id: 'c1', day: '2026-12-01' }] }, settings: { appLock: true } },
+      serverIncluded: false,
+      serverNotIncludedReason: 'noAccount',
+      server: null,
+    })
+    expect(document.exportedAt).toBe(now.toISOString())
+  })
+
+  it('has the server section unmerged when signed in and online', () => {
+    const document = buildExportDocument({
+      tables: {},
+      serverSection: { serverIncluded: true, server: serverCopy },
+      appLock: false,
+      appVersion: '1.0.0',
+      now,
+    })
+    expect(document.serverIncluded).toBe(true)
+    expect(document.serverNotIncludedReason).toBeNull()
+    expect(document.server).toBe(serverCopy)
+  })
+
+  it("says `otherAccount` when another account's database is on the phone, ahead of the server section's reason", () => {
+    const document = buildExportDocument({
+      tables: {},
+      serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
+      serverSkipped: 'otherAccount',
+      appLock: false,
+      appVersion: '1.0.0',
+      now,
+    })
+    expect(document).toMatchObject({ serverIncluded: false, serverNotIncludedReason: 'otherAccount', server: null })
+  })
+
+  it('has no database key or sync internals', () => {
+    const text = JSON.stringify(phoneDocument())
+    expect(text).not.toMatch(/sync_outbox|sync_state|databaseKey|PRAGMA key/)
+  })
+})
+
+describe('createExportMyData', () => {
+  it('builds the file, opens the share sheet, then deletes the file', async () => {
+    const deps = fakeDeps()
+    expect(await run(deps)).toBe('shared')
+    expect(deps.shared).toEqual(['file:///cache/export/tothe100-export-2026-12-02.json'])
+    expect(deps.files.size).toBe(0)
+    expect(deps.phases).toEqual(['preparing', 'sharing', 'idle'])
+  })
+
+  it('writes the document as JSON', async () => {
+    let written = ''
+    const deps = fakeDeps({
+      writeFile: async (name, contents) => {
+        written = contents
+        return `file:///cache/export/${name}`
+      },
+    })
+    await run(deps)
+    expect(JSON.parse(written)).toEqual(phoneDocument())
+  })
+
+  it('with app lock on, a cancelled prompt prepares nothing (AL23)', async () => {
+    const buildDocument = jest.fn(async () => phoneDocument())
+    const deps = fakeDeps({ confirmIdentity: async () => false, buildDocument })
+    expect(await run(deps)).toBe('notConfirmed')
+    expect(buildDocument).not.toHaveBeenCalled()
+    expect(deps.shared).toEqual([])
+    expect(deps.phases).toEqual(['idle'])
+  })
+
+  it('a prompt that throws counts as not confirmed: nothing prepared, no unhandled rejection', async () => {
+    const buildDocument = jest.fn(async () => phoneDocument())
+    const deps = fakeDeps({ confirmIdentity: async () => Promise.reject(new Error('biometrics unavailable')), buildDocument })
+    expect(await run(deps)).toBe('notConfirmed')
+    expect(buildDocument).not.toHaveBeenCalled()
+    expect(deps.phases).toEqual(['idle'])
+  })
+
+  it('asks app lock before every export, not once per screen', async () => {
+    const confirmIdentity = jest.fn(async () => true)
+    const deps = fakeDeps({ confirmIdentity })
+    await run(deps)
+    await run(deps)
+    expect(confirmIdentity).toHaveBeenCalledTimes(2)
+  })
+
+  it('a file that can’t be built or written fails, with nothing shared', async () => {
+    const deps = fakeDeps({ buildDocument: async () => Promise.reject(new Error('disk')) })
+    expect(await run(deps)).toBe('failed')
+    expect(deps.shared).toEqual([])
+    expect(deps.phases).toEqual(['preparing', 'failed'])
+  })
+
+  it('a share sheet that can’t open fails, and the file is still deleted', async () => {
+    const deps = fakeDeps({ share: async () => Promise.reject(new Error('no sheet')) })
+    expect(await run(deps)).toBe('failed')
+    expect(deps.files.size).toBe(0)
+    expect(deps.phases).toEqual(['preparing', 'sharing', 'failed'])
+  })
+
+  it('a second tap while one runs does nothing; once it finishes, a new export works', async () => {
+    const closers: (() => void)[] = []
+    const deps = fakeDeps({ share: () => new Promise<void>((resolve) => void closers.push(resolve)) })
+    const exportMyData = createExportMyData(deps)
+    const first = exportMyData(() => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(await exportMyData(() => undefined)).toBe('failed')
+    closers.shift()?.()
+    expect(await first).toBe('shared')
+    const second = exportMyData(() => undefined)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    closers.shift()?.()
+    expect(await second).toBe('shared')
+  })
+})

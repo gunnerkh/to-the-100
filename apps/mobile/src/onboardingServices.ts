@@ -25,6 +25,7 @@ import { getLocales } from 'expo-localization'
 import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
+import { clearExportFolder } from './exportServices'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
@@ -133,7 +134,7 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   marker: expoSecureKeyStore,
   deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
   cancelNotifications: cancelScheduledNotifications,
-  removeDeviceSettings: removeDeviceSettingsFrom(expoSecureKeyStore),
+  removeDeviceSettings: removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder),
 })
 
 // One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again. A sign-out wipe

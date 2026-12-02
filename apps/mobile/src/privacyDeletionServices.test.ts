@@ -347,8 +347,9 @@ describe('Delete my account', () => {
     await expect(deleteOnServer()).rejects.toThrow()
   })
 
-  it('the phone wipe also removes the app lock setting from secure storage (F12, plan E15)', async () => {
+  it('the phone wipe also removes the app lock setting and empties the export folder (F12, plan E15)', async () => {
     const secure = new Map<string, string>([[appLockSettingKey, 'on']])
+    let exportFolderCleared = false
     const marker = {
       getItem: async (key: string) => secure.get(key) ?? null,
       setItem: async (key: string, value: string) => void secure.set(key, value),
@@ -360,12 +361,15 @@ describe('Delete my account', () => {
         marker,
         deleteDatabase: async () => undefined,
         cancelNotifications: async () => undefined,
-        removeDeviceSettings: removeDeviceSettingsFrom(marker),
+        removeDeviceSettings: removeDeviceSettingsFrom(marker, async () => {
+          exportFolderCleared = true
+        }),
       },
     })
 
     await createAppWipePhone(async () => sync)()
 
+    expect(exportFolderCleared).toBe(true)
     expect(secure.has(appLockSettingKey)).toBe(false)
     expect(secure.has(wipePendingKey)).toBe(false)
   })

@@ -5,7 +5,7 @@ import { deleteHealthDeletedItems, deleteHealthKeptItems, deletingLineDelayMs, s
 import { createDeleteHealthFlow, type DeleteHealthData, type DeleteHealthPhase } from '../../deleteHealthFlow'
 import { useDelayedFlag, useThemeColors } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { BulletList, DeletionFrame } from '../DeletionParts'
+import { BulletList, DeletionFrame, ExportLine } from '../DeletionParts'
 import { AppText, PrimaryButton, SecondaryButton } from '../OnboardingParts'
 
 export type DeleteHealthScreenProps = {
@@ -16,12 +16,15 @@ export type DeleteHealthScreenProps = {
   isHealthOn: boolean
   // Back, Cancel, Done and Not now: back to Me → Privacy and data.
   onClose: () => void
+  // The export line's link on step 1 (W8): back to Me → Privacy and data, where the Export row is (Dr. Fatima H6).
+  // Null hides the line: until the Export row and its notice ship, builds outside the team don't show it (R1).
+  onOpenExport: (() => void) | null
 }
 
 // Me → Privacy and data → "Delete my health information" (F15, decision 51; other-screens "Delete my health
 // information"). Step 1 is this screen, step 2 the dialog; working, done and failed replace the content here.
 // Turning health off never comes here: that keeps the data.
-export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealthOn, onClose }: DeleteHealthScreenProps) => {
+export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealthOn, onClose, onOpenExport }: DeleteHealthScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<DeleteHealthPhase>({ kind: 'review' })
@@ -117,7 +120,9 @@ export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealth
       <BulletList items={deleteHealthKeptItems.map((item) => t(`me.privacy.deleteHealth.kept.${item}`, { healthApp }))} testID="me.deleteHealth.keptList" />
       {/* Decision 53: past days are never copied back after a delete, so the score starts again "from now on". */}
       {isHealthOn ? <AppText testID="me.deleteHealth.restartLine">{t('me.privacy.deleteHealth.restartLine', { healthApp })}</AppText> : null}
-      {/* TODO(Sulaman): `exportLine` ("To keep a copy, export your data first.") once Export my data exists (F15). */}
+      {/* W8. TODO(Seima): `me.privacy.deleteHealth.exportLine` (inventory 593) isn't in the string files yet; the
+          account key has the same approved words in EN, AZ and JA, so the line uses it until then. */}
+      {onOpenExport ? <ExportLine onPress={onOpenExport} testID="me.deleteHealth.exportLine" /> : null}
       <AppText testID="me.deleteHealth.undoLine">{t('me.privacy.deleteHealth.undoLine')}</AppText>
       <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteHealthConfirm">
         <AppText variant="question" testID="me.deleteHealthConfirm.title">

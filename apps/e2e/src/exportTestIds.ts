@@ -12,21 +12,17 @@ export const proposedExportTestIds: readonly string[] = ['me.privacy.export', 'm
 /** The link on step 1 of both deletes (other-screens: `exportLine`, "To keep a copy, export your data first."). */
 export const deleteExportLineIds: readonly string[] = [
   'me.deleteHealth.exportLine',
-  'me.deleteHealth.exportLine.preparing',
-  'me.deleteHealth.exportLine.tryAgain',
   'me.deleteAccount.exportLine',
-  'me.deleteAccount.exportLine.preparing',
-  'me.deleteAccount.exportLine.tryAgain',
 ]
 
 /**
  * IDs the export flows select that the app does not set yet. exportFlows.test.ts fails when one appears in
- * apps/mobile/src, so each entry goes in the change that adds it. The delete links and their parts come with
- * Sulaman's #147 (which also empties privacyIdsAwaitingApp): whichever of #147 and this PR merges second removes the
- * `deleteExportLineIds` entries here; the row's entries go with the Me row.
+ * apps/mobile/src, so each entry goes in the change that adds it. The delete links came with #147 (Dr. Fatima H6: the
+ * link opens the Export row and no longer exports, so it has no `.preparing` / `.tryAgain` parts); the row's entries
+ * go with the Me row.
  */
 export const exportIdsAwaitingApp: Readonly<Record<string, string>> = Object.fromEntries(
-  [...proposedExportTestIds, ...deleteExportLineIds].map((testId) => [testId, 'Export my data (PD4)']),
+  proposedExportTestIds.map((testId) => [testId, 'Export my data (PD4)']),
 )
 
 /**

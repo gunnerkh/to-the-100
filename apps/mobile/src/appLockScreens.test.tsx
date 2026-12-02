@@ -11,6 +11,9 @@ import { phoneOnlyContext } from './deleteAccountFlow'
 import { useAppLock } from './hooks'
 import { appLockSettingKey } from './sync'
 
+// The export line's link isn't tapped in these tests; exportLine.test.tsx covers it.
+const openExportNotUsed = () => undefined
+
 // F15 app lock on screen (other-screens "App lock"; story PD5): the overlay, the toggle in Me and the delete gate.
 
 const safeAreaMetrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
@@ -225,12 +228,12 @@ describe('both deletes ask for the phone authentication first when app lock is o
   // The routes pass `useAppLock().confirmIdentity`; this does the same inside the provider.
   const HealthRoute = ({ deleteHealthData }: { deleteHealthData: () => Promise<void> }) => {
     const { confirmIdentity } = useAppLock()
-    return <DeleteHealthScreen deleteHealthData={deleteHealthData} confirmIdentity={confirmIdentity} isHealthOn onClose={jest.fn()} />
+    return <DeleteHealthScreen onOpenExport={openExportNotUsed} deleteHealthData={deleteHealthData} confirmIdentity={confirmIdentity} isHealthOn onClose={jest.fn()} />
   }
   const AccountRoute = ({ deleteAccountOnServer }: { deleteAccountOnServer: () => Promise<'noAccount'> }) => {
     const { confirmIdentity } = useAppLock()
     return (
-      <DeleteAccountScreen
+      <DeleteAccountScreen onOpenExport={openExportNotUsed}
         deleteAccountOnServer={deleteAccountOnServer}
         wipePhone={jest.fn(async () => undefined)}
         confirmIdentity={confirmIdentity}
