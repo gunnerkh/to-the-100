@@ -42,14 +42,13 @@ export const exportDebugLinksAwaitingApp: Readonly<Record<string, string>> = {
 export const exportFakeBuild = ['failOnce', 'fail'] as const
 
 /** English the flows assert (core-i18n). */
-export const exportCopyKeys = ['me.privacy.deleteAccount.exportLine'] as const
+export const exportCopyKeys = ['me.privacy.deleteAccount.exportLine', 'me.privacy.deleteHealth.exportLine'] as const
 
 /**
- * Keys the flows need that core-i18n doesn't have yet (export test plan finding EF3): the health delete's export line
- * (string inventory row 593, other-screens line 15) is in none of en.ts, az.ts, ja.ts. exportFlows.test.ts fails once
- * it exists, so it moves to `exportCopyKeys` in that change.
+ * Keys the flows need that core-i18n doesn't have yet. exportFlows.test.ts fails once one exists, so it moves to
+ * `exportCopyKeys` in that change. Empty since #149 added `me.privacy.deleteHealth.exportLine` (EF3, inventory 593).
  */
-export const exportKeysAwaitingI18n = ['me.privacy.deleteHealth.exportLine'] as const
+export const exportKeysAwaitingI18n: readonly string[] = []
 
 /** The file name rule (F15 plan 4; PD4). */
 export const exportFileNamePattern = /^tothe100-export-\d{4}-\d{2}-\d{2}\.json$/
