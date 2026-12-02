@@ -1,7 +1,6 @@
 import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
 import { roundTo2 } from './math'
 import {
-  isCurrentSmoker,
   scoreActivity,
   scoreAlcohol,
   scoreBody,
@@ -13,6 +12,7 @@ import {
   scorePurpose,
   scoreSleep,
   scoreSmokeFree,
+  showsQuitPlan,
 } from './pillars'
 import { pillarProgress } from './progress'
 import type {
@@ -146,7 +146,7 @@ export const calculateScore = (input: ScoringInput, config: ScoringConfig = scor
   const pillars = pillarOrder.map((id) => {
     const components = componentsFor(id, input, config)
     const result = buildPillarResult(id, config.weights[id], components, config, pillarProgress(id, input, config))
-    const showQuitPlan = id === 'smokeFree' && isCurrentSmoker(input, config)
+    const showQuitPlan = id === 'smokeFree' && showsQuitPlan(input, config)
     return showQuitPlan ? { ...result, level: 'quitPlan' as const } : result
   })
   return combinePillars(pillars, config)
