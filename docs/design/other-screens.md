@@ -26,7 +26,7 @@
 
 ## Quit mode
 
-> **Build spec (2 Dec 2026): [quit-plan.md](quit-plan.md).** It covers the date setup (one screen: Today · Tomorrow · Another day), the plan screen, change and stop, and smokers and vapers (decision 59). Setup steps 2-3, money saved, the recovery timeline, craving help and the buddy prompt below are **later**, not in that build ([quit plan 14](quit-plan.md#14-later-not-in-this-build)). The sketch below is kept for those.
+> **Build spec (2 Dec 2026): [quit-plan.md](quit-plan.md).** It covers the date setup (one screen: Today · Tomorrow · Another day), the plan screen, change and stop, and smokers and vapers (decision 59). Setup steps 2-3, money saved, the recovery timeline and craving help below are **later**, not in that build ([quit plan 14](quit-plan.md#14-later-not-in-this-build)). The sketch below is kept for those. The buddy prompt is **removed for good** (decision 62, 2 Dec 2026): smoking is never shareable. The plan ends quietly at the first anniversary of the quit date (decision 61, [quit plan 6.3](quit-plan.md#63-the-first-anniversary-the-plan-ends-quietly-decision-61)).
 
 **Entry:** Smoke-free pillar ("Start a quit plan"), onboarding offer, weekly review offer.
 
@@ -35,14 +35,14 @@
 2. "What usually makes you want to smoke?" chips: Coffee · After meals · Stress · With friends · Alcohol · Driving · Other.
 3. "Price of a pack" (for money saved), optional.
 
-**Day 1 (decision 54, 1 Dec 2026):** the quit date is always day 1. On that day Smoke-free shows no points and the "Day 1" message; points start the next day, after the first full smoke-free day ([pillar detail 11](pillar-detail.md#11-smoke-free)).
+**Day 1 (decision 54, 1 Dec 2026):** the quit date is always day 1. On that day Smoke-free shows the "Day 1" message, which names day 2 and the time the check-in day starts ("…on day 2, from 04:00"), never "tomorrow". Smokers see no points that day; vapers keep their 3 points shown and see the vaper line ([pillar detail 11](pillar-detail.md#11-smoke-free)).
 
 **Daily:** the check-in shows "Smoke-free today?" Yes · I slipped. Slips: "That's okay. Every smoke-free day still counts." Status rule follows the scoring spec (3 or more smoking days in 7 means current again).
 
 **Quit plan screen:**
 - Days smoke-free (big number), money saved, a simple recovery timeline from public health sources (no personal medical claims).
 - **"Craving help"** button: 2-minute guided breathing with a calm animation (static under reduced motion), then "Log what triggered it" (optional chips).
-- Buddy cheer prompt: "Tell a buddy you're quitting?" (optional; shares only "Quit plan day 12" if the user agrees).
+- ~~Buddy cheer prompt~~: removed (decision 62). No quit-plan screen offers to tell or share with a buddy.
 
 **Cut-down counter (opt-in, for smokers not ready to quit):** a plus/minus counter on the Smoke-free detail; does not change the score.
 

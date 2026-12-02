@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 2 Dec 2026 (Halimat). Founder-approved round: the quit-plan screen. Covers decision 54 (quit day 1) and decision 59 (the quit plan covers vapers too, same date flow) |
+| Status | **1.1 for build**, 2 Dec 2026, round 22 (Halimat): founder decisions 61 (the plan ends quietly at the first anniversary, Q2; with Dr. Fatima's guard for 3 or more slip days in the last 7, ruling addendum 7) and 62 (no "Tell a buddy you're quitting?", Q4). **1.0 for build**, 2 Dec 2026: the quit-plan screen. Covers decision 54 (quit day 1) and decision 59 (the quit plan covers vapers too, same date flow) |
 | Goal | Let a person who smokes or vapes pick a quit date in under 20 seconds, see where they are in the plan (before the date, day 1, day N), and change or stop the plan without guilt |
 | Entry points | Smoke-free area detail ("Start a quit plan", "Open your quit plan"); weekly review quit offer ("See the quit plan"); deep link (section 2) |
 | Related | [PRD F9](../product/prd.md), [area detail 11](pillar-detail.md#11-smoke-free), [Home 6](home-and-pillars.md#6-your-areas-the-pillar-row-slot-f), [daily check-in card E](daily-check-in.md#card-e-smoke-free-quit-mode-from-the-quit-date), [weekly review 5.5](weekly-review.md#55-cigarettes-smokers-not-in-quit-mode), [scoring spec 6.3](../scoring/scoring-spec.md#63-smoke-free-13), [architecture 6.1 (decision 54 wiring)](../architecture/architecture.md), [glossary G53-G55](../process/glossary.md#9-quit-plan-and-smoking), [compliance 2.2 rule 6](../compliance/compliance.md), [F15 checklist 9.1 (F10 approved lines)](../compliance/f15-consent-checklist.md#91-f10-smoke-free-lines-after-decision-54-approved) |
 | Data | The quit plan record (`quitDate` as a check-in day `YYYY-MM-DD`, plan status `active` or `finished`), the onboarding tobacco answer (products, so smoker or vaper wording), check-in Smoke-free answers, the stored `ScoreResult` |
-| Sign-off needed | Dr. Fatima (every **HW** string, section 12; questions Q3, Q5, Q6), Seima (all strings, AZ and JA; new glossary terms for "vape-free"), Kataoka (Q2, Q4), Hirao (storage, the vaper baseline and the "finished" status, section 11), Malik (sections 10 and 13) |
+| Sign-off needed | Dr. Fatima (every **HW** string, section 12; questions Q3, Q5, Q6 resolved), Seima (all strings, AZ and JA; new glossary terms for "vape-free"), Hirao (storage, the vaper baseline, the "finished" status, the anniversary end and the tobacco answer date, section 11.4), Malik (sections 10 and 13). Q2 and Q4 closed by the founder (decisions 61, 62) |
 | Vapers | Written within **Dr. Fatima's vape quit-plan ruling, 2 Dec 2026** (`docs/compliance/vape-quit-plan-ruling-2026-12-02.md`, sections 2 and 4): vapers keep 3 points up to and including the quit date (level `quitPlan`), 6 from the next check-in day, then 9, 11 and 13 at 1, 5 and 15 years; 3 or more slip days in 7 send a vaper back to 3, never to 0. Copy limits in section 7 |
 
-**What this spec replaces.** The "Quit mode" section in [other screens](other-screens.md#quit-mode) was a sketch with three setup steps (date, triggers, pack price) and a plan screen with money saved, a recovery timeline, craving help and a buddy prompt. **This build is the date flow only**: one setup screen, the plan screen with the day count, change and stop. Triggers, pack price and money saved, craving help, the recovery timeline and the buddy prompt move to "Later" (section 14). Rule: one thing at a time, and nothing here needs a health claim beyond what Dr. Fatima has already approved.
+**What this spec replaces.** The "Quit mode" section in [other screens](other-screens.md#quit-mode) was a sketch with three setup steps (date, triggers, pack price) and a plan screen with money saved, a recovery timeline, craving help and a buddy prompt. **This build is the date flow only**: one setup screen, the plan screen with the day count, change and stop. Triggers, pack price and money saved, craving help and the recovery timeline move to "Later" (section 14). **The buddy prompt is removed for good** (decision 62): not later, not "Coming soon". Rule: one thing at a time, and nothing here needs a health claim beyond what Dr. Fatima has already approved.
 
 ## 1. Rules this flow never breaks
 
@@ -96,7 +96,7 @@ One scrolling column with a sticky footer.
 
 ## 4. The three phases: what each screen shows
 
-The phase comes from the quit plan record and the check-in day, **never from the points** (pillar detail 11, Hirao's engine note). `day = checkInDaysBetween(quitDate, today) + 1`.
+The phase comes from the quit plan record and the check-in day, **never from the points** (pillar detail 11, Hirao's engine note). `day = checkInDaysBetween(quitDate, today) + 1`. These phases apply only while the plan is `active`; once it is `finished` (6.2 "Yes, keep my quit date", or the first anniversary, 6.3) Smoke-free shows the "quit" rows of area detail 11 and none of the rows below.
 
 | Phase | When | Home row (Smoke-free) | Area detail next step | Check-in card E | Plan screen hero |
 |---|---|---|---|---|---|
@@ -136,7 +136,7 @@ Pushed screen, one scrolling column, **no primary button** in this build.
 | G. Actions | Secondary button "Change quit date"; then a text button "Stop the quit plan" (48 pt) at the very end | `quitPlan.changeDate`, `quitPlan.stopLink` | Always |
 
 - **Smoke-free days** counts check-in answers "Yes" on card E from the quit date on. It never shows slips, never shows "of {n}" (an unanswered day is neither), never a streak, never a percentage. It doesn't reset when a slip happens.
-- No money saved, no recovery timeline, no craving help, no buddy prompt in this build (section 14).
+- No money saved, no recovery timeline, no craving help in this build (section 14). **No buddy prompt, ever** (decision 62): nothing on this screen offers to tell or share with anyone.
 - No colour by phase. The hero is plain text, not a ring or a counter animation.
 
 ### 5.2 "How your plan works" lines
@@ -176,13 +176,31 @@ The setup screen in change mode (`/quit-plan/date?mode=change`):
 **Day 2 and on (smokers and vapers):**
 - Title "Stop your quit plan?"; then the question: smoker "Are you smoke-free now?" · vaper "Are you vape-free and smoke-free now?" (`quitPlan.stop.question`, select on `product`; vaper wording changed by Dr. Fatima, 2 Dec 2026: "Yes" keeps them counted as quit for up to a year with no slip rule, and a vaper's quit means no tobacco or nicotine, ruling 2.3).
 - Two answer buttons, each with a helper line under it (no primary, it's a question):
-  - "Yes, keep my quit date" (`quitPlan.stop.yes`) · "The daily question stops. Your quit date stays {date}." (`quitPlan.stop.yesHelper`) → plan status `finished`: the quit date stays as the day they quit, the check-in card stops, slips are no longer asked. Smoke-free shows the "quit" rows of area detail 11 ("Quit less than a year ago", level pill, `risesEachYear`). Toast "Your quit date is kept." (`quitPlan.stop.keptToast`).
+  - "Yes, keep my quit date" (`quitPlan.stop.yes`) · "The daily question stops. Your quit date stays {date}." (`quitPlan.stop.yesHelper`) → plan status `finished`: the quit date stays as the day they quit, the check-in card stops, slips are no longer asked. Smoke-free shows the "quit" rows of area detail 11 ("Quit less than a year ago", level pill, `risesEachYear`). Toast "Your quit date is kept." (`quitPlan.stop.keptToast`). **"Yes" can change the score the same day:** with 3 or more slip days in the last 7, the area was back at the starting points; "Yes" ends the slip rule, so it goes up at once (smoker 0 → 6, vaper 3 → 6). That is accepted under Q3 (the person's own word, ruling 6 item 3); the toast and the rows don't mention the points. Nowhere may the spec or the copy say that "Yes" never changes the score. The "Yes" is a fresh tobacco answer dated that day (Q3 condition a): the 13-month re-check runs from it.
+  - **Tobacco answer date (ruling 7.4, B):** "No, not right now" and Stop (Ahead and Day 1) **do not move** the tobacco answer's date (`answered_on`); the 13-month re-check (scoring 5) still runs from the person's last real answer.
   - "No, not right now" (`quitPlan.stop.no`) · "Your quit date is removed. You can start a new plan any time." (`quitPlan.stop.noHelper`) → same as Stop above (smoker back to 0, vaper back to 3).
   - A vaper who now smokes tobacco changes the tobacco answer in Me (ruling 2.3); this sheet never asks which product.
 - Secondary "Keep my plan" under them.
 - Neither answer is judged: no "unfortunately", no "that's okay" here (they haven't slipped by stopping), no change of tone between the two.
 
-**After the first anniversary** (recommendation, Q2): the plan finishes by itself, exactly as "Yes, keep my quit date", the morning after day 365, with no message. Scoring already treats quit mode as over after `quitModeYears` (1).
+### 6.3 The first anniversary: the plan ends quietly (decision 61)
+
+Founder decision 61 (2 Dec 2026, closes Q2): the plan finishes by itself at the first anniversary of the quit date, **with no message**.
+
+- **When:** on the first check-in day (from 04:00) a full year after the quit date, with the same date maths as `yearsSinceQuit` in `core-scoring` (`quitModeYears` = 1): the same day and month one year later; a 29 February quit date reaches it on 1 March, as in scoring. It is a date, never a count of days, so a leap year can't move it by a day.
+- **Which way it ends (guard, Dr. Fatima's ruling addendum, section 7).** Look at the 7 check-in days before the anniversary day (the last 7 days of the plan; confirmed by Dr. Fatima, ruling 7.4). A slip on the anniversary day itself doesn't count (it is answered after the plan has ended, and card E isn't shown that day), and the quit date itself never counts, as in scoring 6.3:
+  - **Fewer than 3 slip days** (unanswered days are not slips): the plan ends as **"Yes, keep my quit date"** (below).
+  - **3 or more slip days:** the plan ends as **"No, not right now"** (6.2): the quit date is removed and Smoke-free goes back to where the person started (smoker 0, with "Quit plan ›" and "Start a quit plan", points lines hidden by K5; vaper 3, the level pill and `vapeQuit`). This keeps the end of quit mode from lifting a person who is smoking or vaping most days to 9 of 13. Check-in answers stay in the history.
+  - Either way, **no message of any kind** (below), and nothing says which way it ended.
+  - **Storage:** only what a person's own choice would store. The "Yes" way: plan status `finished` and the quit date. The "No" way: the plan removed, as in 6.2. **No "auto-finished" flag, no reason and no slip count is stored**, synced or exported.
+  - **Tobacco answer date and the 13-month re-check (ruling 7.4, B; closes Q7).** The "Yes" way: the re-check (scoring 5) starts on the anniversary day, as a "Yes" given that day would. The "No" way: `answered_on` **does not move** (the same as "No, not right now" and Stop in 6.2); the re-check still runs from the person's last real tobacco answer, so it may already be due.
+  - **Never in the same session.** The tobacco re-check never appears in the same app session as the moment a plan ends (this anniversary end, either way, or Stop, "Yes" or "No" in 6.2). If it is due then, it waits until the next check-in day (from 04:00) at the earliest. The person never meets "Do you smoke?" right as their plan quietly goes away.
+- **What changes (the "Yes" way):** plan status `active` → `finished`, exactly as "Yes, keep my quit date" (6.2): the quit date stays; card E stops; slips are no longer asked; the 3-of-7 rule no longer applies (scoring already ends it at `quitModeYears`). Smoke-free shows the "quit" rows of area detail 11: status "Quit 1 year ago", the level pill, `risesEachYear`. The 1-year points step (9 of 13) comes the same day; that is the score, not a message.
+- **What the person sees:** only the changed rows the next time they look. "Yes" way: Home's pill goes from "Quit plan · day {day}" to the level pill. "No" way: a smoker's pill goes to "Quit plan ›", a vaper's to the level pill. Both ways: "Open your quit plan" goes from area detail and card E stops; `tothe100://quit-plan` opens Smoke-free area detail (2.3, no active plan).
+- **What never happens:** no toast, banner, sheet, card, badge, notification, email or analytics event; no "congratulations", "one year", "milestone" or "well done" line anywhere; no "What changed this week" item for the finish (the 1-year step is a scoring step of the quit-year bands, not a scoring update, so score display rules row 6 doesn't apply). The plan simply stops asking.
+- **Plan screen open across 04:00:** what's on screen doesn't change while it's open (as 3.2). Any action on it (change date, stop) after the finish closes the screen to Smoke-free area detail with no toast; nothing is saved.
+- **Two phones:** each phone ends the plan from the same quit date, the same rule and the synced check-in answers; the first result written is carried by sync (platform-sync rules), so both end the same way.
+- **Not answering doesn't matter:** the end comes on the date, however many check-ins were answered; an unanswered day is never a slip. Nobody is told how the year went.
 
 ## 7. Smokers and vapers: one flow, different words
 
@@ -204,7 +222,7 @@ Decision 59: same date flow for both. Dr. Fatima's vape quit-plan ruling (2 Dec 
 
 **Engine (Hirao, ruling 3):** `tobaccoInputForQuitPlan` takes the baseline status (`current` or `vapeOnly`); `tobaccoFor` in `apps/mobile/src/checkInScore.ts` stops leaving vapers out ("a vaper's level is left as it is" goes). Until that lands, a vaper's area shows 3 before and after the date, so the vaper "go up" lines must ship **with** the engine change, not before.
 
-**Never for vapers (ruling 4):** "safer", "less harmful than smoking", "harm reduction", recovery timelines, disease names, "adds years", "addiction", "withdrawal", "dependence", "relapse", product or nicotine-strength or dose advice, switching from smoking to vaping, brands, flavours, where to buy. **JA:** 電子たばこ and 加熱式たばこ stay separate in every string; the vaper flow is 電子たばこ only, and no line may assume nicotine vapes can be bought. **AZ:** "Veyp" as in onboarding; "Bir az çəkdim" covers vaping.
+**Never for vapers (ruling 4):** "safer", "less harmful than smoking", "harm reduction", recovery timelines, disease names, "adds years", "addiction", "withdrawal", "dependence", "relapse", product or nicotine-strength or dose advice, switching from smoking to vaping, brands, flavours, where to buy. **JA:** 電子たばこ and 加熱式たばこ stay separate in every string; the vaper flow is 電子たばこ only, and no line may assume nicotine vapes can be bought. **AZ:** the vape term is "elektron siqaret" (Dr. Fatima's ruling addendum, section 7), not "Veyp"; "Bir az çəkdim" covers vaping.
 
 ## 8. Large text (150% and up, checked at 200%)
 
@@ -243,7 +261,7 @@ Maestro: `openLink: tothe100://quit-plan`; assert `quit.screen` and one `quit.sc
 1. **Storage (Hirao decides the place; suggestion: the local `user_settings` table from #120).** Fields: `quitDate` (`YYYY-MM-DD`, a check-in day), `quitPlanStatus` (`active` | `finished`). `CheckInSettings.quitDate` in `useCheckIn` reads `quitDate` only while the status is `active` (today's default `null` TODO goes away). Stored under the health-data consent; synced; exported; deleted by "Delete my health information" and "Delete my account".
 2. **"Today":** `quitDateForToday(now)`. All day maths in check-in days (`checkInDayFor`, `addDays`), never the calendar date or a time zone offset.
 3. **Vapers (Hirao, ruling 3):** `tobaccoInputForQuitPlan` gets the baseline (`current` | `vapeOnly`) and returns it up to the quit date and on 3-of-7 slips; the slip path must never send a vaper to `current`. `tobaccoFor` in `checkInScore.ts` then runs for vapers too. The vaper "go up" lines (`pointsFromQuitVape`, `quitDayOneVape`, `pointsUpTomorrowVape`) ship in the same release as this engine change.
-4. **`finished` (stop with "Yes, keep my quit date", and the anniversary, Q2):** the scoring input treats the person as a former user whose quit date is `quitDate` (years from the quit date, as `tobaccoInputForQuitPlan` does from day 2) with **no slip rule** (no daily card, so no slips). Hirao: either a `finished` branch in `tobaccoFor` or an update of the stored tobacco answer; it must survive "Delete my health information" the same way as the tobacco answer. Needs Q3.
+4. **`finished` (stop with "Yes, keep my quit date", and the first anniversary, decision 61, section 6.3):** the scoring input treats the person as a former user whose quit date is `quitDate` (years from the quit date, as `tobaccoInputForQuitPlan` does from day 2) with **no slip rule** (no daily card, so no slips). Hirao: either a `finished` branch in `tobaccoFor` or an update of the stored tobacco answer; it must survive "Delete my health information" the same way as the tobacco answer. Q3 conditions apply to the "Yes" path. **Anniversary end (6.3):** worked out from the quit date and today's check-in day whenever the plan is read (app start, foreground, check-in), not by a timer or a background task, so it happens even if the app wasn't opened on the day. The first time it is read on or after the anniversary: count slip days in the 7 check-in days before the anniversary day (quit date never counted, the same `slipsAfterQuitDate` logic as scoring); fewer than 3 → write `finished` (quit date kept); 3 or more → remove the plan, the same function as "No, not right now". Store nothing else: no "auto-finished" flag, reason or count. The window is the 7 check-in days before the anniversary day; a slip on the anniversary day doesn't count (ruling 7.4; Hirao's #146). Same date maths as `yearsSinceQuit` (one helper, so the plan and the score can't disagree by a day). **Tobacco answer date (Q7, closed):** the `finished` way writes `answered_on` = the anniversary day; the removal way, "No, not right now" and Stop leave `answered_on` unchanged. **Re-check timing:** when any plan end runs (anniversary, Stop, "Yes", "No"), the scoring-5 re-check prompt is held until the next check-in day at the earliest, never shown in the same session.
 5. **Area detail** (`areaDetail.ts`, `smokeFreeStepFor`): pick the phase from the plan, not from `tobacco.status`, because anyone on day N is `formerSmoker` and would otherwise get `risesEachYear`. Order: plan active → phase rows (4); else the current rows. Remove the TODO at "Day 1 has a plan already" and add `openQuit`. `PointsSection` (4.1): smokers with `level = quitPlan` keep K5 (hidden lines) with `pointsFromQuit` / `pointsStartTomorrow` / `pointsPaused`; vapers with `level = quitPlan` show their points lines plus `pointsFromQuitVape` / `pointsUpTomorrowVape` / `pointsPausedVape`.
 5a. **Home** (`AreasSection.tsx`): the pill comes from the plan when it is active (ahead: "Quit plan ›"; day 1 and on: `home.areas.quitPlanDay`), for smokers and vapers; screen reader `home.areas.quitPlanDayA11yLabel`.
 6. **Check-in card E:** `product = vape` uses the vape question, yesterday question and reply keys (section 12).
@@ -340,7 +358,7 @@ Maestro: `openLink: tothe100://quit-plan`; assert `quit.screen` and one `quit.sc
 | `checkIn.smokeFree.slippedReplyVape` | That's okay. Every vape-free day still counts. | N | HW signed, GL |
 | `weeklyReview.week.vapeFreeDays` | {count, plural, one {# vape-free day this week} other {# vape-free days this week}} | N | PZ, GL |
 
-**Seima, glossary:** "vape-free" and "vape-free days" need entries next to G54. JA must use 電子たばこ for vaping and never mix it with 加熱式たばこ (ruling 4); avoid 「クリーン」 as for G54. AZ uses "Veyp" as in onboarding (batch 2 row 100). AZ G53 note: the full form "Siqareti tərk etmə planı" is for cigarettes only; vapers and other tobacco get "Tərk etmə planı". JA: 「禁煙」 is right for the plan (G53) and smokers' lines; for vapers check that 「禁煙」 doesn't read as cigarettes only.
+**Seima, glossary:** "vape-free" and "vape-free days" need entries next to G54. JA must use 電子たばこ for vaping and never mix it with 加熱式たばこ (ruling 4); avoid 「クリーン」 as for G54. AZ uses "elektron siqaret" for vaping (ruling addendum, section 7), not "Veyp"; Seima checks onboarding (batch 2 row 100) against it. AZ G53 note: the full form "Siqareti tərk etmə planı" is for cigarettes only; vapers and other tobacco get "Tərk etmə planı". JA: 「禁煙」 is right for the plan (G53) and smokers' lines; for vapers check that 「禁煙」 doesn't read as cigarettes only.
 
 ## 13. Acceptance criteria and test cases (Malik)
 
@@ -354,6 +372,8 @@ Maestro: `openLink: tothe100://quit-plan`; assert `quit.screen` and one `quit.sc
 7. At 200% (EN, AZ, JA; 390 x 844 and 360 x 800): the setup's title, Today and Tomorrow and the plan screen's hero are on the first screen; nothing truncates.
 8. Screen reader order and labels as section 9.
 9. Every HW string is signed by Dr. Fatima before release.
+10. At the first anniversary of the quit date the plan ends with no message of any kind (decision 61, section 6.3): as `finished` with the quit date kept when fewer than 3 of the last 7 days had a slip; removed, back to the starting points (smoker 0, vaper 3), when 3 or more did. Only the plan status and quit date are stored; no "auto-finished" flag.
+11. No screen in the quit plan offers to tell, share with or invite a buddy, now or as "Coming soon" (decision 62).
 
 **Test cases**
 1. Smoker, 10:00 Thu 3 Dec: Smoke-free → Start a quit plan → Set my quit date with nothing chosen: "Choose a day first." shows and has focus; nothing saved. Choose Today → save: toast "Your quit plan is set."; back on area detail with pill "Quit plan · day 1", the day 1 line, "Open your quit plan", `area.detail.pointsFromQuit` reads "Points start on day 2 of your quit plan, from 04:00." (time per locale); Home "Quit plan · day 1 ›". Same at 02:00 on the next calendar day (still day 1): the same text, and the points lines show at 04:00 (Dr. Fatima's condition).
@@ -377,6 +397,12 @@ Maestro: `openLink: tothe100://quit-plan`; assert `quit.screen` and one `quit.sc
 17. Airplane mode: setup, change, stop and the plan screen all work.
 18. "Delete my health information" with a plan active: plan gone, Smoke-free back to the tobacco question state, no check-in card.
 19. Two phones: set Tomorrow on phone A, then Today on phone B after it: both end with Today after sync.
+20. **Anniversary (decision 61).** Smoker, quit date Wed 2 Dec 2026, plan active. At 03:59 on Thu 2 Dec 2027: pill "Quit plan · day {day}", card E shown. At 04:00: pill is the level pill, area detail status "Quit 1 year ago" with `risesEachYear`, no "Open your quit plan", no card E, 9 of 13 points; no toast, banner, notification or "What changed this week" item; `tothe100://quit-plan` opens Smoke-free area detail. Same for a vaper (9 of 13). The app not opened from 1 Dec to 5 Dec 2027: on 5 Dec it opens straight into the finished state, no message. Quit date 29 Feb 2028: still active on 28 Feb 2029, finished from 04:00 on 1 Mar 2029. A plan with no check-in answers for months finishes the same way (unanswered days aren't slips).
+20a. **Anniversary guard (ruling addendum 7).** Smoker, quit date 2 Dec 2026, "I slipped" on 3 of the 7 check-in days 25 Nov to 1 Dec 2027. At 04:00 on 2 Dec 2027: plan removed; area detail back to "Quit plan ›" with "Start a quit plan", no points lines (K5), 0 points; no card E; no toast, banner, notification or "What changed this week" item. Same with a vaper: level pill, `vapeQuit`, 3 of 13. With 2 slip days in that window: ends as test 20 (`finished`, 9 of 13). A slip on 2 Dec 2027 itself is not in the window. Export and the local and synced records after either end: plan status and quit date only (or no plan), no flag, reason or slip count.
+20b. **Tobacco answer date and re-check (ruling 7.4, B).** Tobacco answer dated 10 Nov 2026. Normal anniversary end on 2 Dec 2027: `answered_on` = 2 Dec 2027. Guard end, "No, not right now" and Stop: `answered_on` stays 10 Nov 2026. Re-check due (13 months from 10 Nov 2026 = 10 Dec 2027): end the plan on 12 Dec 2027 by any route; no tobacco re-check in that session, even after going to Home, area detail or the check-in; it can appear from 04:00 on 13 Dec 2027.
+20c. **"Yes" lifts the score.** Day 40, slips on 3 of the last 7 days (smoker 0, vaper 3): Stop → "Yes, keep my quit date" → Smoke-free 6 of 13 the same day for both; toast "Your quit date is kept." only, no line about points.
+21. **Anniversary with the plan screen open** across 04:00: the screen doesn't change; "Change quit date" or "Stop the quit plan" closes it to area detail, no toast, nothing saved.
+22. **No buddy prompt (decision 62):** no element with "buddy", "tell", "share" or "invite" on the setup, plan screen or stop sheet in any language; `quitPlan.screen.tellBuddy` absent from `en.ts`, `az.ts`, `ja.ts`; the Family tab never shows quit-plan data.
 
 ## 14. Later (not in this build)
 
@@ -384,17 +410,19 @@ From the [other screens](other-screens.md#quit-mode) sketch, each a separate spe
 - **Craving help** (2-minute breathing, then optional trigger chips): becomes the plan screen's one primary button.
 - **Triggers and pack price, money saved:** setup steps 2 and 3 of the sketch. Vapers need their own price question (pods or liquid per week).
 - **Recovery timeline:** only from WHO or a national health service, and only with Dr. Fatima's sign-off (clinical review 10). Not in this build, so this flow makes no health claim.
-- **Buddy prompt** "Tell a buddy you're quitting?": conflicts with the Family rule that smoking is never shareable (Q4).
 - **Quit plan reminder** at a set time: Me → Notifications, [notifications](notifications.md).
 - **Cut-down counter** for smokers not ready to quit (pillar detail 20.5).
+
+**Removed for good, not later (decision 62, founder, 2 Dec 2026):** the buddy prompt "Tell a buddy you're quitting?". Smoking is never shareable (Family tab; section 1, rule 6), so the quit plan never offers to tell, share with or invite anyone, and it is not listed under "Coming soon". The old key `quitPlan.screen.tellBuddy` (string inventory row 336) is retired, not translated (Seima).
 
 ## 15. Open questions
 
 | # | Question | For |
 |---|---|---|
 | Q1 | **Resolved (Dr. Fatima, vape quit-plan ruling, 2 Dec 2026).** Vapers keep 3 up to the quit date (level `quitPlan`), 6 from the next check-in day, then the smoker ladder; 3 slip days in 7 return them to 3. Sections 4.1 and 7 | — |
-| Q2 | Does the plan finish by itself at the first anniversary (recommended, matching `quitModeYears` = 1), with no message? | Kataoka |
+| Q2 | **Resolved (founder, decision 61, 2 Dec 2026).** Yes: the plan ends quietly at the first anniversary of the quit date, with no message. Section 6.3, build note 11.4 | — |
 | Q3 | **Resolved (Dr. Fatima, 2 Dec 2026; Hirao for the build conditions).** Yes: the person's own word is enough, as for every tobacco answer. Conditions: the "Yes" counts as a fresh tobacco answer dated the stop day, so the 13-month re-check (scoring 5) applies; a later change in Me overrides the finished plan; the vaper question asks about vaping and smoking (12.4). Sign-off in the [vape quit-plan ruling, section 6](../compliance/vape-quit-plan-ruling-2026-12-02.md) | — |
-| Q4 | Drop "Tell a buddy you're quitting?" from the plan for good, since smoking is never shareable? | Kataoka |
+| Q4 | **Resolved (founder, decision 62, 2 Dec 2026).** "Tell a buddy you're quitting?" is removed permanently, not "Coming soon". Sections 5.1, 14 | — |
 | Q5 | **Resolved (Dr. Fatima, 2 Dec 2026).** One line for smokers and vapers in all markets, widened to "For help with quitting, including nicotine replacement, talk to a pharmacist or your doctor." (12.3) | — |
 | Q6 | **Resolved (Dr. Fatima, 2 Dec 2026).** Keep "Vape-free today?" for the daily question; someone who now smokes changes their tobacco answer in Me (ruling 2.3). The stop question, which has longer effects, asks about both (12.4) | — |
+| Q7 | **Resolved (Dr. Fatima, ruling 7.4, PR #144).** For the normal anniversary finish (`finished`), the 13-month re-check starts on the anniversary day. When the guard removes the plan, and for "No, not right now" and Stop, `answered_on` does not move: the re-check runs from the last real answer. The re-check never appears in the same session as the moment a plan ends. Sections 6.2, 6.3, build note 11.4 | Hirao (build) |
