@@ -335,8 +335,13 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   user id, are not exported, and are purged after 1 year by the daily `purge-account-deletions` job (period to be
   confirmed by Dr. Fatima). Migration `20261211100000_account_deletion_receipts.sql`, pgTAP 17.
   **Registration (Dr. Fatima's ruling 7.4 E):** before it sends `delete-account`, the phone calls the RPC
-  `register_account_deletion(p_hash bytea)` with its session (signed-in user only; at most 5 rows per user, newest
-  kept). It writes `private.account_deletion_requests (receipt_hash, user_id, created_at)`, which is in the deletion
+  `register_account_deletion(p_hash bytea)` with its session (signed-in user only). The same hash again adds nothing
+  (a phone keeps one receipt across its retries) and answers `true`; a new hash above 20 per user answers `false`
+  (the phone shows "failed", nothing is sent) and is counted in `private.account_deletion_refusals` (a number per day,
+  no user id or hash; a `false` answer rather than an exception, so the count isn't rolled back). A live account's
+  registrations are never deleted by a cap or by age (Hirao's re-review, Dr. Fatima C3): only the account's deletion,
+  or **`cancel_account_deletion(p_hash)`** ("Keep my account": the signed-in user removes their own row by hash,
+  nobody else's), removes them. Neither RPC nor any edge function logs the hash with the user id (C4). It writes `private.account_deletion_requests (receipt_hash, user_id, created_at)`, which is in the deletion
   registry (not exported), so `delete_user_data` removes it in the same transaction that records the receipt. That is
   what makes `not_found` mean "the account is gone": without it, a receipt purged after 1 year looked the same as a
   delete that never ran. Migration `20261212100000_account_deletion_requests.sql` (rollback in `rollbacks/`), pgTAP 18.
@@ -365,6 +370,11 @@ restore `private.health_epochs` from the **current** database (not the backup), 
 `erased_at` is later than the backup time, delete their rows in every `erase_with_health` table and set
 `profile.wheelchair` to null (the same statements as `erase_my_health_data`, run as the service role with the user id).
 Do the same for `private.account_deletions`: run `delete_user_data` for every user deleted after the backup time.
+**Deletion receipts (Dr. Fatima C5):** this replay must finish before the restored database goes live. It also
+removes those users' `private.account_deletion_requests` rows (they are in the deletion registry), so a restored
+registration never comes back alive and links a hash to a deleted user. Copy `private.account_deletion_receipts`
+rows newer than the backup from the **current** database too, so a phone still waiting for its answer gets `deleted`
+rather than `not_found`. Backups may hold the hash and user id link for up to the 30-day backup window.
 Not yet rehearsed on a local restore.
 
 ## Edge functions

@@ -35,6 +35,7 @@ export {
   finishAccountDeletionOnStart,
   followHealthErase,
   hasPendingAccountDeletion,
+  keepAccount,
   readHealthImportFloor,
 } from './accountData'
 export type {
@@ -54,6 +55,7 @@ export type {
   HealthImportFloor,
   PendingHealthEraseOutcome,
   PrivacyDeletionServices,
+  RefreshSession,
 } from './accountData'
 export {
   base64UrlEncode,
@@ -73,6 +75,7 @@ export type {
   DeletionReceiptCrypto,
   DeletionReceiptStore,
   DeletionStatusAnswer,
+  SessionCheck,
   StoredDeletionReceipt,
 } from './deletionReceipt'
 export { exportMyData, serverExportSection } from './exportData'

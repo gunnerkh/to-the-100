@@ -103,6 +103,13 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   `deletionReceiptSettledMs` (1 hour, from `now`): result `stillPending`, data and receipt kept, the app shows the
   unknown state again (never kept silently). `pending` for a younger receipt, no answer, the 5-second limit or no
   server: result `notDeleted`, the receipt kept. This check never drops a receipt of this owner except after a wipe.
+- Before any wipe on `not_found` (start check and "Try again"), `receipts.refreshSession` is called once (Dr. Fatima
+  C2): a refresh that works for the bound owner proves the account exists, so the start check gives `stillPending` and
+  "Try again" registers the same receipt again (idempotent) and sends the delete. Refused or no session: wipe. No
+  answer or a time-out: nothing is wiped. A refusal of a new receipt above 20 per account is `failed` (server).
+- `keepAccount({ server, receipts: { store, owner, crypto } })`: "Keep my account". Removes the local receipt; with a
+  server (signed in, through `boundRpc`) also this phone's registration (`cancel_account_deletion`). `cancelled`,
+  `localOnly` (no session or the call failed: the server row stays harmlessly) or `noReceipt`.
 - `hasPendingAccountDeletion({ store, owner })`: true only when a receipt is stored for this owner (the stored receipt
   is the pending-delete marker); a receipt for another owner is removed and gives false. No network call. The app
   opens "Delete my account" at `unknown` when it is true.

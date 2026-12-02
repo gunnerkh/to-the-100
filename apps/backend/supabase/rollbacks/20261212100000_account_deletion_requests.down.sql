@@ -5,6 +5,8 @@
 -- DESTROYS the registrations: run it only with no deletion in flight, and only together with those code rollbacks.
 
 drop function public.account_deletion_request_found(bytea);
+drop function public.cancel_account_deletion(bytea);
 drop function public.register_account_deletion(bytea);
+drop table private.account_deletion_refusals;
 delete from private.user_data_tables where table_schema = 'private' and table_name = 'account_deletion_requests';
 drop table private.account_deletion_requests;

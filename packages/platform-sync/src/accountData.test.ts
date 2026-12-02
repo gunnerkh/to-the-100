@@ -67,6 +67,9 @@ const noStatus = {
   registerDeletion: async (): Promise<void> => {
     throw new Error('registerDeletion is not used without receipts')
   },
+  cancelDeletion: async (): Promise<void> => {
+    throw new Error('cancelDeletion is not used without receipts')
+  },
   deletionStatus: async (): Promise<'not_found'> => {
     throw new Error('deletionStatus is not used without receipts')
   },

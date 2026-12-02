@@ -4,7 +4,7 @@
 -- and keeps the account; J = aaaa... has a deletion that fails.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(35);
 
 insert into auth.users (id, email) values
   ('88888888-8888-8888-8888-888888888888', 'h@example.test'),
@@ -71,6 +71,9 @@ select is(public.account_deletion_receipt_found(decode(repeat('c1', 32), 'hex'))
 -- A year later the receipt is purged: neither row, which account-deletion-status answers as not_found (account gone).
 reset role;
 update private.account_deletion_receipts set created_at = now() - interval '1 year 1 day';
+-- I's registration is two years old: the daily purge must leave it (C3: no age-based purge while the account lives).
+update private.account_deletion_requests set created_at = now() - interval '2 years'
+where user_id = '99999999-9999-9999-9999-999999999999';
 select private.purge_account_deletions();
 set local role service_role;
 select ok(
@@ -78,8 +81,62 @@ select ok(
     and not public.account_deletion_request_found(decode(repeat('c1', 32), 'hex')),
   'after the purge: neither a receipt nor a registration (not_found: the account is gone)');
 
--- I never deleted: still pending a year later (the registration has no purge).
+-- I never deleted: still pending after the purge, however old (the registration has no purge).
 select is(public.account_deletion_request_found(decode(repeat('d1', 32), 'hex')), true, 'I (account kept) stays pending');
+
+-- The cap (Hirao's re-review): never delete a live registration; the same hash adds nothing; a new hash above 20 is
+-- refused: the call answers false and the refusal is counted (a number per day, no user id).
+reset role;
+select set_config('request.jwt.claims', '{"sub":"99999999-9999-9999-9999-999999999999","role":"authenticated"}', true);
+set local role authenticated;
+select public.register_account_deletion(decode(repeat('d1', 32), 'hex'));
+reset role;
+select is((select count(*)::int from private.account_deletion_requests where user_id = '99999999-9999-9999-9999-999999999999'), 1,
+  'the same hash again (a retry) adds no row');
+set local role authenticated;
+select lives_ok($$ select public.register_account_deletion(decode(lpad(to_hex(n), 64, '0'), 'hex')) from generate_series(1, 5) n $$,
+  'five more receipts for I (six in all)');
+set local role service_role;
+select is(public.account_deletion_request_found(decode(repeat('d1', 32), 'hex')), true,
+  'after 6 registrations the first still answers pending (nothing was dropped)');
+reset role;
+set local role authenticated;
+select lives_ok($$ select public.register_account_deletion(decode(lpad(to_hex(n), 64, '0'), 'hex')) from generate_series(6, 19) n $$,
+  'up to 20 registrations work');
+select is(public.register_account_deletion(decode(lpad(to_hex(20), 64, '0'), 'hex')), false,
+  'a 21st new hash is refused (false), never by dropping a row');
+select lives_ok($$ select public.register_account_deletion(decode(repeat('d1', 32), 'hex')) $$,
+  'at 20, the same hash again still works (idempotent, not refused)');
+reset role;
+set local role service_role;
+select ok(
+  (select count(*) from private.account_deletion_requests where user_id = '99999999-9999-9999-9999-999999999999') = 20
+    and public.account_deletion_request_found(decode(repeat('d1', 32), 'hex')),
+  '20 rows, and the oldest still pending');
+reset role;
+select is((select refusals from private.account_deletion_refusals where day = current_date), 1, 'the refusal is counted');
+select is(
+  (select string_agg(a.attname::text, ',' order by a.attnum) from pg_catalog.pg_attribute a
+   where a.attrelid = 'private.account_deletion_refusals'::regclass and a.attnum > 0 and not a.attisdropped),
+  'day,refusals', 'the refusal count holds a day and a number only (no user id, no hash)');
+select ok(
+  not has_table_privilege('authenticated', 'private.account_deletion_refusals', 'select')
+    and not has_table_privilege('anon', 'private.account_deletion_refusals', 'select'),
+  'app users can''t read the refusal count');
+
+-- "Keep my account": the signed-in user withdraws their own registration by hash, and nobody else's.
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.cancel_account_deletion(decode(repeat('d1', 32), 'hex')), false, 'J can''t withdraw I''s registration');
+select set_config('request.jwt.claims', '{"sub":"99999999-9999-9999-9999-999999999999","role":"authenticated"}', true);
+select is(public.cancel_account_deletion(decode(repeat('d1', 32), 'hex')), true, 'I withdraws their own registration');
+select is(public.cancel_account_deletion(decode(repeat('d1', 32), 'hex')), false, 'a second withdraw finds nothing');
+select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+select throws_ok($$ select public.cancel_account_deletion(decode(repeat('d1', 32), 'hex')) $$, '42501',
+  null, 'no signed-in user: refused');
+reset role;
+set local role service_role;
+select is(public.account_deletion_request_found(decode(repeat('d1', 32), 'hex')), false, 'after Keep my account: not registered');
 
 -- J: the deletion fails inside delete_user_data, so the registration stays (rolled back together): still pending.
 reset role;
