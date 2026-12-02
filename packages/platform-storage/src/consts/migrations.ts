@@ -1,4 +1,5 @@
 import type { Migration } from '../types'
+import { tombstoneContentStatements } from './tombstoneContent'
 
 export const migrations: readonly Migration[] = [
   {
@@ -374,5 +375,14 @@ export const migrations: readonly Migration[] = [
        WHERE true
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
     ],
+  },
+  {
+    version: 9,
+    name: 'clear_tombstone_content',
+    // Dr. Fatima, Export privacy check R2: a deleted row keeps only id, its natural key, deleted, updated_at and
+    // device_id. Triggers empty the content whenever a row is or becomes a tombstone (every path, including tombstones
+    // pulled from the server), and existing tombstones are emptied once here. Nothing is queued: the server ignores
+    // updates to rows it already holds as deleted, so its copies need their own migration (see consts/tombstoneContent).
+    statements: tombstoneContentStatements(),
   },
 ]
