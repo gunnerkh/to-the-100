@@ -4,8 +4,11 @@ import {
   type DeleteAccountAnswer,
   type DeletionReceiptCrypto,
   deletionReceiptHash,
+  deletionReceiptSettledMs,
   type DeletionReceiptStore,
   type DeletionStatusAnswer,
+  type SessionCheck,
+  type StoredDeletionReceipt,
 } from './deletionReceipt'
 import { healthErasedEpoch, type RpcCaller } from './supabaseTransport'
 import type { SyncClient, SyncRunResult } from './types'
@@ -55,8 +58,22 @@ export type AccountDeletionServer = {
     appleAuthorizationCode: string | null
     receiptHash?: string | null
   }) => Promise<{ pending: readonly AccountDeletionPendingStep[] }>
-  /** Needs no session. Throws `offline` (no answer) or `unanswered` (5xx or an unreadable answer). */
-  deletionStatus: (receipt: string) => Promise<'deleted' | 'not_found'>
+  /**
+   * With the session, before the delete is sent: records the receipt's SHA-256 with the signed-in account (Dr. Fatima's
+   * ruling 7.4 E), so the status can later tell "account still there" from "account gone". Throws `auth`, `server`,
+   * `offline` or `response`.
+   */
+  registerDeletion: (receiptHash: string) => Promise<void>
+  /**
+   * "Keep my account": with the session, removes this phone's own registration by hash (`cancel_account_deletion`, the
+   * caller's rows only). Throws `auth` (no session), `server`, `offline` or `response`.
+   */
+  cancelDeletion: (receiptHash: string) => Promise<void>
+  /**
+   * Needs no session. `deleted`, `pending` (registered, the account is there, nothing deleted) or `not_found` (the
+   * account's data is gone). Throws `offline` (no answer) or `unanswered` (5xx or an unreadable answer).
+   */
+  deletionStatus: (receipt: string) => Promise<'deleted' | 'pending' | 'not_found'>
 }
 
 /**
@@ -223,6 +240,38 @@ export type AccountDeletionReceiptDeps = {
    */
   owner: string | null
   now: () => Date
+  /** The one session refresh before a wipe on `not_found` (C2). See `RefreshSession`. */
+  refreshSession: RefreshSession
+}
+
+/**
+ * Refreshes the phone's session once (supabase-js `refreshSession`). `refreshed` with the session's user id when it
+ * worked; `refused` when Auth refused it; `noSession` when there is none; `noAnswer` on a network error. A refresh for a
+ * user other than the bound owner counts as `noSession` (it proves nothing about the owner's account).
+ */
+/** The limit for the status call and the session refresh, at start and on "Try again" (5 s). */
+const deletionStatusTimeoutMs = 5000
+
+export type RefreshSession = () => Promise<{ status: 'refreshed'; userId: string } | { status: 'refused' | 'noSession' | 'noAnswer' }>
+
+const sessionCheckOf = async (refresh: RefreshSession, owner: string, timeoutMs?: number): Promise<SessionCheck> => {
+  const attempt = (async (): Promise<SessionCheck> => {
+    try {
+      const result = await refresh()
+      if (result.status !== 'refreshed') return result.status
+      return result.userId === owner ? 'refreshed' : 'noSession'
+    } catch {
+      return 'noAnswer'
+    }
+  })()
+  if (timeoutMs === undefined) return attempt
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<SessionCheck>((resolve) => {
+    timer = setTimeout(() => resolve('noAnswer'), timeoutMs)
+  })
+  const result = await Promise.race([attempt, timeout])
+  clearTimeout(timer)
+  return result
 }
 
 export type DeleteAccountDeps = {
@@ -259,8 +308,11 @@ export type DeleteAccountResult =
   /**
    * With receipts only: the request went out and it is not known whether it ran (no answer; or a retry refused with 401
    * after the session went). The receipt stays; "Try again" and the next app start ask the status endpoint.
+   * `signInToFinish`: only when the status had just confirmed the account exists (`pending`, or `not_found` with a
+   * session refresh that worked) and the resend got 401: the delete did not run and needs a new sign-in (Dr. Fatima's
+   * receipt check, section 3: "Sign in again to finish deleting your account"). Absent on every other unknown.
    */
-  | { status: 'unknown' }
+  | { status: 'unknown'; signInToFinish?: true }
 
 const deleteAnswerOf = (error: unknown): DeleteAccountAnswer => {
   if (error instanceof AccountDataError && error.kind === 'auth') return 'unauthorized'
@@ -271,7 +323,9 @@ const deleteAnswerOf = (error: unknown): DeleteAccountAnswer => {
 
 const statusAnswerOf = async (server: Pick<AccountDeletionServer, 'deletionStatus'>, receipt: string): Promise<DeletionStatusAnswer> => {
   try {
-    return (await server.deletionStatus(receipt)) === 'deleted' ? 'deleted' : 'notFound'
+    const status = await server.deletionStatus(receipt)
+    if (status === 'deleted' || status === 'pending') return status
+    return 'notFound'
   } catch {
     return 'noAnswer'
   }
@@ -289,6 +343,16 @@ const ownReceipt = async (receipts: Pick<AccountDeletionReceiptDeps, 'store' | '
     return null
   }
   return stored
+}
+
+/**
+ * True only when the receipt is known to be older than `deletionReceiptSettledMs`. An unreadable `createdAt` or one in
+ * the future (the clock moved back) is not settled, so a request that may still be running is never called final.
+ */
+const isSettled = (stored: StoredDeletionReceipt, now: Date): boolean => {
+  const createdAt = Date.parse(stored.createdAt)
+  if (Number.isNaN(createdAt)) return false
+  return now.getTime() - createdAt > deletionReceiptSettledMs
 }
 
 const deleteAccountWithReceipt = async (
@@ -309,8 +373,7 @@ const deleteAccountWithReceipt = async (
   }
   if (owner === null) return { status: 'failed', reason: 'auth' }
 
-  const send = async (receipt: string, attempt: 'first' | 'retry', appleAuthorizationCode: string | null): Promise<DeleteAccountResult> => {
-    const receiptHash = await deletionReceiptHash(receipt, receipts.crypto)
+  const send = async (receiptHash: string, attempt: 'first' | 'retry', appleAuthorizationCode: string | null): Promise<DeleteAccountResult> => {
     let pending: readonly AccountDeletionPendingStep[] = []
     let answer: DeleteAccountAnswer = 'deleted'
     try {
@@ -325,6 +388,8 @@ const deleteAccountWithReceipt = async (
       await removeReceipt(receipts.store)
       return { status: 'failed', reason: answer === 'unauthorized' ? 'auth' : 'server' }
     }
+    // A retry is only sent after the status confirmed the account exists; a 401 then means the session is gone.
+    if (attempt === 'retry' && answer === 'unauthorized') return { status: 'unknown', signInToFinish: true }
     return { status: 'unknown' }
   }
 
@@ -338,25 +403,50 @@ const deleteAccountWithReceipt = async (
     // A request went out before: the status decides. Offline, it stays unknown (that request may have run).
     if (!(await deps.isOnline())) return { status: 'unknown' }
     const answer = await statusAnswerOf(server, stored.receipt)
-    const decision = decideAccountDeletion({ kind: 'statusAnswered', trigger: 'retry', answer })
+    const settled = isSettled(stored, receipts.now())
+    let decision = decideAccountDeletion({ kind: 'statusAnswered', trigger: 'retry', answer, settled })
+    if (decision === 'checkSession') {
+      const session = await sessionCheckOf(receipts.refreshSession, owner, deletionStatusTimeoutMs)
+      decision = decideAccountDeletion({ kind: 'sessionChecked', trigger: 'retry', session })
+    }
     if (decision === 'wipe') return wipe([])
-    if (decision !== 'sendDelete') return { status: 'unknown' }
+    if (decision !== 'sendDelete' && decision !== 'registerAndSend') return { status: 'unknown' }
+    const receiptHash = await deletionReceiptHash(stored.receipt, receipts.crypto)
+    if (decision === 'registerAndSend') {
+      try {
+        // Idempotent on the server: the same hash again, before the delete (C1, C2).
+        await server.registerDeletion(receiptHash)
+      } catch {
+        return { status: 'unknown' }
+      }
+    }
     const code = await appleCode()
-    return code === 'cancelled' ? { status: 'cancelled' } : send(stored.receipt, 'retry', code)
+    if (code === 'cancelled') return { status: 'cancelled' }
+    return send(receiptHash, 'retry', code)
   }
 
   if (!(await deps.isOnline())) return { status: 'offline' }
   const code = await appleCode()
   if (code === 'cancelled') return { status: 'cancelled' }
-  let receipt: string
+  let receiptHash: string
   try {
-    receipt = await createDeletionReceipt(receipts.crypto)
+    const receipt = await createDeletionReceipt(receipts.crypto)
+    receiptHash = await deletionReceiptHash(receipt, receipts.crypto)
     await receipts.store.save({ receipt, userId: owner, createdAt: receipts.now().toISOString() })
   } catch {
     // The receipt could not be made or saved: nothing is sent (decision table, first row: `failed`, which is true).
     return { status: 'failed', reason: 'receipt' }
   }
-  return send(receipt, 'first', code)
+  try {
+    // Registered with the live account before the delete (ruling 7.4 E): from here on, `not_found` means "gone".
+    await server.registerDeletion(receiptHash)
+  } catch (error) {
+    // Not registered, so no delete is sent and the receipt goes: nothing was changed (true).
+    await removeReceipt(receipts.store)
+    if (error instanceof AccountDataError && error.kind === 'offline') return { status: 'offline' }
+    return { status: 'failed', reason: error instanceof AccountDataError && error.kind === 'auth' ? 'auth' : 'server' }
+  }
+  return send(receiptHash, 'first', code)
 }
 
 /**
@@ -408,25 +498,61 @@ export const deleteAccountOnServer = async (
   throw new AccountDataError(result.status === 'cancelled' ? 'cancelled' : result.reason)
 }
 
+/**
+ * `deleteAccountOnServer` with the `unknown` result as an object, so the app can see `signInToFinish` (Hirao, 5.4.2:
+ * the unknown state then offers "Sign in again to finish deleting your account"). Same throws as deleteAccountOnServer.
+ */
+export const deleteAccountOnServerResult = async (
+  deps: Omit<DeleteAccountDeps, 'wipe'>,
+): Promise<{ status: 'deleted' | 'noAccount' | 'offline' } | { status: 'unknown'; signInToFinish: boolean }> => {
+  if (!deps.receipts) {
+    const status = await deleteAccountOnServer(deps)
+    return status === 'unknown' ? { status, signInToFinish: false } : { status }
+  }
+  const result = await deleteAccountWithReceipt({ ...deps, wipe: async () => undefined }, deps.receipts, { removeAfterWipe: false })
+  if (deps.server === null && result.status === 'deleted') return { status: 'noAccount' }
+  if (result.status === 'deleted' || result.status === 'offline') return { status: result.status }
+  if (result.status === 'unknown') return { status: 'unknown', signInToFinish: result.signInToFinish === true }
+  throw new AccountDataError(result.status === 'cancelled' ? 'cancelled' : result.reason)
+}
+
 export type AccountDeletionStartCheck =
   /** No receipt stored: nothing to check. */
   | 'noReceipt'
   /** A receipt for another account (or a database with no owner): removed without a call. */
   | 'droppedOtherAccount'
-  /** The status said `deleted`: the phone was wiped, then the receipt removed. Show onboarding (Welcome). */
+  /**
+   * The status said `deleted`, or `not_found` (the account's data is gone, by this request or another phone) and the
+   * one session refresh was refused or there was no session: the phone was wiped, then the receipt removed. Show
+   * `deletedNotice` once, then onboarding (Welcome).
+   */
   | 'deleted'
-  /** `not_found`, no answer, a time-out or no server: start as normal; nothing is deleted without a tap. */
+  /**
+   * It can't be told yet: no answer, a time-out, no server, or `pending` for a receipt of 1 hour or less (the request
+   * may still be running). Start as normal; the receipt stays, so "Delete my account" still opens at unknown.
+   */
   | 'notDeleted'
+  /**
+   * `pending` for a receipt older than 1 hour, or `not_found` while a session refresh for the owner still works (C2):
+   * the account still exists and the delete did not run. Start with the data
+   * and the receipt kept, and show the unknown state again (`unknownBody`); "Try again" sends the delete again with the
+   * same receipt. Never kept silently (Dr. Fatima's ruling 7.4 E).
+   */
+  | 'stillPending'
 
 /**
- * The app-start check (architecture 5.4.1; E22): once per start when a receipt is stored, after the wipe-marker check
- * and before the scheduler's first pass. `owner` is the database's bound owner (`syncedUserId`), never the session's
- * user. The status call is limited to `timeoutMs` (default 5 s); on time-out the app starts as normal.
+ * The app-start check (architecture 5.4.1; E22), and the foreground check after Not now (5.4.2 section 6): once per
+ * start when a receipt is stored, after the wipe-marker check and before the scheduler's first pass. `owner` is the
+ * database's bound owner (`syncedUserId`), never the session's user. The status call is limited to `timeoutMs`
+ * (default 5 s); on time-out the app starts as normal. `now` dates the 1-hour rule: `pending` for an older receipt is
+ * final (`stillPending`), for a younger one it can't be told yet (`notDeleted`). The receipt is removed only after a
+ * wipe, or when it belongs to another account; this check never drops it otherwise.
  */
 export const finishAccountDeletionOnStart = async (deps: {
   server: Pick<AccountDeletionServer, 'deletionStatus'> | null
-  receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner'>
+  receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner' | 'refreshSession'>
   wipe: () => Promise<void>
+  now: () => Date
   timeoutMs?: number
 }): Promise<AccountDeletionStartCheck> => {
   const stored = await deps.receipts.store.read().catch(() => null)
@@ -438,15 +564,59 @@ export const finishAccountDeletionOnStart = async (deps: {
   if (!deps.server) return 'notDeleted'
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<'timeout'>((resolve) => {
-    timer = setTimeout(() => resolve('timeout'), deps.timeoutMs ?? 5000)
+    timer = setTimeout(() => resolve('timeout'), deps.timeoutMs ?? deletionStatusTimeoutMs)
   })
   const server = deps.server
   const answer = await Promise.race([statusAnswerOf(server, stored.receipt), timeout.then((): DeletionStatusAnswer => 'noAnswer')])
   clearTimeout(timer)
-  if (decideAccountDeletion({ kind: 'statusAnswered', trigger: 'appStart', answer }) !== 'wipe') return 'notDeleted'
+  const settled = isSettled(stored, deps.now())
+  let decision = decideAccountDeletion({ kind: 'statusAnswered', trigger: 'appStart', answer, settled })
+  if (decision === 'checkSession') {
+    // The same limit again for the refresh: on time-out the app starts as normal and nothing is wiped.
+    const session = await sessionCheckOf(deps.receipts.refreshSession, stored.userId, deps.timeoutMs ?? deletionStatusTimeoutMs)
+    decision = decideAccountDeletion({ kind: 'sessionChecked', trigger: 'appStart', session })
+  }
+  if (decision === 'stillPending') return 'stillPending'
+  if (decision !== 'wipe') return 'notDeleted'
   await deps.wipe()
   await removeReceipt(deps.receipts.store)
   return 'deleted'
+}
+
+/**
+ * Whether a delete is pending on this phone (architecture 5.4.2 sections 3 and 6): true only when a receipt is stored
+ * for `owner`, the database's bound owner. The stored receipt is the marker: it exists only after a confirmed delete
+ * was sent and the phone does not yet know the result. A receipt for another account (or with no owner) is removed and
+ * gives false, as in `deleteAccount`. No network call. A failed read gives false (the same as `deleteAccount`'s
+ * own read, which then starts a new delete).
+ */
+export const hasPendingAccountDeletion = async (receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner'>): Promise<boolean> =>
+  (await ownReceipt(receipts)) !== null
+
+/**
+ * "Keep my account" (Dr. Fatima, receipt check section 5): the person stops a pending delete. The local receipt is
+ * always removed; with a server (signed in, through the app's `boundRpc`) this phone's own registration is removed too.
+ * If that call fails (expired session, offline), the row stays harmlessly on the server: it goes with the account if it
+ * is ever deleted, and no phone holds its receipt any more. `noReceipt`: nothing was pending for this owner.
+ * `cancelled`: local receipt and server row removed. `localOnly`: local receipt removed, the server row stays.
+ */
+export const keepAccount = async (deps: {
+  server: Pick<AccountDeletionServer, 'cancelDeletion'> | null
+  receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner' | 'crypto'>
+}): Promise<'noReceipt' | 'cancelled' | 'localOnly'> => {
+  const stored = await ownReceipt(deps.receipts)
+  if (stored === null) return 'noReceipt'
+  let cancelled = false
+  if (deps.server) {
+    try {
+      await deps.server.cancelDeletion(await deletionReceiptHash(stored.receipt, deps.receipts.crypto))
+      cancelled = true
+    } catch {
+      cancelled = false
+    }
+  }
+  await deps.receipts.store.remove()
+  return cancelled ? 'cancelled' : 'localOnly'
 }
 
 /** The two calls the F15 screens take by injection (apps/mobile `privacyDeletionServices`). */
@@ -480,10 +650,14 @@ export type EdgeFunctionCaller = (
 
 const pendingSteps: ReadonlySet<string> = new Set<AccountDeletionPendingStep>(['revenuecat', 'apple', 'auth'])
 
-const rpcValue = async (rpc: RpcCaller, fn: 'erase_my_health_data' | 'health_erase_status'): Promise<unknown> => {
+const rpcValue = async (
+  rpc: RpcCaller,
+  fn: 'erase_my_health_data' | 'health_erase_status' | 'register_account_deletion' | 'cancel_account_deletion',
+  args: Record<string, unknown> = {},
+): Promise<unknown> => {
   let response: Awaited<ReturnType<RpcCaller>>
   try {
-    response = await rpc(fn, {})
+    response = await rpc(fn, args)
   } catch {
     throw new AccountDataError('offline')
   }
@@ -534,6 +708,17 @@ export const createSupabaseAccountServer = ({
     const pending = Array.isArray(body.pending) ? body.pending.filter((step): step is AccountDeletionPendingStep => pendingSteps.has(step)) : []
     return { pending }
   },
+  // With the session, before delete-account (ruling 7.4 E). PostgREST takes bytea as '\\x<hex>'.
+  registerDeletion: async (receiptHash) => {
+    const registered = await rpcValue(rpc, 'register_account_deletion', { p_hash: `\\x${receiptHash}` })
+    // false: refused, a new hash above 20 for this account (counted on the server). Nothing is sent: `failed`.
+    if (registered === false) throw new AccountDataError('server')
+    if (registered !== true) throw new AccountDataError('response')
+  },
+  cancelDeletion: async (receiptHash) => {
+    const removed = await rpcValue(rpc, 'cancel_account_deletion', { p_hash: `\\x${receiptHash}` })
+    if (typeof removed !== 'boolean') throw new AccountDataError('response')
+  },
   // JWT-free and read-only on the server (architecture 5.4.1): the app's caller must send it without a session too.
   deletionStatus: async (receipt) => {
     let response: { status: number; data: unknown }
@@ -543,7 +728,7 @@ export const createSupabaseAccountServer = ({
       throw new AccountDataError('offline')
     }
     const status = (response.data as { status?: unknown } | null)?.status
-    if (response.status === 200 && (status === 'deleted' || status === 'not_found')) return status
+    if (response.status === 200 && (status === 'deleted' || status === 'pending' || status === 'not_found')) return status
     throw new AccountDataError('unanswered')
   },
 })

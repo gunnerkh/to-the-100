@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Draft for founder and clinical-advisor review |
-| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13 |
-| Last updated | 29 November 2026 |
+| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11) |
+| Last updated | 2 December 2026 |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
@@ -271,7 +271,7 @@ Two app-written statements, each answered 1-4 (Not really, Somewhat, Mostly, Str
 | 0.80 or more | Great |
 | Not measured | — |
 
-Exception: a current smoker sees "Quit plan" on Smoke-free instead of a level.
+Exception: a current smoker, **or a vape-only user before their quit date,** sees "Quit plan" on Smoke-free instead of a level (level `quitPlan`, 6.3; [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md)).
 
 ## 8. Updates, trends and history
 
@@ -284,7 +284,7 @@ Exception: a current smoker sees "Quit plan" on Smoke-free instead of a level.
 
 ## 9. Weekly focus
 
-- Candidates: measured pillars, excluding Smoke-free for current smokers (they get the quit plan instead) and pillars the user dismissed in the last 4 weeks.
+- Candidates: measured pillars, excluding Smoke-free for current smokers **and for anyone with an active quit plan, smoker or vaper** (they get the quit plan instead), and pillars the user dismissed in the last 4 weeks. A plan that has finished (stopped with "Yes, keep my quit date", or by itself at the first anniversary, decision 61) is not active.
 - Pick the pillar with the most points to gain: `weight_p × (1 − fraction_p)`. Ties go to the higher weight.
 - Each pillar has a short list of starter actions (in the content file, not the config). The user can change the focus at any time.
 
@@ -310,7 +310,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
 ```json
 {
   "version": "v1",
-  "releasedOn": "2026-11-30",
+  "releasedOn": "2026-12-02",
   "minPillarsForScore": 6,
   "levels": { "good": 0.45, "great": 0.80 },
   "weights": {
@@ -344,7 +344,8 @@ The full config also holds every rule and table in section 6, under these keys:
 
 | Rule (section) | Config key |
 |---|---|
-| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 30 Nov 2026, the last change to its values; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
+| The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 2 Dec 2026, the last change to how scores are calculated: the quit-mode rules of decisions 54 and 59; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
+| What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3) | `releaseNotes` |
 | Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
 | Valid input ranges (6) | `inputRanges` |
 | Steps: 4,000 to 10,000, or 8,000 from age 60 (6.1) | `activity.steps` (`zeroAt`, `fullAtYounger`, `fullAtOlder`, `olderFromAge`) |
@@ -385,6 +386,14 @@ The engine must pass these before release (more to add with the advisors).
 | 10 | Quit date passed 10 days ago, smoked on 1 of the last 7 days | Smoke-free = 6 (quit less than 1 year) |
 | 11 | Weight older than 90 days, no waist | Body unmeasured; "Areas to add: weigh yourself" |
 | 12 | WHO-5 raw 13 | Wellbeing = 52% × 2 = 1.04; no alert |
+| 13 | Vape only, quit date tomorrow | Smoke-free = 3, level `quitPlan` |
+| 14 | Vape only, quit date 2 Dec; check-in day 3 Dec (04:00), no slips | Smoke-free = 6 |
+| 15 | Vape only, quit date passed 10 days ago, slips on 3 of the last 7 days | Smoke-free = 3 (vape-only again), not 0 |
+| 16 | Vape only, quit date 2 years ago, no recent slips | Smoke-free = 9 |
+| 17 | Vape and cigarettes, quit date tomorrow | Smoke-free = 0 (smoker rules) |
+| 18 | Vape only, slip on the quit date and 2 more in the window | Smoke-free = 6 (the quit-date slip doesn't count) |
+
+Tests 13-18 come from Dr. Fatima's [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) section 3 (decision 59). Hirao adds them to `core-scoring` with the vaper baseline in `tobaccoInputForQuitPlan`; Malik covers them in the quit-plan test cases. The vape-only value (3) is provisional (open item 5): if the advisors change it, the expected values in tests 13 and 15 change with it.
 
 ## 13. Open items for advisor sign-off
 

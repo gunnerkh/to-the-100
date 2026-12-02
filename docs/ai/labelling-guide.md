@@ -276,5 +276,5 @@ These need a decision before the main labelling round. Until then, labellers fol
 3. **100% fruit juice:** no group, or `fruit`, or `sugaryDrinks`? Provisional: no group. (Dr. Fatima)
 4. **Restaurant ramen broth:** `verySalty` like instant noodles? Provisional: yes. (Dr. Fatima)
 5. **Brined white cheese** (motal, feta): `verySalty` always, or only in large amounts? Provisional: only when it is a main part of the meal. (Dr. Fatima)
-6. ~~**Launch metric rule:** point estimate or lower end of the 95% interval?~~ **Decided (team decision, Kataoka, 29 Nov 2026):** judged on the point estimate; the 95% interval is reported too (section 1). The runner's default already matches; Gunduz updates the "founder-pending" comments in `tools/ai-eval/src/config.ts` with the next ai-eval change.
+6. ~~**Launch metric rule:** point estimate or lower end of the 95% interval?~~ **Decided (team decision, Kataoka, 29 Nov 2026):** judged on the point estimate; the 95% interval is reported too (section 1). The runner's default already matches; the `tools/ai-eval/src/config.ts` comment says so (#142).
 7. **Consent text** for photographers in Azerbaijani, Japanese and English. (Dr. Fatima, local counsel)

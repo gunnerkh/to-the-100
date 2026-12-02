@@ -87,7 +87,7 @@ env:
       id: scoreInfo.area.smokeFree
 - assertVisible:
     id: scoreInfo.area.smokeFree
-    text: '.*For people who smoke, this area counts 0 points until the day after their quit date\. From then it gives part of the points, with more after 1, 5 and 15 years\..*'
+    text: '.*For people who smoke, this area counts 0 points until the day after their quit date\. From then it gives part of the points, with more after 1, 5 and 15 years\. If smoking is reported on 3 or more of the last 7 days, it counts 0 again until that changes\..*'
 - tapOn:
     id: scoreInfo.back
 - extendedWaitUntil:
@@ -109,7 +109,7 @@ env:
       id: area.detail.pillar.smokeFree
     timeout: 5000
 - assertNotVisible:
-    id: quit.plan
+    id: quit.screen
 - assertVisible:
     id: area.detail.level
     text: 'Quit plan( · day 1)?'
@@ -118,5 +118,5 @@ env:
     id: area.detail.nextStep.openQuit
 - extendedWaitUntil:
     visible:
-      id: quit.plan
+      id: quit.screen
     timeout: 5000

@@ -7,7 +7,11 @@ import {
   createSupabaseAccountServer,
   deleteAccount,
   type DeleteAccountDeps,
+  deleteAccountOnServerResult,
   finishAccountDeletionOnStart,
+  keepAccount,
+  type RefreshSession,
+  hasPendingAccountDeletion,
 } from './accountData'
 import {
   type AccountDeletionDecision,
@@ -18,6 +22,7 @@ import {
   decideAccountDeletion,
   deletionReceiptHash,
   type DeletionReceiptCrypto,
+  deletionReceiptSettledMs,
   deletionReceiptStorageKey,
   type DeletionReceiptStore,
   isDeletionReceipt,
@@ -85,23 +90,45 @@ describe('the receipt', () => {
   })
 })
 
-describe('decideAccountDeletion: every row of the phone decision table (W9)', () => {
+describe('decideAccountDeletion: every row of the phone decision table (W9; Dr. Fatima ruling 7.4 E)', () => {
+  const status = (trigger: 'retry' | 'appStart', answer: 'deleted' | 'pending' | 'notFound' | 'noAnswer', settled: boolean) =>
+    ({ kind: 'statusAnswered', trigger, answer, settled }) as const
+  const session = (trigger: 'retry' | 'appStart', result: 'refreshed' | 'refused' | 'noSession' | 'noAnswer') =>
+    ({ kind: 'sessionChecked', trigger, session: result }) as const
   const rows: [string, AccountDeletionSituation, AccountDeletionDecision][] = [
-    ['first Delete, receipt write fails: nothing sent', { kind: 'receiptSaveFailed' }, 'failed'],
+    ['first Delete, receipt write or registration fails: nothing sent', { kind: 'receiptSaveFailed' }, 'failed'],
     ['first Delete, 200 deleted', { kind: 'deleteAnswered', attempt: 'first', answer: 'deleted' }, 'wipe'],
     ['first Delete, 503 or 4xx other than 401', { kind: 'deleteAnswered', attempt: 'first', answer: 'failed' }, 'failed'],
     ['first Delete, no answer', { kind: 'deleteAnswered', attempt: 'first', answer: 'noAnswer' }, 'unknown'],
     ['first Delete, 401: refused before anything ran (E23)', { kind: 'deleteAnswered', attempt: 'first', answer: 'unauthorized' }, 'failed'],
-    ['retry, status deleted', { kind: 'statusAnswered', trigger: 'retry', answer: 'deleted' }, 'wipe'],
-    ['app start, status deleted', { kind: 'statusAnswered', trigger: 'appStart', answer: 'deleted' }, 'wipe'],
-    ['retry, status not_found: send again with the same receipt', { kind: 'statusAnswered', trigger: 'retry', answer: 'notFound' }, 'sendDelete'],
-    ['retry, not_found, then 200', { kind: 'deleteAnswered', attempt: 'retry', answer: 'deleted' }, 'wipe'],
-    ['retry, not_found, then 503 or 4xx', { kind: 'deleteAnswered', attempt: 'retry', answer: 'failed' }, 'failed'],
-    ['retry, not_found, then no answer', { kind: 'deleteAnswered', attempt: 'retry', answer: 'noAnswer' }, 'unknown'],
-    ['retry, not_found, then 401: never failed', { kind: 'deleteAnswered', attempt: 'retry', answer: 'unauthorized' }, 'unknown'],
-    ['retry, status no answer or 5xx', { kind: 'statusAnswered', trigger: 'retry', answer: 'noAnswer' }, 'unknown'],
-    ['app start, status not_found', { kind: 'statusAnswered', trigger: 'appStart', answer: 'notFound' }, 'nothing'],
-    ['app start, status no answer', { kind: 'statusAnswered', trigger: 'appStart', answer: 'noAnswer' }, 'nothing'],
+    ['retry, pending, then 200', { kind: 'deleteAnswered', attempt: 'retry', answer: 'deleted' }, 'wipe'],
+    ['retry, pending, then 503 or 4xx', { kind: 'deleteAnswered', attempt: 'retry', answer: 'failed' }, 'failed'],
+    ['retry, pending, then no answer', { kind: 'deleteAnswered', attempt: 'retry', answer: 'noAnswer' }, 'unknown'],
+    ['retry, pending, then 401: never failed', { kind: 'deleteAnswered', attempt: 'retry', answer: 'unauthorized' }, 'unknown'],
+    ['retry, status deleted', status('retry', 'deleted', false), 'wipe'],
+    ['retry, status deleted, old receipt', status('retry', 'deleted', true), 'wipe'],
+    ['retry, status not_found: check the session first (C2)', status('retry', 'notFound', false), 'checkSession'],
+    ['retry, status not_found, old receipt (purged): check the session first', status('retry', 'notFound', true), 'checkSession'],
+    ['retry, status pending: send again with the same receipt', status('retry', 'pending', false), 'sendDelete'],
+    ['retry, status pending, old receipt: send again', status('retry', 'pending', true), 'sendDelete'],
+    ['retry, status no answer or 5xx', status('retry', 'noAnswer', false), 'unknown'],
+    ['retry, status no answer, old receipt', status('retry', 'noAnswer', true), 'unknown'],
+    ['app start, status deleted', status('appStart', 'deleted', false), 'wipe'],
+    ['app start, status deleted, old receipt', status('appStart', 'deleted', true), 'wipe'],
+    ['app start, status not_found: check the session first (C2)', status('appStart', 'notFound', false), 'checkSession'],
+    ['app start, status not_found, old receipt (purged): check the session first', status('appStart', 'notFound', true), 'checkSession'],
+    ['app start, status pending, young receipt: may still run', status('appStart', 'pending', false), 'nothing'],
+    ['app start, status pending, old receipt: account there, show unknown again', status('appStart', 'pending', true), 'stillPending'],
+    ['app start, status no answer', status('appStart', 'noAnswer', false), 'nothing'],
+    ['app start, status no answer, old receipt', status('appStart', 'noAnswer', true), 'nothing'],
+    ['retry, not_found, the refresh works: the account exists, register again and send', session('retry', 'refreshed'), 'registerAndSend'],
+    ['retry, not_found, the refresh is refused: the account is gone', session('retry', 'refused'), 'wipe'],
+    ['retry, not_found, no session: the account is gone', session('retry', 'noSession'), 'wipe'],
+    ['retry, not_found, the refresh got no answer', session('retry', 'noAnswer'), 'unknown'],
+    ['app start, not_found, the refresh works: show unknown again, never wipe', session('appStart', 'refreshed'), 'stillPending'],
+    ['app start, not_found, the refresh is refused', session('appStart', 'refused'), 'wipe'],
+    ['app start, not_found, no session', session('appStart', 'noSession'), 'wipe'],
+    ['app start, not_found, the refresh got no answer', session('appStart', 'noAnswer'), 'nothing'],
   ]
 
   it.each(rows)('%s', (_name, situation, decision) => {
@@ -115,11 +142,15 @@ describe('decideAccountDeletion: every row of the phone decision table (W9)', ()
         (['deleted', 'unauthorized', 'failed', 'noAnswer'] as const).map((answer) => ({ kind: 'deleteAnswered' as const, attempt, answer })),
       ),
       ...(['retry', 'appStart'] as const).flatMap((trigger) =>
-        (['deleted', 'notFound', 'noAnswer'] as const).map((answer) => ({ kind: 'statusAnswered' as const, trigger, answer })),
+        (['deleted', 'pending', 'notFound', 'noAnswer'] as const).flatMap((answer) => [false, true].map((settled) => status(trigger, answer, settled))),
+      ),
+      ...(['retry', 'appStart'] as const).flatMap((trigger) =>
+        (['refreshed', 'refused', 'noSession', 'noAnswer'] as const).map((result) => session(trigger, result)),
       ),
     ]
     expect(all).toHaveLength(rows.length)
-    for (const situation of all) expect(rows.some(([, row]) => JSON.stringify(row) === JSON.stringify(situation))).toBe(true)
+    const key = (situation: AccountDeletionSituation) => JSON.stringify(Object.entries(situation).sort())
+    for (const situation of all) expect(rows.some(([, row]) => key(row) === key(situation))).toBe(true)
   })
 
   it('"failed" (the "nothing was changed" copy) only where nothing can have been deleted', () => {
@@ -131,25 +162,61 @@ describe('decideAccountDeletion: every row of the phone decision table (W9)', ()
       expect(safe).toBe(true)
     }
   })
+
+  it('never keeps the data silently: an old pending is shown again, and no answer is never final (ruling 7.4 E)', () => {
+    for (const [, situation, decision] of rows) {
+      if (situation.kind !== 'statusAnswered' || situation.trigger !== 'appStart') continue
+      if (situation.answer === 'pending' && situation.settled) expect(decision).toBe('stillPending')
+      if (situation.answer === 'deleted') expect(decision).toBe('wipe')
+      if (situation.answer === 'notFound') expect(decision).toBe('checkSession')
+    }
+  })
+
+  it('a session refresh that works never leads to a wipe (C2)', () => {
+    for (const [, situation, decision] of rows) {
+      if (situation.kind === 'sessionChecked' && situation.session === 'refreshed') expect(decision).not.toBe('wipe')
+    }
+  })
 })
 
-// A server with the 5.4.1 rules: a deletion with a receipt hash records it; the status answers by receipt, no session.
+// A server with the 5.4.1 rules plus ruling 7.4 E: a receipt hash is registered with the live account before the delete;
+// a deletion records it and removes the account's registrations; the status answers by receipt, with no session.
 const fakeServer = () => {
   const recorded = new Set<string>()
+  const registered = new Set<string>()
   const calls: string[] = []
   const control = {
+    registerAnswer: 'ok' as 'ok' | 401 | 503 | 'offline',
+    cancelAnswer: 'ok' as 'ok' | 401,
     deleteAnswer: 'ok' as 'ok' | 'noAnswerAfterDeleting' | 'noAnswer' | 401 | 503 | 400,
     statusAnswer: 'byReceipt' as 'byReceipt' | 'noAnswer' | 'never',
     deleted: false,
   }
+  const deleteData = () => {
+    control.deleted = true
+    registered.clear()
+  }
   const server: AccountDeletionServer = {
+    registerDeletion: async (receiptHash) => {
+      calls.push(`register:${receiptHash}`)
+      const answer = control.registerAnswer
+      if (answer === 401) throw new AccountDataError('auth')
+      if (answer === 503) throw new AccountDataError('server')
+      if (answer === 'offline') throw new AccountDataError('offline')
+      registered.add(receiptHash)
+    },
+    cancelDeletion: async (receiptHash) => {
+      calls.push(`cancel:${receiptHash}`)
+      if (control.cancelAnswer === 401) throw new AccountDataError('auth')
+      registered.delete(receiptHash)
+    },
     deleteAccount: async ({ appleAuthorizationCode, receiptHash }) => {
       calls.push(`delete:${receiptHash ?? 'none'}${appleAuthorizationCode ? `:${appleAuthorizationCode}` : ''}`)
       const answer = control.deleteAnswer
       if (answer === 401) throw new AccountDataError('auth')
       if (answer === 503 || answer === 400) throw new AccountDataError('server')
       if (answer === 'noAnswer') throw new AccountDataError('offline')
-      control.deleted = true
+      deleteData()
       if (receiptHash) recorded.add(receiptHash)
       if (answer === 'noAnswerAfterDeleting') throw new AccountDataError('offline')
       return { pending: [] }
@@ -158,10 +225,31 @@ const fakeServer = () => {
       calls.push('status')
       if (control.statusAnswer === 'never') return new Promise(() => undefined)
       if (control.statusAnswer === 'noAnswer') throw new AccountDataError('unanswered')
-      return recorded.has(sha256Hex(receipt)) ? 'deleted' : 'not_found'
+      const hash = sha256Hex(receipt)
+      if (recorded.has(hash)) return 'deleted'
+      return registered.has(hash) ? 'pending' : 'not_found'
     },
   }
-  return { server, recorded, calls, control }
+  return {
+    server,
+    recorded,
+    registered,
+    calls,
+    control,
+    /** The daily job, a year on: the receipt rows go. */
+    purgeReceipts: () => recorded.clear(),
+    /** Another phone deleted the account (without this phone's receipt). */
+    deletedElsewhere: deleteData,
+  }
+}
+
+// The one session refresh (C2). Default in the helpers: no session on the phone.
+const refresh = (answer: 'refreshed' | 'refreshedOther' | 'refused' | 'noSession' | 'throws' | 'never' = 'noSession'): RefreshSession => async () => {
+  if (answer === 'refreshed') return { status: 'refreshed', userId: owner }
+  if (answer === 'refreshedOther') return { status: 'refreshed', userId: '22222222-2222-2222-2222-222222222222' }
+  if (answer === 'throws') throw new TypeError('network')
+  if (answer === 'never') return new Promise(() => undefined)
+  return { status: answer }
 }
 
 const memoryReceipts = (initial: StoredDeletionReceipt | null = null, options: { failSave?: boolean } = {}) => {
@@ -182,12 +270,28 @@ const memoryReceipts = (initial: StoredDeletionReceipt | null = null, options: {
   return { store, events, current: () => stored }
 }
 
-const setup = (options: { stored?: StoredDeletionReceipt | null; failSave?: boolean; owner?: string | null; online?: boolean } = {}) => {
+// A stored receipt was registered with the live account before its delete went out (the flow always does that).
+const setup = (
+  options: {
+    stored?: StoredDeletionReceipt | null
+    failSave?: boolean
+    owner?: string | null
+    online?: boolean
+    unregistered?: boolean
+    session?: Parameters<typeof refresh>[0]
+  } = {},
+) => {
   const backend = fakeServer()
+  if (options.stored && !options.unregistered) backend.registered.add(sha256Hex(options.stored.receipt))
   const receipts = memoryReceipts(options.stored ?? null, { failSave: options.failSave })
   const order: string[] = []
   const deps: DeleteAccountDeps = {
     server: {
+      registerDeletion: (receiptHash) => {
+        order.push('register')
+        return backend.server.registerDeletion(receiptHash)
+      },
+      cancelDeletion: (receiptHash) => backend.server.cancelDeletion(receiptHash),
       deleteAccount: (input) => {
         order.push('invoke')
         return backend.server.deleteAccount(input)
@@ -214,6 +318,7 @@ const setup = (options: { stored?: StoredDeletionReceipt | null; failSave?: bool
       crypto: nodeCrypto,
       owner: options.owner === undefined ? owner : options.owner,
       now: () => now,
+      refreshSession: refresh(options.session),
     },
   }
   return { deps, backend, receipts, order }
@@ -226,10 +331,10 @@ const storedFor = async (userId = owner): Promise<StoredDeletionReceipt> => ({
 })
 
 describe('deleteAccount with the receipt: first "Delete"', () => {
-  it('saves the receipt before the request, sends its SHA-256, wipes, then removes the receipt', async () => {
+  it('saves the receipt, registers its SHA-256, then sends the request, wipes, then removes the receipt', async () => {
     const { deps, backend, receipts, order } = setup()
     expect(await deleteAccount(deps)).toEqual({ status: 'deleted', serverPending: [] })
-    expect(order).toEqual(['save', 'invoke', 'wipe', 'remove'])
+    expect(order).toEqual(['save', 'register', 'invoke', 'wipe', 'remove'])
     expect(receipts.current()).toBeNull()
     expect(backend.recorded.size).toBe(1)
     expect(receipts.events).toEqual(['save', 'remove'])
@@ -241,7 +346,23 @@ describe('deleteAccount with the receipt: first "Delete"', () => {
     expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
     const saved = receipts.current()
     expect(saved).toMatchObject({ userId: owner, createdAt: now.toISOString() })
-    expect(backend.calls).toEqual([`delete:${sha256Hex(saved?.receipt ?? '')}`])
+    const hash = sha256Hex(saved?.receipt ?? '')
+    expect(backend.calls).toEqual([`register:${hash}`, `delete:${hash}`])
+  })
+
+  it('a failed registration means no delete request, the receipt goes, and nothing was changed (true)', async () => {
+    for (const [answer, result] of [
+      [401, { status: 'failed', reason: 'auth' }],
+      [503, { status: 'failed', reason: 'server' }],
+      ['offline', { status: 'offline' }],
+    ] as const) {
+      const { deps, backend, receipts, order } = setup()
+      backend.control.registerAnswer = answer
+      expect(await deleteAccount(deps)).toEqual(result)
+      expect(order).toEqual(['save', 'register', 'remove'])
+      expect(backend.calls.filter((call) => call.startsWith('delete'))).toEqual([])
+      expect(receipts.current()).toBeNull()
+    }
   })
 
   it('a failed save means no request and "failed" (true: nothing was sent)', async () => {
@@ -290,7 +411,7 @@ describe('deleteAccount with the receipt: first "Delete"', () => {
 
     const apple = setup()
     await deleteAccount({ ...apple.deps, appleReauthorize: async () => 'apple-code' })
-    expect(apple.backend.calls[0]).toMatch(/^delete:[0-9a-f]{64}:apple-code$/)
+    expect(apple.backend.calls[1]).toMatch(/^delete:[0-9a-f]{64}:apple-code$/)
   })
 })
 
@@ -303,7 +424,7 @@ describe('deleteAccount with the receipt: "Try again"', () => {
     expect(order).toEqual(['status', 'wipe', 'remove'])
   })
 
-  it('status not_found: delete-account again with the same receipt hash', async () => {
+  it('status pending (the account is there): delete-account again with the same receipt hash, no new registration', async () => {
     const stored = await storedFor()
     const { deps, backend, order } = setup({ stored })
     expect(await deleteAccount(deps)).toEqual({ status: 'deleted', serverPending: [] })
@@ -311,15 +432,15 @@ describe('deleteAccount with the receipt: "Try again"', () => {
     expect(backend.calls).toEqual(['status', `delete:${sha256Hex(stored.receipt)}`])
   })
 
-  it('status not_found, then 401: unknown, never failed (another phone may have deleted it)', async () => {
+  it('status pending, then 401: unknown with signInToFinish, never failed; the receipt is kept', async () => {
     const { deps, backend, receipts, order } = setup({ stored: await storedFor() })
     backend.control.deleteAnswer = 401
-    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown', signInToFinish: true })
     expect(order).not.toContain('wipe')
     expect(receipts.current()).not.toBeNull()
   })
 
-  it('status not_found, then 503: failed (true), and the receipt goes', async () => {
+  it('status pending, then 503: failed (true), and the receipt goes', async () => {
     const { deps, backend, receipts } = setup({ stored: await storedFor() })
     backend.control.deleteAnswer = 503
     expect(await deleteAccount(deps)).toEqual({ status: 'failed', reason: 'server' })
@@ -346,14 +467,29 @@ describe('deleteAccount with the receipt: "Try again"', () => {
     // An hour later: the token expired and the auth user is gone; delete-account answers 401 from now on.
     backend.control.deleteAnswer = 401
     expect(await deleteAccount(deps)).toEqual({ status: 'deleted', serverPending: [] })
-    expect(order).toEqual(['save', 'invoke', 'status', 'wipe', 'remove'])
+    expect(order).toEqual(['save', 'register', 'invoke', 'status', 'wipe', 'remove'])
+  })
+
+  it('status not_found (the account is gone: its receipt purged, or deleted by another phone): wipe, no delete-account', async () => {
+    for (const how of ['purged', 'elsewhere'] as const) {
+      const { deps, backend, order } = setup()
+      backend.control.deleteAnswer = 'noAnswerAfterDeleting'
+      expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+      if (how === 'purged') backend.purgeReceipts()
+      else {
+        backend.recorded.clear()
+        backend.deletedElsewhere()
+      }
+      expect(await deleteAccount(deps)).toEqual({ status: 'deleted', serverPending: [] })
+      expect(order).toEqual(['save', 'register', 'invoke', 'status', 'wipe', 'remove'])
+    }
   })
 
   it('a receipt for another account is removed without a call, and a new first attempt runs', async () => {
     const other = await storedFor('22222222-2222-2222-2222-222222222222')
     const { deps, backend, receipts, order } = setup({ stored: other })
     expect(await deleteAccount(deps)).toEqual({ status: 'deleted', serverPending: [] })
-    expect(order).toEqual(['remove', 'save', 'invoke', 'wipe', 'remove'])
+    expect(order).toEqual(['remove', 'save', 'register', 'invoke', 'wipe', 'remove'])
     expect(backend.calls).not.toContain('status')
     expect(receipts.current()).toBeNull()
   })
@@ -388,7 +524,7 @@ describe('"no account" must mean no account (E23)', () => {
     const done = setup()
     expect(await services(done.deps).deleteAccountOnServer()).toBe('deleted')
     expect(done.receipts.current()).not.toBeNull()
-    expect(done.order).toEqual(['save', 'invoke'])
+    expect(done.order).toEqual(['save', 'register', 'invoke'])
 
     const bound = setup()
     await expect(services({ ...bound.deps, server: null }).deleteAccountOnServer()).rejects.toMatchObject({ kind: 'auth' })
@@ -400,19 +536,34 @@ describe('"no account" must mean no account (E23)', () => {
 })
 
 describe('finishAccountDeletionOnStart (E22)', () => {
-  const start = async (options: { stored?: StoredDeletionReceipt | null; owner?: string | null; recorded?: boolean; status?: 'byReceipt' | 'noAnswer' | 'never'; noServer?: boolean } = {}) => {
+  // storedFor() dates the receipt 08:00; by default the start runs 30 minutes later (not settled yet).
+  const start = async (
+    options: {
+      stored?: StoredDeletionReceipt | null
+      owner?: string | null
+      recorded?: boolean
+      status?: 'byReceipt' | 'noAnswer' | 'never'
+      noServer?: boolean
+      at?: string
+      session?: Parameters<typeof refresh>[0]
+    } = {},
+  ) => {
     const backend = fakeServer()
     backend.control.statusAnswer = options.status ?? 'byReceipt'
     const receipts = memoryReceipts(options.stored === undefined ? await storedFor() : options.stored)
-    if (options.recorded) backend.recorded.add(sha256Hex(receipts.current()?.receipt ?? ''))
+    const hash = sha256Hex(receipts.current()?.receipt ?? '')
+    if (options.recorded) backend.recorded.add(hash)
+    else backend.registered.add(hash)
     const order: string[] = []
     const result = await finishAccountDeletionOnStart({
       server: options.noServer ? null : backend.server,
       receipts: {
         store: { ...receipts.store, remove: async () => void order.push('remove') },
         owner: options.owner === undefined ? owner : options.owner,
+        refreshSession: refresh(options.session),
       },
       wipe: async () => void order.push('wipe'),
+      now: () => new Date(options.at ?? '2026-12-01T08:30:00.000Z'),
       timeoutMs: 20,
     })
     return { result, order, calls: backend.calls }
@@ -432,11 +583,194 @@ describe('finishAccountDeletionOnStart (E22)', () => {
     expect(await start({ owner: null, recorded: true })).toEqual({ result: 'droppedOtherAccount', order: ['remove'], calls: [] })
   })
 
-  it('not_found, no answer, a time-out or no server: start as normal, nothing deleted', async () => {
+  it('pending for a young receipt, no answer, a time-out or no server: start as normal, nothing deleted', async () => {
     expect(await start()).toEqual({ result: 'notDeleted', order: [], calls: ['status'] })
     expect(await start({ status: 'noAnswer' })).toEqual({ result: 'notDeleted', order: [], calls: ['status'] })
     expect(await start({ status: 'never' })).toEqual({ result: 'notDeleted', order: [], calls: ['status'] })
     expect(await start({ noServer: true, recorded: true })).toEqual({ result: 'notDeleted', order: [], calls: [] })
+  })
+})
+
+describe('finishAccountDeletionOnStart: a purged or old receipt (Dr. Fatima ruling 7.4 E)', () => {
+  const createdAt = '2026-12-01T08:00:00.000Z'
+  const after = (ms: number) => new Date(Date.parse(createdAt) + ms)
+  const year = 366 * 24 * deletionReceiptSettledMs
+  const check = async (options: {
+    at: Date
+    server: 'deleted' | 'purged' | 'deletedElsewhere' | 'accountThere'
+    createdAt?: string
+    status?: 'byReceipt' | 'noAnswer' | 'never'
+    noServer?: boolean
+    session?: Parameters<typeof refresh>[0]
+  }) => {
+    const backend = fakeServer()
+    backend.control.statusAnswer = options.status ?? 'byReceipt'
+    const receipts = memoryReceipts({ ...(await storedFor()), createdAt: options.createdAt ?? createdAt })
+    const hash = sha256Hex(receipts.current()?.receipt ?? '')
+    backend.registered.add(hash)
+    if (options.server !== 'accountThere') {
+      backend.deletedElsewhere()
+      if (options.server === 'deleted') backend.recorded.add(hash)
+    }
+    const order: string[] = []
+    const result = await finishAccountDeletionOnStart({
+      server: options.noServer ? null : backend.server,
+      receipts: { store: receipts.store, owner, refreshSession: refresh(options.session) },
+      wipe: async () => void order.push('wipe'),
+      now: () => options.at,
+      timeoutMs: 20,
+    })
+    return { result, order, calls: backend.calls, kept: receipts.current() !== null, events: receipts.events }
+  }
+
+  it('the 1-hour limit is one hour', () => {
+    expect(deletionReceiptSettledMs).toBe(60 * 60 * 1000)
+  })
+
+  it('a purged receipt, account gone: wipe, then the receipt goes; the app shows deletedNotice once', async () => {
+    expect(await check({ at: after(year), server: 'purged' })).toEqual({
+      result: 'deleted',
+      order: ['wipe'],
+      calls: ['status'],
+      kept: false,
+      events: ['remove'],
+    })
+  })
+
+  it('the account deleted by another phone (this receipt never recorded): wipe as well, at any age', async () => {
+    for (const age of [0, 30 * 60 * 1000, year]) {
+      expect(await check({ at: after(age), server: 'deletedElsewhere' })).toMatchObject({ result: 'deleted', order: ['wipe'], kept: false })
+    }
+  })
+
+  it('an old receipt, account still there (the delete never ran): stillPending, data and receipt kept, never silently', async () => {
+    for (const age of [deletionReceiptSettledMs + 1, year]) {
+      expect(await check({ at: after(age), server: 'accountThere' })).toEqual({
+        result: 'stillPending',
+        order: [],
+        calls: ['status'],
+        kept: true,
+        events: [],
+      })
+    }
+  })
+
+  it('a receipt of 1 hour or less, account still there: notDeleted (the request may still be running), kept', async () => {
+    for (const age of [0, 1, 30 * 60 * 1000, deletionReceiptSettledMs]) {
+      expect(await check({ at: after(age), server: 'accountThere' })).toEqual({
+        result: 'notDeleted',
+        order: [],
+        calls: ['status'],
+        kept: true,
+        events: [],
+      })
+    }
+  })
+
+  it('offline (no server), no answer or a time-out: notDeleted, the receipt kept, however old', async () => {
+    for (const server of ['purged', 'accountThere'] as const) {
+      expect(await check({ at: after(year), server, status: 'noAnswer' })).toMatchObject({ result: 'notDeleted', kept: true, events: [] })
+      expect(await check({ at: after(year), server, status: 'never' })).toMatchObject({ result: 'notDeleted', kept: true, events: [] })
+      expect(await check({ at: after(year), server, noServer: true })).toMatchObject({ result: 'notDeleted', kept: true, calls: [] })
+    }
+  })
+
+  it('an unreadable creation time, or one in the future (the clock moved back): pending is not final', async () => {
+    expect(await check({ at: after(year), server: 'accountThere', createdAt: 'yesterday' })).toMatchObject({ result: 'notDeleted', kept: true })
+    expect(await check({ at: after(-deletionReceiptSettledMs - 1), server: 'accountThere' })).toMatchObject({ result: 'notDeleted', kept: true })
+  })
+
+  it('after stillPending the delete is still pending: the screen opens at unknown and "Try again" finishes it', async () => {
+    const backend = fakeServer()
+    const stored = { ...(await storedFor()), createdAt }
+    const receipts = memoryReceipts(stored)
+    backend.registered.add(sha256Hex(stored.receipt))
+    const later = after(2 * deletionReceiptSettledMs)
+    expect(
+      await finishAccountDeletionOnStart({ server: backend.server, receipts: { store: receipts.store, owner, refreshSession: refresh() }, wipe: async () => undefined, now: () => later }),
+    ).toBe('stillPending')
+    expect(await hasPendingAccountDeletion({ store: receipts.store, owner })).toBe(true)
+    const wiped: string[] = []
+    expect(
+      await deleteAccount({
+        server: backend.server,
+        isOnline: async () => true,
+        wipe: async () => void wiped.push('wipe'),
+        receipts: { store: receipts.store, crypto: nodeCrypto, owner, now: () => later, refreshSession: refresh() },
+      }),
+    ).toEqual({ status: 'deleted', serverPending: [] })
+    expect(backend.calls).toEqual(['status', 'status', `delete:${sha256Hex(stored.receipt)}`])
+    expect(wiped).toEqual(['wipe'])
+    expect(receipts.current()).toBeNull()
+  })
+})
+
+describe('hasPendingAccountDeletion (architecture 5.4.2: the stored receipt is the pending-delete marker)', () => {
+  it('no receipt: not pending', async () => {
+    const receipts = memoryReceipts(null)
+    expect(await hasPendingAccountDeletion({ store: receipts.store, owner })).toBe(false)
+    expect(receipts.events).toEqual([])
+  })
+
+  it('a receipt for this owner: pending, and the receipt is kept', async () => {
+    const receipts = memoryReceipts(await storedFor())
+    expect(await hasPendingAccountDeletion({ store: receipts.store, owner })).toBe(true)
+    expect(receipts.current()).not.toBeNull()
+    expect(receipts.events).toEqual([])
+  })
+
+  it('a receipt for another account, or a database with no owner: not pending, and the receipt is removed', async () => {
+    const other = memoryReceipts(await storedFor('22222222-2222-2222-2222-222222222222'))
+    expect(await hasPendingAccountDeletion({ store: other.store, owner })).toBe(false)
+    expect(other.current()).toBeNull()
+    const noOwner = memoryReceipts(await storedFor())
+    expect(await hasPendingAccountDeletion({ store: noOwner.store, owner: null })).toBe(false)
+    expect(noOwner.current()).toBeNull()
+  })
+
+  it('a failed read: not pending, nothing removed', async () => {
+    const remove = vi.fn(async () => undefined)
+    const store: DeletionReceiptStore = {
+      read: async () => {
+        throw new Error('keychain locked')
+      },
+      save: async () => undefined,
+      remove,
+    }
+    expect(await hasPendingAccountDeletion({ store, owner })).toBe(false)
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('follows the delete: pending after unknown, not pending after failed or deleted', async () => {
+    const unknown = setup()
+    unknown.backend.control.deleteAnswer = 'noAnswer'
+    expect(await deleteAccount(unknown.deps)).toEqual({ status: 'unknown' })
+    expect(await hasPendingAccountDeletion({ store: unknown.receipts.store, owner })).toBe(true)
+
+    const failed = setup()
+    failed.backend.control.deleteAnswer = 503
+    expect(await deleteAccount(failed.deps)).toMatchObject({ status: 'failed' })
+    expect(await hasPendingAccountDeletion({ store: failed.receipts.store, owner })).toBe(false)
+
+    const deleted = setup()
+    expect(await deleteAccount(deleted.deps)).toMatchObject({ status: 'deleted' })
+    expect(await hasPendingAccountDeletion({ store: deleted.receipts.store, owner })).toBe(false)
+  })
+
+  it('makes no network call', async () => {
+    const backend = fakeServer()
+    const receipts = memoryReceipts(await storedFor())
+    await hasPendingAccountDeletion({ store: receipts.store, owner })
+    expect(backend.calls).toEqual([])
+  })
+})
+
+describe('the public entry exports the receipt client part for the app', () => {
+  it('has finishAccountDeletionOnStart, hasPendingAccountDeletion and deletionReceiptSettledMs', async () => {
+    const entry = await import('../index')
+    expect(entry.finishAccountDeletionOnStart).toBe(finishAccountDeletionOnStart)
+    expect(entry.hasPendingAccountDeletion).toBe(hasPendingAccountDeletion)
+    expect(entry.deletionReceiptSettledMs).toBe(deletionReceiptSettledMs)
   })
 })
 
@@ -483,6 +817,7 @@ describe('createSupabaseAccountServer: delete-account and account-deletion-statu
     expect(await found.server.deletionStatus('r'.repeat(43))).toBe('deleted')
     expect(found.invoke).toHaveBeenCalledWith('account-deletion-status', { receipt: 'r'.repeat(43) })
     expect(await answering(200, { status: 'not_found' }).server.deletionStatus('r')).toBe('not_found')
+    expect(await answering(200, { status: 'pending' }).server.deletionStatus('r')).toBe('pending')
     await expect(answering(503, { status: 'unavailable' }).server.deletionStatus('r')).rejects.toMatchObject({ kind: 'unanswered' })
     await expect(answering(200, { status: 'maybe' }).server.deletionStatus('r')).rejects.toMatchObject({ kind: 'unanswered' })
     const thrown = createSupabaseAccountServer({
@@ -492,5 +827,295 @@ describe('createSupabaseAccountServer: delete-account and account-deletion-statu
       },
     })
     await expect(thrown.deletionStatus('r')).rejects.toMatchObject({ kind: 'offline' })
+  })
+})
+
+describe('createSupabaseAccountServer: register_account_deletion (ruling 7.4 E)', () => {
+  it('calls the RPC with the hash as bytea text, and maps refusals', async () => {
+    const hash = 'c3'.repeat(32)
+    const rpc = vi.fn(async () => ({ data: true, error: null, status: 200 }))
+    const server = createSupabaseAccountServer({ rpc, invoke: vi.fn() })
+    await server.registerDeletion(hash)
+    expect(rpc).toHaveBeenCalledWith('register_account_deletion', { p_hash: `\\x${hash}` })
+
+    const refused = createSupabaseAccountServer({
+      rpc: async () => ({ data: null, error: { code: '42501', message: 'm' }, status: 403 }),
+      invoke: vi.fn(),
+    })
+    await expect(refused.registerDeletion(hash)).rejects.toMatchObject({ kind: 'auth' })
+    const thrown = createSupabaseAccountServer({
+      rpc: async () => {
+        throw new TypeError('offline')
+      },
+      invoke: vi.fn(),
+    })
+    await expect(thrown.registerDeletion(hash)).rejects.toMatchObject({ kind: 'offline' })
+  })
+})
+
+describe('Dr. Fatima receipt check C1: delete-account only after the registration is confirmed', () => {
+  it('the delete is sent only after registerDeletion resolved, with the same hash', async () => {
+    const { deps, backend, order } = setup()
+    expect(await deleteAccount(deps)).toEqual({ status: 'deleted', serverPending: [] })
+    expect(order.slice(0, 3)).toEqual(['save', 'register', 'invoke'])
+    const [registered, deleted] = backend.calls
+    expect(registered?.replace('register:', '')).toBe(deleted?.replace('delete:', ''))
+  })
+
+  it('a failed registration is offline or failed (try again), never unknown, and sends no delete', async () => {
+    for (const answer of [401, 503, 'offline'] as const) {
+      const { deps, backend } = setup()
+      backend.control.registerAnswer = answer
+      const result = await deleteAccount(deps)
+      expect(result.status).not.toBe('unknown')
+      expect(['offline', 'failed']).toContain(result.status)
+      expect(backend.calls.some((call) => call.startsWith('delete'))).toBe(false)
+      expect(await hasPendingAccountDeletion({ store: deps.receipts?.store as DeletionReceiptStore, owner })).toBe(false)
+    }
+  })
+})
+
+describe('Dr. Fatima receipt check C2: one session refresh before a wipe on not_found', () => {
+  // The registration was dropped at the 5-row cap: the account is live, but the status says not_found.
+  const droppedAtCap = async (session: Parameters<typeof refresh>[0]) => {
+    const stored = await storedFor()
+    const context = setup({ stored, unregistered: true, session })
+    return { ...context, hash: sha256Hex(stored.receipt) }
+  }
+
+  it('"Try again": the refresh works for the owner, so the same receipt is registered again and the delete is sent', async () => {
+    const { deps, backend, order, hash } = await droppedAtCap('refreshed')
+    expect(await deleteAccount(deps)).toEqual({ status: 'deleted', serverPending: [] })
+    expect(backend.calls).toEqual(['status', `register:${hash}`, `delete:${hash}`])
+    expect(order).toEqual(['status', 'register', 'invoke', 'wipe', 'remove'])
+  })
+
+  it('"Try again": registering again fails: unknown, nothing wiped, the receipt kept', async () => {
+    const { deps, backend, order, receipts } = await droppedAtCap('refreshed')
+    backend.control.registerAnswer = 503
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+    expect(order).not.toContain('wipe')
+    expect(receipts.current()).not.toBeNull()
+  })
+
+  it('"Try again": a refused refresh, no session, or a refresh for another account: the account is gone, wipe', async () => {
+    for (const session of ['refused', 'noSession', 'refreshedOther'] as const) {
+      const { deps, backend, order } = await droppedAtCap(session)
+      expect(await deleteAccount(deps)).toEqual({ status: 'deleted', serverPending: [] })
+      expect(backend.calls).toEqual(['status'])
+      expect(order).toEqual(['status', 'wipe', 'remove'])
+    }
+  })
+
+  it('"Try again": the refresh gets no answer: unknown, nothing wiped', async () => {
+    const { deps, order } = await droppedAtCap('throws')
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+    expect(order).toEqual(['status'])
+  })
+
+  it('app start: the refresh works: stillPending, nothing wiped, the receipt kept', async () => {
+    const backend = fakeServer()
+    const receipts = memoryReceipts(await storedFor())
+    const wiped: string[] = []
+    const run = (session: Parameters<typeof refresh>[0]) =>
+      finishAccountDeletionOnStart({
+        server: backend.server,
+        receipts: { store: receipts.store, owner, refreshSession: refresh(session) },
+        wipe: async () => void wiped.push('wipe'),
+        now: () => now,
+        timeoutMs: 20,
+      })
+    expect(await run('refreshed')).toBe('stillPending')
+    expect(await run('throws')).toBe('notDeleted')
+    expect(await run('never')).toBe('notDeleted')
+    expect(wiped).toEqual([])
+    expect(receipts.current()).not.toBeNull()
+    expect(await run('refreshedOther')).toBe('deleted')
+    expect(wiped).toEqual(['wipe'])
+  })
+
+  it('app start: a refused refresh or no session after not_found: wipe (the purged-receipt case)', async () => {
+    for (const session of ['refused', 'noSession'] as const) {
+      const backend = fakeServer()
+      const receipts = memoryReceipts(await storedFor())
+      const result = await finishAccountDeletionOnStart({
+        server: backend.server,
+        receipts: { store: receipts.store, owner, refreshSession: refresh(session) },
+        wipe: async () => undefined,
+        now: () => now,
+        timeoutMs: 20,
+      })
+      expect(result).toBe('deleted')
+      expect(receipts.current()).toBeNull()
+    }
+  })
+
+  it('the refresh is asked only after not_found, never for deleted or pending', async () => {
+    let asked = 0
+    const counting: RefreshSession = async () => {
+      asked += 1
+      return { status: 'refreshed', userId: owner }
+    }
+    for (const state of ['deleted', 'pending'] as const) {
+      const backend = fakeServer()
+      const stored = await storedFor()
+      const hash = sha256Hex(stored.receipt)
+      if (state === 'deleted') backend.recorded.add(hash)
+      else backend.registered.add(hash)
+      await finishAccountDeletionOnStart({
+        server: backend.server,
+        receipts: { store: memoryReceipts(stored).store, owner, refreshSession: counting },
+        wipe: async () => undefined,
+        now: () => now,
+        timeoutMs: 20,
+      })
+    }
+    expect(asked).toBe(0)
+  })
+})
+
+describe('the 20-row refusal (Hirao re-review): errcode 54000 from register_account_deletion', () => {
+  it('maps to failed (server) with nothing sent and no receipt left, never unknown', async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: { code: '54000', message: 'm' }, status: 400 }))
+    const invoke = vi.fn(async () => ({ status: 200, data: { status: 'deleted', pending: [] } }))
+    const server = createSupabaseAccountServer({ rpc, invoke })
+    await expect(server.registerDeletion('a1'.repeat(32))).rejects.toMatchObject({ kind: 'server' })
+
+    const receipts = memoryReceipts(null)
+    const result = await deleteAccount({
+      server,
+      isOnline: async () => true,
+      wipe: async () => undefined,
+      receipts: { store: receipts.store, crypto: nodeCrypto, owner, now: () => now, refreshSession: refresh() },
+    })
+    expect(result).toEqual({ status: 'failed', reason: 'server' })
+    expect(invoke).not.toHaveBeenCalled()
+    expect(receipts.current()).toBeNull()
+  })
+})
+
+describe('the 20-row refusal answered as false (counted on the server)', () => {
+  it('register_account_deletion answering false is a failed registration (server): nothing sent', async () => {
+    const invoke = vi.fn(async () => ({ status: 200, data: { status: 'deleted', pending: [] } }))
+    const server = createSupabaseAccountServer({ rpc: async () => ({ data: false, error: null, status: 200 }), invoke })
+    await expect(server.registerDeletion('a1'.repeat(32))).rejects.toMatchObject({ kind: 'server' })
+    const receipts = memoryReceipts(null)
+    expect(
+      await deleteAccount({
+        server,
+        isOnline: async () => true,
+        wipe: async () => undefined,
+        receipts: { store: receipts.store, crypto: nodeCrypto, owner, now: () => now, refreshSession: refresh() },
+      }),
+    ).toEqual({ status: 'failed', reason: 'server' })
+    expect(invoke).not.toHaveBeenCalled()
+    const odd = createSupabaseAccountServer({ rpc: async () => ({ data: null, error: null, status: 200 }), invoke })
+    await expect(odd.registerDeletion('a1'.repeat(32))).rejects.toMatchObject({ kind: 'response' })
+  })
+})
+
+describe('keepAccount ("Keep my account", Dr. Fatima receipt check section 5)', () => {
+  const pendingOnServer = async () => {
+    const backend = fakeServer()
+    const stored = await storedFor()
+    const hash = sha256Hex(stored.receipt)
+    backend.registered.add(hash)
+    return { backend, receipts: memoryReceipts(stored), hash }
+  }
+
+  it('signed in: removes this phone\'s registration by hash, then the local receipt', async () => {
+    const { backend, receipts, hash } = await pendingOnServer()
+    expect(await keepAccount({ server: backend.server, receipts: { store: receipts.store, owner, crypto: nodeCrypto } })).toBe('cancelled')
+    expect(backend.calls).toEqual([`cancel:${hash}`])
+    expect(backend.registered.has(hash)).toBe(false)
+    expect(receipts.current()).toBeNull()
+    expect(await hasPendingAccountDeletion({ store: receipts.store, owner })).toBe(false)
+  })
+
+  it('expired session (401) or not signed in: the local receipt still goes, the server row stays harmlessly', async () => {
+    const expired = await pendingOnServer()
+    expired.backend.control.cancelAnswer = 401
+    expect(await keepAccount({ server: expired.backend.server, receipts: { store: expired.receipts.store, owner, crypto: nodeCrypto } })).toBe(
+      'localOnly',
+    )
+    expect(expired.receipts.current()).toBeNull()
+    expect(expired.backend.registered.has(expired.hash)).toBe(true)
+
+    const signedOut = await pendingOnServer()
+    expect(await keepAccount({ server: null, receipts: { store: signedOut.receipts.store, owner, crypto: nodeCrypto } })).toBe('localOnly')
+    expect(signedOut.receipts.current()).toBeNull()
+    expect(signedOut.backend.calls).toEqual([])
+  })
+
+  it('nothing pending, or a receipt for another account: no call', async () => {
+    const backend = fakeServer()
+    expect(await keepAccount({ server: backend.server, receipts: { store: memoryReceipts(null).store, owner, crypto: nodeCrypto } })).toBe(
+      'noReceipt',
+    )
+    const other = memoryReceipts(await storedFor('22222222-2222-2222-2222-222222222222'))
+    expect(await keepAccount({ server: backend.server, receipts: { store: other.store, owner, crypto: nodeCrypto } })).toBe('noReceipt')
+    expect(backend.calls).toEqual([])
+  })
+
+  it('the Supabase port calls cancel_account_deletion with the hash as bytea text', async () => {
+    const hash = 'c3'.repeat(32)
+    const rpc = vi.fn(async () => ({ data: true, error: null, status: 200 }))
+    await createSupabaseAccountServer({ rpc, invoke: vi.fn() }).cancelDeletion(hash)
+    expect(rpc).toHaveBeenCalledWith('cancel_account_deletion', { p_hash: `\\x${hash}` })
+  })
+})
+
+describe('signInToFinish (Hirao, 5.4.2; Dr. Fatima receipt check section 3)', () => {
+  it('not_found, the refresh confirms the account, re-registered, then 401: flagged, receipt kept', async () => {
+    const stored = await storedFor()
+    const { deps, backend, receipts } = setup({ stored, unregistered: true, session: 'refreshed' })
+    backend.control.deleteAnswer = 401
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown', signInToFinish: true })
+    expect(receipts.current()).not.toBeNull()
+  })
+
+  it('every other unknown stays unflagged: no answer on the first delete, then a status with no answer', async () => {
+    const { deps, backend } = setup()
+    backend.control.deleteAnswer = 'noAnswer'
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+    backend.control.deleteAnswer = 401
+    backend.control.statusAnswer = 'noAnswer'
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+  })
+
+  it('a resend that gets no answer stays unflagged', async () => {
+    const { deps, backend } = setup({ stored: await storedFor() })
+    backend.control.deleteAnswer = 'noAnswer'
+    expect(await deleteAccount(deps)).toEqual({ status: 'unknown' })
+  })
+
+  it('deleteAccountOnServerResult carries the flag for the app; plain unknown is false', async () => {
+    const flagged = setup({ stored: await storedFor() })
+    flagged.backend.control.deleteAnswer = 401
+    expect(await deleteAccountOnServerResult(flagged.deps)).toEqual({ status: 'unknown', signInToFinish: true })
+    const plain = setup()
+    plain.backend.control.deleteAnswer = 'noAnswer'
+    expect(await deleteAccountOnServerResult(plain.deps)).toEqual({ status: 'unknown', signInToFinish: false })
+    expect(await deleteAccountOnServerResult(setup().deps)).toEqual({ status: 'deleted' })
+    const phoneOnly = setup({ owner: null })
+    expect(await deleteAccountOnServerResult({ ...phoneOnly.deps, server: null })).toEqual({ status: 'noAccount' })
+  })
+
+  it('"Try again": a session refresh that never answers gives up after 5 seconds: unknown, nothing wiped', async () => {
+    vi.useFakeTimers()
+    try {
+      const { deps, order } = setup({ stored: await storedFor(), unregistered: true, session: 'never' })
+      const result = deleteAccount(deps)
+      await vi.advanceTimersByTimeAsync(4999)
+      let settled = false
+      void result.then(() => (settled = true))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(settled).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(await result).toEqual({ status: 'unknown' })
+      expect(order).toEqual(['status'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

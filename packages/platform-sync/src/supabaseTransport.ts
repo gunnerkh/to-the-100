@@ -23,6 +23,8 @@ export type RpcFunction =
   | 'erase_my_health_data'
   | 'health_erase_status'
   | 'health_import_since'
+  | 'register_account_deletion'
+  | 'cancel_account_deletion'
 
 export type RpcCaller = (
   fn: RpcFunction,

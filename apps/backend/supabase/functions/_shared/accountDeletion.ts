@@ -57,12 +57,17 @@ export const supabaseAccountDeletionStore = (env: SupabaseEnv, fetchImpl: typeof
   },
 })
 
-/** `account_deletion_receipt_found` for account-deletion-status. Anything but a JSON boolean is a failure. */
+/** `account_deletion_receipt_found` and `account_deletion_request_found` for account-deletion-status. Anything but a JSON boolean is a failure. */
 export const supabaseDeletionReceiptLookup = (env: SupabaseEnv, fetchImpl: typeof fetch = fetch): DeletionReceiptLookup => ({
   found: async (receiptHash) => {
     const found = await rpc(env, fetchImpl, 'account_deletion_receipt_found', { p_hash: `\\x${receiptHash}` })
     if (typeof found !== 'boolean') throw new Error('account_deletion_receipt_found answered no boolean')
     return found
+  },
+  requested: async (receiptHash) => {
+    const requested = await rpc(env, fetchImpl, 'account_deletion_request_found', { p_hash: `\\x${receiptHash}` })
+    if (typeof requested !== 'boolean') throw new Error('account_deletion_request_found answered no boolean')
+    return requested
   },
 })
 

@@ -1,0 +1,15 @@
+# Opens the development-only quit-plan seed link and waits for Home (ask for Sulaman, quit-plan test plan finding QF1;
+# `seed-quit-plan` in apps/e2e/src/quitPlanTestIds.ts). Onboarding must be finished first (home-keep-state.yaml).
+# Inputs (env):
+#   TOBACCO    vape | cigarettes | vapeAndCigarettes | heatedTobacco (the onboarding tobacco answer it writes)
+#   QUIT_DATE  the plan's quit date, YYYY-MM-DD (a check-in day); the plan is written `active`
+#   TODAY      the check-in day the app's dev clock moves to, YYYY-MM-DD (time of day kept, as the reviewDay seed)
+#   SLIPS      check-in days answered "I slipped", as days before TODAY, comma list (may be empty)
+#   YES        check-in days answered "Yes", as days before TODAY, comma list (may be empty)
+appId: com.tothe100.app
+---
+- openLink: tothe100://debug/seed-quit-plan?tobacco=${TOBACCO}&quitDate=${QUIT_DATE}&today=${TODAY}&slips=${SLIPS}&yes=${YES}
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 15000

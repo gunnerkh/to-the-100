@@ -195,6 +195,8 @@ App lock is an optional setting in Me → Privacy and data. When it's on, the ap
 
 All **HW**: Dr. Fatima needs an English back-translation of any change. Nothing here may sound like a judgement about smoking, or like a test the person could fail. Points rise in steps (at 1, 5 and 15 years), not every year.
 
+**Superseded (2 Dec 2026):** rows 93, 94 and 98 changed in #140. Review [batch 5](native-review-batch-5.md) rows 9, 10 and 16 instead, and skip these three here.
+
 | # | Key | English | AZ now | JA now | Seima's review | Proposed fix | Context | Length | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 91 | `pillar.smokeFree.risesEachYear` | Your points go up at 1, 5 and 15 years after quitting. Nothing else to add here. | Tərk etdikdən 1, 5 və 15 il keçəndə xallarınız artır. Burada başqa heç nə əlavə etməyiniz lazım deyil. | やめてから1年、5年、15年の節目に、点数が上がります。ここで追加するものは、ほかにありません。 | "keçəndə" / 「節目に」 say it happens at those points. No suffix on the numbers | — | Smoke-free area detail, people who have quit | wrap | HW | 2 |
@@ -255,11 +257,11 @@ Same as [batch 1](native-review-batch-1.md#how-to-return-comments): one line per
 - Back-translations will come for any change to rows 1, 7-14, 21 and 91-98.
 - Row 12 (wheelchair) and row 97 (smoking at home): neutral and respectful in both languages?
 
-### 10.4 Proposed glossary addition (I'll add it once the AZ reviewer answers Q7)
+### 10.4 Proposed glossary addition (I'll add it once the AZ reviewer answers Q7; batch 5 Q10 covers the same question)
 
 | ID | English | Azerbaijani | Japanese | Rule |
 |---|---|---|---|---|
-| G107 | Quoting a button name in a sentence ("Tap Try again") | «Yenidən cəhd edin» düyməsinə toxunun | 「もう一度試す」をタップ | Quote the button text exactly as on the button. AZ «…» (to be confirmed, Q7), JA 「…」, EN no quotes |
+| G109 (was proposed as G107; G107 and G108 are now "vape-free", #140) | Quoting a button name in a sentence ("Tap Try again") | «Yenidən cəhd edin» düyməsinə toxunun | 「もう一度試す」をタップ | Quote the button text exactly as on the button. AZ «…» (to be confirmed, Q7), JA 「…」, EN no quotes |
 
 ### 10.5 Decisions needed (after review)
 

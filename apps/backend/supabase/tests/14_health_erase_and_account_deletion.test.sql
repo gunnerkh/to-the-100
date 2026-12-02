@@ -57,7 +57,8 @@ select results_eq(
   $$ select table_schema::text, table_name::text, user_column::text, erase_with_health
      from private.user_data_tables order by 1, 2, 3 $$,
   $$ values
-       ('private'::text, 'ai_log_attempts'::text, 'user_id'::text, false),
+       ('private'::text, 'account_deletion_requests'::text, 'user_id'::text, false),
+       ('private', 'ai_log_attempts', 'user_id', false),
        ('private', 'entitlements', 'user_id', false),
        ('private', 'health_epochs', 'user_id', false),
        ('public', 'activities', 'user_id', true),
