@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -142,7 +142,7 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 | `health_numbers` | Type, value, unit, measured date, target-range answer, source |
 | `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes, completed at (5.3.4) |
 | `periodic_answers` | WHO-5, purpose, close people, groups, waist, typed weight (5.3.4 decision 4), with dates |
-| `tobacco` | Status, quit date, products, smoking at home, quit-mode events |
+| `tobacco` | The current tobacco answer and the quit plan: status (`never`, `former`, `current`, `quitting`), quit date, products, smoking at home, answered on (6.3). Not built yet; until it is, the answer lives in `onboarding_state` |
 | `extras` | Day, extra type (non-food Extras only) |
 | `focus` | Week, pillar, action, progress days, dismissed pillars |
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions |
@@ -414,6 +414,47 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 
 **Docs to update:** Halimat marks H1-H8 as decided in the weekly review and changes the build notes (weight in `periodic_answers`, `completed_at` no longer a proposal, section 13 "per row"); Dr. Fatima and Kataoka sign off the scoring spec text for decisions 1-3.
 
+### 5.3.5 Tombstones keep no content: the server and the rest of the phone (2 Dec 2026, Hirao)
+
+**Why:** Dr. Fatima's export privacy check R2. A deleted record must keep only what sync needs: `id`, the natural key, `deleted`, `updated_at` and `device_id`. Gunduz's phone migration 9 (#151, branch `gunduz-tombstone-clear`) empties every other column on the phone, on every path. It leaves three gaps, which this plan closes:
+1. **Six columns are `NOT NULL` on both sides**, so they still hold content: `food_days.source`, `periodic_answers.answer_type`, `answered_on` and `value`, and `focus.pillar` and `action`. (`periodic_answers` has no natural key, so its date is content too.)
+2. **Server tombstones keep everything.** `export_user_data` includes soft-deleted rows until the 30-day purge, so the export hands back data the person deleted.
+3. **Already-deleted server rows can't be emptied by sync.** `private.keep_tombstone` (trigger `tombstone_wins`) ignores every update to a row that is already deleted, so a one-time clean-up has to go round it.
+
+**Decision: the server first, then the phone rebuild, in one release window, both by Gunduz.** No one outside the team has the app yet, so the two steps don't need separate app releases. After launch, the same change would need three steps: the phone accepts null, then the server sends null, then the phone sends null.
+
+**Step 1: server migration** (Gunduz, about 0.75 day):
+- **Relax the six columns.** Drop `NOT NULL` and add `check (deleted or <column> is not null)` for each, so a live row still needs them. The existing value checks (`source in (...)`, `value >= 0`, the pillar list, the action length) pass for null.
+- **One emptying trigger for every synced table:** `private.clear_tombstone_content()`, `before insert or update`, named `tombstone_clear`. Triggers fire in name order, so it runs after `set_updated_at` and before `tombstone_wins`. When `new.deleted` is true, it sets every content column to null, or to its empty default where the column stays `NOT NULL` (`'{}'`, `0`). The column list per table is a single SQL function, `private.tombstone_content_columns(table)`. It covers every public synced table with content: `checkins`, `food_days`, `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`, `extras`, `focus`, `score_snapshots` and `tobacco`, not only the five the phone holds today. `consents` and `events` are append-only, and `profile` and `user_settings` are never tombstoned by the app; the guard test states each exclusion.
+- **One-time clean-up of stored tombstones.** In the migration, with `tombstone_wins` and `set_updated_at` disabled for the update and re-enabled in the same transaction: `update ... set <content> = <empty> where deleted`. `updated_at` stays as it was, so no phone re-pulls the rows; the phones already emptied their own copies in migration 9. The rollback can't restore content (that is the point), so `down.sql` only restores the constraints, and only when no deleted row holds a null.
+- **Export (decided by Dr. Fatima): deleted rows are left out of both exports.** `export_user_data` adds `where not deleted` for every synced table, and the phone's `exportLocalData` adds `WHERE deleted = 0` for every table that has the column. A tombstone is sync bookkeeping, not the person's data. This is a small change in each, so it goes in step 1 (server) and in #147 or a follow-up for the phone (Sulaman, `exportLocalData` lives in `platform-storage`). Tests: a deleted check-in is in neither export; a live one is in both.
+- **pgTAP:**
+  - A live row with a null `source` is refused.
+  - A tombstone pushed with content is stored empty, whether inserted or updated from live.
+  - An update to an existing tombstone is still ignored (`tombstone_wins`).
+  - The clean-up empties old tombstones and keeps their `updated_at`.
+  - `export_user_data` leaves the tombstone out.
+  - A **guard test**: every column of every public table is a key, sync or content column, or listed as kept with a reason. So a new column can't slip past.
+
+**Step 2: phone table rebuild** (Gunduz, `platform-storage` migration 10, about 0.75 day; after step 1 is applied to the local stack and the shared dev project):
+- SQLite can't drop `NOT NULL`, so `food_days`, `periodic_answers` and `focus` are rebuilt: create the new table with the same column checks plus `CHECK (deleted = 1 OR <column> IS NOT NULL)`, copy, drop, rename. Then re-create the live-row unique indexes and migration 9's triggers, with the six columns added to `tombstoneContent`. All of it in the migration's one transaction.
+- **Row types:** the sync adapters' `fromWire` accepts null for those six columns only when `deleted` is true, and the repositories still read live rows only.
+- **Vitest:**
+  - The rebuild keeps every row, index and trigger (compare `sqlite_master` before and after, apart from the changed table SQL).
+  - A pulled tombstone with null `source` is stored.
+  - A live insert with null `source` is refused.
+  - A delete empties the six columns and pushes them as null.
+  - The migration runs once (`runMigrations`).
+
+**Order and dev phones:** step 1, then step 2 in the next dev build. A dev build from before step 2 can't store a pulled tombstone with a null `source`: that pull fails and the pass stops. **Dev phones update or reinstall when step 1 is applied.** Gunduz announces it in the PR.
+
+**Malik (about 0.25 day):**
+- Two phones on the local stack: delete a check-in, a food day, a WHO-5 answer and a focus on phone A, then sync both. Both phones and the server hold tombstones with no content.
+- Neither export (phone or server) contains the deleted records.
+- A late edit from phone B doesn't bring the row back.
+
+**#151 itself** (the phone migration 9 already built) can merge before these steps. It is correct on its own and closes the larger part of R2 on the phone.
+
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
 - Account deletion: the `delete-account` edge function deletes all rows, the RevenueCat subscriber and the auth user (and revokes the Sign in with Apple token); then the app wipes the local database and key (the same wipe as sign-out, 5.3.3); backups expire within 30 days.
@@ -447,7 +488,8 @@ Trade-off: one more edge function, one small table and a secure-storage key on t
 - **Nobody can trigger a deletion with it.** The status endpoint is read-only; `delete-account` still requires a valid user session, as today.
 - **Nobody can probe.** The lookup key is a 256-bit random value held only by that phone: not guessable, not derivable from an id, email or device. The answer names no user. Both answers have the same status code and keys. The server stores only the SHA-256 of the receipt, so a database dump yields nothing that works against the endpoint (and a receipt only ever reveals "deleted").
 - **Request hygiene.** Body limit 256 bytes, exactly one key, receipt must match `^[A-Za-z0-9_-]{43}$` (400 otherwise), POST only (405), store failure 503. Logs carry `account_deletion_status` with `found: true|false` or a code, never the receipt or the hash. No CORS headers (the phone is not a browser).
-- **No user link on the server.** `private.account_deletion_receipts`: `receipt_hash bytea primary key check (octet_length(receipt_hash) = 32)`, `created_at timestamptz not null default now()`; RLS on, nothing granted to `anon` or `authenticated`. Read only through `public.account_deletion_receipt_found(p_hash bytea) returns boolean`, executable by `service_role` only. Kept 1 year, then purged by the existing daily pg_cron job (Dr. Fatima to confirm the period; a random hash with a date and no user id points at no one). Not in the export and deletion registry, like `account_deletions`.
+- **User link while the account is live (changed 2 Dec 2026, #142, Dr. Fatima's ruling 7.4 E; Dr. Fatima to confirm).** Before the delete is sent, the phone registers the receipt's SHA-256 with the signed-in account: `public.register_account_deletion(p_hash)` (authenticated, `auth.uid()` only) writes `private.account_deletion_requests (receipt_hash, user_id, created_at)`. So while the account exists, the hash **is** stored next to the user id. That row is in the deletion registry, so it is deleted in the same transaction as the account's data, which also writes the receipt row. After a delete, the receipt row again points at no one. It is never in Export (a hash of a secret only the phone holds), and never logged next to the user id. Only `service_role` can read it, through `account_deletion_request_found(p_hash)`. It follows the 30-day backup rule: a restore re-applies the deletion registry, so a restored backup can't bring back a deleted account's registration. Accepted by Dr. Fatima (receipt-registration check, section 5). Why the change: it lets `account-deletion-status` tell "account still there" (`pending`) from "account gone" (`not_found`), so a purged receipt can never make a phone keep data silently. The bullet below describes the receipt row, which is unchanged.
+- **No user link on the server for the receipt row.** `private.account_deletion_receipts`: `receipt_hash bytea primary key check (octet_length(receipt_hash) = 32)`, `created_at timestamptz not null default now()`; RLS on, nothing granted to `anon` or `authenticated`. Read only through `public.account_deletion_receipt_found(p_hash bytea) returns boolean`, executable by `service_role` only. Kept 1 year, then purged by the existing daily pg_cron job (Dr. Fatima to confirm the period; a random hash with a date and no user id points at no one). Not in the export and deletion registry, like `account_deletions`.
 - **Phone side.** Secure storage, this device only, never in backups, never logged. Each phone that starts a deletion has its own receipt (several rows per user are fine).
 
 **Phone decision table (W9: never "nothing was changed" unless it's true)**
@@ -502,7 +544,7 @@ Wires #130 into `apps/mobile` for Sulaman, next round. It also meets Dr. Fatima'
 
 - **Store:** `createKeyValueDeletionReceiptStore(expoSecureKeyValueStore)` (platform-auth: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, not in iCloud or backups, not restored to another device). Key `tothe100.account-deletion-receipt.v1`, outside the database, because the wipe deletes the database.
 - **Crypto:** `expo-crypto` (already a dependency): `randomBytes: (n) => Crypto.getRandomBytesAsync(n)`, `sha256: async (data) => new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, data))`.
-- **When:** `platform-sync` creates and saves it inside `deleteAccountOnServer`. The order is: online check, Apple sheet (when needed), receipt saved, and only then `delete-account` with `receiptHash`. A failed save means nothing is sent and the result is `failed` (reason `receipt`). The app adds one step **before** all of this: device authentication when app lock is on (section 7 below), so a cancelled prompt never leaves a receipt.
+- **When:** `platform-sync` creates and saves it inside `deleteAccountOnServer`. The order is: online check, Apple sheet (when needed), **receipt saved, receipt hash registered** with the signed-in account (`register_account_deletion` through `boundRpc`, section 8; since #142), and only then `delete-account` with `receiptHash`. A failed save means nothing is sent and the result is `failed` (reason `receipt`). A failed registration removes the receipt and sends no delete: `offline` when there was no answer, otherwise `failed` (reason `auth` or `server`). Both are true, because nothing changed. The app adds one step **before** all of this: device authentication when app lock is on (section 7 below), so a cancelled prompt never leaves a receipt.
 - **Owner:** `userId` in the receipt is the database's bound owner (`syncedUserId`, section 4), never the session's user.
 
 #### 2. App-start check order
@@ -511,9 +553,11 @@ Everything runs in `openAppDatabase()` (`apps/mobile/src/onboardingServices.ts`)
 
 1. `finishPendingWipe` (wipe marker, 5.3.3), as today. An interrupted account-delete wipe finishes here and also removes the receipt (section 5).
 2. Open the encrypted database.
-3. **Receipt check**, only when a receipt is stored: read the bound owner (`readBoundOwner(db)`, new, from `src/sync`), then call `finishAccountDeletionOnStart({ server, receipts: { store, owner }, wipe, timeoutMs: 5000 })`. If the phone reports no connection (`isPhoneOnline()`), skip the call (`notDeleted`) and don't wait for the 5 seconds.
+3. **Receipt check**, only when a receipt is stored: read the bound owner (`readBoundOwner(db)`, new, from `src/sync`), then call `finishAccountDeletionOnStart({ server, receipts: { store, owner }, wipe, now: () => new Date(), timeoutMs: 5000 })` (`now` is required since #142). If the phone reports no connection (`isPhoneOnline()`), skip the call (`notDeleted`) and don't wait for the 5 seconds.
    - `deleted`: the `wipe` given to it is `runLocalDataWipe({ ...wipeSteps(db), signOut, stopSync: noop }, 'deleteAccount')` (nothing is running yet), then `setItem(deletedNoticeKey, '1')` so onboarding screen 1 shows `deletedNotice` once (allowed by 9.5 item 6). Then open a fresh database and resolve with it.
-   - `droppedOtherAccount`, `notDeleted`, `noReceipt`: resolve with the database as it is.
+   - `deleted` also covers status `not_found` (since #142): every receipt was registered with the live account and that registration goes with the account's data, so `not_found` means the account is gone (its receipt row was purged after a year, or another phone deleted it).
+   - `stillPending` (new, #142): the status says `pending` and the receipt is older than 1 hour. The account still exists and the delete did not run. Resolve with the database as it is, keep the receipt, and **tell the person**: the root layout opens `/delete-account` at `unknown` (`unknownBody`), at most once per day (local key, see section 6). The data is never kept silently (ruling 7.4 E).
+   - `droppedOtherAccount`, `notDeleted` (no answer, a time-out, offline, or `pending` for a receipt of 1 hour or less), `noReceipt`: resolve with the database as it is.
    - The check never throws out of `openAppDatabase`: any error counts as `notDeleted`, and the app starts as normal.
 4. Then the root layout mounts the providers and `SyncProvider` starts the scheduler, as today. The first sync pass therefore always comes after the check.
 
@@ -521,7 +565,19 @@ The 5-second limit delays the first screen only when a receipt is stored and the
 
 #### 3. "Try again" and the decision table
 
-`DeleteAccountFlow.confirm` → `createAppDeleteAccountOnServer` → `platform-sync`'s `deleteAccountOnServer(account)`. With a receipt stored for this owner, `platform-sync` asks `account-deletion-status` first and calls `decideAccountDeletion({ kind: 'statusAnswered', trigger: 'retry', answer })`: `deleted` gives `'deleted'` (the app then wipes); `not_found` resends `delete-account` with the **same** receipt hash and decides on that answer (`attempt: 'retry'`, so a 401 is `unknown`, never `failed`); no answer, or offline, gives `unknown`. The app's flow keeps `isServerDone` and `hadUnknown` as they are. Changes:
+`DeleteAccountFlow.confirm` → `createAppDeleteAccountOnServer` → `platform-sync`'s `deleteAccountOnServer(account)`. With a receipt stored for this owner, `platform-sync` asks `account-deletion-status` first and calls `decideAccountDeletion({ kind: 'statusAnswered', trigger, answer, settled })`. The app's flow keeps `isServerDone` and `hadUnknown` as they are.
+
+**Decision table for a status answer (as built in #142):**
+
+| Status | "Try again" (`retry`) | App start or foreground (`appStart`) |
+|---|---|---|
+| `deleted` | wipe | wipe, `deletedNotice` |
+| `not_found` (the account's data is gone) | wipe | wipe, `deletedNotice` |
+| `pending`, receipt 1 hour old or less | resend `delete-account` with the **same** hash (`attempt: 'retry'`, so a 401 is `unknown`) | nothing (start as normal; the request may still be running) |
+| `pending`, receipt older than 1 hour | resend, as above | `stillPending`: keep data and receipt, show `unknown` |
+| no answer, 5xx, offline | `unknown` | nothing |
+
+`not_found` no longer means "the delete never ran". Since registration (section 1), a never-run delete answers `pending`. Changes:
 
 - **Remove `requestUnanswered`** from `AccountDeletionDeps` (`appSync.ts`) and the `offline → unknown` mapping in `createAppDeleteAccountOnServer`. With receipts, `platform-sync` already returns `unknown` for a request that left without an answer, and `offline` only when nothing was sent. Keeping both would be two sources for the same rule.
 - **A fresh visit with a pending receipt opens at `unknown`.** `DeleteAccountContext` gains `hasPendingDelete: boolean` (from `platform-sync`'s new `hasPendingAccountDeletion`, section 8). The flow then starts with `hadUnknown = true` and phase `unknown`, so a person who tapped Not now and comes back sees the honest state, not step 1, and can never be shown `offlineBody` or `failedBody` (A14).
@@ -536,7 +592,7 @@ const accountDeletionDeps = async (): Promise<AccountDeletionDeps> => {
   await accountBinding()
   const owner = await state.get(syncedUserKey)
   return {
-    server: backend && owner !== null ? createSupabaseAccountServer({ rpc: backend.rpc, invoke: boundInvoke(backend, state) }) : null,
+    server: backend && owner !== null ? createSupabaseAccountServer({ rpc: boundRpc(backend, state), invoke: boundInvoke(backend, state) }) : null,
     isOnline,
     receipts: deletionReceipts ? { ...deletionReceipts, owner, now } : undefined,
   }
@@ -564,7 +620,11 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 | Return to the foreground, receipt stored | `AppSync.checkPendingAccountDeletion()` (new: `finishAccountDeletionOnStart` with `wipe: () => this.wipe('deleteAccount')`). At most once per 10 minutes, not while `/delete-account` is open (that screen owns the flow), skipped offline | The root layout sets `deletedNoticeKey`, calls `resetAppServices()` and `router.replace('/')` |
 
 - **Why the foreground check too:** iOS and Android keep an app suspended for days, so "next start" can be a long time after Not now. Dr. Fatima's concern is a phone holding data for an account that no longer exists. The foreground check closes that gap at almost no cost: one read-only request, only while a receipt exists.
-- **`not_found` ends the check** once the receipt is older than 1 hour. A `not_found` that old is final: the request finished long ago (edge functions stop after a few minutes) without deleting anything. The receipt is removed and the phone says nothing, as Dr. Fatima's proposal in other-screens 3 asks. A younger receipt is kept, because the first request may still be running. Without this rule a receipt from a delete that never ran would cost a status call on every start, forever. This is a small `platform-sync` change (section 8).
+- **The check never drops the receipt silently** (replaces the earlier 1-hour settle rule, which Dr. Fatima rejected in ruling 7.4 E). The receipt goes only in a wipe, or when it belongs to another account. Three outcomes:
+  - **Account gone** (`deleted` or `not_found`): wipe, then `deletedNotice` once.
+  - **Account still there** (`pending`, receipt older than 1 hour; `stillPending`): keep the data and the receipt, and show "Delete my account" at `unknown` (`unknownBody`). "Try again" resends with the same hash.
+  - **Can't tell** (offline, no answer, or `pending` for a receipt of 1 hour or less, since edge functions stop after a few minutes): start as normal and ask again next time.
+- **How often `stillPending` is shown.** It comes back on every start while the receipt exists. The root layout opens `/delete-account` at `unknown` at most once per local day (key `tothe100.delete-pending-shown.v1`, the check-in day, removed in the wipe with the other device settings). At other times, Me → Privacy → "Delete my account" opens at `unknown` anyway (`hasPendingAccountDeletion`). The foreground check follows the same once-a-day rule. The reminder is in the app only, never a notification. "Keep my account" on that state ends it (section 8, "As built").
 - **Sync while a receipt is stored** runs as normal. If the account is gone, every RPC gets 401, which the transport already treats as not retryable. Nothing is pushed to another account (the binding is unchanged).
 
 #### 7. What the app lock (Sulaman, this round) changes for the delete flows
@@ -582,7 +642,7 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 |---|---|
 | `src/deletionReceipts.ts` (new) | `appDeletionReceiptCrypto` (expo-crypto) and `appDeletionReceiptStore` (over `expoSecureKeyValueStore`) |
 | `src/onboardingServices.ts` | `anonEdgeFunctionCaller` and routing by function name; `deletionReceipts` into `createAppSync`; the receipt check in `openAppDatabase` (section 2) |
-| `src/sync/appSync.ts` | `accountDeletionDeps` on the bound owner with `receipts`; `boundInvoke`; remove `requestUnanswered`; `checkPendingAccountDeletion()` on `AppSync`; export `readBoundOwner(db)` |
+| `src/sync/appSync.ts` | `accountDeletionDeps` on the bound owner with `receipts`; the server built with `rpc: boundRpc(...)` so `register_account_deletion` goes only when the session's user is the bound owner (otherwise 401 without a request, so the result is `failed` (auth) and nothing is sent), and `invoke: boundInvoke(...)` for `delete-account`; remove `requestUnanswered`; `checkPendingAccountDeletion()` on `AppSync`; export `readBoundOwner(db)` |
 | `src/sync/index.ts` | export `readBoundOwner` |
 | `src/sync/localDataWipe.ts` | `removeDeviceSettingsFrom` also removes `deletionReceiptStorageKey` |
 | `src/privacyDeletionServices.ts` | drop the `requestUnanswered` mapping; `hasPendingDelete` in the context; `authenticate` passed through |
@@ -591,7 +651,25 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 | `src/app/_layout.tsx` and `src/components/SyncProvider` | the foreground check (10-minute throttle, skipped on `/delete-account`), then `deletedNotice`, reset and Welcome |
 | `src/app/delete-account.tsx` | pass `authenticate` (stub until app lock lands) |
 
-**Gunduz (`packages/platform-sync`, about 0.5 day):** `finishAccountDeletionOnStart` takes `now` and removes the receipt on `not_found` when it is older than 1 hour (new constant `deletionReceiptSettledMs = 60 * 60 * 1000`). A new `hasPendingAccountDeletion({ store, owner })` returns true only for a receipt for this owner and drops one for another owner, as `ownReceipt` does. Vitest for both. README line. This lands first; Sulaman builds on it.
+**Gunduz (`packages/platform-sync`, about 0.5 day; the settle rule in this paragraph is superseded, see "As built" below):** `finishAccountDeletionOnStart` takes `now` and removes the receipt on `not_found` when it is older than 1 hour (new constant `deletionReceiptSettledMs = 60 * 60 * 1000`). A new `hasPendingAccountDeletion({ store, owner })` returns true only for a receipt for this owner and drops one for another owner, as `ownReceipt` does. Vitest for both. README line. This lands first; Sulaman builds on it.
+
+**As built (#142, Gunduz, commits f017aea and 3de18cd; reviewed by Hirao 2 Dec 2026).** The first version settled an old `not_found` by dropping the receipt silently. Dr. Fatima rejected that (ruling 7.4 E), and 3de18cd replaces it. The rules now:
+- **Registration first** (section 1): `registerDeletion` on the server port (`register_account_deletion`, migration `20261212100000`). `account-deletion-status` answers `deleted` (receipt row), `pending` (registration row: the account is there, not deleted) or `not_found` (neither: the account is gone). The decision table is in section 3.
+- **New start result `stillPending`** (section 2). `now: () => Date` is required. It dates the 1-hour rule: `pending` for an older receipt is final, and for a younger one it can't be told yet.
+- An unreadable `createdAt`, or one in the future (the clock moved back), counts as young, so it gives `notDeleted`, never `stillPending`. The future case heals itself once the clock passes `createdAt` + 1 hour.
+- The start and foreground checks never remove the receipt except in a wipe, or for another account.
+- **Required before merge (Hirao's review): the registration cap. Accepted by Dr. Fatima, receipt-registration check section 5.** The first version kept the newest 5 rows per user and deleted older ones. A failed first attempt removes the phone's receipt but leaves its registration row, so after five failed attempts (on any phone of the account) another phone's still-pending registration could be deleted. That phone's next status call would read `not_found`, and it would **wipe while the account still exists**. The rule now:
+  - **Never delete a registration row of a live account.** Rows go only with the account's data.
+  - **The same hash again is idempotent** (`on conflict do nothing`, no error). A retry of a registration that already went through just succeeds.
+  - **A new hash above 20 rows for the user is refused.** As built (947f253), `register_account_deletion` returns `false` rather than raising an error, because an exception would also roll back the refusal counter. Accepted in review: the phone result is the same. `registerDeletion` turns `false` into `failed` (server), nothing is sent and the receipt is removed. On "Try again" (`registerAndSend`), a refusal gives `unknown`. Registrations are serialised per user (advisory lock), so two registrations can't both pass the count.
+  - **Refusal counter:** `private.account_deletion_refusals (day, refusals)` holds a number per day only (no user id, no hash), readable by the service role. It is read in monitoring to see whether the cap is ever hit.
+  - **One session refresh before a wipe on `not_found`** (Dr. Fatima's receipt check C2; `RefreshSession` port, decision `checkSession`). A refresh that works for the bound owner proves the account exists, so the phone never wipes then: at start it is `stillPending`, and on "Try again" `registerAndSend` registers the same receipt again (idempotent) and resends. A refused refresh, or no session, means wipe. No answer means nothing at start and `unknown` on retry. At start the refresh has the same 5-second limit.
+  - **The `failed` state offers another way to delete.** Its text gives the support address (a web deletion page comes later, when the website exists). So a person who hits the cap is never left without a way. Halimat writes the line; Seima does AZ and JA.
+  - pgTAP: 21 registrations, where the 21st is refused and the first still answers `pending`; the same hash twice gives one row and no error; the counter goes up on a refusal.
+- **"Keep my account" on the still-pending state** (Halimat's screen, accepted by Dr. Fatima). It is shown only for `stillPending`, where the server says the account is there and the delete didn't run. It removes the phone's receipt, and when signed in it also removes **this phone's** registration row (new `public.cancel_account_deletion(p_hash)`: `auth.uid()` only, deletes only the row with that hash and that user). The daily reminder then stops, and the app is as before the delete. Offline or signed out, only the local receipt goes. The server row stays, which is harmless: it goes with the account, and no phone holds its receipt. Toast none; the screen returns to Me → Privacy.
+- **The reminder is in the app only.** It shows as `/delete-account` opened at `unknown`, at most once a day (section 6). There is never a notification, lock-screen text or badge about it.
+- **A dead session on "Try again" (decided 2 Dec 2026, Hirao; Halimat's #148 sign-in-needed state).** When the status said the account exists (`pending`, or a refresh-confirmed `not_found` going through `registerAndSend`) and the resend then gets 401, the result is `{ status: 'unknown', signInToFinish: true }`. The receipt is kept, as for any `unknown`. The app shows Halimat's sign-in-needed state instead of `unknownBody`, because we know the account is there and only a sign-in is missing. Every other `unknown` has no flag. This replaces my earlier proposal to map it to `failed` (auth): that removed the receipt and lost the pending state. Gunduz: one field on the result and one decision row (`deleteAnswered` with `attempt: 'retry'`, `unauthorized`, after a status that confirmed the account); tests for the flagged case and for a 401 after `noAnswer`, which stays unflagged.
+- `hasPendingAccountDeletion` gives `false` when the store can't be read. The flow then opens at step 1, and `deleteAccountOnServer`'s own read fails the same way, so the two never disagree. It removes a receipt for another owner, or when there is no owner, as `ownReceipt` does.
 
 #### 9. Tests
 
@@ -653,6 +731,8 @@ Original notes:
 
 ### 6.2 Quit plan for vape-only users (decision 59): scoring note (2 Dec 2026, Hirao)
 
+**Status (2 Dec 2026, round 22): built in `core-scoring`** as described below, with one difference: `baseline` is optional and defaults to `current`, so today's app call site keeps compiling and behaves as before until Sulaman passes the baseline. Also added: `quitPlanBaselineFor(status)` (the baseline, or `null` when no plan can start), `tobaccoInputForFinishedQuitPlan` and `quitPlanEndingFor` (6.3). Config v1 now carries `releaseNotes` (decisions 54 and 59) and `releasedOn: 2026-12-02`. Scoring spec 6.3 already has Dr. Fatima's vaper bullet. Spec section 11 (the `releasedOn` example and its "30 Nov 2026" note) is now out of date: Kataoka updates it with sections 7, 9 and 12.
+
 **Source:** Dr. Fatima's ruling of 2 Dec 2026 (`docs/compliance/vape-quit-plan-ruling-2026-12-02.md`, branch `fatima-vape-quit-ruling`, not merged when this was written; her wording rules wherever this note differs). Decision 59 (branch `kataoka-decisions-59-60`): the quit plan covers vapers, with the same date flow as smokers.
 
 **Today, checked in the code:** a vaper with a quit date gets no quit-mode scoring at all. `apps/mobile/src/checkInScore.ts` `tobaccoFor` applies `tobaccoInputForQuitPlan` only when `base.status === 'current'`, so a vaper stays at 3 (`vapeOnly`) for ever, whatever the quit date. In `core-scoring`, level `quitPlan` comes only from `isCurrentSmoker`, and the 3-of-7 slip rule in `isCurrentSmoker` turns a `formerSmoker` into `current` (0). Both are wrong for a vaper under the ruling.
@@ -688,6 +768,72 @@ A slip is any day with any tobacco or nicotine use. The check-in's "I slipped" d
 **App call site (Sulaman, with the quit-plan screen, decision 60 order):** `checkInScore.ts` `tobaccoFor`. Change the guard to `base.status === 'current' || base.status === 'vapeOnly'` and pass `baseline: base.status`. Keep the consent gate (`if (!base) return undefined`). `firstScore.ts` is unchanged. Wiring tests: a vaper with quit date 2 Dec gets 3 at 23:00 on 2 Dec and 03:59 on 3 Dec, and 6 at 04:00 on 3 Dec; 3 slips in 7 days give 3, not 0. About 0.25 day, inside the quit-plan screen work.
 
 **Copy (not engine):** Halimat writes the vaper lines within the ruling's section 4 limits ("vape-free days", never "smoke-free days" for a vaper; no comparative claims). Dr. Fatima signs off, Seima does AZ/JA, keeping 電子たばこ and 加熱式たばこ apart. Malik's copy check: no "smoke-free days" string is shown when the baseline is `vapeOnly`.
+
+### 6.3 Quit plan: storage, finished plans and the anniversary end (2 Dec 2026, Hirao)
+
+**Sources:** [quit-plan screen](../design/quit-plan.md) 6.2 and build notes 11.1, 11.4; founder decisions 61 (the plan ends quietly at the first anniversary, no message) and 62 (no buddy prompt in the quit plan); Dr. Fatima's vape quit-plan ruling, section 6 item 3 and section 7 (PR #144, not merged when this was written; her text rules where this differs).
+
+#### 1. Where the plan is stored: the `tobacco` record, not `user_settings`
+
+**Decision:** the quit plan is two fields of the user's tobacco record: `status` and `quit_date`. Locally that is a new `tobacco` table in `platform-storage` (encrypted SQLite, one live row per user); on the server it is the existing `public.tobacco`. Nothing else is stored: no plan id, no "finished" flag, no "auto-finished" flag (ruling 7).
+
+**Why not `user_settings`** (the suggestion in quit-plan 11.1): `user_settings` syncs **without** the health-data consent and holds only the consent market, with a pgTAP column allow-list that fails on any other column (13.4, C3). A quit date is health data. Putting it there would send it to the server without consent and break C3.
+
+**Why `tobacco`:** the server table has been in place since #4. It has `status` (`never`, `former`, `current`, `quitting`), `quit_date`, `products` and `smoking_at_home`, and one live row per user (`tobacco_user_live_key`). It is a `platform-sync` table with `edit` merge, so last write wins (5.3). It is gated by the health consent in `sync_push`/`sync_pull` (13.4). It is in the export and the account deletion (`secure_user_table`), and in "Delete my health information" on the server and on a second phone (`health_erase`, F14). So "stored under the health-data consent; synced; exported; deleted by both deletes" (quit-plan 11.1) needs no new mechanism. It also puts the plan and the tobacco answer in one record, which is what makes "a later change in Me wins" (ruling 6, item 3b) automatic: there is only one answer.
+
+**The row in each state:**
+
+| State | `status` | `quit_date` | `answered_on` |
+|---|---|---|---|
+| No plan (smoker or vaper) | `current` | null | the answer's day |
+| Plan active (ahead, day 1, day 2 and on) | `quitting` | the quit date | unchanged (setting or changing a quit date doesn't answer the tobacco question) |
+| Finished: "Yes, keep my quit date" | `former` | kept | the stop check-in day |
+| Finished by the anniversary, few slips (counts as a "Yes", ruling 7.1.2) | `former` | kept | the anniversary |
+| Stopped, "No, not right now", or the anniversary with 3 or more slips | `current` | null | **unchanged**: nothing new was answered, so the re-check still runs from the earlier answer (ruling 7.4 B) |
+| Changed in Me | whatever the new answer is | null unless a plan is started | that day |
+
+`answered_on` means "the day the person last answered the tobacco question". Only a real answer moves it: "Yes", the anniversary finish that counts as a "Yes", or a change in Me (ruling 7.4 B).
+
+- **Smoker or vaper** is never stored separately. It comes from `products`: the baseline is `quitPlanBaselineFor(tobaccoStatusFor('current', products))`, so heated tobacco is `current` (ruling 1).
+- **Two new columns** (Gunduz, migration plus pgTAP): `answered_on date` (the check-in day of the latest tobacco answer, which starts the 13-month re-check, scoring spec 5) and `stopped_ago text` (the onboarding "when did you stop" bucket, so a `former` answer without a plan can live in the same row). Both are nullable. The export test (15) gains them.
+- **One tobacco answer from now on.** Onboarding completion and every Me change write the `tobacco` row. On the first start after this ships, the app copies the onboarding answer into the row once, with `answered_on` = the onboarding completion day. The scoring base reads the row. `firstScore.ts` keeps the onboarding answer only for the first score, before the row exists.
+- **Local "Delete my health information"** (`healthErase.ts`) clears the local `tobacco` row in the same transaction that resets `onboarding_state.$.tobacco`. The server side is already covered.
+- **Never shared** (decision 62): the plan, its day count and its slips are not in `shared_status`, and there is no buddy prompt anywhere in the flow. Event names stay neutral (quit-plan 1.6).
+
+#### 2. How each state is scored (quit-plan 11.4)
+
+The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` calls. The app does no date maths of its own.
+
+| Row | Scoring input |
+|---|---|
+| `quitting` | `tobaccoInputForQuitPlan({ quitDate, checkInDay, smokingAtHome, checkInDays, baseline })` (6.1, 6.2) |
+| `former` with `quit_date` (a finished plan) | `tobaccoInputForFinishedQuitPlan({ quitDate, checkInDay, smokingAtHome })`: former user, whole years from the quit date (the same 1, 5 and 15-year anniversaries), **no slip rule**, never level `quitPlan` |
+| Anything else | As today: `tobaccoStatusFor` plus `yearsSinceQuitFor(stopped_ago)` |
+
+- From day 2 to the anniversary, a finished plan scores what an active plan with no slips scores (tested). So "Yes, keep my quit date" leaves that day's score as it is, **unless the 3-of-7 rule is active**. With 3 or more slips in the last 7 days, the person is back at their baseline (smoker 0, vaper 3), and "Yes" removes the slip rule, so Smoke-free goes up that day to 6 (or the ladder value). That is intended: "Yes" is a new, explicit answer (ruling 7.4 D; tested in `quitPlan.test.ts`). This is unlike the anniversary guard, where nobody answers anything.
+- **The 13-month re-check** counts from `answered_on`. After that the tobacco answer is past its validity and is asked again (scoring spec 5). The question in Me replaces the row, plan included.
+- **Weekly focus:** the app excludes Smoke-free only while the row is `quitting` (spec section 9, Kataoka's edit). A finished plan is an ordinary former-user answer.
+
+#### 3. The anniversary end (decision 61, ruling section 7)
+
+- **When:** the first check-in day, from 04:00, that is a full year (`quitModeYears`) after the quit date. The date maths are the same as `yearsSinceQuit`, so the plan ends on the same day the score steps up. It is not "day 365": over a 29 February the two differ, and a 29 February quit date ends on 1 March. Built as `quitPlanEndingFor({ quitDate, checkInDay, checkInDays })` in `core-scoring`.
+- **Worked out on read, no timer.** No background task, no notification and no server job. The app checks when it loads the tobacco row, before it builds any scoring input (app open, after a check-in, after a sync pull). If the result is `ended`, it writes the row in the same step and then scores. So a phone opened weeks later gets the same outcome and the same `endedOn` as one opened on the day.
+- **Outcome**, from the last 7 check-in days of the plan: the 7 days **before** the anniversary (ruling 7.4 A). The check-in list must reach back to 7 days before the anniversary. A missing day counts as no slip. A slip on the anniversary itself doesn't count: the plan ended at 04:00 that day and the slip question is no longer asked, so the outcome can't change hours after a quiet finish.
+  - fewer than 3 slip days: `keepQuitDate`. The row becomes `former`, the quit date is kept, `answered_on` = the anniversary. This counts as "Yes, keep my quit date" (ruling 7.1.2).
+  - 3 or more: `removeQuitDate`. The row becomes `current`, `quit_date` is null, and `answered_on` is **unchanged**. This is "No, not right now": smoker 0, vaper 3. Without this guard, someone smoking again on most days would go to 9 overnight, because after the first year the score no longer applies the slip rule. With it, nobody's score drops: they are already at their baseline because of 3-of-7.
+- **No message:** no toast, no sheet, no notification, no "plan finished" event, no stored "how it ended" flag (ruling 7.1.4, 7.1.5). The area detail simply shows the finished or no-plan rows next time. If the 13-month re-check is already due, it must not come up in the same session as the end (Halimat, ruling 7.4 B).
+- **Two phones** (ruling 7.4 C): the outcome is a pure function of the quit date and the synced check-in records for those 7 days. It is recomputed from them and never stored as a one-off event, so phones with the same records always agree. If a slip is still unsynced on one phone, the two can briefly differ; the next pull settles it. Neither outcome shows anything, so a short flip only shows in the score. Malik tests that two phones end with the same plan status and the same Smoke-free points after a sync.
+
+**Halimat's Q7 (which date starts the 13-month re-check when the plan finishes by itself): the anniversary**, for the usual finish. I agree with her recommendation. It is the plan's own date, the same on every phone, and it doesn't depend on when the app was next opened. It is `endedOn` from `quitPlanEndingFor`, stored as `answered_on`. For "Yes, keep my quit date" it is the stop check-in day (ruling 6, item 3a). When the guard removes the plan, the date doesn't move (ruling 7.4 B).
+
+#### 4. Tasks and estimates
+
+| Who | Task | Estimate |
+|---|---|---|
+| Gunduz | Migration: `tobacco.answered_on`, `tobacco.stopped_ago`; pgTAP for both, export test 15, rollback | 0.5 day |
+| Sulaman | Local `tobacco` table, repository and sync adapter; one-time copy from `onboarding_state`; onboarding and Me write the row; local health erase clears it | 1.5 days |
+| Sulaman | `tobaccoFor` three-way choice; the anniversary check before scoring; the plan screen reads `status`/`quit_date` (`CheckInSettings.quitDate` = `quit_date` while `quitting`) | 0.5 day, inside the quit-plan screen work |
+| Malik | Wiring tests: vaper 23:00 / 03:59 / 04:00 (6.2); "Yes" on day 10 scores 6 with no slip rule, including after 3 slips in 7 (smoker 0 → 6, vaper 3 → 6); anniversary with 2 slips in the 7 days before it → `former`, with 3 → smoker 0 / vaper 3 and `answered_on` unchanged; a slip on the anniversary day itself changes nothing; app first opened 20 days after the anniversary gives the same row and `answered_on`; two phones agree after a sync; no toast or notification at the end; health erase removes the row on both phones | 0.5 day |
 
 ## 7. AI pipeline
 
