@@ -5,7 +5,7 @@
 | Version | 1 |
 | Owner | Seima (localisation). Health rows also go to Dr. Fatima; English questions to Halimat; locale-file fixes to Sulaman |
 | Last updated | 2 December 2026 |
-| Strings | **69 rows**, all in the app's locale files on `main` (22a1faf, PR #140) and marked as needing native review: area detail and Home lines for the quit plan (16, including 3 that replace batch 4 rows 93, 94 and 98), setting the quit date and changing it (20), the plan screen (16), the stop sheet (13) and the vaper lines in the check-in and weekly review (4). Keys with a smoker and a vaper version (`{product, select, …}`) have one row for each version |
+| Strings | **73 rows**, all in the app's locale files on `main` (22a1faf, PR #140) and marked as needing native review: area detail and Home lines for the quit plan (16, including 3 that replace batch 4 rows 93, 94 and 98), setting the quit date and changing it (20), the plan screen (16), the stop sheet (13), the vaper lines in the check-in and weekly review (4), and four older weekly review lines whose AZ doesn't match the glossary (4, Dr. Fatima's S3, PR #144). Keys with a smoker and a vaper version (`{product, select, …}`) have one row for each version |
 | Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** I haven't edited `az.ts` or `ja.ts` for this batch. The "Proposed fix" column gives the exact new value for Sulaman, to apply after the reviewers answer |
 | Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 4](native-review-batch-4.md) (Q7 quote marks, Q8 "keep" buttons), [glossary](../process/glossary.md) G11, G24, G39, G53-G55, G107, G108, [string inventory](string-inventory.md) rows 421, 518-523b, 585, 632-662, [quit-plan spec](../design/quit-plan.md) (sections 4, 5, 6, 7, 12), [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
 
@@ -42,8 +42,9 @@ Answer these in the comment sheet (section 11) with the question number. They ar
 | Q6 | 50 | AZ, JA | **The support line (nicotine patch and gum).** "Nicotine replacement" is said as plain products (patch, gum), not as a therapy. (a) AZ "nikotin plastırı və ya saqqızı": are these the words people use at the pharmacy? Is the sentence order clear ("help for quitting, including … , talk to …")? (b) JA: I propose 「サポートについては」 instead of 「サポートは」, because "the support … please consult" doesn't join up. Do you agree? |
 | Q7 | 58-63 | AZ, JA | **The stop question and its answers.** On day 2 and later, stopping asks "Are you smoke-free now?" (vapers: "vape-free and smoke-free"). It's a positive question so that "Yes" can't be misread. AZ "Hazırda tütünsüz yaşayırsınız?": is "yaşayırsınız" (are you living) natural, or would "Hazırda tütün çəkmirsiniz?" be clearer even though "Bəli" then becomes unclear? Do both answers sound equally neutral, with no "unfortunately" or relief in either? |
 | Q8 | 47 | AZ | **A line with nothing to point to.** "Gündəlik qeyddə bu sual hər gün olur" (this question is in the check-in every day). From day 2 this line replaces the line that names the question, so "bu sual" points to nothing. I propose "Gündəlik qeyddə hər gün soruşulur." (it's asked every day in the daily check-in), as the Japanese does. Natural, or too vague? |
-| Q9 | 54, 55 | AZ | **The two stop-sheet versions don't match.** Smoker: "gündəlik Tütünsüz sualı" (the daily Smoke-free question, area name with a capital); vaper: "gündəlik elektron siqaret sualı" (the daily e-cigarette question). I propose "gündəlik tütün sualı" for smokers so both read the same way, as in JA. Agree? |
+| Q9 | 54, 55 | AZ | **The two stop-sheet versions don't match.** Smoker: "gündəlik Tütünsüz sualı" (the daily Smoke-free question, area name with a capital); vaper: "gündəlik elektron siqaret sualı" (the daily e-cigarette question). Dr. Fatima (S2, PR #144) suggests quoting the check-in question itself, as the "How your plan works" lines do (rows 45-46). My proposal: quote it in **both** versions, "gündəlik qeyddəki «Bu günü tütünsüz keçirdiniz?» sualı" / "«Bu günü elektron siqaretsiz keçirdiniz?» sualı". Fallback if that's too long or heavy in a dialog: "gündəlik tütün sualı" / "gündəlik elektron siqaret sualı" (the JA way). Which reads better? |
 | Q10 | 45, 46, 48, 49 | AZ | **Quote marks**, as batch 4 Q7. These four lines quote the check-in question or the "Bir az çəkdim" button with “…”. If «…» is standard, the "Proposed fix" column has the values. |
+| Q12 | 70-73 | AZ | **"tərgitmə" and "tüstüsüz" in older lines.** Four weekly review lines say "tərgitmə planı" and "tüstüsüz günlər"; the glossary and everything else in the app say "tərk etmə planı" (G53) and "tütünsüz günlər" (G54). I propose the glossary words so a person sees one name for one thing. (a) Agree? (b) Onboarding has the answer "Tərgitmişəm" (I've given it up). In someone's own voice that sounds natural to me, and it isn't the plan's name, so I'd keep it. Do you agree, or should it be "Tərk etmişəm"? |
 | Q11 | 2, 48, 49 | AZ | **Two small phrases.** (a) Row 2: "gündən-günə kömək edəcək" for "helps one day at a time": does "gündən-günə" mean "a day at a time", or "more and more each day"? (b) Rows 48-49: "Bir az çəksəniz" (if you smoke a little) for "If you slip": natural, and kind to someone who smoked a lot? |
 
 ---
@@ -68,7 +69,7 @@ Smoke-free area detail is the screen behind the Smoke-free row on Home. It shows
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | `pillar.smokeFree.startQuit` | Start a quit plan | Tərk etmə planına başlayın | 禁煙プランを始める | Not in any batch before. G53 | — | Button on area detail, people who smoke or vape and have no plan | 17 / 26; JA 9 | GL G53 | 2 |
 | 2 | `pillar.smokeFree.quitBody` | When you're ready, a quit plan helps one day at a time. | Hazır olanda tərk etmə planı sizə gündən-günə kömək edəcək. | 準備ができたら、禁煙プランが1日ずつ支えます。 | **Q11 (a).** No pressure: "when you're ready". JA 「1日ずつ支えます」 fine | — | Next-step line above row 1, smokers with no plan | 55 / 59; JA 22 | HW, GL G53 | 2 |
-| 3 | `pillar.smokeFree.vapeQuit` | A quit plan works for vaping too, when you're ready. | Hazır olanda tərk etmə planı elektron siqaret üçün də işləyir. | 準備ができたら、電子たばこをやめるときにも禁煙プランを使えます。 | **Q1, Q2 (b).** JA changed in #140: was 「禁煙プランは電子たばこにも使えます」, which could read "you can use e-cigarettes in the plan". **Native (AZ):** could "elektron siqaret üçün də işləyir" read the same wrong way? Fallback if so: "Hazır olanda tərk etmə planından elektron siqareti tərk etmək üçün də istifadə edə bilərsiniz." | — | Next-step line above row 1, vapers with no plan | 52 / 62; JA 31 | HW, GL G53, G107 | 1 |
+| 3 | `pillar.smokeFree.vapeQuit` | A quit plan works for vaping too, when you're ready. | Hazır olanda tərk etmə planı elektron siqaret üçün də işləyir. | 準備ができたら、電子たばこをやめるときにも禁煙プランを使えます。 | **Q1, Q2 (b).** JA changed in #140: was 「禁煙プランは電子たばこにも使えます」, which could read "you can use e-cigarettes in the plan". The AZ "elektron siqaret üçün də işləyir" (works for e-cigarettes too) has the same risk, so Dr. Fatima (S1, PR #144) asks for "to stop e-cigarettes", as the JA now says. **Native (AZ):** natural? | AZ → `Hazır olanda elektron siqareti tərk etmək üçün də bu plandan istifadə edə bilərsiniz.` (back-translation: "When you're ready, you can use this plan to stop e-cigarettes too.") | Next-step line above row 1, vapers with no plan | 52 / 62 (fix 84, +62%, wraps); JA 31 | HW, GL G53, G107, LEN | 1 |
 | 4 | `pillar.smokeFree.openQuit` | Open your quit plan | Tərk etmə planınızı açın | 禁煙プランを開く | Fine | — | Button on area detail when a plan is active | 19 / 24 | GL G53 | 3 |
 | 5 | `pillar.smokeFree.quitDate` | Your quit date is {date}. | Tərk etmə tarixiniz: {date}. | 禁煙開始日は{date}です。 | AZ colon so no ending touches `{date}`. **Q2** for 禁煙開始日 | — | Next-step line, ahead | wrap | PZ | 2 |
 | 6 | `pillar.smokeFree.quitDay` | Day {day} of your quit plan. | Tərk etmə planınızın {day}-ci/-cü/-cı/-cu günü. | 禁煙プラン{day}日目です。 | AZ ending from the number (G53). Check "Tərk etmə planınızın 3-cü günü" and "6-cı günü" read right | — | Next-step line, day 2 and later | short | PZ, GL G53 | 2 |
@@ -148,8 +149,8 @@ A bottom sheet. **Ahead and day 1:** title, body, "Stop the plan", "Keep my plan
 | # | Key | English | AZ now | JA now | Seima's review | Proposed fix | Context | Length | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 53 | `quitPlan.stop.title` | Stop your quit plan? | Tərk etmə planınız dayandırılsın? | 禁煙プランを終了しますか？ | AZ pattern of "Hesabınız silinsin?" (batch 4) | — | Sheet title | short | GL G53 | 2 |
-| 54 | `quitPlan.stop.body` (smoke) | Your quit date is removed and the daily Smoke-free question stops. You can start a new plan any time. | Tərk etmə tarixiniz silinəcək və gündəlik Tütünsüz sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz. | 禁煙開始日は削除され、毎日のたばこについての質問も終わります。新しいプランはいつでも始められます。 | **Q9.** JA "the question about tobacco" | AZ → `Tərk etmə tarixiniz silinəcək və gündəlik tütün sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz.` | Sheet body, ahead and day 1, smokers | 100 / 120; JA 48 | PZ | 2 |
-| 55 | `quitPlan.stop.body` (vape) | Your quit date is removed and the daily Vape-free question stops. You can start a new plan any time. | Tərk etmə tarixiniz silinəcək və gündəlik elektron siqaret sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz. | 禁煙開始日は削除され、毎日の電子たばこについての質問も終わります。新しいプランはいつでも始められます。 | **Q1, Q9** | — | As row 54, vapers | 99 / 132; JA 50 | PZ, LEN | 2 |
+| 54 | `quitPlan.stop.body` (smoke) | Your quit date is removed and the daily Smoke-free question stops. You can start a new plan any time. | Tərk etmə tarixiniz silinəcək və gündəlik Tütünsüz sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz. | 禁煙開始日は削除され、毎日のたばこについての質問も終わります。新しいプランはいつでも始められます。 | **Q9, Q10.** JA "the question about tobacco" | AZ → `Tərk etmə tarixiniz silinəcək və gündəlik qeyddəki «Bu günü tütünsüz keçirdiniz?» sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz.` (fallback: `… gündəlik tütün sualı …`) | Sheet body, ahead and day 1, smokers | 100 / 150 (+50%); JA 48. Sheet scrolls at 150% and up | PZ, GL G39, G54, LEN | 2 |
+| 55 | `quitPlan.stop.body` (vape) | Your quit date is removed and the daily Vape-free question stops. You can start a new plan any time. | Tərk etmə tarixiniz silinəcək və gündəlik elektron siqaret sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz. | 禁煙開始日は削除され、毎日の電子たばこについての質問も終わります。新しいプランはいつでも始められます。 | **Q1, Q9, Q10.** Dr. Fatima's S2 | AZ → `Tərk etmə tarixiniz silinəcək və gündəlik qeyddəki «Bu günü elektron siqaretsiz keçirdiniz?» sualı artıq verilməyəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz.` (fallback: keep the current text) | As row 54, vapers | 99 / 160 (+62%); JA 50. Sheet scrolls at 150% and up | PZ, GL G39, G107, LEN | 2 |
 | 56 | `quitPlan.stop.confirm` | Stop the plan | Planı dayandırın | プランを終了する | Fine | — | Button, ahead and day 1 | short | — | 3 |
 | 57 | `quitPlan.stop.keep` | Keep my plan | Plan qalsın | プランを続ける | AZ follows batch 4 Q8 ("Hesab qalsın"); changes with it | — | Button, every version of the sheet | short | — | 2 |
 | 58 | `quitPlan.stop.question` (smoke) | Are you smoke-free now? | Hazırda tütünsüz yaşayırsınız? | 今、たばこを吸わずに過ごせていますか？ | **Q7.** Positive question so "Yes" is clear | — | Sheet, day 2 and later, smokers | 23 / 30; JA 19 | HW, PZ, GL G54 | 1 |
@@ -171,6 +172,17 @@ A bottom sheet. **Ahead and day 1:** title, body, "Stop the plan", "Keep my plan
 | 67 | `checkIn.smokeFree.questionVapeYesterday` | Vape-free yesterday? | Dünəni elektron siqaretsiz keçirdiniz? | 昨日は電子たばこを吸わずに過ごせましたか？ | As row 66 | — | Same card, morning, asking about yesterday | 20 / 38; JA 22 | GL G107, LEN | 2 |
 | 68 | `checkIn.smokeFree.slippedReplyVape` | That's okay. Every vape-free day still counts. | Eybi yoxdur. Elektron siqaretsiz keçən hər gün yenə də sayılır. | 大丈夫です。電子たばこを吸わなかった日は、ちゃんと記録に残っています。 | Same as the G55 reply (batch 1 row 115) with G108 | — | Reply after "I slipped", vapers | 46 / 63; JA 34 | HW, GL G55, G108 | 1 |
 | 69 | `weeklyReview.week.vapeFreeDays` | 6 vape-free days this week (plural) | Bu həftə elektron siqaretsiz günlər: 6 | 今週電子たばこを吸わなかった日：6日 | Pattern of `smokeFreeDays` | — | Weekly review, "What went well", vapers with a plan | 26 / 38 | PZ, GL G108 | 2 |
+
+### 7.1 Older weekly review lines that lead to the quit plan (Dr. Fatima's S3, PR #144)
+
+These were drafted before the glossary settled, so the AZ still says "tərgitmə planı" and "tüstüsüz". JA is fine and stays. **Q12.**
+
+| # | Key | English | AZ now | JA now | Seima's review | Proposed fix | Context | Length | Flags | Pri |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 70 | `weeklyReview.week.smokeFreeDays` | 6 smoke-free days this week (plural) | Bu həftə tüstüsüz günlər: 6 | 今週たばこを吸わなかった日：6日 | **Q12.** G54 is "tütünsüz günlər"; "tüstüsüz" (smokeless) appears nowhere else, and row 69 is the vaper twin | AZ → `Bu həftə tütünsüz günlər: {count, plural, one {#} other {#}}` | Weekly review, "What went well", smokers with a plan | 27 / 27 | PZ, GL G54 | 2 |
+| 71 | `weeklyReview.q.quitOffer` | Fewer cigarettes than last time. Would a quit plan help? | Keçən dəfədən az siqaret. Tərgitmə planı kömək edərmi? | 前回より本数が減っています。禁煙プランを使ってみますか？ | **Q12.** G53. An offer, no pressure | AZ → `Keçən dəfədən az siqaret. Tərk etmə planı kömək edərmi?` | Weekly review, cigarettes step, smokers without a plan whose number went down | 56 / 57 | GL G53 | 2 |
+| 72 | `weeklyReview.q.quitOfferZero` | No cigarettes this week. Would a quit plan help you stay smoke-free? | Bu həftə siqaret yoxdur. Tüstüsüz qalmaq üçün tərgitmə planı kömək edərmi? | 今週はたばこを吸いませんでした。吸わない毎日を続けるために禁煙プランを使ってみますか？ | **Q12.** G53, G54. "stay smoke-free" = "tütünsüz qalmaq", as everywhere else | AZ → `Bu həftə siqaret yoxdur. Tütünsüz qalmaq üçün tərk etmə planı kömək edərmi?` (back-translation: "No cigarettes this week. Would a quit plan help you stay tobacco-free?") | As row 71, when the number is 0 | 68 / 74 | HW, GL G53, G54 | 2 |
+| 73 | `weeklyReview.q.quitOfferOpen` | See the quit plan | Tərgitmə planına baxın | 禁煙プランを見る | **Q12.** Opens "Set your quit date" (quit-plan 2.2) | AZ → `Tərk etmə planına baxın` | Button under rows 71-72 | 17 / 23 | GL G53 | 2 |
 
 ---
 
@@ -199,6 +211,7 @@ Reviewers: skip batch 4 rows 93, 94 and 98 and review these instead. Batch 4's n
 | 37-52 | Your quit plan | Anyone with a plan |
 | 53-65 | Stop sheet | Anyone stopping a plan |
 | 66-69 | Daily check-in, weekly review | Vapers with a plan |
+| 70-73 | Weekly review ("What went well"; cigarettes step) | 70 smokers with a plan; 71-73 smokers without one |
 
 ---
 
@@ -221,7 +234,7 @@ AZ runs up to about 40% longer than English, and much more on short lines. Malik
 
 ## 11. Comment sheet
 
-Same as [batch 1](native-review-batch-1.md#how-to-return-comments): one line per row you want to comment on. Rows you don't list count as `OK`. Write `OK`, `→ new text` with a reason, or `?` with a question. Answer Q1-Q11 by number. Give an English back-translation for every **HW** row you change.
+Same as [batch 1](native-review-batch-1.md#how-to-return-comments): one line per row you want to comment on. Rows you don't list count as `OK`. Write `OK`, `→ new text` with a reason, or `?` with a question. Answer Q1-Q12 by number. Give an English back-translation for every **HW** row you change.
 
 | # or Q | AZ native | AZ back-translation (HW rows) | JA native | JA back-translation (HW rows) |
 |---|---|---|---|---|
@@ -231,24 +244,42 @@ Same as [batch 1](native-review-batch-1.md#how-to-return-comments): one line per
 
 ## 12. For the team
 
-### 12.1 For Sulaman: locale-file fixes (after the reviewers answer)
+### 12.1 Translation-file changes I'll make next (one PR, after the reviewers answer)
 
-Apply together, in one PR, after the named question is answered:
+I'm the translation-file editor this round, so I make these in `az.ts` and `ja.ts`. Each waits for the named question. HW rows also wait for Dr. Fatima to check the back-translation. String checks must pass before the PR.
 
-- **AZ "Başlanğıc"** (Q3): rows 15, 34 ("başladığı yerə") and 38 ("Başlayır: {date}"). Rows 15 and 34 are HW: Dr. Fatima checks the back-translations in this file first.
-- **AZ quote marks** (Q10, with batch 4 Q7): rows 45, 46, 48, 49 to «…».
-- **AZ** (Q8): row 47. (Q9): row 54.
-- **JA** (Q6): row 50, 「については」. HW, grammar only; Dr. Fatima checks the back-translation.
-- I'll send any other values after review.
+| Rows | File | Change | Waits for |
+|---|---|---|---|
+| 3 | `az.ts` `pillar.smokeFree.vapeQuit` | "…elektron siqareti tərk etmək üçün də bu plandan istifadə edə bilərsiniz." (Dr. Fatima S1) | AZ reviewer (Q1); HW back-translation in the row |
+| 15, 34 | `az.ts` `pointsPausedVape`, `change.pointsRestart` (vape) | "başlanğıc səviyyəsinə" → "başladığı yerə" | Q3; HW |
+| 38 | `az.ts` `quitPlan.startsOn` | "Başlayır: {date}" | Q3 |
+| 45, 46, 48, 49 | `az.ts` `how.checkIn`, `how.slips` | “…” → «…» | Q10 (and batch 4 Q7) |
+| 47 | `az.ts` `how.everyDay` | "Gündəlik qeyddə hər gün soruşulur. …" | Q8 |
+| 54, 55 | `az.ts` `quitPlan.stop.body` | Quote the check-in question in both versions (Dr. Fatima S2), or the fallback | Q9, Q10 |
+| 50 | `ja.ts` `quitPlan.support` | 「サポートは」 → 「サポートについては」 | Q6; HW |
+| 70 | `az.ts` `weeklyReview.week.smokeFreeDays` | "tüstüsüz" → "tütünsüz" (Dr. Fatima S3) | Q12 |
+| 71-73 | `az.ts` `weeklyReview.q.quitOffer`, `.quitOfferZero`, `.quitOfferOpen` | "tərgitmə planı" → "tərk etmə planı"; "Tüstüsüz qalmaq" → "Tütünsüz qalmaq" (Dr. Fatima S3) | Q12; row 72 HW |
+| — | `az.ts` `aiConsent` agreement line | “…” → «…» (batch 4 section 10.1) | batch 4 Q7 |
+| — | Glossary | Add G109 (quote marks); notes on G24 and G53 (section 12.4) | Q2, Q3, Q10 |
 
-### 12.2 For Halimat and Dr. Fatima: "Veyp" in two documents
+Sulaman: nothing for you here unless a reviewer changes a button label. If that happens, I'll tell you which tests quote it.
 
-The quit-plan spec (sections 7 and 12.5) and the vape ruling (section 4, Azerbaijan) say AZ uses "Veyp" "as in onboarding". Onboarding now says "Elektron siqaret" (batch 2 row 100 replaced "Veyp"), and so does the quit plan (G107). Please change "Veyp" to "elektron siqaret" in both documents when you next edit them, so nobody reintroduces it. Nothing changes in the app.
+### 12.2 Onboarding AZ checked against "elektron siqaret" (Halimat's question)
+
+**Result: consistent; nothing to change in the app.**
+- `onboarding.tobacco.vape` in `az.ts` is "Elektron siqaret", and `pillar.smokeFree.tobaccoStatus.status.vape` is "Yalnız elektron siqaret, tütün yox".
+- No AZ string in the app says "Veyp" any more. Batch 2 row 100 recorded the fix: the app said "Veyp" then, and it was replaced because many users over 50 don't know the word.
+- The quit plan's "elektron siqaretsiz" (G107, G108) matches onboarding. The heated-tobacco answer is "Qızdırılan tütün" and goes to the smoker flow, as the spec says.
+- **Docs to fix (Halimat and Dr. Fatima):** the quit-plan spec (sections 7 and 12.5) and the vape ruling (section 4, Azerbaijan) still say AZ uses "Veyp" "as in onboarding". Please change these to "elektron siqaret" the next time you edit them, so nobody brings "Veyp" back.
+- One related word goes to the reviewer: onboarding's "Tərgitmişəm" (Q12 b). I'd keep it.
+
+### 12.2a Retired
+
+- String inventory row 336, `quitPlan.screen.tellBuddy` ("Tell a buddy you're quitting?"), is retired under decision 62: smoking is never shareable. It is not translated and not in this pack. **Kataoka:** row 337 `quitPlan.share.dayLine` ("Quit plan day 12", what a buddy would see) looks retired by the same decision. Confirm and I'll mark it too.
 
 ### 12.3 For Dr. Fatima: health wording
 
-- Back-translations for my three proposed HW changes are in rows 15, 34 and 50. None changes the meaning.
-- Row 3 (AZ, Q2-style risk): if the AZ reviewer finds "elektron siqaret üçün də işləyir" can be read as support for vaping, I'll send the fallback with a back-translation.
+- Back-translations for the proposed HW changes are in rows 3 (your S1), 15, 34, 50 and 72 (your S3). None changes the meaning. Your S2 is in rows 54-55 (not HW).
 - Rows 48, 49, 50, 58, 59, 68: back-translations will come for any reviewer change.
 
 ### 12.4 Glossary
@@ -265,3 +296,4 @@ The quit-plan spec (sections 7 and 12.5) and the vape ruling (section 4, Azerbai
 4. **The support line:** row 50 (Q6): pharmacy words for patch and gum.
 5. **The AZ level-name clash:** rows 15, 34, 38 (Q3).
 6. **Longest AZ lines at 200%:** rows 17, 18, 26, 66 (section 10).
+7. **One name for one thing (AZ):** rows 70-73 (Q12), the older "tərgitmə" and "tüstüsüz" lines.

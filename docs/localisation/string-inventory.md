@@ -789,7 +789,7 @@ All **HW**. Never high, low, normal, a range or a disease name (compliance 2.2).
 | 333 | `quitPlan.screen.moneySaved` | money saved | Label | 24 | `{amount}` from `Intl` currency | Money saved | TONE (sentence case) |
 | 334 | `quitPlan.screen.cravingHelp` | Craving help | Button | 24 | — | — | GL G56, ID |
 | 335 | `quitPlan.craving.logTrigger` | Log what triggered it | After breathing, optional | 30 | — | What made you want to smoke? | ID ("triggered" is jargon), PZ |
-| 336 | `quitPlan.screen.tellBuddy` | Tell a buddy you're quitting? | Optional prompt | wrap | — | — | GL G64 |
+| 336 | ~~`quitPlan.screen.tellBuddy`~~ | ~~Tell a buddy you're quitting?~~ | **Retired (decision 62, 2 Dec 2026):** the buddy prompt is dropped for good because smoking is never shareable (quit-plan Q4). Not translated; no key in the app; don't add AZ or JA | — | — | — | RETIRED |
 | 337 | `quitPlan.share.dayLine` | Quit plan day 12 | What the buddy sees | 24 | `{day}` | Quit plan · day 12 (same form as Home) | GL G53, PZ |
 | 338 | `quitPlan.timeline.*` | (recovery timeline, not quoted) | Public health content | wrap | — | — | HW, NR (not counted) |
 
