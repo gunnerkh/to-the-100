@@ -1440,6 +1440,18 @@ export const ja: TranslationResource = {
         row: 'アプリのロック',
         helper: 'アプリを開いたときや、1分以上離れてから戻ったときに、スマートフォンの画面ロックを求めます。',
       },
+      // Seima, 2 Dec 2026 (other-screens "Export my data"; AI draft, needs native review; `notProtected` LEGAL, HW).
+      // 「書き出す」 as in onboarding `consent.rights`. No 「すべて」 in the helper (Dr. Fatima H2).
+      // `linkWords` = the words inside both `exportLine` values, exactly once.
+      export: {
+        row: 'データを書き出す',
+        helper: 'アプリが保存している、あなたについての情報を1つのファイルにまとめます。',
+        notProtected: 'ファイルを共有したり保存したりすると、アプリによる保護はなくなります。ファイルを持っている人は誰でも中身を読めます。',
+        preparing: 'ファイルを準備しています…',
+        failed: 'ファイルを準備できませんでした。何も変更されていません。',
+        authReason: 'データを書き出すには、ご本人であることを確認してください。',
+        linkWords: 'データを書き出して',
+      },
       // Seima-reviewed, needs native legal reader (consent ruling 3, Halimat's English, 1 Dec 2026). `healthDataHelper`
       // is onboarding `consent.pointUse`; `confirm` and `cancel` follow G95, like `aiOff`.
       healthData: 'スコアに使う健康情報',
@@ -1489,6 +1501,7 @@ export const ja: TranslationResource = {
         // Decision 58, Round 20 (Seima, inventory 592): 「睡眠は今から、歩数は次の午前0時から」. No 「明日」: wrong after midnight.
         restartLine:
           'スコアはもう一度はじめから計算されます。{healthApp}から、睡眠のデータは今から、歩数のデータは次の午前0時からの分を、再び取り込みます。これを止めたい場合は、先に健康情報の利用をオフにしてください。',
+        exportLine: '控えを残したい場合は、先にデータを書き出してください。',
         undoLine: 'この操作は取り消せません。',
         continue: '次へ',
         cancel: 'キャンセル',
