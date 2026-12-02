@@ -511,7 +511,7 @@ Everything runs in `openAppDatabase()` (`apps/mobile/src/onboardingServices.ts`)
 
 1. `finishPendingWipe` (wipe marker, 5.3.3), as today. An interrupted account-delete wipe finishes here and also removes the receipt (section 5).
 2. Open the encrypted database.
-3. **Receipt check**, only when a receipt is stored: read the bound owner (`readBoundOwner(db)`, new, from `src/sync`), then call `finishAccountDeletionOnStart({ server, receipts: { store, owner }, wipe, timeoutMs: 5000 })`. If the phone reports no connection (`isPhoneOnline()`), skip the call (`notDeleted`) and don't wait for the 5 seconds.
+3. **Receipt check**, only when a receipt is stored: read the bound owner (`readBoundOwner(db)`, new, from `src/sync`), then call `finishAccountDeletionOnStart({ server, receipts: { store, owner }, wipe, now: () => new Date(), timeoutMs: 5000 })` (`now` is required since #142). If the phone reports no connection (`isPhoneOnline()`), skip the call (`notDeleted`) and don't wait for the 5 seconds.
    - `deleted`: the `wipe` given to it is `runLocalDataWipe({ ...wipeSteps(db), signOut, stopSync: noop }, 'deleteAccount')` (nothing is running yet), then `setItem(deletedNoticeKey, '1')` so onboarding screen 1 shows `deletedNotice` once (allowed by 9.5 item 6). Then open a fresh database and resolve with it.
    - `droppedOtherAccount`, `notDeleted`, `noReceipt`: resolve with the database as it is.
    - The check never throws out of `openAppDatabase`: any error counts as `notDeleted`, and the app starts as normal.
@@ -592,6 +592,15 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 | `src/app/delete-account.tsx` | pass `authenticate` (stub until app lock lands) |
 
 **Gunduz (`packages/platform-sync`, about 0.5 day):** `finishAccountDeletionOnStart` takes `now` and removes the receipt on `not_found` when it is older than 1 hour (new constant `deletionReceiptSettledMs = 60 * 60 * 1000`). A new `hasPendingAccountDeletion({ store, owner })` returns true only for a receipt for this owner and drops one for another owner, as `ownReceipt` does. Vitest for both. README line. This lands first; Sulaman builds on it.
+
+**As built (#142, Gunduz; reviewed by Hirao 2 Dec 2026).** Matches the plan above, with these rules settled in review:
+- `now: () => Date` is required, not optional, so no caller can forget the settle rule. The foreground check passes the same `now`.
+- There is no new result value. A settled `not_found` returns `notDeleted`, like any other `not_found`: the app does the same thing and shows nothing (other-screens 3).
+- Only a real `not_found` settles, and only for a receipt older than `deletionReceiptSettledMs` (1 hour, strictly older). No answer, a time-out, offline or no server never remove a receipt, however old it is.
+- An unreadable `createdAt`, or one in the future (the clock moved back), keeps the receipt. The phone always writes `createdAt` itself (`toISOString`), so the unreadable case means a corrupted store. The future case heals itself once the clock passes `createdAt` + 1 hour.
+- Settling happens only in `finishAccountDeletionOnStart` (the start and foreground checks). "Try again" (`deleteAccountOnServer`) never settles: there, `not_found` resends `delete-account` with the same hash, because the person has just asked for the delete again.
+- Receipts are purged on the server after a year (Dr. Fatima), so a status call for an older receipt reads `not_found` and the receipt settles without a wipe. This is accepted: it needs a phone that stayed unopened for more than a year after an unanswered delete. Its sync then gets 401 and pushes nothing, and the account-mismatch and sign-out wipes (5.3.3) still apply.
+- `hasPendingAccountDeletion` gives `false` when the store can't be read. The flow then opens at step 1, and `deleteAccountOnServer`'s own read fails the same way, so the two never disagree. It removes a receipt for another owner, or when there is no owner, as `ownReceipt` does.
 
 #### 9. Tests
 
