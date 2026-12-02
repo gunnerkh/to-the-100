@@ -76,7 +76,7 @@ Acceptance criteria:
 - One JSON file, `tothe100-export-YYYY-MM-DD.json`, machine-readable: every user-data table on the phone (health, settings, consents), the local-only settings (from Gunduz's local settings table), stored units as stored (kg, cm, ISO dates). No sync internals, no database key, no raw Health samples, photos or audio (we keep none).
 - **(hosted)** When signed in and online, a separate `server` section from `export-data`; otherwise `server` is empty and says the server wasn't included.
 - The file sits in a non-backed-up cache folder, is deleted when the share sheet closes, and the folder is emptied on every start (F15 plan E14). Account deletion and sign-out remove it (A5).
-- The sheet says once, plainly, that the file isn't protected once it leaves the app (Halimat's copy).
+- The Export my data row says, every time and plainly, that the file isn't protected once it leaves the app (Halimat's copy).
 - Once Export exists, the export link appears on step 1 of both deletes, as a link, not a step (W8).
 - **Release gate:** Export my data must work before public launch; it is not required for the first test build, whose gate stays G1 (both deletes) (decision 56). The builder and `export-data` are merged (#120); Sulaman wires the button in a later round.
 
