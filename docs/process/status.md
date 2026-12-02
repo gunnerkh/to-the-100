@@ -13,6 +13,14 @@ Last updated: 2 December 2026, round 22 (PRs up to #140 merged; founder decision
 
 PRD 0.10 (F9 and 6.3) and scoring spec 7, 9 and 12 (vaper level exception, focus excludes anyone with an active quit plan, tests 13-18) updated. **Quit-plan spec Q2 and Q4 are answered** by decisions 61 and 62; Halimat updates `docs/design/quit-plan.md` (section 6 "After the first anniversary" from recommendation to decided; remove the buddy prompt from section 14; close Q2 and Q4 in section 15).
 
+**Open PRs (round 22):**
+- **#141** (Kataoka): decisions 61-62 and the note under 59, PRD 0.10, scoring spec 7, 9, 11 and 12, this status.
+- **#142** (Gunduz): ai-eval config comments say the micro-F1 bar is decided (point estimate), no longer "founder-pending".
+- **#143** (Halimat): quit-plan follow-ups: decisions 61-62 in quit-plan.md 1.1 (anniversary end with Dr. Fatima's slip guard, buddy prompt removed, Q2/Q4 closed), the extra "How your score works" line, vaper Day 1 rows in pillar-detail 1.2, "elektron siqaret" not "Veyp".
+- **#145** (Seima): native-review pack batch 5, quit plan (73 rows, incl. Dr. Fatima's S1-S3), inventory row 336 `quitPlan.screen.tellBuddy` retired; translation-file changes wait for the reviewers.
+- **#144** (Dr. Fatima): ruling addendum, section 7 of the vape quit-plan ruling, for decisions 61-62 (anniversary date maths and the 3-of-7 guard; quit-plan data is never a Family share item).
+- **#146** (Hirao): the vaper rule in `core-scoring` (tests 13-18, config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` for decisions 54 and 59) and quit-plan storage in a local `tobacco` table, not `user_settings`. Answers quit-plan Q7: the 13-month tobacco re-check starts from the anniversary.
+
 **Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). **Malik's written gate result** still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
 
 **Team now (round 22, agreed 2 Dec):**
@@ -26,7 +34,7 @@ PRD 0.10 (F9 and 6.3) and scoring spec 7, 9 and 12 (vaper level exception, focus
 | **Dr. Fatima** | AZ/JA check of #140; sign-offs; Export privacy check | Written check of Seima's AZ and JA quit-plan text (#140); sign-off on Halimat's new lines; a privacy check of the Export my data file (what is in it, what is left out) before Sulaman's PR merges |
 | **Seima** | Batch 5, then Halimat's new lines | Native-review batch 5 for the reviewers (decision 33); then AZ and JA for Halimat's new lines through the glossary workflow; string checks pass |
 | **Malik** | Gate evening; vaper and export tests | Gate device run in the quiet evening once the founder says "go" (decision 50), with a **written G1 gate result** in the PR; test cases for the vaper rule (scoring tests 13-18, no "smoke-free days" shown to a vaper, no vaper lines without the engine change) and for Export my data |
-| **Kataoka** | Decisions and status | Decisions 61-62 and the note under 59, PRD 0.10, scoring spec 7, 9 and 12, this status (this change) |
+| **Kataoka** | Decisions and status | Decisions 61-62 and the note under 59, PRD 0.10, scoring spec 7, 9, 11 and 12, this status (this change) |
 
 **Not this round:** RevenueCat (waits for the developer accounts, decision 60); the quit-plan screen build (after Export and receipt wiring).
 
@@ -200,7 +208,7 @@ PRD 0.7 (F15, 6.3 and section 12) updated.
   - Merged since: **#114-#121** (round 19 work, #117-#121 listed in "Now" above; see `git log` for #114-#116).
   - Merged since: **#122-#131** (round 20 work; see "Now" above and `git log`).
   - Merged since: **#132-#140** (round 21 work; see "Now" above and `git log`).
-  - Open: Kataoka's PR for decisions 61-62, the note under 59, PRD 0.10, scoring spec 7, 9 and 12 and the round 22 status update (this change).
+  - Open: #141-#146 (see "Open PRs" under "Now" above); #141 is Kataoka's PR for decisions 61-62, PRD 0.10, scoring spec 7, 9, 11 and 12 and this status (this change).
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
