@@ -5,7 +5,7 @@
 | Ruling by | Dr. Fatima (clinical and compliance advisor), 2 December 2026 |
 | Founder decision | 59: the quit plan covers vapers too, with the same date flow as smokers; Dr. Fatima sets how vapers score |
 | Applies to | [Scoring spec 6.3](../scoring/scoring-spec.md) (quit mode), `core-scoring` `tobaccoInputForQuitPlan`, quit-plan screen copy (Halimat), AZ/JA wording (Seima) |
-| Status | Ruling for the team. Vaping points are still provisional ([scoring spec open item 5](../scoring/scoring-spec.md#13-open-items-for-advisor-sign-off); [advisor brief item 5](advisor-brief.md#7-one-sheet-the-10-provisional-scoring-values)); the clinical advisors confirm the values. Section 6: HW sign-off of the quit-plan screen copy, 2 Dec 2026 |
+| Status | Ruling for the team. Vaping points are still provisional ([scoring spec open item 5](../scoring/scoring-spec.md#13-open-items-for-advisor-sign-off); [advisor brief item 5](advisor-brief.md#7-one-sheet-the-10-provisional-scoring-values)); the clinical advisors confirm the values. Section 6: HW sign-off of the quit-plan screen copy, 2 Dec 2026. Section 7: addendum for decisions 61 and 62, 2 Dec 2026 ([AZ/JA check](quit-plan-azja-check-2026-12-02.md)) |
 
 **This is not medical or legal advice.** It is a product-safety and scoring ruling. Items marked **(verify)** need a qualified lawyer in that market.
 
@@ -65,10 +65,11 @@ The 2.3 wording table in [compliance](compliance.md#23-wording-rules-apply-to-ap
 | "Urges usually pass. Try a short walk or a glass of water." | Recovery timelines for vaping ("after 20 minutes…", "after 2 weeks your lungs…") | Timelines only from WHO or a national health service, and none of these is established for vaping (clinical review) |
 | "For help with nicotine replacement, talk to a pharmacist or your doctor." (widened in section 6, item 2) | Recommending a product, a nicotine strength, tapering doses, or switching smokers to vaping | Treatment advice; makes the app a cessation tool (clinical review: cessation DiGAs are CE-marked devices) |
 | — | Brand names, flavours, where to buy | Could read as promotion |
+| — | "Tell a buddy", "Share your progress" or any social prompt about quitting (added 2 Dec 2026, decision 62, section 7.2) | Smoking status is never shareable; a prompt pressures disclosure |
 
 **Markets.**
 - **Japan:** 電子たばこ (liquid vapes) and 加熱式たばこ (heated tobacco) must stay separate in every string; the vaper flow is for 電子たばこ only. Nicotine-containing e-liquids are regulated as medicines in Japan and are not sold in shops **(verify)**, so JA copy must not assume or suggest buying nicotine vapes.
-- **Azerbaijan:** use "Veyp" as in onboarding (Seima, batch 2 row 100); "çəkmək" in "Bir az çəkdim" covers vaping.
+- **Azerbaijan:** use "elektron siqaret" as in onboarding (batch 2 row 100 replaced "Veyp"; glossary G107, G108; corrected 2 Dec 2026, section 7); "çəkmək" in "Bir az çəkdim" covers vaping.
 - **All markets:** a warning like the alcohol withdrawal note is **not** needed: stopping nicotine is not dangerous in the way stopping heavy drinking can be. Mentioning a pharmacist or doctor for support is enough.
 
 ## 5. What happens next
@@ -102,3 +103,29 @@ Dr. Fatima. Guidance, not legal or medical advice. Checked: [quit-plan.md](../de
 **Replaces F10 text.** `quitDayOne` and `pointsStartTomorrow` were approved in [F15 checklist 9.1](f15-consent-checklist.md#91-f10-smoke-free-lines-after-decision-54-approved); this sign-off replaces their English. Halimat updates pillar detail 11 (table and test 22) to match; Seima redoes AZ and JA for both (#110 translations).
 
 **Not changed, noted:** the plan screen and every quit-plan line stay out of notifications, the lock screen and analytics names (quit-plan 1.6, compliance 4); this sign-off depends on that.
+
+## 7. Addendum: decisions 61 and 62, 2 Dec 2026
+
+Dr. Fatima. Guidance, not legal or medical advice. Founder decisions this round: **61:** the quit plan ends quietly at the first anniversary. **62:** the quit plan has no buddy prompt. Sections 2 to 4 still apply. The scoring values and the 1, 5 and 15-year ladder are unchanged. What changes or is added:
+
+### 7.1 Decision 61: the plan ends at the first anniversary
+
+| # | Rule | Why |
+|---|---|---|
+| 1 | **When.** The plan finishes on the first check-in day (from 04:00) on which `fullYearsBetween(quitDate, checkInDay)` is 1 or more. This is the same function `tobaccoInputForQuitPlan` uses, so the plan ends on the same day the points step up to 9 and the 3-of-7 rule stops (`quitModeYears` = 1). **Don't count "day 365 + 1".** For example, with a quit date of 1 Mar 2027, the morning after day 365 is 29 Feb 2028, but the anniversary is 1 Mar 2028. Quit-plan 6 says "the morning after day 365", so Halimat needs to update that line | One rule for the plan and the score. With "day 365" counting in a leap year, the plan would have no slip question for a day while the score still counted as "quit less than 1 year" |
+| 2 | **How it ends, usual case.** The same as "Yes, keep my quit date" (status `finished`). Conditions (a) to (c) in section 6, item 3 apply: (a) the finish is stored as a fresh tobacco answer dated the anniversary day, so the 13-month re-check applies; (b) any later change in Me wins; (c) "Delete my health information" removes it. Condition (d) is not needed because no question is asked | Self-report is the basis, as in section 6, item 3 |
+| 3 | **How it ends if slips were reported on 3 or more of the last 7 days** (not counting the quit date) on the anniversary day. Then the plan ends as **"No, not right now"**: the quit date is removed and the person goes back to their status from before the plan (smoker 0, vaper 3). There is no message, and the area offers "Start a quit plan" again | Otherwise the engine would move someone who is reporting smoking or vaping most days from 0 or 3 straight to 9 ("quit 1 year ago") overnight. With this rule nobody's score drops: they are already at their baseline because of 3-of-7 |
+| 4 | **Quietly.** No notification, toast, badge, animation, weekly-review line or "1 year" message. Any later idea for an anniversary line is HW and needs my sign-off. It must not make a health-benefit claim (no "your risk has halved", "your lungs have recovered" or "you've added years"), and it stays off notifications and the lock screen | Decision 61; compliance 2.2 rule 3; quit-plan 1.6 |
+| 5 | **Data.** Store only the plan status (`finished`) and the quit date. Don't store how the plan ended (no "auto-finished", "failed" or "relapsed" flag). Check-in records stay as they are. The finished plan is included in Export and deleted by both deletes | Data minimisation; no labels for the user (section 4) |
+
+**Tests (Malik):** quit date 1 Mar 2027: active on 29 Feb 2028, `finished` on 1 Mar 2028 (Smoke-free = 9). Quit date 29 Feb 2028: active on 28 Feb 2029, `finished` on 1 Mar 2029 (as in `quitPlan.test.ts`). Vaper with slips on 3 of the last 7 days on the anniversary: plan removed, Smoke-free = 3. Smoker in the same case: plan removed, Smoke-free = 0. In none of these cases is a notification or toast shown.
+
+### 7.2 Decision 62: no buddy prompt
+
+- There is no prompt to tell, invite or share with a buddy, family member or anyone else at any step of the plan: setup, Day 1, the plan screen, the check-in reply, the stop sheet or the anniversary. This applies in every market. There is also no share button or share sheet on the quit-plan screens.
+- Quit-plan data (quit date, day count, vape-free or smoke-free days, slips, plan status) is never one of the Family "What I share" items. The Smoke-free area and its pill are not shared either. A shared Score is the total only. This follows the existing rule that smoking is never shareable (other-screens 4; quit-plan 1.6).
+- Added to the section 4 "Not allowed" list: **"Tell a buddy", "Share your progress" or any social prompt about quitting.** Why: smoking status is health data that is never shared, and a prompt would pressure the user to disclose it.
+
+### 7.3 Correction
+
+- Section 4, Azerbaijan: the vape term is **"elektron siqaret"**, not "Veyp" (onboarding batch 2 row 100; G107). Corrected above. Quit-plan 7 ("AZ: 'Veyp' as in onboarding") has the same error, and Halimat should correct it. Seima's #140 text already uses the right term.
