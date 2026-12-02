@@ -115,11 +115,11 @@ Halimat, round 22, for Sulaman's Export PR (#147). Story [PD4](../product/storie
 | Part | Key | English | Shown |
 |---|---|---|---|
 | Row title | `me.privacy.export.row` | Export my data | Always |
-| Helper 1 | `me.privacy.export.helper` | One file with everything the app keeps about you. | Always, except while preparing or after a failure (replaced, below) |
+| Helper 1 | `me.privacy.export.helper` | One file with the information the app keeps about you. | Always, except while preparing or after a failure (replaced, below) |
 | Helper 2: the PD4 notice | `me.privacy.export.notProtected` | When you share or save the file, the app no longer protects it. Anyone who has the file can read it. | **Always**, under helper 1, in secondary text (15 pt or more), never hidden while preparing or after a failure |
 
 - **Where the PD4 notice shows, and why there.** On the row itself, visible **before** the person taps, every time. The share sheet is the phone's own screen: the app can't put text in it, and the file leaves the moment the person picks a target. A dialog before the sheet would add a tap to every export and is a hurdle; a line shown only during "Preparing…" is gone in under a second. On the row it is read before the file exists, costs nothing, and is the same at every text size. It says it once: not repeated in the status, the failure line or the delete links. **This must ship before public launch** (PD4, decision 56). Kataoka: PD4's "The sheet says once" should read "The Export my data row says once" (story wording only).
-- The notice is true as written: inside the app the file is in a protected cache folder (F15 plan 4); once shared or saved, it is a plain file. It names no place (email, cloud) so it stays true for every share target. No "warning", no icon, no red, no "Are you sure".
+- The notice is true as written: inside the app the file is in the app's own storage, which other apps can't read (F15 plan 4); once shared or saved, it is a plain file. It names no place (email, cloud) so it stays true for every share target. No "warning", no icon, no red, no "Are you sure".
 
 **What happens on tap**
 
