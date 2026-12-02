@@ -1,9 +1,9 @@
 # From Home, starts a quit plan for today and comes back to Home, so the check-in shows Card E (smoke-free).
 # K6 (decision 47): the Home Smoke-free row always opens Smoke-free area detail (docs/design/pillar-detail.md 2.1,
 # 11), whose next step card has "Start a quit plan"; after the setup the flow closes back to area detail (2.2), and
-# Back goes to Home. Area IDs are proposals (apps/e2e/src/areaTestIds.ts); quit IDs are proposals
-# (apps/e2e/src/checkInTestIds.ts); quit mode setup is docs/design/other-screens.md, "Quit mode":
-# 1 "When do you want to stop?" (Today), 2 triggers (optional), 3 price of a pack (optional).
+# Back goes to Home. Setup is Halimat's build spec, docs/design/quit-plan.md 3 (one screen: Today · Tomorrow ·
+# Another day, then "Set my quit date"; nothing chosen when it opens) and its test IDs (section 10). The old sketch's
+# steps 2 and 3 (triggers, pack price) are "Later" (quit-plan 14), so there is nothing to skip.
 appId: com.tothe100.app
 ---
 - extendedWaitUntil:
@@ -28,14 +28,9 @@ appId: com.tothe100.app
       id: quit.setup
     timeout: 5000
 - tapOn:
-    id: quit.setup.stopDate.today
+    id: quit.setup.option.today
 - tapOn:
-    id: quit.setup.continue
-# Steps 2 and 3 are optional.
-- tapOn:
-    id: quit.setup.skip
-- tapOn:
-    id: quit.setup.skip
+    id: quit.setup.confirm
 - extendedWaitUntil:
     visible:
       id: area.detail.pillar.smokeFree

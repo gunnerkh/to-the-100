@@ -20,7 +20,7 @@ Blocking first.
 | L3 | **The lock screen's own overlay must hide what is under it from the screen reader** (`accessibilityViewIsModal` on iOS, `importantForAccessibility="no-hide-descendants"` on the content below on Android). The spec says "nothing from the screen under it" and puts screen-reader focus on the title. Maestro reads the same accessibility tree, so the flows assert that Home's number and the tab bar are **not visible** while locked. If they fail there, a screen reader user can read the health data through the lock: that is an app bug, not a flow problem. | lock overlay in root `_layout.tsx` | Sulaman | Ask (built into the flows) |
 | L4 | **Onboarding 9a's app lock toggle doesn't ask for authentication** today (`RhythmStep.tsx`, TODO(Sulaman) at line 42: it only stores `appLock` in the answers). It must ask like the Me row (cancelled means unchanged; no screen lock shows `needsScreenLock`) and write the same setting (`tothe100.app-lock.v1`). | `RhythmStep.tsx` | Sulaman | Open, with the build (AL24) |
 | L5 | **Does the system prompt open by itself again when the person comes back from Need help to the lock screen?** The spec says "once when the lock screen appears". Either answer is fine; the flow doesn't depend on it (`cancelAutomatic`). | other-screens "App lock" | Halimat | Question (not blocking) |
-| L6 | **Export my data** also asks for authentication when the lock is on (PD5, F15 plan 4). The Export screen isn't wired yet (decision 56), so AL23 waits for it. | — | Sulaman | Waits for Export |
+| L6 | **Export my data** also asks for authentication when the lock is on (PD5, F15 plan 4). #147 wires it for the export link on both deletes (`confirmIdentity` before anything is read); the Me row is still to come. AL23 is now [export test plan](export-test-plan.md) EX3-EX4 and `export-lock-auth.yaml` | — | Sulaman | Link wired in #147; row open (EF1) |
 
 ## 2. Scope and levels
 
@@ -107,7 +107,7 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device.
 | AL20 | Same → authenticate | Done state; Home building afterwards | B3 | M part 2 |
 | AL21 | Lock On → Delete my account → Continue → Delete account → **cancel** | Back on step 1; no done, failed, offline or unknown state; no message; nothing changed | A12, W9 | M part 3, H |
 | AL22 | Same → authenticate | Done → Done → Welcome; a restart opens Welcome with **no lock screen**: the setting `tothe100.app-lock.v1` went with the account (F12, #131) | A12, A5 | M part 4, U (#131 wipe) |
-| AL23 | Lock On → Export my data | The prompt first; cancelled: nothing prepared | PD5 | H, once Export is wired (L6) |
+| AL23 | Lock On → Export my data | The prompt first; cancelled: nothing prepared | PD5 | M `export-lock-auth` (export test plan EX3, EX4), U (#147) |
 | AL26 | Sign out (when sign-in exists) or the account-mismatch wipe | The setting is removed with the rest (E15) | A5 | U (#131) |
 | AL27 | Release build: open `tothe100://debug/app-lock-fake?auth=succeed&screenLock=set` | Goes to Home only; the real authenticator is used | — | U (Sulaman), H on the first release build |
 

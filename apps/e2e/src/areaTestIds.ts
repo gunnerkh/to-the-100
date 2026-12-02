@@ -35,6 +35,8 @@ export const areaDetailTestIds: readonly string[] = [
   'area.detail.state.partial',
   'area.detail.state.full',
   'area.detail.needHelp',
+  // The Smoke-free quit-mode points line, whichever text shows (pillar-detail 11 and 19; used by the quit-plan flows).
+  'area.detail.pointsFromQuit',
   // Next step card and its one action.
   'area.detail.nextStep',
   'area.detail.nextStep.addNow',
@@ -91,8 +93,11 @@ export const scoreInfoTestIds: readonly string[] = [
   'scoreInfo.screen.methodLink',
 ]
 
-/** Elements outside the two screens that F8 adds (Me row, shared toast) or that are not built yet (quit plan). */
-export const areaEntryTestIds: readonly string[] = ['tabs.me.howScoreWorks', 'home.toast.focusSaved', 'quit.plan']
+/**
+ * Elements outside the two screens that F8 adds (Me row, shared toast) or that are not built yet (the quit plan screen,
+ * `quit.screen` in docs/design/quit-plan.md 10; it replaced the sketch's `quit.plan`).
+ */
+export const areaEntryTestIds: readonly string[] = ['tabs.me.howScoreWorks', 'home.toast.focusSaved', 'quit.screen']
 
 export const proposedAreaFlowTestIds: readonly string[] = [...areaDetailTestIds, ...scoreInfoTestIds, ...areaEntryTestIds]
 
@@ -101,9 +106,14 @@ export const proposedAreaFlowTestIds: readonly string[] = [...areaDetailTestIds,
  * both K5 lines on 1 Dec 2026). Flows quote these as regular expressions; areaFlows.test.ts keeps them identical.
  */
 export const areaRulingCopy = {
-  /** `scoreInfo.smokeFreeQuit`, the K5 co-sign condition, #94 wording. */
+  /**
+   * `scoreInfo.smokeFreeQuit`, the K5 co-sign condition, #94 wording, plus the 3-of-7 sentence that is the condition
+   * for `pillar.smokeFree.pointsPaused` (vape quit-plan ruling 6, item 1a; placed as the last sentence by Halimat,
+   * pillar-detail 14.3, round 22). Unit tests find it by `scoreInfo.screen.smokeFreeQuit`; Maestro reads it inside
+   * `scoreInfo.area.smokeFree` (one accessibility element on iOS).
+   */
   smokeFreeQuitMethod:
-    'For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years.',
+    'For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years. If smoking is reported on 3 or more of the last 7 days, it counts 0 again until that changes.',
   /** `pillar.smokeFree.pointsFromQuit`, #94 wording. */
   smokeFreePointsFromQuit: 'Points start the day after your quit date and rise over the years after.',
   /** `scoreInfo.whatItIsnt`, F2. */

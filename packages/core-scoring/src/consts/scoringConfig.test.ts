@@ -90,6 +90,11 @@ describe('releasedOn', () => {
     expect(config.releasedOn <= latestTodayOnEarth()).toBe(true)
   })
 
+  it.each(exportedConfigs)('%s lists its scoring changes in release notes', (_name, config) => {
+    expect(config.releaseNotes.length).toBeGreaterThan(0)
+    expect(config.releaseNotes.every((note) => note.trim().length > 0)).toBe(true)
+  })
+
   it('rejects days that are not real ISO days', () => {
     expect(['2026-02-30', '2026-13-01', '2026-1-05', '30/11/2026', ''].map(isRealIsoDay)).toEqual([false, false, false, false, false])
     expect(isRealIsoDay('2028-02-29')).toBe(true)
