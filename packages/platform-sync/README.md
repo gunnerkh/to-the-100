@@ -95,8 +95,14 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
   `account-deletion-status` first (`deleted`: wipe; `not_found`: send again with the same hash; then a 401 is
   `unknown`, never `failed`). The receipt is removed only after the wipe. A bound owner without a server is `failed`
   (auth), never a "no account" wipe (E23). Random bytes and SHA-256 come in through `DeletionReceiptCrypto`.
-- `finishAccountDeletionOnStart(deps)`: the app-start check (E22). Drops a receipt for another account without a call;
-  wipes only for `deleted`; `not_found`, no answer or the 5-second limit start the app as normal.
+- `finishAccountDeletionOnStart(deps)`: the app-start check (E22), also the foreground check after Not now
+  (architecture 5.4.2). Drops a receipt for another account without a call; wipes only for `deleted`; `not_found`, no
+  answer or the 5-second limit start the app as normal. Takes `now`: a `not_found` for a receipt older than
+  `deletionReceiptSettledMs` (1 hour) removes the receipt, silently (the request finished without deleting anything).
+  No answer or a time-out never removes it; neither does an unreadable or future `createdAt`.
+- `hasPendingAccountDeletion({ store, owner })`: true only when a receipt is stored for this owner (the stored receipt
+  is the pending-delete marker); a receipt for another owner is removed and gives false. No network call. The app
+  opens "Delete my account" at `unknown` when it is true.
 - `createKeyValueDeletionReceiptStore(store)`: the receipt store over a key-value secure store (key
   `deletionReceiptStorageKey`).
 - `createPrivacyDeletionServices`: the two shapes the F15 screens take (`deleteHealthData: () => Promise<void>`,

@@ -4,8 +4,10 @@ import {
   type DeleteAccountAnswer,
   type DeletionReceiptCrypto,
   deletionReceiptHash,
+  deletionReceiptSettledMs,
   type DeletionReceiptStore,
   type DeletionStatusAnswer,
+  type StoredDeletionReceipt,
 } from './deletionReceipt'
 import { healthErasedEpoch, type RpcCaller } from './supabaseTransport'
 import type { SyncClient, SyncRunResult } from './types'
@@ -415,18 +417,34 @@ export type AccountDeletionStartCheck =
   | 'droppedOtherAccount'
   /** The status said `deleted`: the phone was wiped, then the receipt removed. Show onboarding (Welcome). */
   | 'deleted'
-  /** `not_found`, no answer, a time-out or no server: start as normal; nothing is deleted without a tap. */
+  /**
+   * `not_found`, no answer, a time-out or no server: start as normal; nothing is deleted without a tap. A `not_found`
+   * for a receipt older than `deletionReceiptSettledMs` also removes the receipt (settled); the phone says nothing.
+   */
   | 'notDeleted'
 
 /**
- * The app-start check (architecture 5.4.1; E22): once per start when a receipt is stored, after the wipe-marker check
- * and before the scheduler's first pass. `owner` is the database's bound owner (`syncedUserId`), never the session's
- * user. The status call is limited to `timeoutMs` (default 5 s); on time-out the app starts as normal.
+ * True only when the receipt is known to be older than `deletionReceiptSettledMs`. An unreadable `createdAt` or one in
+ * the future (the clock moved back) is not settled: the receipt stays, so a delete that may still finish is never lost.
+ */
+const isSettled = (stored: StoredDeletionReceipt, now: Date): boolean => {
+  const createdAt = Date.parse(stored.createdAt)
+  if (Number.isNaN(createdAt)) return false
+  return now.getTime() - createdAt > deletionReceiptSettledMs
+}
+
+/**
+ * The app-start check (architecture 5.4.1; E22), and the foreground check after Not now (5.4.2 section 6): once per
+ * start when a receipt is stored, after the wipe-marker check and before the scheduler's first pass. `owner` is the
+ * database's bound owner (`syncedUserId`), never the session's user. The status call is limited to `timeoutMs`
+ * (default 5 s); on time-out the app starts as normal. `now` dates the settle rule: an actual `not_found` for a
+ * receipt older than 1 hour removes the receipt, so a delete that never ran doesn't cost a status call on every start.
  */
 export const finishAccountDeletionOnStart = async (deps: {
   server: Pick<AccountDeletionServer, 'deletionStatus'> | null
   receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner'>
   wipe: () => Promise<void>
+  now: () => Date
   timeoutMs?: number
 }): Promise<AccountDeletionStartCheck> => {
   const stored = await deps.receipts.store.read().catch(() => null)
@@ -443,11 +461,25 @@ export const finishAccountDeletionOnStart = async (deps: {
   const server = deps.server
   const answer = await Promise.race([statusAnswerOf(server, stored.receipt), timeout.then((): DeletionStatusAnswer => 'noAnswer')])
   clearTimeout(timer)
-  if (decideAccountDeletion({ kind: 'statusAnswered', trigger: 'appStart', answer }) !== 'wipe') return 'notDeleted'
+  if (decideAccountDeletion({ kind: 'statusAnswered', trigger: 'appStart', answer }) !== 'wipe') {
+    // Only a real `not_found` settles; no answer or a time-out says nothing about the request.
+    if (answer === 'notFound' && isSettled(stored, deps.now())) await removeReceipt(deps.receipts.store)
+    return 'notDeleted'
+  }
   await deps.wipe()
   await removeReceipt(deps.receipts.store)
   return 'deleted'
 }
+
+/**
+ * Whether a delete is pending on this phone (architecture 5.4.2 sections 3 and 6): true only when a receipt is stored
+ * for `owner`, the database's bound owner. The stored receipt is the marker: it exists only after a confirmed delete
+ * was sent and the phone does not yet know the result. A receipt for another account (or with no owner) is removed and
+ * gives false, as in `deleteAccount`. No network call. A failed read gives false (the same as `deleteAccount`'s
+ * own read, which then starts a new delete).
+ */
+export const hasPendingAccountDeletion = async (receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner'>): Promise<boolean> =>
+  (await ownReceipt(receipts)) !== null
 
 /** The two calls the F15 screens take by injection (apps/mobile `privacyDeletionServices`). */
 export type PrivacyDeletionServices = {

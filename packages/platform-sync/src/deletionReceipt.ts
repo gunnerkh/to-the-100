@@ -11,6 +11,13 @@
 /** The secure-storage key the app keeps the receipt under (one per phone). */
 export const deletionReceiptStorageKey = 'tothe100.account-deletion-receipt.v1'
 
+/**
+ * How long a `not_found` from `account-deletion-status` can still change (architecture 5.4.2 section 6): the first
+ * request may still be running for a while after it left (edge functions stop after a few minutes). A `not_found` for
+ * an older receipt is final, and the start check removes that receipt.
+ */
+export const deletionReceiptSettledMs = 60 * 60 * 1000
+
 /** What the phone stores. `userId`: the account the deletion is for; a receipt for another account is never used. */
 export type StoredDeletionReceipt = { receipt: string; userId: string; createdAt: string }
 

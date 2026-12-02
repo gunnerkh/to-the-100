@@ -34,6 +34,7 @@ export {
   deleteHealthData,
   finishAccountDeletionOnStart,
   followHealthErase,
+  hasPendingAccountDeletion,
   readHealthImportFloor,
 } from './accountData'
 export type {
@@ -60,6 +61,7 @@ export {
   createKeyValueDeletionReceiptStore,
   decideAccountDeletion,
   deletionReceiptHash,
+  deletionReceiptSettledMs,
   deletionReceiptStorageKey,
   isDeletionReceipt,
   parseStoredDeletionReceipt,

@@ -8,6 +8,7 @@ import {
   deleteAccount,
   type DeleteAccountDeps,
   finishAccountDeletionOnStart,
+  hasPendingAccountDeletion,
 } from './accountData'
 import {
   type AccountDeletionDecision,
@@ -18,6 +19,7 @@ import {
   decideAccountDeletion,
   deletionReceiptHash,
   type DeletionReceiptCrypto,
+  deletionReceiptSettledMs,
   deletionReceiptStorageKey,
   type DeletionReceiptStore,
   isDeletionReceipt,
@@ -400,7 +402,17 @@ describe('"no account" must mean no account (E23)', () => {
 })
 
 describe('finishAccountDeletionOnStart (E22)', () => {
-  const start = async (options: { stored?: StoredDeletionReceipt | null; owner?: string | null; recorded?: boolean; status?: 'byReceipt' | 'noAnswer' | 'never'; noServer?: boolean } = {}) => {
+  // storedFor() dates the receipt 08:00; by default the start runs 30 minutes later (not settled yet).
+  const start = async (
+    options: {
+      stored?: StoredDeletionReceipt | null
+      owner?: string | null
+      recorded?: boolean
+      status?: 'byReceipt' | 'noAnswer' | 'never'
+      noServer?: boolean
+      at?: string
+    } = {},
+  ) => {
     const backend = fakeServer()
     backend.control.statusAnswer = options.status ?? 'byReceipt'
     const receipts = memoryReceipts(options.stored === undefined ? await storedFor() : options.stored)
@@ -413,6 +425,7 @@ describe('finishAccountDeletionOnStart (E22)', () => {
         owner: options.owner === undefined ? owner : options.owner,
       },
       wipe: async () => void order.push('wipe'),
+      now: () => new Date(options.at ?? '2026-12-01T08:30:00.000Z'),
       timeoutMs: 20,
     })
     return { result, order, calls: backend.calls }
@@ -437,6 +450,154 @@ describe('finishAccountDeletionOnStart (E22)', () => {
     expect(await start({ status: 'noAnswer' })).toEqual({ result: 'notDeleted', order: [], calls: ['status'] })
     expect(await start({ status: 'never' })).toEqual({ result: 'notDeleted', order: [], calls: ['status'] })
     expect(await start({ noServer: true, recorded: true })).toEqual({ result: 'notDeleted', order: [], calls: [] })
+  })
+})
+
+describe('finishAccountDeletionOnStart: the 1-hour settle rule for not_found (architecture 5.4.2 section 6)', () => {
+  const createdAt = '2026-12-01T08:00:00.000Z'
+  const after = (ms: number) => new Date(Date.parse(createdAt) + ms)
+  const check = async (options: { at: Date; createdAt?: string; status?: 'byReceipt' | 'noAnswer' | 'never'; recorded?: boolean; noServer?: boolean }) => {
+    const backend = fakeServer()
+    backend.control.statusAnswer = options.status ?? 'byReceipt'
+    const receipts = memoryReceipts({ ...(await storedFor()), createdAt: options.createdAt ?? createdAt })
+    if (options.recorded) backend.recorded.add(sha256Hex(receipts.current()?.receipt ?? ''))
+    const order: string[] = []
+    const result = await finishAccountDeletionOnStart({
+      server: options.noServer ? null : backend.server,
+      receipts: { store: receipts.store, owner },
+      wipe: async () => void order.push('wipe'),
+      now: () => options.at,
+      timeoutMs: 20,
+    })
+    return { result, order, calls: backend.calls, kept: receipts.current() !== null, events: receipts.events }
+  }
+
+  it('is one hour', () => {
+    expect(deletionReceiptSettledMs).toBe(60 * 60 * 1000)
+  })
+
+  it('not_found for a receipt older than 1 hour: the receipt is removed, nothing is wiped, the phone says nothing', async () => {
+    expect(await check({ at: after(deletionReceiptSettledMs + 1) })).toEqual({
+      result: 'notDeleted',
+      order: [],
+      calls: ['status'],
+      kept: false,
+      events: ['remove'],
+    })
+    expect(await check({ at: after(3 * 24 * deletionReceiptSettledMs) })).toMatchObject({ result: 'notDeleted', kept: false })
+  })
+
+  it('not_found for a receipt of 1 hour or less: kept (the first request may still be running)', async () => {
+    for (const age of [0, 1, 30 * 60 * 1000, deletionReceiptSettledMs]) {
+      expect(await check({ at: after(age) })).toEqual({ result: 'notDeleted', order: [], calls: ['status'], kept: true, events: [] })
+    }
+  })
+
+  it('no answer, a time-out or no server never settle, however old the receipt is', async () => {
+    const old = after(10 * deletionReceiptSettledMs)
+    expect(await check({ at: old, status: 'noAnswer' })).toMatchObject({ result: 'notDeleted', kept: true, events: [] })
+    expect(await check({ at: old, status: 'never' })).toMatchObject({ result: 'notDeleted', kept: true, events: [] })
+    expect(await check({ at: old, noServer: true })).toMatchObject({ result: 'notDeleted', kept: true, calls: [], events: [] })
+  })
+
+  it('deleted for an old receipt still wipes first, then removes the receipt', async () => {
+    expect(await check({ at: after(10 * deletionReceiptSettledMs), recorded: true })).toEqual({
+      result: 'deleted',
+      order: ['wipe'],
+      calls: ['status'],
+      kept: false,
+      events: ['remove'],
+    })
+  })
+
+  it('an unreadable creation time, or one in the future (the clock moved back), keeps the receipt', async () => {
+    expect(await check({ at: after(10 * deletionReceiptSettledMs), createdAt: 'yesterday' })).toMatchObject({ result: 'notDeleted', kept: true })
+    expect(await check({ at: after(-deletionReceiptSettledMs - 1) })).toMatchObject({ result: 'notDeleted', kept: true })
+  })
+
+  it('after it settles, the next start has no receipt and makes no call', async () => {
+    const backend = fakeServer()
+    const receipts = memoryReceipts({ ...(await storedFor()), createdAt })
+    const run = () =>
+      finishAccountDeletionOnStart({
+        server: backend.server,
+        receipts: { store: receipts.store, owner },
+        wipe: async () => undefined,
+        now: () => after(2 * deletionReceiptSettledMs),
+        timeoutMs: 20,
+      })
+    expect(await run()).toBe('notDeleted')
+    expect(await run()).toBe('noReceipt')
+    expect(backend.calls).toEqual(['status'])
+  })
+})
+
+describe('hasPendingAccountDeletion (architecture 5.4.2: the stored receipt is the pending-delete marker)', () => {
+  it('no receipt: not pending', async () => {
+    const receipts = memoryReceipts(null)
+    expect(await hasPendingAccountDeletion({ store: receipts.store, owner })).toBe(false)
+    expect(receipts.events).toEqual([])
+  })
+
+  it('a receipt for this owner: pending, and the receipt is kept', async () => {
+    const receipts = memoryReceipts(await storedFor())
+    expect(await hasPendingAccountDeletion({ store: receipts.store, owner })).toBe(true)
+    expect(receipts.current()).not.toBeNull()
+    expect(receipts.events).toEqual([])
+  })
+
+  it('a receipt for another account, or a database with no owner: not pending, and the receipt is removed', async () => {
+    const other = memoryReceipts(await storedFor('22222222-2222-2222-2222-222222222222'))
+    expect(await hasPendingAccountDeletion({ store: other.store, owner })).toBe(false)
+    expect(other.current()).toBeNull()
+    const noOwner = memoryReceipts(await storedFor())
+    expect(await hasPendingAccountDeletion({ store: noOwner.store, owner: null })).toBe(false)
+    expect(noOwner.current()).toBeNull()
+  })
+
+  it('a failed read: not pending, nothing removed', async () => {
+    const remove = vi.fn(async () => undefined)
+    const store: DeletionReceiptStore = {
+      read: async () => {
+        throw new Error('keychain locked')
+      },
+      save: async () => undefined,
+      remove,
+    }
+    expect(await hasPendingAccountDeletion({ store, owner })).toBe(false)
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('follows the delete: pending after unknown, not pending after failed or deleted', async () => {
+    const unknown = setup()
+    unknown.backend.control.deleteAnswer = 'noAnswer'
+    expect(await deleteAccount(unknown.deps)).toEqual({ status: 'unknown' })
+    expect(await hasPendingAccountDeletion({ store: unknown.receipts.store, owner })).toBe(true)
+
+    const failed = setup()
+    failed.backend.control.deleteAnswer = 503
+    expect(await deleteAccount(failed.deps)).toMatchObject({ status: 'failed' })
+    expect(await hasPendingAccountDeletion({ store: failed.receipts.store, owner })).toBe(false)
+
+    const deleted = setup()
+    expect(await deleteAccount(deleted.deps)).toMatchObject({ status: 'deleted' })
+    expect(await hasPendingAccountDeletion({ store: deleted.receipts.store, owner })).toBe(false)
+  })
+
+  it('makes no network call', async () => {
+    const backend = fakeServer()
+    const receipts = memoryReceipts(await storedFor())
+    await hasPendingAccountDeletion({ store: receipts.store, owner })
+    expect(backend.calls).toEqual([])
+  })
+})
+
+describe('the public entry exports the receipt client part for the app', () => {
+  it('has finishAccountDeletionOnStart, hasPendingAccountDeletion and deletionReceiptSettledMs', async () => {
+    const entry = await import('../index')
+    expect(entry.finishAccountDeletionOnStart).toBe(finishAccountDeletionOnStart)
+    expect(entry.hasPendingAccountDeletion).toBe(hasPendingAccountDeletion)
+    expect(entry.deletionReceiptSettledMs).toBe(deletionReceiptSettledMs)
   })
 })
 
