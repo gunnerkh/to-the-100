@@ -48,14 +48,52 @@ describe('exportLocalData (F15 plan 4)', () => {
     expect([...exportedLocalTables].sort()).toEqual(userTables.sort())
   })
 
-  it('keeps rows as stored: snake_case columns, units and ISO dates, tombstones included', async () => {
+  it('keeps live rows as stored: snake_case columns, units and ISO dates', async () => {
     const tables = await exportLocalData(db)
-    expect(tables.checkins?.map((row) => [row.id, row.day, row.deleted])).toEqual([
-      ['c1', '2026-12-01', 0],
-      ['c0', '2026-11-30', 1],
-    ])
+    expect(tables.checkins?.map((row) => [row.id, row.day, row.deleted])).toEqual([['c1', '2026-12-01', 0]])
     expect(tables.periodic_answers?.[0]).toMatchObject({ answer_type: 'weight', value: 70.5, answered_on: '2026-12-01' })
     expect(tables.profile?.[0]).toMatchObject({ birth_year: 1960, height_cm: 165 })
+  })
+
+  it('leaves deleted rows out (R2, architecture 5.3.5): check-in, food day, weekly answer, periodic answer, focus', async () => {
+    await db.run(`INSERT INTO food_days (id, day, source, updated_at) VALUES ('f1', '2026-12-01', 'tap', ?)`, [at])
+    await db.run(`INSERT INTO food_days (id, day, source, updated_at, deleted) VALUES ('f0', '2026-11-30', 'tap', ?, 1)`, [at])
+    await db.run(`INSERT INTO weekly_answers (id, week_start, social_days, updated_at) VALUES ('w1', '2026-11-24', 3, ?)`, [at])
+    await db.run(`INSERT INTO weekly_answers (id, week_start, updated_at, deleted) VALUES ('w0', '2026-11-17', ?, 1)`, [at])
+    await db.run(`INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at, deleted) VALUES ('pa0', 'waist', '2026-11-30', 0, ?, 1)`, [
+      at,
+    ])
+    await db.run(`INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('fo1', '2026-12-01', 'sleep', 'sleep.sameTime', ?)`, [at])
+    await db.run(`INSERT INTO focus (id, week_start, pillar, action, updated_at, deleted) VALUES ('fo0', '2026-11-24', 'mood', 'mood.walk', ?, 1)`, [at])
+
+    const tables = await exportLocalData(db)
+    const ids = (table: string) => tables[table]?.map((row) => row.id)
+    expect(ids('checkins')).toEqual(['c1'])
+    expect(ids('food_days')).toEqual(['f1'])
+    expect(ids('weekly_answers')).toEqual(['w1'])
+    expect(ids('periodic_answers')).toEqual(['pa1'])
+    expect(ids('focus')).toEqual(['fo1'])
+    for (const rows of Object.values(tables)) {
+      expect(rows.filter((row) => row.deleted !== undefined && row.deleted !== 0)).toEqual([])
+    }
+  })
+
+  it('leaves a deleted consent out too: every table with the column is filtered, not only health ones', async () => {
+    await db.run(`INSERT INTO consents (id, purpose, version, granted, recorded_at, updated_at, deleted) VALUES ('k0', 'health_processing', '0.1-eu', 1, ?, ?, 1)`, [
+      at,
+      at,
+    ])
+    const tables = await exportLocalData(db)
+    expect(tables.consents?.map((row) => row.id)).toEqual(['k1'])
+  })
+
+  it('exports tables without a deleted column in full', async () => {
+    await db.run(`INSERT INTO onboarding_state (id, current_step, answers, updated_at) VALUES (1, 'done', '{}', ?)`, [at])
+    await db.run(`INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('who5Draft', '[]', ?), ('quitOfferHiddenUntil', '"2026-12-09"', ?)`, [at, at])
+
+    const tables = await exportLocalData(db)
+    expect(tables.onboarding_state).toEqual([expect.objectContaining({ id: 1, current_step: 'done', answers: '{}' })])
+    expect(tables.weekly_review_state?.map((row) => row.key)).toEqual(['who5Draft', 'quitOfferHiddenUntil'])
   })
 
   it('works with the health consent withdrawn (E13): the consent rows are in the file', async () => {
