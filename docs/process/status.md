@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 2 December 2026, round 22 (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 2 December 2026, round 22 merged (PRs #141-#151 merged; round 23 proposed, not yet agreed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
 
 ## Now (2 Dec 2026, round 22)
 
@@ -11,38 +11,47 @@ Last updated: 2 December 2026, round 22 (PRs up to #140 merged; founder decision
 - **62:** "Tell a buddy you're quitting?" is removed from the quit plan for good, not "Coming soon" (smoking and vaping are never shareable).
 - **Note under 59 (Dr. Fatima's condition):** the vaper quit-plan text ships only together with Hirao's `core-scoring` vaper change. No build shows the vaper lines without it.
 
-PRD 0.10 (F9 and 6.3) and scoring spec 7, 9 and 12 (vaper level exception, focus excludes anyone with an active quit plan, tests 13-18) updated. **Quit-plan spec Q2 and Q4 are answered** by decisions 61 and 62; Halimat updates `docs/design/quit-plan.md` (section 6 "After the first anniversary" from recommendation to decided; remove the buddy prompt from section 14; close Q2 and Q4 in section 15).
+PRD 0.10 (F9 and 6.3) and scoring spec 7, 9 and 12 (vaper level exception, focus excludes anyone with an active quit plan, tests 13-18) updated. Quit-plan spec Q2 and Q4 are closed by decisions 61 and 62 (Halimat, #143).
 
-**Open PRs (round 22):**
-- **#141** (Kataoka): decisions 61-62 and the note under 59, PRD 0.10, scoring spec 7, 9, 11 and 12, this status.
-- **#142** (Gunduz): ai-eval config comments say the micro-F1 bar is decided (point estimate), no longer "founder-pending".
-- **#143** (Halimat): quit-plan follow-ups: decisions 61-62 in quit-plan.md 1.1 (anniversary end with Dr. Fatima's slip guard, buddy prompt removed, Q2/Q4 closed), the extra "How your score works" line, vaper Day 1 rows in pillar-detail 1.2, "elektron siqaret" not "Veyp".
-- **#145** (Seima): native-review pack batch 5, quit plan (73 rows, incl. Dr. Fatima's S1-S3), inventory row 336 `quitPlan.screen.tellBuddy` retired; translation-file changes wait for the reviewers.
-- **#144** (Dr. Fatima): ruling addendum, section 7 of the vape quit-plan ruling, for decisions 61-62 (anniversary date maths and the 3-of-7 guard; quit-plan data is never a Family share item).
-- **#146** (Hirao): the vaper rule in `core-scoring` (tests 13-18, config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` for decisions 54 and 59) and quit-plan storage in a local `tobacco` table, not `user_settings`. Answers quit-plan Q7: the 13-month tobacco re-check starts from the anniversary.
+**Merged in round 22 (#141-#151, merged 2 Dec):**
+- **#141** (Kataoka): decisions 61-62, PRD 0.10, scoring spec.
+- **#142** (Gunduz): account-delete receipt, phone client part, reworked per Dr. Fatima 7.4 E: the receipt is registered with the account before the delete; status deleted / pending / not_found; a 20-per-user cap that never drops live rows, with a refusal counter; Keep my account (`cancel_account_deletion`, `keepAccount`); session refresh before any wipe; `signInToFinish`.
+- **#143** (Halimat): quit-plan follow-ups: anniversary end with the slip guard (7 check-in days before the anniversary; the anniversary day itself is not counted); `answered_on` rules; a "Yes" can lift the score.
+- **#144** (Dr. Fatima): AZ/JA quit-plan sign-off; ruling 7.1-7.4; Export privacy check (R1-R4, H1-H6); receipt registration check.
+- **#145** (Seima): native-review batch 5 (73 rows).
+- **#146** (Hirao): vaper rule in `core-scoring`; quit-plan storage in a local `tobacco` table; architecture 5.3.5, 5.4.1, 5.4.2.
+- **#147** (Sulaman): Export my data flow, and the export link on both deletes. The link opens Privacy and data and shows only in development builds until the Me row ships.
+- **#148** (Halimat): Export copy (Me row, PD4 notice on the row, states); Delete my account sign-in-needed, Keep my account and 20-cap states.
+- **#149** (Seima): Export strings in EN/AZ/JA.
+- **#150** (Malik): test cases for the vaper rule, Export and decisions 61-62.
+- **#151** (Gunduz): deleted entries keep no content on the phone; the server export leaves out deleted rows.
+
+**CI:** GitHub Actions runs real jobs again (it caught pgTAP guard failures on #142). Required checks on `main` are not restored yet; that is the founder's call.
 
 **Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). **Malik's written gate result** still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
 
-**Team now (round 22, agreed 2 Dec):**
+**Open / next round (round 23 proposals, not yet agreed):**
 
 | Who | Task | Done means |
 |---|---|---|
-| **Sulaman** | Export button, then receipt wiring | Sole editor of `apps/mobile`. First the Export my data button (PD4) with device authentication and the export link on step 1 of both deletes (W8). Then the account-delete receipt wired into the app per Hirao's plan, using Gunduz's client part. Order per decision 60; the quit-plan screen comes after. Hirao reviews; local checks pass |
-| **Gunduz** | Receipt client part | The phone client part of the account-delete receipt (store, check, result states) ready for Sulaman to wire, per Hirao's plan; no `apps/mobile` screen edits. Hirao reviews; local and database tests pass |
-| **Hirao** | Vaper rule; quit-plan storage | The vaper baseline in `tobaccoInputForQuitPlan` (`core-scoring`) with scoring spec tests 13-18 and config release notes; quit-plan storage in `architecture.md` (plan status incl. `finished`, the anniversary end of decision 61, "Delete my health information" removes it, Dr. Fatima's Q3 conditions). Reviews Sulaman's and Gunduz's PRs |
-| **Halimat** | Copy follow-ups | Quit-plan spec updated for decisions 61-62 (Q2, Q4); `scoreInfo.smokeFreeQuit` 3-of-7 line placed (Dr. Fatima's 1a condition); pillar detail 11 and test 22 matched to the new day-1 lines. Then hands new lines to Seima |
-| **Dr. Fatima** | AZ/JA check of #140; sign-offs; Export privacy check | Written check of Seima's AZ and JA quit-plan text (#140); sign-off on Halimat's new lines; a privacy check of the Export my data file (what is in it, what is left out) before Sulaman's PR merges |
-| **Seima** | Batch 5, then Halimat's new lines | Native-review batch 5 for the reviewers (decision 33); then AZ and JA for Halimat's new lines through the glossary workflow; string checks pass |
-| **Malik** | Gate evening; vaper and export tests | Gate device run in the quiet evening once the founder says "go" (decision 50), with a **written G1 gate result** in the PR; test cases for the vaper rule (scoring tests 13-18, no "smoke-free days" shown to a vaper, no vaper lines without the engine change) and for Export my data |
-| **Kataoka** | Decisions and status | Decisions 61-62 and the note under 59, PRD 0.10, scoring spec 7, 9, 11 and 12, this status (this change) |
+| **Sulaman** | Export row, receipt wiring, then quit-plan screen | Sole editor of `apps/mobile`. First the Me "Export my data" row with the #148/#149 copy, then remove the dev-only gate on the delete link. Then wire the receipt with the #142 API: `finishAccountDeletionOnStart` with `refreshSession`, `keepAccount`, `deleteAccountOnServerResult` / `signInToFinish`, and the once-a-day reminder. Then the quit-plan screen (quit-plan.md 1.1, vaper points visible, Malik's QF4). Hirao reviews; local checks pass |
+| **Gunduz** | Phone export; tombstone migrations | Phone export skips deleted rows (in progress). Tombstone step 1 server migration and step 2 phone migration 10 (architecture 5.3.5); dev phones updated or reinstalled. Hirao reviews; local and database tests pass |
+| **Seima** | Delete-account strings; G110; batch 6 | AZ/JA for #148's new delete-account strings (`signInAgainBody`, `signIn`, `keepAccount`, `keptToast`, `capBody`, `capBodyWeb`, `emailUs`, `emailSubject`, `openWebDelete`) after Dr. Fatima signs them off; glossary G110 "export"; native-review batch 6 |
+| **Dr. Fatima** | Sign-offs; counsel items | Sign-off on the strings above; counsel items: the privacy-policy line for the receipt code, deleted rows left out of the export, C6 |
+| **Malik** | Gate evening; tombstone and export tests | Gate evening on the founder's "go" (Android share test R4/EX12); two-phone tombstone test; EF4 (export settings: Need help country, check-in time) |
+| **Hirao** | Reviews; iOS file protection | Reviews; the iOS file-protection entitlement PR once the Apple account exists |
+| **Kataoka** | Status, stories | This status; stories for round 23; with Dr. Fatima, a draft support process for "we'll delete your account for you" |
 
-**Not this round:** RevenueCat (waits for the developer accounts, decision 60); the quit-plan screen build (after Export and receipt wiring).
+**Not next round:** RevenueCat (waits for the developer accounts, decision 60).
 
 **Founder, open:**
-1. **A quiet evening for Malik's gate run, and free disk to over 20 GB first** (decision 50). Say "go" when ready.
+1. **Restart Docker, free disk to over 20 GB, then a quiet evening "go" for Malik** (decision 50).
 2. **Send the lawyer pack** (decision 49). The Azerbaijani lawyer must be hired by **12 Dec** (decision 30).
 3. **Apple and Google developer accounts** (blocking the first internal build and RevenueCat), **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
-4. **Send native-review batches 1-4 to the native reviewers** (decision 33).
+4. **Send native-review batches 1-5 to the native reviewers** (decision 33).
+5. **A real support email address** (needed before the hosted version).
+6. **Decide whether to make CI checks required on `main` again.**
+7. **A written support process for "we'll delete your account for you"** (Kataoka and Dr. Fatima draft it for you to approve).
 
 ### Round 21 (2 Dec, kept for reference)
 
