@@ -414,6 +414,47 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 
 **Docs to update:** Halimat marks H1-H8 as decided in the weekly review and changes the build notes (weight in `periodic_answers`, `completed_at` no longer a proposal, section 13 "per row"); Dr. Fatima and Kataoka sign off the scoring spec text for decisions 1-3.
 
+### 5.3.5 Tombstones keep no content: the server and the rest of the phone (2 Dec 2026, Hirao)
+
+**Why:** Dr. Fatima's export privacy check R2. A deleted record must keep only what sync needs: `id`, the natural key, `deleted`, `updated_at` and `device_id`. Gunduz's phone migration 9 (#151, branch `gunduz-tombstone-clear`) empties every other column on the phone, on every path. It leaves three gaps, which this plan closes:
+1. **Six columns are `NOT NULL` on both sides**, so they still hold content: `food_days.source`, `periodic_answers.answer_type`, `answered_on` and `value`, and `focus.pillar` and `action`. (`periodic_answers` has no natural key, so its date is content too.)
+2. **Server tombstones keep everything.** `export_user_data` includes soft-deleted rows until the 30-day purge, so the export hands back data the person deleted.
+3. **Already-deleted server rows can't be emptied by sync.** `private.keep_tombstone` (trigger `tombstone_wins`) ignores every update to a row that is already deleted, so a one-time clean-up has to go round it.
+
+**Decision: the server first, then the phone rebuild, in one release window, both by Gunduz.** No one outside the team has the app yet, so the two steps don't need separate app releases. After launch, the same change would need three steps: the phone accepts null, then the server sends null, then the phone sends null.
+
+**Step 1: server migration** (Gunduz, about 0.75 day):
+- **Relax the six columns.** Drop `NOT NULL` and add `check (deleted or <column> is not null)` for each, so a live row still needs them. The existing value checks (`source in (...)`, `value >= 0`, the pillar list, the action length) pass for null.
+- **One emptying trigger for every synced table:** `private.clear_tombstone_content()`, `before insert or update`, named `tombstone_clear`. Triggers fire in name order, so it runs after `set_updated_at` and before `tombstone_wins`. When `new.deleted` is true, it sets every content column to null, or to its empty default where the column stays `NOT NULL` (`'{}'`, `0`). The column list per table is a single SQL function, `private.tombstone_content_columns(table)`. It covers every public synced table with content: `checkins`, `food_days`, `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`, `extras`, `focus`, `score_snapshots` and `tobacco`, not only the five the phone holds today. `consents` and `events` are append-only, and `profile` and `user_settings` are never tombstoned by the app; the guard test states each exclusion.
+- **One-time clean-up of stored tombstones.** In the migration, with `tombstone_wins` and `set_updated_at` disabled for the update and re-enabled in the same transaction: `update ... set <content> = <empty> where deleted`. `updated_at` stays as it was, so no phone re-pulls the rows; the phones already emptied their own copies in migration 9. The rollback can't restore content (that is the point), so `down.sql` only restores the constraints, and only when no deleted row holds a null.
+- **Export:** `export_user_data` keeps including tombstones, now with no content, the same as the phone's export (`exportLocalData` includes tombstones). An entry like "a check-in for 3 Dec, deleted" is true data we hold, and it carries nothing the person removed. Dr. Fatima to confirm, or we exclude deleted rows on both sides.
+- **pgTAP:**
+  - A live row with a null `source` is refused.
+  - A tombstone pushed with content is stored empty, whether inserted or updated from live.
+  - An update to an existing tombstone is still ignored (`tombstone_wins`).
+  - The clean-up empties old tombstones and keeps their `updated_at`.
+  - `export_user_data` shows the tombstone with no content.
+  - A **guard test**: every column of every public table is a key, sync or content column, or listed as kept with a reason. So a new column can't slip past.
+
+**Step 2: phone table rebuild** (Gunduz, `platform-storage` migration 10, about 0.75 day; after step 1 is applied to the local stack and the shared dev project):
+- SQLite can't drop `NOT NULL`, so `food_days`, `periodic_answers` and `focus` are rebuilt: create the new table with the same column checks plus `CHECK (deleted = 1 OR <column> IS NOT NULL)`, copy, drop, rename. Then re-create the live-row unique indexes and migration 9's triggers, with the six columns added to `tombstoneContent`. All of it in the migration's one transaction.
+- **Row types:** the sync adapters' `fromWire` accepts null for those six columns only when `deleted` is true, and the repositories still read live rows only.
+- **Vitest:**
+  - The rebuild keeps every row, index and trigger (compare `sqlite_master` before and after, apart from the changed table SQL).
+  - A pulled tombstone with null `source` is stored.
+  - A live insert with null `source` is refused.
+  - A delete empties the six columns and pushes them as null.
+  - The migration runs once (`runMigrations`).
+
+**Order and dev phones:** step 1, then step 2 in the next dev build. A dev build from before step 2 can't store a pulled tombstone with a null `source`: that pull fails and the pass stops. **Dev phones update or reinstall when step 1 is applied.** Gunduz announces it in the PR.
+
+**Malik (about 0.25 day):**
+- Two phones on the local stack: delete a check-in, a food day, a WHO-5 answer and a focus on phone A, then sync both. Both phones and the server hold tombstones with no content.
+- The export on both sides shows the tombstones empty.
+- A late edit from phone B doesn't bring the row back.
+
+**#151 itself** (the phone migration 9 already built) can merge before these steps. It is correct on its own and closes the larger part of R2 on the phone.
+
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
 - Account deletion: the `delete-account` edge function deletes all rows, the RevenueCat subscriber and the auth user (and revokes the Sign in with Apple token); then the app wipes the local database and key (the same wipe as sign-out, 5.3.3); backups expire within 30 days.
@@ -447,7 +488,8 @@ Trade-off: one more edge function, one small table and a secure-storage key on t
 - **Nobody can trigger a deletion with it.** The status endpoint is read-only; `delete-account` still requires a valid user session, as today.
 - **Nobody can probe.** The lookup key is a 256-bit random value held only by that phone: not guessable, not derivable from an id, email or device. The answer names no user. Both answers have the same status code and keys. The server stores only the SHA-256 of the receipt, so a database dump yields nothing that works against the endpoint (and a receipt only ever reveals "deleted").
 - **Request hygiene.** Body limit 256 bytes, exactly one key, receipt must match `^[A-Za-z0-9_-]{43}$` (400 otherwise), POST only (405), store failure 503. Logs carry `account_deletion_status` with `found: true|false` or a code, never the receipt or the hash. No CORS headers (the phone is not a browser).
-- **No user link on the server.** `private.account_deletion_receipts`: `receipt_hash bytea primary key check (octet_length(receipt_hash) = 32)`, `created_at timestamptz not null default now()`; RLS on, nothing granted to `anon` or `authenticated`. Read only through `public.account_deletion_receipt_found(p_hash bytea) returns boolean`, executable by `service_role` only. Kept 1 year, then purged by the existing daily pg_cron job (Dr. Fatima to confirm the period; a random hash with a date and no user id points at no one). Not in the export and deletion registry, like `account_deletions`.
+- **User link while the account is live (changed 2 Dec 2026, #142, Dr. Fatima's ruling 7.4 E; Dr. Fatima to confirm).** Before the delete is sent, the phone registers the receipt's SHA-256 with the signed-in account: `public.register_account_deletion(p_hash)` (authenticated, `auth.uid()` only) writes `private.account_deletion_requests (receipt_hash, user_id, created_at)`. So while the account exists, the hash **is** stored next to the user id. That row is in the deletion registry and goes in the same transaction that writes the receipt row, so after a delete the receipt row again points at no one. It is not exported (a hash of a secret only the phone holds). Only `service_role` can read it, through `account_deletion_request_found(p_hash)`. Why the change: it lets `account-deletion-status` tell "account still there" (`pending`) from "account gone" (`not_found`), so a purged receipt can never make a phone keep data silently. The bullet below describes the receipt row, which is unchanged.
+- **No user link on the server for the receipt row.** `private.account_deletion_receipts`: `receipt_hash bytea primary key check (octet_length(receipt_hash) = 32)`, `created_at timestamptz not null default now()`; RLS on, nothing granted to `anon` or `authenticated`. Read only through `public.account_deletion_receipt_found(p_hash bytea) returns boolean`, executable by `service_role` only. Kept 1 year, then purged by the existing daily pg_cron job (Dr. Fatima to confirm the period; a random hash with a date and no user id points at no one). Not in the export and deletion registry, like `account_deletions`.
 - **Phone side.** Secure storage, this device only, never in backups, never logged. Each phone that starts a deletion has its own receipt (several rows per user are fine).
 
 **Phone decision table (W9: never "nothing was changed" unless it's true)**
@@ -502,7 +544,7 @@ Wires #130 into `apps/mobile` for Sulaman, next round. It also meets Dr. Fatima'
 
 - **Store:** `createKeyValueDeletionReceiptStore(expoSecureKeyValueStore)` (platform-auth: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, not in iCloud or backups, not restored to another device). Key `tothe100.account-deletion-receipt.v1`, outside the database, because the wipe deletes the database.
 - **Crypto:** `expo-crypto` (already a dependency): `randomBytes: (n) => Crypto.getRandomBytesAsync(n)`, `sha256: async (data) => new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, data))`.
-- **When:** `platform-sync` creates and saves it inside `deleteAccountOnServer`. The order is: online check, Apple sheet (when needed), receipt saved, and only then `delete-account` with `receiptHash`. A failed save means nothing is sent and the result is `failed` (reason `receipt`). The app adds one step **before** all of this: device authentication when app lock is on (section 7 below), so a cancelled prompt never leaves a receipt.
+- **When:** `platform-sync` creates and saves it inside `deleteAccountOnServer`. The order is: online check, Apple sheet (when needed), **receipt saved, receipt hash registered** with the signed-in account (`register_account_deletion` through `boundRpc`, section 8; since #142), and only then `delete-account` with `receiptHash`. A failed save means nothing is sent and the result is `failed` (reason `receipt`). A failed registration removes the receipt and sends no delete: `offline` when there was no answer, otherwise `failed` (reason `auth` or `server`). Both are true, because nothing changed. The app adds one step **before** all of this: device authentication when app lock is on (section 7 below), so a cancelled prompt never leaves a receipt.
 - **Owner:** `userId` in the receipt is the database's bound owner (`syncedUserId`, section 4), never the session's user.
 
 #### 2. App-start check order
@@ -513,7 +555,9 @@ Everything runs in `openAppDatabase()` (`apps/mobile/src/onboardingServices.ts`)
 2. Open the encrypted database.
 3. **Receipt check**, only when a receipt is stored: read the bound owner (`readBoundOwner(db)`, new, from `src/sync`), then call `finishAccountDeletionOnStart({ server, receipts: { store, owner }, wipe, now: () => new Date(), timeoutMs: 5000 })` (`now` is required since #142). If the phone reports no connection (`isPhoneOnline()`), skip the call (`notDeleted`) and don't wait for the 5 seconds.
    - `deleted`: the `wipe` given to it is `runLocalDataWipe({ ...wipeSteps(db), signOut, stopSync: noop }, 'deleteAccount')` (nothing is running yet), then `setItem(deletedNoticeKey, '1')` so onboarding screen 1 shows `deletedNotice` once (allowed by 9.5 item 6). Then open a fresh database and resolve with it.
-   - `droppedOtherAccount`, `notDeleted`, `noReceipt`: resolve with the database as it is.
+   - `deleted` also covers status `not_found` (since #142): every receipt was registered with the live account and that registration goes with the account's data, so `not_found` means the account is gone (its receipt row was purged after a year, or another phone deleted it).
+   - `stillPending` (new, #142): the status says `pending` and the receipt is older than 1 hour. The account still exists and the delete did not run. Resolve with the database as it is, keep the receipt, and **tell the person**: the root layout opens `/delete-account` at `unknown` (`unknownBody`), at most once per day (local key, see section 6). The data is never kept silently (ruling 7.4 E).
+   - `droppedOtherAccount`, `notDeleted` (no answer, a time-out, offline, or `pending` for a receipt of 1 hour or less), `noReceipt`: resolve with the database as it is.
    - The check never throws out of `openAppDatabase`: any error counts as `notDeleted`, and the app starts as normal.
 4. Then the root layout mounts the providers and `SyncProvider` starts the scheduler, as today. The first sync pass therefore always comes after the check.
 
@@ -521,7 +565,19 @@ The 5-second limit delays the first screen only when a receipt is stored and the
 
 #### 3. "Try again" and the decision table
 
-`DeleteAccountFlow.confirm` → `createAppDeleteAccountOnServer` → `platform-sync`'s `deleteAccountOnServer(account)`. With a receipt stored for this owner, `platform-sync` asks `account-deletion-status` first and calls `decideAccountDeletion({ kind: 'statusAnswered', trigger: 'retry', answer })`: `deleted` gives `'deleted'` (the app then wipes); `not_found` resends `delete-account` with the **same** receipt hash and decides on that answer (`attempt: 'retry'`, so a 401 is `unknown`, never `failed`); no answer, or offline, gives `unknown`. The app's flow keeps `isServerDone` and `hadUnknown` as they are. Changes:
+`DeleteAccountFlow.confirm` → `createAppDeleteAccountOnServer` → `platform-sync`'s `deleteAccountOnServer(account)`. With a receipt stored for this owner, `platform-sync` asks `account-deletion-status` first and calls `decideAccountDeletion({ kind: 'statusAnswered', trigger, answer, settled })`. The app's flow keeps `isServerDone` and `hadUnknown` as they are.
+
+**Decision table for a status answer (as built in #142):**
+
+| Status | "Try again" (`retry`) | App start or foreground (`appStart`) |
+|---|---|---|
+| `deleted` | wipe | wipe, `deletedNotice` |
+| `not_found` (the account's data is gone) | wipe | wipe, `deletedNotice` |
+| `pending`, receipt 1 hour old or less | resend `delete-account` with the **same** hash (`attempt: 'retry'`, so a 401 is `unknown`) | nothing (start as normal; the request may still be running) |
+| `pending`, receipt older than 1 hour | resend, as above | `stillPending`: keep data and receipt, show `unknown` |
+| no answer, 5xx, offline | `unknown` | nothing |
+
+`not_found` no longer means "the delete never ran". Since registration (section 1), a never-run delete answers `pending`. Changes:
 
 - **Remove `requestUnanswered`** from `AccountDeletionDeps` (`appSync.ts`) and the `offline → unknown` mapping in `createAppDeleteAccountOnServer`. With receipts, `platform-sync` already returns `unknown` for a request that left without an answer, and `offline` only when nothing was sent. Keeping both would be two sources for the same rule.
 - **A fresh visit with a pending receipt opens at `unknown`.** `DeleteAccountContext` gains `hasPendingDelete: boolean` (from `platform-sync`'s new `hasPendingAccountDeletion`, section 8). The flow then starts with `hadUnknown = true` and phase `unknown`, so a person who tapped Not now and comes back sees the honest state, not step 1, and can never be shown `offlineBody` or `failedBody` (A14).
@@ -536,7 +592,7 @@ const accountDeletionDeps = async (): Promise<AccountDeletionDeps> => {
   await accountBinding()
   const owner = await state.get(syncedUserKey)
   return {
-    server: backend && owner !== null ? createSupabaseAccountServer({ rpc: backend.rpc, invoke: boundInvoke(backend, state) }) : null,
+    server: backend && owner !== null ? createSupabaseAccountServer({ rpc: boundRpc(backend, state), invoke: boundInvoke(backend, state) }) : null,
     isOnline,
     receipts: deletionReceipts ? { ...deletionReceipts, owner, now } : undefined,
   }
@@ -564,7 +620,11 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 | Return to the foreground, receipt stored | `AppSync.checkPendingAccountDeletion()` (new: `finishAccountDeletionOnStart` with `wipe: () => this.wipe('deleteAccount')`). At most once per 10 minutes, not while `/delete-account` is open (that screen owns the flow), skipped offline | The root layout sets `deletedNoticeKey`, calls `resetAppServices()` and `router.replace('/')` |
 
 - **Why the foreground check too:** iOS and Android keep an app suspended for days, so "next start" can be a long time after Not now. Dr. Fatima's concern is a phone holding data for an account that no longer exists. The foreground check closes that gap at almost no cost: one read-only request, only while a receipt exists.
-- **`not_found` ends the check** once the receipt is older than 1 hour. A `not_found` that old is final: the request finished long ago (edge functions stop after a few minutes) without deleting anything. The receipt is removed and the phone says nothing, as Dr. Fatima's proposal in other-screens 3 asks. A younger receipt is kept, because the first request may still be running. Without this rule a receipt from a delete that never ran would cost a status call on every start, forever. This is a small `platform-sync` change (section 8). **Changed by Dr. Fatima's ruling 7.4 E:** a `not_found` can also be a receipt the server has purged, after a delete that did run. So before the receipt is removed, the phone checks whether the account still exists (section 8, "As built", pending item).
+- **The check never drops the receipt silently** (replaces the earlier 1-hour settle rule, which Dr. Fatima rejected in ruling 7.4 E). The receipt goes only in a wipe, or when it belongs to another account. Three outcomes:
+  - **Account gone** (`deleted` or `not_found`): wipe, then `deletedNotice` once.
+  - **Account still there** (`pending`, receipt older than 1 hour; `stillPending`): keep the data and the receipt, and show "Delete my account" at `unknown` (`unknownBody`). "Try again" resends with the same hash.
+  - **Can't tell** (offline, no answer, or `pending` for a receipt of 1 hour or less, since edge functions stop after a few minutes): start as normal and ask again next time.
+- **How often `stillPending` is shown.** It comes back on every start while the receipt exists. The root layout opens `/delete-account` at `unknown` at most once per local day (key `tothe100.delete-pending-shown.v1`, the check-in day, removed in the wipe with the other device settings). At other times, Me → Privacy → "Delete my account" opens at `unknown` anyway (`hasPendingAccountDeletion`). The foreground check follows the same once-a-day rule. **Open for Halimat and Dr. Fatima:** a "Keep my account" action on that state (removes the receipt; the person's explicit choice ends the loop). Without it, someone who changed their mind is reminded daily until they delete or reinstall.
 - **Sync while a receipt is stored** runs as normal. If the account is gone, every RPC gets 401, which the transport already treats as not retryable. Nothing is pushed to another account (the binding is unchanged).
 
 #### 7. What the app lock (Sulaman, this round) changes for the delete flows
@@ -582,7 +642,7 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 |---|---|
 | `src/deletionReceipts.ts` (new) | `appDeletionReceiptCrypto` (expo-crypto) and `appDeletionReceiptStore` (over `expoSecureKeyValueStore`) |
 | `src/onboardingServices.ts` | `anonEdgeFunctionCaller` and routing by function name; `deletionReceipts` into `createAppSync`; the receipt check in `openAppDatabase` (section 2) |
-| `src/sync/appSync.ts` | `accountDeletionDeps` on the bound owner with `receipts`; `boundInvoke`; remove `requestUnanswered`; `checkPendingAccountDeletion()` on `AppSync`; export `readBoundOwner(db)` |
+| `src/sync/appSync.ts` | `accountDeletionDeps` on the bound owner with `receipts`; the server built with `rpc: boundRpc(...)` so `register_account_deletion` goes only when the session's user is the bound owner (otherwise 401 without a request, so the result is `failed` (auth) and nothing is sent), and `invoke: boundInvoke(...)` for `delete-account`; remove `requestUnanswered`; `checkPendingAccountDeletion()` on `AppSync`; export `readBoundOwner(db)` |
 | `src/sync/index.ts` | export `readBoundOwner` |
 | `src/sync/localDataWipe.ts` | `removeDeviceSettingsFrom` also removes `deletionReceiptStorageKey` |
 | `src/privacyDeletionServices.ts` | drop the `requestUnanswered` mapping; `hasPendingDelete` in the context; `authenticate` passed through |
@@ -591,20 +651,15 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 | `src/app/_layout.tsx` and `src/components/SyncProvider` | the foreground check (10-minute throttle, skipped on `/delete-account`), then `deletedNotice`, reset and Welcome |
 | `src/app/delete-account.tsx` | pass `authenticate` (stub until app lock lands) |
 
-**Gunduz (`packages/platform-sync`, about 0.5 day):** `finishAccountDeletionOnStart` takes `now` and removes the receipt on `not_found` when it is older than 1 hour (new constant `deletionReceiptSettledMs = 60 * 60 * 1000`). A new `hasPendingAccountDeletion({ store, owner })` returns true only for a receipt for this owner and drops one for another owner, as `ownReceipt` does. Vitest for both. README line. This lands first; Sulaman builds on it.
+**Gunduz (`packages/platform-sync`, about 0.5 day; the settle rule in this paragraph is superseded, see "As built" below):** `finishAccountDeletionOnStart` takes `now` and removes the receipt on `not_found` when it is older than 1 hour (new constant `deletionReceiptSettledMs = 60 * 60 * 1000`). A new `hasPendingAccountDeletion({ store, owner })` returns true only for a receipt for this owner and drops one for another owner, as `ownReceipt` does. Vitest for both. README line. This lands first; Sulaman builds on it.
 
-**As built (#142, Gunduz; reviewed by Hirao 2 Dec 2026).** Matches the plan above, with these rules settled in review:
-- `now: () => Date` is required, not optional, so no caller can forget the settle rule. The foreground check passes the same `now`.
-- There is no new result value. A settled `not_found` returns `notDeleted`, like any other `not_found`: the app does the same thing and shows nothing (other-screens 3).
-- Only a real `not_found` settles, and only for a receipt older than `deletionReceiptSettledMs` (1 hour, strictly older). No answer, a time-out, offline or no server never remove a receipt, however old it is.
-- An unreadable `createdAt`, or one in the future (the clock moved back), keeps the receipt. The phone always writes `createdAt` itself (`toISOString`), so the unreadable case means a corrupted store. The future case heals itself once the clock passes `createdAt` + 1 hour.
-- Settling happens only in `finishAccountDeletionOnStart` (the start and foreground checks). "Try again" (`deleteAccountOnServer`) never settles: there, `not_found` resends `delete-account` with the same hash, because the person has just asked for the delete again.
-- **Pending: Gunduz is changing #142 (Dr. Fatima, ruling 7.4 E, 2 Dec 2026).** Receipts are purged on the server after a year or less (F15 checklist 9.5), so a phone that stayed in "unknown" for longer reads `not_found` for a delete that did run. Settling silently there would keep health data on the phone without telling the person, after a delete they confirmed. That is **not acceptable**. New rule: `not_found` after "unknown" means "can't tell yet", not "the delete didn't run". The phone then checks whether the account still exists (for example a session refresh or a sign-in lookup):
-  - **Account gone:** finish the local wipe and show `deletedNotice` once.
-  - **Account still there:** the delete didn't run. Keep the data and show the unknown state again (`unknownBody`).
-  - **Can't check (offline):** stay "unknown".
-
-  The phone never decides by itself, without telling the person, to keep data after a delete it started. Malik tests a purged receipt with the account gone and with it still there. This paragraph is updated when Gunduz's change lands.
+**As built (#142, Gunduz, commits f017aea and 3de18cd; reviewed by Hirao 2 Dec 2026).** The first version settled an old `not_found` by dropping the receipt silently. Dr. Fatima rejected that (ruling 7.4 E), and 3de18cd replaces it. The rules now:
+- **Registration first** (section 1): `registerDeletion` on the server port (`register_account_deletion`, migration `20261212100000`). `account-deletion-status` answers `deleted` (receipt row), `pending` (registration row: the account is there, not deleted) or `not_found` (neither: the account is gone). The decision table is in section 3.
+- **New start result `stillPending`** (section 2). `now: () => Date` is required. It dates the 1-hour rule: `pending` for an older receipt is final, and for a younger one it can't be told yet.
+- An unreadable `createdAt`, or one in the future (the clock moved back), counts as young, so it gives `notDeleted`, never `stillPending`. The future case heals itself once the clock passes `createdAt` + 1 hour.
+- The start and foreground checks never remove the receipt except in a wipe, or for another account.
+- **Required before merge (Hirao's review): don't trim registrations by count.** `register_account_deletion` keeps the newest 5 rows per user and deletes older ones. A failed first attempt removes the phone's receipt but leaves its registration row. So after five failed attempts (on any phone of the account), another phone's still-pending registration can be deleted. Its next status call then reads `not_found`, and that phone **wipes while the account still exists**. Fix: never delete a registration for a live account. Instead, refuse the registration over a limit (for example 20 per user, `errcode 54000`, which the phone maps to `failed` (server)). All the rows go with the account anyway. pgTAP: six registrations, then the first still answers `pending`.
+- **Open (Halimat): a dead session on "Try again".** With status `pending` and the session gone, the resend gets 401 and the result stays `unknown`, indefinitely, until the person signs in again. Proposal: when the receipt is older than 1 hour (so `pending` is final), map that 401 to `failed` (auth). The `failedBody` "sign in again" line is then true, and nothing was deleted. It is a small `decideAccountDeletion` change, after Halimat confirms the copy.
 - `hasPendingAccountDeletion` gives `false` when the store can't be read. The flow then opens at step 1, and `deleteAccountOnServer`'s own read fails the same way, so the two never disagree. It removes a receipt for another owner, or when there is no owner, as `ownReceipt` does.
 
 #### 9. Tests
