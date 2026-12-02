@@ -308,6 +308,14 @@ describe('a finished plan (quit-plan 6.2 "Yes, keep my quit date", or the first 
     expect(tobaccoInputForFinishedQuitPlan({ quitDate, checkInDay: '2026-11-01', smokingAtHome: false }).yearsSinceQuit).toBe(0)
   })
 
+  it('"Yes" with 3 slips in the last 7 days lifts that day\'s score: smoker 0 to 6, vaper 3 to 6 (ruling 7.4 D)', () => {
+    // Quit date 2 Dec, scored 8 Dec, slips on 4, 6 and 8 Dec: the 3-of-7 rule puts both back at their baseline.
+    const slipped = days(true, true, false, true, false, true, false)
+    expect(smokeFreePoints(plan('2026-12-08', { checkInDays: slipped }))).toBe(0)
+    expect(smokeFreePoints(plan('2026-12-08', { checkInDays: slipped, baseline: 'vapeOnly' }))).toBe(3)
+    expect(finishedPoints('2026-12-08')).toBe(6)
+  })
+
   it.each(['2026-12-03', '2027-06-01', '2027-12-02', '2032-01-01'])(
     'on %s scores the same as an active plan with no slips, for smokers and vapers',
     (checkInDay) => {
@@ -347,16 +355,28 @@ describe('quitPlanEndingFor (decision 61 and ruling section 7: the plan ends qui
     })
   })
 
-  it('removes the quit date when slips were reported on 3 or more of the 7 days ending with the anniversary', () => {
-    expect(ending('2027-12-02', days(true, false, true, false, true, true, false))).toMatchObject({ outcome: 'removeQuitDate' })
-    expect(ending('2027-12-02', days(true, false, true, false, true, true, true))).toMatchObject({ outcome: 'keepQuitDate' })
+  // Lists below end with the scored day; the guard window is the 7 check-in days before the anniversary
+  // (25 Nov to 1 Dec 2027 for a 2 Dec 2026 quit date), ruling 7.4 A.
+  it('removes the quit date when slips were reported on 3 or more of the 7 days before the anniversary', () => {
+    expect(ending('2027-12-02', days(true, false, true, false, true, true, false, true))).toMatchObject({ outcome: 'removeQuitDate' })
+    expect(ending('2027-12-02', days(true, false, true, false, true, true, true, true))).toMatchObject({ outcome: 'keepQuitDate' })
   })
 
-  it('opened later: judges the 7 days ending with the anniversary, not the days since, and keeps endedOn', () => {
-    // 26 Nov to 2 Dec 2027 have 3 slips; 3 to 12 Dec 2027 have none.
+  it("doesn't count a slip on the anniversary itself: the plan ended at 04:00 and no question is asked", () => {
+    expect(ending('2027-12-02', days(true, true, true, true, true, false, false, false))).toMatchObject({ outcome: 'keepQuitDate' })
+    expect(ending('2027-12-03', days(true, true, true, true, false, false, false, false))).toMatchObject({ outcome: 'keepQuitDate' })
+  })
+
+  it("doesn't count a slip 8 days before the anniversary", () => {
+    // 24 Nov slipped, then 2 slips in 25 Nov to 1 Dec.
+    expect(ending('2027-12-02', days(false, true, true, true, true, true, false, false, true))).toMatchObject({ outcome: 'keepQuitDate' })
+  })
+
+  it('opened later: judges the 7 days before the anniversary, not the days since, and keeps endedOn', () => {
+    // 26 Nov to 1 Dec 2027 have 3 slips; 2 to 12 Dec 2027 have none.
     const slippedBefore = days(false, false, false, true, true, true, true, ...Array<boolean>(10).fill(true))
     expect(ending('2027-12-12', slippedBefore)).toEqual({ ended: true, endedOn: '2027-12-02', outcome: 'removeQuitDate' })
-    // No slips up to 2 Dec 2027; slips every day after it don't count.
+    // No slips before 2 Dec 2027; slips from 3 Dec on don't count.
     const slippedAfter = days(...Array<boolean>(7).fill(true), ...Array<boolean>(10).fill(false))
     expect(ending('2027-12-12', slippedAfter)).toEqual({ ended: true, endedOn: '2027-12-02', outcome: 'keepQuitDate' })
   })
@@ -371,7 +391,7 @@ describe('quitPlanEndingFor (decision 61 and ruling section 7: the plan ends qui
       smokeFree: { ...scoringConfigV1.smokeFree, quitModeYears: 2, quitModeSmokingDaysForCurrent: 2 },
     }
     expect(quitPlanEndingFor({ quitDate, checkInDay: '2027-12-02', checkInDays: [] }, config)).toEqual({ ended: false })
-    expect(quitPlanEndingFor({ quitDate, checkInDay: '2028-12-02', checkInDays: days(false, true, false) }, config)).toEqual({
+    expect(quitPlanEndingFor({ quitDate, checkInDay: '2028-12-02', checkInDays: days(false, false, true) }, config)).toEqual({
       ended: true,
       endedOn: '2028-12-02',
       outcome: 'removeQuitDate',

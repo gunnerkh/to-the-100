@@ -34,8 +34,8 @@ export const quitPlanBaselineFor = (status: TobaccoStatus): QuitPlanBaseline | n
 export type FinishedQuitPlanInput = Pick<QuitPlanInput, 'quitDate' | 'checkInDay' | 'smokingAtHome'>
 
 /**
- * For `quitPlanEndingFor`. `checkInDays` ends with `checkInDay` and must reach back to 6 days before the anniversary
- * when the app is opened later than that; days missing from the list count as no slip.
+ * For `quitPlanEndingFor`. `checkInDays` ends with `checkInDay` and must reach back to 7 days before the anniversary;
+ * days missing from the list count as no slip.
  */
 export type QuitPlanEndingInput = Pick<QuitPlanInput, 'quitDate' | 'checkInDay' | 'checkInDays'>
 
@@ -43,7 +43,10 @@ export type QuitPlanEnding =
   | { ended: false }
   | {
       ended: true
-      /** The anniversary, "YYYY-MM-DD": the date of the fresh tobacco answer (it starts the 13-month re-check). */
+      /**
+       * The anniversary, "YYYY-MM-DD". For `keepQuitDate` it is the date of the fresh tobacco answer (it starts the
+       * 13-month re-check); for `removeQuitDate` nothing was answered, so the answer date stays as it was.
+       */
       endedOn: string
       /** `keepQuitDate`: as "Yes, keep my quit date". `removeQuitDate`: as "No, not right now". */
       outcome: 'keepQuitDate' | 'removeQuitDate'
@@ -151,20 +154,24 @@ const anniversaryOf = (start: DayParts, years: number): DayParts => {
   return isRealDay(anniversary) ? anniversary : { year: anniversary.year, month: 3, day: 1 }
 }
 
-/** The check-in days up to and including `endDay`, from a list that ends with the later `lastDay`. */
-const daysUpTo = (checkInDays: readonly CheckInDay[], endDay: DayParts, lastDay: DayParts): readonly CheckInDay[] => {
-  const daysAfterEnd = dayNumber(lastDay) - dayNumber(endDay)
-  return checkInDays.slice(0, Math.max(0, checkInDays.length - daysAfterEnd))
+/** The check-in days strictly before `endDay`, from a list that ends with `lastDay` (on or after `endDay`). */
+const daysBefore = (checkInDays: readonly CheckInDay[], endDay: DayParts, lastDay: DayParts): readonly CheckInDay[] => {
+  const daysFromEnd = dayNumber(lastDay) - dayNumber(endDay) + 1
+  return checkInDays.slice(0, Math.max(0, checkInDays.length - daysFromEnd))
 }
 
 /**
  * Whether an active plan has ended, worked out on read, with no timer (quit-plan 11.4, decision 61, Dr. Fatima's
  * ruling section 7). The plan ends on the check-in day `config.smokeFree.quitModeYears` (1 in v1) after the quit date,
  * the same anniversary on which the score steps up (a 29 February quit date ends on 1 March); the app finds this
- * whenever it is next opened. The outcome comes from the 7 check-in days ending with the anniversary:
+ * whenever it is next opened. The outcome comes from the last 7 check-in days of the plan, the 7 days before the
+ * anniversary (ruling 7.4 A). A slip on the anniversary itself doesn't count: the plan ended at 04:00 that day and no
+ * slip question is asked any more, so the outcome can't change after a quiet finish. Missing days count as no slip.
  * - fewer than `quitModeSmokingDaysForCurrent` slip days: `keepQuitDate`, as "Yes, keep my quit date";
  * - that many or more: `removeQuitDate`, as "No, not right now" (back to the status before the plan).
- * `endedOn` is the anniversary: the date of the fresh tobacco answer the app saves. No message either way.
+ * It depends only on the quit date and those 7 days' records, so phones with the same synced records agree.
+ * `endedOn` is the anniversary: the date of the fresh tobacco answer the app saves, only for `keepQuitDate`
+ * (ruling 7.4 B). No message either way.
  */
 export const quitPlanEndingFor = (
   { quitDate, checkInDay, checkInDays }: QuitPlanEndingInput,
@@ -174,7 +181,7 @@ export const quitPlanEndingFor = (
   const anniversary = anniversaryOf(partsOf(quitDate, 'quitDate'), config.smokeFree.quitModeYears)
   if (isBefore(scored, anniversary)) return { ended: false }
 
-  const slipDays = smokingDaysFromCheckIns(daysUpTo(checkInDays, anniversary, scored), config)
+  const slipDays = smokingDaysFromCheckIns(daysBefore(checkInDays, anniversary, scored), config)
   const outcome = slipDays >= config.smokeFree.quitModeSmokingDaysForCurrent ? 'removeQuitDate' : 'keepQuitDate'
   return { ended: true, endedOn: isoOf(anniversary), outcome }
 }

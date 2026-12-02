@@ -564,7 +564,7 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 | Return to the foreground, receipt stored | `AppSync.checkPendingAccountDeletion()` (new: `finishAccountDeletionOnStart` with `wipe: () => this.wipe('deleteAccount')`). At most once per 10 minutes, not while `/delete-account` is open (that screen owns the flow), skipped offline | The root layout sets `deletedNoticeKey`, calls `resetAppServices()` and `router.replace('/')` |
 
 - **Why the foreground check too:** iOS and Android keep an app suspended for days, so "next start" can be a long time after Not now. Dr. Fatima's concern is a phone holding data for an account that no longer exists. The foreground check closes that gap at almost no cost: one read-only request, only while a receipt exists.
-- **`not_found` ends the check** once the receipt is older than 1 hour. A `not_found` that old is final: the request finished long ago (edge functions stop after a few minutes) without deleting anything. The receipt is removed and the phone says nothing, as Dr. Fatima's proposal in other-screens 3 asks. A younger receipt is kept, because the first request may still be running. Without this rule a receipt from a delete that never ran would cost a status call on every start, forever. This is a small `platform-sync` change (section 8).
+- **`not_found` ends the check** once the receipt is older than 1 hour. A `not_found` that old is final: the request finished long ago (edge functions stop after a few minutes) without deleting anything. The receipt is removed and the phone says nothing, as Dr. Fatima's proposal in other-screens 3 asks. A younger receipt is kept, because the first request may still be running. Without this rule a receipt from a delete that never ran would cost a status call on every start, forever. This is a small `platform-sync` change (section 8). **Changed by Dr. Fatima's ruling 7.4 E:** a `not_found` can also be a receipt the server has purged, after a delete that did run. So before the receipt is removed, the phone checks whether the account still exists (section 8, "As built", pending item).
 - **Sync while a receipt is stored** runs as normal. If the account is gone, every RPC gets 401, which the transport already treats as not retryable. Nothing is pushed to another account (the binding is unchanged).
 
 #### 7. What the app lock (Sulaman, this round) changes for the delete flows
@@ -599,7 +599,12 @@ After `unknown` → Not now, the receipt stays. The phone checks it in two place
 - Only a real `not_found` settles, and only for a receipt older than `deletionReceiptSettledMs` (1 hour, strictly older). No answer, a time-out, offline or no server never remove a receipt, however old it is.
 - An unreadable `createdAt`, or one in the future (the clock moved back), keeps the receipt. The phone always writes `createdAt` itself (`toISOString`), so the unreadable case means a corrupted store. The future case heals itself once the clock passes `createdAt` + 1 hour.
 - Settling happens only in `finishAccountDeletionOnStart` (the start and foreground checks). "Try again" (`deleteAccountOnServer`) never settles: there, `not_found` resends `delete-account` with the same hash, because the person has just asked for the delete again.
-- Receipts are purged on the server after a year (Dr. Fatima), so a status call for an older receipt reads `not_found` and the receipt settles without a wipe. This is accepted: it needs a phone that stayed unopened for more than a year after an unanswered delete. Its sync then gets 401 and pushes nothing, and the account-mismatch and sign-out wipes (5.3.3) still apply.
+- **Pending: Gunduz is changing #142 (Dr. Fatima, ruling 7.4 E, 2 Dec 2026).** Receipts are purged on the server after a year or less (F15 checklist 9.5), so a phone that stayed in "unknown" for longer reads `not_found` for a delete that did run. Settling silently there would keep health data on the phone without telling the person, after a delete they confirmed. That is **not acceptable**. New rule: `not_found` after "unknown" means "can't tell yet", not "the delete didn't run". The phone then checks whether the account still exists (for example a session refresh or a sign-in lookup):
+  - **Account gone:** finish the local wipe and show `deletedNotice` once.
+  - **Account still there:** the delete didn't run. Keep the data and show the unknown state again (`unknownBody`).
+  - **Can't check (offline):** stay "unknown".
+
+  The phone never decides by itself, without telling the person, to keep data after a delete it started. Malik tests a purged receipt with the account gone and with it still there. This paragraph is updated when Gunduz's change lands.
 - `hasPendingAccountDeletion` gives `false` when the store can't be read. The flow then opens at step 1, and `deleteAccountOnServer`'s own read fails the same way, so the two never disagree. It removes a receipt for another owner, or when there is no owner, as `ownReceipt` does.
 
 #### 9. Tests
@@ -717,11 +722,13 @@ A slip is any day with any tobacco or nicotine use. The check-in's "I slipped" d
 | State | `status` | `quit_date` | `answered_on` |
 |---|---|---|---|
 | No plan (smoker or vaper) | `current` | null | the answer's day |
-| Plan active (ahead, day 1, day 2 and on) | `quitting` | the quit date | the day the plan was set or the date last changed |
+| Plan active (ahead, day 1, day 2 and on) | `quitting` | the quit date | unchanged (setting or changing a quit date doesn't answer the tobacco question) |
 | Finished: "Yes, keep my quit date" | `former` | kept | the stop check-in day |
-| Finished by the anniversary, few slips | `former` | kept | the anniversary |
-| Stopped, "No, not right now", or the anniversary with 3 or more slips | `current` | null | that day (the anniversary for the automatic case) |
+| Finished by the anniversary, few slips (counts as a "Yes", ruling 7.1.2) | `former` | kept | the anniversary |
+| Stopped, "No, not right now", or the anniversary with 3 or more slips | `current` | null | **unchanged**: nothing new was answered, so the re-check still runs from the earlier answer (ruling 7.4 B) |
 | Changed in Me | whatever the new answer is | null unless a plan is started | that day |
+
+`answered_on` means "the day the person last answered the tobacco question". Only a real answer moves it: "Yes", the anniversary finish that counts as a "Yes", or a change in Me (ruling 7.4 B).
 
 - **Smoker or vaper** is never stored separately. It comes from `products`: the baseline is `quitPlanBaselineFor(tobaccoStatusFor('current', products))`, so heated tobacco is `current` (ruling 1).
 - **Two new columns** (Gunduz, migration plus pgTAP): `answered_on date` (the check-in day of the latest tobacco answer, which starts the 13-month re-check, scoring spec 5) and `stopped_ago text` (the onboarding "when did you stop" bucket, so a `former` answer without a plan can live in the same row). Both are nullable. The export test (15) gains them.
@@ -739,7 +746,7 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 | `former` with `quit_date` (a finished plan) | `tobaccoInputForFinishedQuitPlan({ quitDate, checkInDay, smokingAtHome })`: former user, whole years from the quit date (the same 1, 5 and 15-year anniversaries), **no slip rule**, never level `quitPlan` |
 | Anything else | As today: `tobaccoStatusFor` plus `yearsSinceQuitFor(stopped_ago)` |
 
-- From day 2 to the anniversary, a finished plan scores exactly what an active plan with no slips scores (tested), so "Yes, keep my quit date" never moves the score that day.
+- From day 2 to the anniversary, a finished plan scores what an active plan with no slips scores (tested). So "Yes, keep my quit date" leaves that day's score as it is, **unless the 3-of-7 rule is active**. With 3 or more slips in the last 7 days, the person is back at their baseline (smoker 0, vaper 3), and "Yes" removes the slip rule, so Smoke-free goes up that day to 6 (or the ladder value). That is intended: "Yes" is a new, explicit answer (ruling 7.4 D; tested in `quitPlan.test.ts`). This is unlike the anniversary guard, where nobody answers anything.
 - **The 13-month re-check** counts from `answered_on`. After that the tobacco answer is past its validity and is asked again (scoring spec 5). The question in Me replaces the row, plan included.
 - **Weekly focus:** the app excludes Smoke-free only while the row is `quitting` (spec section 9, Kataoka's edit). A finished plan is an ordinary former-user answer.
 
@@ -747,13 +754,13 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 
 - **When:** the first check-in day, from 04:00, that is a full year (`quitModeYears`) after the quit date. The date maths are the same as `yearsSinceQuit`, so the plan ends on the same day the score steps up. It is not "day 365": over a 29 February the two differ, and a 29 February quit date ends on 1 March. Built as `quitPlanEndingFor({ quitDate, checkInDay, checkInDays })` in `core-scoring`.
 - **Worked out on read, no timer.** No background task, no notification and no server job. The app checks when it loads the tobacco row, before it builds any scoring input (app open, after a check-in, after a sync pull). If the result is `ended`, it writes the row in the same step and then scores. So a phone opened weeks later gets the same outcome and the same `endedOn` as one opened on the day.
-- **Outcome**, from the 7 check-in days that end with the anniversary (the check-in list must reach back to 6 days before the anniversary; a missing day counts as no slip):
-  - fewer than 3 slip days: `keepQuitDate`. The row becomes `former`, the quit date is kept, `answered_on` = the anniversary. This is "Yes, keep my quit date".
-  - 3 or more: `removeQuitDate`. The row becomes `current`, `quit_date` is null, `answered_on` = the anniversary. This is "No, not right now": smoker 0, vaper 3. Without this guard, someone smoking again on most days would score 9 for a year, because after the first year the score no longer applies the slip rule.
-- **No message:** no toast, no sheet, no notification, no "plan finished" event. The area detail simply shows the finished or no-plan rows next time.
-- **Two phones:** both work out the same result from the same synced check-ins and write the same row; last write wins (5.3). If a slip is still unsynced on the other phone, the two can briefly differ. The next pull settles it. Accepted: it needs slips logged on two phones in the same week as the anniversary.
+- **Outcome**, from the last 7 check-in days of the plan: the 7 days **before** the anniversary (ruling 7.4 A). The check-in list must reach back to 7 days before the anniversary. A missing day counts as no slip. A slip on the anniversary itself doesn't count: the plan ended at 04:00 that day and the slip question is no longer asked, so the outcome can't change hours after a quiet finish.
+  - fewer than 3 slip days: `keepQuitDate`. The row becomes `former`, the quit date is kept, `answered_on` = the anniversary. This counts as "Yes, keep my quit date" (ruling 7.1.2).
+  - 3 or more: `removeQuitDate`. The row becomes `current`, `quit_date` is null, and `answered_on` is **unchanged**. This is "No, not right now": smoker 0, vaper 3. Without this guard, someone smoking again on most days would go to 9 overnight, because after the first year the score no longer applies the slip rule. With it, nobody's score drops: they are already at their baseline because of 3-of-7.
+- **No message:** no toast, no sheet, no notification, no "plan finished" event, no stored "how it ended" flag (ruling 7.1.4, 7.1.5). The area detail simply shows the finished or no-plan rows next time. If the 13-month re-check is already due, it must not come up in the same session as the end (Halimat, ruling 7.4 B).
+- **Two phones** (ruling 7.4 C): the outcome is a pure function of the quit date and the synced check-in records for those 7 days. It is recomputed from them and never stored as a one-off event, so phones with the same records always agree. If a slip is still unsynced on one phone, the two can briefly differ; the next pull settles it. Neither outcome shows anything, so a short flip only shows in the score. Malik tests that two phones end with the same plan status and the same Smoke-free points after a sync.
 
-**Halimat's Q7 (which date starts the 13-month re-check when the plan finishes by itself): the anniversary.** I agree with her recommendation. It is the plan's own date, the same on every phone, and it doesn't depend on when the app was next opened. It is `endedOn` from `quitPlanEndingFor`, stored as `answered_on`. For "Yes, keep my quit date" it is the stop check-in day (ruling 6, item 3a).
+**Halimat's Q7 (which date starts the 13-month re-check when the plan finishes by itself): the anniversary**, for the usual finish. I agree with her recommendation. It is the plan's own date, the same on every phone, and it doesn't depend on when the app was next opened. It is `endedOn` from `quitPlanEndingFor`, stored as `answered_on`. For "Yes, keep my quit date" it is the stop check-in day (ruling 6, item 3a). When the guard removes the plan, the date doesn't move (ruling 7.4 B).
 
 #### 4. Tasks and estimates
 
@@ -762,7 +769,7 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 | Gunduz | Migration: `tobacco.answered_on`, `tobacco.stopped_ago`; pgTAP for both, export test 15, rollback | 0.5 day |
 | Sulaman | Local `tobacco` table, repository and sync adapter; one-time copy from `onboarding_state`; onboarding and Me write the row; local health erase clears it | 1.5 days |
 | Sulaman | `tobaccoFor` three-way choice; the anniversary check before scoring; the plan screen reads `status`/`quit_date` (`CheckInSettings.quitDate` = `quit_date` while `quitting`) | 0.5 day, inside the quit-plan screen work |
-| Malik | Wiring tests: vaper 23:00 / 03:59 / 04:00 (6.2); "Yes" on day 10 scores 6 with no slip rule; anniversary with 2 slips → `former`, with 3 → smoker 0 / vaper 3; app first opened 20 days after the anniversary gives the same row and `answered_on`; no toast or notification at the end; health erase removes the row on both phones | 0.5 day |
+| Malik | Wiring tests: vaper 23:00 / 03:59 / 04:00 (6.2); "Yes" on day 10 scores 6 with no slip rule, including after 3 slips in 7 (smoker 0 → 6, vaper 3 → 6); anniversary with 2 slips in the 7 days before it → `former`, with 3 → smoker 0 / vaper 3 and `answered_on` unchanged; a slip on the anniversary day itself changes nothing; app first opened 20 days after the anniversary gives the same row and `answered_on`; two phones agree after a sync; no toast or notification at the end; health erase removes the row on both phones | 0.5 day |
 
 ## 7. AI pipeline
 
