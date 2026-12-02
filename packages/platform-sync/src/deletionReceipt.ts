@@ -12,9 +12,9 @@
 export const deletionReceiptStorageKey = 'tothe100.account-deletion-receipt.v1'
 
 /**
- * How long a `not_found` from `account-deletion-status` can still change (architecture 5.4.2 section 6): the first
- * request may still be running for a while after it left (edge functions stop after a few minutes). A `not_found` for
- * an older receipt is final, and the start check removes that receipt.
+ * How long a `pending` from `account-deletion-status` can still change (architecture 5.4.2 section 6; Dr. Fatima's
+ * ruling 7.4 E): the first request may still be running for a while after it left (edge functions stop after a few
+ * minutes). After this, `pending` is final: the account still exists and the delete did not run.
  */
 export const deletionReceiptSettledMs = 60 * 60 * 1000
 
@@ -100,23 +100,34 @@ export const createKeyValueDeletionReceiptStore = (store: {
 /** How `delete-account` answered. `unauthorized`: 401. `failed`: 503 or another 4xx (step 1 rolled back). */
 export type DeleteAccountAnswer = 'deleted' | 'unauthorized' | 'failed' | 'noAnswer'
 
-/** How `account-deletion-status` answered. `noAnswer`: no answer, or a 5xx. */
-export type DeletionStatusAnswer = 'deleted' | 'notFound' | 'noAnswer'
+/**
+ * How `account-deletion-status` answered for a receipt the phone registered before it sent the delete (Dr. Fatima's
+ * ruling 7.4 E). `deleted`: that request deleted the account's data. `pending`: the account still exists and its data
+ * was not deleted (yet: the request may still be running while the receipt is young). `notFound`: the account's data is
+ * gone, by this request (its record purged after 1 year) or by another phone; the registration went with the account.
+ * `noAnswer`: no answer, or a 5xx.
+ */
+export type DeletionStatusAnswer = 'deleted' | 'pending' | 'notFound' | 'noAnswer'
 
 export type AccountDeletionSituation =
-  /** The first "Delete": the receipt could not be saved, so nothing was sent. */
+  /** The first "Delete": the receipt could not be saved (or registered), so no delete was sent. */
   | { kind: 'receiptSaveFailed' }
   /** `delete-account` answered. `attempt`: `first` (a new receipt) or `retry` (with the stored one, after `notFound`). */
   | { kind: 'deleteAnswered'; attempt: 'first' | 'retry'; answer: DeleteAccountAnswer }
-  /** `account-deletion-status` answered, on "Try again" (`retry`) or at app start (`appStart`). */
-  | { kind: 'statusAnswered'; trigger: 'retry' | 'appStart'; answer: DeletionStatusAnswer }
+  /**
+   * `account-deletion-status` answered, on "Try again" (`retry`) or at app start or return to the foreground
+   * (`appStart`). `settled`: the receipt is older than `deletionReceiptSettledMs`, so `pending` is final.
+   */
+  | { kind: 'statusAnswered'; trigger: 'retry' | 'appStart'; answer: DeletionStatusAnswer; settled: boolean }
 
 /**
  * `wipe`: the account is gone; wipe the phone, then onboarding. `failed`: nothing was changed (true). `unknown`: the
  * account may be deleted; keep the receipt and offer "Try again". `sendDelete`: send `delete-account` again with the
- * same receipt hash. `nothing`: app start only; start as normal, nothing is deleted without a tap.
+ * same receipt hash. `nothing`: app start only; it can't be told yet: start as normal, the receipt stays.
+ * `stillPending`: app start only; the account still exists and the delete did not run: keep the data and the receipt
+ * and show the unknown state again (never keep the data silently: Dr. Fatima's ruling 7.4 E).
  */
-export type AccountDeletionDecision = 'wipe' | 'failed' | 'unknown' | 'sendDelete' | 'nothing'
+export type AccountDeletionDecision = 'wipe' | 'failed' | 'unknown' | 'sendDelete' | 'nothing' | 'stillPending'
 
 /** One row of the table per situation. Pure: the flows in accountData.ts call it for every answer. */
 export const decideAccountDeletion = (situation: AccountDeletionSituation): AccountDeletionDecision => {
@@ -131,8 +142,13 @@ export const decideAccountDeletion = (situation: AccountDeletionSituation): Acco
       // another phone may have deleted the account, and the session is gone either way.
       return situation.attempt === 'first' ? 'failed' : 'unknown'
     case 'statusAnswered':
-      if (situation.answer === 'deleted') return 'wipe'
-      if (situation.trigger === 'appStart') return 'nothing'
-      return situation.answer === 'notFound' ? 'sendDelete' : 'unknown'
+      // `notFound` means the account's data is gone: every receipt is registered with the live account before the
+      // delete is sent, and that registration is deleted with the account's data.
+      if (situation.answer === 'deleted' || situation.answer === 'notFound') return 'wipe'
+      if (situation.answer === 'noAnswer') return situation.trigger === 'retry' ? 'unknown' : 'nothing'
+      // `pending`: the account is there and nothing was deleted. "Try again" sends the delete again (same receipt);
+      // at start, a young receipt may still be running, an old one is final and the unknown state is shown again.
+      if (situation.trigger === 'retry') return 'sendDelete'
+      return situation.settled ? 'stillPending' : 'nothing'
   }
 }

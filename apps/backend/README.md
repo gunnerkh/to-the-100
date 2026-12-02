@@ -325,12 +325,21 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   explicit in `config.toml`.
 - **`account-deletion-status`** (edge function, `verify_jwt = false`, read-only, architecture 5.4.1): POST
   `{"receipt": "<43 base64url characters>"}` and nothing else (400 otherwise; 405 for other methods; 413 over 256
-  bytes). Hashes the receipt and asks `account_deletion_receipt_found(hash)` (service role only). 200
-  `{"status":"deleted"}` or 200 `{"status":"not_found"}`: same code and keys, no user named; 503 when the lookup fails.
-  No CORS headers. Logs `account_deletion_status` with `found` or a code, never the receipt or the hash. It works
+  bytes). Hashes the receipt and asks `account_deletion_receipt_found(hash)`, then, when that is false,
+  `account_deletion_request_found(hash)` (both service role only). 200 `{"status":"deleted"}` (that request deleted the
+  data), 200 `{"status":"pending"}` (registered by an account whose data still exists) or 200 `{"status":"not_found"}`
+  (neither: the account's data is gone, the receipt purged or the account deleted by another phone): same code and
+  keys, no user named; 503 when either lookup fails. No CORS headers. Logs `account_deletion_status` with `found`,
+  `pending` or a code, never the receipt or the hash. It works
   with no session, so "Try again" and the app start can finish a deletion after the token expired. Receipts have no
   user id, are not exported, and are purged after 1 year by the daily `purge-account-deletions` job (period to be
   confirmed by Dr. Fatima). Migration `20261211100000_account_deletion_receipts.sql`, pgTAP 17.
+  **Registration (Dr. Fatima's ruling 7.4 E):** before it sends `delete-account`, the phone calls the RPC
+  `register_account_deletion(p_hash bytea)` with its session (signed-in user only; at most 5 rows per user, newest
+  kept). It writes `private.account_deletion_requests (receipt_hash, user_id, created_at)`, which is in the deletion
+  registry (not exported), so `delete_user_data` removes it in the same transaction that records the receipt. That is
+  what makes `not_found` mean "the account is gone": without it, a receipt purged after 1 year looked the same as a
+  delete that never ran. Migration `20261212100000_account_deletion_requests.sql` (rollback in `rollbacks/`), pgTAP 18.
   **End to end on a running stack:** `pnpm --filter @tothe100/backend test:receipt`
   (`scripts/test-receipt-roundtrip.sh`; not in CI yet, see the PR for the ready step). It starts the local stack if
   needed (Auth, PostgREST, Kong, edge runtime, Postgres; stopped again afterwards unless `KEEP_STACK=1`), creates a

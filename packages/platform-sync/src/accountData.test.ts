@@ -62,8 +62,11 @@ const fakeServer = (options: { offline?: boolean; epoch?: number; erasedAt?: str
 
 const deps = (local: HealthEraseLocal, server: HealthEraseServer | null): HealthEraseDeps => ({ local, server, now: () => now })
 
-// For the account deletion tests without receipts: the status endpoint is never asked.
+// For the account deletion tests without receipts: the status endpoint and the registration are never used.
 const noStatus = {
+  registerDeletion: async (): Promise<void> => {
+    throw new Error('registerDeletion is not used without receipts')
+  },
   deletionStatus: async (): Promise<'not_found'> => {
     throw new Error('deletionStatus is not used without receipts')
   },

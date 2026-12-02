@@ -89,17 +89,20 @@ side, `createSupabaseAccountServer({ rpc, invoke })` the server side.
 - `readHealthImportFloor(deps)`: before the first Health read after sign-in. The later of the phone's and the server's
   erase time; `canReadHealth: false` when offline (decision 53).
 - `deleteAccount(deps)`: offline check, Apple re-authorization, `delete-account`, then the injected wipe. With
-  `deps.receipts` (architecture 5.4.1) it follows the phone decision table (`decideAccountDeletion`, pure, one Vitest
-  case per row): the first "Delete" saves a receipt (`createDeletionReceipt`, 32 random bytes as base64url) before it
-  sends `receiptHash` (`deletionReceiptHash`, SHA-256 hex); "Try again" with a stored receipt asks
-  `account-deletion-status` first (`deleted`: wipe; `not_found`: send again with the same hash; then a 401 is
-  `unknown`, never `failed`). The receipt is removed only after the wipe. A bound owner without a server is `failed`
+  `deps.receipts` (architecture 5.4.1, Dr. Fatima's ruling 7.4 E) it follows the phone decision table
+  (`decideAccountDeletion`, pure, one Vitest case per row): the first "Delete" saves a receipt (`createDeletionReceipt`,
+  32 random bytes as base64url), registers its SHA-256 with the signed-in account (`registerDeletion`, RPC
+  `register_account_deletion`; a failure removes the receipt and sends nothing: `failed` or `offline`), then sends
+  `receiptHash`. "Try again" with a stored receipt asks `account-deletion-status` first: `deleted` or `not_found` (the
+  account's data is gone): wipe; `pending` (the account is there): send again with the same hash, then a 401 is
+  `unknown`, never `failed`. The receipt is removed only after the wipe. A bound owner without a server is `failed`
   (auth), never a "no account" wipe (E23). Random bytes and SHA-256 come in through `DeletionReceiptCrypto`.
 - `finishAccountDeletionOnStart(deps)`: the app-start check (E22), also the foreground check after Not now
-  (architecture 5.4.2). Drops a receipt for another account without a call; wipes only for `deleted`; `not_found`, no
-  answer or the 5-second limit start the app as normal. Takes `now`: a `not_found` for a receipt older than
-  `deletionReceiptSettledMs` (1 hour) removes the receipt, silently (the request finished without deleting anything).
-  No answer or a time-out never removes it; neither does an unreadable or future `createdAt`.
+  (architecture 5.4.2). Drops a receipt for another account without a call. `deleted` or `not_found`: wipe, then remove
+  the receipt; result `deleted` (show `deletedNotice` once). `pending` for a receipt older than
+  `deletionReceiptSettledMs` (1 hour, from `now`): result `stillPending`, data and receipt kept, the app shows the
+  unknown state again (never kept silently). `pending` for a younger receipt, no answer, the 5-second limit or no
+  server: result `notDeleted`, the receipt kept. This check never drops a receipt of this owner except after a wipe.
 - `hasPendingAccountDeletion({ store, owner })`: true only when a receipt is stored for this owner (the stored receipt
   is the pending-delete marker); a receipt for another owner is removed and gives false. No network call. The app
   opens "Delete my account" at `unknown` when it is true.
