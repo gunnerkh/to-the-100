@@ -1,0 +1,260 @@
+# Quit plan for a vaper, end to end without a seed (decision 59; docs/design/quit-plan.md 3-7; Dr. Fatima's vape
+# quit-plan ruling 2 and 4; quit-plan test plan QV1, QV13, QW1-QW3, Q62-1).
+# Expected:
+#   - Vape-only user, no plan: Smoke-free area detail shows "3 of 13 points" and "Start a quit plan".
+#   - Setup: title "When do you want to stop vaping?", the vaper points note; nothing chosen when it opens; "Set my
+#     quit date" with nothing chosen shows "Choose a day first." and saves nothing.
+#   - Tomorrow → saved: toast "Your quit plan is set."; area detail: pill "Quit plan", state quitPlan, still
+#     "3 of 13 points" (ruling test 13: never 0), the vaper line on `area.detail.pointsFromQuit`.
+#   - Plan screen ahead: "Starts …", no days block, the check-in line says "Vape-free today?", no buddy prompt
+#     (decision 62), no "smoke-free days" anywhere.
+#   - Change to Today (no restart note while ahead) → day 1: "Day 1", the vaper day-1 lines with the 04:00 time,
+#     still 3 of 13 (ruling 2.1: up to and including the quit date); Home pill "Quit plan · day 1".
+#   - Stop (day 1 version): Keep changes nothing; Stop → "Quit plan stopped.", back to "Start a quit plan", 3 of 13.
+# PENDING until the quit-plan screen lands (decision 60: after app lock and Export). IDs: quit-plan.md 10,
+# apps/e2e/src/quitPlanTestIds.ts. Plan: docs/qa/quit-plan-test-plan.md.
+appId: com.tothe100.app
+name: Quit plan - vaper sets a date, ahead, day 1 and stop, points never below 3
+tags:
+  - quitPlan
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "false"
+      SMOKER: vape
+
+# No plan yet: vape-only points and the way in.
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- tapOn:
+    id: home.area.smokeFree
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- assertVisible:
+    text: '.*\b3 of 13 points\b.*'
+- assertVisible:
+    id: area.detail.nextStep.startQuit
+- runFlow: subflows/assert-no-smoker-days.yaml
+- tapOn:
+    id: area.detail.nextStep.startQuit
+
+# Setup.
+- extendedWaitUntil:
+    visible:
+      id: quit.setup
+    timeout: 5000
+- assertVisible:
+    id: quit.setup.title
+    text: 'When do you want to stop vaping\?'
+- assertVisible:
+    id: quit.setup.pointsNote
+    text: 'Your Smoke-free points stay as they are until your quit date\. From the next day, they go up\.'
+- assertVisible:
+    id: quit.setup.option.today
+    selected: false
+- assertVisible:
+    id: quit.setup.option.tomorrow
+    selected: false
+- tapOn:
+    id: quit.setup.confirm
+- assertVisible:
+    id: quit.setup.chooseFirst
+    text: 'Choose a day first\.'
+- assertVisible:
+    id: quit.setup
+- tapOn:
+    id: quit.setup.option.tomorrow
+- tapOn:
+    id: quit.setup.confirm
+- assertVisible:
+    id: quit.toast
+    text: 'Your quit plan is set\.'
+
+# Ahead (ruling test 13): 3 of 13, level Quit plan, the vaper line.
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- assertVisible:
+    id: area.detail.state.quitPlan
+- assertVisible:
+    id: area.detail.level
+    text: 'Quit plan'
+- assertVisible:
+    text: '.*\b3 of 13 points\b.*'
+- assertNotVisible:
+    text: '.*\b0 of 13\b.*'
+- scrollUntilVisible:
+    element:
+      id: area.detail.pointsFromQuit
+- assertVisible:
+    id: area.detail.pointsFromQuit
+    text: 'Your Smoke-free points stay as they are until your quit date\. From the next day, they go up\.'
+- runFlow: subflows/assert-no-smoker-days.yaml
+- takeScreenshot: quitplan-vaper-ahead-${LANGUAGE}
+
+# The plan screen, ahead.
+- scrollUntilVisible:
+    element:
+      id: area.detail.nextStep.openQuit
+- tapOn:
+    id: area.detail.nextStep.openQuit
+- extendedWaitUntil:
+    visible:
+      id: quit.screen
+    timeout: 5000
+- assertVisible:
+    id: quit.screen.phase.ahead
+- assertVisible:
+    id: quit.screen.hero
+    text: 'Starts .+'
+- assertNotVisible:
+    id: quit.screen.freeDays
+- assertVisible:
+    id: quit.screen.how
+- assertVisible:
+    text: '.*From your quit date, your daily check-in asks .Vape-free today\?.*'
+- scrollUntilVisible:
+    element:
+      id: quit.screen.support
+- assertVisible:
+    id: quit.screen.support
+    text: 'For help with quitting, including nicotine replacement, talk to a pharmacist or your doctor\.'
+# Decision 62: no buddy prompt on the plan, ever.
+- assertNotVisible:
+    text: '(?i).*\bbudd(y|ies)\b.*'
+- runFlow: subflows/assert-no-smoker-days.yaml
+- takeScreenshot: quitplan-vaper-plan-ahead-${LANGUAGE}
+
+# Change to Today: no notes while ahead; then day 1.
+- tapOn:
+    id: quit.screen.changeDate
+- extendedWaitUntil:
+    visible:
+      id: quit.setup.mode.change
+    timeout: 5000
+- assertVisible:
+    id: quit.setup.current
+- assertVisible:
+    id: quit.setup.option.tomorrow
+    selected: true
+- assertNotVisible:
+    id: quit.setup.restartNote
+- assertNotVisible:
+    id: quit.setup.pointsRestart
+- tapOn:
+    id: quit.setup.option.today
+- tapOn:
+    id: quit.setup.confirm
+- assertVisible:
+    id: quit.toast
+    text: 'Quit date changed\.'
+- extendedWaitUntil:
+    visible:
+      id: quit.screen.phase.dayOne
+    timeout: 5000
+- assertVisible:
+    id: quit.screen.hero
+    text: 'Day 1'
+- assertNotVisible:
+    id: quit.screen.freeDays
+- assertVisible:
+    text: 'Your Smoke-free points go up on day 2 of your quit plan, from .+\.'
+- runFlow: subflows/assert-no-smoker-days.yaml
+- tapOn:
+    id: quit.screen.back
+
+# Area detail, day 1: still 3 (ruling 2.1), the vaper day-1 lines.
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- assertVisible:
+    id: area.detail.level
+    text: 'Quit plan · day 1'
+- assertVisible:
+    text: '.*Day 1 of your quit plan\. Your Smoke-free points go up on day 2, from .+\..*'
+- assertVisible:
+    text: '.*\b3 of 13 points\b.*'
+- scrollUntilVisible:
+    element:
+      id: area.detail.pointsFromQuit
+- assertVisible:
+    id: area.detail.pointsFromQuit
+    text: 'Your Smoke-free points go up on day 2 of your quit plan, from .+\.'
+- runFlow: subflows/assert-no-smoker-days.yaml
+- takeScreenshot: quitplan-vaper-day1-${LANGUAGE}
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home.area.smokeFree
+- assertVisible:
+    id: home.area.smokeFree
+    text: '.*Quit plan · day 1.*'
+
+# Stop on day 1: Keep changes nothing, then Stop.
+- tapOn:
+    id: home.area.smokeFree
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: area.detail.nextStep.openQuit
+- tapOn:
+    id: area.detail.nextStep.openQuit
+- extendedWaitUntil:
+    visible:
+      id: quit.screen
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: quit.screen.stop
+- tapOn:
+    id: quit.screen.stop
+- extendedWaitUntil:
+    visible:
+      id: quit.stop
+    timeout: 5000
+- assertNotVisible:
+    id: quit.stop.answer.yes
+- tapOn:
+    id: quit.stop.keep
+- assertVisible:
+    id: quit.screen.phase.dayOne
+- tapOn:
+    id: quit.screen.stop
+- extendedWaitUntil:
+    visible:
+      id: quit.stop
+    timeout: 5000
+- tapOn:
+    id: quit.stop.confirm
+- assertVisible:
+    id: quit.toast
+    text: 'Quit plan stopped\.'
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.smokeFree
+    timeout: 5000
+- assertVisible:
+    id: area.detail.nextStep.startQuit
+- assertVisible:
+    text: '.*\b3 of 13 points\b.*'
+- runFlow: subflows/assert-no-smoker-days.yaml

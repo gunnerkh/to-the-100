@@ -1,0 +1,64 @@
+# Export my data asks for the phone's authentication first when app lock is on (story PD4 and PD5; B3/A12 rule for
+# export; app-lock test plan AL23; export test plan EX6, EX7).
+# Expected:
+#   - Lock on, prompt cancelled: nothing is prepared, no share sheet, no message, still on Privacy and data.
+#   - Prompt succeeds: "Preparing…", then the share sheet.
+#   - Ends with app lock off (subflows/lock-turn-off.yaml), so later flows never meet a lock screen.
+# PENDING until the Export button is wired. Tag `seed`: --dev-server (seed and app-lock-fake links).
+appId: com.tothe100.app
+name: Export my data - device authentication first when app lock is on
+tags:
+  - export
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/lock-turn-on.yaml
+
+# Cancelled: nothing happens.
+- openLink: tothe100://debug/app-lock-fake?auth=cancel&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/open-export.yaml
+- assertNotVisible:
+    id: me.privacy.export.preparing
+- assertNotVisible:
+    id: me.privacy.export.tryAgain
+- assertVisible:
+    id: tabs.me
+- assertNotVisible:
+    text: '.*tothe100-export-.*'
+
+# Authenticated: Preparing, then the share sheet.
+- openLink: tothe100://debug/app-lock-fake?auth=succeed&screenLock=set
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/open-export.yaml
+- runFlow: subflows/export-share-and-close.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+
+- runFlow: subflows/lock-turn-off.yaml

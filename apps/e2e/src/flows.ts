@@ -23,6 +23,9 @@ export const appId = 'com.tothe100.app'
  * plan); written before the screens, so they are also `pending` until F15 lands (privacyFlows.test.ts).
  * `lock` flows cover app lock (F15, decision 52; docs/qa/app-lock-test-plan.md); written before the screens and the
  * development-only app-lock-fake link, so they are also `pending` until app lock lands (appLockFlows.test.ts).
+ * `quitPlan` flows cover the quit-plan screen for smokers and vapers (decisions 59, 61, 62; docs/qa/quit-plan-test-plan.md);
+ * `export` flows cover Export my data (story PD4; docs/qa/export-test-plan.md). Both are written before the screens,
+ * so they are also `pending` until those land (quitPlanFlows.test.ts, exportFlows.test.ts).
  */
 export const knownTags = [
   'smoke',
@@ -36,6 +39,8 @@ export const knownTags = [
   'area',
   'privacy',
   'lock',
+  'quitPlan',
+  'export',
   'largeText',
   'seed',
   'offline',

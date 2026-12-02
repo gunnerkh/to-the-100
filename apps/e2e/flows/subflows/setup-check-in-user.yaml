@@ -1,7 +1,8 @@
 # Setup for the check-in flows: a fresh install, onboarding finished with consent, ending on Home with today's
 # check-in not done yet. Uses the real onboarding test IDs (docs/qa/e2e.md section 4).
-# Inputs (env): LANGUAGE, LOCALE; DRINKER "true" or "false" (answer on screen 6, decides Card C); SMOKER "true" or
-# "false" (answer on screen 5; quit mode itself is started from Home with start-quit-plan.yaml).
+# Inputs (env): LANGUAGE, LOCALE; DRINKER "true" or "false" (answer on screen 6, decides Card C); SMOKER (answer on
+# screen 5; quit mode itself is started from Home with start-quit-plan.yaml): "true" (cigarettes), "false" (never),
+# "vape" (vape only: vaper quit plan, decision 59) or "vapeAndCigarettes" (both: smoker rules, ruling 1).
 # Health is denied, so no sleep data arrives and Card A (sleep confirm) is shown, the same on every simulator.
 # The first check-in on onboarding screen 8a is skipped, so today's daily check-in starts empty.
 # OPEN (Kataoka, Halimat): does the 8a check-in count as the first day's daily check-in? If it does, Home shows
@@ -59,7 +60,33 @@ appId: com.tothe100.app
           id: onboarding.tobacco.quitPlan.no
 - runFlow:
     when:
-      true: ${SMOKER != 'true'}
+      true: ${SMOKER == 'vape' || SMOKER == 'vapeAndCigarettes'}
+    commands:
+      - tapOn:
+          id: onboarding.tobacco.answer.yes
+      - scrollUntilVisible:
+          element:
+            id: onboarding.tobacco.type.vape
+      - tapOn:
+          id: onboarding.tobacco.type.vape
+- runFlow:
+    when:
+      true: ${SMOKER == 'vapeAndCigarettes'}
+    commands:
+      - tapOn:
+          id: onboarding.tobacco.type.cigarettes
+- runFlow:
+    when:
+      true: ${SMOKER == 'vape' || SMOKER == 'vapeAndCigarettes'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: onboarding.tobacco.quitPlan.no
+      - tapOn:
+          id: onboarding.tobacco.quitPlan.no
+- runFlow:
+    when:
+      true: ${SMOKER != 'true' && SMOKER != 'vape' && SMOKER != 'vapeAndCigarettes'}
     commands:
       - tapOn:
           id: onboarding.tobacco.answer.never
