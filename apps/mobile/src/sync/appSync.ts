@@ -125,8 +125,12 @@ export type AccountBinding = 'adopted' | 'bound' | 'otherAccount'
 /** What the sign-out screen needs after the last pass: how many changes would be lost (parked ones included). */
 export type SignOutCheck = { unsynced: number }
 
-/** What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database. */
-export type ExportSources = { db: SqlDatabase; invoke: EdgeFunctionCaller | null }
+/**
+ * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
+ * `serverSkipped`: `otherAccount` when the database belongs to another account than the one signed in, so the file says
+ * why the server's copy isn't in it (Hirao, #147 review); null otherwise.
+ */
+export type ExportSources = { db: SqlDatabase; invoke: EdgeFunctionCaller | null; serverSkipped: 'otherAccount' | null }
 
 /** The server side of "Delete my account" for platform-sync's `deleteAccountOnServer`. */
 export type AccountDeletionDeps = {
@@ -196,8 +200,8 @@ export type AppSync = {
   accountDeletionDeps: () => Promise<AccountDeletionDeps>
   /**
    * "Export my data" (F15 plan 4): this phone's database, and the caller for `export-data` while signed in to the
-   * account this database belongs to. Null otherwise (no account, no edge functions, or another account's database:
-   * the server's copy would not be this data's), so the file says the server wasn't included.
+   * account this database belongs to. Null otherwise (no account, no edge functions, or another account's database,
+   * then with `serverSkipped: 'otherAccount'`), so the file says why the server wasn't included.
    */
   exportSources: () => Promise<ExportSources>
   /**
@@ -435,8 +439,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const exportSources = async (): Promise<ExportSources> => {
     const binding = await accountBinding()
+    if (binding === 'otherAccount') return { db, invoke: null, serverSkipped: 'otherAccount' }
     const isOwner = binding === 'adopted' || binding === 'bound'
-    return { db, invoke: isOwner ? (backend?.invoke ?? null) : null }
+    return { db, invoke: isOwner ? (backend?.invoke ?? null) : null, serverSkipped: null }
   }
 
   // The account whose server import floor this app start has confirmed (F15 plan 5.2: once per new binding).

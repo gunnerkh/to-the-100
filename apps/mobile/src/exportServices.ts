@@ -10,8 +10,10 @@ import type { ExportSources } from './sync'
 // The app's wiring for "Export my data" (F15 plan 4) over Expo's file system and share sheet. The rules are in
 // exportFlow.ts.
 
-// The cache folder: not backed up on iOS (Android backups are off), and the system may clear it. TODO(Hirao): iOS file
-// protection `complete` (plan 4) has no expo-file-system option; the cache keeps iOS's default class.
+// The cache folder: not backed up on iOS (Android backups are off), and the system may clear it. iOS file protection
+// `complete` (plan 4) has no expo-file-system option. TODO(Sulaman): the app-wide entitlement
+// `com.apple.developer.default-data-protection` = `NSFileProtectionComplete` in the iOS entitlements covers this file
+// too; it waits for the Apple developer account (separate PR, Hirao's #147 review).
 const exportFolder = (): Directory => new Directory(Paths.cache, 'export')
 
 /** Empties the export folder: on every app start (E14) and in the sign-out and account wipe (E15). Never throws. */
@@ -51,13 +53,13 @@ const appVersion = (): string => {
 export const createBuildExportDocument =
   (openSources: () => Promise<ExportSources>) =>
   async (): Promise<ExportDocument> => {
-    const { db, invoke } = await openSources()
+    const { db, invoke, serverSkipped } = await openSources()
     const [tables, serverSection, appLock] = await Promise.all([
       exportLocalData(db),
       serverExportSection({ invoke }),
       readAppLockSetting(expoSecureKeyStore),
     ])
-    return buildExportDocument({ tables, serverSection, appLock, appVersion: appVersion(), now: new Date() })
+    return buildExportDocument({ tables, serverSection, serverSkipped, appLock, appVersion: appVersion(), now: new Date() })
   }
 
 /** Export my data for this app. `confirmIdentity` is app lock's check with the prompt's reason already given. */

@@ -87,6 +87,18 @@ describe('buildExportDocument (F15 plan 4 format)', () => {
     expect(document.server).toBe(serverCopy)
   })
 
+  it("says `otherAccount` when another account's database is on the phone, ahead of the server section's reason", () => {
+    const document = buildExportDocument({
+      tables: {},
+      serverSection: { serverIncluded: false, server: null, reason: 'noAccount' },
+      serverSkipped: 'otherAccount',
+      appLock: false,
+      appVersion: '1.0.0',
+      now,
+    })
+    expect(document).toMatchObject({ serverIncluded: false, serverNotIncludedReason: 'otherAccount', server: null })
+  })
+
   it('has no database key or sync internals', () => {
     const text = JSON.stringify(phoneDocument())
     expect(text).not.toMatch(/sync_outbox|sync_state|databaseKey|PRAGMA key/)
@@ -120,6 +132,14 @@ describe('createExportMyData', () => {
     expect(await run(deps)).toBe('notConfirmed')
     expect(buildDocument).not.toHaveBeenCalled()
     expect(deps.shared).toEqual([])
+    expect(deps.phases).toEqual(['idle'])
+  })
+
+  it('a prompt that throws counts as not confirmed: nothing prepared, no unhandled rejection', async () => {
+    const buildDocument = jest.fn(async () => phoneDocument())
+    const deps = fakeDeps({ confirmIdentity: async () => Promise.reject(new Error('biometrics unavailable')), buildDocument })
+    expect(await run(deps)).toBe('notConfirmed')
+    expect(buildDocument).not.toHaveBeenCalled()
     expect(deps.phases).toEqual(['idle'])
   })
 

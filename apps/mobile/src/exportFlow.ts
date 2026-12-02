@@ -17,27 +17,43 @@ export type ExportDocument = {
   }
   /** False when the server's copy isn't in the file; `serverNotIncludedReason` says why, in machine words. */
   serverIncluded: boolean
-  serverNotIncludedReason: 'noAccount' | 'offline' | 'auth' | 'server' | null
+  serverNotIncludedReason: ServerNotIncludedReason | null
   server: ServerDataExport | null
 }
+
+/**
+ * Why the server's copy isn't in the file. `otherAccount`: this phone's database belongs to another account than the
+ * one signed in, so the signed-in account's server copy isn't this data's and isn't asked for (Hirao, #147 review).
+ * The rest come from platform-sync's `serverExportSection`.
+ */
+export type ServerNotIncludedReason = 'otherAccount' | 'noAccount' | 'offline' | 'auth' | 'server'
+
+/** Set by the app before the server is asked: the server section is left out for this reason. */
+export type ServerSkipped = 'otherAccount' | null
 
 export type ExportDocumentParts = {
   tables: LocalDataExport
   serverSection: ServerExportSection
+  /** Takes precedence over the server section's own reason. */
+  serverSkipped?: ServerSkipped
   appLock: boolean
   appVersion: string
   now: Date
 }
 
-export const buildExportDocument = ({ tables, serverSection, appLock, appVersion, now }: ExportDocumentParts): ExportDocument => ({
+const serverPart = (serverSection: ServerExportSection, serverSkipped: ServerSkipped): Pick<ExportDocument, 'serverIncluded' | 'serverNotIncludedReason' | 'server'> => {
+  if (serverSkipped) return { serverIncluded: false, serverNotIncludedReason: serverSkipped, server: null }
+  if (serverSection.serverIncluded) return { serverIncluded: true, serverNotIncludedReason: null, server: serverSection.server }
+  return { serverIncluded: false, serverNotIncludedReason: serverSection.reason, server: null }
+}
+
+export const buildExportDocument = ({ tables, serverSection, serverSkipped = null, appLock, appVersion, now }: ExportDocumentParts): ExportDocument => ({
   format: 'tothe100-export',
   formatVersion: 1,
   exportedAt: now.toISOString(),
   appVersion,
   phone: { tables, settings: { appLock } },
-  serverIncluded: serverSection.serverIncluded,
-  serverNotIncludedReason: serverSection.serverIncluded ? null : serverSection.reason,
-  server: serverSection.server,
+  ...serverPart(serverSection, serverSkipped),
 })
 
 const twoDigits = (value: number) => String(value).padStart(2, '0')
@@ -56,7 +72,10 @@ export type ExportPhase = { kind: 'idle' } | { kind: 'preparing' } | { kind: 'sh
 export type ExportOutcome = 'notConfirmed' | 'shared' | 'failed'
 
 export type ExportMyDataDeps = {
-  /** App lock's check (`useAppLock().confirmIdentity`): true at once while app lock is off (PD5, A12). */
+  /**
+   * App lock's check (`useAppLock().confirmIdentity`): true at once while app lock is off (PD5, A12). A thrown error
+   * counts as not confirmed: nothing is prepared.
+   */
   confirmIdentity: () => Promise<boolean>
   /** The whole document: the phone's tables and settings, and the server section (which never throws). */
   buildDocument: () => Promise<ExportDocument>
@@ -78,7 +97,7 @@ export const createExportMyData = (deps: ExportMyDataDeps): ExportMyData => {
     isRunning = true
     try {
       // Before anything is read, so a cancelled prompt prepares nothing (app lock test plan AL23).
-      if (!(await deps.confirmIdentity())) {
+      if (!(await deps.confirmIdentity().catch(() => false))) {
         onPhase({ kind: 'idle' })
         return 'notConfirmed'
       }
