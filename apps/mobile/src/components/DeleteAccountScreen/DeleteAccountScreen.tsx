@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Linking, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { deletingLineDelayMs, spacing, storeSubscriptionUrls } from '../../consts'
-import type { ExportMyData } from '../../exportFlow'
 import {
   createDeleteAccountFlow,
   deletedItemsFor,
@@ -28,8 +27,9 @@ export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdent
   onDeleted: () => void
   // Back, Cancel and Not now: back to Me → Privacy and data with nothing changed.
   onClose: () => void
-  // The export line's link on step 1 (W8): Export my data, with app lock's prompt first when it is on.
-  exportMyData: ExportMyData
+  // The export line's link on step 1 (W8): back to Me → Privacy and data, where the Export row is (Dr. Fatima H6).
+  // Null hides the line: until the Export row and its notice ship, builds outside the team don't show it (R1).
+  onOpenExport: (() => void) | null
 }
 
 type EndState = Extract<DeleteAccountPhase['kind'], 'offline' | 'failed' | 'wipeFailed'>
@@ -54,7 +54,7 @@ export const DeleteAccountScreen = ({
   loadContext,
   onDeleted,
   onClose,
-  exportMyData,
+  onOpenExport,
 }: DeleteAccountScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -258,7 +258,7 @@ export const DeleteAccountScreen = ({
         ]}
         testID="me.deleteAccount.keptList"
       />
-      <ExportLine exportMyData={exportMyData} testID="me.deleteAccount.exportLine" />
+      {onOpenExport ? <ExportLine onPress={onOpenExport} testID="me.deleteAccount.exportLine" /> : null}
       <AppText testID="me.deleteAccount.undoLine">{t('me.privacy.deleteAccount.undoLine')}</AppText>
       <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteAccountConfirm">
         <AppText variant="question" testID="me.deleteAccountConfirm.title">

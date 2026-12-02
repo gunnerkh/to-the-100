@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native'
 import { deleteHealthDeletedItems, deleteHealthKeptItems, deletingLineDelayMs, spacing } from '../../consts'
 import { createDeleteHealthFlow, type DeleteHealthData, type DeleteHealthPhase } from '../../deleteHealthFlow'
-import type { ExportMyData } from '../../exportFlow'
 import { useDelayedFlag, useThemeColors } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { BulletList, DeletionFrame, ExportLine } from '../DeletionParts'
@@ -17,14 +16,15 @@ export type DeleteHealthScreenProps = {
   isHealthOn: boolean
   // Back, Cancel, Done and Not now: back to Me → Privacy and data.
   onClose: () => void
-  // The export line's link on step 1 (W8): Export my data, with app lock's prompt first when it is on.
-  exportMyData: ExportMyData
+  // The export line's link on step 1 (W8): back to Me → Privacy and data, where the Export row is (Dr. Fatima H6).
+  // Null hides the line: until the Export row and its notice ship, builds outside the team don't show it (R1).
+  onOpenExport: (() => void) | null
 }
 
 // Me → Privacy and data → "Delete my health information" (F15, decision 51; other-screens "Delete my health
 // information"). Step 1 is this screen, step 2 the dialog; working, done and failed replace the content here.
 // Turning health off never comes here: that keeps the data.
-export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealthOn, onClose, exportMyData }: DeleteHealthScreenProps) => {
+export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealthOn, onClose, onOpenExport }: DeleteHealthScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<DeleteHealthPhase>({ kind: 'review' })
@@ -122,7 +122,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealth
       {isHealthOn ? <AppText testID="me.deleteHealth.restartLine">{t('me.privacy.deleteHealth.restartLine', { healthApp })}</AppText> : null}
       {/* W8. TODO(Seima): `me.privacy.deleteHealth.exportLine` (inventory 593) isn't in the string files yet; the
           account key has the same approved words in EN, AZ and JA, so the line uses it until then. */}
-      <ExportLine exportMyData={exportMyData} testID="me.deleteHealth.exportLine" />
+      {onOpenExport ? <ExportLine onPress={onOpenExport} testID="me.deleteHealth.exportLine" /> : null}
       <AppText testID="me.deleteHealth.undoLine">{t('me.privacy.deleteHealth.undoLine')}</AppText>
       <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteHealthConfirm">
         <AppText variant="question" testID="me.deleteHealthConfirm.title">

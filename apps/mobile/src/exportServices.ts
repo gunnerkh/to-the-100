@@ -62,7 +62,10 @@ export const createBuildExportDocument =
     return buildExportDocument({ tables, serverSection, serverSkipped, appLock, appVersion: appVersion(), now: new Date() })
   }
 
-/** Export my data for this app. `confirmIdentity` is app lock's check with the prompt's reason already given. */
+/**
+ * Export my data for this app. `confirmIdentity` is app lock's check with the prompt's reason already given. Only the
+ * Me → Privacy and data Export row starts it (Dr. Fatima H6); that row comes with #148's keys.
+ */
 export const createAppExportMyData = (openSources: () => Promise<ExportSources>, confirmIdentity: () => Promise<boolean>): ExportMyData =>
   createExportMyData({
     confirmIdentity,
