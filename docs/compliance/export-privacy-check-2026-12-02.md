@@ -1,0 +1,39 @@
+# Export my data (PR #147): privacy check
+
+| | |
+|---|---|
+| Checked by | Dr. Fatima (clinical and compliance advisor), 2 December 2026 |
+| Checked | PR #147 (Sulaman): `packages/platform-storage/src/exportLocalData.ts`, `apps/mobile/src/exportFlow.ts`, `apps/mobile/src/exportServices.ts`, `apps/mobile/src/components/DeletionParts/ExportLine.tsx`, plus the code they call (`healthErase.ts`, `syncedTable.ts`, `_layout.tsx`, `localDataWipe.ts`, `app.config.ts`) |
+| Against | [PD4](../product/stories/privacy-and-account.md#pd4-export-my-data), [F15 plan](../architecture/f15-privacy-and-account-plan.md) section 4 and E13-E15, [F15 checklist](f15-consent-checklist.md) A5, A12 and W8, [compliance](compliance.md) row 7 |
+| Result | **Approved for internal team test builds.** Before any build reaches people outside the team: R1. Before public launch: R1-R4 |
+
+**This is not legal advice.** GDPR Art. 15 and 20 points marked **(verify)** go to counsel (lawyer pack L3).
+
+## 1. What passes
+
+| Item | Verdict |
+|---|---|
+| App lock check before anything is read (A12, AL23) | Pass. A cancelled prompt prepares nothing |
+| Works with the health consent off or below the version floor (E13) | Pass, and correct: the right to a copy doesn't depend on consent |
+| Contents: health, settings and consent tables; app lock setting; no outbox, cursors or erase state, no database key, no raw Health samples | Pass. The export uses the same table classification as the erase, and its test fails on an unclassified table, so a new table can't be missed silently |
+| One read transaction | Pass. A sync pass can't change the file halfway through |
+| File in the cache folder; deleted in `finally` when the sheet closes; folder emptied on every start (E14) and in the sign-out and account wipe (A5, E15) | Pass. `_layout.tsx` and `localDataWipe.ts` call `clearExportFolder`. Android `allowBackup: false`. The iOS cache folder is not backed up |
+| Errors not logged ("can carry stored values") | Pass |
+| Server section only when signed in to the owning account, with a reason when missing | Pass. The phone and server copies are kept as separate sections, not merged |
+| `onboarding_state.answers` as stored JSON text | Pass for now. It is complete and readable by a machine. **Should:** parse it into an object when `json_valid`, so the file is easier to reuse (Art. 20) |
+| iOS file protection `complete` not available, so the cache default applies (complete until first unlock) | **Accepted, as a known residual risk.** The file exists only while the share sheet is open on an unlocked phone and is cleared on the next start. Hirao keeps the TODO; if a native option appears, use it |
+| Missing "isn't protected once it leaves the app" line | **OK for internal team builds only**: testers export their own test data and know the file is plain JSON. See R1 |
+
+## 2. Required changes
+
+| # | When | Change | Owner | Why |
+|---|---|---|---|---|
+| R1 | **Before any build outside the team** (external TestFlight or beta) | Either show Halimat's line that the file isn't protected once it leaves the app (PD4), once, before the share sheet opens, together with "Preparing…" instead of the shared "Loading…"; **or** hide the export link behind a flag in those builds | Halimat (copy), Sulaman, Seima (AZ, JA) | Users must know that the copy they share is unencrypted health data; once it leaves the app, the app can't protect it |
+| R2 | Before public launch | **Tombstones must not keep content.** `tombstoneRow` only sets `deleted = 1`, so a check-in, answer or focus the person deleted keeps its full content on the phone, and the export shows it again. Clear the content columns when tombstoning; keep only id, natural key, `deleted`, `updated_at` and `device_id`. Existing tombstones need the same done once, in a migration. Then the export can include tombstones as they are. Gunduz checks the server side too: does a server tombstone keep content? **(verify)** | Hirao, Gunduz | Data minimisation (GDPR Art. 5(1)(c)). Someone who deletes an item expects it gone, not hidden. Sync needs only "this id is deleted" |
+| R3 | Before public launch | **Add the "Export my data" row in Me → Privacy and data** (PD4: before "Delete my health information"), with the same app lock check. Today the export can only be reached from step 1 of the two delete flows | Sulaman | Access to your data must not depend on starting a delete (Art. 15 and 20; W8 says the delete link is an extra, not the way in) |
+| R4 | Before public launch | **Android:** test that the receiving app (Gmail, Drive, Files) gets the whole file. Android's share sheet can return before the receiving app reads the file, and the file is deleted in `finally`. If it fails, delete it on the next start (E14 covers this) instead of straight away on Android | Malik, Sulaman | Functional, but a broken export denies the right to a copy |
+
+**Notes, not blocking:**
+- Both delete flows use the account-delete key (`me.privacy.deleteAccount.exportLine`) for the line and the app lock reason. That's fine if Halimat confirms the same words suit the health delete.
+- **Quit plan (when built):** `quitDate` and `quitPlanStatus` go in the export, and "Delete my health information" removes them (quit-plan 11.1; my ruling 7.1.5). Put them in a table of their own classified `health`, and the classification test then catches them automatically. If they go in `user_settings` (class `setting`), the erase has to clear those two fields itself, as it already does for the health answers in `onboarding_state`.
+- The export creates no analytics event naming the export or its content. I found none in this PR, so keep it that way.
