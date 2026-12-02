@@ -73,6 +73,11 @@ export type ScoringInput = {
     yearsSinceQuit?: number | null
     smokingAtHome: boolean
     smokingDaysLast7?: number | null
+    /**
+     * Set by `tobaccoInputForQuitPlan` for a vape-only user in quit mode who still counts as vape-only (up to the
+     * quit date, or back after 3-of-7 slips). Shows level `quitPlan`; the points stay the vape-only points.
+     */
+    inQuitPlan?: boolean
   }
   fitness?: {
     vo2maxPercentile?: number | null

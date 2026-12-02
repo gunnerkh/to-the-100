@@ -37,7 +37,7 @@ Blocking first. Statuses after my review of Sulaman's wiring PR #119 (branch `su
 ## 2. Scope and approach
 
 **In scope:** Me → Privacy and data → "Delete my health information" (both health states), "Delete my account" (phone-only beta), the health-off dialog's `bodyWithDelete`, every "Turn it on" link, app lock (60 s, cold start, cover, allowlist), quit day 1 on Smoke-free.
-**Server side (#113):** the server erase, the epoch and `delete-account` are Gunduz's pgTAP and Deno tests; this plan now also lists what QA re-runs and adds on the local Supabase stack (section 9). **Out of scope here:** Export my data (its own flow later; only the export line on step 1 is checked, and it is not in the app yet).
+**Server side (#113):** the server erase, the epoch and `delete-account` are Gunduz's pgTAP and Deno tests; this plan now also lists what QA re-runs and adds on the local Supabase stack (section 9). **Out of scope here:** Export my data, which has its own plan since 2 Dec 2026: [export-test-plan.md](export-test-plan.md). Only the export line on step 1 is checked here; Sulaman's #147 adds it to both deletes.
 
 | Level | Tool | What it proves | Who | On main |
 |---|---|---|---|---|
@@ -47,7 +47,7 @@ Blocking first. Statuses after my review of Sulaman's wiring PR #119 (branch `su
 | Edge function | Deno `delete-account/handler.test.ts` (fakes) | Order of steps, 503 when data deletion fails, retries, Apple secret | Gunduz (done) | Needs Deno only |
 | Integration | Jest `test:sync-integration` on the local stack | Two phones and an erase (F14: not written yet) | Sulaman with Gunduz | Needs Docker |
 | End-to-end | Maestro `apps/e2e/flows/privacy-*.yaml` (tags `privacy`, `seed`, `pending`) | The two delete paths on a device, Home afterwards, Turn it on | Malik | Device |
-| Flow checks | Vitest `apps/e2e/src/privacyFlows.test.ts` (in `pnpm test`) | IDs exist in the app (except the named `exportLine`), are in the design, copy equals the design, the two-step rule | Malik (done; app check added in this PR) | Yes |
+| Flow checks | Vitest `apps/e2e/src/privacyFlows.test.ts` (in `pnpm test`) | IDs exist in the app (`exportLine` too since #147, which empties `privacyIdsAwaitingApp`), are in the design, copy equals the design, the two-step rule | Malik (done; app check added in this PR) | Yes |
 | Manual | Device, quiet window (decision 50) | Health re-import, app switcher cover, Face ID and fingerprint, 200% AZ and JA | Malik | Device |
 
 **Entry criteria for removing `pending`** (per flow; steps in section 8): the flow's IDs exist in the app (`privacyFlows.test.ts` green); what it needs is on main (wiring, Export, `bodyWithDelete`); `pnpm test` green; the flow passed once on a device, recorded in a dated run file.
@@ -178,6 +178,14 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 | DA21 | Android back, iOS edge swipe on the done state | Same as Done (Welcome); never back into the deleted app | A5 | H |
 | DA22 | Signed in (fake `deleted`) | `doneBodySignedIn` ("…our servers… within 30 days"); internal builds only before G3 | G3, W6 | H |
 
+**Purged receipt** (Dr. Fatima, vape quit-plan ruling 7.4 E, #144; architecture 5.4.1). The deletion log keeps ids and times for 30 days, so after the unknown state a later status check can answer `not_found` for a receipt that was purged. `not_found` must never be read as "nothing happened" or as "deleted": it triggers an **account check**.
+
+| ID | Steps | Expected | Checklist | Level |
+|---|---|---|---|---|
+| DA23 | Unknown state stored; `account-deletion-status` answers `not_found`; the account check finds the account **gone** | The local wipe finishes; Welcome; `deletedNotice` shown **once** (not again on the next start) | A5, A14 | U (Gunduz, Sulaman), H on the local stack (purge the receipt row by SQL) |
+| DA24 | Same, the account check finds the account **still there** | Nothing deleted on the phone; the data stays; the unknown state shows `unknownBody` again with Try again and Not now | A7, A14, W9 | U, H |
+| DA25 | Same, but **offline** when the check runs | Stays unknown; nothing deleted, nothing changed; no offline or failed body in place of unknown | A14 | U, H (airplane mode) |
+
 ### 4.7 App lock (decision 52)
 
 Moved to its own plan on 2 Dec 2026: [app-lock-test-plan.md](app-lock-test-plan.md) (AL1-AL30, findings L1-L6, the pending `lock-*` flows and `appLockFlows.test.ts`). AL1-AL15 keep their numbers there; DH33 and DA9 are AL19-AL22.
@@ -207,9 +215,9 @@ Moved to its own plan on 2 Dec 2026: [app-lock-test-plan.md](app-lock-test-plan.
 | `privacy-health-off-dialog.yaml` | privacy, seed, pending | D1 | HO1-HO4 |
 | subflows `open-delete-health.yaml`, `delete-health-confirm.yaml`, `delete-account-confirm.yaml` | — | — | Shared steps |
 
-`apps/e2e/src/privacyFlows.test.ts` (runs in `pnpm test`): the privacy flows stay `pending`; they use only the IDs in `privacyTestIds.ts`; **every ID they select (subflows included) exists in `apps/mobile/src`, except the ones named in `privacyIdsAwaitingApp`** (today only `me.deleteHealth.exportLine`), and each named one must still be missing from the app (so its entry goes when Export lands); every proposed ID is used, valid, unique, and the delete-health ones are in Halimat's design table; Delete is tapped only right after step 1's Continue, in every flow; the cancel flow never taps Delete; the account flow cancels at both steps before it deletes and never taps the store link; the asserted copy equals the design and avoids "lost", "wiped", "erased forever", "error"; no flow expects "from today on", and the design no longer has that restart line.
+`apps/e2e/src/privacyFlows.test.ts` (runs in `pnpm test`): the privacy flows stay `pending`; they use only the IDs in `privacyTestIds.ts`; **every ID they select (subflows included) exists in `apps/mobile/src`, except the ones named in `privacyIdsAwaitingApp`** (empty since #147 added `me.deleteHealth.exportLine`; until #147 is on main it holds only that ID), and each named one must still be missing from the app; every proposed ID is used, valid, unique, and the delete-health ones are in Halimat's design table; Delete is tapped only right after step 1's Continue, in every flow; the cancel flow never taps Delete; the account flow cancels at both steps before it deletes and never taps the store link; the asserted copy equals the design and avoids "lost", "wiped", "erased forever", "error"; no flow expects "from today on", and the design no longer has that restart line.
 
-**IDs from the design** (other-screens test ID table), all set by Sulaman's screen except `.exportLine`: `me.privacy.deleteHealth`, `me.deleteHealth` and its parts, `me.deleteHealthConfirm` and its parts, `me.deleteHealth.state.done`, `me.deleteHealth.done.*`. **Proposed by me and used by Sulaman** (#111, #112; not in the design table yet, F2): `me.privacy.deleteAccount`, `me.deleteAccount` with `.back`, `.title`, `.storeNotice`, `.storeLink`, `.continue`, `.cancel`, and `me.deleteAccountConfirm` with `.confirm`, `.keep`. Sulaman's further IDs (not used by a flow yet) are listed in [e2e 3](e2e.md#f15-test-ids-malik-1-dec-2026-on-main-since-112). **From the app:** Home's "Turn it on" is the score card button `home.score.state.off`; the consent screen is `snap.healthConsent`. Halimat's `lock.*` IDs stay registered for the app lock work.
+**IDs from the design** (other-screens test ID table), all set by Sulaman's screen (`.exportLine` since #147): `me.privacy.deleteHealth`, `me.deleteHealth` and its parts, `me.deleteHealthConfirm` and its parts, `me.deleteHealth.state.done`, `me.deleteHealth.done.*`. **Proposed by me and used by Sulaman** (#111, #112; not in the design table yet, F2): `me.privacy.deleteAccount`, `me.deleteAccount` with `.back`, `.title`, `.storeNotice`, `.storeLink`, `.continue`, `.cancel`, and `me.deleteAccountConfirm` with `.confirm`, `.keep`. Sulaman's further IDs (not used by a flow yet) are listed in [e2e 3](e2e.md#f15-test-ids-malik-1-dec-2026-on-main-since-112). **From the app:** Home's "Turn it on" is the score card button `home.score.state.off`; the consent screen is `snap.healthConsent`. Halimat's `lock.*` IDs stay registered for the app lock work.
 
 ## 6. Dr. Fatima's checklist → cases
 
@@ -279,11 +287,11 @@ Then, in this order (each step only after the one before is green):
 | 2 | Unit and component tests | `pnpm --filter @tothe100/mobile test`, then `pnpm test` at the root | Green |
 | 3 | Build | Quiet-window plan section 2 (development build, `EXPO_PUBLIC_E2E_SEED=1`, **no** `EXPO_PUBLIC_SUPABASE_URL`: phone-only, `server: null`) | Debug APK, Metro with the seed flag |
 | 4 | Flows that don't need the wiring first | `r --include-pending --flow privacy-delete-health-cancel`, `r --include-pending --flow privacy-delete-account` | `-cancel` PASS. `-account` now ends through the done state (F19), so it passes only once Sulaman builds it |
-| 5 | Delete with health on | `r --include-pending --flow privacy-delete-health-on` | PASS up to the `me.deleteHealth.exportLine` step, which fails until Export adds the line. Record "PASS except exportLine (waits for Export)". Don't remove the step to make it pass |
+| 5 | Delete with health on | `r --include-pending --flow privacy-delete-health-on` | With #147 on main: PASS, including `me.deleteHealth.exportLine` (asserted, not tapped; tapping is `export-links-on-deletes.yaml`). Without #147: PASS up to that step; record "PASS except exportLine (waits for #147)". Don't remove the step to make it pass |
 | 6 | Delete with health off | `r --include-pending --flow privacy-delete-health-off` | Fails at the dialog body until `bodyWithDelete` lands (F6). With it: PASS, including "Turn it on" → consent → building, not the old number |
 | 7 | Manual on the same build | DH12, DH13 (tap outside), DH26-DH28, DH31, DA5 (in part, F12), DA6, DA8, TO1, TO5; screenshots EN, AZ, JA at default and 200% | As in section 4 |
 | 8 | Remove `pending`, per flow | In the flow file, delete the `- pending` line under `tags:`. In `privacyFlows.test.ts`, replace the "is pending until F15 lands" case with an explicit list of the flows still pending, so the test still fails if a flow loses `pending` by mistake | Only for flows that passed in 4-6 on a device. `-cancel` and `-account` can go first |
-| 9 | When Export lands | Remove `me.deleteHealth.exportLine` from `privacyIdsAwaitingApp` (the test fails until you do); run step 5 again | `privacy-delete-health-on` PASS completely; remove its `pending` |
+| 9 | After #147 (export link on both deletes) | Done in #147: `me.deleteHealth.exportLine` left `privacyIdsAwaitingApp`; `privacy-delete-health-on` keeps `pending` until it passes once on a device (#147). Then run step 5 | `privacy-delete-health-on` PASS completely; remove its `pending`. The link itself: [export test plan](export-test-plan.md) EX30-EX34 |
 | 10 | When `bodyWithDelete` lands | The copy PR updates `health-off-promise.yaml` (its body assertion) in the same change; run step 6 and `health-off-promise` | Both PASS; remove `pending` from `-off` |
 | 11 | Record | Dated `docs/qa/e2e-run-<date>.md`; e2e.md section 1 tables; this section | — |
 
@@ -321,7 +329,7 @@ The founder approved the build gate. Testers outside the team get a build only w
 | G1.3 | The key exists in EN, AZ and JA | `packages/core-i18n` (Seima): `bodyWithDelete` in all three, reviewed through the glossary workflow; string checks pass | All three present, Seima's review recorded |
 | G1.4 | The flows agree | `health-off-promise.yaml` body line updated in the same PR (F6); `pnpm --filter @tothe100/e2e test` green | Green, no assertion removed |
 | G1.5 | On a device | `r --include-pending --flow privacy-health-off-dialog`, `r --include-pending --flow privacy-delete-health-off`, `r --flow health-off-promise` | All PASS (EN); dialog screenshots in AZ and JA at default and 200% (HO6) |
-| G1.6 | The deletes themselves | `r --include-pending --flow privacy-delete-health-on` (PASS except `exportLine` while Export isn't in the app, recorded as such), `privacy-delete-health-cancel`, `privacy-delete-account` | PASS |
+| G1.6 | The deletes themselves | `r --include-pending --flow privacy-delete-health-on` (full PASS with #147 on main; without it, PASS except `exportLine`, recorded as such), `privacy-delete-health-cancel`, `privacy-delete-account` | PASS |
 | G1.7 | Decision 58 wording | Step 1's `restartLine` is Halimat's new line (sleep from now on, steps from tomorrow) in EN, AZ, JA, with Dr. Fatima's review; `privacy-delete-health-on` asserts it | True (Halimat's PR) |
 
 ### 10.2 F16: the unknown state says something
@@ -354,4 +362,4 @@ F16 blocks a hosted (signed-in) build, not the phone-only beta: the state can't 
 | E.5 | `pending` removed only from the privacy flows that passed on this run (section 8 step 8), with the explicit still-pending list in `privacyFlows.test.ts` | My follow-up PR |
 | E.6 | Dr. Fatima's written sign-off on the wired deletes (her checklist section 8), `bodyWithDelete` AZ/JA and the decision 58 wording | In the PR |
 
-**Not part of this gate** (recorded, not blocking a team-and-founder test build): Export my data (`exportLine`), app lock (4.7), F12 (app lock setting and export folder on wipe), F14 (two-phone integration case), the hosted-only rows (DA10, DA22, section 9).
+**Not part of this gate** (recorded, not blocking a team-and-founder test build): Export my data (its own plan, [export-test-plan.md](export-test-plan.md); decision 56), app lock (4.7), F12 (app lock setting and export folder on wipe), F14 (two-phone integration case), the hosted-only rows (DA10, DA22, section 9).

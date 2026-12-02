@@ -32,7 +32,7 @@ From the repo root. Paste the last lines of each into the record.
 | 3.2 | `pnpm --filter @tothe100/mobile test` | Green; includes `deleteFlows.test.ts` (unknown never becomes offline or failed) and `deleteScreens.test.tsx` | G1.1, F16.2 |
 | 3.3 | `grep -rn "healthOff.body'" apps/mobile/src` and `grep -rn "bodyWithDelete" apps/mobile/src/components/PrivacySection` | No use of the old `body` key; the dialog renders `bodyWithDelete`; no TODO(Seima) left there | G1.2 |
 | 3.4 | `grep -n "bodyWithDelete\|unknownTitle\|unknownBody\|doneTitle" packages/core-i18n/src/consts/{en,az,ja}.ts` | All present in all three; Seima's review recorded in #131 | G1.3, F16.1 |
-| 3.5 | `pnpm --filter @tothe100/e2e test` | Green; `privacyIdsAwaitingApp` holds only `me.deleteHealth.exportLine`; the phase, text and debug-link waiting lists are empty | G1.4, F16.1, D.1 |
+| 3.5 | `pnpm --filter @tothe100/e2e test` | Green; `privacyIdsAwaitingApp` empty if #147 (export link) is in the evening's commit, otherwise it holds only `me.deleteHealth.exportLine`; the phase, text and debug-link waiting lists are empty | G1.4, F16.1, D.1 |
 | 3.6 | Dr. Fatima's written sign-off on the wired deletes, `bodyWithDelete` AZ/JA and the decision 58 wording | Linked in the record (the PR comments of #126 and #131) | E.6 |
 
 ## 4. The privacy flows on the device (about 45 minutes)
@@ -45,7 +45,7 @@ All seven are `pending` and `seed`, so each needs `--include-pending` and the de
 | 4.2 | `r --include-pending --flow privacy-health-off-dialog` | PASS: the dialog says `bodyWithDelete` (never the interim body), Keep on, the delete row is there, turning off deleted nothing | G1.5 |
 | 4.3 | `r --flow health-off-promise` | PASS (not pending; asserts `bodyWithDelete` since #131) | G1.5 |
 | 4.4 | `r --include-pending --flow privacy-delete-health-off` | PASS, including "Turn it on" → consent → building, not the old number | G1.5 |
-| 4.5 | `r --include-pending --flow privacy-delete-health-on` | **"PASS except exportLine"**: every step passes up to `me.deleteHealth.exportLine`, which fails until Export adds it (decision 56). Record it in those words; don't remove the step. The `restartLine` assertion is the decision 58 wording (G1.7) | G1.6, G1.7 |
+| 4.5 | `r --include-pending --flow privacy-delete-health-on` | With #147 in the evening's commit: **PASS**, including `me.deleteHealth.exportLine` (asserted, not tapped). Without #147: **"PASS except exportLine"**, every step up to that one; record it in those words. Never remove the step. The `restartLine` assertion is the decision 58 wording (G1.7) | G1.6, G1.7 |
 | 4.6 | `r --include-pending --flow privacy-delete-account` | PASS: two steps, cancel at both, then done → Done → Welcome; a restart stays on Welcome | G1.6, D.2 |
 | 4.7 | `r --include-pending --flow privacy-delete-account-done` | PASS: part 1 no plan line; part 2 (`account-delete-fake?scenario=noAccount&storePlan=active`) plan line and store link, never tapped | D.2 |
 | 4.8 | `r --include-pending --flow privacy-delete-account-unknown` | PASS: `noAnswer` → unknown, Try again → unknown again (never offline or failed), Not now keeps the number; `noAnswerThenDeleted` → unknown → Try again → done → Welcome | F16.3 |
@@ -160,7 +160,7 @@ These rows are recorded but don't block the phone-only gate (F15 plan 10, "Not p
 3. **The verdict**, one line: "**Gate: PASS** at `<commit>`: the first internal build may go to testers." or "**Gate: FAIL** at `<commit>`: rows `<…>`; owners `<…>`." A "Not run" on a blocking row is a fail for the gate.
 
 **Then, in one follow-up PR of mine (same evening or next morning):**
-- **Un-pend** each privacy flow that passed in section 4: delete its `  - pending` line under `tags:`. Expected to leave `pending`: `privacy-delete-health-cancel`, `privacy-health-off-dialog`, `privacy-delete-health-off`, `privacy-delete-account`, `privacy-delete-account-done`, `privacy-delete-account-unknown`. **Stays pending:** `privacy-delete-health-on` (Export, decision 56).
+- **Un-pend** each privacy flow that passed in section 4: delete its `  - pending` line under `tags:`. Expected to leave `pending`: `privacy-delete-health-cancel`, `privacy-health-off-dialog`, `privacy-delete-health-off`, `privacy-delete-account`, `privacy-delete-account-done`, `privacy-delete-account-unknown`. `privacy-delete-health-on` also leaves `pending` if it passed fully (needs #147 in the commit, which kept the tag until one device pass); otherwise it **stays pending**.
 - In `apps/e2e/src/privacyFlows.test.ts`, replace the "is pending until F15 lands" case with an explicit list (`['privacy-delete-health-on.yaml']` plus any flow that failed), checked both ways, so a flow can't lose `pending` by mistake and a passing one can't stay pending silently (F15 plan 8, step 8).
 - Update [e2e.md section 1](e2e.md#1-what-is-there) (privacy row) and section 7 (the run summary), [F15 plan 10](f15-test-plan.md#10-build-gate-checklist-g1-f6-f16-what-i-check-after-sulamans-last-pr) (results), and tell Kataoka the verdict for `docs/process/status.md`.
 - Each failure gets an issue-style entry in the record: steps to reproduce, expected, actual, screenshot, owner.

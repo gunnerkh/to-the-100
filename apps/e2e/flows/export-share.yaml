@@ -1,0 +1,58 @@
+# Export my data, the main path and cancel (story PD4; F15 plan 4; export test plan EX1-EX5, EX8).
+# Expected:
+#   - Me → Privacy and data: "Export my data" is there, before "Delete my health information" (other-screens Me 5).
+#   - Tap: "Preparing…", then the phone's share sheet with one file `tothe100-export-YYYY-MM-DD.json`.
+#   - Back (cancel the share sheet): back on Privacy and data, no message, no failed state; Home keeps its number
+#     (exporting never changes data).
+#   - Twice in a row works the same (the first file was removed when the sheet closed, F15 plan 4 "File handling").
+# File contents: not visible to Maestro; checked with `pnpm --filter @tothe100/e2e export:check` on a pulled copy
+# (export test plan 5). Health off and below the consent floor (E13): RNTL and by hand (EX9).
+# PENDING until Sulaman wires the Export button (decision 60). Tag `seed`: --dev-server.
+appId: com.tothe100.app
+name: Export my data - Preparing, share sheet, cancel, again
+tags:
+  - export
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+- runFlow: subflows/open-export.yaml
+- runFlow: subflows/export-share-and-close.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- assertNotVisible:
+    id: me.privacy.export.tryAgain
+- assertNotVisible:
+    text: '(?i).*\berror\b.*'
+
+# Again: the same.
+- tapOn:
+    id: me.privacy.export
+- runFlow: subflows/export-share-and-close.yaml
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+
+# Nothing changed.
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000

@@ -112,9 +112,24 @@ export const isCurrentSmoker = (input: ScoringInput, config: ScoringConfig): boo
   if (tobacco.status === 'current') return true
   if (tobacco.status !== 'formerSmoker') return false
 
+  return slipsEndQuitMode(yearsSinceQuit(input), tobacco.smokingDaysLast7 ?? 0, config)
+}
+
+/**
+ * The 3-of-7 rule (spec 6.3): within the quit-mode year, enough slip days in the last 7 send the user back to their
+ * status before the plan (current for a smoker, vape-only for a vaper).
+ */
+export const slipsEndQuitMode = (yearsSinceQuit: number, slipDays: number, config: ScoringConfig): boolean => {
   const rules = config.smokeFree
-  const smokingDays = clampTo(tobacco.smokingDaysLast7 ?? 0, config.inputRanges.daysPerWeek)
-  return yearsSinceQuit(input) < rules.quitModeYears && smokingDays >= rules.quitModeSmokingDaysForCurrent
+  const days = clampTo(slipDays, config.inputRanges.daysPerWeek)
+  return yearsSinceQuit < rules.quitModeYears && days >= rules.quitModeSmokingDaysForCurrent
+}
+
+/** Level `quitPlan`: a current smoker (quit mode included), or a vape-only user in quit mode (decision 59). */
+export const showsQuitPlan = (input: ScoringInput, config: ScoringConfig): boolean => {
+  const tobacco = input.tobacco
+  if (tobacco?.status === 'vapeOnly' && tobacco.inQuitPlan === true) return true
+  return isCurrentSmoker(input, config)
 }
 
 export const scoreFitness = (input: ScoringInput, config: ScoringConfig): Components<'fitness'> => {

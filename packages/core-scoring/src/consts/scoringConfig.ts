@@ -36,6 +36,12 @@ export type ScoringConfig = {
    * "Method version {version} · {date}", formatted per locale (architecture 6.1).
    */
   releasedOn: string
+  /**
+   * What changed in how scores are calculated in this version, one plain line per change, for the team and the
+   * method page. The user-facing "Scoring updated" lines are written from these and translated in the content file
+   * (`scoreChanges.<version>`, pillar detail), not read from here.
+   */
+  releaseNotes: readonly string[]
   minPillarsForScore: number
   levels: { good: number; great: number }
   weights: Record<PillarId, number>
@@ -135,7 +141,11 @@ const defaultAlcohol: CountryAlcoholConfig = {
 /** Scoring config v1. Values marked provisional in the scoring spec need advisor sign-off. */
 export const scoringConfigV1: ScoringConfig = {
   version: 'v1',
-  releasedOn: '2026-11-30',
+  releasedOn: '2026-12-02',
+  releaseNotes: [
+    'Smoke-free, quit mode (decision 54): the quit date still scores as smoking (0, level quitPlan); from the next check-in day (04:00) the user counts as quit less than 1 year, with the 1, 5 and 15-year steps on the anniversaries of the quit date. Smoking on 3 or more of the last 7 days within the first year counts as current again; the quit date itself is not counted.',
+    'Smoke-free, quit mode for vape-only users (decision 59, Dr. Fatima 2 Dec 2026): up to and including the quit date the vape-only points stay (level quitPlan), so starting a plan never lowers the score. From the next check-in day the same steps as for smokers apply. Slips on 3 or more of the last 7 days within the first year count as vape-only again, never as current.',
+  ],
   minPillarsForScore: 6,
   levels: { good: 0.45, great: 0.8 },
   weights: {

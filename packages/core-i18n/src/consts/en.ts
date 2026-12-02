@@ -1489,6 +1489,17 @@ export const en = {
         row: 'App lock',
         helper: "Asks for your phone's screen lock when you open the app, or come back after 1 minute away.",
       },
+      // F15 Export my data (PD4; Halimat, other-screens "Export my data", 2 Dec 2026; HW and LEGAL on `notProtected`,
+      // signed off by Dr. Fatima, #144). `linkWords` must appear exactly once, word for word, in both `exportLine` values.
+      export: {
+        row: 'Export my data',
+        helper: 'One file with the information the app keeps about you.',
+        notProtected: 'When you share or save the file, the app no longer protects it. Anyone who has the file can read it.',
+        preparing: 'Preparing your file…',
+        failed: "Your file couldn't be prepared. Nothing was changed.",
+        authReason: "Confirm it's you to export your data.",
+        linkWords: 'export your data',
+      },
       // Consent ruling 3 (Halimat's final English, docs/design/other-screens.md "Consent ruling copy").
       healthData: 'Health information for your score',
       healthDataHelper: 'Used only to build your score and suggestions.',
@@ -1511,7 +1522,7 @@ export const en = {
         cancel: 'Keep on',
       },
       // F15 (Halimat's English, docs/design/other-screens.md "Delete my health information"; Dr. Fatima checked it,
-      // 1 Dec 2026). `exportLine` waits for Export my data.
+      // 1 Dec 2026). `exportLine` shows once Export my data is wired.
       deleteHealth: {
         row: 'Delete my health information',
         rowHelper: 'Your account and settings stay.',
@@ -1540,6 +1551,7 @@ export const en = {
         // steps come back from the next midnight, sleep from now. No "tomorrow" (wrong between 00:00 and 03:59).
         restartLine:
           'Your score will start again from the beginning. The app will copy sleep from {healthApp} again from now on, and steps from the next full day, starting at midnight. To stop that, turn off health information first.',
+        exportLine: 'To keep a copy, export your data first.',
         undoLine: "This can't be undone.",
         continue: 'Continue',
         cancel: 'Cancel',

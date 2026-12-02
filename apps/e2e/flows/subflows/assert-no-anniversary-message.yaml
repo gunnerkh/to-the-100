@@ -1,0 +1,15 @@
+# Decision 61 and Dr. Fatima's ruling 7.1 row 4: the plan ends with no message of any kind: no toast, sheet or banner,
+# no "congratulations", "one year", "milestone", "well done" or "anniversary", no health-benefit line. "Quit 1 year
+# ago" (the area status) is not a message and is allowed. Run on Home and on area detail after the finish.
+appId: com.tothe100.app
+---
+- assertNotVisible:
+    id: quit.toast
+- assertNotVisible:
+    id: quit.stop
+- assertNotVisible:
+    id: quit.screen
+- assertNotVisible:
+    text: '(?i).*\b(congratulations|congrats|well done|milestone|anniversary|one year|a year smoke-free|a year vape-free)\b.*'
+- assertNotVisible:
+    text: '(?i).*\b(risk has|lungs|added years|years to your life)\b.*'
