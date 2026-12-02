@@ -1,4 +1,4 @@
-import { assertEquals } from '@std/assert'
+import { assertEquals, assertRejects } from '@std/assert'
 import type { LogEvent } from '../_shared/http.ts'
 import { supabaseDeletionReceiptLookup } from '../_shared/accountDeletion.ts'
 import { createAccountDeletionStatusHandler, receiptHashOf } from './handler.ts'
@@ -7,7 +7,7 @@ import { createAccountDeletionStatusHandler, receiptHashOf } from './handler.ts'
 const receipt = 'q4kWzVYJb3n6xGfS0aT1mPZ8cLrE2dHuN7oKiQyB5wA'
 const otherReceipt = 'Zz9yXw8vUt7sRq6pOn5mLk4jIh3gFe2dCb1aZ0yXw8v'
 
-const setup = (options: { stored?: readonly string[]; fail?: boolean } = {}) => {
+const setup = (options: { stored?: readonly string[]; registered?: readonly string[]; fail?: boolean; failRequested?: boolean } = {}) => {
   const lookups: string[] = []
   const logs: LogEvent[] = []
   const handler = createAccountDeletionStatusHandler({
@@ -16,6 +16,11 @@ const setup = (options: { stored?: readonly string[]; fail?: boolean } = {}) => 
         lookups.push(hash)
         if (options.fail) throw new Error('database down')
         return (options.stored ?? []).includes(hash)
+      },
+      requested: async (hash) => {
+        lookups.push(`requested:${hash}`)
+        if (options.failRequested) throw new Error('database down')
+        return (options.registered ?? []).includes(hash)
       },
     },
     log: (event) => logs.push(event),
@@ -51,6 +56,28 @@ Deno.test('an unknown receipt answers not_found, with the same status code and k
   assertEquals(missingBody, { status: 'not_found' })
   assertEquals(Object.keys(missingBody), Object.keys(foundBody))
   assertEquals(missing.headers.get('access-control-allow-origin'), null)
+})
+
+Deno.test('ruling 7.4 E: a registered receipt with no deletion answers pending; deleted wins; same code and keys', async () => {
+  const hash = await receiptHashOf(receipt)
+  const { handler, lookups } = setup({ registered: [hash] })
+  const pending = await handler(postReceipt(receipt))
+  assertEquals(pending.status, 200)
+  const body = await pending.json()
+  assertEquals(body, { status: 'pending' })
+  assertEquals(Object.keys(body), ['status'])
+  assertEquals(lookups, [hash, `requested:${hash}`])
+
+  const both = setup({ stored: [hash], registered: [hash] })
+  assertEquals(await (await both.handler(postReceipt(receipt))).json(), { status: 'deleted' })
+  assertEquals(both.lookups, [hash], 'requested is not asked once the receipt is found')
+})
+
+Deno.test('ruling 7.4 E: a failed registration lookup is 503, never not_found', async () => {
+  const { handler } = setup({ failRequested: true })
+  const response = await handler(postReceipt(receipt))
+  assertEquals(response.status, 503)
+  assertEquals(await response.json(), { status: 'unavailable' })
 })
 
 Deno.test('a session header changes nothing (the answer depends on the receipt only)', async () => {
@@ -106,12 +133,12 @@ Deno.test('503 when the lookup fails', async () => {
 
 Deno.test('the logger never receives the receipt or its hash', async () => {
   const hash = await receiptHashOf(receipt)
-  const runs = [setup({ stored: [hash] }), setup(), setup({ fail: true })]
+  const runs = [setup({ stored: [hash] }), setup(), setup({ fail: true }), setup({ registered: [hash] })]
   for (const { handler } of runs) await handler(postReceipt(receipt))
   const { handler: badHandler, logs: badLogs } = setup()
   await badHandler(postReceipt(`${receipt}x`))
   const logged = [...runs.flatMap(({ logs }) => logs), ...badLogs]
-  assertEquals(logged.length, 4)
+  assertEquals(logged.length, 5)
   for (const event of logged) {
     for (const value of Object.values(event)) {
       const text = String(value)
@@ -120,7 +147,7 @@ Deno.test('the logger never receives the receipt or its hash', async () => {
   }
   assertEquals(
     logged.map((event) => [event.found, event.code]),
-    [[true, null], [false, null], [null, 'store_failed'], [null, 'bad_request']],
+    [[true, null], [false, null], [null, 'store_failed'], [false, null], [null, 'bad_request']],
   )
 })
 
@@ -140,4 +167,10 @@ Deno.test('the Supabase lookup calls account_deletion_receipt_found with the has
     await lookup.found(hash).catch(() => (failures += 1))
   }
   assertEquals(failures, 2)
+
+  requests.length = 0
+  assertEquals(await supabaseDeletionReceiptLookup(env, fakeFetch(true)).requested(hash), true)
+  assertEquals(requests[0], { url: 'http://db.test/rest/v1/rpc/account_deletion_request_found', body: { p_hash: `\\x${hash}` } })
+  await assertRejects(() => supabaseDeletionReceiptLookup(env, fakeFetch(null)).requested(hash))
+  await assertRejects(() => supabaseDeletionReceiptLookup(env, fakeFetch({}, 500)).requested(hash))
 })

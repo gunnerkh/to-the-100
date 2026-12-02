@@ -11,11 +11,21 @@ import { json, type Logger, readBodyWithLimit } from '../_shared/http.ts'
  * Both answers have the same status code and keys and name no user. 400 for anything but exactly one well-formed
  * `receipt`, 405 for other methods, 413 over 256 bytes, 503 when the lookup fails. No CORS headers (the phone is not a
  * browser). Logs carry `found` or a code, never the receipt or its hash.
+ *
+ * Dr. Fatima's ruling 7.4 E (2 Dec 2026): the phone registers the hash with its live account before it sends the delete
+ * (`register_account_deletion`), and that registration is deleted with the account's data. So there are three answers:
+ *   200 `{"status": "pending"}`   registered, the account's data still exists (the delete has not run, or not yet);
+ *   200 `{"status": "not_found"}` neither a deletion nor a registration: the account's data is gone (the receipt row was
+ *                                 purged after 1 year, or another phone deleted the account).
  */
 
-/** `account_deletion_receipt_found` (service role). `receiptHash` is 64 lowercase hex characters. */
+/**
+ * `account_deletion_receipt_found` and `account_deletion_request_found` (service role). `receiptHash` is 64 lowercase
+ * hex characters. `requested` is asked only when `found` is false.
+ */
 export type DeletionReceiptLookup = {
   found: (receiptHash: string) => Promise<boolean>
+  requested: (receiptHash: string) => Promise<boolean>
 }
 
 export type AccountDeletionStatusDeps = {
@@ -58,13 +68,15 @@ export const createAccountDeletionStatusHandler = (deps: AccountDeletionStatusDe
   const receipt = parseReceipt(text)
   if (receipt === null) return badRequest(deps.log)
 
-  let found: boolean
+  let status: 'deleted' | 'pending' | 'not_found'
   try {
-    found = await deps.receipts.found(await receiptHashOf(receipt))
+    const hash = await receiptHashOf(receipt)
+    if (await deps.receipts.found(hash)) status = 'deleted'
+    else status = (await deps.receipts.requested(hash)) ? 'pending' : 'not_found'
   } catch {
     deps.log({ event: 'account_deletion_status', found: null, code: 'store_failed' })
     return json(503, { status: 'unavailable' })
   }
-  deps.log({ event: 'account_deletion_status', found, code: null })
-  return json(200, { status: found ? 'deleted' : 'not_found' })
+  deps.log({ event: 'account_deletion_status', found: status === 'deleted', pending: status === 'pending', code: null })
+  return json(200, { status })
 }
