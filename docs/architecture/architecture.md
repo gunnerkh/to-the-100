@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -142,7 +142,7 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 | `health_numbers` | Type, value, unit, measured date, target-range answer, source |
 | `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes, completed at (5.3.4) |
 | `periodic_answers` | WHO-5, purpose, close people, groups, waist, typed weight (5.3.4 decision 4), with dates |
-| `tobacco` | Status, quit date, products, smoking at home, quit-mode events |
+| `tobacco` | The current tobacco answer and the quit plan: status (`never`, `former`, `current`, `quitting`), quit date, products, smoking at home, answered on (6.3). Not built yet; until it is, the answer lives in `onboarding_state` |
 | `extras` | Day, extra type (non-food Extras only) |
 | `focus` | Week, pillar, action, progress days, dismissed pillars |
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions |
@@ -653,6 +653,8 @@ Original notes:
 
 ### 6.2 Quit plan for vape-only users (decision 59): scoring note (2 Dec 2026, Hirao)
 
+**Status (2 Dec 2026, round 22): built in `core-scoring`** as described below, with one difference: `baseline` is optional and defaults to `current`, so today's app call site keeps compiling and behaves as before until Sulaman passes the baseline. Also added: `quitPlanBaselineFor(status)` (the baseline, or `null` when no plan can start), `tobaccoInputForFinishedQuitPlan` and `quitPlanEndingFor` (6.3). Config v1 now carries `releaseNotes` (decisions 54 and 59) and `releasedOn: 2026-12-02`. Scoring spec 6.3 already has Dr. Fatima's vaper bullet. Spec section 11 (the `releasedOn` example and its "30 Nov 2026" note) is now out of date: Kataoka updates it with sections 7, 9 and 12.
+
 **Source:** Dr. Fatima's ruling of 2 Dec 2026 (`docs/compliance/vape-quit-plan-ruling-2026-12-02.md`, branch `fatima-vape-quit-ruling`, not merged when this was written; her wording rules wherever this note differs). Decision 59 (branch `kataoka-decisions-59-60`): the quit plan covers vapers, with the same date flow as smokers.
 
 **Today, checked in the code:** a vaper with a quit date gets no quit-mode scoring at all. `apps/mobile/src/checkInScore.ts` `tobaccoFor` applies `tobaccoInputForQuitPlan` only when `base.status === 'current'`, so a vaper stays at 3 (`vapeOnly`) for ever, whatever the quit date. In `core-scoring`, level `quitPlan` comes only from `isCurrentSmoker`, and the 3-of-7 slip rule in `isCurrentSmoker` turns a `formerSmoker` into `current` (0). Both are wrong for a vaper under the ruling.
@@ -688,6 +690,70 @@ A slip is any day with any tobacco or nicotine use. The check-in's "I slipped" d
 **App call site (Sulaman, with the quit-plan screen, decision 60 order):** `checkInScore.ts` `tobaccoFor`. Change the guard to `base.status === 'current' || base.status === 'vapeOnly'` and pass `baseline: base.status`. Keep the consent gate (`if (!base) return undefined`). `firstScore.ts` is unchanged. Wiring tests: a vaper with quit date 2 Dec gets 3 at 23:00 on 2 Dec and 03:59 on 3 Dec, and 6 at 04:00 on 3 Dec; 3 slips in 7 days give 3, not 0. About 0.25 day, inside the quit-plan screen work.
 
 **Copy (not engine):** Halimat writes the vaper lines within the ruling's section 4 limits ("vape-free days", never "smoke-free days" for a vaper; no comparative claims). Dr. Fatima signs off, Seima does AZ/JA, keeping 電子たばこ and 加熱式たばこ apart. Malik's copy check: no "smoke-free days" string is shown when the baseline is `vapeOnly`.
+
+### 6.3 Quit plan: storage, finished plans and the anniversary end (2 Dec 2026, Hirao)
+
+**Sources:** [quit-plan screen](../design/quit-plan.md) 6.2 and build notes 11.1, 11.4; founder decisions 61 (the plan ends quietly at the first anniversary, no message) and 62 (no buddy prompt in the quit plan); Dr. Fatima's vape quit-plan ruling, section 6 item 3 and section 7 (PR #144, not merged when this was written; her text rules where this differs).
+
+#### 1. Where the plan is stored: the `tobacco` record, not `user_settings`
+
+**Decision:** the quit plan is two fields of the user's tobacco record: `status` and `quit_date`. Locally that is a new `tobacco` table in `platform-storage` (encrypted SQLite, one live row per user); on the server it is the existing `public.tobacco`. Nothing else is stored: no plan id, no "finished" flag, no "auto-finished" flag (ruling 7).
+
+**Why not `user_settings`** (the suggestion in quit-plan 11.1): `user_settings` syncs **without** the health-data consent and holds only the consent market, with a pgTAP column allow-list that fails on any other column (13.4, C3). A quit date is health data. Putting it there would send it to the server without consent and break C3.
+
+**Why `tobacco`:** the server table has been in place since #4. It has `status` (`never`, `former`, `current`, `quitting`), `quit_date`, `products` and `smoking_at_home`, and one live row per user (`tobacco_user_live_key`). It is a `platform-sync` table with `edit` merge, so last write wins (5.3). It is gated by the health consent in `sync_push`/`sync_pull` (13.4). It is in the export and the account deletion (`secure_user_table`), and in "Delete my health information" on the server and on a second phone (`health_erase`, F14). So "stored under the health-data consent; synced; exported; deleted by both deletes" (quit-plan 11.1) needs no new mechanism. It also puts the plan and the tobacco answer in one record, which is what makes "a later change in Me wins" (ruling 6, item 3b) automatic: there is only one answer.
+
+**The row in each state:**
+
+| State | `status` | `quit_date` | `answered_on` |
+|---|---|---|---|
+| No plan (smoker or vaper) | `current` | null | the answer's day |
+| Plan active (ahead, day 1, day 2 and on) | `quitting` | the quit date | the day the plan was set or the date last changed |
+| Finished: "Yes, keep my quit date" | `former` | kept | the stop check-in day |
+| Finished by the anniversary, few slips | `former` | kept | the anniversary |
+| Stopped, "No, not right now", or the anniversary with 3 or more slips | `current` | null | that day (the anniversary for the automatic case) |
+| Changed in Me | whatever the new answer is | null unless a plan is started | that day |
+
+- **Smoker or vaper** is never stored separately. It comes from `products`: the baseline is `quitPlanBaselineFor(tobaccoStatusFor('current', products))`, so heated tobacco is `current` (ruling 1).
+- **Two new columns** (Gunduz, migration plus pgTAP): `answered_on date` (the check-in day of the latest tobacco answer, which starts the 13-month re-check, scoring spec 5) and `stopped_ago text` (the onboarding "when did you stop" bucket, so a `former` answer without a plan can live in the same row). Both are nullable. The export test (15) gains them.
+- **One tobacco answer from now on.** Onboarding completion and every Me change write the `tobacco` row. On the first start after this ships, the app copies the onboarding answer into the row once, with `answered_on` = the onboarding completion day. The scoring base reads the row. `firstScore.ts` keeps the onboarding answer only for the first score, before the row exists.
+- **Local "Delete my health information"** (`healthErase.ts`) clears the local `tobacco` row in the same transaction that resets `onboarding_state.$.tobacco`. The server side is already covered.
+- **Never shared** (decision 62): the plan, its day count and its slips are not in `shared_status`, and there is no buddy prompt anywhere in the flow. Event names stay neutral (quit-plan 1.6).
+
+#### 2. How each state is scored (quit-plan 11.4)
+
+The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` calls. The app does no date maths of its own.
+
+| Row | Scoring input |
+|---|---|
+| `quitting` | `tobaccoInputForQuitPlan({ quitDate, checkInDay, smokingAtHome, checkInDays, baseline })` (6.1, 6.2) |
+| `former` with `quit_date` (a finished plan) | `tobaccoInputForFinishedQuitPlan({ quitDate, checkInDay, smokingAtHome })`: former user, whole years from the quit date (the same 1, 5 and 15-year anniversaries), **no slip rule**, never level `quitPlan` |
+| Anything else | As today: `tobaccoStatusFor` plus `yearsSinceQuitFor(stopped_ago)` |
+
+- From day 2 to the anniversary, a finished plan scores exactly what an active plan with no slips scores (tested), so "Yes, keep my quit date" never moves the score that day.
+- **The 13-month re-check** counts from `answered_on`. After that the tobacco answer is past its validity and is asked again (scoring spec 5). The question in Me replaces the row, plan included.
+- **Weekly focus:** the app excludes Smoke-free only while the row is `quitting` (spec section 9, Kataoka's edit). A finished plan is an ordinary former-user answer.
+
+#### 3. The anniversary end (decision 61, ruling section 7)
+
+- **When:** the first check-in day, from 04:00, that is a full year (`quitModeYears`) after the quit date. The date maths are the same as `yearsSinceQuit`, so the plan ends on the same day the score steps up. It is not "day 365": over a 29 February the two differ, and a 29 February quit date ends on 1 March. Built as `quitPlanEndingFor({ quitDate, checkInDay, checkInDays })` in `core-scoring`.
+- **Worked out on read, no timer.** No background task, no notification and no server job. The app checks when it loads the tobacco row, before it builds any scoring input (app open, after a check-in, after a sync pull). If the result is `ended`, it writes the row in the same step and then scores. So a phone opened weeks later gets the same outcome and the same `endedOn` as one opened on the day.
+- **Outcome**, from the 7 check-in days that end with the anniversary (the check-in list must reach back to 6 days before the anniversary; a missing day counts as no slip):
+  - fewer than 3 slip days: `keepQuitDate`. The row becomes `former`, the quit date is kept, `answered_on` = the anniversary. This is "Yes, keep my quit date".
+  - 3 or more: `removeQuitDate`. The row becomes `current`, `quit_date` is null, `answered_on` = the anniversary. This is "No, not right now": smoker 0, vaper 3. Without this guard, someone smoking again on most days would score 9 for a year, because after the first year the score no longer applies the slip rule.
+- **No message:** no toast, no sheet, no notification, no "plan finished" event. The area detail simply shows the finished or no-plan rows next time.
+- **Two phones:** both work out the same result from the same synced check-ins and write the same row; last write wins (5.3). If a slip is still unsynced on the other phone, the two can briefly differ. The next pull settles it. Accepted: it needs slips logged on two phones in the same week as the anniversary.
+
+**Halimat's Q7 (which date starts the 13-month re-check when the plan finishes by itself): the anniversary.** I agree with her recommendation. It is the plan's own date, the same on every phone, and it doesn't depend on when the app was next opened. It is `endedOn` from `quitPlanEndingFor`, stored as `answered_on`. For "Yes, keep my quit date" it is the stop check-in day (ruling 6, item 3a).
+
+#### 4. Tasks and estimates
+
+| Who | Task | Estimate |
+|---|---|---|
+| Gunduz | Migration: `tobacco.answered_on`, `tobacco.stopped_ago`; pgTAP for both, export test 15, rollback | 0.5 day |
+| Sulaman | Local `tobacco` table, repository and sync adapter; one-time copy from `onboarding_state`; onboarding and Me write the row; local health erase clears it | 1.5 days |
+| Sulaman | `tobaccoFor` three-way choice; the anniversary check before scoring; the plan screen reads `status`/`quit_date` (`CheckInSettings.quitDate` = `quit_date` while `quitting`) | 0.5 day, inside the quit-plan screen work |
+| Malik | Wiring tests: vaper 23:00 / 03:59 / 04:00 (6.2); "Yes" on day 10 scores 6 with no slip rule; anniversary with 2 slips → `former`, with 3 → smoker 0 / vaper 3; app first opened 20 days after the anniversary gives the same row and `answered_on`; no toast or notification at the end; health erase removes the row on both phones | 0.5 day |
 
 ## 7. AI pipeline
 

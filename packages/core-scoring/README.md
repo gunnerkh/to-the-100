@@ -64,9 +64,21 @@ pillarProgress('sleep', input) // the same count, straight from the input
 | Fitness and strength | weeks with a strength answer in the last 4 | weeks | 2 |
 | Family and friends | weeks answered in the last 4 | weeks | 2 |
 
+## Quit plan (spec 6.3, decisions 54, 59 and 61)
+
+All days are check-in days (`YYYY-MM-DD`, from the app's `checkInDayFor`, 04:00 boundary). Anything else throws.
+
+| Plan state | Call | Result |
+|---|---|---|
+| Active | `tobaccoInputForQuitPlan({ quitDate, checkInDay, smokingAtHome, checkInDays, baseline })` | Up to the quit date: the baseline with level `quitPlan` (smoker 0, vaper 3). From the next check-in day: former user, years from the quit date. 3 or more slips in the last 7 (quit date not counted) in the first year: back to the baseline, never below it |
+| Finished ("Yes, keep my quit date", or the first anniversary) | `tobaccoInputForFinishedQuitPlan({ quitDate, checkInDay, smokingAtHome })` | Former user, years from the quit date, no slip rule |
+| Has the active plan ended? | `quitPlanEndingFor({ quitDate, checkInDay, checkInDays })` | `{ ended: false }` before the anniversary `quitModeYears` after the quit date; from it, `{ ended: true, endedOn, outcome }`: `keepQuitDate`, or `removeQuitDate` when the 7 days ending with the anniversary have 3 or more slips (decision 61, ruling section 7). No message either way |
+
+`baseline` is `quitPlanBaselineFor(tobaccoStatusFor(use, products))`: `vapeOnly` when the only product is a vape, `current` otherwise; `null` means no plan can start. It defaults to `current`. A vaper in quit mode who still counts as vape-only carries `tobacco.inQuitPlan: true`, which is what gives level `quitPlan` at 3 points.
+
 ## Config
 
-All weights, thresholds and tables are in `src/consts/scoringConfig.ts` (`scoringConfigV1`). Change values there, bump `version`, and keep the spec in sync. Values marked provisional in the spec still need clinical-advisor sign-off.
+All weights, thresholds and tables are in `src/consts/scoringConfig.ts` (`scoringConfigV1`). Change values there, bump `version`, and keep the spec in sync. Values marked provisional in the spec still need clinical-advisor sign-off. Each config lists its scoring changes in `releaseNotes` (plain English, for the team; the translated "Scoring updated" lines live in the content file) and the day it was locked in `releasedOn`.
 
 ## Tests
 
@@ -78,4 +90,4 @@ Covers the 12 test cases in spec section 12 plus missing-data, level, health-num
 
 ## Public API
 
-`index.ts` exports only what apps need: `calculateScore`, `combinePillars`, `pickFocus`, `levelFor`, `pillarProgress`, `isBuilding`, `scoringConfigV1` and the input, result, progress and config types. Pillar scorers and math helpers are internal; tests import them directly from `src/`.
+`index.ts` exports only what apps need: `calculateScore`, `combinePillars`, `pickFocus`, `levelFor`, `pillarProgress`, `isBuilding`, the check-in and weekly input builders, the quit-plan functions above, `scoringConfigV1` and the input, result, progress and config types. Pillar scorers and math helpers are internal; tests import them directly from `src/`.
