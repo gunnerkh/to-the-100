@@ -116,7 +116,7 @@ describe('weekly answers in the outbox', () => {
     await weekly.deleteWeek(week, { updatedAt: '2026-11-30T13:00:00.000Z', deviceId: 'phone-a' })
     expect(await weekly.loadWeek(week)).toBeNull()
     expect(await outbox.peek(10)).toMatchObject([
-      { id: 'w-1', operation: 'update', record: { deleted: true, strengthDays: 2, updatedAt: '2026-11-30T13:00:00.000Z' } },
+      { id: 'w-1', operation: 'update', record: { deleted: true, weekStart: week, strengthDays: null, updatedAt: '2026-11-30T13:00:00.000Z' } },
     ])
   })
 

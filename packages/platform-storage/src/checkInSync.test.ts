@@ -125,7 +125,7 @@ describe('check-in repository: queueing for sync', () => {
     await repository.deleteDay(day, { updatedAt: '2026-11-29T22:00:00.000Z', deviceId: 'phone-a' })
 
     expect(await repository.loadDay(day)).toBeNull()
-    expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', operation: 'update', record: { deleted: true, mood: 2 } }])
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'server-1', operation: 'update', record: { deleted: true, day, mood: null } }])
   })
 })
 
