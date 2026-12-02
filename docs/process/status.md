@@ -7,7 +7,7 @@ Last updated: 2 December 2026, round 22 (PRs up to #140 merged; founder decision
 **Merged since round 21 (#132-#140):** app lock (Sulaman, #137); account-delete receipt round trip proven on a running local Supabase, 508 database tests pass (Gunduz, #135); quit-plan screen spec for smokers and vapers, health wording signed off (Halimat, Dr. Fatima, #138); app-lock test cases and the gate device-run script (Malik, #139); quit-plan text in EN/AZ/JA (Seima, #140). Also: decisions 59-60 and PRD 0.9 (Kataoka, #132); the vape quit-plan ruling (Dr. Fatima, #133, `docs/compliance/vape-quit-plan-ruling-2026-12-02.md`); the receipt-in-the-app plan with the vaper scoring note (Hirao, #134); native review pack batch 4 and the vaper rule in scoring spec 6.3 (Seima, #136).
 
 **Founder decisions 61-62 (agreed with "Agree, start team"):**
-- **61:** the quit plan ends by itself, quietly, at the first anniversary of the quit date, with no message (finishes as "Yes, keep my quit date").
+- **61:** the quit plan ends by itself, quietly, at the first anniversary of the quit date, with no message: on the first check-in day (from 04:00) a full year after the quit date. It finishes as "Yes, keep my quit date", or as "No, not right now" if slips were reported on 3 or more of the last 7 days then (Dr. Fatima's guard, ruling section 7, #144).
 - **62:** "Tell a buddy you're quitting?" is removed from the quit plan for good, not "Coming soon" (smoking and vaping are never shareable).
 - **Note under 59 (Dr. Fatima's condition):** the vaper quit-plan text ships only together with Hirao's `core-scoring` vaper change. No build shows the vaper lines without it.
 
@@ -311,7 +311,6 @@ Delivered last week: #43–#59 (check-in, Home with a score, Need help, AI edge 
 7. ~~One small answer: "AI logs" or "AI reads"~~ **Answered (decision 40): "AI logs".**
 
 **Small follow-ups:**
-- Code comments in `tools/ai-eval/src/config.ts` still call the micro-F1 bar "founder-pending"; update with the next ai-eval change: decided, point estimate (Gunduz).
 - **Privacy policy:** add the 35-day retention of `private.ai_log_attempts` (AI read counts, no content) (Dr. Fatima; team decision above).
 - `en.ts` still has the old "Why we ask" English ("Being smoke-free is…", "How much you drink is…"); Seima replaces it with the decision 35 wording in her AZ/JA PR.
 - `apps/backend/README.md` called the 35-day purge "proposed"; check it was updated in #57 (Gunduz).

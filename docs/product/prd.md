@@ -200,7 +200,7 @@ Acceptance criteria (decisions 59, 61 and 62):
 - A vape-only user's Smoke-free points follow Dr. Fatima's ruling ([vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md), [scoring spec 6.3](../scoring/scoring-spec.md#63-smoke-free-13)): 3 of 13 up to and including the quit date (never lowered by starting a plan), 6 from the next check-in day, then the smoker ladder; 3 or more slip days in the last 7 return them to 3, not 0. Hirao builds it in `core-scoring`.
 - **Vaper quit-plan text ships only together with that `core-scoring` change** (Dr. Fatima's condition, note to decision 59). A build without it shows no vaper quit-plan lines.
 - Vaper text never says "smoke-free days", never compares vaping with smoking and makes no health claim (ruling section 4).
-- The plan ends by itself at the first anniversary of the quit date, the morning after day 365, with no message; it finishes as "Yes, keep my quit date" does (decision 61).
+- The plan ends by itself at the first anniversary of the quit date, with no message: on the first check-in day (from 04:00) a full year after the quit date, using the same date maths as years since quitting. It finishes as "Yes, keep my quit date" does, unless slips were reported on 3 or more of the last 7 days on the anniversary; then it ends as "No, not right now" (back to smoker 0 or vaper 3), still with no message (decision 61; [vape quit-plan ruling, section 7](../compliance/vape-quit-plan-ruling-2026-12-02.md)).
 - The plan never asks the user to tell a buddy; there is no buddy prompt now or later (decision 62). Smoking and vaping are never shared with buddies or family.
 - Build order: the quit-plan screen comes after app lock and Export my data (decision 60).
 
