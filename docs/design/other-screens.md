@@ -58,7 +58,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 2. **Need help?** (row 2, directly under the name, and on Me's first screen at 200% text; see [need-help.md](need-help.md#2-how-to-reach-it)).
 3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
 4. Plan and family (see [paywall 5.3 and 5.4](paywall.md#53-me--plan-and-family)).
-5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); export my data; **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
+5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
 6. Notifications: daily check-in time, weekly review day, nudge on or off, quit reminders. Shows "Reminders are off in your phone's settings" when the permission is off.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
@@ -103,6 +103,61 @@ Halimat, 1 Dec 2026. Built in F15; the technical rules are in [Hirao's F15 plan 
 **Test IDs** (new first segment `lock`, Malik to register in e2e 3; none equals a key): `lock.screen`, `lock.title`, `lock.unlock`, `lock.stillLocked`, `lock.needHelp`; `me.privacy.appLock` with `.on` / `.off`, `me.privacy.appLock.needsScreenLock`; dialog `lock.turnedOff` with `lock.turnedOff.ok`.
 
 **Tests (Malik):** away 59 s, no lock; 60 s, lock; cold start, lock; Control Centre pulled down for 2 minutes, no lock; cancel the prompt, "Still locked" line, Unlock works; a half-filled check-in is still there after unlock; Need help opens while locked and Back returns to the lock screen; a notification tap while locked opens its screen after unlock; AZ and JA at 200% on 360 x 800 with nothing cut off.
+
+### Export my data (PD4, 2 Dec 2026)
+
+Halimat, round 22, for Sulaman's Export PR (#147). Story [PD4](../product/stories/privacy-and-account.md#pd4-export-my-data); technical rules in [Hirao's F15 plan 4](../architecture/f15-privacy-and-account-plan.md#4-export-my-data) (one JSON file, cache folder, deleted when the share sheet closes, emptied on every start). This section is the row's behaviour and copy. **Status: English for Dr. Fatima (HW and LEGAL on the notice line), then Seima.** Glossary: "export" is AZ "ixrac", JA 「書き出す」, as in onboarding `consent.rights` and inventory row 593.
+
+**One row, no extra screen.** Me → Privacy and data, after "Phone permissions" and before "Delete my health information" (Me tab item 5). Tapping it goes straight to the work: app lock check, preparing, the phone's share sheet. No confirm step and no screen of its own: it changes nothing, so a confirm would be a hurdle (one thing at a time, effort under 20 seconds).
+
+**The row** (plain row, 48 pt or more, export icon or chevron, no colour; the same style as the other rows):
+
+| Part | Key | English | Shown |
+|---|---|---|---|
+| Row title | `me.privacy.export.row` | Export my data | Always |
+| Helper 1 | `me.privacy.export.helper` | One file with everything the app keeps about you. | Always, except while preparing or after a failure (replaced, below) |
+| Helper 2: the PD4 notice | `me.privacy.export.notProtected` | When you share or save the file, the app no longer protects it. Anyone who has the file can read it. | **Always**, under helper 1, in secondary text (15 pt or more), never hidden while preparing or after a failure |
+
+- **Where the PD4 notice shows, and why there.** On the row itself, visible **before** the person taps, every time. The share sheet is the phone's own screen: the app can't put text in it, and the file leaves the moment the person picks a target. A dialog before the sheet would add a tap to every export and is a hurdle; a line shown only during "Preparing…" is gone in under a second. On the row it is read before the file exists, costs nothing, and is the same at every text size. It says it once: not repeated in the status, the failure line or the delete links. **This must ship before public launch** (PD4, decision 56). Kataoka: PD4's "The sheet says once" should read "The Export my data row says once" (story wording only).
+- The notice is true as written: inside the app the file is in a protected cache folder (F15 plan 4); once shared or saved, it is a plain file. It names no place (email, cloud) so it stays true for every share target. No "warning", no icon, no red, no "Are you sure".
+
+**What happens on tap**
+
+| Step | What the person sees | Key | Notes |
+|---|---|---|---|
+| 1. App lock on | The phone's own prompt (Face ID, Touch ID, fingerprint or passcode) with our reason line | `me.privacy.export.authReason`: "Confirm it's you to export your data." | Own key: the build today reuses the export line as the prompt text; this replaces it. iOS shows it on Touch ID and the passcode screen (Face ID shows the system's own words); Android uses it as the prompt title. Cancelled or failed: nothing happens, the row is as before, no message (as the app lock toggle: cancelled means unchanged). App lock off: this step is skipped |
+| 2. Preparing | Helper 1 is replaced by "Preparing your file…" with a small activity indicator before it (static under reduced motion). The notice stays | `me.privacy.export.preparing` | Announced once (polite). The row is busy: a second tap does nothing (accessibility state busy and disabled, not greyed out). No minimum time: if the file is ready at once, the share sheet just opens. PD4 and the F15 plan quote this as "Preparing…"; the words say what is being prepared, for the screen reader and for AZ and JA |
+| 3. Share sheet | The phone's share sheet with `tothe100-export-YYYY-MM-DD.json` | — (system) | Helper 1 comes back as soon as the sheet opens |
+| 4. Sheet closed (shared, saved or cancelled) | Nothing. No toast, no "Done", no "Exported" | — | The app can't tell whether it was shared, so it says nothing; the file is deleted (F15 plan 4) |
+| Failed (the file couldn't be built, or the sheet couldn't open) | Helper 1 is replaced by the failure line, with a text button "Try again" under it. The notice stays | `me.privacy.export.failed`: "Your file couldn't be prepared. Nothing was changed." · `common.tryAgain` (exists) | Announced (polite), focus moves to the line. "Nothing was changed" is true here: export only reads (W9). Never "error", no red, no warning icon. "Try again" runs the flow from step 1 (app lock again if on). The line stays until "Try again" or leaving Me; next time Me opens, helper 1 is back |
+
+- **Health information off, or below a consent version floor:** the row works the same (PD4, F15 plan E13). No extra line.
+- **Offline, phone-only beta:** works; the file holds what's on this phone. **Signed in (hosted, later):** if the server part can't be added, the file says so inside (`serverIncluded: false`); the screen copy for that waits for the hosted backend and counsel, not in this PR.
+- **One primary button:** none here. The row is a row; "Try again" is a text button.
+
+**The link on both delete screens (W8).** `me.privacy.deleteHealth.exportLine` and `me.privacy.deleteAccount.exportLine` are already approved in EN, AZ and JA (inventory rows 593 and 627): **no new copy**, Seima only adds them to the string files where missing (`deleteHealth.exportLine` isn't in `en.ts` yet; `deleteAccount.exportLine` is). Shown only once this row is wired.
+- **Link words, own key:** `me.privacy.export.linkWords` = "export your data" (AZ "məlumatlarınızı ixrac edin", JA 「データを書き出して」, from Seima's row 593 note). The app finds these words inside the export line and makes only them the link, so AZ and JA word order works without splitting the sentence. Rule (unit test, Sulaman with Seima): in every language, `linkWords` appears **exactly once, verbatim**, in both `exportLine` values; if not, the whole line is the link (never a broken half-link).
+- **What the link does:** it closes the delete screen exactly as Cancel would (nothing deleted, nothing started) and lands on Me → Privacy and data, scrolled to the Export my data row, with screen-reader focus on it. It does **not** start the export by itself: the person reads the notice on the row, then taps. A link, not a step: the delete flow never requires it.
+- Screen reader: the line reads whole, then the link words are a separate focusable element "export your data, link".
+
+**Large text (200%), screen reader**
+- Row title, both helpers and the status or failure line each wrap on their own; nothing truncates. "Try again" sits under the failure line, full 48 pt target. AZ is the longest (the notice is about two lines longer at 200%); the row grows, it never cuts the notice.
+- Reading order: "Export my data, button" · helper 1 (or the status, or the failure line) · the notice · ("Try again, button"). The notice is part of the row's label so it is heard before the button is activated: label = row title, helper, notice, joined.
+
+**Test IDs** (none equals a key; under the existing `me` segment):
+
+| Element | Test ID |
+|---|---|
+| Row (button) | `me.privacy.export` |
+| Helper 1 | `me.privacy.export.helperLine` |
+| PD4 notice | `me.privacy.export.notice` |
+| Preparing line | `me.privacy.export.preparingLine` |
+| Failure line | `me.privacy.export.failedLine` |
+| Try again | `me.privacy.export.tryAgain` |
+| Link on delete health step 1 | `me.deleteHealth.exportLink` |
+| Link on delete account step 1 | `me.deleteAccount.exportLink` |
+
+**Tests (Malik):** row shows helper 1 and the notice in EN, AZ, JA at 200% on 360 x 800, nothing cut; app lock on: the prompt shows "Confirm it's you to export your data." (Android title; iOS on Touch ID and the passcode screen); cancel it: row unchanged, no message; app lock off: no prompt; "Preparing your file…" announced, a double tap starts one export only; share sheet opens with the dated file; cancel the sheet: no message, export folder empty; make the builder fail (test hook): failure line, focus on it, notice still shown, "Try again" works; health information off: export works; airplane mode: works; on both delete step 1 screens the link words alone are the link in all three languages, the link lands on the row with focus and starts nothing, and nothing was deleted.
 
 **Delete account:** two steps (what's deleted, then confirm), with the paid-plan notice and a link to the store's subscriptions. Full spec and final English: [Delete my account](#3-delete-my-account-f15) below.
 
