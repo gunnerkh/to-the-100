@@ -9,8 +9,10 @@ export type NeedHelpServices = {
   openUrl: (url: string) => Promise<void>
   // False on a tablet or a phone without a SIM: "Call" buttons are replaced by the number as text.
   canMakeCalls: () => Promise<boolean>
-  // The country saved with "Change country" (need-help.md 11.1, T14), or null for "Use my phone's region". Kept on
-  // the phone only, in secure storage, until the person picks another one.
+  // The country saved with "Change country" (need-help.md 11.1, T14): a code, "ZZ" for "Another country", or null
+  // for "Use my phone's region". Kept on the phone only, in secure storage, until the person picks another one.
+  // `savedCountryNow`: the value already in memory (read at app start), or undefined while it isn't known yet.
+  savedCountryNow: () => string | null | undefined
   readSavedCountry: () => Promise<string | null>
   saveCountry: (country: string | null) => Promise<void>
   // The phone's share sheet with an editable message; the user picks the person and the app.

@@ -5,7 +5,18 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
 import { useIsOffline, useThemeColors } from '../../hooks'
-import { clockFor, countryFromRegion, helpContentFor, spokenDigits, telUrl, unbreakable, type ClockReading, type HelpContent } from '../../needHelp'
+import {
+  anotherCountry,
+  clockFor,
+  countryFromRegion,
+  helpContentFor,
+  isCrisisCountry,
+  spokenDigits,
+  telUrl,
+  unbreakable,
+  type ClockReading,
+  type HelpContent,
+} from '../../needHelp'
 import { AppText, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CrisisLineCard } from './CrisisLineCard'
 import type { NeedHelpServices } from './types'
@@ -198,19 +209,43 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions }: ContentProps)
   )
 }
 
-// A listed country (saved), "Use my phone's region" (forgets the saved one) or "Another country" (the 3.1 fallback for
-// this visit; there is no code to save, so the saved choice stays as it was).
+// A listed country, "Use my phone's region" (forgets the saved one) or "Another country" (saved as ZZ: every open shows
+// the 3.1 fallback until the person changes it; founder, 3 Dec).
 type CountryPick = { kind: 'country'; country: string } | { kind: 'phoneRegion' } | { kind: 'another' }
 
-type CountryListProps = { onPick: (pick: CountryPick) => void }
+type RegionLabelProps = { region: string | null }
+
+// "Use my phone's region (Japan)", or without the brackets when the region or its name isn't known.
+const usePhoneRegionLabel = ({ region }: RegionLabelProps): string => {
+  const { t, i18n } = useTranslation()
+  const country = countryFromRegion(region)
+  if (country === null) return t('help.country.useRegionUnknown')
+  const name = isCrisisCountry(country)
+    ? t(`help.country.name.${country.toLowerCase() as Lowercase<typeof country>}`)
+    : regionDisplayName(country, i18n.language)
+  return name ? t('help.country.useRegion', { country: name }) : t('help.country.useRegionUnknown')
+}
+
+// Hermes may not have Intl.DisplayNames; then the label goes without the name.
+const regionDisplayName = (country: string, language: string): string | null => {
+  try {
+    if (typeof Intl.DisplayNames !== 'function') return null
+    return new Intl.DisplayNames([language], { type: 'region', fallback: 'none' }).of(country) ?? null
+  } catch {
+    return null
+  }
+}
+
+type CountryListProps = { region: string | null; onPick: (pick: CountryPick) => void }
 
 // "Change country": for someone travelling, or helping a parent abroad (3.1, 11.1).
-const CountryList = ({ onPick }: CountryListProps) => {
+const CountryList = ({ region, onPick }: CountryListProps) => {
   const { t } = useTranslation()
+  const phoneRegionLabel = usePhoneRegionLabel({ region })
   return (
     <View style={styles.block} testID="needHelp.country.list">
       <AppText variant="question">{t('help.country.title')}</AppText>
-      <SecondaryButton label={t('help.country.useRegion')} onPress={() => onPick({ kind: 'phoneRegion' })} testID="needHelp.country.option.phoneRegion" />
+      <SecondaryButton label={phoneRegionLabel} onPress={() => onPick({ kind: 'phoneRegion' })} testID="needHelp.country.option.phoneRegion" />
       {crisisCountries.map((country) => (
         <SecondaryButton
           key={country}
@@ -220,6 +255,21 @@ const CountryList = ({ onPick }: CountryListProps) => {
         />
       ))}
       <SecondaryButton label={t('help.country.other')} onPress={() => onPick({ kind: 'another' })} testID="needHelp.country.option.other" />
+    </View>
+  )
+}
+
+type OtherShowingProps = { region: string | null; onUseRegion: () => void; onChange: () => void }
+
+// While "Another country" is the saved choice: says so, with both ways out at the top of the screen.
+const OtherCountryShowing = ({ region, onUseRegion, onChange }: OtherShowingProps) => {
+  const { t } = useTranslation()
+  const phoneRegionLabel = usePhoneRegionLabel({ region })
+  return (
+    <View style={styles.block} testID="needHelp.country.otherShowing">
+      <AppText>{t('help.country.otherShowing')}</AppText>
+      <TextLink role="button" label={t('help.country.change')} onPress={onChange} testID="needHelp.country.change" />
+      <TextLink role="button" label={phoneRegionLabel} onPress={onUseRegion} testID="needHelp.country.otherShowing.useRegion" />
     </View>
   )
 }
@@ -236,20 +286,28 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
   const isOffline = useIsOffline()
-  // The phone's region at once, so the emergency button never waits; the saved country replaces it when it arrives.
-  const [country, setCountry] = useState(() => countryFromRegion(services.region))
+  // The saved country from memory (read at app start) on the first frame; the phone's region when nothing is saved,
+  // or while the saved value is still unknown, so the emergency button never waits.
+  const [country, setCountry] = useState(() => services.savedCountryNow() ?? countryFromRegion(services.region))
   const hasPickedCountry = useRef(false)
+  // A saved country that arrives while a finger is on the screen waits until it lifts: a press that started on the
+  // shown layout completes with the number shown.
+  const isTouching = useRef(false)
+  const pendingCountry = useRef<string | undefined>(undefined)
   const [isPickingCountry, setIsPickingCountry] = useState(false)
   // Until the phone answers, assume it can call: the emergency button must never wait.
   const [canCall, setCanCall] = useState(true)
 
-  // "Change country" is kept until the person picks another one (need-help.md 11.1, T14). A store that can't be read
-  // counts as nothing saved; a pick made before the answer wins.
+  // Only when memory didn't have it (no synchronous read, or it failed). A failed read keeps the phone's region (and
+  // so the 3.1 fallback when that isn't known); a pick made before the answer wins.
   useEffect(() => {
+    if (services.savedCountryNow() !== undefined) return undefined
     let isActive = true
     services.readSavedCountry().then(
       (saved) => {
-        if (isActive && saved !== null && !hasPickedCountry.current) setCountry(saved)
+        if (!isActive || saved === null || hasPickedCountry.current) return
+        if (isTouching.current) pendingCountry.current = saved
+        else setCountry(saved)
       },
       () => undefined,
     )
@@ -257,6 +315,16 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
       isActive = false
     }
   }, [services])
+
+  const onTouchStart = () => {
+    isTouching.current = true
+  }
+  const onTouchEnd = () => {
+    isTouching.current = false
+    const pending = pendingCountry.current
+    pendingCountry.current = undefined
+    if (pending !== undefined && !hasPickedCountry.current) setCountry(pending)
+  }
 
   useEffect(() => {
     let isActive = true
@@ -285,22 +353,29 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
     platform: services.platform,
   }
 
+  // ZZ is never a crisis country: the 3.1 fallback, the directory's home page, and no time zone (`clock` is only read
+  // for a country with lines).
   const content = helpContentFor(country, { includeUnverified: showUnverified })
   const clock = content.kind === 'lines' ? clockFor(content.country, services.region, services.now()) : null
-  // A failed save still shows the pick for this visit; nothing to tell the person.
+  const isOtherCountry = country === anotherCountry
+  // A failed save still shows the pick for this visit (memory holds it for this app run); nothing to tell the person.
   const pickCountry = (pick: CountryPick) => {
     hasPickedCountry.current = true
+    pendingCountry.current = undefined
     setIsPickingCountry(false)
-    if (pick.kind === 'another') {
-      setCountry(null)
-      return
-    }
-    setCountry(pick.kind === 'country' ? pick.country : countryFromRegion(services.region))
-    services.saveCountry(pick.kind === 'country' ? pick.country : null).catch(() => undefined)
+    const saved = pick.kind === 'country' ? pick.country : pick.kind === 'another' ? anotherCountry : null
+    setCountry(saved ?? countryFromRegion(services.region))
+    services.saveCountry(saved).catch(() => undefined)
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: themeColors.background }]} testID="needHelp.screen">
+    <View
+      style={[styles.screen, { backgroundColor: themeColors.background }]}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
+      testID="needHelp.screen"
+    >
       <View style={[styles.topBar, { paddingTop: insets.top }]}>
         <Pressable
           accessibilityRole="button"
@@ -318,15 +393,18 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
         <AppText variant="title" testID="needHelp.title">
           {t('help.title')}
         </AppText>
+        {isOtherCountry && !isPickingCountry ? (
+          <OtherCountryShowing region={services.region} onUseRegion={() => pickCountry({ kind: 'phoneRegion' })} onChange={() => setIsPickingCountry(true)} />
+        ) : null}
         {isPickingCountry ? (
-          <CountryList onPick={pickCountry} />
+          <CountryList region={services.region} onPick={pickCountry} />
         ) : (
           <HelpBody content={content} canCall={canCall} isOffline={isOffline} clock={clock} actions={actions} />
         )}
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="needHelp.footer" style={[styles.footer, { color: themeColors.secondaryText }]}>
           {t('help.footer')}
         </Text>
-        {isPickingCountry ? null : (
+        {isPickingCountry || isOtherCountry ? null : (
           <TextLink role="button" label={t('help.country.change')} onPress={() => setIsPickingCountry(true)} testID="needHelp.country.change" />
         )}
       </ScrollView>

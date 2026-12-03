@@ -7,6 +7,8 @@ import { crisisCountries, crisisLines, type CrisisHours } from './consts'
 import {
   clockFor,
   clockInZone,
+  countryFromRegion,
+  createSavedCountryMemory,
   directoryUrlFor,
   helpContentFor,
   openStateAt,
@@ -28,6 +30,7 @@ const fakeServices = (change: Partial<NeedHelpServices> = {}): NeedHelpServices 
   now: () => new Date(Date.UTC(2026, 10, 30, 3, 0)),
   openUrl: jest.fn(async () => undefined),
   canMakeCalls: jest.fn(async () => true),
+  savedCountryNow: () => undefined,
   readSavedCountry: jest.fn(async () => null),
   saveCountry: jest.fn(async () => undefined),
   share: jest.fn(async () => undefined),
@@ -369,18 +372,19 @@ describe('the saved country (11.1, T14)', () => {
     expect(screen.queryByText('Samaritans')).toBeNull()
 
     await fireEvent.press(screen.getByTestId('needHelp.country.change'))
-    expect(screen.getByText("Use my phone's region")).toBeTruthy()
+    expect(screen.getByText("Use my phone's region (United Kingdom)")).toBeTruthy()
     await fireEvent.press(screen.getByTestId('needHelp.country.option.phoneRegion'))
     expect(services.saveCountry).toHaveBeenLastCalledWith(null)
     expect(screen.getByText('Samaritans')).toBeTruthy()
   })
 
-  it('"Another country" shows the fallback for this visit and leaves the saved choice alone', async () => {
+  it('"Another country" saves ZZ and shows the fallback with the "another country" line', async () => {
     const { services } = await renderHelp({ region: 'GB' })
     await fireEvent.press(screen.getByTestId('needHelp.country.change'))
     await fireEvent.press(screen.getByTestId('needHelp.country.option.other'))
+    expect(services.saveCountry).toHaveBeenLastCalledWith('ZZ')
     expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
-    expect(services.saveCountry).not.toHaveBeenCalled()
+    expect(screen.getByTestId('needHelp.country.otherShowing')).toHaveTextContent(/Showing help for another country\./)
   })
 
   it('a failed save still shows the picked country', async () => {
@@ -406,5 +410,169 @@ describe('the saved country (11.1, T14)', () => {
     })
     expect(screen.getByTestId('needHelp.state.noVerifiedLine')).toBeTruthy()
     expect(screen.queryByText('よりそいホットライン')).toBeNull()
+  })
+})
+
+// Founder, 3 Dec: "Another country" is remembered as ZZ; the saved country is in memory from app start, so the screen
+// has it on its first frame; a press is never changed under the finger. Hirao (EF4): ZZ is never a crisis country.
+describe('ZZ and the saved country in memory (founder, 3 Dec)', () => {
+  const memoryStore = (entries: Array<[string, string]> = []) => {
+    const secure = new Map(entries)
+    return {
+      secure,
+      getItem: async (key: string) => secure.get(key) ?? null,
+      setItem: async (key: string, value: string) => void secure.set(key, value),
+      removeItem: async (key: string) => void secure.delete(key),
+    }
+  }
+
+  // The app's wiring: one memory over secure storage, with the synchronous read (needHelpServices.ts).
+  const memoryServices = (store: ReturnType<typeof memoryStore>, region: string | null = 'GB'): Partial<NeedHelpServices> => {
+    const memory = createSavedCountryMemory(store, (key) => store.secure.get(key) ?? null)
+    return { region, savedCountryNow: memory.now, readSavedCountry: jest.fn(memory.read), saveCountry: jest.fn(memory.save) }
+  }
+
+  describe('rules', () => {
+    it('ZZ is a valid saved value and is not a crisis country: 3.1 fallback with the general directory', async () => {
+      expect(await readNeedHelpCountry(memoryStore([[needHelpCountryKey, 'ZZ']]))).toBe('ZZ')
+      expect(helpContentFor('ZZ', { includeUnverified: true })).toEqual({ kind: 'notCovered', emergency: '112', directoryUrl: 'https://findahelpline.com/' })
+      expect(directoryUrlFor('ZZ')).toBe('https://findahelpline.com/')
+      expect(directoryUrlFor('DE')).toBe('https://findahelpline.com/countries/de')
+    })
+
+    it('a phone that reports region ZZ (no region set) leads to the fallback, like no region', () => {
+      expect(countryFromRegion('ZZ')).toBeNull()
+      expect(countryFromRegion('zz')).toBeNull()
+      expect(countryFromRegion(null)).toBeNull()
+      expect(countryFromRegion('gb')).toBe('GB')
+    })
+
+    it('memory: the synchronous read fills it once; a save and forget update it', async () => {
+      const store = memoryStore([[needHelpCountryKey, 'JP']])
+      const readNow = jest.fn((key: string) => store.secure.get(key) ?? null)
+      const memory = createSavedCountryMemory(store, readNow)
+      expect(memory.now()).toBe('JP')
+      expect(memory.now()).toBe('JP')
+      expect(readNow).toHaveBeenCalledTimes(1)
+      await memory.save('ZZ')
+      expect(memory.now()).toBe('ZZ')
+      expect(store.secure.get(needHelpCountryKey)).toBe('ZZ')
+      memory.forget()
+      expect(memory.now()).toBeNull()
+    })
+
+    it('memory: a failed synchronous read stays unknown and the async read fills it; an invalid value is null', async () => {
+      const store = memoryStore([[needHelpCountryKey, 'AZ']])
+      const memory = createSavedCountryMemory(store, () => {
+        throw new Error('keychain')
+      })
+      expect(memory.now()).toBeUndefined()
+      expect(await memory.read()).toBe('AZ')
+      expect(memory.now()).toBe('AZ')
+      expect(createSavedCountryMemory(memoryStore([[needHelpCountryKey, 'japan']]), () => 'japan').now()).toBeNull()
+    })
+  })
+
+  it('first frame: a saved country in memory shows at once, without the async read', async () => {
+    const store = memoryStore([[needHelpCountryKey, 'JP']])
+    const change = memoryServices(store)
+    const { services } = await renderHelp(change)
+    expect(screen.getByText('よりそいホットライン')).toBeTruthy()
+    expect(screen.queryByText('Samaritans')).toBeNull()
+    expect(services.readSavedCountry).not.toHaveBeenCalled()
+  })
+
+  it('ZZ: saved with "Another country", shown on every reopen and after a restart, until "Use my phone\'s region"', async () => {
+    const store = memoryStore()
+    const change = memoryServices(store)
+    await renderHelp(change)
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.other'))
+    expect(store.secure.get(needHelpCountryKey)).toBe('ZZ')
+    await screen.unmount()
+
+    // Reopen in the same app run.
+    await renderHelp(change)
+    expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
+    expect(screen.getByTestId('needHelp.country.otherShowing')).toBeTruthy()
+    await screen.unmount()
+
+    // Restart: a new memory over the same secure storage.
+    const { services } = await renderHelp(memoryServices(store))
+    expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
+    expect(screen.getByTestId('needHelp.country.otherShowing')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('needHelp.directory'))
+    expect(services.openUrl).toHaveBeenCalledWith('https://findahelpline.com/')
+
+    // Both ways out are at the top; "Use my phone's region (United Kingdom)" clears it.
+    expect(screen.getByTestId('needHelp.country.change')).toBeTruthy()
+    expect(screen.getByText("Use my phone's region (United Kingdom)")).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('needHelp.country.otherShowing.useRegion'))
+    expect(store.secure.has(needHelpCountryKey)).toBe(false)
+    expect(screen.queryByTestId('needHelp.country.otherShowing')).toBeNull()
+    expect(screen.getByText('Samaritans')).toBeTruthy()
+  })
+
+  it('ZZ from "Change country" can be replaced by a listed country', async () => {
+    const store = memoryStore([[needHelpCountryKey, 'ZZ']])
+    await renderHelp(memoryServices(store))
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.jp'))
+    expect(store.secure.get(needHelpCountryKey)).toBe('JP')
+    expect(screen.getByText('よりそいホットライン')).toBeTruthy()
+  })
+
+  it('a phone region of ZZ shows the fallback without the "another country" line', async () => {
+    const { services } = await renderHelp({ region: 'ZZ' })
+    expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.country.otherShowing')).toBeNull()
+    await fireEvent.press(screen.getByTestId('needHelp.directory'))
+    expect(services.openUrl).toHaveBeenCalledWith('https://findahelpline.com/')
+  })
+
+  it('a failed read with an unknown region shows the 3.1 fallback, never a blank screen', async () => {
+    const { services } = await renderHelp({ region: null, readSavedCountry: jest.fn(async () => Promise.reject(new Error('keychain'))) })
+    await waitFor(() => expect(services.readSavedCountry).toHaveBeenCalled())
+    expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
+    expect(screen.getByTestId('needHelp.emergency.call')).toBeTruthy()
+  })
+
+  it('a press that started on the shown layout completes with the number shown; the saved country follows after', async () => {
+    let answer: (value: string | null) => void = () => undefined
+    const readSavedCountry = jest.fn(
+      () =>
+        new Promise<string | null>((resolve) => {
+          answer = resolve
+        }),
+    )
+    const { services } = await renderHelp({ region: 'GB', readSavedCountry })
+    await fireEvent(screen.getByTestId('needHelp.screen'), 'touchStart')
+    await act(async () => {
+      answer('JP')
+    })
+    // Still the UK layout under the finger, and the button is enabled.
+    expect(screen.getByText('Samaritans')).toBeTruthy()
+    expect(screen.getByTestId('needHelp.emergency.call')).not.toBeDisabled()
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.call'))
+    expect(services.openUrl).toHaveBeenCalledWith('tel:999')
+    await fireEvent(screen.getByTestId('needHelp.screen'), 'touchEnd')
+    expect(screen.getByText('よりそいホットライン')).toBeTruthy()
+  })
+
+  it('"Use my phone\'s region" has no brackets when the region is unknown, and names a region off the list', async () => {
+    await renderHelp({ region: null })
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    expect(screen.getByTestId('needHelp.country.option.phoneRegion')).toHaveTextContent("Use my phone's region")
+    await screen.unmount()
+
+    await renderHelp({ region: 'DE' })
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    expect(screen.getByTestId('needHelp.country.option.phoneRegion')).toHaveTextContent("Use my phone's region (Germany)")
+  })
+
+  it('reads the label in Japanese with the full-width brackets', async () => {
+    await renderHelp({ region: 'JP', language: 'ja' })
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    expect(screen.getByTestId('needHelp.country.option.phoneRegion')).toHaveTextContent('スマートフォンの地域設定を使う（日本）')
   })
 })

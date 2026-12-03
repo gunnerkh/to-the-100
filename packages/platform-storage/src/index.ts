@@ -19,7 +19,7 @@ export {
 } from './consents'
 export type { ConsentSyncRepository, WithdrawHealthConsentInput } from './consents'
 export type { OnboardingRepository } from './onboardingRepository'
-export { defaultDatabaseName, deleteEncryptedDatabase, expoSecureKeyStore, openEncryptedDatabase } from './openEncryptedDatabase'
+export { defaultDatabaseName, deleteEncryptedDatabase, expoSecureKeyStore, openEncryptedDatabase, readSecureItemNow } from './openEncryptedDatabase'
 export type { DeleteEncryptedDatabaseOptions, OpenedDatabase, OpenEncryptedDatabaseOptions } from './openEncryptedDatabase'
 export {
   createHealthEraseStore,

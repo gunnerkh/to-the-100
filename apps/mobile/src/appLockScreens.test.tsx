@@ -25,6 +25,7 @@ const needHelpServices: NeedHelpServices = {
   now: () => new Date(2026, 11, 2, 12, 0),
   openUrl: jest.fn(async () => undefined),
   canMakeCalls: jest.fn(async () => true),
+  savedCountryNow: () => undefined,
   readSavedCountry: jest.fn(async () => null),
   saveCountry: jest.fn(async () => undefined),
   share: jest.fn(async () => undefined),

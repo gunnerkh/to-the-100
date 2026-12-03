@@ -27,24 +27,40 @@ export type HelpContent =
 export const isCrisisCountry = (country: string | null): country is CrisisCountry =>
   country !== null && (crisisCountries as readonly string[]).includes(country)
 
-// Phone region first (not the app language: an Azerbaijani speaker in Germany needs German services).
-export const countryFromRegion = (region: string | null): string | null => (region ? region.toUpperCase() : null)
+/** A two-letter country code (the ISO 3166-1 alpha-2 shape, ZZ included). Anything else is not a saved country. */
+export const isCountryCode = (value: unknown): value is string => typeof value === 'string' && /^[A-Z]{2}$/.test(value)
 
-// findahelpline.com/countries/{iso2} when the country is known, otherwise the home page. No extra parameters.
+/**
+ * "ZZ": the ISO 3166 user-assigned code CLDR uses for an unknown region. Saved for "Another country" (founder, 3 Dec;
+ * architecture 5.4.2 section 8a): every open shows the 3.1 fallback until the person picks a country or the phone's
+ * region. Some Android builds also report it as the phone's region when none is set. Never a crisis country, so it
+ * never gets lines, a time zone or a directory country page.
+ */
+export const anotherCountry = 'ZZ'
+
+// A real country: a two-letter code that isn't ZZ.
+const isKnownCountry = (country: string | null): country is string => isCountryCode(country) && country !== anotherCountry
+
+// Phone region first (not the app language: an Azerbaijani speaker in Germany needs German services). A region that
+// isn't a known country (none, ZZ, or not a two-letter code) is null, which shows the 3.1 fallback.
+export const countryFromRegion = (region: string | null): string | null => {
+  const country = region ? region.toUpperCase() : null
+  return isKnownCountry(country) ? country : null
+}
+
+// findahelpline.com/countries/{iso2} when the country is known, otherwise the home page (also for ZZ). No extra
+// parameters.
 export const directoryUrlFor = (country: string | null): string =>
-  country && /^[A-Z]{2}$/.test(country) ? `${helplineDirectoryUrl}countries/${country.toLowerCase()}` : helplineDirectoryUrl
+  isKnownCountry(country) ? `${helplineDirectoryUrl}countries/${country.toLowerCase()}` : helplineDirectoryUrl
 
 // ---- The saved country (need-help.md 11.1, T14; architecture 5.4.2 section 8a) -------------------------------------
 
 /** Secure storage (platform-storage's `expoSecureKeyStore` in the app), the same store as the app lock setting. */
 export type NeedHelpCountryStore = WipeMarkerStore
 
-/** A two-letter country code (the ISO 3166-1 alpha-2 shape). Anything else is not a saved country. */
-export const isCountryCode = (value: unknown): value is string => typeof value === 'string' && /^[A-Z]{2}$/.test(value)
-
 /**
- * The country picked with "Change country", or null for "Use my phone's region". No key, or a value that isn't a
- * two-letter code (damaged, or from a future version), reads as not saved.
+ * The country picked with "Change country" ("ZZ" for "Another country"), or null for "Use my phone's region". No key,
+ * or a value that isn't a two-letter code (damaged, or from a future version), reads as not saved.
  */
 export const readNeedHelpCountry = async (store: Pick<NeedHelpCountryStore, 'getItem'>): Promise<string | null> => {
   const stored = await store.getItem(needHelpCountryKey)
@@ -55,6 +71,55 @@ export const readNeedHelpCountry = async (store: Pick<NeedHelpCountryStore, 'get
 export const writeNeedHelpCountry = async (store: Pick<NeedHelpCountryStore, 'setItem' | 'removeItem'>, country: string | null): Promise<void> => {
   if (isCountryCode(country)) await store.setItem(needHelpCountryKey, country)
   else await store.removeItem(needHelpCountryKey)
+}
+
+/**
+ * The saved country kept in memory, so Need help? has it on its first frame. `now()`: the value, read once with the
+ * synchronous read when there is one (at app start, or the first open); undefined while unknown (no synchronous read,
+ * or it failed), and the screen then reads it with `read()`. A save updates memory at once, so a failed write still
+ * holds for the rest of this app run.
+ */
+export type SavedCountryMemory = {
+  now: () => string | null | undefined
+  read: () => Promise<string | null>
+  save: (country: string | null) => Promise<void>
+  /** After the wipe removed the key (sign-out, account deletion): nothing saved for the rest of this run. */
+  forget: () => void
+}
+
+export const createSavedCountryMemory = (store: NeedHelpCountryStore, readNow?: (key: string) => string | null): SavedCountryMemory => {
+  let value: string | null | undefined
+  let triedNow = false
+  const now = () => {
+    if (value === undefined && !triedNow && readNow) {
+      triedNow = true
+      try {
+        const stored = readNow(needHelpCountryKey)
+        value = isCountryCode(stored) ? stored : null
+      } catch {
+        // Left unknown: the async read tries again, and the screen shows the phone's region meanwhile.
+      }
+    }
+    return value
+  }
+  return {
+    now,
+    read: async () => {
+      const known = now()
+      if (known !== undefined) return known
+      const stored = await readNeedHelpCountry(store)
+      // A save made while this read was running wins.
+      if (value === undefined) value = stored
+      return value
+    },
+    save: async (country) => {
+      value = isCountryCode(country) ? country : null
+      await writeNeedHelpCountry(store, country)
+    },
+    forget: () => {
+      value = null
+    },
+  }
 }
 
 export type HelpOptions = {

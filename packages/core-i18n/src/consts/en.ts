@@ -1092,8 +1092,12 @@ export const en = {
       // new: the country list after "Change country"
       title: 'Choose a country',
       other: 'Another country',
-      // new (need-help.md 3.1 and 11.1): back to automatic, forgets the saved country. Seima to confirm.
-      useRegion: "Use my phone's region",
+      // new (need-help.md 3.1 and 11.1; founder, 3 Dec): back to automatic, forgets the saved country. {country} is
+      // the phone region's name; `useRegionUnknown` when the region is not known. Seima to confirm.
+      useRegion: "Use my phone's region ({country})",
+      useRegionUnknown: "Use my phone's region",
+      // new (founder, 3 Dec): above the 3.1 fallback while "Another country" is the saved choice. Seima to confirm.
+      otherShowing: 'Showing help for another country.',
       name: {
         az: 'Azerbaijan',
         jp: 'Japan',

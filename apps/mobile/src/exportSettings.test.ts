@@ -91,6 +91,11 @@ describe('createBuildExportDocument (the app wiring)', () => {
     expect(document.phone.settings).toEqual({ appLock: false, needHelpCountry: null, checkInTime: null })
   })
 
+  it('"Another country" (ZZ) is written as "ZZ", still a two-letter code', async () => {
+    const document = await buildWith([[needHelpCountryKey, 'ZZ']])
+    expect(document.phone.settings.needHelpCountry).toBe('ZZ')
+  })
+
   it('an invalid saved country is written as null', async () => {
     const document = await buildWith([[needHelpCountryKey, 'Azerbaijan']])
     expect(document.phone.settings.needHelpCountry).toBeNull()
