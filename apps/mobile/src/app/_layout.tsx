@@ -2,22 +2,39 @@ import { Stack, usePathname, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { AppLockProvider, CheckInProvider, MealLogProvider, OnboardingProvider, SyncProvider, WeeklyReviewProvider } from '../components'
+import { expoSecureKeyStore } from '@tothe100/platform-storage'
+import {
+  AppLockProvider,
+  CheckInProvider,
+  MealLogProvider,
+  OnboardingProvider,
+  PendingDeleteReminder,
+  SyncProvider,
+  WeeklyReviewProvider,
+} from '../components'
 import { createAppLockServices } from '../appLockServices'
 import { withAppDevClock } from '../debugSeedServices'
+import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
 import { i18n } from '../i18n'
 import { createNeedHelpServices } from '../needHelpServices'
 import {
   appLifecycle,
   createAppOnboardingServices,
+  markDeletedNotice,
   onAppServicesReset,
   openAppCheckInStore,
   openAppMealLogStore,
   openAppOnboardingStore,
   openAppSync,
   openAppWeeklyReviewStore,
+  resetAppServices,
 } from '../onboardingServices'
+import { appPendingDeleteReminder } from '../pendingDeleteReminder'
+
+// The still-pending delete reminder (architecture 5.4.2 section 6): once per check-in day, and the foreground check.
+const isDeleteReminderDue = () => isPendingReminderDue(expoSecureKeyStore, new Date())
+const checkPendingDeletion = async () => (await openAppSync()).checkPendingAccountDeletion()
 
 // Expo Router requires a default export for route files; everything else in the app uses named exports.
 const RootLayout = () => {
@@ -41,6 +58,16 @@ const RootLayout = () => {
   const showAccountMismatch = useCallback(() => {
     if (pathnameRef.current !== '/account-mismatch') router.push('/account-mismatch')
   }, [router])
+  // The foreground check found the account gone and wiped the phone: Welcome says once that it is deleted.
+  const showDeletedElsewhere = useCallback(() => {
+    void markDeletedNotice()
+      .catch(() => undefined)
+      .then(() => {
+        router.replace('/')
+        resetAppServices()
+      })
+  }, [router])
+  const openDeleteReminder = useCallback(() => router.push('/delete-account?from=reminder'), [router])
 
   return (
     <I18nextProvider i18n={i18n}>
@@ -54,6 +81,13 @@ const RootLayout = () => {
           onBackground={appLifecycle.onBackground}
           onAccountMismatch={showAccountMismatch}
         >
+          <PendingDeleteReminder
+            reminder={appPendingDeleteReminder}
+            isDue={isDeleteReminderDue}
+            checkOnForeground={checkPendingDeletion}
+            onDeletedElsewhere={showDeletedElsewhere}
+            onOpen={openDeleteReminder}
+          />
           <OnboardingProvider openStore={openAppOnboardingStore} services={services}>
             <WeeklyReviewProvider openStore={openAppWeeklyReviewStore}>
               <CheckInProvider openStore={openAppCheckInStore}>

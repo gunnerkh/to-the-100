@@ -1,6 +1,7 @@
 export {
   appPullTables,
   bindAccount,
+  boundInvoke,
   boundRpc,
   countUnsynced,
   createAppSync,
@@ -11,13 +12,15 @@ export {
   onAnyTableChanged,
   parkedEventName,
   parkedEvents,
+  readBoundOwner,
   unparkAfterUpdate,
   weeklyReviewSyncTables,
 } from './appSync'
-export type { AccountBinding, AccountDeletionDeps, AppSync, AppSyncBackend, AppSyncDependencies, ExportSources, SignOutCheck } from './appSync'
+export type { AccountBinding, AccountDeletionDeps, AppDeletionReceipts, AppSync, AppSyncBackend, AppSyncDependencies, ExportSources, SignOutCheck } from './appSync'
 export {
   appLockSettingKey,
   deletedNoticeKey,
+  deletePendingShownKey,
   finishPendingWipe,
   removeDeviceSettingsFrom,
   runLocalDataWipe,

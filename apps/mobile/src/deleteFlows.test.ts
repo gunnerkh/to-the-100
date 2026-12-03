@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { createDeleteAccountFlow, type DeleteAccountOnServerResult, type DeleteAccountPhase } from './deleteAccountFlow'
+import { createDeleteAccountFlow, type DeleteAccountOnServerResult, type DeleteAccountPhase, type KeepAccountOutcome } from './deleteAccountFlow'
 import { createDeleteHealthFlow, type DeleteHealthPhase } from './deleteHealthFlow'
 
 // F15's two delete flows without the screens (Hirao's F15 plan 5 and 6; other-screens "Delete my health information").
@@ -185,5 +185,85 @@ describe('device authentication before deleting (app lock on; B3, A12; architect
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'done' })
     expect(confirmIdentity).toHaveBeenCalledTimes(2)
+  })
+})
+
+// The receipt states, hosted builds only (architecture 5.4.2; other-screens 3, Halimat #148).
+describe('createDeleteAccountFlow: the receipt states', () => {
+  const setup = (server: DeleteAccountOnServerResult[], keepOutcome: KeepAccountOutcome = 'kept') => {
+    const phases: DeleteAccountPhase[] = []
+    const deleteAccountOnServer = jest.fn(async () => server.shift() ?? 'deleted')
+    const wipePhone = jest.fn(async () => undefined)
+    const keepAccount = jest.fn(async () => keepOutcome)
+    const flow = createDeleteAccountFlow({ deleteAccountOnServer, wipePhone, keepAccount }, (phase) => phases.push(phase))
+    return { flow, phases, deleteAccountOnServer, wipePhone, keepAccount, last: () => phases.at(-1)?.kind }
+  }
+
+  it('a pending delete opens at unknown, and offline then stays unknown, never offlineBody (A14)', async () => {
+    const { flow, phases, last } = setup(['offline'])
+    flow.startPending()
+    expect(phases).toEqual([{ kind: 'unknown' }])
+    await flow.confirm()
+    expect(last()).toBe('unknown')
+  })
+
+  it('the cap is its own state with nothing wiped, even after an unknown', async () => {
+    const { flow, wipePhone, last } = setup(['cap'])
+    await flow.confirm()
+    expect(last()).toBe('cap')
+    expect(wipePhone).not.toHaveBeenCalled()
+  })
+
+  it('sign-in needed after Try again; the same account then finishes the delete without step 2', async () => {
+    const { flow, deleteAccountOnServer, wipePhone, last } = setup(['unknown', 'signInNeeded', 'deleted'])
+    await flow.confirm()
+    expect(last()).toBe('unknown')
+    await flow.confirm()
+    expect(last()).toBe('signInNeeded')
+    await flow.signedIn('sameAccount')
+    expect(deleteAccountOnServer).toHaveBeenCalledTimes(3)
+    expect(wipePhone).toHaveBeenCalledTimes(1)
+    expect(last()).toBe('done')
+  })
+
+  it('after sign-in needed the server confirmed nothing ran, so failed and offline are true again', async () => {
+    const { flow, last } = setup(['unknown', 'signInNeeded', 'offline'])
+    await flow.confirm()
+    await flow.confirm()
+    await flow.signedIn('sameAccount')
+    expect(last()).toBe('offline')
+  })
+
+  it('signed in to another account: nothing is sent', async () => {
+    const { flow, deleteAccountOnServer } = setup(['signInNeeded'])
+    await flow.confirm()
+    await flow.signedIn('otherAccount')
+    expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
+  })
+
+  it('Keep my account: kept and deleted are left to the screen; unknown stays at unknown with the offline line', async () => {
+    const kept = setup([], 'kept')
+    kept.flow.startPending()
+    expect(await kept.flow.keepAccount()).toBe('kept')
+    expect(kept.phases).toEqual([{ kind: 'unknown' }])
+
+    const gone = setup([], 'deleted')
+    expect(await gone.flow.keepAccount()).toBe('deleted')
+    expect(gone.wipePhone).not.toHaveBeenCalled()
+
+    const unanswered = setup([], 'unknown')
+    unanswered.flow.startPending()
+    expect(await unanswered.flow.keepAccount()).toBe('unknown')
+    expect(unanswered.phases.at(-1)).toEqual({ kind: 'unknown', keepUnanswered: true })
+  })
+
+  it('Keep my account that throws counts as unknown: nothing changed', async () => {
+    const phases: DeleteAccountPhase[] = []
+    const flow = createDeleteAccountFlow(
+      { deleteAccountOnServer: jest.fn(), wipePhone: jest.fn(), keepAccount: jest.fn(async () => Promise.reject(new Error('x'))) },
+      (phase) => phases.push(phase),
+    )
+    expect(await flow.keepAccount()).toBe('unknown')
+    expect(phases.at(-1)).toEqual({ kind: 'unknown', keepUnanswered: true })
   })
 })

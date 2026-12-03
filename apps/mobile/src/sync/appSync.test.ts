@@ -16,6 +16,7 @@ import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
   bindAccount,
+  boundInvoke,
   countUnsynced,
   createAppSync,
   mealLogSyncTables,
@@ -693,5 +694,41 @@ describe('sign-out (architecture 5.3.3)', () => {
   it('refuses to wipe without the wipe steps', async () => {
     const sync = await open()
     await expect(sync.wipe()).rejects.toThrow('No local data wipe configured')
+  })
+})
+
+// Architecture 5.4.2 section 4: delete-account acts on the JWT's user, so it goes only as the bound owner.
+describe('boundInvoke', () => {
+  const setup = async (sessionUser: string | null, owner: string | null) => {
+    const db = await openTestDatabase()
+    const state = createSyncStateRepository(db)
+    if (owner) await state.set('syncedUserId', owner)
+    const invoke = jest.fn(async () => ({ status: 200, data: { status: 'deleted' } }))
+    const anonInvoke = jest.fn(async () => ({ status: 200, data: { status: 'pending' } }))
+    const auth = { current: async () => ({ userId: sessionUser }) }
+    return { invoke, anonInvoke, caller: boundInvoke({ invoke, anonInvoke }, auth, state) }
+  }
+
+  it('signed in as another account: 401 for delete-account and no request; the status call still goes', async () => {
+    const { invoke, anonInvoke, caller } = await setup('user-b', 'user-a')
+    expect(await caller('delete-account', {})).toEqual({ status: 401, data: null })
+    expect(invoke).not.toHaveBeenCalled()
+    await caller('account-deletion-status', { receipt: 'r' })
+    expect(anonInvoke).toHaveBeenCalledWith('account-deletion-status', { receipt: 'r' })
+  })
+
+  it('no session: 401 without a request', async () => {
+    const { invoke, caller } = await setup(null, 'user-a')
+    expect(await caller('delete-account', {})).toEqual({ status: 401, data: null })
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  it('the bound owner: delete-account goes with the session; the status never carries it', async () => {
+    const { invoke, anonInvoke, caller } = await setup('user-a', 'user-a')
+    await caller('delete-account', { receiptHash: 'h' })
+    expect(invoke).toHaveBeenCalledWith('delete-account', { receiptHash: 'h' })
+    await caller('account-deletion-status', { receipt: 'r' })
+    expect(invoke).toHaveBeenCalledTimes(1)
+    expect(anonInvoke).toHaveBeenCalledTimes(1)
   })
 })

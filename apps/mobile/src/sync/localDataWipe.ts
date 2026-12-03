@@ -1,3 +1,5 @@
+import { deletionReceiptStorageKey } from '@tothe100/platform-sync'
+
 /**
  * The sign-out wipe (architecture 5.3.3): the database, its key, the session, the outbox and cursors (both inside the
  * database), the scheduled notifications and the app lock setting. Account deletion (5.4) uses the same wipe after the
@@ -14,6 +16,12 @@ export const wipePendingKey = 'tothe100.wipe-pending.v1'
  * E15). The onboarding answer "Lock the app" lives in the database and goes with it.
  */
 export const appLockSettingKey = 'tothe100.app-lock.v1'
+
+/**
+ * The check-in day the still-pending delete reminder last showed (architecture 5.4.2 section 6, DR-F6): the unknown
+ * state of "Delete my account" opens by itself at most once per check-in day. Phone only; the wipe removes it.
+ */
+export const deletePendingShownKey = 'tothe100.delete-pending-shown.v1'
 
 /**
  * `signOut`: sign-out. `deleteAccount`: "Delete my account", the same steps as a sign-out; when the next start has to
@@ -59,12 +67,15 @@ export type LocalDataWipeSteps = PendingWipeSteps & {
 
 /**
  * The app's `removeDeviceSettings` over secure storage (platform-storage's `expoSecureKeyStore` in the app) and the
- * export folder (`clearExportFolder` from exportServices.ts in the app).
+ * export folder (`clearExportFolder` from exportServices.ts in the app). It also removes the deletion receipt and the
+ * reminder's day (architecture 5.4.2 section 5): one line covers every wipe path, the start-up finish included.
  */
 export const removeDeviceSettingsFrom =
   (secureStore: Pick<WipeMarkerStore, 'removeItem'>, clearExportFolder: () => Promise<void> = async () => undefined) =>
   async (): Promise<void> => {
     await secureStore.removeItem(appLockSettingKey)
+    await secureStore.removeItem(deletionReceiptStorageKey)
+    await secureStore.removeItem(deletePendingShownKey)
     await clearExportFolder()
   }
 

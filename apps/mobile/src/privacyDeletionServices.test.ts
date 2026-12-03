@@ -4,9 +4,22 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import type { HealthAdapter, LocalDayRange } from '@tothe100/platform-health'
 import { createSyncStateRepository, type SqlDatabase } from '@tothe100/platform-storage'
-import type { EdgeFunctionCaller, RpcCaller } from '@tothe100/platform-sync'
+import {
+  createKeyValueDeletionReceiptStore,
+  type DeletionReceiptCrypto,
+  type EdgeFunctionCaller,
+  type RefreshSession,
+  type RpcCaller,
+} from '@tothe100/platform-sync'
+import { createHash } from 'node:crypto'
 import { createFlooredHealthAdapter } from './healthImportFloor'
-import { createAppDeleteAccountOnServer, createAppDeleteHealthData, createAppWipePhone } from './privacyDeletionServices'
+import {
+  createAppDeleteAccountContext,
+  createAppDeleteAccountOnServer,
+  createAppDeleteHealthData,
+  createAppKeepAccount,
+  createAppWipePhone,
+} from './privacyDeletionServices'
 import {
   appLockSettingKey,
   createAppSync,
@@ -308,43 +321,220 @@ describe('Health import floor (decision 53)', () => {
 describe('Delete my account', () => {
   const answered = (status: number, data: unknown): EdgeFunctionCaller => jest.fn(async () => ({ status, data }))
 
-  const setup = async ({ invoke = answered(200, { status: 'deleted', pending: [] }), userId = 'user-1' as string | null, isOnline = true } = {}) => {
-    const server = fakeServer()
-    const sync = await open({ backend: { auth: fakeAuth(userId), rpc: server.rpc, invoke }, isOnline: async () => isOnline })
-    const wipe = jest.spyOn(sync, 'wipe').mockResolvedValue(undefined)
-    const openSync = async () => sync
-    return { sync, invoke, wipe, deleteOnServer: createAppDeleteAccountOnServer(openSync), wipePhone: createAppWipePhone(openSync) }
+  // The receipt in a fake secure store, real SHA-256, fixed random bytes (architecture 5.4.2 section 1).
+  const receiptPorts = (refresh: RefreshSession = async () => ({ status: 'refused' })) => {
+    const secure = new Map<string, string>()
+    const store = createKeyValueDeletionReceiptStore({
+      getItem: async (key) => secure.get(key) ?? null,
+      setItem: async (key, value) => void secure.set(key, value),
+      removeItem: async (key) => void secure.delete(key),
+    })
+    const crypto: DeletionReceiptCrypto = {
+      randomBytes: (length) => new Uint8Array(length).fill(7),
+      sha256: async (data) => new Uint8Array(createHash('sha256').update(data).digest()),
+    }
+    return { secure, deletionReceipts: { store, crypto, refreshSession: jest.fn(refresh) } }
   }
 
-  it('signed in: calls delete-account; the phone wipe is a separate, later step', async () => {
-    const { invoke, wipe, deleteOnServer, wipePhone } = await setup()
+  // register_account_deletion and cancel_account_deletion on top of the sync fake.
+  const accountRpc = (server: FakeServer, { registered = true as boolean } = {}): RpcCaller =>
+    jest.fn(async (fn, args) => {
+      if (fn === 'register_account_deletion') return { data: registered, error: null }
+      if (fn === 'cancel_account_deletion') return { data: true, error: null }
+      return server.rpc(fn, args)
+    })
+
+  const setup = async ({
+    invoke = answered(200, { status: 'deleted', pending: [] }),
+    status = answered(200, { status: 'pending' }),
+    userId = 'user-1' as string | null,
+    isOnline = true,
+    registered = true,
+    hosted = true,
+    refresh = undefined as RefreshSession | undefined,
+  } = {}) => {
+    const server = fakeServer()
+    const rpc = accountRpc(server, { registered })
+    const ports = receiptPorts(refresh)
+    const sync = await open({
+      backend: hosted ? { auth: fakeAuth(userId), rpc, invoke, anonInvoke: status } : null,
+      isOnline: async () => isOnline,
+      deletionReceipts: hosted ? ports.deletionReceipts : undefined,
+    })
+    const wipe = jest.spyOn(sync, 'wipe').mockResolvedValue(undefined)
+    const openSync = async () => sync
+    return {
+      sync,
+      rpc,
+      invoke,
+      status,
+      wipe,
+      secure: ports.secure,
+      store: ports.deletionReceipts.store,
+      refreshSession: ports.deletionReceipts.refreshSession,
+      deleteOnServer: createAppDeleteAccountOnServer(openSync),
+      wipePhone: createAppWipePhone(openSync),
+      loadContext: createAppDeleteAccountContext(openSync),
+      keep: createAppKeepAccount(openSync),
+    }
+  }
+
+  // A receipt saved earlier by this phone: `hoursAgo` > 1 makes a `pending` status final (settled).
+  const storedReceipt = (hoursAgo: number) => ({
+    receipt: 'B'.repeat(43),
+    userId: 'user-1',
+    createdAt: new Date(now().getTime() - hoursAgo * 60 * 60 * 1000).toISOString(),
+  })
+
+  it('first Delete: saves the receipt, registers its hash through the bound caller, then sends delete-account with it', async () => {
+    const { rpc, invoke, wipe, wipePhone, deleteOnServer, store } = await setup()
     expect(await deleteOnServer()).toBe('deleted')
-    expect(invoke).toHaveBeenCalledWith('delete-account', {})
+    const registered = (rpc as jest.Mock).mock.calls.find(([fn]) => fn === 'register_account_deletion')
+    const hash = (invoke as jest.Mock).mock.calls[0]?.[1]?.receiptHash as string
+    expect(hash).toMatch(/^[0-9a-f]{64}$/)
+    expect(registered?.[1]).toEqual({ p_hash: `\\x${hash}` })
+    expect(invoke).toHaveBeenCalledWith('delete-account', { receiptHash: hash })
+    // The app removes the receipt in its own wipe, never before.
+    expect(await store.read()).toMatchObject({ userId: 'user-1' })
     expect(wipe).not.toHaveBeenCalled()
     await wipePhone()
     expect(wipe).toHaveBeenCalledWith('deleteAccount')
   })
 
-  it('without an account (phone-only beta): noAccount, nothing sent', async () => {
+  it('phone-only build (no backend, no receipts): noAccount, nothing sent, no receipt', async () => {
+    const { invoke, deleteOnServer, store } = await setup({ hosted: false })
+    expect(await deleteOnServer()).toBe('noAccount')
+    expect(invoke).not.toHaveBeenCalled()
+    expect(await store.read()).toBeNull()
+  })
+
+  it('hosted but never signed in (no bound owner): noAccount, nothing sent', async () => {
     const { invoke, deleteOnServer } = await setup({ userId: null })
     expect(await deleteOnServer()).toBe('noAccount')
     expect(invoke).not.toHaveBeenCalled()
   })
 
-  it('offline before sending: offline, nothing sent (E9)', async () => {
-    const { invoke, deleteOnServer } = await setup({ isOnline: false })
+  it('offline before sending: offline, nothing sent, no receipt (E9)', async () => {
+    const { invoke, deleteOnServer, store } = await setup({ isOnline: false })
     expect(await deleteOnServer()).toBe('offline')
+    expect(invoke).not.toHaveBeenCalled()
+    expect(await store.read()).toBeNull()
+  })
+
+  it('sent but no answer: unknown, the receipt stays, and the next visit opens at unknown (A14)', async () => {
+    const { deleteOnServer, store, loadContext } = await setup({ invoke: jest.fn(async () => Promise.reject(new Error('dropped'))) })
+    expect(await deleteOnServer()).toBe('unknown')
+    expect(await store.read()).not.toBeNull()
+    expect(await loadContext()).toEqual({ isSignedIn: true, storePlan: null, hasPendingDelete: true })
+  })
+
+  it('a server failure rejects, so the phone keeps its data; the receipt goes', async () => {
+    const { deleteOnServer, store } = await setup({ invoke: answered(503, null) })
+    await expect(deleteOnServer()).rejects.toThrow()
+    expect(await store.read()).toBeNull()
+  })
+
+  it('the 20-receipt refusal is cap: nothing sent, no receipt kept (no Try again loop)', async () => {
+    const { deleteOnServer, invoke, store } = await setup({ registered: false })
+    expect(await deleteOnServer()).toBe('cap')
+    expect(invoke).not.toHaveBeenCalled()
+    expect(await store.read()).toBeNull()
+  })
+
+  it('Try again: the status (anon caller, no session) says deleted, so the phone wipe follows', async () => {
+    const { deleteOnServer, store, status, invoke } = await setup({ status: answered(200, { status: 'deleted' }) })
+    await store.save(storedReceipt(2))
+    expect(await deleteOnServer()).toBe('deleted')
+    expect(status).toHaveBeenCalledWith('account-deletion-status', { receipt: 'B'.repeat(43) })
     expect(invoke).not.toHaveBeenCalled()
   })
 
-  it('sent but no answer: unknown, never "nothing was changed" (A14)', async () => {
-    const { deleteOnServer } = await setup({ invoke: jest.fn(async () => Promise.reject(new Error('dropped'))) })
-    expect(await deleteOnServer()).toBe('unknown')
+  it('Try again: the account is there (pending) and the resend gets 401: sign-in needed, receipt kept', async () => {
+    const { deleteOnServer, store } = await setup({ invoke: answered(401, null) })
+    await store.save(storedReceipt(2))
+    expect(await deleteOnServer()).toBe('signInNeeded')
+    expect(await store.read()).not.toBeNull()
   })
 
-  it('a server failure rejects, so the phone keeps its data', async () => {
-    const { deleteOnServer } = await setup({ invoke: answered(500, { status: 'failed' }) })
+  it('a first-attempt 401 is failed (rejects), never sign-in needed', async () => {
+    const { deleteOnServer } = await setup({ invoke: answered(401, null) })
     await expect(deleteOnServer()).rejects.toThrow()
+  })
+
+  it('bound owner, no session: the server is still there (E23), so it fails as auth, never a noAccount wipe', async () => {
+    const { sync } = await setup()
+    await sync.accountBinding()
+    const invoke = answered(200, { status: 'deleted', pending: [] })
+    const signedOut = await open({
+      backend: { auth: fakeAuth(null), rpc: fakeServer().rpc, invoke, anonInvoke: answered(200, { status: 'pending' }) },
+      deletionReceipts: receiptPorts().deletionReceipts,
+    })
+    expect((await signedOut.accountDeletionDeps()).server).not.toBeNull()
+    await expect(createAppDeleteAccountOnServer(async () => signedOut)()).rejects.toThrow()
+    expect(invoke).not.toHaveBeenCalled()
+  })
+
+  describe('Keep my account', () => {
+    it('settled pending: removes the receipt and this phone registration (kept)', async () => {
+      const { keep, store, rpc, wipe } = await setup()
+      await store.save(storedReceipt(2))
+      expect(await keep()).toBe('kept')
+      expect(await store.read()).toBeNull()
+      expect((rpc as jest.Mock).mock.calls.map(([fn]) => fn)).toContain('cancel_account_deletion')
+      expect(wipe).not.toHaveBeenCalled()
+    })
+
+    it('the account is already deleted: the phone is wiped (deleted), never kept', async () => {
+      const { keep, store, wipe } = await setup({ status: answered(200, { status: 'deleted' }) })
+      await store.save(storedReceipt(2))
+      expect(await keep()).toBe('deleted')
+      expect(wipe).toHaveBeenCalledWith('deleteAccount')
+    })
+
+    it('offline or no answer: nothing changes, the receipt stays (unknown)', async () => {
+      const offline = await setup({ isOnline: false })
+      await offline.store.save(storedReceipt(2))
+      expect(await offline.keep()).toBe('unknown')
+      expect(await offline.store.read()).not.toBeNull()
+
+      const noAnswer = await setup({ status: jest.fn(async () => Promise.reject(new Error('dropped'))) })
+      await noAnswer.store.save(storedReceipt(2))
+      expect(await noAnswer.keep()).toBe('unknown')
+      expect(await noAnswer.store.read()).not.toBeNull()
+    })
+  })
+
+  describe('the foreground check (checkPendingAccountDeletion)', () => {
+    it('status deleted: wipes as an account delete', async () => {
+      const { sync, store, wipe } = await setup({ status: answered(200, { status: 'deleted' }) })
+      await sync.accountBinding()
+      await store.save(storedReceipt(2))
+      expect(await sync.checkPendingAccountDeletion()).toBe('deleted')
+      expect(wipe).toHaveBeenCalledWith('deleteAccount')
+    })
+
+    it('settled pending: stillPending, nothing wiped, receipt kept', async () => {
+      const { sync, store, wipe } = await setup()
+      await sync.accountBinding()
+      await store.save(storedReceipt(2))
+      expect(await sync.checkPendingAccountDeletion()).toBe('stillPending')
+      expect(wipe).not.toHaveBeenCalled()
+      expect(await store.read()).not.toBeNull()
+    })
+
+    it('offline: no call, notDeleted, even when the server would say deleted', async () => {
+      const { sync, store, status } = await setup({ isOnline: false, status: answered(200, { status: 'deleted' }) })
+      await sync.accountBinding()
+      await store.save(storedReceipt(2))
+      expect(await sync.checkPendingAccountDeletion()).toBe('notDeleted')
+      expect(status).not.toHaveBeenCalled()
+    })
+
+    it('phone-only build: notDeleted, nothing pending', async () => {
+      const { sync } = await setup({ hosted: false })
+      expect(await sync.checkPendingAccountDeletion()).toBe('notDeleted')
+      expect(await sync.hasPendingAccountDeletion()).toBe(false)
+    })
   })
 
   it('the phone wipe also removes the app lock setting and empties the export folder (F12, plan E15)', async () => {

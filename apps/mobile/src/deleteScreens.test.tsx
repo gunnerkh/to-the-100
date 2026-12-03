@@ -1,5 +1,5 @@
 import { fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, Linking } from 'react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -7,7 +7,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { DeleteAccountScreen, DeleteHealthScreen, PrivacySection } from './components'
 import { colors } from './consts'
-import { phoneOnlyContext as phoneOnly, type DeleteAccountContext, type DeleteAccountOnServerResult } from './deleteAccountFlow'
+import {
+  phoneOnlyContext as phoneOnly,
+  type DeleteAccountContext,
+  type DeleteAccountOnServerResult,
+  type KeepAccountOutcome,
+  type SignedInAccount,
+} from './deleteAccountFlow'
 
 // The export line's link isn't tapped in these tests; exportLine.test.tsx covers it.
 const openExportNotUsed = () => undefined
@@ -458,5 +464,159 @@ describe('F15 test IDs used by the Maestro flows', () => {
     }
     await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
     for (const id of ['confirm', 'keep']) expect(screen.getByTestId(`me.deleteAccountConfirm.${id}`)).toBeTruthy()
+  })
+})
+
+// Round 22 receipt states (Halimat #148, other-screens 3; architecture 5.4.2). Hosted builds only.
+describe('Delete my account: the receipt states', () => {
+  const signedInPending: DeleteAccountContext = { isSignedIn: true, storePlan: null, hasPendingDelete: true }
+
+  type ReceiptOptions = {
+    server?: DeleteAccountOnServerResult[]
+    context?: DeleteAccountContext
+    keep?: KeepAccountOutcome
+    signedInAccount?: SignedInAccount
+    deletionPageUrl?: string | null
+    openedFromReminder?: boolean
+  }
+
+  const renderReceiptScreen = async ({
+    server = ['unknown'],
+    context = signedInPending,
+    keep = 'kept',
+    signedInAccount = 'sameAccount',
+    deletionPageUrl = null,
+    openedFromReminder = false,
+  }: ReceiptOptions = {}) => {
+    const props = {
+      deleteAccountOnServer: jest.fn(async () => server.shift() ?? 'deleted'),
+      wipePhone: jest.fn(async () => undefined),
+      keepAccount: jest.fn(async () => keep),
+      onKept: jest.fn(),
+      onDeletedElsewhere: jest.fn(),
+      onUnknownShown: jest.fn(),
+      onDeleted: jest.fn(),
+      onClose: jest.fn(),
+      signedInAccount: jest.fn(async () => signedInAccount),
+    }
+    await render(
+      <DeleteAccountScreen
+        onOpenExport={openExportNotUsed}
+        confirmIdentity={identityConfirmed}
+        deleteAccountOnServer={props.deleteAccountOnServer}
+        wipePhone={props.wipePhone}
+        keepAccount={props.keepAccount}
+        loadContext={async () => context}
+        onDeleted={props.onDeleted}
+        onClose={props.onClose}
+        onKept={props.onKept}
+        onDeletedElsewhere={props.onDeletedElsewhere}
+        onUnknownShown={props.onUnknownShown}
+        openedFromReminder={openedFromReminder}
+        signIn={{ emailSignIn: { sendCode: jest.fn(async () => 'sent' as const), verifyCode: jest.fn(async () => 'signedIn' as const) }, signedInAccount: props.signedInAccount }}
+        supportEmail="help@example.test"
+        deletionPageUrl={deletionPageUrl}
+      />,
+    )
+    return props
+  }
+
+  it('a pending delete opens at unknown with Try again and Keep my account (both outline, equal), Not now a text link', async () => {
+    const { onUnknownShown } = await renderReceiptScreen({ openedFromReminder: true })
+    expect(await screen.findByTestId('me.deleteAccount.state.unknown')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.unknown.retry')).toHaveTextContent('Try again')
+    expect(screen.getByTestId('me.deleteAccount.unknown.keepAccount')).toHaveTextContent('Keep my account')
+    expect(screen.getByTestId('me.deleteAccount.unknown.notNow')).toHaveTextContent('Not now')
+    expect(screen.getByTestId('me.deleteAccount.unknown.fromReminder')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteAccount.title')).toBeNull()
+    // Each showing counts as the day's reminder (DR-F6).
+    expect(onUnknownShown).toHaveBeenCalled()
+  })
+
+  it('no reminder marker when opened from Me', async () => {
+    await renderReceiptScreen()
+    await screen.findByTestId('me.deleteAccount.state.unknown')
+    expect(screen.queryByTestId('me.deleteAccount.unknown.fromReminder')).toBeNull()
+  })
+
+  it('Keep my account: no dialog, straight back with the toast', async () => {
+    const { onKept, deleteAccountOnServer } = await renderReceiptScreen()
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))
+    await waitFor(() => expect(onKept).toHaveBeenCalled())
+    expect(screen.queryByTestId('me.deleteAccountConfirm')).toBeNull()
+    expect(deleteAccountOnServer).not.toHaveBeenCalled()
+  })
+
+  it('Keep my account when the account is already deleted: Welcome with the notice, no toast', async () => {
+    const { onKept, onDeletedElsewhere } = await renderReceiptScreen({ keep: 'deleted' })
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))
+    await waitFor(() => expect(onDeletedElsewhere).toHaveBeenCalled())
+    expect(onKept).not.toHaveBeenCalled()
+  })
+
+  it('Keep my account with no answer: stays at unknown with the offline line', async () => {
+    const { onKept } = await renderReceiptScreen({ keep: 'unknown' })
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.keepAccount'))
+    expect(await screen.findByTestId('me.deleteAccount.unknown.offlineLine')).toHaveTextContent('No internet connection')
+    expect(screen.getByTestId('me.deleteAccount.state.unknown')).toBeTruthy()
+    expect(onKept).not.toHaveBeenCalled()
+  })
+
+  it('sign-in needed: plain words, Sign in and Not now, no Try again; the same account finishes the delete', async () => {
+    const { wipePhone } = await renderReceiptScreen({ server: ['signInNeeded', 'deleted'] })
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.retry'))
+    expect(await screen.findByTestId('me.deleteAccount.state.signInNeeded')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.signInNeeded.title')).toHaveTextContent("Your account wasn't deleted")
+    expect(screen.getByTestId('me.deleteAccount.signInNeeded.body')).toHaveTextContent('Sign in again to finish deleting your account.')
+    expect(screen.queryByTestId('me.deleteAccount.signInNeeded.retry')).toBeNull()
+    expect(screen.getByTestId('me.deleteAccount.signInNeeded.notNow')).toBeTruthy()
+    for (const word of ['session', 'token', 'expired']) expect(screen.queryByText(new RegExp(word, 'i'))).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.signInNeeded.signIn'))
+    expect(screen.getByTestId('me.deleteAccount.signInNeeded.email')).toBeTruthy()
+    await fireEvent.changeText(screen.getByTestId('me.deleteAccount.signInNeeded.email.address'), 'a@example.test')
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.signInNeeded.email.sendCode'))
+    await fireEvent.changeText(await screen.findByTestId('me.deleteAccount.signInNeeded.email.code'), '123456')
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.signInNeeded.email.verify'))
+    expect(await screen.findByTestId('me.deleteAccount.state.done')).toBeTruthy()
+    expect(wipePhone).toHaveBeenCalledTimes(1)
+  })
+
+  it('sign-in needed, cancel the sign-in: back to the same state, nothing changed', async () => {
+    const { deleteAccountOnServer } = await renderReceiptScreen({ server: ['signInNeeded'] })
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.unknown.retry'))
+    await fireEvent.press(await screen.findByTestId('me.deleteAccount.signInNeeded.signIn'))
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.signInNeeded.cancel'))
+    expect(screen.getByTestId('me.deleteAccount.state.signInNeeded')).toBeTruthy()
+    expect(deleteAccountOnServer).toHaveBeenCalledTimes(1)
+  })
+
+  it('the cap: the support address (selectable), Email us opens mail with only address and subject, no Try again', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    await renderReceiptScreen({ context: { isSignedIn: true, storePlan: null, hasPendingDelete: false }, server: ['cap'] })
+    await screen.findByTestId('me.deleteAccount.title')
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteAccountConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteAccount.state.cap')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.cap.title')).toHaveTextContent("Your account wasn't deleted")
+    const body = screen.getByTestId('me.deleteAccount.cap.body')
+    expect(body).toHaveTextContent(
+      "This can't be finished from the app, and nothing was changed. Email us at help@example.test and we'll delete your account for you.",
+    )
+    expect(body.props.selectable).toBe(true)
+    expect(screen.queryByTestId('me.deleteAccount.cap.retry')).toBeNull()
+    expect(screen.queryByTestId('me.deleteAccount.cap.openWebDelete')).toBeNull()
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.cap.emailUs'))
+    expect(openURL).toHaveBeenCalledWith('mailto:help@example.test?subject=Delete%20my%20To-the-100%20account')
+    openURL.mockRestore()
+  })
+
+  it('the cap with a deletion page in config: Open the deletion page first, the web body', async () => {
+    await renderReceiptScreen({ context: { isSignedIn: true, storePlan: null }, server: ['cap'], deletionPageUrl: 'https://example.test/delete' })
+    await screen.findByTestId('me.deleteAccount.title')
+    await fireEvent.press(screen.getByTestId('me.deleteAccount.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteAccountConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteAccount.cap.openWebDelete')).toHaveTextContent('Open the deletion page')
+    expect(screen.getByTestId('me.deleteAccount.cap.body')).toHaveTextContent('You can delete your account on our website', { exact: false })
   })
 })

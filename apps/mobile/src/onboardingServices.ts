@@ -18,13 +18,24 @@ import {
   openEncryptedDatabase,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
-import type { EdgeFunctionCaller as AccountEdgeFunctionCaller, RpcCaller } from '@tothe100/platform-sync'
+import {
+  createSupabaseAccountServer,
+  type EdgeFunctionCaller as AccountEdgeFunctionCaller,
+  type RefreshSession,
+  type RpcCaller,
+} from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
-import { randomUUID } from 'expo-crypto'
+import { CryptoDigestAlgorithm, digest, getRandomBytesAsync, randomUUID } from 'expo-crypto'
 import { getLocales } from 'expo-localization'
 import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
+import {
+  checkDeletionReceiptOnStart,
+  createAppDeletionReceiptCrypto,
+  createAppDeletionReceiptStore,
+  createRefreshSession,
+} from './deletionReceipts'
 import { clearExportFolder } from './exportServices'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
@@ -33,12 +44,15 @@ import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
+import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import {
   createAppSync,
+  deletedNoticeKey,
   finishPendingWipe,
   mealLogSyncTables,
   onAnyTableChanged,
   removeDeviceSettingsFrom,
+  runLocalDataWipe,
   takeDeletedNotice,
   weeklyReviewSyncTables,
   type AppSync,
@@ -69,6 +83,10 @@ type AppBackend = {
   rpc: RpcCaller
   // Edge functions (`quota`, `ai-extract`) as the signed-in user.
   callFunction: EdgeFunctionCaller
+  // Edge functions with the anon key and no session: only `account-deletion-status` (architecture 5.4.2 section 3).
+  anonCallFunction: EdgeFunctionCaller
+  // supabase-js `refreshSession`, once, before a wipe on `not_found` (Dr. Fatima C2).
+  refreshSession: RefreshSession
   startAutoRefresh: () => void
   stopAutoRefresh: () => void
 }
@@ -91,6 +109,8 @@ export const appBackend = (): AppBackend | null => {
     auth: createAuthService(client.auth),
     rpc: (fn, args) => client.rpc(fn, args),
     callFunction: createEdgeFunctionCaller({ ...backendConfig, accessToken: sessionAccessToken(client.auth) }),
+    anonCallFunction: createEdgeFunctionCaller({ ...backendConfig, accessToken: async () => backendConfig.anonKey }),
+    refreshSession: createRefreshSession(client.auth),
     startAutoRefresh: () => void client.auth.startAutoRefresh(),
     stopAutoRefresh: () => void client.auth.stopAutoRefresh(),
   }
@@ -125,6 +145,39 @@ export const createAppOnboardingServices = (): OnboardingServices => {
 
 let openingDatabase: Promise<SqlDatabase> | null = null
 
+// The deletion receipt in secure storage (architecture 5.4.2 section 1): this device only, outside the database.
+const deletionReceiptStore = createAppDeletionReceiptStore(expoSecureKeyStore)
+const deletionReceiptCrypto = createAppDeletionReceiptCrypto({
+  getRandomBytesAsync,
+  // A copy, so the bytes sit in a plain ArrayBuffer (expo-crypto takes no SharedArrayBuffer view).
+  digest: (_algorithm, data) => digest(CryptoDigestAlgorithm.SHA256, new Uint8Array(data)),
+})
+
+/** Onboarding screen 1 then says once that the account is deleted (`deletedNotice`). */
+export const markDeletedNotice = async (): Promise<void> => {
+  await expoSecureKeyStore.setItem(deletedNoticeKey, '1')
+}
+
+// The receipt check after the database opens and before anything uses it (5.4.2 section 2). Hosted builds only: the
+// phone-only build has no backend and no receipt, so its start is unchanged. `deleted`: a fresh database instead.
+const checkPendingDeletionOnStart = async (db: SqlDatabase): Promise<SqlDatabase> => {
+  const server = appBackend()
+  if (!server) return db
+  const check = await checkDeletionReceiptOnStart({
+    db,
+    store: deletionReceiptStore,
+    server: createSupabaseAccountServer({ rpc: server.rpc, invoke: toAccountEdgeFunctionCaller(server.anonCallFunction) }),
+    refreshSession: server.refreshSession,
+    isOnline: isPhoneOnline,
+    // Nothing runs yet, so there is no sync to stop.
+    wipe: () => runLocalDataWipe({ ...wipeSteps(db), signOut: async () => void (await server.auth.signOut()), stopSync: async () => undefined }, 'deleteAccount'),
+    markDeletedNotice,
+    now: () => new Date(),
+  })
+  if (check === 'stillPending') appPendingDeleteReminder.markStillPending()
+  return check === 'deleted' ? (await openEncryptedDatabase()).db : db
+}
+
 // Nothing is scheduled yet (no platform-notifications). TODO(Sulaman): cancel every scheduled local notification here
 // once reminders exist, so a wiped phone does not remind the next person about the earlier one's check-in.
 const cancelScheduledNotifications = async (): Promise<void> => undefined
@@ -147,7 +200,7 @@ export const openAppDatabase = (): Promise<SqlDatabase> => {
         await appBackend()?.auth.signOut()
       },
     })
-    return (await openEncryptedDatabase()).db
+    return checkPendingDeletionOnStart((await openEncryptedDatabase()).db)
   })().catch((error: unknown) => {
     openingDatabase = null
     throw error
@@ -165,7 +218,16 @@ export const openAppSync = (): Promise<AppSync> => {
     const server = appBackend()
     return createAppSync({
       db,
-      backend: server ? { auth: server.auth, rpc: server.rpc, invoke: toAccountEdgeFunctionCaller(server.callFunction) } : null,
+      backend: server
+        ? {
+            auth: server.auth,
+            rpc: server.rpc,
+            invoke: toAccountEdgeFunctionCaller(server.callFunction),
+            anonInvoke: toAccountEdgeFunctionCaller(server.anonCallFunction),
+          }
+        : null,
+      // Hosted only: the phone-only build keeps "Delete my account" as a phone wipe (no receipt, no server).
+      deletionReceipts: server ? { store: deletionReceiptStore, crypto: deletionReceiptCrypto, refreshSession: server.refreshSession } : undefined,
       isOnline: isPhoneOnline,
       hasHealthConsent: () => consents.hasHealthConsent(),
       allowsProductEvents: async () => (await consents.latestConsent(productEventsConsentPurpose))?.granted === true,
