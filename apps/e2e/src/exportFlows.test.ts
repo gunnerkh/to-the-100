@@ -116,6 +116,16 @@ describe('Privacy rules the export flows hold', () => {
     expect(flow.text).toContain('assertNotVisible:\n    id: me.deleteAccount.state.done')
   })
 
+  // Dr. Fatima H6 (as built in #157): the link opens Me's Export row and starts nothing.
+  it('the export link lands on the Export row and starts no export (H6)', () => {
+    const flow = flowNamed('export-links-on-deletes.yaml')
+    expect(flow.text).not.toContain('export-share-and-close')
+    expect(tapSequence(flow.path, flow.text)).not.toContain('me.privacy.export')
+    for (const line of ['me.deleteHealth.exportLine', 'me.deleteAccount.exportLine']) {
+      expect(flow.text, line).toContain(`- tapOn:\n    id: ${line}\n- extendedWaitUntil:\n    visible:\n      id: me.privacy.export`)
+    }
+  })
+
   it('the failed state is checked for the word "error" (W9) and every flow ends with Home\'s number unchanged or the lock off', () => {
     const failure = flowNamed('export-failure.yaml')
     expect(failure.text.split(String.raw`'(?i).*\berror\b.*'`).length - 1).toBeGreaterThanOrEqual(2)

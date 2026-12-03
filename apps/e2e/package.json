@@ -6,6 +6,7 @@
     "e2e": "node --import tsx src/cli.ts test",
     "e2e:check": "node --import tsx src/cli.ts check",
     "export:check": "node --import tsx src/exportCheck.ts",
+    "tombstones:local": "bash scripts/two-phone-tombstones.sh",
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"

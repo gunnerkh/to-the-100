@@ -2,15 +2,22 @@ import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type Synce
 import type { PeriodicAnswer, PeriodicAnswerRecord, PeriodicAnswerSyncRecord, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
+// answer_type, answered_on and value are null only on a tombstone (CHECK (deleted = 1 OR ... IS NOT NULL), migration 10).
 type PeriodicAnswerRow = {
   id: string
-  answer_type: PeriodicAnswer['answerType']
-  answered_on: string
-  value: number
+  answer_type: PeriodicAnswer['answerType'] | null
+  answered_on: string | null
+  value: number | null
   item_answers: string | null
   updated_at: string
   deleted: 0 | 1
   device_id: string | null
+}
+
+type LivePeriodicAnswerRow = PeriodicAnswerRow & {
+  answer_type: PeriodicAnswer['answerType']
+  answered_on: string
+  value: number
 }
 
 export type PeriodicAnswersRepository = SyncedTable<PeriodicAnswerSyncRecord> & {
@@ -33,7 +40,7 @@ const parseItems = (value: string | null): number[] | null => {
   return Array.isArray(parsed) ? parsed.filter((item): item is number => typeof item === 'number') : null
 }
 
-const toRecord = (row: PeriodicAnswerRow): PeriodicAnswerRecord => ({
+const toRecord = (row: LivePeriodicAnswerRow): PeriodicAnswerRecord => ({
   id: row.id,
   answerType: row.answer_type,
   answeredOn: row.answered_on,
@@ -76,7 +83,7 @@ export const createPeriodicAnswersRepository = (db: SqlDatabase, { onRecordChang
 
   listAnswers: async (fromDay) =>
     (
-      await db.getAll<PeriodicAnswerRow>(
+      await db.getAll<LivePeriodicAnswerRow>(
         `SELECT ${selectColumns} FROM periodic_answers WHERE deleted = 0 AND answered_on >= ? ORDER BY answered_on DESC, updated_at DESC`,
         [fromDay],
       )

@@ -68,6 +68,19 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   deleted record back. Real deletes (account deletion, the 30-day purge) are unaffected. The
   per-day tables (`checkins`, `food_days`, `health_daily`, `extras`) are unique per day among
   live rows only (partial indexes `where not deleted`), so a deleted day can get a new record.
+- **Tombstones keep no content** (architecture 5.3.5, Dr. Fatima R2;
+  `20261214100000_tombstone_content.sql`, test `19_tombstone_content.test.sql`). A
+  `tombstone_clear` trigger (before insert or update, between `set_updated_at` and
+  `tombstone_wins`) empties every content column of a row that is or becomes a tombstone, on
+  every synced table with content. The column list is `private.tombstone_content_columns(table)`
+  (column -> empty value: null, `{}` or 0). A tombstone keeps `id`, `user_id`, its natural key,
+  `deleted`, `updated_at` and `device_id`. Content columns with no honest empty value are
+  nullable, with `check (deleted or <column> is not null)` so a live row still needs them:
+  `food_days.source`, `periodic_answers.answer_type`, `answered_on` and `value`, `focus.pillar`
+  and `action`, and the NOT NULL content of `activities`, `health_numbers`, `score_snapshots`
+  and `tobacco`. **Pulled tombstones can carry null in those columns.** The guard test
+  classifies every column of every public table (sync, natural key, content, or kept with a
+  reason), so a new column must be placed before CI passes.
 - **Sync RPCs** (security invoker, for `authenticated` only; architecture 5.3.1):
   - `sync_push(table, changes)`: up to 500 `{"op": "insert" | "update", "record": {...}}` for
     one table. Inserts create records made on the phone; updates change existing ones and never

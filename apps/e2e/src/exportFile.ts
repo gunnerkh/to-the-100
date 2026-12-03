@@ -70,6 +70,7 @@ export const exportFileProblems = (fileName: string, content: string, options: E
       }
     }
     if (!isRecord(phone.settings)) problems.push('phone.settings is missing')
+    else if (typeof phone.settings.appLock !== 'boolean') problems.push('phone.settings.appLock is not true or false')
   }
 
   // server: a separate section, or null with serverIncluded false (F15 plan 4; PD4 "(hosted)").
@@ -80,6 +81,22 @@ export const exportFileProblems = (fileName: string, content: string, options: E
     problems.push('server is neither null nor the export-data document')
   } else if (file.serverIncluded === false) problems.push('server is included but serverIncluded is false')
 
+  // No deleted rows in either section (Dr. Fatima, receipt check 5 item 3; architecture 5.3.5; #151, #153 and the
+  // server migration 20261213100000): a tombstone is sync bookkeeping, not the person's data.
+  const tombstones = (section: string, tables: unknown) => {
+    if (!isRecord(tables)) return
+    for (const [table, rows] of Object.entries(tables)) {
+      if (!Array.isArray(rows)) continue
+      rows.forEach((row, index) => {
+        if (isRecord(row) && (row.deleted === true || row.deleted === 1)) {
+          problems.push(`${section}.${table}[${index}] is a deleted row; exports leave deleted items out`)
+        }
+      })
+    }
+  }
+  if (isRecord(phone)) tombstones('phone.tables', phone.tables)
+  if (isRecord(file.server)) tombstones('server.tables', file.server.tables)
+
   // Nothing secret, internal or raw anywhere; dates and units as stored.
   walk(file, '$', (path, key, value) => {
     if (forbiddenKey.test(key)) problems.push(`${path}: the key "${key}" must not be in an export`)
@@ -88,6 +105,39 @@ export const exportFileProblems = (fileName: string, content: string, options: E
     if (/^(day|date|quit_date|quitDate)$/.test(key) && value !== null && !(typeof value === 'string' && isoDay.test(value))) problems.push(`${path}: not a YYYY-MM-DD day`)
     if (/_(kg|cm)$/.test(key) && value !== null && typeof value !== 'number') problems.push(`${path}: a stored unit must be a number`)
   })
+  return problems
+}
+
+/**
+ * EF4 (export test plan): F15 plan 4 lists the phone-only settings as "app lock, Need help country, check-in time", but
+ * the export has `appLock` only (#147). The key names are my proposal; Hirao confirms them with the fix.
+ * - `needHelpCountry`: the country picked with "Change country" (need-help.md 3.1 and team decision 11, saved on the
+ *   phone), as an ISO code, or null for "Use my phone's region".
+ * - `checkInTime`: the daily check-in time, `HH:MM`.
+ * Kept apart from `exportFileProblems` while EF4 is open, so `export:check` reports it as PENDING and a device run of
+ * the other EX cases is not blocked by a known, tracked gap. exportFile.test.ts holds the failing expectation; once the
+ * app has both, that test turns red and these checks move into `exportFileProblems`.
+ */
+export const pendingExportSettings = ['needHelpCountry', 'checkInTime'] as const
+
+export const exportSettingsProblems = (content: string): string[] => {
+  let file: unknown
+  try {
+    file = JSON.parse(content)
+  } catch {
+    return []
+  }
+  const settings = isRecord(file) && isRecord(file.phone) ? file.phone.settings : undefined
+  if (!isRecord(settings)) return []
+  const problems: string[] = []
+  if (!('needHelpCountry' in settings)) problems.push('phone.settings has no needHelpCountry (EF4)')
+  else if (settings.needHelpCountry !== null && !(typeof settings.needHelpCountry === 'string' && /^[A-Z]{2}$/.test(settings.needHelpCountry))) {
+    problems.push('phone.settings.needHelpCountry is neither a two-letter country code nor null')
+  }
+  if (!('checkInTime' in settings)) problems.push('phone.settings has no checkInTime (EF4)')
+  else if (!(typeof settings.checkInTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.checkInTime))) {
+    problems.push('phone.settings.checkInTime is not HH:MM')
+  }
   return problems
 }
 
@@ -112,8 +162,11 @@ export const optionsFromClasses = (classes: Record<string, string>): ExportCheck
 /** `pnpm --filter @tothe100/e2e export:check <file>`: prints the problems and exits 1 if there are any. */
 export const runExportCheck = (filePath: string, healthErasePath: string): number => {
   const options = optionsFromClasses(readLocalTableClasses(readFileSync(healthErasePath, 'utf8')))
-  const problems = exportFileProblems(basename(filePath), readFileSync(filePath, 'utf8'), options)
+  const content = readFileSync(filePath, 'utf8')
+  const problems = exportFileProblems(basename(filePath), content, options)
   for (const problem of problems) console.log(`FAIL ${problem}`)
+  // EF4 is open: reported, not failed (see exportSettingsProblems). Record it in the run as PENDING EF4.
+  for (const problem of exportSettingsProblems(content)) console.log(`PENDING EF4 ${problem}`)
   if (problems.length === 0) console.log(`PASS ${basename(filePath)}: ${options.userTables.length} user tables, no internals, no secrets`)
   return problems.length === 0 ? 0 : 1
 }

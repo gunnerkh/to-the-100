@@ -1,0 +1,117 @@
+# The app-start receipt check (Hirao 5.4.2 sections 2 and 6, "As built": `not_found` means the account is gone, after
+# one session refresh; Dr. Fatima, receipt registration check C1 and 5 item 1, "keep the session-refresh check").
+# Delete receipt test plan DA55-DA58. IDs only.
+# Expected:
+#   - Part 1: status `not_found` but the one session refresh WORKS for this account: the account exists, so nothing
+#     is wiped. On a new reminder day the restart shows the still-pending reminder (unknown state), not Welcome.
+#   - Part 2: status `not_found` and the refresh is REFUSED: the account is gone. The restart wipes the phone before
+#     any screen reads the database and opens Welcome with `deletedNotice`, once: the next restart shows Welcome
+#     without it. No tab bar.
+# Setup: fresh install, `sixAreas` seed, account-server-fake: delete-account never answers, receipts dated 2 hours back.
+# PENDING until Sulaman wires the start check in openAppDatabase (5.4.2 section 2) and the fake link exists (DR-F4).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account pending, the start check keeps a live account and wipes a gone one once
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer&status=notFound&refresh=refreshed&receiptAge=old
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- tapOn:
+    id: me.deleteAccount.unknown.notNow
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+
+# Part 1. not_found, refresh works: the account exists. Nothing wiped; the reminder on a new day.
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer&status=notFound&refresh=refreshed&receiptAge=old&reminderShown=yesterday
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 60000
+- assertVisible:
+    id: me.deleteAccount.unknown.fromReminder
+- assertNotVisible:
+    id: onboarding.welcome
+- tapOn:
+    id: me.deleteAccount.unknown.notNow
+- extendedWaitUntil:
+    notVisible:
+      id: me.deleteAccount.state.unknown
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000
+
+# Part 2. not_found, refresh refused: the account is gone. Wipe at start, Welcome with the notice once.
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer&status=notFound&refresh=refused&receiptAge=old
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- assertVisible:
+    id: onboarding.welcome.deletedNotice
+- assertNotVisible:
+    id: tabs.bar.home
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+- takeScreenshot: privacy-delete-account-start-check-01-notice-${LANGUAGE}
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- assertNotVisible:
+    id: onboarding.welcome.deletedNotice

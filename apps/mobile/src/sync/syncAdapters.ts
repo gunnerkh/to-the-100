@@ -112,14 +112,21 @@ export const toUserSettingsSyncRecord = (record: SyncRecord): UserSettingsSyncRe
   }
 }
 
-const foodSources: readonly FoodDaySyncRecord['source'][] = ['tap', 'photo', 'voice']
+const foodSources: readonly NonNullable<FoodDaySyncRecord['source']>[] = ['tap', 'photo', 'voice']
 
-/** A food day from the server. Records without a day or a known source are not stored. */
+/**
+ * A food day from the server. Records without a day, and live records without a known source, are not stored. A
+ * tombstone keeps no content (architecture 5.3.5): it is stored with no groups and a null source, whatever it carries.
+ */
 export const toFoodDaySyncRecord = (record: SyncRecord): FoodDaySyncRecord | null => {
   const fields: Record<string, unknown> = record
   const day = stringOrNull(fields.day)
+  if (!day) return null
+  if (record.deleted) {
+    return { id: record.id, updatedAt: record.updatedAt, deleted: true, deviceId: record.deviceId, day, goodGroups: [], limitGroups: [], source: null }
+  }
   const source = foodSources.find((known) => known === fields.source)
-  if (!day || !source) return null
+  if (!source) return null
   return {
     id: record.id,
     updatedAt: record.updatedAt,
