@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useWindowDimensions, View } from 'react-native'
 import { clearPatch, isCardAnswered } from '../../checkInAnswers'
 import { largestTextFontScale } from '../../consts'
+import { useOptionalQuitPlan } from '../../hooks'
 import { AppText, SingleChoice } from '../OnboardingParts'
 import { CheckInCard } from './CheckInCard'
 import type { CardProps } from './types'
@@ -12,12 +13,22 @@ type SmokeFreeChoice = 'yes' | 'slipped'
 export const SmokeFreeCard = ({ answers, onAnswer, onFinished, dayTag, onLayout, headerRef }: CardProps) => {
   const { t } = useTranslation()
   const { fontScale } = useWindowDimensions()
+  // Vapers get the vape question and reply (quit-plan 7, 12.5): never "smoke-free" days for a vaper.
+  const isVaper = useOptionalQuitPlan()?.product === 'vape'
   const selected: SmokeFreeChoice | null = answers.smokeFree === null ? null : answers.smokeFree ? 'yes' : 'slipped'
 
   return (
     <CheckInCard
       eyebrow={dayTag}
-      title={t(dayTag ? 'checkIn.smokeFree.questionYesterday' : 'checkIn.smokeFree.question')}
+      title={t(
+        isVaper
+          ? dayTag
+            ? 'checkIn.smokeFree.questionVapeYesterday'
+            : 'checkIn.smokeFree.questionVape'
+          : dayTag
+            ? 'checkIn.smokeFree.questionYesterday'
+            : 'checkIn.smokeFree.question',
+      )}
       testID="checkIn.smokeFree"
       cardName={t('checkIn.cardName.smokeFree')}
       isAnswered={isCardAnswered('smokeFree', answers)}
@@ -41,7 +52,7 @@ export const SmokeFreeCard = ({ answers, onAnswer, onFinished, dayTag, onLayout,
       />
       {answers.smokeFree === false ? (
         <View accessibilityLiveRegion="polite" testID="checkIn.smokeFree.slipMessage">
-          <AppText>{t('checkIn.smokeFree.slippedReply')}</AppText>
+          <AppText>{t(isVaper ? 'checkIn.smokeFree.slippedReplyVape' : 'checkIn.smokeFree.slippedReply')}</AppText>
         </View>
       ) : null}
     </CheckInCard>

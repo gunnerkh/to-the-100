@@ -1,6 +1,6 @@
 import { describeStorageFailure } from '@tothe100/platform-storage'
 
-export type StorageFailureContext = 'onboarding' | 'checkIn' | 'mealLog' | 'weeklyReview'
+export type StorageFailureContext = 'onboarding' | 'checkIn' | 'mealLog' | 'weeklyReview' | 'quitPlan'
 
 // Development builds only: logs the StorageError code and its causes, with key material removed.
 // Release builds log nothing and keep the friendly error screen.

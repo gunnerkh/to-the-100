@@ -7,6 +7,7 @@ export type AreaLink =
   | { to: 'connectedData' }
   | { to: 'areasToAdd'; pillar: PillarId }
   | { to: 'scoreConsent' }
+  | { to: 'quitSetup' }
   | { to: 'quitPlan' }
   | { to: 'focusDetail' }
   | { to: 'needHelp' }

@@ -17,9 +17,12 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return { pathname: '/area/[pillar]/why', params: { pillar: link.pillar } }
     case 'howScoreWorks':
       return '/how-score-works'
+    case 'quitSetup':
+      return '/quit-plan/date'
+    case 'quitPlan':
+      return '/quit-plan'
     case 'areasToAdd':
     case 'connectedData':
-    case 'quitPlan':
     case 'focusDetail':
       return { pathname: '/not-built', params: { target: link.to } }
   }

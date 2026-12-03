@@ -72,9 +72,22 @@ const migration10Content: ContentColumns = {
   },
 }
 
+// Migration 11, frozen: the local copy of `tobacco` (architecture 6.3). The same content list as the server's
+// `private.tombstone_content_columns('tobacco')`, plus the two columns Gunduz adds there (`answered_on`, `stopped_ago`).
+const migration11Content: ContentColumns = {
+  tobacco: {
+    status: 'NULL',
+    quit_date: 'NULL',
+    products: "'[]'",
+    smoking_at_home: 'NULL',
+    answered_on: 'NULL',
+    stopped_ago: 'NULL',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
-export const tombstoneContent: ContentColumns = { ...migration9Content, ...migration10Content }
+export const tombstoneContent: ContentColumns = { ...migration9Content, ...migration10Content, ...migration11Content }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
 // required on a live row.
@@ -108,6 +121,7 @@ const tombstoneContentStatements = (content: ContentColumns): string[] =>
   ])
 
 export const migration9Statements = (): string[] => tombstoneContentStatements(migration9Content)
+
 
 // SQLite cannot drop NOT NULL, so the three tables are rebuilt: the new table (same columns and checks as migrations 5
 // and 6, minus NOT NULL on the six columns), copy, drop, rename. Dropping a table drops its indexes and migration 9's
@@ -189,4 +203,30 @@ export const migration10Statements = (): string[] => [
     ...indexes,
   ]),
   ...tombstoneContentStatements(migration10Content),
+]
+
+// The tobacco table (architecture 6.3; 5.3.5 "Rule for later"): `status` is nullable, so a tombstone can be empty, and
+// CHECK (deleted = 1 OR status IS NOT NULL) keeps it required on a live row, as on the server (#158). One live row.
+// `quit_date` is set only while a plan is active (`quitting`) or after one finished (`former`). `answered_on` is the
+// check-in day of the last real tobacco answer (the 13-month re-check, scoring spec 5); `stopped_ago` is the onboarding
+// "when did you stop" bucket. Both wait on the server columns (Gunduz) before this table syncs.
+export const migration11Statements = (): string[] => [
+  `CREATE TABLE tobacco (
+     id TEXT PRIMARY KEY NOT NULL,
+     status TEXT CHECK (status IN ('never', 'former', 'current', 'quitting')),
+     quit_date TEXT ${dayCheck('quit_date')},
+     products TEXT NOT NULL DEFAULT '[]' CHECK (
+       json_valid(products) AND json_type(products) = 'array' AND json_array_length(products) <= 10
+     ),
+     smoking_at_home INTEGER CHECK (smoking_at_home IN (0, 1)),
+     answered_on TEXT ${dayCheck('answered_on')},
+     stopped_ago TEXT CHECK (stopped_ago IN ('under1', '1to5', '5to15', 'over15')),
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR status IS NOT NULL),
+     CHECK (deleted = 1 OR status <> 'quitting' OR quit_date IS NOT NULL)
+   ) STRICT`,
+  'CREATE UNIQUE INDEX tobacco_one_live ON tobacco (deleted) WHERE deleted = 0',
+  ...tombstoneContentStatements(migration11Content),
 ]

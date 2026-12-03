@@ -1,0 +1,222 @@
+import type { TobaccoRecord } from '@tothe100/platform-storage'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { checkInDayFor } from '../checkInAnswers'
+import { canCalculateScore } from '../onboardingFlow'
+import {
+  activeQuitDateFor,
+  anniversaryDayKeys,
+  canStartQuitPlan,
+  endedQuitPlanRow,
+  freeDaysCount,
+  quitDateToSave,
+  quitPhaseFor,
+  quitProductFor,
+  scoringQuitPlanFor,
+  tobaccoRowFromOnboarding,
+  withoutPlan,
+  withPlanKept,
+  withQuitDate,
+  type QuitPhase,
+  type QuitProduct,
+  type ScoringQuitPlan,
+} from '../quitPlan'
+import type { QuitPlanStore } from '../quitPlanStore'
+import { logStorageFailure } from '../storageFailureLog'
+import { useOnboarding } from './useOnboarding'
+
+export type QuitPlanStatus = 'loading' | 'error' | 'ready'
+
+// The toast after a quit-plan change (quit-plan 3.3, 6.1, 6.2). Never one for the anniversary end (decision 61).
+export type QuitPlanToast = 'set' | 'changed' | 'stopped' | 'kept'
+
+// `planEnded`: the plan reached its first anniversary while the screen was open (6.3): it ended quietly, nothing
+// else was saved, and the screen closes to area detail with no toast.
+export type QuitPlanWriteResult = 'saved' | 'unchanged' | 'planEnded'
+
+// Ahead and day 1: `stop`. Day 2 and on: the question's two answers (6.2).
+export type QuitPlanStopAnswer = 'stop' | 'keepQuitDate' | 'removeQuitDate'
+
+export type QuitPlanContextValue = {
+  status: QuitPlanStatus
+  // The live tobacco row (architecture 6.3), or null before the tobacco question is answered.
+  row: TobaccoRecord | null
+  // The check-in day the plan was last read on. The screens use this one, so nothing moves while they are open.
+  today: string
+  product: QuitProduct | null
+  // Only while a plan is active.
+  activeQuitDate: string | null
+  phase: QuitPhase | null
+  scoringPlan: ScoringQuitPlan | null
+  canStart: boolean
+  // Both reject when the write fails (the screen says so and keeps the choice).
+  setQuitDate: (quitDate: string) => Promise<QuitPlanWriteResult>
+  stop: (answer: QuitPlanStopAnswer) => Promise<QuitPlanWriteResult>
+  // Section 5.1 D: "Yes" answers on card E from the quit date to today.
+  loadFreeDays: () => Promise<number>
+  toast: QuitPlanToast | null
+  dismissToast: () => void
+  retry: () => void
+}
+
+export const QuitPlanContext = createContext<QuitPlanContextValue | null>(null)
+
+export const useQuitPlan = (): QuitPlanContextValue => {
+  const value = useContext(QuitPlanContext)
+  if (!value) throw new Error('useQuitPlan must be used inside QuitPlanProvider')
+  return value
+}
+
+// Null outside QuitPlanProvider: the check-in and Home then behave as before the plan existed (tests, stories).
+export const useOptionalQuitPlan = (): QuitPlanContextValue | null => useContext(QuitPlanContext)
+
+type Snapshot = { row: TobaccoRecord | null; today: string }
+
+// Reads the tobacco row once onboarding is finished: copies the onboarding answer into it the first time
+// (architecture 6.3 section 1), then works out the anniversary end on read, before anything is scored (6.3, decision
+// 61). The end writes the row in the same step and shows nothing.
+export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitPlanContextValue => {
+  const { status: onboardingStatus, completed, completedAt, answers, healthConsent, services } = useOnboarding()
+  const [status, setStatus] = useState<QuitPlanStatus>('loading')
+  const [snapshot, setSnapshot] = useState<Snapshot>(() => ({ row: null, today: checkInDayFor(services.now()) }))
+  const [toast, setToast] = useState<QuitPlanToast | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const storeRef = useRef<QuitPlanStore | null>(null)
+  const isReadyToLoad = onboardingStatus === 'ready' && completed
+  // The answer the one-time copy reads. A change (onboarding finishing, a health erase clearing it) reads again.
+  const tobaccoKey = JSON.stringify(answers.tobacco)
+  const tobaccoRef = useRef(answers.tobacco)
+  tobaccoRef.current = answers.tobacco
+
+  const read = useCallback(
+    async (store: QuitPlanStore): Promise<Snapshot> => {
+      const today = checkInDayFor(services.now())
+      let row = await store.load()
+      if (!row) {
+        const answeredOn = completedAt ? checkInDayFor(new Date(completedAt)) : today
+        const copy = tobaccoRowFromOnboarding(tobaccoRef.current, answeredOn)
+        if (copy) {
+          await store.save(copy)
+          row = await store.load()
+        }
+      }
+      if (row?.status === 'quitting' && row.quitDate) {
+        const keys = anniversaryDayKeys(row.quitDate, today)
+        const first = keys[0]
+        if (first) {
+          const ended = endedQuitPlanRow(row, today, await store.loadCheckIns(first, today))
+          if (ended) {
+            await store.save(ended)
+            row = await store.load()
+          }
+        }
+      }
+      return { row, today }
+    },
+    [completedAt, services],
+  )
+
+  useEffect(() => {
+    if (!isReadyToLoad) return undefined
+    let isActive = true
+    let unsubscribe: (() => void) | undefined
+    const load = async () => {
+      try {
+        const store = await openStore()
+        const next = await read(store)
+        if (!isActive) return
+        storeRef.current = store
+        setSnapshot(next)
+        setStatus('ready')
+        unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
+      } catch (error) {
+        logStorageFailure('quitPlan', error)
+        if (isActive) setStatus('error')
+      }
+    }
+    void load()
+    return () => {
+      isActive = false
+      unsubscribe?.()
+    }
+  }, [isReadyToLoad, openStore, read, attempt, tobaccoKey])
+
+  // Before any change: read again, so a plan that reached its anniversary since the screen opened ends first and
+  // nothing else is saved (6.3, "Plan screen open across 04:00").
+  const freshStore = useCallback(async (): Promise<{ store: QuitPlanStore; current: Snapshot; ended: boolean }> => {
+    const store = storeRef.current
+    if (!store) throw new Error('Quit plan store is not open')
+    const wasActive = activeQuitDateFor(snapshot.row) !== null
+    const current = await read(store)
+    setSnapshot(current)
+    return { store, current, ended: wasActive && activeQuitDateFor(current.row) === null }
+  }, [read, snapshot.row])
+
+  const setQuitDate = useCallback(
+    async (quitDate: string): Promise<QuitPlanWriteResult> => {
+      const { store, current, ended } = await freshStore()
+      if (ended) return 'planEnded'
+      const { row, today } = current
+      if (!row) throw new Error('No tobacco answer to start a plan from')
+      const activeDate = activeQuitDateFor(row)
+      const saved = quitDateToSave(quitDate, today)
+      if (activeDate === saved) return 'unchanged'
+      if (activeDate === null && !canStartQuitPlan(row, canCalculateScore(healthConsent))) throw new Error('A quit plan cannot start here')
+      await store.save(withQuitDate(row, saved))
+      setSnapshot({ row: await store.load(), today })
+      setToast(activeDate === null ? 'set' : 'changed')
+      return 'saved'
+    },
+    [freshStore, healthConsent],
+  )
+
+  const stop = useCallback(
+    async (answer: QuitPlanStopAnswer): Promise<QuitPlanWriteResult> => {
+      const { store, current, ended } = await freshStore()
+      if (ended) return 'planEnded'
+      const { row, today } = current
+      if (!row || activeQuitDateFor(row) === null) return 'unchanged'
+      await store.save(answer === 'keepQuitDate' ? withPlanKept(row, today) : withoutPlan(row))
+      setSnapshot({ row: await store.load(), today })
+      setToast(answer === 'keepQuitDate' ? 'kept' : 'stopped')
+      return 'saved'
+    },
+    [freshStore],
+  )
+
+  const loadFreeDays = useCallback(async () => {
+    const store = storeRef.current
+    const quitDate = activeQuitDateFor(snapshot.row)
+    if (!store || !quitDate || quitDate > snapshot.today) return 0
+    return freeDaysCount(await store.loadCheckIns(quitDate, snapshot.today), quitDate, snapshot.today)
+  }, [snapshot])
+
+  const dismissToast = useCallback(() => setToast(null), [])
+  const retry = useCallback(() => setAttempt((value) => value + 1), [])
+
+  const { row, today } = snapshot
+  const activeQuitDate = status === 'ready' ? activeQuitDateFor(row) : null
+  const product = row ? quitProductFor(row) : null
+  const phase = useMemo(() => (activeQuitDate ? quitPhaseFor(activeQuitDate, today) : null), [activeQuitDate, today])
+  const scoringPlan = useMemo(() => (status === 'ready' ? scoringQuitPlanFor(row) : null), [status, row])
+  const canStart = status === 'ready' && canStartQuitPlan(row, canCalculateScore(healthConsent))
+
+  return useMemo(
+    () => ({
+      status,
+      row,
+      today,
+      product,
+      activeQuitDate,
+      phase,
+      scoringPlan,
+      canStart,
+      setQuitDate,
+      stop,
+      loadFreeDays,
+      toast,
+      dismissToast,
+      retry,
+    }),
+    [status, row, today, product, activeQuitDate, phase, scoringPlan, canStart, setQuitDate, stop, loadFreeDays, toast, dismissToast, retry],
+  )
+}

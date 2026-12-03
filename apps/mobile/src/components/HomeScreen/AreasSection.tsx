@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { areaGroups, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import type { QuitPhase } from '../../quitPlan'
 import { AppText } from '../OnboardingParts'
 import type { OpenHomeLink } from './types'
 
@@ -29,19 +30,21 @@ type ShownLevel = keyof typeof levelLabelKeys
 
 const isShownLevel = (level: Level): level is ShownLevel => level in levelLabelKeys
 
-type LevelPillProps = { level: Level }
+type LevelPillProps = { level: Level; quitPhase: QuitPhase | null }
 
 // The level word in a tinted pill (G24-G26): neutral, blue, green with a tick. The word is always there,
-// so the colour never carries the meaning alone. "—" for an area with no data, never 0.
-const LevelPill = ({ level }: LevelPillProps) => {
+// so the colour never carries the meaning alone. "—" for an area with no data, never 0. With an active quit plan the
+// pill follows the plan, never the points: "Quit plan ›" ahead, "Quit plan · day {day} ›" from day 1 (quit-plan 4).
+const LevelPill = ({ level, quitPhase }: LevelPillProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
 
-  if (level === 'quitPlan') {
+  if (level === 'quitPlan' || quitPhase) {
+    const label = quitPhase && quitPhase.kind !== 'ahead' ? t('home.areas.quitPlanDay', { day: quitPhase.day }) : t('home.areas.quitPlan')
     return (
       <View style={[styles.pill, styles.outlinePill, { borderColor: themeColors.accent }]}>
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.pillText, { color: themeColors.accent }]}>
-          {`${t('home.areas.quitPlan')} ›`}
+          {`${label} ›`}
         </Text>
       </View>
     )
@@ -64,15 +67,17 @@ const LevelPill = ({ level }: LevelPillProps) => {
   )
 }
 
-type AreaRowProps = { pillar: PillarResult; onOpen: OpenHomeLink }
+type AreaRowProps = { pillar: PillarResult; quitPhase?: QuitPhase | null; onOpen: OpenHomeLink }
 
-const AreaRow = ({ pillar, onOpen }: AreaRowProps) => {
+const AreaRow = ({ pillar, quitPhase = null, onOpen }: AreaRowProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const area = t(pillarLabelKeys[pillar.id])
   const accessibilityLabel =
-    pillar.level === 'quitPlan'
-      ? t('home.areas.quitPlanA11yLabel', { area })
+    quitPhase && quitPhase.kind !== 'ahead'
+      ? t('home.areas.quitPlanDayA11yLabel', { area, day: quitPhase.day })
+      : pillar.level === 'quitPlan' || quitPhase
+        ? t('home.areas.quitPlanA11yLabel', { area })
       : isShownLevel(pillar.level)
         ? t('home.areas.levelA11yLabel', { area, level: t(levelLabelKeys[pillar.level]) })
         : t('home.areas.notAddedA11yLabel', { area })
@@ -92,7 +97,7 @@ const AreaRow = ({ pillar, onOpen }: AreaRowProps) => {
           {area}
         </Text>
         <View style={styles.label}>
-          <LevelPill level={pillar.level} />
+          <LevelPill level={pillar.level} quitPhase={quitPhase} />
         </View>
       </View>
       <Ionicons name="chevron-forward" size={18} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
@@ -102,11 +107,13 @@ const AreaRow = ({ pillar, onOpen }: AreaRowProps) => {
 
 export type AreasSectionProps = {
   result: ScoreResult
+  // The active quit plan's phase, for the Smoke-free row only.
+  quitPhase?: QuitPhase | null
   onOpen: OpenHomeLink
 }
 
 // Your areas, slot F (build spec 6). Fixed order, never re-sorted by level; no points, no trend arrows, no red.
-export const AreasSection = ({ result, onOpen }: AreasSectionProps) => {
+export const AreasSection = ({ result, quitPhase = null, onOpen }: AreasSectionProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const pillarById = (id: PillarId) => result.pillars.find((pillar) => pillar.id === id)
@@ -122,7 +129,7 @@ export const AreasSection = ({ result, onOpen }: AreasSectionProps) => {
           </AppText>
           {group.pillars.map((id) => {
             const pillar = pillarById(id)
-            return pillar ? <AreaRow key={id} pillar={pillar} onOpen={onOpen} /> : null
+            return pillar ? <AreaRow key={id} pillar={pillar} quitPhase={id === 'smokeFree' ? quitPhase : null} onOpen={onOpen} /> : null
           })}
         </View>
       ))}

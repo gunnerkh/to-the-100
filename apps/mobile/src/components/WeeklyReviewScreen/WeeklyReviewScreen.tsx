@@ -11,6 +11,7 @@ import {
   useIsOffline,
   useMealLogs,
   useOnboarding,
+  useOptionalQuitPlan,
   useReducedMotion,
   useReviewToday,
   useScreenReaderEnabled,
@@ -118,8 +119,8 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const isLarge = fontScale >= largeTextFontScale
   const today = checkInDayFor(services.now())
   const result = checkIn.score.status === 'ready' ? checkIn.score.result : null
-  // TODO(Sulaman): quit mode (quit date) once the quit plan is built; until then nobody is in quit mode.
-  const quitMode = false
+  // Quit mode: an active quit plan (quit-plan 7). The cigarettes question and its quit offer are left out then.
+  const quitMode = (useOptionalQuitPlan()?.activeQuitDate ?? null) !== null
 
   const [session] = useState<ReviewSession>(() =>
     buildReviewSession({

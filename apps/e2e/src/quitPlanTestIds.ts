@@ -7,38 +7,9 @@
  * IDs the quit-plan flows select that the app does not set yet, with what each waits for. quitPlanFlows.test.ts fails
  * when one appears in apps/mobile/src, so each entry goes in the change that adds it (Sulaman's quit-plan PR).
  */
-export const quitPlanIdsAwaitingApp: Readonly<Record<string, string>> = Object.fromEntries(
-  [
-    'area.detail.nextStep.openQuit',
-    'quit.screen',
-    'quit.screen.back',
-    'quit.screen.changeDate',
-    'quit.screen.freeDays',
-    'quit.screen.hero',
-    'quit.screen.how',
-    'quit.screen.phase.ahead',
-    'quit.screen.phase.dayN',
-    'quit.screen.phase.dayOne',
-    'quit.screen.stop',
-    'quit.screen.support',
-    'quit.setup',
-    'quit.setup.chooseFirst',
-    'quit.setup.confirm',
-    'quit.setup.current',
-    'quit.setup.mode.change',
-    'quit.setup.option.today',
-    'quit.setup.option.tomorrow',
-    'quit.setup.pointsNote',
-    'quit.setup.pointsRestart',
-    'quit.setup.restartNote',
-    'quit.setup.title',
-    'quit.stop',
-    'quit.stop.answer.yes',
-    'quit.stop.confirm',
-    'quit.stop.keep',
-    'quit.toast',
-  ].map((testId) => [testId, 'the quit-plan screen (quit-plan.md 10)']),
-)
+export const quitPlanIdsAwaitingApp: Readonly<Record<string, string>> = {
+  // Emptied by Sulaman's quit-plan PR (round 23): every quit-plan.md 10 ID the flows select is in the app now.
+}
 
 /**
  * Development-only links the quit-plan flows open that the app doesn't have yet. Ask for Sulaman (quit-plan test plan

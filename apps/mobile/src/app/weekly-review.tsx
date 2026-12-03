@@ -23,7 +23,7 @@ const WeeklyReviewRoute = () => {
       mode={mode === 'edit' ? 'edit' : 'review'}
       onClose={close}
       onNeedHelp={() => router.push('/need-help')}
-      onOpenQuitPlan={() => router.push({ pathname: '/not-built', params: { target: 'quitPlan' } })}
+      onOpenQuitPlan={() => router.push('/quit-plan/date')}
       onOpenPaywall={() => router.push({ pathname: '/not-built', params: { target: 'paywall' } })}
     />
   )

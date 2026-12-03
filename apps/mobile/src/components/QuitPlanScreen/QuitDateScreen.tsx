@@ -1,0 +1,231 @@
+import { useContext, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { spacing } from '../../consts'
+import { CheckInContext, useAnnounceOnShow, useQuitPlan, useThemeColors, type QuitPlanWriteResult } from '../../hooks'
+import { daysBetween, quitDateLabel, quitDateOptionsFor, type QuitDateOptions } from '../../quitPlan'
+import { TopBar } from '../AreaDetailScreen'
+import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
+import { ChoiceRow } from './ChoiceRow'
+
+export type QuitDateScreenProps = {
+  // `change` only does anything while a plan is active; otherwise the screen is the setup (quit-plan 2.3).
+  mode: 'start' | 'change'
+  onBack: () => void
+  // After saving (or saving the same date), or when the plan ended on its anniversary while the screen was open.
+  onDone: (result: QuitPlanWriteResult) => void
+}
+
+type Choice = 'today' | 'tomorrow' | 'anotherDay'
+
+const initialChoice = (options: QuitDateOptions, current: string | null): { choice: Choice | null; later: string | null } => {
+  if (current === options.today) return { choice: 'today', later: null }
+  if (current === options.tomorrow) return { choice: 'tomorrow', later: null }
+  if (current && options.later.includes(current)) return { choice: 'anotherDay', later: current }
+  return { choice: null, later: null }
+}
+
+// Set your quit date (quit-plan 3) and Change your quit date (6.1). Nothing is chosen when the setup opens; the button
+// is never disabled. The form opens once the plan is read, so the dates and the ticked one are worked out once and
+// nothing moves under the user's eyes.
+export const QuitDateScreen = (props: QuitDateScreenProps) => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const quitPlan = useQuitPlan()
+  if (quitPlan.status === 'ready') return <QuitDateForm {...props} />
+  return (
+    <View testID="quit.setup" style={[styles.screen, styles.centered, { backgroundColor: themeColors.background }]}>
+      {quitPlan.status === 'loading' ? (
+        <ActivityIndicator color={themeColors.accent} />
+      ) : (
+        <>
+          <AppText>{t('quitPlan.setup.saveError')}</AppText>
+          <TextLink label={t('common.tryAgain')} onPress={quitPlan.retry} testID="quit.setup.tryAgain" />
+        </>
+      )}
+    </View>
+  )
+}
+
+const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
+  const { t, i18n } = useTranslation()
+  const themeColors = useThemeColors()
+  const insets = useSafeAreaInsets()
+  const quitPlan = useQuitPlan()
+  const checkIn = useContext(CheckInContext)
+  const [isChange] = useState(() => mode === 'change' && quitPlan.activeQuitDate !== null)
+  const [options] = useState(() => quitDateOptionsFor(quitPlan.today))
+  const [selection, setSelection] = useState(() => initialChoice(options, isChange ? quitPlan.activeQuitDate : null))
+  // When "Choose a day first." last showed: each tap with nothing chosen announces it and moves focus there again.
+  const [chooseFirstAt, setChooseFirstAt] = useState<number | null>(null)
+  const [saveError, setSaveError] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const chooseFirstRef = useRef<ViewInstance | null>(null)
+  useAnnounceOnShow(chooseFirstRef, chooseFirstAt === null ? null : t('quitPlan.setup.chooseFirst'), chooseFirstAt)
+  const language = i18n.language
+  const product = quitPlan.product ?? 'smoke'
+
+  const chosenDate = selection.choice === 'today' ? options.today : selection.choice === 'tomorrow' ? options.tomorrow : selection.later
+  const isDayN = isChange && quitPlan.phase?.kind === 'dayN'
+  // 6.1: the points note only when the day-N points are showing (a smoker after 3 slip days sees none).
+  const smokeFree = checkIn?.score.status === 'ready' ? checkIn.score.result.pillars.find((pillar) => pillar.id === 'smokeFree') : undefined
+  const pointsShowing = product === 'vape' || (smokeFree !== undefined && smokeFree.level !== 'quitPlan')
+
+  const choose = (next: { choice: Choice; later: string | null }) => {
+    setSelection(next)
+    setChooseFirstAt(null)
+    setSaveError(false)
+    if (next.choice === 'anotherDay' && selection.choice !== 'anotherDay') {
+      AccessibilityInfo.announceForAccessibility(t('quitPlan.setup.datesA11y', { count: options.later.length }))
+    }
+  }
+
+  const confirm = async () => {
+    if (isSaving) return
+    if (!chosenDate) {
+      setChooseFirstAt((count) => (count ?? 0) + 1)
+      return
+    }
+    setIsSaving(true)
+    try {
+      const result = await quitPlan.setQuitDate(chosenDate)
+      onDone(result)
+    } catch {
+      setSaveError(true)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const pointsNoteKey = product === 'vape' ? 'pillar.smokeFree.pointsFromQuitVape' : 'pillar.smokeFree.pointsFromQuit'
+
+  return (
+    <View testID="quit.setup" style={[styles.screen, { backgroundColor: themeColors.background }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item }]}>
+        <TopBar onBack={onBack} testID="quit.setup.back" />
+        {isChange ? <View testID="quit.setup.mode.change" pointerEvents="none" style={styles.marker} /> : null}
+        <View style={styles.header}>
+          <AppText variant="title" testID="quit.setup.title">
+            {isChange ? t('quitPlan.change.title') : t('quitPlan.setup.title', { product })}
+          </AppText>
+          {isChange && quitPlan.activeQuitDate ? (
+            <AppText variant="secondary" testID="quit.setup.current">
+              {t('quitPlan.change.current', { date: quitDateLabel(quitPlan.activeQuitDate, language) })}
+            </AppText>
+          ) : (
+            <AppText variant="secondary">{t('quitPlan.setup.helper')}</AppText>
+          )}
+        </View>
+
+        <View accessibilityRole="radiogroup" style={styles.options}>
+          <ChoiceRow
+            role="radio"
+            label={t('quitPlan.setup.today')}
+            detail={quitDateLabel(options.today, language)}
+            isSelected={selection.choice === 'today'}
+            onPress={() => choose({ choice: 'today', later: null })}
+            testID="quit.setup.option.today"
+          />
+          <ChoiceRow
+            role="radio"
+            label={t('quitPlan.setup.tomorrow')}
+            detail={quitDateLabel(options.tomorrow, language)}
+            isSelected={selection.choice === 'tomorrow'}
+            onPress={() => choose({ choice: 'tomorrow', later: null })}
+            testID="quit.setup.option.tomorrow"
+          />
+          <ChoiceRow
+            role="radio"
+            label={t('quitPlan.setup.anotherDay')}
+            detail={t('quitPlan.setup.anotherDayHelper')}
+            isSelected={selection.choice === 'anotherDay'}
+            onPress={() => choose({ choice: 'anotherDay', later: selection.later })}
+            testID="quit.setup.option.anotherDay"
+          />
+          {/* 3.1 E: in place, no animation; one full date per row. */}
+          {selection.choice === 'anotherDay' ? (
+            <View style={styles.options}>
+              {options.later.map((day) => (
+                <ChoiceRow
+                  key={day}
+                  role="radio"
+                  label={quitDateLabel(day, language)}
+                  isSelected={selection.later === day}
+                  onPress={() => choose({ choice: 'anotherDay', later: day })}
+                  testID={`quit.setup.date.d${daysBetween(options.today, day)}`}
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
+
+        {isChange ? null : (
+          <View testID="quit.setup.pointsNote">
+            <AppText variant="secondary">{t(pointsNoteKey)}</AppText>
+          </View>
+        )}
+        {isDayN ? (
+          <View testID="quit.setup.restartNote">
+            <AppText variant="secondary">{t('quitPlan.change.restartNote', { product })}</AppText>
+          </View>
+        ) : null}
+        {isDayN && pointsShowing ? (
+          <View testID="quit.setup.pointsRestart">
+            <AppText variant="secondary">{t('quitPlan.change.pointsRestart', { product })}</AppText>
+          </View>
+        ) : null}
+
+        {chooseFirstAt !== null ? (
+          <View ref={chooseFirstRef} accessible accessibilityLiveRegion="polite" testID="quit.setup.chooseFirst">
+            <AppText>{t('quitPlan.setup.chooseFirst')}</AppText>
+          </View>
+        ) : null}
+        {saveError ? (
+          <View accessibilityLiveRegion="polite" testID="quit.setup.error" style={styles.error}>
+            <AppText>{t('quitPlan.setup.saveError')}</AppText>
+            <TextLink label={t('common.tryAgain')} onPress={() => void confirm()} testID="quit.setup.tryAgain" />
+          </View>
+        ) : null}
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.item, borderColor: themeColors.border, backgroundColor: themeColors.background }]}>
+        <PrimaryButton label={t(isChange ? 'quitPlan.change.confirm' : 'quitPlan.setup.confirm')} onPress={() => void confirm()} testID="quit.setup.confirm" />
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.item,
+    padding: spacing.screenPadding,
+  },
+  content: {
+    paddingHorizontal: spacing.screenPadding,
+    paddingBottom: spacing.section,
+    gap: spacing.card,
+  },
+  marker: {
+    width: 1,
+    height: 1,
+  },
+  header: {
+    gap: spacing.item,
+  },
+  options: {
+    gap: spacing.item,
+  },
+  error: {
+    gap: spacing.item,
+  },
+  footer: {
+    paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.item,
+    borderTopWidth: 1,
+  },
+})

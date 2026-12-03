@@ -13,6 +13,7 @@ import { createHealthAdapter } from '@tothe100/platform-health'
 import {
   createOnboardingRepository,
   createSyncStateRepository,
+  createTobaccoRepository,
   createWeeklyReviewStateRepository,
   deleteEncryptedDatabase,
   expoSecureKeyStore,
@@ -46,6 +47,7 @@ import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
+import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
 import {
   boundRpc,
   createAppSync,
@@ -322,6 +324,20 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables),
     },
   )
+}
+
+// The tobacco answer and the quit plan (architecture 6.3, migration 11), in the same encrypted database, with the
+// check-ins the plan counts. Local only until the tobacco sync adapter lands (quitPlanStore.ts). A health erase, here or
+// followed from another phone, reads the row again.
+export const openAppQuitPlanStore = async (): Promise<QuitPlanStore> => {
+  const sync = await openAppSync()
+  const db = await openAppDatabase()
+  return createQuitPlanStore(createTobaccoRepository(db), sync.checkIns, {
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onExternalChange: sync.onHealthErased,
+  })
 }
 
 // Health-data grants and withdrawals made outside onboarding. The app's consent gate (aiConsentServices.ts) notifies

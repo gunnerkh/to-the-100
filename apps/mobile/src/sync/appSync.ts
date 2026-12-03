@@ -66,10 +66,11 @@ export const appPullTables: readonly SyncTable[] = ['user_settings', 'consents',
 
 /**
  * The complement of `appPullTables`: local tables whose live rows (`deleted = 0`) never reach the server, so a sign-out
- * loses them and the warning counts them (architecture 5.3.3). Empty since `food_days` syncs (#65). Add a table here
- * when it stores user records before its sync exists; remove it when it joins `appPullTables`.
+ * loses them and the warning counts them (architecture 5.3.3). Add a table here when it stores user records before its
+ * sync exists; remove it when it joins `appPullTables`. `tobacco` (the quit plan, architecture 6.3): TODO(Sulaman) move
+ * it to `appPullTables` and `healthEraseSyncTables` with its sync adapter once Gunduz's #165 merges.
  */
-export const localOnlyRecordTables: readonly string[] = []
+export const localOnlyRecordTables: readonly string[] = ['tobacco']
 
 export const parkedEventName = 'sync_change_parked'
 

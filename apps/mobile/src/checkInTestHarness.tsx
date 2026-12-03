@@ -1,12 +1,13 @@
 // Test helper only: nothing in the app imports this file.
-import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
+import type { CheckInAnswers, CheckInRecord, TobaccoInput, TobaccoRecord } from '@tothe100/platform-storage'
 import type { ReactNode } from 'react'
 import { emptyAnswers as emptyCheckIn } from './checkInAnswers'
 import type { CheckInStore } from './checkInStore'
-import { CheckInProvider } from './components'
+import { CheckInProvider, QuitPlanProvider, QuitPlanToastHost } from './components'
 import { healthConsentPurpose } from './consts'
 import type { CheckInSettings, OnboardingServices } from './hooks'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import type { QuitPlanStore } from './quitPlanStore'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, type MemoryRepository } from './onboardingTestHarness'
 
 export type MemoryCheckInStore = CheckInStore & { records: CheckInRecord[]; failNextWrite: boolean }
@@ -54,6 +55,28 @@ export const checkInRecord = (day: string, answers: Partial<CheckInRecord> = {})
   ...answers,
 })
 
+export type MemoryQuitPlanStore = QuitPlanStore & { row: TobaccoRecord | null; saves: TobaccoInput[]; failNextWrite: boolean }
+
+// Same contract as the SQLite tobacco repository (one live row), reading check-ins from the check-in store.
+export const createMemoryQuitPlanStore = (checkIns: MemoryCheckInStore, initial: TobaccoInput | null = null): MemoryQuitPlanStore => {
+  const store: MemoryQuitPlanStore = {
+    row: initial ? { ...initial, id: 'tobacco-1', updatedAt: 't' } : null,
+    saves: [],
+    failNextWrite: false,
+    load: async () => store.row,
+    save: async (row) => {
+      if (store.failNextWrite) {
+        store.failNextWrite = false
+        throw new Error('disk full')
+      }
+      store.saves.push(row)
+      store.row = { ...row, id: store.row?.id ?? 'tobacco-1', updatedAt: 't' }
+    },
+    loadCheckIns: async (firstDay, lastDay) => checkIns.records.filter((record) => record.day >= firstDay && record.day <= lastDay),
+  }
+  return store
+}
+
 export type CheckInSetup = {
   onboarding?: Partial<OnboardingAnswers>
   consent?: boolean
@@ -63,6 +86,8 @@ export type CheckInSetup = {
   // When onboarding finished (ISO time); Home counts the baseline and review days from it.
   completedAt?: string
   services?: Partial<OnboardingServices>
+  // With a quit plan provider (the app's order): the tobacco row, or null for the one-time copy from onboarding.
+  tobacco?: TobaccoInput | null
 }
 
 // A user who finished onboarding (a drinker by default, with score consent).
@@ -74,6 +99,7 @@ export const setUpCheckIn = ({
   settings,
   completedAt = '2026-11-20T10:00:00.000Z',
   services: serviceOverrides = {},
+  tobacco,
 }: CheckInSetup = {}) => {
   const repository: MemoryRepository = createMemoryRepository({
     currentStep: 'save',
@@ -84,12 +110,26 @@ export const setUpCheckIn = ({
   repository.consents.push({ id: 'consent', purpose: healthConsentPurpose, version: 'v', granted: consent, recordedAt: 't' })
   const services: OnboardingServices = createFakeServices({ now: () => now, ...serviceOverrides })
   const store = createMemoryCheckInStore(records)
-  const Providers = ({ children }: { children: ReactNode }) => (
-    <OnboardingTestProviders repository={repository} services={services}>
+  const quitPlanStore = tobacco === undefined ? null : createMemoryQuitPlanStore(store, tobacco)
+  const openQuitPlanStore = async () => quitPlanStore as QuitPlanStore
+  const Providers = ({ children }: { children: ReactNode }) => {
+    const checkIn = (
       <CheckInProvider openStore={async () => store} settings={settings}>
         {children}
       </CheckInProvider>
-    </OnboardingTestProviders>
-  )
-  return { store, Providers }
+    )
+    return (
+      <OnboardingTestProviders repository={repository} services={services}>
+        {quitPlanStore ? (
+          <QuitPlanProvider openStore={openQuitPlanStore}>
+            {checkIn}
+            <QuitPlanToastHost />
+          </QuitPlanProvider>
+        ) : (
+          checkIn
+        )}
+      </OnboardingTestProviders>
+    )
+  }
+  return { store, quitPlanStore, Providers }
 }

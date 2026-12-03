@@ -8,6 +8,7 @@ import {
   nextStepFor,
   shownParts,
   sourcesFor,
+  type AreaQuitPlan,
   type AreaState,
   type CurrentFocus,
   type ScoreSource,
@@ -15,7 +16,8 @@ import {
 } from '../../areaDetail'
 import { addDays } from '../../checkInAnswers'
 import { focusIdeaById, focusTargetDays, levelLabelKeys, pillarLabelKeys, spacing, who5Enabled, type FocusIdea } from '../../consts'
-import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
+import { useCheckIn, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
+import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor } from '../../weeklyReview'
 import { Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
@@ -75,8 +77,15 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
           ? { status: 'ready', pillar }
           : { status: 'loading' }
 
-  // Quit plan day 1 (section 11): today's check-in day is the quit date.
-  const isQuitDayOne = pillarId === 'smokeFree' && checkIn.quitDate === today
+  // An active quit plan (quit-plan 4): the phase from the quit date and today's check-in day. Without the plan provider
+  // (tests of other areas) the check-in's quit date stands in, as a smoker's plan.
+  const quitPlanState = useOptionalQuitPlan()
+  const quitProduct = quitPlanState?.row ? quitProductFor(quitPlanState.row) : null
+  const activeQuitDate = quitPlanState ? quitPlanState.activeQuitDate : checkIn.quitDate
+  const quitPlan: AreaQuitPlan | null =
+    pillarId === 'smokeFree' && activeQuitDate
+      ? { phase: quitPhaseFor(activeQuitDate, today), product: quitProduct ?? 'smoke', dateLabel: quitDateLabel(activeQuitDate, language) }
+      : null
   const parts = pillar ? shownParts(pillar, who5Enabled[language as keyof typeof who5Enabled] ?? false) : []
   const state: AreaState = areaStateFor(source, parts)
 
@@ -107,7 +116,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         wheelchair: answers.profile.wheelchair === true,
         typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
         focus,
-        isQuitDayOne,
+        quitPlan,
       })
     : state === 'scoreOff'
       ? ({ kind: 'scoreOff' } as const)
@@ -136,6 +145,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
     if (!pillar || state === 'scoreOff') return null
     if (state === 'notAdded') return t('pillar.detail.notAddedYet')
     if (state === 'building' && pillar.progress) return t('pillar.detail.levelBuilding', { progress: t('pillar.detail.progress', { ...pillar.progress }) })
+    // The same pill as Home in every phase (quit-plan 4.1): "Quit plan" ahead, "Quit plan · day {day}" from day 1.
+    if (quitPlan) return quitPlan.phase.kind === 'ahead' ? t('home.areas.quitPlan') : t('home.areas.quitPlanDay', { day: quitPlan.phase.day })
     if (state === 'quitPlan') return t('home.areas.quitPlan')
     const key = levelKeyFor(pillar)
     return key ? t(key) : null
@@ -204,7 +215,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
                 sources={joinList(sourcesFor(pillarId).map(sourceName), language)}
                 hidePoints={pillarId === 'body' && answers.profile.hideWeight}
                 wheelchair={answers.profile.wheelchair === true}
-                isQuitDayOne={isQuitDayOne}
+                quitPlan={quitPlan}
+                quitProduct={pillarId === 'smokeFree' ? quitProduct : null}
                 onOpen={onOpen}
               />
             ) : (

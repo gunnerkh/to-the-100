@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, pillarLabelKeys, radius, scoreRing, spacing, typography } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import type { WentWellLine } from '../../weeklyReview'
 import { keepNameTogether, ScoreRing } from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
@@ -28,10 +28,11 @@ export type WeekStepView = {
 
 export type WeekStepProps = { view: WeekStepView; locale: string; onOpenTeaser: () => void }
 
-const lineText = (t: TFunction, line: WentWellLine, locale: string): string => {
+const lineText = (t: TFunction, line: WentWellLine, locale: string, isVaper: boolean): string => {
   switch (line.kind) {
     case 'smokeFreeDays':
-      return t('weeklyReview.week.smokeFreeDays', { count: line.count })
+      // Vapers in quit mode (quit-plan 7): never "smoke-free days" for a vaper.
+      return t(isVaper ? 'weeklyReview.week.vapeFreeDays' : 'weeklyReview.week.smokeFreeDays', { count: line.count })
     case 'stepsDays':
       return t('weeklyReview.week.stepsDays', { count: line.count, steps: new Intl.NumberFormat(locale).format(line.goal) })
     case 'alcoholFreeDays':
@@ -60,6 +61,7 @@ const a11yFor = (t: TFunction, score: ReviewScore, status: string | null): strin
 // Step 1 (section 4): reward first, nothing to answer. No confetti, no count-up, no praise word.
 export const WeekStep = ({ view, locale, onOpenTeaser }: WeekStepProps) => {
   const { t } = useTranslation()
+  const isVaper = useOptionalQuitPlan()?.product === 'vape'
   const themeColors = useThemeColors()
   const sizes = scoreRing.default
   const { score, focus } = view
@@ -100,7 +102,7 @@ export const WeekStep = ({ view, locale, onOpenTeaser }: WeekStepProps) => {
             <View key={line.kind} style={styles.line} testID={`weeklyReview.week.wentWell.line${index}`}>
               <Ionicons name="checkmark-circle" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
               <View style={styles.lineText}>
-                <AppText>{lineText(t, line, locale)}</AppText>
+                <AppText>{lineText(t, line, locale, isVaper)}</AppText>
               </View>
             </View>
           ))}

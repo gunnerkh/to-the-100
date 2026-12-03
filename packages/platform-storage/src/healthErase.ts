@@ -19,6 +19,9 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   periodic_answers: 'health',
   focus: 'health',
   weekly_review_state: 'health',
+  // The tobacco answer and the quit plan (architecture 6.3, migration 11). Erased in the same transaction that resets
+  // onboarding_state.$.tobacco below.
+  tobacco: 'health',
   profile: 'setting',
   onboarding_state: 'setting',
   // The consent market only (C3). Kept by the erase (F15 5.1, K2).

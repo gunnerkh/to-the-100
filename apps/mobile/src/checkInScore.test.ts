@@ -86,11 +86,17 @@ describe('quit mode: the quit date scores 0, points start on the next check-in d
   const vaper: OnboardingAnswers = { ...emptyAnswers, tobacco: { ...emptyTobacco, status: 'yes', products: ['vape'], smokeAtHome: false } }
   const quitDate = '2026-12-02'
 
-  const scoreAt = (answers: OnboardingAnswers, now: Date, plan: string | null = quitDate) => {
+  const scoreAt = (
+    answers: OnboardingAnswers,
+    now: Date,
+    plan: string | null = quitDate,
+    { status = 'active', records = [] }: { status?: 'active' | 'finished'; records?: ReturnType<typeof checkInRecord>[] } = {},
+  ) => {
     const checkInDay = checkInDayFor(now)
     const keys = Array.from({ length: 30 }, (_, index) => addDays(checkInDay, index - 29))
-    return calculateCheckInScore(answers, [], { now, country: 'AZ', dateKeys: keys, health: null, quitDate: plan })
+    return calculateCheckInScore(answers, records, { now, country: 'AZ', dateKeys: keys, health: null, quitPlan: plan ? { status, quitDate: plan } : null })
   }
+  const slips = (...days: string[]) => days.map((day) => checkInRecord(day, { smokeFree: false }))
   const smokeFree = (result: ReturnType<typeof calculateCheckInScore>) => ({
     points: pillar(result, 'smokeFree')?.components.find((part) => part.id === 'tobaccoStatus')?.earned,
     level: pillar(result, 'smokeFree')?.level,
@@ -118,9 +124,34 @@ describe('quit mode: the quit date scores 0, points start on the next check-in d
     expect(smokeFree(scoreAt(smoker, new Date(2026, 11, 3, 4, 0), null)).points).toBe(0)
   })
 
-  it('a vaper keeps the onboarding level: the quit date rule is about smoking', () => {
-    const now = new Date(2026, 11, 2, 23, 0)
-    expect(smokeFree(scoreAt(vaper, now))).toEqual(smokeFree(scoreAt(vaper, now, null)))
+  // Decision 59, architecture 6.2 wiring tests: a vaper's plan goes through core-scoring with the vape-only baseline.
+  it('a vaper keeps 3 at 23:00 on the quit date and at 03:59, level quitPlan; 6 from 04:00', () => {
+    expect(smokeFree(scoreAt(vaper, new Date(2026, 11, 2, 23, 0)))).toEqual({ points: 3, level: 'quitPlan' })
+    expect(smokeFree(scoreAt(vaper, new Date(2026, 11, 3, 3, 59)))).toEqual({ points: 3, level: 'quitPlan' })
+    expect(smokeFree(scoreAt(vaper, new Date(2026, 11, 3, 4, 0))).points).toBe(6)
+  })
+
+  it('3 slip days in 7 send a vaper back to 3, never 0, and a smoker back to 0', () => {
+    const now = new Date(2026, 11, 12, 15, 0)
+    const records = slips('2026-12-09', '2026-12-10', '2026-12-11')
+    expect(smokeFree(scoreAt(vaper, now, quitDate, { records }))).toEqual({ points: 3, level: 'quitPlan' })
+    expect(smokeFree(scoreAt(smoker, now, quitDate, { records }))).toEqual({ points: 0, level: 'quitPlan' })
+  })
+
+  it('heated tobacco is tobacco: a vaper who also uses it gets the smoker rules', () => {
+    const both: OnboardingAnswers = { ...vaper, tobacco: { ...vaper.tobacco, products: ['vape', 'heated'] } }
+    expect(smokeFree(scoreAt(both, new Date(2026, 11, 2, 23, 0)))).toEqual({ points: 0, level: 'quitPlan' })
+  })
+
+  it('a finished plan ("Yes, keep my quit date") is a former user with no slip rule: smoker 0 → 6, vaper 3 → 6', () => {
+    const now = new Date(2026, 11, 12, 15, 0)
+    const records = slips('2026-12-09', '2026-12-10', '2026-12-11')
+    expect(smokeFree(scoreAt(smoker, now, quitDate, { status: 'finished', records })).points).toBe(6)
+    expect(smokeFree(scoreAt(vaper, now, quitDate, { status: 'finished', records })).points).toBe(6)
+  })
+
+  it('a finished plan steps up at the first anniversary, as the score always does', () => {
+    expect(smokeFree(scoreAt(smoker, new Date(2027, 11, 2, 4, 0), quitDate, { status: 'finished' })).points).toBe(9)
   })
 
   it('"Today" chosen at 02:00 on 3 December sets the quit date to 2 December (the check-in day)', () => {
