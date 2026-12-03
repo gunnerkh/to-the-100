@@ -5,10 +5,13 @@ import type { ConfirmIdentity } from './deleteHealthFlow'
  * `deleted`: the account's data is gone on the server. `noAccount`: there is no server account (the phone-only beta),
  * so only the phone is wiped. `offline`: no connection before anything was sent; nothing changed. `cancelled`: the
  * Apple sign-in sheet was closed; nothing changed. `unknown`: the request went out but no answer came back, so the
- * server may already have deleted the account (Dr. Fatima's checklist A14). Throws when the server didn't delete
- * anything, so the phone keeps its data and the user can try again.
+ * server may already have deleted the account (Dr. Fatima's checklist A14). Hosted only (architecture 5.4.2):
+ * `signInNeeded`: "Try again" got a 401 after the status confirmed the account exists (platform-sync's
+ * `signInToFinish`); `cap`: the server refused another deletion receipt (20 per account), nothing was sent and a retry
+ * would be refused the same way. Throws when the server didn't delete anything, so the phone keeps its data and the
+ * user can try again.
  */
-export type DeleteAccountOnServerResult = 'deleted' | 'noAccount' | 'offline' | 'cancelled' | 'unknown'
+export type DeleteAccountOnServerResult = 'deleted' | 'noAccount' | 'offline' | 'cancelled' | 'unknown' | 'signInNeeded' | 'cap'
 
 export type DeleteAccountOnServer = () => Promise<DeleteAccountOnServerResult>
 
@@ -25,10 +28,18 @@ export type KnownStorePlan = { store: StoreId | null }
  * nothing from the database, which is gone). `isSignedIn`: the signed-in wording (G3); `storePlan`: null when the phone
  * knows of no active plan.
  */
-export type DeleteAccountContext = { isSignedIn: boolean; storePlan: KnownStorePlan | null }
+export type DeleteAccountContext = {
+  isSignedIn: boolean
+  storePlan: KnownStorePlan | null
+  /**
+   * A deletion receipt is stored for this account (architecture 5.4.2 section 3): an earlier request may have deleted
+   * the account, so the visit opens at the unknown state, never at step 1. Always false in the phone-only build.
+   */
+  hasPendingDelete?: boolean
+}
 
 /** Phone only, no known plan: the words that are true when nothing else is known. */
-export const phoneOnlyContext: DeleteAccountContext = { isSignedIn: false, storePlan: null }
+export const phoneOnlyContext: DeleteAccountContext = { isSignedIn: false, storePlan: null, hasPendingDelete: false }
 
 /** The purchase store, only when the phone knows of an active plan and where it was bought (`storeNotice`, `donePlanLine`). */
 export const purchaseStoreOf = ({ storePlan }: DeleteAccountContext): StoreId | null => storePlan?.store ?? null
@@ -64,9 +75,21 @@ export type DeleteAccountPhase =
   | { kind: 'working' }
   | { kind: 'offline' }
   | { kind: 'failed' }
-  | { kind: 'unknown' }
+  | { kind: 'unknown'; keepUnanswered?: boolean }
+  | { kind: 'signInNeeded' }
+  | { kind: 'cap' }
   | { kind: 'wipeFailed' }
   | { kind: 'done' }
+
+/**
+ * "Keep my account" on the unknown state (architecture 5.4.2 section 8a). `kept`: the pending delete is gone (toast
+ * `keptToast`). `deleted`: the account was already deleted, so the phone was wiped (Welcome with `deletedNotice`, no
+ * toast). `unknown`: it can't be told (offline, no answer); nothing changed and the screen stays at unknown.
+ */
+export type KeepAccountOutcome = 'kept' | 'deleted' | 'unknown'
+
+/** After "Sign in" on the sign-in-needed state: the same account as the phone's data, or another one. */
+export type SignedInAccount = 'sameAccount' | 'otherAccount'
 
 export type DeleteAccountServices = {
   deleteAccountOnServer: DeleteAccountOnServer
@@ -77,6 +100,13 @@ export type DeleteAccountServices = {
    * call, so a cancelled prompt sends nothing (no receipt is created). Without it, nothing is asked.
    */
   confirmIdentity?: ConfirmIdentity
+  /** Hosted only: "Keep my account". Without it the unknown state has no Keep button. */
+  keepAccount?: () => Promise<KeepAccountOutcome>
+  /**
+   * Hosted only: true when the pending delete is settled (receipt older than 1 hour). Keep is shown only then; with a
+   * young receipt (the first hour) it is hidden, because its request may still be running (Hirao, #163).
+   */
+  isDeletionSettled?: () => Promise<boolean>
 }
 
 export type DeleteAccountFlow = {
@@ -86,6 +116,12 @@ export type DeleteAccountFlow = {
   keep: () => void
   /** "Delete" in the dialog, or "Try again": server first, then the phone (plan 6, the order). */
   confirm: () => Promise<void>
+  /** A visit with a pending delete opens here: at unknown, so nothing may say "nothing was changed" (A14). */
+  startPending: () => void
+  /** "Keep my account": `unknown` keeps the unknown state with the offline line; the screen handles the rest. */
+  keepAccount: () => Promise<KeepAccountOutcome>
+  /** After a sign-in on the sign-in-needed state: the same account finishes the delete at once, without step 2. */
+  signedIn: (account: SignedInAccount) => Promise<void>
 }
 
 export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhase: (phase: DeleteAccountPhase) => void): DeleteAccountFlow => {
@@ -115,7 +151,7 @@ export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhas
     setPhase({ kind })
   }
 
-  return {
+  const flow: DeleteAccountFlow = {
     askToConfirm: () => setPhase({ kind: 'confirm' }),
     keep: () => setPhase({ kind: 'review' }),
     confirm: async () => {
@@ -144,9 +180,35 @@ export const createDeleteAccountFlow = (services: DeleteAccountServices, setPhas
           notDeleted(result)
           return
         }
+        if (result === 'signInNeeded') {
+          // The server just confirmed the account is there and nothing ran: "nothing was changed" is true again.
+          hadUnknown = false
+          setPhase({ kind: 'signInNeeded' })
+          return
+        }
+        if (result === 'cap') {
+          // Refused before anything ran; no receipt is kept, and a retry would be refused the same way.
+          setPhase({ kind: 'cap' })
+          return
+        }
         isServerDone = true
       }
       await wipe()
     },
+    startPending: () => {
+      hadUnknown = true
+      setPhase({ kind: 'unknown' })
+    },
+    keepAccount: async () => {
+      if (!services.keepAccount) return 'unknown'
+      const outcome = await services.keepAccount().catch((): KeepAccountOutcome => 'unknown')
+      if (outcome === 'unknown') setPhase({ kind: 'unknown', keepUnanswered: true })
+      return outcome
+    },
+    signedIn: async (account) => {
+      // Another account: nothing is deleted for either; the account-mismatch rule takes over (the screen closes).
+      if (account === 'sameAccount') await flow.confirm()
+    },
   }
+  return flow
 }

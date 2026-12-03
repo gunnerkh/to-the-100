@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Linking, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
-import { deletingLineDelayMs, spacing, storeSubscriptionUrls } from '../../consts'
+import { ActivityIndicator, Linking, Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { deletingLineDelayMs, largeTextFontScale, spacing, storeSubscriptionUrls } from '../../consts'
 import {
   createDeleteAccountFlow,
   deletedItemsFor,
@@ -11,12 +11,14 @@ import {
   type DeleteAccountContext,
   type DeleteAccountPhase,
   type DeleteAccountServices,
+  type SignedInAccount,
   type StoreId,
 } from '../../deleteAccountFlow'
-import { useAnnounceOnShow, useDelayedFlag, useThemeColors } from '../../hooks'
+import { useAnnounceOnShow, useDelayedFlag, useIsOffline, useThemeColors, type EmailSignIn } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { BulletList, DeletionFrame, ExportLine } from '../DeletionParts'
 import { AppText, PrimaryButton, SecondaryButton, TextLink } from '../OnboardingParts'
+import { EmailSignInForm } from '../OnboardingSteps'
 
 export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdentity'> & {
   // App lock's check before deleting (`useAppLock().confirmIdentity`): true straight away while app lock is off.
@@ -29,6 +31,20 @@ export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdent
   onClose: () => void
   // The export line's link on step 1 (W8): back to Me → Privacy and data, on the Export row (Dr. Fatima H6).
   onOpenExport: () => void
+  // Hosted only (architecture 5.4.2): the receipt states. Without them the phone-only screen is unchanged.
+  // "Sign in" on the sign-in-needed state: the email code form, then which account signed in.
+  signIn?: { emailSignIn: EmailSignIn | null; signedInAccount: () => Promise<SignedInAccount> } | null
+  // After "Keep my account": back to Privacy and data, which shows `keptToast`.
+  onKept?: () => void
+  // "Keep my account" found the account already deleted, and the phone was wiped: Welcome with `deletedNotice`.
+  onDeletedElsewhere?: () => void
+  // Every showing of the unknown state: the still-pending reminder counts any showing that day (DR-F6).
+  onUnknownShown?: () => void
+  // The still-pending reminder opened this screen: an empty marker view for the end-to-end flows.
+  openedFromReminder?: boolean
+  // `support.email` from config, and the web deletion page once it exists (cap state, other-screens 3).
+  supportEmail?: string
+  deletionPageUrl?: string | null
 }
 
 type EndState = Extract<DeleteAccountPhase['kind'], 'offline' | 'failed' | 'wipeFailed'>
@@ -54,19 +70,36 @@ export const DeleteAccountScreen = ({
   onDeleted,
   onClose,
   onOpenExport,
+  keepAccount,
+  isDeletionSettled,
+  signIn,
+  onKept,
+  onDeletedElsewhere,
+  onUnknownShown,
+  openedFromReminder = false,
+  supportEmail = '',
+  deletionPageUrl = null,
 }: DeleteAccountScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  const { fontScale } = useWindowDimensions()
+  const isOffline = useIsOffline()
   const [phase, setPhase] = useState<DeleteAccountPhase>({ kind: 'review' })
   const [context, setContext] = useState<DeleteAccountContext | null>(null)
+  const [isKeeping, setIsKeeping] = useState(false)
+  const [isSigningIn, setIsSigningIn] = useState(false)
+  // Keep my account only for a settled pending delete, asked again each time the unknown state shows (the receipt ages).
+  const [isKeepOffered, setIsKeepOffered] = useState(false)
   const flow = useMemo(
     () =>
       createDeleteAccountFlow(
-        { deleteAccountOnServer, wipePhone, confirmIdentity: () => confirmIdentity(t('me.privacy.deleteAccount.confirmTitle')) },
+        { deleteAccountOnServer, wipePhone, keepAccount, confirmIdentity: () => confirmIdentity(t('me.privacy.deleteAccount.confirmTitle')) },
         setPhase,
       ),
-    [deleteAccountOnServer, wipePhone, confirmIdentity, t],
+    [deleteAccountOnServer, wipePhone, keepAccount, confirmIdentity, t],
   )
+  const flowRef = useRef(flow)
+  flowRef.current = flow
   const titleRef = useRef<ViewInstance | null>(null)
   const isWorking = phase.kind === 'working'
   const showsWorkingLine = useDelayedFlag(isWorking, deletingLineDelayMs)
@@ -78,16 +111,78 @@ export const DeleteAccountScreen = ({
       // Unreadable: the phone-only words, which claim nothing about servers or a plan's store (G2).
       .catch(() => phoneOnlyContext)
       .then((loaded) => {
-        if (isActive) setContext(loaded)
+        if (!isActive) return
+        // A pending delete (a stored receipt) opens at unknown: it may already be deleted (5.4.2 section 3).
+        if (loaded.hasPendingDelete) flowRef.current.startPending()
+        setContext(loaded)
       })
     return () => {
       isActive = false
     }
   }, [loadContext])
 
-  // Unknown and done get focus and are announced on every show, a repeated unknown included (other-screens 3).
-  const announced = phase.kind === 'unknown' ? t('me.privacy.deleteAccount.unknownTitle') : phase.kind === 'done' ? t('me.privacy.deleteAccount.doneTitle') : null
-  useAnnounceOnShow(titleRef, announced, phase)
+  // Each showing of the unknown state counts as that day's reminder, recorded when shown (DR-F6).
+  useEffect(() => {
+    if (phase.kind === 'unknown') onUnknownShown?.()
+  }, [phase, onUnknownShown])
+
+  const isUnknown = phase.kind === 'unknown'
+  useEffect(() => {
+    if (!isUnknown || !keepAccount || !isDeletionSettled) {
+      setIsKeepOffered(false)
+      return
+    }
+    let isActive = true
+    isDeletionSettled().then(
+      (settled) => {
+        if (isActive) setIsKeepOffered(settled)
+      },
+      () => {
+        if (isActive) setIsKeepOffered(false)
+      },
+    )
+    return () => {
+      isActive = false
+    }
+  }, [isUnknown, phase, keepAccount, isDeletionSettled])
+
+  // These states get focus and are announced on every show, a repeated unknown included (other-screens 3).
+  const announcedKeys: Partial<Record<DeleteAccountPhase['kind'], 'unknownTitle' | 'doneTitle' | 'failedTitle'>> = {
+    unknown: 'unknownTitle',
+    done: 'doneTitle',
+    signInNeeded: 'failedTitle',
+    cap: 'failedTitle',
+  }
+  const announcedKey = isSigningIn ? undefined : announcedKeys[phase.kind]
+  useAnnounceOnShow(titleRef, announcedKey ? t(`me.privacy.deleteAccount.${announcedKey}`) : null, phase)
+
+  const keep = async () => {
+    if (isKeeping) return
+    setIsKeeping(true)
+    const outcome = await flow.keepAccount()
+    setIsKeeping(false)
+    if (outcome === 'kept') onKept?.()
+    if (outcome === 'deleted') onDeletedElsewhere?.()
+  }
+
+  const finishSignIn = async () => {
+    setIsSigningIn(false)
+    if (!signIn) return
+    const account = await signIn.signedInAccount().catch((): SignedInAccount => 'otherAccount')
+    // Another account: nothing is deleted for either; the account-mismatch rule takes over, this screen closes.
+    if (account === 'otherAccount') {
+      onClose()
+      return
+    }
+    await flow.signedIn(account)
+  }
+
+  const openMail = () => {
+    // Only the address and the subject: no body, no account id, no device or health information (other-screens 3).
+    const subject = encodeURIComponent(t('me.privacy.deleteAccount.emailSubject'))
+    // No mail app: nothing opens; the address stays on screen to copy.
+    void Linking.openURL(`mailto:${supportEmail}?subject=${subject}`).catch(() => undefined)
+  }
 
   const thisStore = t(storeNameKeys[phoneStore])
   const storeLink = (testID: 'me.deleteAccount.storeLink' | 'me.deleteAccount.done.storeLink') => (
@@ -171,10 +266,24 @@ export const DeleteAccountScreen = ({
     )
   }
 
-  if (phase.kind === 'unknown') {
-    // The request went out but no answer came back (checklist A14): it may be deleted, so neither "nothing was
-    // changed" nor "deleted" is true. Try again asks the server again without step 2; "already deleted" then goes on
-    // to the wipe. The flow never shows offline or failed after this.
+  if (phase.kind === 'signInNeeded' && isSigningIn && signIn?.emailSignIn) {
+    // The sign-in this account uses, over this screen. App lock isn't asked again (asked before step 2).
+    // TODO(Sulaman): Apple and Google here too, once those sign-ins exist (platform-auth README).
+    return (
+      <DeletionFrame
+        onBack={() => setIsSigningIn(false)}
+        backTestID="me.deleteAccount.back"
+        testID="me.deleteAccount"
+        footer={<TextLink label={t('me.privacy.deleteAccount.cancel')} onPress={() => setIsSigningIn(false)} testID="me.deleteAccount.signInNeeded.cancel" />}
+      >
+        <EmailSignInForm emailSignIn={signIn.emailSignIn} onSignedIn={() => void finishSignIn()} testID="me.deleteAccount.signInNeeded.email" />
+      </DeletionFrame>
+    )
+  }
+
+  if (phase.kind === 'signInNeeded') {
+    // Hosted only: Try again got a 401 after the server confirmed the account exists and nothing ran. Plain words: no
+    // "session", "token" or "expired" (W3, W9). No Try again: a 401 never loops back to unknown.
     return (
       <DeletionFrame
         onBack={onClose}
@@ -182,18 +291,121 @@ export const DeleteAccountScreen = ({
         testID="me.deleteAccount"
         footer={
           <>
-            <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={() => void flow.confirm()} testID="me.deleteAccount.unknown.retry" />
-            <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.unknown.notNow" />
+            <PrimaryButton
+              label={t('me.privacy.deleteAccount.signIn')}
+              onPress={() => setIsSigningIn(signIn?.emailSignIn != null)}
+              testID="me.deleteAccount.signInNeeded.signIn"
+            />
+            <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.signInNeeded.notNow" />
           </>
         }
       >
+        <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteAccount.state.signInNeeded">
+          <View ref={titleRef} accessible accessibilityRole="header">
+            <AppText variant="title" testID="me.deleteAccount.signInNeeded.title">
+              {t('me.privacy.deleteAccount.failedTitle')}
+            </AppText>
+          </View>
+          <AppText testID="me.deleteAccount.signInNeeded.body">{t('me.privacy.deleteAccount.signInAgainBody')}</AppText>
+        </View>
+      </DeletionFrame>
+    )
+  }
+
+  if (phase.kind === 'cap') {
+    // Hosted only: the server refused another deletion receipt (20 per account). Nothing ran, and a retry would be
+    // refused the same way, so there is no Try again: the support address (selectable) is the other way to delete.
+    const openWebDelete = () => {
+      if (deletionPageUrl && !isOffline) void Linking.openURL(deletionPageUrl).catch(() => undefined)
+    }
+    return (
+      <DeletionFrame
+        onBack={onClose}
+        backTestID="me.deleteAccount.back"
+        testID="me.deleteAccount"
+        footer={
+          deletionPageUrl ? (
+            <>
+              <PrimaryButton
+                label={t('me.privacy.deleteAccount.openWebDelete')}
+                accessibilityHint={isOffline ? t('help.chat.offline') : undefined}
+                onPress={openWebDelete}
+                testID="me.deleteAccount.cap.openWebDelete"
+              />
+              {isOffline ? <AppText variant="secondary">{t('help.chat.offline')}</AppText> : null}
+              <SecondaryButton label={t('me.privacy.deleteAccount.emailUs')} onPress={openMail} testID="me.deleteAccount.cap.emailUs" />
+              <TextLink label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.cap.notNow" />
+            </>
+          ) : (
+            <>
+              <PrimaryButton label={t('me.privacy.deleteAccount.emailUs')} onPress={openMail} testID="me.deleteAccount.cap.emailUs" />
+              <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.cap.notNow" />
+            </>
+          )
+        }
+      >
+        <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteAccount.state.cap">
+          <View ref={titleRef} accessible accessibilityRole="header">
+            <AppText variant="title" testID="me.deleteAccount.cap.title">
+              {t('me.privacy.deleteAccount.failedTitle')}
+            </AppText>
+          </View>
+          <AppText selectable testID="me.deleteAccount.cap.body">
+            {t(deletionPageUrl ? 'me.privacy.deleteAccount.capBodyWeb' : 'me.privacy.deleteAccount.capBody', { supportEmail })}
+          </AppText>
+        </View>
+      </DeletionFrame>
+    )
+  }
+
+  if (phase.kind === 'unknown') {
+    // The request went out but no answer came back (checklist A14): it may be deleted, so neither "nothing was
+    // changed" nor "deleted" is true. Try again asks the server again without step 2; "already deleted" then goes on
+    // to the wipe. The flow never shows offline or failed after this. Hosted: "Try again" and "Keep my account" with
+    // equal weight (both outline, neither primary), side by side, stacked from 150% text; "Not now" a text button.
+    const isStacked = fontScale >= largeTextFontScale
+    return (
+      <DeletionFrame
+        onBack={onClose}
+        backTestID="me.deleteAccount.back"
+        testID="me.deleteAccount"
+        footer={
+          keepAccount && isKeepOffered ? (
+            <>
+              <View style={[styles.equalButtons, isStacked ? styles.stacked : null]}>
+                <View style={isStacked ? null : styles.equalButton}>
+                  <SecondaryButton label={t('me.privacy.deleteAccount.retry')} onPress={() => void flow.confirm()} testID="me.deleteAccount.unknown.retry" />
+                </View>
+                <View style={isStacked ? null : styles.equalButton}>
+                  <SecondaryButton
+                    label={t('me.privacy.deleteAccount.keepAccount')}
+                    onPress={() => void keep()}
+                    testID="me.deleteAccount.unknown.keepAccount"
+                  />
+                </View>
+              </View>
+              <TextLink label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.unknown.notNow" />
+            </>
+          ) : (
+            <>
+              <PrimaryButton label={t('me.privacy.deleteAccount.retry')} onPress={() => void flow.confirm()} testID="me.deleteAccount.unknown.retry" />
+              <SecondaryButton label={t('me.privacy.deleteAccount.notNow')} onPress={onClose} testID="me.deleteAccount.unknown.notNow" />
+            </>
+          )
+        }
+      >
         <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteAccount.state.unknown">
+          {openedFromReminder ? <View testID="me.deleteAccount.unknown.fromReminder" /> : null}
           <View ref={titleRef} accessible accessibilityRole="header">
             <AppText variant="title" testID="me.deleteAccount.unknown.title">
               {t('me.privacy.deleteAccount.unknownTitle')}
             </AppText>
           </View>
           <AppText testID="me.deleteAccount.unknown.body">{t('me.privacy.deleteAccount.unknownBody')}</AppText>
+          {/* Keep my account couldn't reach the server: nothing changed, the delete is still pending (DR-F5). */}
+          {phase.keepUnanswered ? (
+            <AppText testID="me.deleteAccount.unknown.offlineLine">{t('me.privacy.deleteAccount.offlineTitle')}</AppText>
+          ) : null}
         </View>
       </DeletionFrame>
     )
@@ -276,5 +488,15 @@ export const DeleteAccountScreen = ({
 const styles = StyleSheet.create({
   state: {
     gap: spacing.item,
+  },
+  equalButtons: {
+    flexDirection: 'row',
+    gap: spacing.item,
+  },
+  stacked: {
+    flexDirection: 'column',
+  },
+  equalButton: {
+    flex: 1,
   },
 })

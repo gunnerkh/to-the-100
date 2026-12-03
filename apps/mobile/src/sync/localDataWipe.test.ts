@@ -1,7 +1,18 @@
 /**
  * @jest-environment node
  */
-import { deletedNoticeKey, finishPendingWipe, runLocalDataWipe, takeDeletedNotice, wipePendingKey, type PendingWipeSteps } from './localDataWipe'
+import { deletionReceiptStorageKey } from '@tothe100/platform-sync'
+import {
+  appLockSettingKey,
+  deletedNoticeKey,
+  deletePendingShownKey,
+  finishPendingWipe,
+  removeDeviceSettingsFrom,
+  runLocalDataWipe,
+  takeDeletedNotice,
+  wipePendingKey,
+  type PendingWipeSteps,
+} from './localDataWipe'
 
 const fakeSteps = (marker = new Map<string, string>()) => {
   const done: string[] = []
@@ -90,5 +101,29 @@ describe('account deletion wipe (wipe-failed, then the next start)', () => {
       await finishPendingWipe(steps)
       expect(marker.has(deletedNoticeKey)).toBe(false)
     }
+  })
+})
+
+// Architecture 5.4.2 section 5: the receipt and the reminder's day go in the wipe itself, so every wipe path (in-flow,
+// start check, a start-up finish, sign-out, account mismatch) removes them.
+describe('removeDeviceSettingsFrom', () => {
+  it('removes the app lock setting, the deletion receipt and the reminder day, and empties the export folder', async () => {
+    const secure = new Map([
+      [appLockSettingKey, 'on'],
+      [deletionReceiptStorageKey, '{}'],
+      [deletePendingShownKey, '2026-12-03'],
+      ['tothe100.other.v1', 'kept'],
+    ])
+    const clearExportFolder = jest.fn(async () => undefined)
+    await removeDeviceSettingsFrom({ removeItem: async (key) => void secure.delete(key) }, clearExportFolder)()
+    expect([...secure.keys()]).toEqual(['tothe100.other.v1'])
+    expect(clearExportFolder).toHaveBeenCalled()
+  })
+
+  it('an interrupted account-delete wipe finished at start removes the receipt too', async () => {
+    const { steps, marker } = fakeSteps(new Map([[wipePendingKey, 'deleteAccount'], [deletionReceiptStorageKey, '{}']]))
+    await finishPendingWipe({ ...steps, removeDeviceSettings: removeDeviceSettingsFrom(steps.marker) })
+    expect(marker.has(deletionReceiptStorageKey)).toBe(false)
+    expect(marker.get(deletedNoticeKey)).toBe('1')
   })
 })

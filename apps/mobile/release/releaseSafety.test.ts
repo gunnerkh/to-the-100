@@ -66,7 +66,8 @@ const releaseProfiles = ['preview', 'production'] as const
 // EXPO_PUBLIC_* values that switch on development-only behaviour.
 const debugFlags = ['EXPO_PUBLIC_E2E_SEED', 'EXPO_PUBLIC_PSEUDO_LOCALE']
 // EXPO_PUBLIC_* values that are build configuration, not debug switches.
-const configurationFlags = ['EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_SUPABASE_URL']
+// The support address and the web deletion page: "Delete my account" cap state (other-screens 3, `support.email`).
+const configurationFlags = ['EXPO_PUBLIC_DELETION_PAGE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPPORT_EMAIL']
 
 describe('eas.json release profiles', () => {
   it.each(releaseProfiles)('%s is a release build: no development client, no debug configuration', (name) => {

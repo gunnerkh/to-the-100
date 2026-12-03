@@ -611,6 +611,23 @@ export const hasPendingAccountDeletion = async (receipts: Pick<AccountDeletionRe
   (await ownReceipt(receipts)) !== null
 
 /**
+ * The pending delete on this phone and its age (Hirao's ruling on #163): `none` (no receipt for `owner`, as
+ * `hasPendingAccountDeletion` false), `young` (a receipt of 1 hour or less, or with an unreadable `createdAt`: its
+ * request may still be running, so the app hides "Keep my account", which would only answer `unknown` then) or
+ * `settled` (older than 1 hour: "Keep my account" can cancel). The same `isSettled` rule as the start check and
+ * `keepAccount`. No network call; a receipt for another account is removed, as in `hasPendingAccountDeletion`.
+ */
+export type PendingAccountDeletion = 'none' | 'young' | 'settled'
+
+export const pendingAccountDeletion = async (
+  receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner' | 'now'>,
+): Promise<PendingAccountDeletion> => {
+  const stored = await ownReceipt(receipts)
+  if (stored === null) return 'none'
+  return isSettled(stored, receipts.now()) ? 'settled' : 'young'
+}
+
+/**
  * What "Keep my account" found (architecture 5.4.2 section 8a). `noReceipt`: nothing was pending for this owner.
  * `cancelled`: the account is there; the local receipt and this phone's server registration were removed. `localOnly`:
  * the account is there and the local receipt was removed, but the cancel call failed, so the server row stays

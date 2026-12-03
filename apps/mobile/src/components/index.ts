@@ -56,6 +56,8 @@ export { CatchUpCard, FocusPickerScreen, ReviewProgressEntry, WeeklyReviewScreen
 export type { ReviewExit, WeeklyReviewScreenProps } from './WeeklyReviewScreen'
 export { WeeklyReviewProvider } from './WeeklyReviewProvider'
 export type { WeeklyReviewProviderProps } from './WeeklyReviewProvider'
+export { PendingDeleteReminder } from './PendingDeleteReminder'
+export type { PendingDeleteReminderProps } from './PendingDeleteReminder'
 export { SyncProvider } from './SyncProvider'
 export type { SyncProviderProps } from './SyncProvider'
 export { SignOutScreen } from './SignOutScreen'

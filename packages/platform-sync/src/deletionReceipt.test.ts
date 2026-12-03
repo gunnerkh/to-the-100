@@ -12,6 +12,7 @@ import {
   keepAccount,
   type RefreshSession,
   hasPendingAccountDeletion,
+  pendingAccountDeletion,
 } from './accountData'
 import {
   type AccountDeletionDecision,
@@ -766,11 +767,90 @@ describe('hasPendingAccountDeletion (architecture 5.4.2: the stored receipt is t
   })
 })
 
+describe('pendingAccountDeletion (Hirao, #163: hide "Keep my account" in the first hour)', () => {
+  const aged = async (ageMs: number, userId = owner) => ({
+    ...(await storedFor(userId)),
+    createdAt: new Date(now.getTime() - ageMs).toISOString(),
+  })
+  const pendingFor = (store: DeletionReceiptStore, forOwner: string | null = owner) =>
+    pendingAccountDeletion({ store, owner: forOwner, now: () => now })
+
+  it('no receipt: none', async () => {
+    const receipts = memoryReceipts(null)
+    expect(await pendingFor(receipts.store)).toBe('none')
+    expect(receipts.events).toEqual([])
+  })
+
+  it('a receipt of 1 hour or less: young (the boundary itself is young, as in the start check)', async () => {
+    for (const ageMs of [0, 5 * 60 * 1000, deletionReceiptSettledMs]) {
+      const receipts = memoryReceipts(await aged(ageMs))
+      expect(await pendingFor(receipts.store)).toBe('young')
+      expect(receipts.events).toEqual([])
+    }
+  })
+
+  it('a receipt older than 1 hour: settled, and the receipt is kept', async () => {
+    const receipts = memoryReceipts(await aged(deletionReceiptSettledMs + 1))
+    expect(await pendingFor(receipts.store)).toBe('settled')
+    expect(receipts.current()).not.toBeNull()
+    expect(receipts.events).toEqual([])
+  })
+
+  it('an unreadable createdAt, or one in the future (the clock moved back): young, never settled', async () => {
+    for (const createdAt of ['not a date', new Date(now.getTime() + 60_000).toISOString()]) {
+      const receipts = memoryReceipts({ ...(await storedFor()), createdAt })
+      expect(await pendingFor(receipts.store)).toBe('young')
+    }
+  })
+
+  it('agrees with keepAccount: settled is exactly when Keep my account can cancel a pending delete', async () => {
+    for (const [ageMs, expected] of [
+      [5 * 60 * 1000, 'unknown'],
+      [deletionReceiptSettledMs + 1, 'cancelled'],
+    ] as const) {
+      const stored = await aged(ageMs)
+      const backend = fakeServer()
+      backend.registered.add(sha256Hex(stored.receipt))
+      const receipts = memoryReceipts(stored)
+      expect(await pendingFor(receipts.store)).toBe(expected === 'cancelled' ? 'settled' : 'young')
+      const kept = await keepAccount({
+        server: backend.server,
+        receipts: { store: receipts.store, owner, crypto: nodeCrypto, refreshSession: refresh(), now: () => now },
+        isOnline: async () => true,
+        wipe: async () => undefined,
+      })
+      expect(kept).toBe(expected)
+    }
+  })
+
+  it('a receipt for another account, or no owner: none, and the receipt is removed; a failed read: none', async () => {
+    const other = memoryReceipts(await aged(2 * deletionReceiptSettledMs, '22222222-2222-2222-2222-222222222222'))
+    expect(await pendingFor(other.store)).toBe('none')
+    expect(other.current()).toBeNull()
+    const noOwner = memoryReceipts(await aged(2 * deletionReceiptSettledMs))
+    expect(await pendingFor(noOwner.store, null)).toBe('none')
+    const failing: DeletionReceiptStore = {
+      read: async () => {
+        throw new Error('keychain locked')
+      },
+      save: async () => undefined,
+      remove: async () => undefined,
+    }
+    expect(await pendingFor(failing)).toBe('none')
+  })
+
+  it('hasPendingAccountDeletion still answers as before (true for young and settled)', async () => {
+    expect(await hasPendingAccountDeletion({ store: memoryReceipts(await aged(60_000)).store, owner })).toBe(true)
+    expect(await hasPendingAccountDeletion({ store: memoryReceipts(await aged(2 * deletionReceiptSettledMs)).store, owner })).toBe(true)
+  })
+})
+
 describe('the public entry exports the receipt client part for the app', () => {
   it('has finishAccountDeletionOnStart, hasPendingAccountDeletion and deletionReceiptSettledMs', async () => {
     const entry = await import('../index')
     expect(entry.finishAccountDeletionOnStart).toBe(finishAccountDeletionOnStart)
     expect(entry.hasPendingAccountDeletion).toBe(hasPendingAccountDeletion)
+    expect(entry.pendingAccountDeletion).toBe(pendingAccountDeletion)
     expect(entry.deletionReceiptSettledMs).toBe(deletionReceiptSettledMs)
   })
 })

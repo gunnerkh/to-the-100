@@ -10,11 +10,13 @@ export type AppTextProps = {
   variant?: AppTextVariant
   accessibilityRole?: AccessibilityRole
   accessibilityLabel?: string
+  // Long press to copy (the cap state's support address, other-screens 3).
+  selectable?: boolean
   testID?: string
 }
 
 // Text that scales up to 200% and never truncates (design README 5).
-export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, testID }: AppTextProps) => {
+export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, testID }: AppTextProps) => {
   const themeColors = useThemeColors()
   const color = variant === 'secondary' ? themeColors.secondaryText : themeColors.text
   const isHeading = variant === 'title' || variant === 'question'
@@ -24,6 +26,7 @@ export const AppText = ({ children, variant = 'body', accessibilityRole, accessi
       accessibilityRole={accessibilityRole ?? (isHeading ? 'header' : undefined)}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
+      selectable={selectable}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[styles[variant], { color }]}
     >

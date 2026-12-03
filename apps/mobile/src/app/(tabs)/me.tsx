@@ -2,11 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Link, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
 import { createAppExportMyData } from '../../exportServices'
 import { isSignedIn, openAppSync } from '../../onboardingServices'
-import { PlaceholderScreen, PrivacySection } from '../../components'
+import { PlaceholderScreen, PrivacySection, Toast } from '../../components'
+import { takeKeptToastRequest } from '../../pendingDeleteReminder'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useExportMyData, useExportRowFocus, useThemeColors } from '../../hooks'
 
@@ -24,10 +25,14 @@ const MeScreen = () => {
   const [reloadKey, setReloadKey] = useState(0)
   // The delete screens' export link lands here with the Export row in view and focused (other-screens "Export my data").
   const { scrollRef, focusExportRequest, onScreenFocus, scrollTo } = useExportRowFocus()
+  // "Keep my account" lands here with its toast (other-screens 3: announced, 4 seconds).
+  const [showsKeptToast, setShowsKeptToast] = useState(false)
+  const hideKeptToast = useCallback(() => setShowsKeptToast(false), [])
   useFocusEffect(
     useCallback(() => {
       setReloadKey((value) => value + 1)
       onScreenFocus()
+      if (takeKeptToastRequest()) setShowsKeptToast(true)
     }, [onScreenFocus]),
   )
   // Export my data (PD4), behind app lock's prompt with its own reason line.
@@ -50,67 +55,73 @@ const MeScreen = () => {
   )
 
   return (
-    <PlaceholderScreen titleKey="tabs.me" testID="tabs.me" scrollRef={scrollRef}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push('/need-help')}
-        testID="tabs.me.needHelp"
-        style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
-      >
-        {/* An open hand, not a cross, heart monitor or siren (need-help.md 2). */}
-        <Ionicons name="hand-left-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
-          {t('help.link')}
-        </Text>
-      </Pressable>
-      {/* K3: "How your score works" opens the in-app screen; every area row there opens its area detail. */}
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push('/how-score-works')}
-        testID="tabs.me.howScoreWorks"
-        style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
-      >
-        <Ionicons name="information-circle-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
-          {t('scoreInfo.title')}
-        </Text>
-      </Pressable>
-      <PrivacySection
-        gate={appAiConsentGate()}
-        onTurnOnAiReading={() => router.push('/ai-consent')}
-        onTurnOnHealthData={() => router.push('/health-consent')}
-        reloadKey={reloadKey}
-        onDeleteHealth={() => router.push('/delete-health')}
-        onDeleteAccount={() => router.push('/delete-account')}
-        exportMyData={exportMyData}
-        focusExportRequest={focusExportRequest}
-        onScrollTo={scrollTo}
-      />
-      {signedIn ? (
+    <View style={styles.screen}>
+      <PlaceholderScreen titleKey="tabs.me" testID="tabs.me" scrollRef={scrollRef}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/sign-out')}
-          testID="tabs.me.signOut"
+          onPress={() => router.push('/need-help')}
+          testID="tabs.me.needHelp"
           style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
         >
-          <Ionicons name="log-out-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+          {/* An open hand, not a cross, heart monitor or siren (need-help.md 2). */}
+          <Ionicons name="hand-left-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
-            {t('account.signOutRow')}
+            {t('help.link')}
           </Text>
         </Pressable>
-      ) : null}
-      {__DEV__ ? (
-        <Link href="/debug/health" accessibilityRole="link" style={styles.link}>
-          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkText, { color: themeColors.accent }]}>
-            {t('debugHealth.openLink')}
+        {/* K3: "How your score works" opens the in-app screen; every area row there opens its area detail. */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/how-score-works')}
+          testID="tabs.me.howScoreWorks"
+          style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Ionicons name="information-circle-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+          <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
+            {t('scoreInfo.title')}
           </Text>
-        </Link>
-      ) : null}
-    </PlaceholderScreen>
+        </Pressable>
+        <PrivacySection
+          gate={appAiConsentGate()}
+          onTurnOnAiReading={() => router.push('/ai-consent')}
+          onTurnOnHealthData={() => router.push('/health-consent')}
+          reloadKey={reloadKey}
+          onDeleteHealth={() => router.push('/delete-health')}
+          onDeleteAccount={() => router.push('/delete-account')}
+          exportMyData={exportMyData}
+          focusExportRequest={focusExportRequest}
+          onScrollTo={scrollTo}
+        />
+        {signedIn ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/sign-out')}
+            testID="tabs.me.signOut"
+            style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Ionicons name="log-out-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
+              {t('account.signOutRow')}
+            </Text>
+          </Pressable>
+        ) : null}
+        {__DEV__ ? (
+          <Link href="/debug/health" accessibilityRole="link" style={styles.link}>
+            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.linkText, { color: themeColors.accent }]}>
+              {t('debugHealth.openLink')}
+            </Text>
+          </Link>
+        ) : null}
+      </PlaceholderScreen>
+      {showsKeptToast ? <Toast text={t('me.privacy.deleteAccount.keptToast')} onHide={hideKeptToast} testID="me.deleteAccount.keptToast" /> : null}
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   row: {
     minHeight: minTapTarget,
     marginTop: spacing.section,

@@ -1,19 +1,15 @@
-import { AccountDataError, createPrivacyDeletionServices, type PrivacyDeletionServices } from '@tothe100/platform-sync'
-import type { DeleteAccountContext, DeleteAccountOnServer } from './deleteAccountFlow'
+import { AccountDataError, deleteAccountOnServerResult, deleteHealthData } from '@tothe100/platform-sync'
+import type { DeleteAccountContext, DeleteAccountOnServer, KeepAccountOutcome, SignedInAccount } from './deleteAccountFlow'
 import type { DeleteHealthData } from './deleteHealthFlow'
 import type { AppSync } from './sync'
 
 // The app's wiring for the two F15 delete flows (Hirao's F15 plan sections 5 and 6) over Gunduz's platform-sync
 // functions. The screens only see these functions through their props.
 
-type DeletionSync = Pick<AppSync, 'healthEraseDeps' | 'accountDeletionDeps' | 'wipe'>
-
-// Built for each call: whether there is an account (and so a server copy) can change between two taps.
-const servicesFor = async (sync: DeletionSync): Promise<PrivacyDeletionServices & { requestUnanswered: () => boolean }> => {
-  const [health, { requestUnanswered, ...account }] = await Promise.all([sync.healthEraseDeps(), sync.accountDeletionDeps()])
-  // TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth).
-  return { ...createPrivacyDeletionServices({ health, account }), requestUnanswered }
-}
+type DeletionSync = Pick<
+  AppSync,
+  'healthEraseDeps' | 'accountDeletionDeps' | 'wipe' | 'hasPendingAccountDeletion' | 'pendingAccountDeletion' | 'keepAccount' | 'accountBinding'
+>
 
 /**
  * "Delete my health information": the phone in one transaction, then the server when the phone belongs to an account
@@ -24,28 +20,61 @@ const servicesFor = async (sync: DeletionSync): Promise<PrivacyDeletionServices 
 export const createAppDeleteHealthData =
   (openSync: () => Promise<DeletionSync>): DeleteHealthData =>
   async () => {
-    await (await servicesFor(await openSync())).deleteHealthData()
+    // Built for each call: whether there is an account (and so a server copy) can change between two taps.
+    await deleteHealthData(await (await openSync()).healthEraseDeps())
   }
 
 /**
- * "Delete my account", server part (plan 6, steps 1-3): `delete-account` while signed in, `noAccount` without an
- * account (the phone-only beta: the phone wipe is all there is), `offline` when the phone has no connection, `unknown`
- * when the request went out and no answer came back (checklist A14). The Apple sheet closed is `cancelled`: nothing
- * changed, back to step 1. Any other failure rejects, so the phone keeps its data while the server holds the account.
+ * "Delete my account", server part (plan 6, steps 1-3; architecture 5.4.2). Hosted: the receipt is saved, registered
+ * with the bound owner (`register_account_deletion` through boundRpc), then `delete-account` with its hash; "Try
+ * again" asks the status first. `noAccount` without an account (the phone-only beta: the phone wipe is all there is),
+ * `offline` when nothing was sent, `unknown` when it may have run (checklist A14), `signInNeeded` for an `unknown` with
+ * `signInToFinish`, `cap` for the 20-receipt refusal. The Apple sheet closed is `cancelled`. Any other failure
+ * rejects, so the phone keeps its data while the server holds the account.
  */
 export const createAppDeleteAccountOnServer =
   (openSync: () => Promise<DeletionSync>): DeleteAccountOnServer =>
   async () => {
-    const services = await servicesFor(await openSync())
+    // TODO(Gunduz): `appleReauthorize` for Sign in with Apple users, once Apple sign-in exists (platform-auth).
+    const deps = await (await openSync()).accountDeletionDeps()
     try {
-      const result = await services.deleteAccountOnServer()
-      // platform-sync answers `offline` for a request that left without an answer too: that one may have deleted.
-      return result === 'offline' && services.requestUnanswered() ? 'unknown' : result
+      const result = await deleteAccountOnServerResult(deps)
+      if (result.status === 'unknown') return result.signInToFinish ? 'signInNeeded' : 'unknown'
+      return result.status
     } catch (error) {
       if (error instanceof AccountDataError && error.kind === 'cancelled') return 'cancelled'
+      if (error instanceof AccountDataError && error.kind === 'cap') return 'cap'
       throw error
     }
   }
+
+/**
+ * "Keep my account" (architecture 5.4.2 section 8a; other-screens 3): status first, then the receipt and this phone's
+ * registration go (`kept`, the toast), or the account was already gone and the phone was wiped (`deleted`), or it
+ * can't be told and nothing changed (`unknown`). Nothing pending any more counts as kept: the reminder stops either way.
+ */
+export const createAppKeepAccount =
+  (openSync: () => Promise<DeletionSync>) =>
+  async (): Promise<KeepAccountOutcome> => {
+    const result = await (await openSync()).keepAccount()
+    if (result === 'deleted' || result === 'unknown') return result
+    return 'kept'
+  }
+
+/**
+ * Whether "Keep my account" is offered (Hirao's review of #163): only for a settled pending delete (receipt older than
+ * 1 hour). A young one's request may still be running, so Keep could only answer "can't tell"; it stays hidden.
+ */
+export const createAppIsDeletionSettled =
+  (openSync: () => Promise<DeletionSync>) =>
+  async (): Promise<boolean> =>
+    (await (await openSync()).pendingAccountDeletion()) === 'settled'
+
+/** After a sign-in on the sign-in-needed state: the session's account against the one this phone's data belongs to. */
+export const createAppSignedInAccount =
+  (openSync: () => Promise<DeletionSync>) =>
+  async (): Promise<SignedInAccount> =>
+    (await (await openSync()).accountBinding()) === 'bound' ? 'sameAccount' : 'otherAccount'
 
 /**
  * The phone part of account deletion: the existing wipe (architecture 5.3.3), which also removes the Health import
@@ -58,14 +87,15 @@ export const createAppWipePhone = (openSync: () => Promise<DeletionSync>) => asy
 }
 
 /**
- * What "Delete my account" step 1 says (other-screens 3): the signed-in words when this phone has a server account
- * (the same test `deleteAccountOnServer` uses), else phone only. No store plan yet: RevenueCat isn't in the app, so
+ * What "Delete my account" step 1 says (other-screens 3): the signed-in words when this phone's data belongs to an
+ * account (the bound owner, signed in or not; 5.4.2 section 4), else phone only. A stored receipt opens it at unknown. No store plan yet: RevenueCat isn't in the app, so
  * step 1 shows `storeNoticeAnyStore` and the done state no plan line.
  * TODO(Sulaman): `storePlan` from RevenueCat (an active entitlement and its store) once purchases are wired.
  */
 export const createAppDeleteAccountContext =
   (openSync: () => Promise<DeletionSync>) =>
   async (): Promise<DeleteAccountContext> => {
-    const { server } = await (await openSync()).accountDeletionDeps()
-    return { isSignedIn: server !== null, storePlan: null }
+    const sync = await openSync()
+    const { server } = await sync.accountDeletionDeps()
+    return { isSignedIn: server !== null, storePlan: null, hasPendingDelete: await sync.hasPendingAccountDeletion() }
   }

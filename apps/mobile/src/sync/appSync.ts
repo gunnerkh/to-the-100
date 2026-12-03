@@ -26,17 +26,28 @@ import {
   createSupabaseTransport,
   createSyncClient,
   deleteHealthData,
+  finishAccountDeletionOnStart,
+  hasPendingAccountDeletion,
+  pendingAccountDeletion,
   isRetryableSyncError,
+  keepAccount,
   readHealthImportFloor,
+  type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
+  type AccountDeletionStartCheck,
   type DeleteHealthDataResult,
+  type DeletionReceiptCrypto,
+  type DeletionReceiptStore,
   type EdgeFunctionCaller,
   type HealthEraseDeps,
   type HealthEraseLocal,
   type HealthEraseServer,
   type HealthImportFloor,
+  type KeepAccountResult,
+  type PendingAccountDeletion,
   type Outbox,
   type PushRejection,
+  type RefreshSession,
   type RpcCaller,
   type SyncClient,
   type SyncRunResult,
@@ -87,6 +98,18 @@ export type AppSyncBackend = {
   rpc: RpcCaller
   /** Edge functions as the signed-in user (`delete-account`). Throws when offline. Without it account deletion fails. */
   invoke?: EdgeFunctionCaller
+  /**
+   * Edge functions with the anon key, no session (architecture 5.4.2 section 3): `account-deletion-status` goes here,
+   * so it works after the session died and the gateway logs never link the receipt to a user. Default: `invoke`.
+   */
+  anonInvoke?: EdgeFunctionCaller
+}
+
+/** The deletion receipt's app ports (architecture 5.4.2 section 1). Hosted builds only; the phone-only build has none. */
+export type AppDeletionReceipts = {
+  store: DeletionReceiptStore
+  crypto: DeletionReceiptCrypto
+  refreshSession: RefreshSession
 }
 
 export type AppSyncDependencies = {
@@ -113,6 +136,10 @@ export type AppSyncDependencies = {
   localData?: Omit<PendingWipeSteps, 'signOut'>
   /** How long the last pass before a sign-out may take. Default 15 seconds. */
   signOutSyncLimitMs?: number
+  /** Given whenever a backend is configured; without it "Delete my account" keeps the phone-only path. */
+  deletionReceipts?: AppDeletionReceipts
+  /** The limit of the status call and the refresh in the pending checks. Default 5 seconds (platform-sync). */
+  deletionStatusTimeoutMs?: number
 }
 
 /**
@@ -132,15 +159,14 @@ export type SignOutCheck = { unsynced: number }
  */
 export type ExportSources = { db: SqlDatabase; invoke: EdgeFunctionCaller | null; serverSkipped: 'otherAccount' | null }
 
-/** The server side of "Delete my account" for platform-sync's `deleteAccountOnServer`. */
+/**
+ * The server side of "Delete my account" for platform-sync's `deleteAccountOnServerResult`. `server` is built for the
+ * database's bound owner, signed in or not (architecture 5.4.2 section 4); `receipts` only in hosted builds.
+ */
 export type AccountDeletionDeps = {
   server: AccountDeletionServer | null
   isOnline: () => Promise<boolean>
-  /**
-   * True once `delete-account` was called and no answer came back (the connection dropped, or it never left). The
-   * server may have deleted the account, so platform-sync's `offline` then means "unknown" (checklist A14).
-   */
-  requestUnanswered: () => boolean
+  receipts?: AccountDeletionReceiptDeps
 }
 
 /** A sync pass did not run because this phone's health erase has not reached the server yet (F15 5.3, E2). */
@@ -196,8 +222,22 @@ export type AppSync = {
   deleteHealthData: () => Promise<DeleteHealthDataResult>
   /** What platform-sync's health-erase functions need: this phone's store, the server (or null without an account). */
   healthEraseDeps: () => Promise<HealthEraseDeps>
-  /** What platform-sync's `deleteAccountOnServer` needs: the server while signed in, null without an account. */
+  /** What platform-sync's `deleteAccountOnServer` needs: the server for the bound owner, null without an account. */
   accountDeletionDeps: () => Promise<AccountDeletionDeps>
+  /** A deletion receipt is stored for this database's owner (no network call). Opens "Delete my account" at unknown. */
+  hasPendingAccountDeletion: () => Promise<boolean>
+  /**
+   * The pending delete and its age (no network call): `young` while the receipt is 1 hour old or less (its request may
+   * still be running, so "Keep my account" is hidden), `settled` after. `none` in the phone-only build.
+   */
+  pendingAccountDeletion: () => Promise<PendingAccountDeletion>
+  /**
+   * The foreground check after Not now (architecture 5.4.2 section 6): `finishAccountDeletionOnStart` with this wipe.
+   * `notDeleted` without a receipt, offline, or without receipts (the phone-only build). Never throws.
+   */
+  checkPendingAccountDeletion: () => Promise<AccountDeletionStartCheck>
+  /** "Keep my account" (5.4.2 section 8a, DR-F5): platform-sync's `keepAccount` with this wipe. */
+  keepAccount: () => Promise<KeepAccountResult>
   /**
    * "Export my data" (F15 plan 4): this phone's database, and the caller for `export-data` while signed in to the
    * account this database belongs to. Null otherwise (no account, no edge functions, or another account's database,
@@ -216,6 +256,9 @@ export type AppSync = {
 
 const unparkedVersionKey = 'unparkedForVersion'
 const syncedUserKey = 'syncedUserId'
+
+/** The database's bound owner (`syncedUserId`, architecture 5.3.3), or null. The receipt's owner, never the session's. */
+export const readBoundOwner = (db: SqlDatabase): Promise<string | null> => createSyncStateRepository(db).get(syncedUserKey)
 
 /**
  * Parked changes get another chance after an app update (architecture 5.3.2, decision 5): the new
@@ -263,6 +306,25 @@ export const boundRpc =
       return { data: null, error: { code: 'account_mismatch' }, status: 401 }
     }
     return rpc(fn, args)
+  }
+
+/**
+ * `delete-account` acts on the JWT's user, so it is sent only when the session's user is the bound owner (architecture
+ * 5.4.2 section 4): a phone bound to A but signed in as B never deletes B. Otherwise 401 without a request. Every other
+ * function passes through; `account-deletion-status` goes to `anonInvoke` (no session).
+ */
+export const boundInvoke =
+  (
+    { invoke, anonInvoke }: { invoke: EdgeFunctionCaller; anonInvoke?: EdgeFunctionCaller },
+    auth: Pick<AuthService, 'current'>,
+    state: Pick<SyncStateRepository, 'get'>,
+  ): EdgeFunctionCaller =>
+  async (name, body) => {
+    if (name === 'account-deletion-status') return (anonInvoke ?? invoke)(name, body)
+    if (name !== 'delete-account') return invoke(name, body)
+    const [{ userId }, owner] = await Promise.all([auth.current(), state.get(syncedUserKey)])
+    if (userId === null || userId !== owner) return { status: 401, data: null }
+    return invoke(name, body)
   }
 
 /**
@@ -418,23 +480,39 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     return { local: eraseLocal, server: owner !== null ? healthServer : null, now }
   }
 
-  // One server per deletion attempt, so `requestUnanswered` describes this attempt only.
+  // The account server for the bound owner (architecture 5.4.2 section 4): `register_account_deletion` and
+  // `cancel_account_deletion` through boundRpc, `delete-account` through boundInvoke, the status without a session.
+  const accountServer: AccountDeletionServer | null =
+    backend && rpc
+      ? createSupabaseAccountServer({
+          rpc,
+          invoke: boundInvoke({ invoke: backend.invoke ?? noEdgeFunctions, anonInvoke: backend.anonInvoke }, backend.auth, state),
+        })
+      : null
+  const deletionReceipts = backend ? dependencies.deletionReceipts : undefined
+
+  // A bound owner without a session still gets the server, never "no account" (E23). The phone-only build (no backend,
+  // no receipts) keeps its path: server null, wipe only.
   const accountDeletionDeps = async (): Promise<AccountDeletionDeps> => {
-    const userId = backend ? (await backend.auth.current()).userId : null
-    let isUnanswered = false
-    const invoke: EdgeFunctionCaller = async (name, body) => {
-      try {
-        return await (backend?.invoke ?? noEdgeFunctions)(name, body)
-      } catch (error) {
-        isUnanswered = backend?.invoke !== undefined
-        throw error
-      }
-    }
+    await accountBinding()
+    const owner = await state.get(syncedUserKey)
     return {
-      server: backend && userId !== null ? createSupabaseAccountServer({ rpc: backend.rpc, invoke }) : null,
+      server: owner !== null ? accountServer : null,
       isOnline,
-      requestUnanswered: () => isUnanswered,
+      ...(deletionReceipts ? { receipts: { ...deletionReceipts, owner, now } } : {}),
     }
+  }
+
+  // The receipt's owner is the bound owner; an unowned database is bound first when signed in, as for every call.
+  const receiptsFor = async () => {
+    if (!deletionReceipts) return null
+    await accountBinding()
+    return { ...deletionReceipts, owner: await state.get(syncedUserKey), now }
+  }
+
+  const hasPendingDeletion = async (): Promise<boolean> => {
+    const receipts = await receiptsFor()
+    return receipts ? hasPendingAccountDeletion(receipts) : false
   }
 
   const exportSources = async (): Promise<ExportSources> => {
@@ -519,7 +597,27 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     stopAuth?.()
   }
 
-  return {
+  const wipe = async (mode: WipeMode = 'signOut') => {
+    if (!localData) throw new Error('No local data wipe configured')
+    await runLocalDataWipe(
+      {
+        ...localData,
+        stopSync: async () => {
+          stop()
+          await scheduler.settled()
+          // A sign-out pass that ran past its limit gets one more limit. After that the wipe goes on: the pass's next
+          // request is refused once the session is gone (boundRpc) and its writes fail on the closed database.
+          await withinLimit(Promise.allSettled([...directPasses]), signOutSyncLimitMs)
+        },
+        signOut: async () => {
+          await backend?.auth.signOut()
+        },
+      },
+      mode,
+    )
+  }
+
+  const appSync: AppSync = {
     request: scheduler.request,
     onCheckInsChanged: (listener) => onTableChanged('checkins', listener),
     onTableChanged,
@@ -549,28 +647,42 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       )
       return { unsynced: await countUnsynced(db, outboxRepository) }
     },
-    wipe: async (mode = 'signOut') => {
-      if (!localData) throw new Error('No local data wipe configured')
-      await runLocalDataWipe(
-        {
-        ...localData,
-        stopSync: async () => {
-          stop()
-          await scheduler.settled()
-          // A sign-out pass that ran past its limit gets one more limit. After that the wipe goes on: the pass's next
-          // request is refused once the session is gone (boundRpc) and its writes fail on the closed database.
-          await withinLimit(Promise.allSettled([...directPasses]), signOutSyncLimitMs)
-        },
-        signOut: async () => {
-          await backend?.auth.signOut()
-        },
-        },
-        mode,
-      )
-    },
+    wipe,
     deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),
     healthEraseDeps,
     accountDeletionDeps,
+    hasPendingAccountDeletion: hasPendingDeletion,
+    pendingAccountDeletion: async () => {
+      const receipts = await receiptsFor()
+      return receipts ? pendingAccountDeletion(receipts) : 'none'
+    },
+    checkPendingAccountDeletion: async () => {
+      const receipts = await receiptsFor()
+      if (!receipts || !(await isOnline().catch(() => false))) return 'notDeleted'
+      try {
+        return await finishAccountDeletionOnStart({
+          server: receipts.owner !== null ? accountServer : null,
+          receipts,
+          wipe: () => appSync.wipe('deleteAccount'),
+          now,
+          timeoutMs: dependencies.deletionStatusTimeoutMs,
+        })
+      } catch {
+        // A failed wipe leaves its marker, which finishes it on the next start.
+        return 'notDeleted'
+      }
+    },
+    keepAccount: async () => {
+      const receipts = await receiptsFor()
+      if (!receipts) return 'noReceipt'
+      return keepAccount({
+        server: receipts.owner !== null ? accountServer : null,
+        receipts,
+        isOnline,
+        wipe: () => appSync.wipe('deleteAccount'),
+        timeoutMs: dependencies.deletionStatusTimeoutMs,
+      })
+    },
     exportSources,
     healthImportFloor,
     onHealthErased: (listener) => {
@@ -580,4 +692,5 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       }
     },
   }
+  return appSync
 }

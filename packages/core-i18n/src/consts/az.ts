@@ -1575,6 +1575,18 @@ export const az: TranslationResource = {
         donePlanLine: '{store} vasitəsilə aldığınız ödənişli tarif hələ də aktivdir. Ödənişi dayandırmaq üçün tarifi orada ləğv edin.',
         done: 'Hazırdır',
         deletedNotice: 'Hesabınız silindi.',
+        // TODO(Seima): English until translated (AZ). Round 22 receipt states (Halimat #148, other-screens 3; hosted builds only). {supportEmail} comes from the
+        // app's `support.email` config, never typed into the string.
+        keepAccount: 'Keep my account',
+        keptToast: "We'll stop reminding you to finish deleting your account.",
+        signInAgainBody: 'Sign in again to finish deleting your account.',
+        signIn: 'Sign in',
+        capBody: "This can't be finished from the app, and nothing was changed. Email us at {supportEmail} and we'll delete your account for you.",
+        capBodyWeb:
+          "This can't be finished from the app, and nothing was changed. You can delete your account on our website, or email us at {supportEmail}.",
+        emailUs: 'Email us',
+        emailSubject: 'Delete my To-the-100 account',
+        openWebDelete: 'Open the deletion page',
         retry: 'Yenidən cəhd edin',
         notNow: 'İndi yox',
       },
