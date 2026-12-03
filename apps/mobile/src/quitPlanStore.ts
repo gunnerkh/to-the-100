@@ -5,8 +5,11 @@ import type { CheckInRecord, TobaccoInput, TobaccoRecord, TobaccoRepository } fr
 // health-data consent like the other health tables: each save is queued in the same transaction (tobaccoRepository).
 export type QuitPlanStore = {
   load: () => Promise<TobaccoRecord | null>
-  // Writes the one live row. Rejects when the write fails.
+  // A real write of the one live row (synced at once, last write wins). Rejects when the write fails.
   save: (row: TobaccoInput) => Promise<void>
+  // The one-time copy of the onboarding answer, only when there is no row. It stays on the phone until the first
+  // complete pull of the row decides: a server row wins, otherwise the copy is sent (Hirao, #167 review).
+  saveOnboardingCopy: (row: TobaccoInput) => Promise<void>
   // Saved check-ins from `firstDay` to `lastDay` (inclusive), oldest first.
   loadCheckIns: (firstDay: string, lastDay: string) => Promise<CheckInRecord[]>
   // The row was pulled from another phone, or "Delete my health information" ran (here or followed from another
@@ -24,7 +27,7 @@ export type QuitPlanStoreDependencies = {
 }
 
 export const createQuitPlanStore = (
-  repository: Pick<TobaccoRepository, 'load' | 'save'>,
+  repository: Pick<TobaccoRepository, 'load' | 'save' | 'saveOnboardingCopy'>,
   checkIns: { listDays: (fromDay: string, toDay: string) => Promise<CheckInRecord[]> },
   { now, newId, deviceId, onSaved, onExternalChange }: QuitPlanStoreDependencies,
 ): QuitPlanStore => ({
@@ -32,6 +35,9 @@ export const createQuitPlanStore = (
   save: async (row) => {
     await repository.save(row, { updatedAt: now().toISOString(), newId, deviceId })
     onSaved?.()
+  },
+  saveOnboardingCopy: async (row) => {
+    await repository.saveOnboardingCopy(row, { updatedAt: now().toISOString(), newId, deviceId })
   },
   loadCheckIns: (firstDay, lastDay) => checkIns.listDays(firstDay, lastDay),
   onExternalChange,

@@ -407,28 +407,15 @@ export const migrations: readonly Migration[] = [
   },
   {
     version: 12,
-    name: 'queue_tobacco',
-    // The tobacco row syncs (architecture 6.3; the server's `answered_on` and `stopped_ago`, #165). Every save is queued
-    // from now on (tobaccoRepository.ts); the live row stored before this was never queued, so it is queued once here,
-    // as an insert (it never reached the server; if another phone already put a row there, the server applies the
-    // insert to it: one live row per user, natural key `{}`). Idempotent: a row with an outbox entry is skipped.
+    name: 'mark_tobacco_copy',
+    // The tobacco row syncs (architecture 6.3; the server's `answered_on` and `stopped_ago`, #165). The live row stored
+    // before sync is NOT queued: like a new onboarding copy, it is marked as untouched (`tobacco.copyPending`,
+    // tobaccoRepository.ts) and the first complete pull of `tobacco` decides (Hirao, #167 review): a server row wins and
+    // the local row is dropped; no server row, and it is queued as an insert. Rows from #166 exist only on dev phones,
+    // so a dev phone may lose a local plan to a server row (accepted). Nothing is queued here.
     statements: [
-      `INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence)
-       SELECT 'tobacco', id, 'insert', json_object(
-           'id', id, 'updatedAt', updated_at, 'deleted', json('false'), 'deviceId', device_id, 'status', status,
-           'quitDate', quit_date, 'products', json(products),
-           'smokingAtHome', CASE smoking_at_home WHEN 1 THEN json('true') WHEN 0 THEN json('false') END,
-           'answeredOn', answered_on, 'stoppedAgo', stopped_ago),
-         (SELECT max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
-                     coalesce((SELECT max(sequence) FROM sync_outbox), 0)))
-           + ROW_NUMBER() OVER (ORDER BY updated_at, id)
-       FROM tobacco t
-       WHERE deleted = 0
-         AND NOT EXISTS (SELECT 1 FROM sync_outbox o WHERE o.table_name = 'tobacco' AND o.record_id = t.id)`,
       `INSERT INTO sync_state (key, value)
-       SELECT 'outbox.sequence', CAST(max(coalesce((SELECT CAST(value AS INTEGER) FROM sync_state WHERE key = 'outbox.sequence'), 0),
-                                         coalesce((SELECT max(sequence) FROM sync_outbox), 0)) AS TEXT)
-       WHERE true
+       SELECT 'tobacco.copyPending', id FROM tobacco WHERE deleted = 0 LIMIT 1
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
     ],
   },

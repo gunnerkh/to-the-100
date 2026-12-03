@@ -13,9 +13,16 @@ import type { RepositoryHooks } from './weeklyAnswersRepository'
  * | Finished ("Yes", or the anniversary)     | `former`   | kept      | that day / anniversary |
  * | Stopped, "No", or the anniversary guard | `current`  | null      | unchanged              |
  *
- * Synced (backend `tobacco`, natural key `{}`: one live row per user, like `profile`). Every save is queued in
- * sync_outbox in the same transaction; migration 12 queued the live row stored before sync existed. The app joins the
- * table with platform-sync's `toTobaccoSyncRecord` (apps/mobile src/sync/syncAdapters.ts).
+ * Synced (backend `tobacco`, natural key `{}`: one live row per user, like `profile`). The app joins the table with
+ * platform-sync's `toTobaccoSyncRecord` (apps/mobile src/sync/syncAdapters.ts).
+ *
+ * Pull before copying (Hirao, #167 review): the one-time copy of the onboarding answer never overwrites a server row.
+ * - `saveOnboardingCopy` stores the copy on the phone only, not queued, and marks it (`tobaccoCopyPendingKey`).
+ * - `settleOnboardingCopy` runs after a complete pull of `tobacco`: if a live row came from the server, the copy is
+ *   dropped (with any outbox entry); if nothing came, the copy is queued as an insert. Either way the mark goes.
+ * - `save` is a real write (a quit date set or moved, Stop, "Yes", the anniversary end, a change in Me): queued at
+ *   once, last write wins. A real write on the marked copy queues it as an insert and clears the mark.
+ * Migration 12 marks the live row stored before sync the same way, so the first pull decides for it too.
  */
 export type TobaccoRowStatus = 'never' | 'former' | 'current' | 'quitting'
 
@@ -65,7 +72,20 @@ export type TobaccoRepository = SyncedTable<TobaccoRowSyncRecord> & {
    * same transaction.
    */
   save: (input: TobaccoInput, options: WriteOptions) => Promise<void>
+  /**
+   * The one-time copy of the onboarding answer: stored only when there is no live row, not queued, and marked as an
+   * untouched copy until `settleOnboardingCopy`. Returns false (and stores nothing) when a live row exists.
+   */
+  saveOnboardingCopy: (input: TobaccoInput, options: WriteOptions) => Promise<boolean>
+  /**
+   * After a complete pull of `tobacco`: `queued` (no server row, the copy goes up as an insert), `dropped` (a server
+   * row is the answer; the copy and its outbox entry are gone) or `none` (no untouched copy).
+   */
+  settleOnboardingCopy: () => Promise<'queued' | 'dropped' | 'none'>
 }
+
+/** `sync_state` key: the id of the untouched onboarding copy that waits for the first complete pull. */
+export const tobaccoCopyPendingKey = 'tobacco.copyPending'
 
 type TobaccoRow = {
   id: string
@@ -140,6 +160,18 @@ const spec: SyncedTableSpec<StoredTobaccoRow, TobaccoRowSyncRecord> = {
   naturalKey: 'singleRow',
 }
 
+const pendingCopyId = async (db: SqlDatabase): Promise<string | null> =>
+  (await db.getFirst<{ value: string | null }>('SELECT value FROM sync_state WHERE key = ?', [tobaccoCopyPendingKey]))?.value ?? null
+
+const clearPendingCopy = (db: SqlDatabase) => db.run('DELETE FROM sync_state WHERE key = ?', [tobaccoCopyPendingKey])
+
+const insertRow = (db: SqlDatabase, id: string, input: TobaccoInput, { updatedAt, deviceId }: Omit<WriteOptions, 'newId'>) =>
+  db.run(
+    `INSERT INTO tobacco (id, status, quit_date, products, smoking_at_home, answered_on, stopped_ago, updated_at, device_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, ...valuesOf(input), updatedAt, deviceId ?? null],
+  )
+
 export const createTobaccoRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): TobaccoRepository => ({
   ...createSyncedTable(db, spec),
 
@@ -159,15 +191,52 @@ export const createTobaccoRepository = (db: SqlDatabase, { onRecordChanged }: Re
              updated_at = ?${deviceSql} WHERE id = ?`,
           [...valuesOf(input), updatedAt, ...(deviceId === undefined ? [] : [device]), live.id],
         )
-        await queueRow(transaction, spec, live.id, 'update', onRecordChanged)
+        // The untouched copy never reached the server: this real write sends it as new.
+        const wasHeldCopy = (await pendingCopyId(transaction)) === live.id
+        await clearPendingCopy(transaction)
+        await queueRow(transaction, spec, live.id, wasHeldCopy ? 'insert' : 'update', onRecordChanged)
         return
       }
       const id = newId()
-      await transaction.run(
-        `INSERT INTO tobacco (id, status, quit_date, products, smoking_at_home, answered_on, stopped_ago, updated_at, device_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, ...valuesOf(input), updatedAt, device],
-      )
+      await insertRow(transaction, id, input, { updatedAt, deviceId })
+      await clearPendingCopy(transaction)
       await queueRow(transaction, spec, id, 'insert', onRecordChanged)
     }),
+
+  saveOnboardingCopy: (input, { updatedAt, newId, deviceId }) => {
+    let saved = false
+    return db
+      .transaction(async (transaction) => {
+        if (await transaction.getFirst('SELECT 1 AS live FROM tobacco WHERE deleted = 0')) return
+        const id = newId()
+        await insertRow(transaction, id, input, { updatedAt, deviceId })
+        await transaction.run(
+          'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+          [tobaccoCopyPendingKey, id],
+        )
+        saved = true
+      })
+      .then(() => saved)
+  },
+
+  settleOnboardingCopy: () => {
+    let outcome: 'queued' | 'dropped' | 'none' = 'none'
+    return db
+      .transaction(async (transaction) => {
+        const copyId = await pendingCopyId(transaction)
+        if (copyId === null) return
+        await clearPendingCopy(transaction)
+        const live = await transaction.getFirst<{ id: string }>('SELECT id FROM tobacco WHERE deleted = 0')
+        if (live?.id === copyId) {
+          await queueRow(transaction, spec, copyId, 'insert', onRecordChanged)
+          outcome = 'queued'
+          return
+        }
+        // A server row took the slot (the pull tombstoned the copy) or the copy is gone: nothing of it may go up.
+        await transaction.run('DELETE FROM tobacco WHERE id = ? AND deleted = 1', [copyId])
+        await transaction.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco' AND record_id = ?", [copyId])
+        outcome = 'dropped'
+      })
+      .then(() => outcome)
+  },
 })

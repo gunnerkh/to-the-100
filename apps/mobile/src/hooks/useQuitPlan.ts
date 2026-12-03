@@ -87,16 +87,20 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
   const tobaccoKey = JSON.stringify(answers.tobacco)
   const tobaccoRef = useRef(answers.tobacco)
   tobaccoRef.current = answers.tobacco
+  const healthConsentRef = useRef(healthConsent)
+  healthConsentRef.current = healthConsent
 
   const read = useCallback(
     async (store: QuitPlanStore): Promise<Snapshot> => {
       const today = checkInDayFor(services.now())
       let row = await store.load()
-      if (!row) {
+      // The one-time copy needs the health-data consent (the row is health data and syncs under it); without it the
+      // score keeps the onboarding answer. The copy is never sent before a pull has shown the server has no row.
+      if (!row && canCalculateScore(healthConsentRef.current)) {
         const answeredOn = completedAt ? checkInDayFor(new Date(completedAt)) : today
         const copy = tobaccoRowFromOnboarding(tobaccoRef.current, answeredOn)
         if (copy) {
-          await store.save(copy)
+          await store.saveOnboardingCopy(copy)
           row = await store.load()
         }
       }
@@ -139,7 +143,7 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       isActive = false
       unsubscribe?.()
     }
-  }, [isReadyToLoad, openStore, read, attempt, tobaccoKey])
+  }, [isReadyToLoad, openStore, read, attempt, tobaccoKey, healthConsent])
 
   // Back in the foreground on a later check-in day than the last read: read again, so a plan that reached its first
   // anniversary while the app was in the background ends before anything is scored (6.3, decision 61). Once per

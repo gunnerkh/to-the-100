@@ -192,53 +192,98 @@ describe('tobacco sync (architecture 6.3, migration 12)', () => {
   })
 })
 
-describe('migration 12: the live row stored before sync is queued once', () => {
+const pendingMark = async (database: SqlDatabase) =>
+  (await database.getFirst<{ value: string }>("SELECT value FROM sync_state WHERE key = 'tobacco.copyPending'"))?.value ?? null
+
+describe('the onboarding copy waits for the first complete pull (Hirao, #167 review)', () => {
+  it('stores the copy on the phone only, marked, and never over a live row', async () => {
+    const repository = createTobaccoRepository(db)
+    expect(await repository.saveOnboardingCopy(smoker, options())).toBe(true)
+    expect(await repository.load()).toMatchObject({ id: 't-1', status: 'current' })
+    expect(await outboxOf(db)).toEqual([])
+    expect(await pendingMark(db)).toBe('t-1')
+    expect(await repository.saveOnboardingCopy(quitting, options())).toBe(false)
+    expect(await repository.load()).toMatchObject({ id: 't-1', status: 'current' })
+  })
+
+  it('no server row: settling queues the copy as an insert and clears the mark', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    expect(await repository.settleOnboardingCopy()).toBe('queued')
+    expect(await outboxOf(db)).toEqual([expect.objectContaining({ id: 't-1', operation: 'insert' })])
+    expect(await pendingMark(db)).toBeNull()
+    expect(await repository.settleOnboardingCopy()).toBe('none')
+  })
+
+  it('a pulled server row is the answer: the copy is dropped with no outbox entry', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    await repository.putSyncRecords([wire({ status: 'quitting', quitDate: '2026-12-04' })])
+    expect(await repository.settleOnboardingCopy()).toBe('dropped')
+    expect(await repository.load()).toMatchObject({ id: 'server-1', status: 'quitting' })
+    expect(await repository.listIds()).toEqual(['server-1'])
+    expect(await outboxOf(db)).toEqual([])
+    expect(await pendingMark(db)).toBeNull()
+  })
+
+  it('a real write on the copy is queued as an insert at once and clears the mark', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    await repository.save(quitting, options('2026-12-03T10:00:00.000Z'))
+    expect(await outboxOf(db)).toEqual([expect.objectContaining({ id: 't-1', operation: 'insert', record: expect.objectContaining({ status: 'quitting' }) })])
+    expect(await pendingMark(db)).toBeNull()
+    expect(await repository.settleOnboardingCopy()).toBe('none')
+  })
+
+  it('the health erase clears the mark with the row', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    await eraseHealthData(db, { at: '2026-12-03T11:00:00.000Z', serverErasePending: false })
+    expect(await pendingMark(db)).toBeNull()
+  })
+})
+
+describe('migration 12: the live row stored before sync waits for the first pull', () => {
   const atVersion11 = async () => {
     const database = await openMemoryDatabase()
     await runMigrations(database, migrations.slice(0, 11))
     return database
   }
 
-  it('queues the live row as an insert in the wire shape, never a tombstone, and continues the sequence', async () => {
+  it('marks the live row as an untouched copy and queues nothing', async () => {
     const database = await atVersion11()
     await createTobaccoRepository(database).save(quitting, options())
     await database.run("INSERT INTO tobacco (id, updated_at, deleted) VALUES ('t-gone', '2026-11-01T00:00:00.000Z', 1)")
-    await database.run("INSERT INTO sync_state (key, value) VALUES ('outbox.sequence', '41') ON CONFLICT (key) DO UPDATE SET value = '41'")
     await database.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
 
     await runMigrations(database, migrations)
 
-    const entries = await createSyncOutboxRepository(database).peek(10)
-    expect(entries).toEqual([
-      expect.objectContaining({
-        table: 'tobacco',
-        id: 't-1',
-        operation: 'insert',
-        sequence: 42,
-        record: {
-          id: 't-1',
-          updatedAt: '2026-12-03T09:00:00.000Z',
-          deleted: false,
-          deviceId: 'device-1',
-          status: 'quitting',
-          quitDate: '2026-12-04',
-          products: ['vape', 'heatedTobacco'],
-          smokingAtHome: true,
-          answeredOn: '2026-11-20',
-          stoppedAgo: null,
-        },
-      }),
-    ])
-    expect(await database.getFirst("SELECT value FROM sync_state WHERE key = 'outbox.sequence'")).toEqual({ value: '42' })
-
-    // The next save goes into the same entry, still an insert.
-    await createTobaccoRepository(database).save({ ...quitting, smokingAtHome: false }, options('2026-12-03T10:00:00.000Z'))
-    expect(await outboxOf(database)).toEqual([expect.objectContaining({ id: 't-1', operation: 'insert', record: expect.objectContaining({ smokingAtHome: false }) })])
+    expect(await outboxOf(database)).toEqual([])
+    expect(await pendingMark(database)).toBe('t-1')
   })
 
-  it('queues nothing on an install without a row', async () => {
+  it('a server row then wins over the marked row; without one the row is queued once', async () => {
+    const withServer = await atVersion11()
+    await createTobaccoRepository(withServer).save(quitting, options())
+    await withServer.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
+    await runMigrations(withServer, migrations)
+    const repository = createTobaccoRepository(withServer)
+    await repository.putSyncRecords([wire()])
+    expect(await repository.settleOnboardingCopy()).toBe('dropped')
+    expect(await repository.load()).toMatchObject({ id: 'server-1', status: 'current' })
+    expect(await outboxOf(withServer)).toEqual([])
+
+    const alone = await atVersion11()
+    await createTobaccoRepository(alone).save(quitting, options())
+    await alone.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
+    await runMigrations(alone, migrations)
+    expect(await createTobaccoRepository(alone).settleOnboardingCopy()).toBe('queued')
+    expect(await outboxOf(alone)).toEqual([expect.objectContaining({ id: 't-2', operation: 'insert', record: expect.objectContaining({ status: 'quitting', products: ['vape', 'heatedTobacco'], smokingAtHome: true }) })])
+  })
+
+  it('marks nothing on an install without a row', async () => {
     const database = await atVersion11()
     await runMigrations(database, migrations)
-    expect(await outboxOf(database)).toEqual([])
+    expect(await pendingMark(database)).toBeNull()
   })
 })

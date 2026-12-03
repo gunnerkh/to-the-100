@@ -79,8 +79,14 @@ beforeEach(async () => {
   db = await openTestDatabase()
 })
 
-const open = (overrides: Partial<AppSyncDependencies> = {}) =>
-  createAppSync({
+// Every sync opened here is stopped after the test, so a pass a test asked for never runs later.
+const opened: { stop: () => void }[] = []
+afterEach(() => {
+  opened.splice(0).forEach((sync) => sync.stop())
+})
+
+const open = async (overrides: Partial<AppSyncDependencies> = {}) => {
+  const sync = await createAppSync({
     db,
     backend: { auth: fakeAuth(), rpc: fakeServer().rpc },
     hasHealthConsent: async () => true,
@@ -90,6 +96,9 @@ const open = (overrides: Partial<AppSyncDependencies> = {}) =>
     now,
     ...overrides,
   })
+  opened.push(sync)
+  return sync
+}
 
 const quitPlanStoreOf = (sync: Awaited<ReturnType<typeof open>>, onSaved = jest.fn()) =>
   createQuitPlanStore(sync.tobacco, sync.checkIns, {
@@ -243,38 +252,128 @@ describe('tobacco sync (architecture 6.3)', () => {
   })
 })
 
-describe('migration 12: the row stored before sync is queued once', () => {
-  it('pushes the row an older app version stored, once', async () => {
-    db = await openTestDatabase(migrations.slice(0, 11))
-    await db.run(
-      `INSERT INTO tobacco (id, status, quit_date, products, smoking_at_home, answered_on, updated_at, device_id)
-       VALUES ('33333333-3333-4333-8333-333333333333', 'quitting', '2026-12-01', '["vape"]', 1, '2026-11-20', '2026-12-01T08:00:00.000Z', 'phone-a')`,
-    )
-    await runMigrations(db, migrations)
+// A server holding one user's tobacco row. An insert that meets the live row is applied to it and comes back rekeyed;
+// every write gets a later server time; a pull returns the row when it changed since the cursor.
+const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
+  let version = 0
+  const stamp = () => `2026-12-03T10:00:${String((version += 1)).padStart(2, '0')}.000000+00:00`
+  let row: Record<string, unknown> | null = initial ? { ...initial, updated_at: stamp() } : null
+  let rowVersion = version
+  const tobaccoPushes: PushArgs['p_records'] = []
+  const rpc: RpcCaller = jest.fn(async (fn, args) => {
+    if (fn === 'sync_push') {
+      const push = args as unknown as PushArgs
+      if (push.p_table !== 'tobacco') {
+        return { data: { accepted: push.p_records.map(({ record }) => ({ ...record, updated_at: stamp() })) }, error: null }
+      }
+      tobaccoPushes.push(...push.p_records)
+      const accepted: unknown[] = []
+      const rekeyed: unknown[] = []
+      for (const { op, record } of push.p_records) {
+        if (op === 'insert' && row && row.id !== record.id) {
+          row = { ...record, id: row.id, updated_at: stamp() }
+          rekeyed.push({ from_id: record.id, record: row })
+        } else {
+          row = { ...record, updated_at: stamp() }
+          accepted.push(row)
+        }
+        rowVersion = version
+      }
+      return { data: { accepted, rejected: [], dropped: [], rekeyed }, error: null }
+    }
+    const from = args.p_cursor === null || args.p_cursor === undefined ? -1 : Number(args.p_cursor)
+    const records = args.p_table === 'tobacco' && row && rowVersion > from ? [row] : []
+    return { data: { records, next_cursor: args.p_table === 'tobacco' ? String(version) : (args.p_cursor ?? null), has_more: false }, error: null }
+  })
+  return { rpc, tobaccoPushes, row: () => row }
+}
 
-    const server = fakeServer()
+const serverPlan = { ...serverTobacco(), id: '44444444-4444-4444-8444-444444444444', device_id: 'phone-a' }
+
+const preSyncRow = (products: string) =>
+  `INSERT INTO tobacco (id, status, quit_date, products, smoking_at_home, answered_on, updated_at, device_id)
+   VALUES ('33333333-3333-4333-8333-333333333333', 'quitting', '2026-12-01', '${products}', 1, '2026-11-20', '2026-12-01T08:00:00.000Z', 'phone-b')`
+
+describe('pull before copying (Hirao, #167 review)', () => {
+  it('(a) a server row with an active plan: after the first pull phone B shows the plan, and nothing B sends changes it', async () => {
+    const server = tobaccoServer(serverPlan)
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    await store.saveOnboardingCopy(smoker)
+    expect(await store.load()).toMatchObject({ status: 'current' })
+
     await sync.syncNow()
     await sync.syncNow()
 
-    expect(server.pushes).toEqual([
-      expect.objectContaining({
-        p_table: 'tobacco',
-        p_records: [
-          {
-            op: 'insert',
-            record: expect.objectContaining({
-              id: '33333333-3333-4333-8333-333333333333',
-              status: 'quitting',
-              quit_date: '2026-12-01',
-              products: ['vape'],
-              smoking_at_home: true,
-              answered_on: '2026-11-20',
-              stopped_ago: null,
-            }),
-          },
-        ],
-      }),
+    expect(await store.load()).toMatchObject({ id: serverPlan.id, status: 'quitting', quitDate: '2026-12-04', products: ['vape', 'cigarettes'] })
+    expect(server.tobaccoPushes).toEqual([])
+    expect(server.row()).toMatchObject({ id: serverPlan.id, status: 'quitting' })
+    expect(await db.getFirst('SELECT count(*) AS n FROM tobacco')).toEqual({ n: 1 })
+    expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('(b) no server row: B keeps its copy and sends it after the first pull', async () => {
+    const server = tobaccoServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    await store.saveOnboardingCopy(smoker)
+
+    await sync.syncNow()
+    expect(server.tobaccoPushes).toEqual([])
+    await sync.syncNow()
+
+    expect(server.tobaccoPushes).toEqual([{ op: 'insert', record: expect.objectContaining({ status: 'current', products: ['cigarettes', 'heatedTobacco'] }) }])
+    expect(await store.load()).toMatchObject({ status: 'current' })
+  })
+
+  it('(c) migration 12 marks a row stored before sync; a server row then wins', async () => {
+    db = await openTestDatabase(migrations.slice(0, 11))
+    await db.run(preSyncRow('["cigarettes"]'))
+    await runMigrations(db, migrations)
+    const server = tobaccoServer({ ...serverPlan, status: 'current', quit_date: null })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+
+    await sync.syncNow()
+    await sync.syncNow()
+
+    expect(await sync.tobacco.load()).toMatchObject({ id: serverPlan.id, status: 'current', quitDate: null })
+    expect(server.tobaccoPushes).toEqual([])
+    expect(server.row()).toMatchObject({ status: 'current' })
+  })
+
+  it('(c) migration 12 without a server row: the stored row is sent once', async () => {
+    db = await openTestDatabase(migrations.slice(0, 11))
+    await db.run(preSyncRow('["vape"]'))
+    await runMigrations(db, migrations)
+    const server = tobaccoServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+
+    await sync.syncNow()
+    await sync.syncNow()
+    await sync.syncNow()
+
+    expect(server.tobaccoPushes).toEqual([
+      {
+        op: 'insert',
+        record: expect.objectContaining({ id: '33333333-3333-4333-8333-333333333333', status: 'quitting', quit_date: '2026-12-01', products: ['vape'], smoking_at_home: true }),
+      },
     ])
   })
+
+  it('(d) a real write before the first pull (quit date set offline) is sent and wins by the normal rule', async () => {
+    const server = tobaccoServer({ ...serverPlan, status: 'current', quit_date: null })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    await store.saveOnboardingCopy(smoker)
+    await store.save({ ...smoker, status: 'quitting', quitDate: '2026-12-05' })
+
+    await sync.syncNow()
+    await sync.syncNow()
+
+    expect(server.tobaccoPushes).toEqual([{ op: 'insert', record: expect.objectContaining({ status: 'quitting', quit_date: '2026-12-05' }) }])
+    expect(server.row()).toMatchObject({ id: serverPlan.id, status: 'quitting', quit_date: '2026-12-05' })
+    expect(await store.load()).toMatchObject({ id: serverPlan.id, status: 'quitting', quitDate: '2026-12-05' })
+    expect(await db.getFirst('SELECT count(*) AS n FROM tobacco WHERE deleted = 0')).toEqual({ n: 1 })
+  })
 })
+

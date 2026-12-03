@@ -49,7 +49,7 @@ export {
   userSettingsSyncTable,
 } from './userSettingsRepository'
 export type { ConsentMarketSetting, UserSettingsRepository, UserSettingsSyncRecord } from './userSettingsRepository'
-export { createTobaccoRepository, toTobaccoRowSyncRecord, tobaccoSyncTable } from './tobaccoRepository'
+export { createTobaccoRepository, toTobaccoRowSyncRecord, tobaccoCopyPendingKey, tobaccoSyncTable } from './tobaccoRepository'
 export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, TobaccoRowSyncRecord } from './tobaccoRepository'
 export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'

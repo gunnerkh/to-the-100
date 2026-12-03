@@ -585,7 +585,14 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const run = async (): Promise<SyncRunResult> => {
     if (!client || !consentsOnly) throw new Error('No backend configured')
-    return eraseAware((await hasHealthConsent()) ? client : consentsOnly)
+    const withHealth = await hasHealthConsent()
+    const result = await eraseAware(withHealth ? client : consentsOnly)
+    // A complete pass pulled `tobacco`: now the untouched onboarding copy may go up, or give way to the server's row
+    // (Hirao, #167 review). A queued copy goes with the next pass.
+    if (withHealth && result.status === 'complete' && (await tobacco.settleOnboardingCopy()) === 'queued') {
+      scheduler.request('recordSaved')
+    }
+    return result
   }
 
   const scheduler = createSyncScheduler({ ...dependencies.scheduler, run, canSync, onResult: recordParked })
