@@ -74,6 +74,17 @@ describe('createRefreshSession (supabase-js refreshSession)', () => {
     expect(await refreshWith({ data: { session: null }, error: null })()).toEqual({ status: 'noSession' })
   })
 
+  it('an Auth 5xx is noAnswer, never refused: it says nothing about the account (C2)', async () => {
+    expect(await refreshWith({ data: { session: null }, error: { name: 'AuthApiError', status: 500 } })()).toEqual({ status: 'noAnswer' })
+    expect(await refreshWith({ data: { session: null }, error: { name: 'AuthApiError', status: 503 } })()).toEqual({ status: 'noAnswer' })
+  })
+
+  it('a 400 invalid refresh token is refused', async () => {
+    expect(await refreshWith({ data: { session: null }, error: { name: 'AuthApiError', status: 400, code: 'refresh_token_not_found' } })()).toEqual({
+      status: 'refused',
+    })
+  })
+
   it('a network failure is noAnswer, never refused (nothing is wiped on it)', async () => {
     expect(await refreshWith({ data: { session: null }, error: { name: 'AuthRetryableFetchError', status: 0 } })()).toEqual({ status: 'noAnswer' })
     expect(await createRefreshSession({ refreshSession: jest.fn(async () => Promise.reject(new Error('net'))) })()).toEqual({ status: 'noAnswer' })
@@ -187,6 +198,17 @@ describe('checkDeletionReceiptOnStart (5.4.2 section 2)', () => {
     const { checkDeps, order } = deps({ status: async () => 'not_found' })
     expect(await checkDeletionReceiptOnStart(checkDeps)).toBe('deleted')
     expect(order).toEqual(['wipe', 'notice'])
+  })
+
+  it('not_found with an Auth 500 on the refresh: nothing wiped, the receipt stays (C2)', async () => {
+    const refreshSession = createRefreshSession({
+      refreshSession: jest.fn(async () => ({ data: { session: null }, error: { name: 'AuthApiError', status: 500 } })),
+    })
+    const { checkDeps, secure } = deps({ status: async () => 'not_found', refreshSession })
+    expect(await checkDeletionReceiptOnStart(checkDeps)).toBe('notDeleted')
+    expect(checkDeps.wipe).not.toHaveBeenCalled()
+    expect(checkDeps.markDeletedNotice).not.toHaveBeenCalled()
+    expect(secure.values.has(deletionReceiptStorageKey)).toBe(true)
   })
 
   it('a settled pending: stillPending, nothing wiped, receipt kept', async () => {

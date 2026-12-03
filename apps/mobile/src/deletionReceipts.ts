@@ -41,9 +41,9 @@ const noSessionErrors = new Set(['AuthSessionMissingError'])
 const networkErrors = new Set(['AuthRetryableFetchError', 'TypeError'])
 
 /**
- * The one session refresh before a wipe on `not_found` (Dr. Fatima C2). Auth refusing the refresh token is `refused`;
- * no stored session is `noSession`; a network failure (thrown, or supabase-js's retryable fetch error, status 0) is
- * `noAnswer`, so nothing is wiped on it. platform-sync compares the user with the bound owner.
+ * The one session refresh before a wipe on `not_found` (Dr. Fatima C2). Auth refusing the refresh token with a 4xx is
+ * `refused`; no stored session is `noSession`; a network failure (thrown, or supabase-js's retryable fetch error,
+ * status 0) or an Auth 5xx is `noAnswer`, so nothing is wiped on it. platform-sync compares the user with the bound owner.
  */
 export const createRefreshSession =
   (auth: RefreshableAuth): RefreshSession =>
@@ -57,7 +57,10 @@ export const createRefreshSession =
     const { error, data } = result
     if (error) {
       if (noSessionErrors.has(error.name ?? '')) return { status: 'noSession' }
-      if (networkErrors.has(error.name ?? '') || !error.status) return { status: 'noAnswer' }
+      // Only a real 4xx refusal (an invalid or revoked refresh token) proves the account's session is gone. A 5xx, a
+      // status 0 or a network error says nothing, so it is `noAnswer` and nothing is wiped (Dr. Fatima C2).
+      const status = error.status ?? 0
+      if (networkErrors.has(error.name ?? '') || status < 400 || status >= 500) return { status: 'noAnswer' }
       return { status: 'refused' }
     }
     return data.session ? { status: 'refreshed', userId: data.session.user.id } : { status: 'noSession' }

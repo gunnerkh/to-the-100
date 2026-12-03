@@ -12,6 +12,7 @@ import {
 import { createHealthAdapter } from '@tothe100/platform-health'
 import {
   createOnboardingRepository,
+  createSyncStateRepository,
   createWeeklyReviewStateRepository,
   deleteEncryptedDatabase,
   expoSecureKeyStore,
@@ -46,6 +47,7 @@ import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import {
+  boundRpc,
   createAppSync,
   deletedNoticeKey,
   finishPendingWipe,
@@ -166,7 +168,11 @@ const checkPendingDeletionOnStart = async (db: SqlDatabase): Promise<SqlDatabase
   const check = await checkDeletionReceiptOnStart({
     db,
     store: deletionReceiptStore,
-    server: createSupabaseAccountServer({ rpc: server.rpc, invoke: toAccountEdgeFunctionCaller(server.anonCallFunction) }),
+    // Through boundRpc like every account call (only the status is used here; it needs no session).
+    server: createSupabaseAccountServer({
+      rpc: boundRpc(server.rpc, server.auth, createSyncStateRepository(db)),
+      invoke: toAccountEdgeFunctionCaller(server.anonCallFunction),
+    }),
     refreshSession: server.refreshSession,
     isOnline: isPhoneOnline,
     // Nothing runs yet, so there is no sync to stop.
