@@ -14,6 +14,7 @@ import { requestKeptToast } from '../pendingDeleteReminder'
 import {
   createAppDeleteAccountContext,
   createAppDeleteAccountOnServer,
+  createAppIsDeletionSettled,
   createAppKeepAccount,
   createAppSignedInAccount,
   createAppWipePhone,
@@ -23,6 +24,7 @@ const appDeleteAccountOnServer = createAppDeleteAccountOnServer(openAppSync)
 const appWipePhone = createAppWipePhone(openAppSync)
 const appLoadContext = createAppDeleteAccountContext(openAppSync)
 const appKeepAccount = createAppKeepAccount(openAppSync)
+const appIsDeletionSettled = createAppIsDeletionSettled(openAppSync)
 const appSignedInAccount = createAppSignedInAccount(openAppSync)
 const recordUnknownShown = () => void recordPendingReminderShown(expoSecureKeyStore, new Date())
 
@@ -37,11 +39,12 @@ const servicesForThisVisit = () => {
       deleteAccountOnServer: appDeleteAccountOnServer,
       loadContext: appLoadContext,
       keepAccount: auth ? appKeepAccount : undefined,
+      isDeletionSettled: auth ? appIsDeletionSettled : undefined,
       signIn: auth ? { emailSignIn: { sendCode: auth.sendEmailCode, verifyCode: auth.verifyEmailCode }, signedInAccount: appSignedInAccount } : null,
     }
   }
   const context = fakeContextFor(fake, Platform.OS === 'ios' ? 'apple' : 'google')
-  return { deleteAccountOnServer: createFakeDeleteAccountOnServer(fake.scenario), loadContext: async () => context, keepAccount: undefined, signIn: null }
+  return { deleteAccountOnServer: createFakeDeleteAccountOnServer(fake.scenario), loadContext: async () => context, keepAccount: undefined, isDeletionSettled: undefined, signIn: null }
 }
 
 // Me → Privacy and data → "Delete my account" (F15). After the done state's Done the app starts again at onboarding
@@ -81,6 +84,7 @@ const DeleteAccountRoute = () => {
       onClose={() => router.back()}
       onOpenExport={openExport}
       keepAccount={services.keepAccount}
+      isDeletionSettled={services.isDeletionSettled}
       signIn={services.signIn}
       onKept={onKept}
       onDeletedElsewhere={onDeletedElsewhere}

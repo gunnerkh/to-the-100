@@ -28,6 +28,7 @@ import {
   deleteHealthData,
   finishAccountDeletionOnStart,
   hasPendingAccountDeletion,
+  pendingAccountDeletion,
   isRetryableSyncError,
   keepAccount,
   readHealthImportFloor,
@@ -43,6 +44,7 @@ import {
   type HealthEraseServer,
   type HealthImportFloor,
   type KeepAccountResult,
+  type PendingAccountDeletion,
   type Outbox,
   type PushRejection,
   type RefreshSession,
@@ -224,6 +226,11 @@ export type AppSync = {
   accountDeletionDeps: () => Promise<AccountDeletionDeps>
   /** A deletion receipt is stored for this database's owner (no network call). Opens "Delete my account" at unknown. */
   hasPendingAccountDeletion: () => Promise<boolean>
+  /**
+   * The pending delete and its age (no network call): `young` while the receipt is 1 hour old or less (its request may
+   * still be running, so "Keep my account" is hidden), `settled` after. `none` in the phone-only build.
+   */
+  pendingAccountDeletion: () => Promise<PendingAccountDeletion>
   /**
    * The foreground check after Not now (architecture 5.4.2 section 6): `finishAccountDeletionOnStart` with this wipe.
    * `notDeleted` without a receipt, offline, or without receipts (the phone-only build). Never throws.
@@ -645,6 +652,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     healthEraseDeps,
     accountDeletionDeps,
     hasPendingAccountDeletion: hasPendingDeletion,
+    pendingAccountDeletion: async () => {
+      const receipts = await receiptsFor()
+      return receipts ? pendingAccountDeletion(receipts) : 'none'
+    },
     checkPendingAccountDeletion: async () => {
       const receipts = await receiptsFor()
       if (!receipts || !(await isOnline().catch(() => false))) return 'notDeleted'

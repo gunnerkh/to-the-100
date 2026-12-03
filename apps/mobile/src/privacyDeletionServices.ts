@@ -8,7 +8,7 @@ import type { AppSync } from './sync'
 
 type DeletionSync = Pick<
   AppSync,
-  'healthEraseDeps' | 'accountDeletionDeps' | 'wipe' | 'hasPendingAccountDeletion' | 'keepAccount' | 'accountBinding'
+  'healthEraseDeps' | 'accountDeletionDeps' | 'wipe' | 'hasPendingAccountDeletion' | 'pendingAccountDeletion' | 'keepAccount' | 'accountBinding'
 >
 
 /**
@@ -60,6 +60,15 @@ export const createAppKeepAccount =
     if (result === 'deleted' || result === 'unknown') return result
     return 'kept'
   }
+
+/**
+ * Whether "Keep my account" is offered (Hirao's review of #163): only for a settled pending delete (receipt older than
+ * 1 hour). A young one's request may still be running, so Keep could only answer "can't tell"; it stays hidden.
+ */
+export const createAppIsDeletionSettled =
+  (openSync: () => Promise<DeletionSync>) =>
+  async (): Promise<boolean> =>
+    (await (await openSync()).pendingAccountDeletion()) === 'settled'
 
 /** After a sign-in on the sign-in-needed state: the session's account against the one this phone's data belongs to. */
 export const createAppSignedInAccount =

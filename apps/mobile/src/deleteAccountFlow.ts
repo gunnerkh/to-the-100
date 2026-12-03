@@ -102,6 +102,11 @@ export type DeleteAccountServices = {
   confirmIdentity?: ConfirmIdentity
   /** Hosted only: "Keep my account". Without it the unknown state has no Keep button. */
   keepAccount?: () => Promise<KeepAccountOutcome>
+  /**
+   * Hosted only: true when the pending delete is settled (receipt older than 1 hour). Keep is shown only then; with a
+   * young receipt (the first hour) it is hidden, because its request may still be running (Hirao, #163).
+   */
+  isDeletionSettled?: () => Promise<boolean>
 }
 
 export type DeleteAccountFlow = {

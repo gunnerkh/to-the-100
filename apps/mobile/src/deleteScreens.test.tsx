@@ -478,6 +478,7 @@ describe('Delete my account: the receipt states', () => {
     signedInAccount?: SignedInAccount
     deletionPageUrl?: string | null
     openedFromReminder?: boolean
+    settled?: boolean
   }
 
   const renderReceiptScreen = async ({
@@ -487,11 +488,13 @@ describe('Delete my account: the receipt states', () => {
     signedInAccount = 'sameAccount',
     deletionPageUrl = null,
     openedFromReminder = false,
+    settled = true,
   }: ReceiptOptions = {}) => {
     const props = {
       deleteAccountOnServer: jest.fn(async () => server.shift() ?? 'deleted'),
       wipePhone: jest.fn(async () => undefined),
       keepAccount: jest.fn(async () => keep),
+      isDeletionSettled: jest.fn(async () => settled),
       onKept: jest.fn(),
       onDeletedElsewhere: jest.fn(),
       onUnknownShown: jest.fn(),
@@ -506,6 +509,7 @@ describe('Delete my account: the receipt states', () => {
         deleteAccountOnServer={props.deleteAccountOnServer}
         wipePhone={props.wipePhone}
         keepAccount={props.keepAccount}
+        isDeletionSettled={props.isDeletionSettled}
         loadContext={async () => context}
         onDeleted={props.onDeleted}
         onClose={props.onClose}
@@ -525,12 +529,26 @@ describe('Delete my account: the receipt states', () => {
     const { onUnknownShown } = await renderReceiptScreen({ openedFromReminder: true })
     expect(await screen.findByTestId('me.deleteAccount.state.unknown')).toBeTruthy()
     expect(screen.getByTestId('me.deleteAccount.unknown.retry')).toHaveTextContent('Try again')
-    expect(screen.getByTestId('me.deleteAccount.unknown.keepAccount')).toHaveTextContent('Keep my account')
+    expect(await screen.findByTestId('me.deleteAccount.unknown.keepAccount')).toHaveTextContent('Keep my account')
     expect(screen.getByTestId('me.deleteAccount.unknown.notNow')).toHaveTextContent('Not now')
     expect(screen.getByTestId('me.deleteAccount.unknown.fromReminder')).toBeTruthy()
     expect(screen.queryByTestId('me.deleteAccount.title')).toBeNull()
     // Each showing counts as the day's reminder (DR-F6).
     expect(onUnknownShown).toHaveBeenCalled()
+  })
+
+  it('a young receipt (the first hour): no Keep my account, only Try again and Not now (Hirao, #163)', async () => {
+    const { isDeletionSettled } = await renderReceiptScreen({ settled: false })
+    await screen.findByTestId('me.deleteAccount.state.unknown')
+    await waitFor(() => expect(isDeletionSettled).toHaveBeenCalled())
+    expect(screen.queryByTestId('me.deleteAccount.unknown.keepAccount')).toBeNull()
+    expect(screen.getByTestId('me.deleteAccount.unknown.retry')).toBeTruthy()
+    expect(screen.getByTestId('me.deleteAccount.unknown.notNow')).toBeTruthy()
+  })
+
+  it('a settled receipt (older than 1 hour): Keep my account shows', async () => {
+    await renderReceiptScreen({ settled: true })
+    expect(await screen.findByTestId('me.deleteAccount.unknown.keepAccount')).toBeTruthy()
   })
 
   it('no reminder marker when opened from Me', async () => {

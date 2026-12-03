@@ -71,6 +71,7 @@ export const DeleteAccountScreen = ({
   onClose,
   onOpenExport,
   keepAccount,
+  isDeletionSettled,
   signIn,
   onKept,
   onDeletedElsewhere,
@@ -87,6 +88,8 @@ export const DeleteAccountScreen = ({
   const [context, setContext] = useState<DeleteAccountContext | null>(null)
   const [isKeeping, setIsKeeping] = useState(false)
   const [isSigningIn, setIsSigningIn] = useState(false)
+  // Keep my account only for a settled pending delete, asked again each time the unknown state shows (the receipt ages).
+  const [isKeepOffered, setIsKeepOffered] = useState(false)
   const flow = useMemo(
     () =>
       createDeleteAccountFlow(
@@ -122,6 +125,26 @@ export const DeleteAccountScreen = ({
   useEffect(() => {
     if (phase.kind === 'unknown') onUnknownShown?.()
   }, [phase, onUnknownShown])
+
+  const isUnknown = phase.kind === 'unknown'
+  useEffect(() => {
+    if (!isUnknown || !keepAccount || !isDeletionSettled) {
+      setIsKeepOffered(false)
+      return
+    }
+    let isActive = true
+    isDeletionSettled().then(
+      (settled) => {
+        if (isActive) setIsKeepOffered(settled)
+      },
+      () => {
+        if (isActive) setIsKeepOffered(false)
+      },
+    )
+    return () => {
+      isActive = false
+    }
+  }, [isUnknown, phase, keepAccount, isDeletionSettled])
 
   // These states get focus and are announced on every show, a repeated unknown included (other-screens 3).
   const announcedKeys: Partial<Record<DeleteAccountPhase['kind'], 'unknownTitle' | 'doneTitle' | 'failedTitle'>> = {
@@ -347,7 +370,7 @@ export const DeleteAccountScreen = ({
         backTestID="me.deleteAccount.back"
         testID="me.deleteAccount"
         footer={
-          keepAccount ? (
+          keepAccount && isKeepOffered ? (
             <>
               <View style={[styles.equalButtons, isStacked ? styles.stacked : null]}>
                 <View style={isStacked ? null : styles.equalButton}>

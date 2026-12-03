@@ -17,6 +17,7 @@ import {
   createAppDeleteAccountContext,
   createAppDeleteAccountOnServer,
   createAppDeleteHealthData,
+  createAppIsDeletionSettled,
   createAppKeepAccount,
   createAppWipePhone,
 } from './privacyDeletionServices'
@@ -475,6 +476,19 @@ describe('Delete my account', () => {
   })
 
   describe('Keep my account', () => {
+    it('is offered only for a settled pending delete: hidden while the receipt is 1 hour old or less', async () => {
+      const young = await setup()
+      await young.store.save(storedReceipt(0.5))
+      expect(await createAppIsDeletionSettled(async () => young.sync)()).toBe(false)
+
+      const old = await setup()
+      await old.store.save(storedReceipt(2))
+      expect(await createAppIsDeletionSettled(async () => old.sync)()).toBe(true)
+
+      const none = await setup()
+      expect(await createAppIsDeletionSettled(async () => none.sync)()).toBe(false)
+    })
+
     it('settled pending: removes the receipt and this phone registration (kept)', async () => {
       const { keep, store, rpc, wipe } = await setup()
       await store.save(storedReceipt(2))
@@ -534,6 +548,7 @@ describe('Delete my account', () => {
       const { sync } = await setup({ hosted: false })
       expect(await sync.checkPendingAccountDeletion()).toBe('notDeleted')
       expect(await sync.hasPendingAccountDeletion()).toBe(false)
+      expect(await sync.pendingAccountDeletion()).toBe('none')
     })
   })
 
