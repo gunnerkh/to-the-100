@@ -181,9 +181,10 @@ describe('EF4: phone.settings has the Need help country and the check-in time', 
     expect(settingsType).toContain('appLock')
   })
 
-  // PENDING (known gap, EF4). `it.fails` passes while the expectation fails. When Sulaman adds both settings, this goes
-  // red: change it to `it`, move the two checks from exportSettingsProblems into exportFileProblems, and close EF4.
-  it.fails('PENDING EF4: the export document type has needHelpCountry and checkInTime next to appLock', () => {
+  // EF4 fixed in the app (Sulaman): ExportDocument.phone.settings has both keys. The two checks still live in
+  // exportSettingsProblems; moving them into exportFileProblems is in exportFile.ts, after Gunduz's #168 (which lets
+  // checkInTime be null) lands.
+  it('EF4: the export document type has needHelpCountry and checkInTime next to appLock', () => {
     for (const key of pendingExportSettings) expect(settingsType, `ExportDocument.phone.settings has no ${key}`).toContain(key)
   })
 })

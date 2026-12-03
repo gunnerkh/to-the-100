@@ -1092,6 +1092,8 @@ export const en = {
       // new: the country list after "Change country"
       title: 'Choose a country',
       other: 'Another country',
+      // new (need-help.md 3.1 and 11.1): back to automatic, forgets the saved country. Seima to confirm.
+      useRegion: "Use my phone's region",
       name: {
         az: 'Azerbaijan',
         jp: 'Japan',

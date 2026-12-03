@@ -26,6 +26,7 @@ import {
   createAppSync,
   finishPendingWipe,
   HealthErasePendingError,
+  needHelpCountryKey,
   removeDeviceSettingsFrom,
   takeDeletedNotice,
   wipePendingKey,
@@ -221,6 +222,29 @@ describe('Delete my health information', () => {
 
     await expect(createAppDeleteHealthData(async () => failing)()).rejects.toThrow()
     expect(await sync.checkIns.loadDay(day)).not.toBeNull()
+  })
+
+  // Architecture 5.4.2 section 8a and need-help.md 11.1: the Need help country and app lock are not health data.
+  it('keeps the Need help country and the app lock setting', async () => {
+    const secure = new Map<string, string>([
+      [needHelpCountryKey, 'AZ'],
+      [appLockSettingKey, 'on'],
+    ])
+    const marker = {
+      getItem: async (key: string) => secure.get(key) ?? null,
+      setItem: async (key: string, value: string) => void secure.set(key, value),
+      removeItem: async (key: string) => void secure.delete(key),
+    }
+    const sync = await open({
+      localData: { marker, deleteDatabase: async () => undefined, cancelNotifications: async () => undefined, removeDeviceSettings: removeDeviceSettingsFrom(marker) },
+    })
+    await saveMood(sync, 4)
+
+    await createAppDeleteHealthData(async () => sync)()
+
+    expect(await sync.checkIns.loadDay(day)).toBeNull()
+    expect(secure.get(needHelpCountryKey)).toBe('AZ')
+    expect(secure.get(appLockSettingKey)).toBe('on')
   })
 })
 
@@ -552,8 +576,11 @@ describe('Delete my account', () => {
     })
   })
 
-  it('the phone wipe also removes the app lock setting and empties the export folder (F12, plan E15)', async () => {
-    const secure = new Map<string, string>([[appLockSettingKey, 'on']])
+  it('the phone wipe also removes the app lock setting and the Need help country, and empties the export folder (F12, plan E15)', async () => {
+    const secure = new Map<string, string>([
+      [appLockSettingKey, 'on'],
+      [needHelpCountryKey, 'JP'],
+    ])
     let exportFolderCleared = false
     const marker = {
       getItem: async (key: string) => secure.get(key) ?? null,
@@ -576,6 +603,7 @@ describe('Delete my account', () => {
 
     expect(exportFolderCleared).toBe(true)
     expect(secure.has(appLockSettingKey)).toBe(false)
+    expect(secure.has(needHelpCountryKey)).toBe(false)
     expect(secure.has(wipePendingKey)).toBe(false)
   })
 

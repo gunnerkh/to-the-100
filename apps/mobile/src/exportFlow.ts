@@ -12,8 +12,13 @@ export type ExportDocument = {
   appVersion: string
   phone: {
     tables: LocalDataExport
-    /** Settings kept outside the database (secure storage). Local only, never synced. */
-    settings: { appLock: boolean }
+    /**
+     * Phone-only settings (architecture 5.4.2 section 8a, EF4; F15 plan 4). `appLock` and `needHelpCountry` (two-letter
+     * code, null for "Use my phone's region") from secure storage; `checkInTime` ("HH:MM", null when never set) from
+     * the onboarding answers, so a person finds it without opening the `onboarding_state` row. Kept as one object
+     * type here: Malik's EF4 check (apps/e2e exportFile.test.ts) reads it from this source.
+     */
+    settings: { appLock: boolean; needHelpCountry: string | null; checkInTime: string | null }
   }
   /** False when the server's copy isn't in the file; `serverNotIncludedReason` says why, in machine words. */
   serverIncluded: boolean
@@ -36,9 +41,36 @@ export type ExportDocumentParts = {
   serverSection: ServerExportSection
   /** Takes precedence over the server section's own reason. */
   serverSkipped?: ServerSkipped
-  appLock: boolean
+  settings: ExportSettings
   appVersion: string
   now: Date
+}
+
+export type ExportSettings = ExportDocument['phone']['settings']
+
+const checkInTimePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const parsedJson = (value: unknown): unknown => {
+  if (typeof value !== 'string') return value
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The daily check-in time from the exported `onboarding_state` row (`answers`, `rhythm.checkInTime`), or null when it
+ * was never set: no row, no answer, or a value that isn't `HH:MM`. Read as stored, so the onboarding default is not
+ * reported as a choice the person made.
+ */
+export const checkInTimeFrom = (tables: LocalDataExport): string | null => {
+  const answers = parsedJson(tables.onboarding_state?.[0]?.answers)
+  const rhythm = isRecord(answers) ? answers.rhythm : null
+  const time = isRecord(rhythm) ? rhythm.checkInTime : null
+  return typeof time === 'string' && checkInTimePattern.test(time) ? time : null
 }
 
 const serverPart = (serverSection: ServerExportSection, serverSkipped: ServerSkipped): Pick<ExportDocument, 'serverIncluded' | 'serverNotIncludedReason' | 'server'> => {
@@ -47,12 +79,12 @@ const serverPart = (serverSection: ServerExportSection, serverSkipped: ServerSki
   return { serverIncluded: false, serverNotIncludedReason: serverSection.reason, server: null }
 }
 
-export const buildExportDocument = ({ tables, serverSection, serverSkipped = null, appLock, appVersion, now }: ExportDocumentParts): ExportDocument => ({
+export const buildExportDocument = ({ tables, serverSection, serverSkipped = null, settings, appVersion, now }: ExportDocumentParts): ExportDocument => ({
   format: 'tothe100-export',
   formatVersion: 1,
   exportedAt: now.toISOString(),
   appVersion,
-  phone: { tables, settings: { appLock } },
+  phone: { tables, settings: { appLock: settings.appLock, needHelpCountry: settings.needHelpCountry, checkInTime: settings.checkInTime } },
   ...serverPart(serverSection, serverSkipped),
 })
 

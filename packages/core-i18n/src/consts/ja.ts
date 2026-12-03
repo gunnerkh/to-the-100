@@ -1062,6 +1062,7 @@ export const ja: TranslationResource = {
       change: '国を変更する',
       title: '国を選ぶ',
       other: 'その他の国',
+      useRegion: 'この端末の地域設定を使う',
       name: {
         az: 'アゼルバイジャン',
         jp: '日本',

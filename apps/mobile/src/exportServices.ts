@@ -4,7 +4,8 @@ import Constants from 'expo-constants'
 import { Directory, File, Paths } from 'expo-file-system'
 import { shareAsync } from 'expo-sharing'
 import { readAppLockSetting } from './appLock'
-import { buildExportDocument, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+import { buildExportDocument, checkInTimeFrom, createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
+import { readNeedHelpCountry, type NeedHelpCountryStore } from './needHelp'
 import type { ExportSources } from './sync'
 
 // The app's wiring for "Export my data" (F15 plan 4) over Expo's file system and share sheet. The rules are in
@@ -49,17 +50,22 @@ const appVersion = (): string => {
   return build === undefined ? version : `${version} (${build})`
 }
 
-/** The whole file: the phone's tables, the app lock setting, and the server section (allowed with health off, E13). */
+/**
+ * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, check-in time; architecture
+ * 5.4.2 section 8a) and the server section (allowed with health off, E13). `secureStore` is for tests.
+ */
 export const createBuildExportDocument =
-  (openSources: () => Promise<ExportSources>) =>
+  (openSources: () => Promise<ExportSources>, secureStore: Pick<NeedHelpCountryStore, 'getItem'> = expoSecureKeyStore) =>
   async (): Promise<ExportDocument> => {
     const { db, invoke, serverSkipped } = await openSources()
-    const [tables, serverSection, appLock] = await Promise.all([
+    const [tables, serverSection, appLock, needHelpCountry] = await Promise.all([
       exportLocalData(db),
       serverExportSection({ invoke }),
-      readAppLockSetting(expoSecureKeyStore),
+      readAppLockSetting(secureStore),
+      readNeedHelpCountry(secureStore),
     ])
-    return buildExportDocument({ tables, serverSection, serverSkipped, appLock, appVersion: appVersion(), now: new Date() })
+    const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables) }
+    return buildExportDocument({ tables, serverSection, serverSkipped, settings, appVersion: appVersion(), now: new Date() })
   }
 
 /**

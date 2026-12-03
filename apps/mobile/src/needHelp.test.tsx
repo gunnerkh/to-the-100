@@ -1,10 +1,23 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { NeedHelpScreen, type NeedHelpServices } from './components'
 import { crisisCountries, crisisLines, type CrisisHours } from './consts'
-import { clockFor, clockInZone, directoryUrlFor, helpContentFor, openStateAt, smsUrl, spokenDigits, telUrl, type ClockReading } from './needHelp'
+import {
+  clockFor,
+  clockInZone,
+  directoryUrlFor,
+  helpContentFor,
+  openStateAt,
+  readNeedHelpCountry,
+  smsUrl,
+  spokenDigits,
+  telUrl,
+  writeNeedHelpCountry,
+  type ClockReading,
+} from './needHelp'
+import { needHelpCountryKey } from './sync'
 
 const safeAreaMetrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
 
@@ -15,6 +28,8 @@ const fakeServices = (change: Partial<NeedHelpServices> = {}): NeedHelpServices 
   now: () => new Date(Date.UTC(2026, 10, 30, 3, 0)),
   openUrl: jest.fn(async () => undefined),
   canMakeCalls: jest.fn(async () => true),
+  readSavedCountry: jest.fn(async () => null),
+  saveCountry: jest.fn(async () => undefined),
   share: jest.fn(async () => undefined),
   ...change,
 })
@@ -283,5 +298,113 @@ describe('Need help screen', () => {
     await renderHelp()
     expect(screen.getByTestId('needHelp.footer')).toHaveTextContent('To-the-100 is not a medical or emergency service.')
     expect(screen.queryByText(/score/i)).toBeNull()
+  })
+})
+
+// Team decision 11.1 and T14 (need-help.md; architecture 5.4.2 section 8a): "Change country" is kept on the phone, in
+// secure storage under `tothe100.need-help-country.v1`, until the person picks another one or the phone's region.
+describe('the saved country (11.1, T14)', () => {
+  const memoryStore = (entries: Array<[string, string]> = []) => {
+    const secure = new Map(entries)
+    return {
+      secure,
+      getItem: async (key: string) => secure.get(key) ?? null,
+      setItem: async (key: string, value: string) => void secure.set(key, value),
+      removeItem: async (key: string) => void secure.delete(key),
+    }
+  }
+
+  it('uses the key Hirao set', () => {
+    expect(needHelpCountryKey).toBe('tothe100.need-help-country.v1')
+  })
+
+  it('saves a country code and reads it back', async () => {
+    const store = memoryStore()
+    await writeNeedHelpCountry(store, 'JP')
+    expect(store.secure.get(needHelpCountryKey)).toBe('JP')
+    expect(await readNeedHelpCountry(store)).toBe('JP')
+  })
+
+  it('"Use my phone\'s region" (null) removes the key, which reads as nothing saved', async () => {
+    const store = memoryStore([[needHelpCountryKey, 'AZ']])
+    await writeNeedHelpCountry(store, null)
+    expect(store.secure.has(needHelpCountryKey)).toBe(false)
+    expect(await readNeedHelpCountry(store)).toBeNull()
+  })
+
+  it.each(['', 'az', 'AZE', 'Azerbaijan', '12', ' AZ'])('an invalid stored value (%j) counts as missing', async (stored) => {
+    expect(await readNeedHelpCountry(memoryStore([[needHelpCountryKey, stored]]))).toBeNull()
+  })
+
+  it('never stores an invalid code', async () => {
+    const store = memoryStore([[needHelpCountryKey, 'AZ']])
+    await writeNeedHelpCountry(store, 'japan')
+    expect(store.secure.has(needHelpCountryKey)).toBe(false)
+  })
+
+  it('opens on the saved country instead of the phone region', async () => {
+    await renderHelp({ region: 'GB', readSavedCountry: jest.fn(async () => 'JP') })
+    expect(await screen.findByText('よりそいホットライン')).toBeTruthy()
+    expect(screen.queryByText('Samaritans')).toBeNull()
+  })
+
+  it('with nothing saved, opens on the phone region', async () => {
+    const { services } = await renderHelp({ region: 'GB' })
+    await waitFor(() => expect(services.readSavedCountry).toHaveBeenCalled())
+    expect(screen.getByText('Samaritans')).toBeTruthy()
+  })
+
+  it('a store that cannot be read falls back to the phone region', async () => {
+    const { services } = await renderHelp({ region: 'GB', readSavedCountry: jest.fn(async () => Promise.reject(new Error('keychain'))) })
+    await waitFor(() => expect(services.readSavedCountry).toHaveBeenCalled())
+    expect(screen.getByText('Samaritans')).toBeTruthy()
+  })
+
+  it('saves the picked country, and "Use my phone\'s region" goes back to the region and forgets it', async () => {
+    const { services } = await renderHelp({ region: 'GB' })
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.jp'))
+    expect(services.saveCountry).toHaveBeenLastCalledWith('JP')
+    expect(screen.getByText('よりそいホットライン')).toBeTruthy()
+    expect(screen.queryByText('Samaritans')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    expect(screen.getByText("Use my phone's region")).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.phoneRegion'))
+    expect(services.saveCountry).toHaveBeenLastCalledWith(null)
+    expect(screen.getByText('Samaritans')).toBeTruthy()
+  })
+
+  it('"Another country" shows the fallback for this visit and leaves the saved choice alone', async () => {
+    const { services } = await renderHelp({ region: 'GB' })
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.other'))
+    expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
+    expect(services.saveCountry).not.toHaveBeenCalled()
+  })
+
+  it('a failed save still shows the picked country', async () => {
+    await renderHelp({ region: 'GB', saveCountry: jest.fn(async () => Promise.reject(new Error('keychain'))) })
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.az'))
+    expect(screen.getByTestId('needHelp.state.noVerifiedLine')).toBeTruthy()
+  })
+
+  it('a pick made before the saved country arrives is not overwritten by it', async () => {
+    let answer: (value: string | null) => void = () => undefined
+    const readSavedCountry = jest.fn(
+      () =>
+        new Promise<string | null>((resolve) => {
+          answer = resolve
+        }),
+    )
+    await renderHelp({ region: 'GB', readSavedCountry })
+    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.az'))
+    await act(async () => {
+      answer('JP')
+    })
+    expect(screen.getByTestId('needHelp.state.noVerifiedLine')).toBeTruthy()
+    expect(screen.queryByText('よりそいホットライン')).toBeNull()
   })
 })

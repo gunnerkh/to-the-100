@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -198,23 +198,28 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions }: ContentProps)
   )
 }
 
-type CountryListProps = { onPick: (country: string | null) => void }
+// A listed country (saved), "Use my phone's region" (forgets the saved one) or "Another country" (the 3.1 fallback for
+// this visit; there is no code to save, so the saved choice stays as it was).
+type CountryPick = { kind: 'country'; country: string } | { kind: 'phoneRegion' } | { kind: 'another' }
 
-// "Change country": for someone travelling, or helping a parent abroad (3.1).
+type CountryListProps = { onPick: (pick: CountryPick) => void }
+
+// "Change country": for someone travelling, or helping a parent abroad (3.1, 11.1).
 const CountryList = ({ onPick }: CountryListProps) => {
   const { t } = useTranslation()
   return (
     <View style={styles.block} testID="needHelp.country.list">
       <AppText variant="question">{t('help.country.title')}</AppText>
+      <SecondaryButton label={t('help.country.useRegion')} onPress={() => onPick({ kind: 'phoneRegion' })} testID="needHelp.country.option.phoneRegion" />
       {crisisCountries.map((country) => (
         <SecondaryButton
           key={country}
           label={t(`help.country.name.${country.toLowerCase() as Lowercase<typeof country>}`)}
-          onPress={() => onPick(country)}
+          onPress={() => onPick({ kind: 'country', country })}
           testID={`needHelp.country.option.${country.toLowerCase()}`}
         />
       ))}
-      <SecondaryButton label={t('help.country.other')} onPress={() => onPick(null)} testID="needHelp.country.option.other" />
+      <SecondaryButton label={t('help.country.other')} onPress={() => onPick({ kind: 'another' })} testID="needHelp.country.option.other" />
     </View>
   )
 }
@@ -231,10 +236,27 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
   const isOffline = useIsOffline()
+  // The phone's region at once, so the emergency button never waits; the saved country replaces it when it arrives.
   const [country, setCountry] = useState(() => countryFromRegion(services.region))
+  const hasPickedCountry = useRef(false)
   const [isPickingCountry, setIsPickingCountry] = useState(false)
   // Until the phone answers, assume it can call: the emergency button must never wait.
   const [canCall, setCanCall] = useState(true)
+
+  // "Change country" is kept until the person picks another one (need-help.md 11.1, T14). A store that can't be read
+  // counts as nothing saved; a pick made before the answer wins.
+  useEffect(() => {
+    let isActive = true
+    services.readSavedCountry().then(
+      (saved) => {
+        if (isActive && saved !== null && !hasPickedCountry.current) setCountry(saved)
+      },
+      () => undefined,
+    )
+    return () => {
+      isActive = false
+    }
+  }, [services])
 
   useEffect(() => {
     let isActive = true
@@ -265,9 +287,16 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
 
   const content = helpContentFor(country, { includeUnverified: showUnverified })
   const clock = content.kind === 'lines' ? clockFor(content.country, services.region, services.now()) : null
-  const pickCountry = (picked: string | null) => {
-    setCountry(picked)
+  // A failed save still shows the pick for this visit; nothing to tell the person.
+  const pickCountry = (pick: CountryPick) => {
+    hasPickedCountry.current = true
     setIsPickingCountry(false)
+    if (pick.kind === 'another') {
+      setCountry(null)
+      return
+    }
+    setCountry(pick.kind === 'country' ? pick.country : countryFromRegion(services.region))
+    services.saveCountry(pick.kind === 'country' ? pick.country : null).catch(() => undefined)
   }
 
   return (

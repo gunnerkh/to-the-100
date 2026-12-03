@@ -10,6 +10,7 @@ import {
   type CrisisLine,
   type MonthlyWindow,
 } from './consts'
+import { needHelpCountryKey, type WipeMarkerStore } from './sync'
 
 // What the Need help? screen shows for a country (docs/design/need-help.md 3, 3.1, 5, 5.1 and 6).
 // Plain data and rules only, so every layout can be tested without rendering.
@@ -32,6 +33,29 @@ export const countryFromRegion = (region: string | null): string | null => (regi
 // findahelpline.com/countries/{iso2} when the country is known, otherwise the home page. No extra parameters.
 export const directoryUrlFor = (country: string | null): string =>
   country && /^[A-Z]{2}$/.test(country) ? `${helplineDirectoryUrl}countries/${country.toLowerCase()}` : helplineDirectoryUrl
+
+// ---- The saved country (need-help.md 11.1, T14; architecture 5.4.2 section 8a) -------------------------------------
+
+/** Secure storage (platform-storage's `expoSecureKeyStore` in the app), the same store as the app lock setting. */
+export type NeedHelpCountryStore = WipeMarkerStore
+
+/** A two-letter country code (the ISO 3166-1 alpha-2 shape). Anything else is not a saved country. */
+export const isCountryCode = (value: unknown): value is string => typeof value === 'string' && /^[A-Z]{2}$/.test(value)
+
+/**
+ * The country picked with "Change country", or null for "Use my phone's region". No key, or a value that isn't a
+ * two-letter code (damaged, or from a future version), reads as not saved.
+ */
+export const readNeedHelpCountry = async (store: Pick<NeedHelpCountryStore, 'getItem'>): Promise<string | null> => {
+  const stored = await store.getItem(needHelpCountryKey)
+  return isCountryCode(stored) ? stored : null
+}
+
+/** Saves the picked country. Null ("Use my phone's region"), or anything that isn't a country code, removes the key. */
+export const writeNeedHelpCountry = async (store: Pick<NeedHelpCountryStore, 'setItem' | 'removeItem'>, country: string | null): Promise<void> => {
+  if (isCountryCode(country)) await store.setItem(needHelpCountryKey, country)
+  else await store.removeItem(needHelpCountryKey)
+}
 
 export type HelpOptions = {
   // Development builds show unverified drafts (with a debug banner); production builds never do.

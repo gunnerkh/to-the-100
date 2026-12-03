@@ -1063,6 +1063,7 @@ export const az: TranslationResource = {
       change: 'Ölkəni dəyişin',
       title: 'Ölkə seçin',
       other: 'Başqa ölkə',
+      useRegion: 'Telefonun regionundan istifadə edin',
       name: {
         az: 'Azərbaycan',
         jp: 'Yaponiya',

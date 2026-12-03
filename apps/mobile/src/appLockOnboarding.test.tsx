@@ -14,6 +14,8 @@ const needHelpServices: NeedHelpServices = {
   now: () => new Date(2026, 11, 2, 12, 0),
   openUrl: async () => undefined,
   canMakeCalls: async () => true,
+  readSavedCountry: async () => null,
+  saveCountry: async () => undefined,
   share: async () => undefined,
 }
 

@@ -2,8 +2,8 @@ import { deletionReceiptStorageKey } from '@tothe100/platform-sync'
 
 /**
  * The sign-out wipe (architecture 5.3.3): the database, its key, the session, the outbox and cursors (both inside the
- * database), the scheduled notifications and the app lock setting. Account deletion (5.4) uses the same wipe after the
- * server deletion.
+ * database), the scheduled notifications, the app lock setting and the Need help country. Account deletion (5.4) uses
+ * the same wipe after the server deletion.
  *
  * A marker in secure storage is written first and cleared last. If the app stops half way, the next start finds the
  * marker and finishes the wipe before it opens the database, so a crash never leaves a bound database without a
@@ -22,6 +22,13 @@ export const appLockSettingKey = 'tothe100.app-lock.v1'
  * state of "Delete my account" opens by itself at most once per check-in day. Phone only; the wipe removes it.
  */
 export const deletePendingShownKey = 'tothe100.delete-pending-shown.v1'
+
+/**
+ * The Need help? country picked with "Change country" (need-help.md 11.1, test T14; architecture 5.4.2 section 8a,
+ * EF4): the two-letter country code, in the same secure store as the app lock setting. No key means "Use my phone's
+ * region". Phone only, never synced. The wipe removes it; "Delete my health information" keeps it (not health data).
+ */
+export const needHelpCountryKey = 'tothe100.need-help-country.v1'
 
 /**
  * `signOut`: sign-out. `deleteAccount`: "Delete my account", the same steps as a sign-out; when the next start has to
@@ -54,8 +61,9 @@ export type PendingWipeSteps = {
   deleteDatabase: () => Promise<void>
   cancelNotifications: () => Promise<void>
   /**
-   * Removes the phone-only things kept outside the database: the app lock setting (`appLockSettingKey`) and the export
-   * folder (`cacheDirectory/export/`, F15 plan 4 and E15). Removing one that isn't there is not an error.
+   * Removes the phone-only things kept outside the database: the app lock setting (`appLockSettingKey`), the Need help
+   * country (`needHelpCountryKey`) and the export folder (`cacheDirectory/export/`, F15 plan 4 and E15). Removing one
+   * that isn't there is not an error.
    */
   removeDeviceSettings: () => Promise<void>
 }
@@ -67,13 +75,15 @@ export type LocalDataWipeSteps = PendingWipeSteps & {
 
 /**
  * The app's `removeDeviceSettings` over secure storage (platform-storage's `expoSecureKeyStore` in the app) and the
- * export folder (`clearExportFolder` from exportServices.ts in the app). It also removes the deletion receipt and the
- * reminder's day (architecture 5.4.2 section 5): one line covers every wipe path, the start-up finish included.
+ * export folder (`clearExportFolder` from exportServices.ts in the app), with the Need help country. It also removes
+ * the deletion receipt and the reminder's day (architecture 5.4.2 section 5): one line covers every wipe path, the
+ * start-up finish included.
  */
 export const removeDeviceSettingsFrom =
   (secureStore: Pick<WipeMarkerStore, 'removeItem'>, clearExportFolder: () => Promise<void> = async () => undefined) =>
   async (): Promise<void> => {
     await secureStore.removeItem(appLockSettingKey)
+    await secureStore.removeItem(needHelpCountryKey)
     await secureStore.removeItem(deletionReceiptStorageKey)
     await secureStore.removeItem(deletePendingShownKey)
     await clearExportFolder()
