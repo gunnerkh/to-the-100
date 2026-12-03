@@ -140,13 +140,7 @@ export const proposedPrivacyFlowTestIds: readonly string[] = [...deleteHealthTes
  * one of them appears in apps/mobile/src, so the entry goes in the same change that adds the ID to the app.
  */
 export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {
-  // Not matched by an end-state template, so the plain check sees them (Sulaman, receipt wiring, 5.4.2 section 8).
-  'me.deleteAccount.unknown.keepAccount': 'Keep my account on the unknown state (#148; keepAccount from #142)',
-  'me.deleteAccount.keptToast': 'the toast after Keep my account (#148)',
-  'me.deleteAccount.unknown.fromReminder': 'the marker view when the still-pending reminder opened the screen (#148)',
-  'me.deleteAccount.signInNeeded.signIn': 'the Sign in button on the sign-in-needed state (#148)',
-  'me.deleteAccount.cap.emailUs': 'Email us on the cap state (#148)',
-  'me.deleteAccount.cap.openWebDelete': 'Open the deletion page, only once a deletion page URL is in config (#148, A11)',
+  // Emptied by Sulaman's receipt wiring: the app now has these.
 }
 
 /**
@@ -154,12 +148,7 @@ export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {
  * privacyFlows.test.ts fails once the phase is in the app, so the entry goes in the same change.
  */
 export const privacyPhasesAwaitingApp: Readonly<Record<string, string>> = {
-  // The screen's end-state template is `me.deleteAccount.state.${end}` and `me.deleteAccount.${end}.title|body|retry|
-  // notNow`, so `state.signInNeeded`, `signInNeeded.title`, `state.cap`, `cap.title` and the rest already "exist" for
-  // the ID check (F18). These two hold them until the phases are in `DeleteAccountPhase`. The phase names must be
-  // exactly these, because the template derives the IDs from them (DR-F3).
-  signInNeeded: 'sign-in needed after a 401 on Try again, account confirmed (#148; signInToFinish from #142)',
-  cap: 'the 20-registration cap: support address, no Try again (#148; needs a distinct result from #142, DR-F1)',
+  // Emptied by Sulaman's receipt wiring: the app now has these.
 }
 
 /**
@@ -168,10 +157,7 @@ export const privacyPhasesAwaitingApp: Readonly<Record<string, string>> = {
  * tell; this holds them until the screen calls t('…unknownTitle'). privacyFlows.test.ts fails once it does.
  */
 export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {
-  keepAccount: 'Keep my account (#148); key not in core-i18n yet (DR-F2)',
-  keptToast: '"We won\'t ask about deleting your account again." (#148); key not in core-i18n yet (DR-F2)',
-  signInAgainBody: '"Sign in again to finish deleting your account." (#148; Dr. Fatima 5 item 5); not in core-i18n yet',
-  capBody: 'the cap body with {supportEmail} (#148); not in core-i18n yet (DR-F2)',
+  // Emptied by Sulaman's receipt wiring: the app now has these.
 }
 
 /**
