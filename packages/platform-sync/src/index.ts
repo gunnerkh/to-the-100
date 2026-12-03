@@ -37,6 +37,8 @@ export {
   followHealthErase,
   hasPendingAccountDeletion,
   keepAccount,
+  pendingAccountDeletion,
+  type PendingAccountDeletion,
   type KeepAccountResult,
   readHealthImportFloor,
 } from './accountData'
