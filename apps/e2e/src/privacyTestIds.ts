@@ -276,7 +276,7 @@ export const deleteAccountCopy = {
  */
 export const deleteAccountReceiptCopy = {
   keepAccount: 'Keep my account',
-  keptToast: "We won't ask about deleting your account again.",
+  keptToast: "We'll stop reminding you to finish deleting your account.",
   signInAgainBody: 'Sign in again to finish deleting your account.',
   capBody: "This can't be finished from the app, and nothing was changed. Email us at {supportEmail} and we'll delete your account for you.",
 } as const

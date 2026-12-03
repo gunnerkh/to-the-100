@@ -75,7 +75,7 @@ Blocking first.
 | ID | Steps | Expected | Rule | Level |
 |---|---|---|---|---|
 | DA35 | Unknown state, default text and 150% | "Try again" and "Keep my account" same size and style (both secondary outline), neither primary, nothing pre-selected or focused beyond the title, Try again first in reading order; at 150% stacked full width; "Not now" a text button under them | R7 (a) | M (both shown), H (style, focus), U (Sulaman: no `primary` on either) |
-| DA36 | Tap Keep my account | No dialog of any kind; toast "We won't ask about deleting your account again." announced, shown 4 s or more; back to Privacy and data; Home keeps its number | R7 (b) | M `privacy-delete-account-keep`, H (announcement, 4 s) |
+| DA36 | Tap Keep my account | No dialog of any kind; toast "We'll stop reminding you to finish deleting your account." announced, shown 4 s or more; back to Privacy and data; Home keeps its number | R7 (b) | M `privacy-delete-account-keep`, H (announcement, 4 s) |
 | DA37 | After DA36: new reminder day, restart; open Delete my account | No reminder; Delete my account opens at step 1 (no pending delete); no status call at start (proxy log) | R7 (c) | M, H (proxy) |
 | DA38 | Signed in: after DA36, look at the server | This phone's row is gone from `account_deletion_requests` (`cancel_account_deletion`), other phones' rows stay | R7 (c) | L |
 | DA38b | Offline or with a dead session: Keep my account | Local receipt removed, toast shown, reminder stops; the server row stays (harmless) | R7 (c) | U (done in #142: `localOnly`), H |
