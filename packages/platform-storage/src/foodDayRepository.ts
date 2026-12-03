@@ -6,13 +6,17 @@ type FoodDayRow = {
   day: string
   good_groups: string
   limit_groups: string
-  source: FoodDayRecord['source']
+  // Null only on a tombstone (CHECK (deleted = 1 OR source IS NOT NULL), migration 10).
+  source: FoodDayRecord['source'] | null
   alcohol_grams: number
   log_count: number
   updated_at: string
   deleted: 0 | 1
   device_id: string | null
 }
+
+// A live row: the table's CHECK makes source present.
+type LiveFoodDayRow = FoodDayRow & { source: FoodDayRecord['source'] }
 
 type LocalOnlyColumns = Pick<FoodDayRow, 'alcohol_grams' | 'log_count'>
 
@@ -55,7 +59,7 @@ const fromJson = (value: string): string[] => {
   return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
 }
 
-const toRecord = (row: FoodDayRow): FoodDayRecord => ({
+const toRecord = (row: LiveFoodDayRow): FoodDayRecord => ({
   id: row.id,
   day: row.day,
   goodGroups: fromJson(row.good_groups),
@@ -92,7 +96,7 @@ const carryKey = (day: string) => `carry.food_days.${day}`
 const rowById = (db: SqlDatabase, id: string) => db.getFirst<FoodDayRow>(`SELECT ${selectColumns} FROM food_days WHERE id = ?`, [id])
 
 const liveRow = (db: SqlDatabase, day: string) =>
-  db.getFirst<FoodDayRow>(`SELECT ${selectColumns} FROM food_days WHERE day = ? AND deleted = 0`, [day])
+  db.getFirst<LiveFoodDayRow>(`SELECT ${selectColumns} FROM food_days WHERE day = ? AND deleted = 0`, [day])
 
 const queueRow = async (db: SqlDatabase, id: string, operation: SyncOperation) => {
   const row = await rowById(db, id)
@@ -133,7 +137,7 @@ const upsertSyncRecord = (db: SqlDatabase, record: FoodDaySyncRecord, carried: L
 // day's groups and source are queued in sync_outbox and leave the phone only through sync (health-data consent).
 export const createFoodDayRepository = (db: SqlDatabase): FoodDayRepository => {
   const listDays = async (fromDay: string, toDay: string): Promise<FoodDayRecord[]> => {
-    const rows = await db.getAll<FoodDayRow>(
+    const rows = await db.getAll<LiveFoodDayRow>(
       `SELECT ${selectColumns} FROM food_days WHERE deleted = 0 AND day BETWEEN ? AND ? ORDER BY day`,
       [fromDay, toDay],
     )
