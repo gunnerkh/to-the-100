@@ -406,15 +406,30 @@ export const dismissedPillarsFor = (rows: readonly FocusRecord[], beforeWeekStar
   ),
 ]
 
-// Measured areas a focus can be chosen from, in Home's group order. Current smokers' Smoke-free (quit plan) is left out.
-export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[]): PillarId[] =>
+// Scoring spec 9 (vape quit-plan ruling, section 3): Smoke-free is never a focus for a current smoker (level
+// `quitPlan`) or for anyone with an active quit plan, smoker or vaper, in any phase: they have the quit plan instead.
+// A finished plan is not active.
+const isFocusCandidate = (pillar: ScoreResult['pillars'][number], hasActiveQuitPlan: boolean): boolean =>
+  pillar.measured && pillar.level !== 'quitPlan' && !(hasActiveQuitPlan && pillar.id === 'smokeFree')
+
+// Measured areas a focus can be chosen from, in Home's group order.
+export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[], hasActiveQuitPlan = false): PillarId[] =>
   order.filter((id) => {
     const pillar = result.pillars.find((entry) => entry.id === id)
-    return !!pillar && pillar.measured && pillar.level !== 'quitPlan'
+    return !!pillar && isFocusCandidate(pillar, hasActiveQuitPlan)
   })
 
-export const suggestedAreaFor = (result: ScoreResult, dismissed: readonly PillarId[], fallback: PillarId | null): PillarId | null =>
-  pickFocus(result, [...dismissed]) ?? fallback
+// The suggested area, else the onboarding main focus; Smoke-free is never suggested while a quit plan is active.
+export const suggestedAreaFor = (
+  result: ScoreResult,
+  dismissed: readonly PillarId[],
+  fallback: PillarId | null,
+  hasActiveQuitPlan = false,
+): PillarId | null => {
+  const excluded: PillarId[] = hasActiveQuitPlan ? [...dismissed, 'smokeFree'] : [...dismissed]
+  const usableFallback = hasActiveQuitPlan && fallback === 'smokeFree' ? null : fallback
+  return pickFocus(result, excluded) ?? usableFallback
+}
 
 export type IdeaFilter = { typicalDay: TypicalDay | null; wheelchair: boolean; excludeAction: string | null }
 
@@ -427,12 +442,23 @@ export const ideasFor = (pillar: PillarId, { typicalDay, wheelchair, excludeActi
 
 export type FocusChoice = { kind: 'idea'; idea: FocusIdea } | { kind: 'keep' } | { kind: 'none' }
 
+// This week's focus may be kept or copied forward, except a Smoke-free focus while a quit plan is active: it finishes
+// its week and is never carried on (section 8; scoring spec 9).
+export const canCarryFocusForward = (current: FocusRecord | null, hasActiveQuitPlan = false): current is FocusRecord =>
+  !!current && !(hasActiveQuitPlan && current.pillar === 'smokeFree')
+
 // "Save my week" (section 8): the ticked idea, or a copy of this week's focus ("Keep" or nothing ticked), or no row.
 export const focusToSave = (
   choice: FocusChoice,
-  { focusWeekStart, current, suggested }: { focusWeekStart: string; current: FocusRecord | null; suggested: PillarId | null },
+  {
+    focusWeekStart,
+    current,
+    suggested,
+    hasActiveQuitPlan = false,
+  }: { focusWeekStart: string; current: FocusRecord | null; suggested: PillarId | null; hasActiveQuitPlan?: boolean },
 ): FocusInput | null => {
-  const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : current ? { pillar: current.pillar, action: current.action } : null
+  const carried = canCarryFocusForward(current, hasActiveQuitPlan) ? { pillar: current.pillar, action: current.action } : null
+  const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : carried
   if (!chosen) return null
   const dismissed = suggested !== null && suggested !== chosen.pillar ? [suggested] : []
   return { weekStart: focusWeekStart, pillar: chosen.pillar, action: chosen.action, progressDays: 0, dismissedPillars: dismissed }

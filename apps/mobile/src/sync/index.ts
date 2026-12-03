@@ -12,6 +12,7 @@ export {
   onAnyTableChanged,
   parkedEventName,
   parkedEvents,
+  quitPlanSyncTables,
   readBoundOwner,
   unparkAfterUpdate,
   weeklyReviewSyncTables,

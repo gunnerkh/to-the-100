@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { AccessibilityInfo } from 'react-native'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
+import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
@@ -142,6 +143,51 @@ describe('weekly review flow', () => {
     expect(await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')).toMatchObject([
       { weekStart: '2026-11-30', pillar: 'familyFriends', action: 'familyFriends.callSomeone', progressDays: 0 },
     ])
+  })
+
+  // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.
+  describe('a Smoke-free focus this week', () => {
+    const withSmokeFreeFocus: WeeklyReviewSetup = {
+      ...known,
+      seed: async (db) => {
+        await known.seed?.(db)
+        await db.run(
+          "INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-23', 'smokeFree', 'smokeFree.cravingPlan', 't')",
+        )
+      },
+    }
+    const activePlan = { activeQuitDate: '2026-11-25', product: 'cigarettes' } as unknown as QuitPlanContextValue
+
+    const reachFocusStep = async (plan: QuitPlanContextValue | null) => {
+      const harness = await setUpWeeklyReview(withSmokeFreeFocus)
+      const onClose = jest.fn()
+      await render(
+        <harness.Providers>
+          <QuitPlanContext.Provider value={plan}>
+            <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} />
+          </QuitPlanContext.Provider>
+        </harness.Providers>,
+      )
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      while (!screen.queryByTestId('weeklyReview.focus')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+      return { ...harness, onClose }
+    }
+
+    it('without a plan, "Keep this week\'s focus" is offered and nothing ticked copies it forward', async () => {
+      const harness = await reachFocusStep(null)
+      expect(screen.getByTestId('weeklyReview.focus.keep')).toBeTruthy()
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toMatchObject([{ pillar: 'smokeFree', action: 'smokeFree.cravingPlan' }])
+    })
+
+    it('(a) with an active plan there is no "Keep this week\'s focus"; (b) nothing ticked writes no focus row', async () => {
+      const harness = await reachFocusStep(activePlan)
+      expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toEqual([])
+    })
   })
 
   it('the first review asks "Your typical day" and moves on by itself after an answer', async () => {

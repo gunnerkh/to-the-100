@@ -88,7 +88,7 @@ One scrolling column with a sticky footer.
 
 ### 3.3 Saving
 
-- **Set my quit date:** stores the plan (`quitDate`, status `active`) on the phone, recalculates the score (scoring spec 8), shows the toast "Your quit plan is set." (`quitPlan.setup.savedToast`, announced, at least 4 seconds) and closes to the screen it came from (2.2). Focus goes to the next step card on area detail.
+- **Set my quit date:** stores the plan (`quitDate`, status `active`) on the phone, recalculates the score (scoring spec 8), shows the toast "Your quit plan is set." (`quitPlan.setup.savedToast`, announced, at least 4 seconds) and closes to the screen it came from (2.2). Focus goes to the next step card on area detail. If this week's focus is a Smoke-free idea, it stays until the week ends; from the next review Smoke-free isn't offered while the plan is active (scoring spec 9).
 - **Back without saving:** nothing stored, no message, no second ask.
 - **Save fails** (local storage error): "Couldn't save your quit date. Try again." (`quitPlan.setup.saveError`) above the button with "Try again" (`common.tryAgain`); the choice stays.
 - **Offline:** works (all local; syncs later).

@@ -114,6 +114,8 @@ export const useCheckInState = (
       planFromProvider !== undefined ? planFromProvider : settingsQuitDate ? { status: 'active', quitDate: settingsQuitDate } : null,
     [planFromProvider, settingsQuitDate],
   )
+  // The live tobacco row is the scoring base once it exists (Hirao, #167 review); else the onboarding answer.
+  const tobaccoRow = quitPlanState?.status === 'ready' ? quitPlanState.row : null
   // The plan is read (and ended on its anniversary) before anything is scored (architecture 6.3 section 3).
   const isQuitPlanLoading = quitPlanState?.status === 'loading'
   const [status, setStatus] = useState<CheckInStatus>('loading')
@@ -260,9 +262,10 @@ export const useCheckInState = (
       health,
       weekly: weeklyData ? weeklyScoringSources(weeklyData, today, answers.profile.heightCm) : undefined,
       quitPlan,
+      tobaccoRow,
     })
     return { status: 'ready', result: calculateScore(input), input }
-  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, records, services, status, weeklyData])
+  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData])
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { checkInDayFor } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { useCheckIn, useOnboarding, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
+import { useCheckIn, useOnboarding, useOptionalQuitPlan, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
 import { currentFocusFor, dismissedPillarsFor } from '../../weeklyReview'
 import { AppText } from '../OnboardingParts'
 import { FocusScreen, type FocusPicker } from './FocusStep'
@@ -24,6 +24,7 @@ export const FocusPickerScreen = ({ onClose }: FocusPickerScreenProps) => {
   const checkIn = useCheckIn()
   const reviewToday = useReviewToday()
   const { answers, services } = useOnboarding()
+  const hasActiveQuitPlan = (useOptionalQuitPlan()?.activeQuitDate ?? null) !== null
   const { fontScale } = useWindowDimensions()
   const handle = useRef<FocusPicker | null>(null)
   const [mode, setMode] = useState<FocusPicker['mode']>('ideas')
@@ -90,6 +91,7 @@ export const FocusPickerScreen = ({ onClose }: FocusPickerScreenProps) => {
             fallbackPillar: fallbackFocusPillar(answers),
             typicalDay: weekly.data.typicalDay,
             wheelchair: answers.profile.wheelchair === true,
+            hasActiveQuitPlan,
           }}
           handle={handle}
           onModeChange={setMode}

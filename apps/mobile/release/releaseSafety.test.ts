@@ -201,7 +201,8 @@ describe('dev seed and debug deep links (tothe100://debug/...)', () => {
   })
 })
 
-// The reviewDay seed moves the app's clock (src/devClock.ts) and the onboarding day (src/debugSeedServices.ts).
+// The reviewDay and quit-plan seeds move the app's clock (src/devClock.ts); the reviewDay seed also moves the onboarding
+// day (src/debugSeedServices.ts).
 describe('dev clock (reviewDay seed)', () => {
   const dayMs = 24 * 60 * 60 * 1000
   const moved = createDevClock({ storage: { read: () => String(6 * dayMs), write: () => undefined } })
@@ -218,14 +219,17 @@ describe('dev clock (reviewDay seed)', () => {
     expect(read(join(srcRoot, 'app', '_layout.tsx'))).toContain('withAppDevClock(createAppOnboardingServices())')
   })
 
-  it('only the seed link moves the clock or the onboarding day', () => {
+  it('only the seed links move the clock or the onboarding day', () => {
     const users = shippedSources
       .filter((path) => !path.endsWith('debugSeedServices.ts'))
       .filter((path) => /\b(appDevClock|moveAppOnboardingFinish)\b/.test(read(path)))
       .map(shortPath)
-    expect(users).toEqual([join('src', 'app', 'debug', 'seed-home.tsx')])
+    expect(users.sort()).toEqual([join('src', 'app', 'debug', 'seed-home.tsx'), join('src', 'app', 'debug', 'seed-quit-plan.tsx')])
     const movers = shippedSources.filter((path) => /\.setOffsetMs\(/.test(read(path))).map(shortPath)
-    expect(movers).toEqual([join('src', 'components', 'DebugSeedScreen', 'DebugSeedScreen.tsx')])
+    expect(movers.sort()).toEqual([
+      join('src', 'components', 'DebugQuitPlanSeedScreen', 'DebugQuitPlanSeedScreen.tsx'),
+      join('src', 'components', 'DebugSeedScreen', 'DebugSeedScreen.tsx'),
+    ])
   })
 })
 

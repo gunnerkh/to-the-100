@@ -9,10 +9,19 @@ import {
   type SyncOutboxEntry,
   type SyncOutboxRepository,
   type SyncStateRepository,
+  type TobaccoRepository,
   type UserSettingsRepository,
   type UserSettingsSyncRecord,
 } from '@tothe100/platform-storage'
-import { syncTables, type Outbox, type OutboxEntry, type SyncRecord, type SyncStore, type SyncTable } from '@tothe100/platform-sync'
+import {
+  syncTables,
+  toTobaccoSyncRecord,
+  type Outbox,
+  type OutboxEntry,
+  type SyncRecord,
+  type SyncStore,
+  type SyncTable,
+} from '@tothe100/platform-sync'
 import type { TableSyncRepository } from './tableSync'
 import {
   toFocusSyncRecord,
@@ -164,8 +173,8 @@ export const localSyncTable = <TRecord extends SyncRecord>(
 })
 
 /**
- * The tables this app keeps locally: the consent market, consents, check-ins, food days and the weekly review tables
- * (not its local state).
+ * The tables this app keeps locally: the consent market, consents, check-ins, food days, the weekly review tables
+ * (not its local state) and the tobacco row (the quit plan).
  */
 export const localSyncTables = ({
   userSettings,
@@ -173,6 +182,7 @@ export const localSyncTables = ({
   checkIns,
   foodDays,
   weekly,
+  tobacco,
 }: {
   /** The consent market row; syncs without the health-data consent (platform-storage createUserSettingsRepository). */
   userSettings?: UserSettingsRepository
@@ -181,6 +191,11 @@ export const localSyncTables = ({
   checkIns: CheckInRepository
   foodDays: FoodDayRepository
   weekly: WeeklySyncRepositories
+  /**
+   * The tobacco answer and the quit plan (architecture 6.3): one live row per user (natural key `{}`, like `profile`).
+   * platform-sync's `toTobaccoSyncRecord` drops a row this app cannot hold (an unknown status, a plan without a date).
+   */
+  tobacco?: TobaccoRepository
 }): LocalSyncTables => ({
   ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
@@ -189,6 +204,7 @@ export const localSyncTables = ({
   weekly_answers: localSyncTable(weekly.weeklyAnswers, toWeeklyAnswersSyncRecord),
   periodic_answers: localSyncTable(weekly.periodicAnswers, toPeriodicAnswerSyncRecord),
   focus: localSyncTable(weekly.focus, toFocusSyncRecord),
+  ...(tobacco ? { tobacco: localSyncTable(tobacco, toTobaccoSyncRecord) } : {}),
 })
 
 // The consent market, then consent decisions, before every other table: platform-sync's `firstTables` (architecture

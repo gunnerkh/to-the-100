@@ -21,7 +21,7 @@ import type { CheckInRecord } from '@tothe100/platform-storage'
 import { checkInDayFor, isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
-import type { ScoringQuitPlan } from './quitPlan'
+import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'
 
 // Builds today's score input from onboarding answers, saved check-ins and the health import. This file only
 // maps stored records to core-scoring types; every window and rule is in core-scoring.
@@ -78,18 +78,18 @@ export type CheckInScoringContext = {
   // The quit plan from the tobacco row (architecture 6.3): active or finished, with its quit date (a check-in day,
   // "YYYY-MM-DD"); null or left out when there is none.
   quitPlan?: ScoringQuitPlan | null
+  // The live tobacco row (architecture 6.3), the scoring base when there is one. Null or left out before the row exists
+  // (before the first pull, or without the health-data consent): the onboarding answer then.
+  tobaccoRow?: TobaccoRowValues | null
 }
 
 // Smoke-free from the check-ins, one of three core-scoring calls (architecture 6.3 section 2); the app does no date
-// maths of its own. Only when the onboarding answer gave a tobacco input, so the consent gate stays.
+// maths of its own. The base is the tobacco row when there is one, else the onboarding answer (toCheckInScoringInput).
 // - Active plan, smoker or vaper (decisions 54 and 59): up to and including the quit date the status before the plan
 //   (smoker 0, vaper 3) at level quitPlan; points go up from the next check-in day (04:00); 3 slip days in 7 send a
 //   smoker back to 0 and a vaper back to 3, never 0.
 // - Finished plan ("Yes, keep my quit date" or the first anniversary): a former user from the quit date, no slip rule.
-// - Anything else: the onboarding answer, as before.
-// TODO(Hirao, architecture 6.3): the tobacco row is the single source. Before (or with) the first other writer of
-// tobacco answers (the Me tobacco edit), build the non-plan scoring base from the row (status, products,
-// smokingAtHome, years since quitting from stopped_ago); the onboarding answer then only seeds the first score.
+// - Anything else: the base, with smoking days from the check-ins.
 const tobaccoFor = (
   base: ScoringInput['tobacco'],
   days: readonly CheckInDay[],
@@ -108,7 +108,7 @@ const tobaccoFor = (
 export const toCheckInScoringInput = (
   answers: OnboardingAnswers,
   records: readonly CheckInRecord[],
-  { now, country, dateKeys, health, quitPlan }: CheckInScoringContext,
+  { now, country, dateKeys, health, quitPlan, tobaccoRow }: CheckInScoringContext,
 ): ScoringInput => {
   const activity = health ? activityFromDailySteps(health.days.map((day) => day.steps), { lastDayIsToday: true }) : undefined
   const base = toScoringInput(answers, { now, country, health: activity ? { activity, sleep: undefined } : null })
@@ -124,7 +124,7 @@ export const toCheckInScoringInput = (
     alcohol,
     mood: moodFromCheckIns(days) ?? base.mood,
     sleep: sleep ? { ...sleep, ...rested } : undefined,
-    tobacco: tobaccoFor(base.tobacco, days, { now, quitPlan }),
+    tobacco: tobaccoFor(tobaccoRow ? tobaccoScoringBaseFor(tobaccoRow) : base.tobacco, days, { now, quitPlan }),
   }
 }
 
