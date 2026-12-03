@@ -1065,8 +1065,8 @@ export const az: TranslationResource = {
       other: 'Başqa ölkə',
       useRegion: 'Telefonun region ayarından istifadə edin ({country})',
       useRegionUnknown: 'Telefonun region ayarından istifadə edin',
-      // draft, Seima to confirm
-      otherShowing: 'Başqa ölkə üçün kömək göstərilir.',
+      // Seima, 3 Dec: matches the final English; NEEDS NATIVE REVIEW (batch 7)
+      otherShowing: 'Başqa ölkə seçdiyiniz üçün bu səhifədə ümumi kömək göstərilir.',
       name: {
         az: 'Azərbaycan',
         jp: 'Yaponiya',

@@ -384,7 +384,7 @@ describe('the saved country (11.1, T14)', () => {
     await fireEvent.press(screen.getByTestId('needHelp.country.option.other'))
     expect(services.saveCountry).toHaveBeenLastCalledWith('ZZ')
     expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
-    expect(screen.getByTestId('needHelp.country.otherShowing')).toHaveTextContent(/Showing help for another country\./)
+    expect(screen.getByTestId('needHelp.country.otherShowing')).toHaveTextContent(/You chose another country, so this page shows general help\./)
   })
 
   it('a failed save still shows the picked country', async () => {

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | 1.5 (1 Dec 2026, Seima, Round 18: rows 523a-523b (decision 54 Day 1), 600-607 (app lock, `common.ok`) and 610-619 (deleting the account, Sulaman's AZ and JA reviewed) added and in the app; row 592 now "from now on" with the in-app AZ and JA; rows 523 and 585 changed for decision 54 (F10, Dr. Fatima approved); section 12 priorities 15-17). 1.4 (1 Dec 2026, Seima: F8 AZ and JA checked against the app after #104. Row 532a `focusIdea.smokeFree.smokeFreeHome` added with AZ and JA; rows 382, 386, 452, 459 and 540 AZ or JA corrected; rows 531-532 English and drafts now carry the "Your answer:" prefix; rows 548, 564, 566-568, 570 and 571 brought in line with the keys and English in the app). 1.3 (1 Dec 2026, Halimat: row 523 and 582 English changed; rows 585 `scoreInfo.smokeFreeQuit` and 586-597 deleting health information added; AZ and JA for these are Seima's to draft. Then Dr. Fatima's ruling: rows 517, 538, 582, 590, 591 and 592 English changed, 586-597 approved for the phone-only beta, rows 583-584 moved back under 582). 1.2 (adds rows 576-584, the consent ruling keys now in the app, under section 9 "Me tab"; row 236 notes the focus plurals. 1.1 added section 7a: area detail and How your score works, F8, with AZ and JA drafts; rows 253, 255 changed, 262, 263 retired, 265, 266 split) |
+| Version | 1.6 (3 Dec 2026, Seima: rows 670-674, Need help saved country (decision 63), with AZ and JA; row 674 English changed to Halimat's final text; section 12 priority 19). 1.5 (1 Dec 2026, Seima, Round 18: rows 523a-523b (decision 54 Day 1), 600-607 (app lock, `common.ok`) and 610-619 (deleting the account, Sulaman's AZ and JA reviewed) added and in the app; row 592 now "from now on" with the in-app AZ and JA; rows 523 and 585 changed for decision 54 (F10, Dr. Fatima approved); section 12 priorities 15-17). 1.4 (1 Dec 2026, Seima: F8 AZ and JA checked against the app after #104. Row 532a `focusIdea.smokeFree.smokeFreeHome` added with AZ and JA; rows 382, 386, 452, 459 and 540 AZ or JA corrected; rows 531-532 English and drafts now carry the "Your answer:" prefix; rows 548, 564, 566-568, 570 and 571 brought in line with the keys and English in the app). 1.3 (1 Dec 2026, Halimat: row 523 and 582 English changed; rows 585 `scoreInfo.smokeFreeQuit` and 586-597 deleting health information added; AZ and JA for these are Seima's to draft. Then Dr. Fatima's ruling: rows 517, 538, 582, 590, 591 and 592 English changed, 586-597 approved for the phone-only beta, rows 583-584 moved back under 582). 1.2 (adds rows 576-584, the consent ruling keys now in the app, under section 9 "Me tab"; row 236 notes the focus plurals. 1.1 added section 7a: area detail and How your score works, F8, with AZ and JA drafts; rows 253, 255 changed, 262, 263 retired, 265, 266 split) |
 | Owner | Seima (localisation). Key names checked with Sulaman; English fixes to agree with Halimat; health strings to Dr. Fatima |
-| Last updated | 1 December 2026 |
+| Last updated | 3 December 2026 |
 | Source | Every quoted user-facing string in `docs/design/*.md` (README, onboarding, daily-check-in, home-and-pillars, weekly-review, other-screens, notifications, score-display-rules), plus the four new strings recommended in `docs/design/wireframes/README.md` |
 | Status | All keys and fixes are **proposed**. Nothing here is native-approved. |
 | Related | [Glossary](../process/glossary.md), [core-i18n key naming](../../packages/core-i18n/README.md#key-naming), [design foundations 4 and 6](../design/README.md), [PR checklist E and F](../process/pr-checklist.md), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
@@ -979,6 +979,18 @@ Source: **Halimat's final English** ([other-screens section 3](../design/other-s
 | 367 | `needHelp.messageBuddy` | (button to message a buddy) | Opens the phone's messaging app | 24 | — | Message a buddy | new, GL G64 |
 | 368 | `needHelp.disclaimer` | To-the-100 is not a medical or emergency service. | Small text | wrap | — | — | HW, LEGAL, GL G01 |
 
+### Need help: saved country (need-help.md 3.1, 7.1 and 11; decision 63, 3 Dec 2026, in the app)
+
+English by Halimat; `otherShowing` approved by Dr. Fatima. All AZ and JA are AI drafts (Seima) and need native review ([batch 7](native-review-batch-7.md)). Option labels (rows 671-673) have no full stop.
+
+| # | Key | English | AZ draft | JA draft | Notes | Flags |
+|---|---|---|---|---|---|---|
+| 670 | `help.country.title` | Choose a country | Ölkə seçin | 国を選ぶ | Heading of the country list after "Change country" | NR |
+| 671 | `help.country.other` | Another country | Başqa ölkə | その他の国 | Last option in the list; saved as `ZZ` | HW, NR |
+| 672 | `help.country.useRegion` | Use my phone's region ({country}) | Telefonun region ayarından istifadə edin ({country}) | スマートフォンの地域設定を使う（{country}） | First option. `{country}` = the `help.country.name.*` value in the app language; no AZ suffix on it (inside brackets). JA full-width brackets | HW, PZ, LEN, NR |
+| 673 | `help.country.useRegionUnknown` | Use my phone's region | Telefonun region ayarından istifadə edin | スマートフォンの地域設定を使う | **New key.** Same text as row 672 without the brackets, used when the phone region is unknown (never empty brackets) | HW, NR |
+| 674 | `help.country.otherShowing` | You chose another country, so this page shows general help. | Başqa ölkə seçdiyiniz üçün bu səhifədə ümumi kömək göstərilir. | 「その他の国」を選んだので、このページでは一般的な案内を表示しています。 | **Changed English** (was "Showing help for another country."). Above the 3.1 fallback while `ZZ` is saved. No error or refusal tone. AZ 63 vs EN 60; JA 36. May wrap to 3 lines in AZ at 200% | HW, LEN, NR |
+
 ---
 
 ## 10. Notifications
@@ -1033,3 +1045,4 @@ In priority order. Each needs a native speaker looking at it on a real screen (g
 | 16 | 611, 616, 619, 592 | AZ, JA (+ legal) | Account deletion: store notice, step-2 buttons, the partial-wipe line; "from now on" in the restart line |
 | 17 | 600-607 | AZ, JA | App lock words (G104, G105), "Oldu" for OK, AZ `stillLocked` length at 200% |
 | 18 | 523a, 523b, 585, 633-637, 646, 652, 653, 657, 660 | AZ, JA (+ Dr. Fatima) | Quit plan: the `{time}` lines (AZ "saat {time} olanda", JA 「2日目の4:00から」), the 3-of-7 sentence, the paused lines, the support line (patch and gum), the stop question; "elektron siqaretsiz" (G107) at 200%; whether 「禁煙プラン」 and 「禁煙開始日」 read naturally to someone who only uses 電子たばこ |
+| 19 | 674, 672-673 | AZ, JA (+ Dr. Fatima) | Need help saved country: `otherShowing` must read as a plain fact, not an error or refusal; AZ "region ayarı" vs "bölgə" and the phone's own settings word; AZ length at 200% |
