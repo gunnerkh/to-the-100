@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -142,15 +142,19 @@ type ContentProps = {
   isOffline: boolean
   clock: ClockReading | null
   actions: HelpActions
+  // Only while "Another country" (ZZ) is saved: the line above the emergency block, and the two links under the
+  // directory button.
+  otherCountryLinks?: ReactNode
 }
 
-const HelpBody = ({ content, canCall, isOffline, clock, actions }: ContentProps) => {
+const HelpBody = ({ content, canCall, isOffline, clock, actions, otherCountryLinks }: ContentProps) => {
   const { t } = useTranslation()
 
   if (content.kind === 'notCovered') {
     return (
       <View style={styles.body} testID="needHelp.state.notCovered">
         <View style={styles.block}>
+          {otherCountryLinks ? <AppText testID="needHelp.country.otherShowing">{t('help.country.otherShowing')}</AppText> : null}
           <AppText>{t('help.fallback.text')}</AppText>
           <AppText accessibilityLabel={t('help.fallback.usually112', { number: spokenDigits(fallbackEmergencyNumber) })}>
             {t('help.fallback.usually112', { number: unbreakable(fallbackEmergencyNumber) })}
@@ -158,6 +162,7 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions }: ContentProps)
         </View>
         <EmergencyBlock number={content.emergency} canCall={canCall} actions={actions} secondEmergency={null} />
         <DirectoryLink actions={actions} url={content.directoryUrl} />
+        {otherCountryLinks}
         <TrustSection actions={actions} />
       </View>
     )
@@ -259,15 +264,15 @@ const CountryList = ({ region, onPick }: CountryListProps) => {
   )
 }
 
-type OtherShowingProps = { region: string | null; onUseRegion: () => void; onChange: () => void }
+type OtherCountryLinksProps = { region: string | null; onUseRegion: () => void; onChange: () => void }
 
-// While "Another country" is the saved choice: says so, with both ways out at the top of the screen.
-const OtherCountryShowing = ({ region, onUseRegion, onChange }: OtherShowingProps) => {
+// While "Another country" is the saved choice (Hirao's #171 review): both ways out, inside the 3.1 body directly under
+// the directory button, so nothing but the one line sits above the emergency button.
+const OtherCountryLinks = ({ region, onUseRegion, onChange }: OtherCountryLinksProps) => {
   const { t } = useTranslation()
   const phoneRegionLabel = usePhoneRegionLabel({ region })
   return (
-    <View style={styles.block} testID="needHelp.country.otherShowing">
-      <AppText>{t('help.country.otherShowing')}</AppText>
+    <View style={styles.block} testID="needHelp.country.otherShowing.links">
       <TextLink role="button" label={t('help.country.change')} onPress={onChange} testID="needHelp.country.change" />
       <TextLink role="button" label={phoneRegionLabel} onPress={onUseRegion} testID="needHelp.country.otherShowing.useRegion" />
     </View>
@@ -286,45 +291,19 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
   const isOffline = useIsOffline()
-  // The saved country from memory (read at app start) on the first frame; the phone's region when nothing is saved,
-  // or while the saved value is still unknown, so the emergency button never waits.
+  // Read once, never switch under a thumb (need-help.md 3.1; T14 (e)). The saved country from memory (read at app
+  // start) on the first frame; the phone's region when nothing is saved or the saved value isn't known yet (the 3.1
+  // fallback when the region isn't known either). Only the person's own pick changes the country while it's open.
   const [country, setCountry] = useState(() => services.savedCountryNow() ?? countryFromRegion(services.region))
-  const hasPickedCountry = useRef(false)
-  // A saved country that arrives while a finger is on the screen waits until it lifts: a press that started on the
-  // shown layout completes with the number shown.
-  const isTouching = useRef(false)
-  const pendingCountry = useRef<string | undefined>(undefined)
   const [isPickingCountry, setIsPickingCountry] = useState(false)
   // Until the phone answers, assume it can call: the emergency button must never wait.
   const [canCall, setCanCall] = useState(true)
 
-  // Only when memory didn't have it (no synchronous read, or it failed). A failed read keeps the phone's region (and
-  // so the 3.1 fallback when that isn't known); a pick made before the answer wins.
+  // Memory didn't have it (the synchronous read failed): read it now only to fill memory for the next open. The
+  // answer never changes this open.
   useEffect(() => {
-    if (services.savedCountryNow() !== undefined) return undefined
-    let isActive = true
-    services.readSavedCountry().then(
-      (saved) => {
-        if (!isActive || saved === null || hasPickedCountry.current) return
-        if (isTouching.current) pendingCountry.current = saved
-        else setCountry(saved)
-      },
-      () => undefined,
-    )
-    return () => {
-      isActive = false
-    }
+    if (services.savedCountryNow() === undefined) services.readSavedCountry().catch(() => undefined)
   }, [services])
-
-  const onTouchStart = () => {
-    isTouching.current = true
-  }
-  const onTouchEnd = () => {
-    isTouching.current = false
-    const pending = pendingCountry.current
-    pendingCountry.current = undefined
-    if (pending !== undefined && !hasPickedCountry.current) setCountry(pending)
-  }
 
   useEffect(() => {
     let isActive = true
@@ -360,8 +339,6 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
   const isOtherCountry = country === anotherCountry
   // A failed save still shows the pick for this visit (memory holds it for this app run); nothing to tell the person.
   const pickCountry = (pick: CountryPick) => {
-    hasPickedCountry.current = true
-    pendingCountry.current = undefined
     setIsPickingCountry(false)
     const saved = pick.kind === 'country' ? pick.country : pick.kind === 'another' ? anotherCountry : null
     setCountry(saved ?? countryFromRegion(services.region))
@@ -369,13 +346,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
   }
 
   return (
-    <View
-      style={[styles.screen, { backgroundColor: themeColors.background }]}
-      onTouchStart={onTouchStart}
-      onTouchEnd={onTouchEnd}
-      onTouchCancel={onTouchEnd}
-      testID="needHelp.screen"
-    >
+    <View style={[styles.screen, { backgroundColor: themeColors.background }]} testID="needHelp.screen">
       <View style={[styles.topBar, { paddingTop: insets.top }]}>
         <Pressable
           accessibilityRole="button"
@@ -393,13 +364,21 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
         <AppText variant="title" testID="needHelp.title">
           {t('help.title')}
         </AppText>
-        {isOtherCountry && !isPickingCountry ? (
-          <OtherCountryShowing region={services.region} onUseRegion={() => pickCountry({ kind: 'phoneRegion' })} onChange={() => setIsPickingCountry(true)} />
-        ) : null}
         {isPickingCountry ? (
           <CountryList region={services.region} onPick={pickCountry} />
         ) : (
-          <HelpBody content={content} canCall={canCall} isOffline={isOffline} clock={clock} actions={actions} />
+          <HelpBody
+            content={content}
+            canCall={canCall}
+            isOffline={isOffline}
+            clock={clock}
+            actions={actions}
+            otherCountryLinks={
+              isOtherCountry ? (
+                <OtherCountryLinks region={services.region} onUseRegion={() => pickCountry({ kind: 'phoneRegion' })} onChange={() => setIsPickingCountry(true)} />
+              ) : undefined
+            }
+          />
         )}
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="needHelp.footer" style={[styles.footer, { color: themeColors.secondaryText }]}>
           {t('help.footer')}

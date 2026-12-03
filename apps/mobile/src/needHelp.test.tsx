@@ -346,8 +346,8 @@ describe('the saved country (11.1, T14)', () => {
   })
 
   it('opens on the saved country instead of the phone region', async () => {
-    await renderHelp({ region: 'GB', readSavedCountry: jest.fn(async () => 'JP') })
-    expect(await screen.findByText('よりそいホットライン')).toBeTruthy()
+    await renderHelp({ region: 'GB', savedCountryNow: () => 'JP' })
+    expect(screen.getByText('よりそいホットライン')).toBeTruthy()
     expect(screen.queryByText('Samaritans')).toBeNull()
   })
 
@@ -414,7 +414,7 @@ describe('the saved country (11.1, T14)', () => {
 })
 
 // Founder, 3 Dec: "Another country" is remembered as ZZ; the saved country is in memory from app start, so the screen
-// has it on its first frame; a press is never changed under the finger. Hirao (EF4): ZZ is never a crisis country.
+// has it on its first frame, and an open never switches country by itself. Hirao (EF4): ZZ is never a crisis country.
 describe('ZZ and the saved country in memory (founder, 3 Dec)', () => {
   const memoryStore = (entries: Array<[string, string]> = []) => {
     const secure = new Map(entries)
@@ -504,7 +504,7 @@ describe('ZZ and the saved country in memory (founder, 3 Dec)', () => {
     await fireEvent.press(screen.getByTestId('needHelp.directory'))
     expect(services.openUrl).toHaveBeenCalledWith('https://findahelpline.com/')
 
-    // Both ways out are at the top; "Use my phone's region (United Kingdom)" clears it.
+    // Both ways out, under the directory button; "Use my phone's region (United Kingdom)" clears it.
     expect(screen.getByTestId('needHelp.country.change')).toBeTruthy()
     expect(screen.getByText("Use my phone's region (United Kingdom)")).toBeTruthy()
     await fireEvent.press(screen.getByTestId('needHelp.country.otherShowing.useRegion'))
@@ -537,26 +537,82 @@ describe('ZZ and the saved country in memory (founder, 3 Dec)', () => {
     expect(screen.getByTestId('needHelp.emergency.call')).toBeTruthy()
   })
 
-  it('a press that started on the shown layout completes with the number shown; the saved country follows after', async () => {
-    let answer: (value: string | null) => void = () => undefined
-    const readSavedCountry = jest.fn(
-      () =>
-        new Promise<string | null>((resolve) => {
-          answer = resolve
-        }),
-    )
-    const { services } = await renderHelp({ region: 'GB', readSavedCountry })
-    await fireEvent(screen.getByTestId('needHelp.screen'), 'touchStart')
-    await act(async () => {
-      answer('JP')
+  // need-help.md 3.1 "Read once, never switch under a thumb", T14 (e); Hirao's #171 review.
+  it('a late saved value does not change this open; the next open shows it', async () => {
+    const store = memoryStore([[needHelpCountryKey, 'JP']])
+    // The synchronous read fails, so memory is unknown at the first open and the async read fills it.
+    const memory = createSavedCountryMemory(store, () => {
+      throw new Error('keychain busy')
     })
-    // Still the UK layout under the finger, and the button is enabled.
+    const change: Partial<NeedHelpServices> = { region: 'GB', savedCountryNow: memory.now, readSavedCountry: jest.fn(memory.read), saveCountry: jest.fn(memory.save) }
+    const { services } = await renderHelp(change)
+    await waitFor(() => expect(memory.now()).toBe('JP'))
+    await act(async () => undefined)
+
+    // This open stays on the region it drew first; the Call button is enabled and calls that number.
     expect(screen.getByText('Samaritans')).toBeTruthy()
+    expect(screen.queryByText('よりそいホットライン')).toBeNull()
     expect(screen.getByTestId('needHelp.emergency.call')).not.toBeDisabled()
     await fireEvent.press(screen.getByTestId('needHelp.emergency.call'))
     expect(services.openUrl).toHaveBeenCalledWith('tel:999')
-    await fireEvent(screen.getByTestId('needHelp.screen'), 'touchEnd')
+    await screen.unmount()
+
+    await renderHelp(change)
     expect(screen.getByText('よりそいホットライン')).toBeTruthy()
+  })
+
+  // Hirao's #171 review: only the one line sits above the emergency button; the links are under the directory.
+  it('with ZZ saved, nothing but the one line is added above the emergency button (360x800, default text)', async () => {
+    // Every text and test ID drawn before the emergency button, in order.
+    const above = (): string[] => {
+      const items: string[] = []
+      let reached = false
+      const walk = (node: unknown): void => {
+        if (reached || node === null || node === undefined) return
+        if (typeof node === 'string') {
+          items.push(node)
+          return
+        }
+        if (Array.isArray(node)) {
+          node.forEach(walk)
+          return
+        }
+        const element = node as { props: { testID?: string }; children: unknown[] | null }
+        if (element.props.testID === 'needHelp.emergency.call') {
+          reached = true
+          return
+        }
+        if (element.props.testID) items.push(`#${element.props.testID}`)
+        walk(element.children)
+      }
+      walk(screen.toJSON())
+      return items
+    }
+
+    await renderHelp({ region: null, savedCountryNow: () => null })
+    const withoutZz = above()
+    await screen.unmount()
+    await renderHelp({ region: null, savedCountryNow: () => 'ZZ' })
+    const withZz = above()
+
+    expect(withZz.filter((item) => !withoutZz.includes(item))).toEqual([
+      '#needHelp.country.otherShowing',
+      'You chose another country, so this page shows general help.',
+    ])
+    expect(withoutZz.every((item) => withZz.includes(item))).toBe(true)
+    expect(withZz).not.toContain('#needHelp.country.change')
+    expect(withZz).not.toContain('#needHelp.country.otherShowing.useRegion')
+
+    // The two links come directly after the directory button (before "Talk to someone you trust"), and the bottom
+    // "Change country" is not drawn again.
+    const ids = JSON.stringify(screen.toJSON())
+      .match(/"testID":"[^"]+"/g)
+      ?.map((match) => match.slice(10, -1)) ?? []
+    const at = (id: string) => ids.indexOf(id)
+    expect(at('needHelp.directory')).toBeGreaterThan(at('needHelp.emergency.call'))
+    expect(at('needHelp.country.otherShowing.links')).toBeGreaterThan(at('needHelp.directory'))
+    expect(at('needHelp.country.otherShowing.links')).toBeLessThan(at('needHelp.trust'))
+    expect(ids.filter((id) => id === 'needHelp.country.change')).toHaveLength(1)
   })
 
   it('"Use my phone\'s region" has no brackets when the region is unknown, and names a region off the list', async () => {
