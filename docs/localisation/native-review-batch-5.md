@@ -284,7 +284,7 @@ Sulaman: nothing for you here unless a reviewer changes a button label. If that 
 
 ### 12.4 Glossary
 
-- **Renumbering:** batch 4 section 10.4 proposed **G107** for quoting a button name. G107 and G108 are now "vape-free" and "vape-free days" (#140). The quote-mark entry becomes **G109** when the AZ reviewer answers batch 4 Q7 (and Q10 here). I've corrected batch 4.
+- **Renumbering:** batch 4 section 10.4 proposed **G107** for quoting a button name. G107 and G108 are now "vape-free" and "vape-free days" (#140). The quote-mark entry becomes **G109** when the AZ reviewer answers batch 4 Q7 (and Q10 here). I've corrected batch 4. **Update 3 Dec:** G109 is now in the glossary (1.9) as `proposed`; the AZ «…» choice still waits for these answers.
 - **G53 note:** after the reviewers answer Q2, I'll add to G53 whether 「禁煙プラン」 is fine for vapers.
 - **G24 note:** after Q3, I'll add "Don't use 'başlanğıc səviyyəsi' for points; it reads as the level name" to G24's notes.
 
