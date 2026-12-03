@@ -219,13 +219,14 @@ select results_eq(
      where user_id = '11111111-1111-1111-1111-111111111111' and day = '2026-11-29' $$,
   $$ values (null::smallint, null::smallint, null::text, '{}'::jsonb) $$,
   'a score snapshot tombstone keeps only its day');
-insert into public.tobacco (user_id, status, quit_date, products, smoking_at_home, deleted) values
-  ('11111111-1111-1111-1111-111111111111', 'former', '2020-01-01', '{cigarettes}', false, true);
+insert into public.tobacco (user_id, status, quit_date, products, smoking_at_home, answered_on, stopped_ago, deleted)
+  values ('11111111-1111-1111-1111-111111111111', 'former', '2020-01-01', '{cigarettes}', false, '2026-11-20', '5to15',
+          true);
 select results_eq(
-  $$ select status, quit_date, products, smoking_at_home from public.tobacco
+  $$ select status, quit_date, products, smoking_at_home, answered_on, stopped_ago from public.tobacco
      where user_id = '11111111-1111-1111-1111-111111111111' $$,
-  $$ values (null::text, null::date, '{}'::text[], null::boolean) $$,
-  'a tobacco tombstone keeps nothing');
+  $$ values (null::text, null::date, '{}'::text[], null::boolean, null::date, null::text) $$,
+  'a tobacco tombstone keeps nothing (no quit date, answer date or "when did you stop")');
 insert into public.health_numbers (id, user_id, number_type, value, value_secondary, unit, measured_on, source) values
   ('d1900000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'blood_pressure', 128, 82, 'mmHg',
    '2026-11-29', 'manual');
