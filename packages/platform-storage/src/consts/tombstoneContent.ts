@@ -209,7 +209,7 @@ export const migration10Statements = (): string[] => [
 // CHECK (deleted = 1 OR status IS NOT NULL) keeps it required on a live row, as on the server (#158). One live row.
 // `quit_date` is set only while a plan is active (`quitting`) or after one finished (`former`). `answered_on` is the
 // check-in day of the last real tobacco answer (the 13-month re-check, scoring spec 5); `stopped_ago` is the onboarding
-// "when did you stop" bucket. Both wait on the server columns (Gunduz) before this table syncs.
+// "when did you stop" bucket. Both are server columns too (#165); the table syncs from migration 12.
 export const migration11Statements = (): string[] => [
   `CREATE TABLE tobacco (
      id TEXT PRIMARY KEY NOT NULL,

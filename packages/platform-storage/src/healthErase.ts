@@ -85,7 +85,8 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     for (const table of localHealthTables) await transaction.run(`DELETE FROM "${table}"`)
     const placeholders = localHealthTables.map(() => '?').join(', ')
     await transaction.run(`DELETE FROM sync_outbox WHERE table_name IN (${placeholders})`, [...localHealthTables])
-    const keys = localHealthTables.flatMap(cursorKeys)
+    // The untouched tobacco copy's mark goes with the row (tobaccoRepository.ts).
+    const keys = [...localHealthTables.flatMap(cursorKeys), 'tobacco.copyPending']
     await transaction.run(`DELETE FROM sync_state WHERE key IN (${keys.map(() => '?').join(', ')})`, keys)
     // Back to unanswered, never "No": Activity asks again before it scores steps.
     await transaction.run('UPDATE profile SET wheelchair = NULL WHERE wheelchair IS NOT NULL')

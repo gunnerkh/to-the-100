@@ -159,3 +159,30 @@ describe('quit mode: the quit date scores 0, points start on the next check-in d
     expect(quitDateForToday(new Date(2026, 11, 3, 4, 0))).toBe('2026-12-03')
   })
 })
+
+describe('the tobacco row is the scoring base (architecture 6.3; Hirao, #167 review)', () => {
+  const cigarettes: OnboardingAnswers = { ...emptyAnswers, tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], smokeAtHome: false } }
+  const tobaccoPoints = (result: ReturnType<typeof calculateCheckInScore>) =>
+    pillar(result, 'smokeFree')?.components.find((part) => part.id === 'tobaccoStatus')?.earned
+  const vapeOnlyRow = { status: 'current' as const, quitDate: null, products: ['vape'], smokingAtHome: false, answeredOn: '2026-11-25', stoppedAgo: null }
+
+  it('a pulled vape-only row scores 3 on a phone whose onboarding said cigarettes', () => {
+    expect(tobaccoPoints(calculateCheckInScore(cigarettes, [], context))).toBe(0)
+    expect(tobaccoPoints(calculateCheckInScore(cigarettes, [], { ...context, tobaccoRow: vapeOnlyRow }))).toBe(3)
+  })
+
+  it('reads the years since quitting from stopped_ago and smoking at home from the row', () => {
+    const former = { ...vapeOnlyRow, status: 'former' as const, products: [], stoppedAgo: 'over15', smokingAtHome: true }
+    const fromRow = calculateCheckInScore(cigarettes, [], { ...context, tobaccoRow: former })
+    const fromAnswer = calculateCheckInScore(
+      { ...emptyAnswers, tobacco: { ...emptyTobacco, status: 'usedTo', stoppedAgo: 'over15', smokeAtHome: true } },
+      [],
+      context,
+    )
+    expect(pillar(fromRow, 'smokeFree')?.components).toEqual(pillar(fromAnswer, 'smokeFree')?.components)
+  })
+
+  it('without a row (before the first pull, or no health-data consent) the onboarding answer stays the base', () => {
+    expect(tobaccoPoints(calculateCheckInScore(cigarettes, [], { ...context, tobaccoRow: null }))).toBe(0)
+  })
+})

@@ -285,6 +285,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         fallbackPillar: fallbackFocusPillar(answers),
         typicalDay: weekly.data.typicalDay,
         wheelchair: answers.profile.wheelchair === true,
+        hasActiveQuitPlan: quitMode,
       }
     : null
 

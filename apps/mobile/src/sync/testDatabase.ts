@@ -1,6 +1,6 @@
 // Test helper only: nothing in the app imports this file. The same idea as platform-storage's
 // testing/testDatabase.ts, which other packages cannot import (package entry points only).
-import { migrations, runMigrations, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
+import { migrations, runMigrations, type Migration, type SqlDatabase, type SqlParams } from '@tothe100/platform-storage'
 import initSqlJs from 'sql.js'
 import type { Database } from 'sql.js'
 
@@ -47,10 +47,10 @@ const wrap = (database: Database): SqlDatabase => {
 
 let sqlJs: Awaited<ReturnType<typeof initSqlJs>> | undefined
 
-/** An in-memory phone database (not encrypted) with every migration applied. */
-export const openTestDatabase = async (): Promise<SqlDatabase> => {
+/** An in-memory phone database (not encrypted) with every migration applied, or only the first ones given. */
+export const openTestDatabase = async (applied: readonly Migration[] = migrations): Promise<SqlDatabase> => {
   sqlJs ??= await initSqlJs()
   const db = wrap(new sqlJs.Database())
-  await runMigrations(db, migrations)
+  await runMigrations(db, applied)
   return db
 }

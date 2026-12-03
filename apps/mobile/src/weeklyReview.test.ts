@@ -1,12 +1,15 @@
+import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { checkInRecord } from './checkInTestHarness'
 import { focusIdeaById } from './consts'
 import {
+  canCarryFocusForward,
   catchUpQuestionFor,
   currentFocusFor,
   dismissedPillarsFor,
   emptyLocalState,
   firstReviewDayFor,
+  focusAreasFor,
   focusToSave,
   ideasFor,
   isFirstReview,
@@ -22,8 +25,10 @@ import {
   skippedWeekFor,
   socialDaysPatch,
   stepLineFor,
+  suggestedAreaFor,
   wentWellLines,
   withCatchUpOffered,
+  type FocusChoice,
   type WeekFacts,
 } from './weeklyReview'
 import { weeklyScoringSources } from './weeklyReviewScore'
@@ -313,3 +318,69 @@ describe('score input mapping', () => {
   })
 })
 
+
+describe('weekly focus and the quit plan (scoring spec 9, vape quit-plan ruling 3)', () => {
+  const pillar = (id: PillarId, weight: number, fraction: number, level: PillarResult['level'] = 'good'): PillarResult => ({
+    id,
+    weight,
+    measured: true,
+    earned: weight * fraction,
+    available: weight,
+    fraction,
+    level,
+    components: [],
+    progress: null,
+  })
+  // Smoke-free has the most to gain: a former smoker in a plan after the quit date (no `quitPlan` level).
+  const result = (smokeFreeLevel: PillarResult['level'] = 'good'): ScoreResult => ({
+    score: 60,
+    measuredCount: 3,
+    totalPillars: 11,
+    configVersion: '1',
+    pillars: [pillar('smokeFree', 13, 0.3, smokeFreeLevel), pillar('sleep', 12, 0.5), pillar('mood', 6, 0.5)],
+  })
+  const order: PillarId[] = ['sleep', 'mood', 'smokeFree']
+
+  it('suggests and offers Smoke-free without a plan', () => {
+    expect(suggestedAreaFor(result(), [], null)).toBe('smokeFree')
+    expect(focusAreasFor(result(), order)).toEqual(['sleep', 'mood', 'smokeFree'])
+  })
+
+  it('leaves Smoke-free out while a plan is active, in every phase, and never falls back to it', () => {
+    expect(suggestedAreaFor(result(), [], 'smokeFree', true)).toBe('sleep')
+    expect(focusAreasFor(result(), order, true)).toEqual(['sleep', 'mood'])
+    const onlySmokeFree: ScoreResult = { ...result(), pillars: [pillar('smokeFree', 13, 0.3)] }
+    expect(suggestedAreaFor(onlySmokeFree, [], 'smokeFree', true)).toBeNull()
+  })
+
+  describe('an existing Smoke-free focus finishes its week and is never carried on (section 8; Halimat, #167)', () => {
+    const smokeFreeFocus = focusRow('2026-11-23', { pillar: 'smokeFree', action: 'smokeFree.cravingPlan', progressDays: 3 })
+    const save = (choice: FocusChoice, hasActiveQuitPlan: boolean, current: FocusRecord = smokeFreeFocus) =>
+      focusToSave(choice, { focusWeekStart: '2026-11-30', current, suggested: 'sleep', hasActiveQuitPlan })
+
+    it('(a) no "Keep this week\'s focus" for a Smoke-free focus while a plan is active', () => {
+      expect(canCarryFocusForward(smokeFreeFocus, true)).toBe(false)
+      expect(canCarryFocusForward(smokeFreeFocus, false)).toBe(true)
+      expect(canCarryFocusForward(focusRow('2026-11-23'), true)).toBe(true)
+      expect(canCarryFocusForward(null, false)).toBe(false)
+      expect(save({ kind: 'keep' }, true)).toBeNull()
+    })
+
+    it('(b) nothing ticked writes no row while a plan is active; without a plan it is copied as before', () => {
+      expect(save({ kind: 'none' }, true)).toBeNull()
+      expect(save({ kind: 'none' }, false)).toMatchObject({ weekStart: '2026-11-30', pillar: 'smokeFree', action: 'smokeFree.cravingPlan', progressDays: 0 })
+      expect(save({ kind: 'none' }, true, focusRow('2026-11-23'))).toMatchObject({ pillar: 'activity', action: 'activity.walkAfterDinner' })
+    })
+
+    it('a ticked idea is still saved while a plan is active', () => {
+      const idea = focusIdeaById('sleep.sameBedtime')
+      if (!idea) throw new Error('missing idea')
+      expect(save({ kind: 'idea', idea }, true)).toMatchObject({ pillar: 'sleep', action: 'sleep.sameBedtime' })
+    })
+  })
+
+  it('leaves Smoke-free out for a current smoker (level quitPlan) with or without a plan', () => {
+    expect(suggestedAreaFor(result('quitPlan'), [], null)).toBe('sleep')
+    expect(focusAreasFor(result('quitPlan'), order)).toEqual(['sleep', 'mood'])
+  })
+})

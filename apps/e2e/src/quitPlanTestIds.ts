@@ -25,7 +25,7 @@ export const quitPlanIdsAwaitingApp: Readonly<Record<string, string>> = {
  * Gated like the seed link (`__DEV__` and EXPO_PUBLIC_E2E_SEED=1, otherwise Home); a release build never reads it.
  */
 export const quitPlanDebugLinksAwaitingApp: Readonly<Record<string, string>> = {
-  'seed-quit-plan': 'seed for quit-plan phases, vaper points and the anniversary (finding QF1)',
+  // Emptied by Sulaman's quit-plan sync PR: `seed-quit-plan` is apps/mobile/src/app/debug/seed-quit-plan.tsx.
 }
 
 /** Values and parameters of the seed-quit-plan link (see above). */

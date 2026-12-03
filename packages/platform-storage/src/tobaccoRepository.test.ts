@@ -5,7 +5,8 @@ import { tombstoneContent } from './consts/tombstoneContent'
 import { exportLocalData } from './exportLocalData'
 import { eraseHealthData, localTableClasses } from './healthErase'
 import { runMigrations } from './runMigrations'
-import { createTobaccoRepository, type TobaccoInput } from './tobaccoRepository'
+import { createSyncOutboxRepository } from './syncOutboxRepository'
+import { createTobaccoRepository, type TobaccoInput, type TobaccoRowSyncRecord } from './tobaccoRepository'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase
@@ -79,5 +80,210 @@ describe('tobacco (architecture 6.3, migration 11)', () => {
     await repository.save(smoker, options())
     await eraseHealthData(db, { at: '2026-12-03T11:00:00.000Z', serverErasePending: false })
     expect((await db.getFirst<{ n: number }>('SELECT count(*) AS n FROM tobacco'))?.n).toBe(0)
+  })
+})
+
+const outboxOf = async (database: SqlDatabase) =>
+  (await createSyncOutboxRepository(database).peek(100)).map(({ table, id, operation, record }) => ({ table, id, operation, record }))
+
+const quitting: TobaccoInput = {
+  status: 'quitting',
+  quitDate: '2026-12-04',
+  products: ['vape', 'heatedTobacco'],
+  smokingAtHome: true,
+  answeredOn: '2026-11-20',
+  stoppedAgo: null,
+}
+
+const wire = (overrides: Partial<TobaccoRowSyncRecord> = {}): TobaccoRowSyncRecord => ({
+  id: 'server-1',
+  updatedAt: '2026-12-03T10:00:00.123456+00:00',
+  deleted: false,
+  deviceId: 'device-2',
+  status: 'current',
+  quitDate: null,
+  products: ['cigarettes'],
+  smokingAtHome: false,
+  answeredOn: '2026-11-25',
+  stoppedAgo: null,
+  ...overrides,
+})
+
+describe('tobacco sync (architecture 6.3, migration 12)', () => {
+  it('queues the first save as an insert and later saves into the same entry, in the wire shape', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.save(smoker, options())
+    await repository.save(quitting, options('2026-12-03T10:00:00.000Z'))
+    expect(await outboxOf(db)).toEqual([
+      {
+        table: 'tobacco',
+        id: 't-1',
+        operation: 'insert',
+        record: {
+          id: 't-1',
+          updatedAt: '2026-12-03T10:00:00.000Z',
+          deleted: false,
+          deviceId: 'device-1',
+          status: 'quitting',
+          quitDate: '2026-12-04',
+          products: ['vape', 'heatedTobacco'],
+          smokingAtHome: true,
+          answeredOn: '2026-11-20',
+          stoppedAgo: null,
+        },
+      },
+    ])
+  })
+
+  it('queues an update for a row the server already has', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.putSyncRecords([wire()])
+    await repository.save({ ...smoker, smokingAtHome: null }, options())
+    expect(await outboxOf(db)).toEqual([
+      expect.objectContaining({ id: 'server-1', operation: 'update', record: expect.objectContaining({ smokingAtHome: null }) }),
+    ])
+  })
+
+  it('round-trips products (JSON text) and smoking at home (0/1) through the wire record', async () => {
+    const repository = createTobaccoRepository(db)
+    for (const smokingAtHome of [true, false, null]) {
+      const record = wire({ status: 'quitting', quitDate: '2026-12-04', products: ['vape', 'cigarettes'], smokingAtHome, updatedAt: `2026-12-03T1${smokingAtHome === null ? 2 : smokingAtHome ? 0 : 1}:00:00+00:00` })
+      await repository.putSyncRecords([record])
+      expect((await repository.getSyncRecords(['server-1'])).get('server-1')).toEqual(record)
+      const stored = await db.getFirst<{ products: string; smoking_at_home: number | null }>("SELECT products, smoking_at_home FROM tobacco WHERE id = 'server-1'")
+      expect(stored).toEqual({ products: '["vape","cigarettes"]', smoking_at_home: smokingAtHome === null ? null : smokingAtHome ? 1 : 0 })
+    }
+    expect(await repository.load()).toMatchObject({ id: 'server-1', products: ['vape', 'cigarettes'], smokingAtHome: null })
+  })
+
+  it('keeps one live row: a pulled row replaces a local row with nothing waiting, and waits behind one that has', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.save(smoker, options())
+    // The local row has a waiting insert: the pulled row is skipped (the push is rekeyed onto it on the server).
+    await repository.putSyncRecords([wire()])
+    expect(await repository.load()).toMatchObject({ id: 't-1' })
+
+    await createSyncOutboxRepository(db).discard([{ table: 'tobacco', id: 't-1' }])
+    await repository.putSyncRecords([wire()])
+    expect(await repository.load()).toMatchObject({ id: 'server-1', answeredOn: '2026-11-25' })
+    expect(await db.getFirst("SELECT deleted, status FROM tobacco WHERE id = 't-1'")).toEqual({ deleted: 1, status: null })
+  })
+
+  it('stores a pulled tombstone empty and loads no row; a later live row takes the slot', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.putSyncRecords([wire({ status: 'quitting', quitDate: '2026-12-04' })])
+    await repository.putSyncRecords([wire({ deleted: true, status: null, quitDate: null, products: [], smokingAtHome: null, answeredOn: null })])
+    expect(await repository.load()).toBeNull()
+    expect((await repository.getSyncRecords(['server-1'])).get('server-1')).toMatchObject({ deleted: true, status: null, products: [] })
+
+    await repository.putSyncRecords([wire({ id: 'server-2' })])
+    expect(await repository.load()).toMatchObject({ id: 'server-2' })
+    expect(await repository.listIds()).toEqual(expect.arrayContaining(['server-1', 'server-2']))
+  })
+
+  it('markDeleted tombstones without queueing; removeRecords deletes the rekeyed id', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.putSyncRecords([wire()])
+    await repository.markDeleted(['server-1'])
+    expect(await repository.load()).toBeNull()
+    await repository.removeRecords(['server-1'])
+    expect(await repository.listIds()).toEqual([])
+    expect(await outboxOf(db)).toEqual([])
+  })
+})
+
+const pendingMark = async (database: SqlDatabase) =>
+  (await database.getFirst<{ value: string }>("SELECT value FROM sync_state WHERE key = 'tobacco.copyPending'"))?.value ?? null
+
+describe('the onboarding copy waits for the first complete pull (Hirao, #167 review)', () => {
+  it('stores the copy on the phone only, marked, and never over a live row', async () => {
+    const repository = createTobaccoRepository(db)
+    expect(await repository.saveOnboardingCopy(smoker, options())).toBe(true)
+    expect(await repository.load()).toMatchObject({ id: 't-1', status: 'current' })
+    expect(await outboxOf(db)).toEqual([])
+    expect(await pendingMark(db)).toBe('t-1')
+    expect(await repository.saveOnboardingCopy(quitting, options())).toBe(false)
+    expect(await repository.load()).toMatchObject({ id: 't-1', status: 'current' })
+  })
+
+  it('no server row: settling queues the copy as an insert and clears the mark', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    expect(await repository.settleOnboardingCopy()).toBe('queued')
+    expect(await outboxOf(db)).toEqual([expect.objectContaining({ id: 't-1', operation: 'insert' })])
+    expect(await pendingMark(db)).toBeNull()
+    expect(await repository.settleOnboardingCopy()).toBe('none')
+  })
+
+  it('a pulled server row is the answer: the copy is dropped with no outbox entry', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    await repository.putSyncRecords([wire({ status: 'quitting', quitDate: '2026-12-04' })])
+    expect(await repository.settleOnboardingCopy()).toBe('dropped')
+    expect(await repository.load()).toMatchObject({ id: 'server-1', status: 'quitting' })
+    expect(await repository.listIds()).toEqual(['server-1'])
+    expect(await outboxOf(db)).toEqual([])
+    expect(await pendingMark(db)).toBeNull()
+  })
+
+  it('a real write on the copy is queued as an insert at once and clears the mark', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    await repository.save(quitting, options('2026-12-03T10:00:00.000Z'))
+    expect(await outboxOf(db)).toEqual([expect.objectContaining({ id: 't-1', operation: 'insert', record: expect.objectContaining({ status: 'quitting' }) })])
+    expect(await pendingMark(db)).toBeNull()
+    expect(await repository.settleOnboardingCopy()).toBe('none')
+  })
+
+  it('the health erase clears the mark with the row', async () => {
+    const repository = createTobaccoRepository(db)
+    await repository.saveOnboardingCopy(smoker, options())
+    await eraseHealthData(db, { at: '2026-12-03T11:00:00.000Z', serverErasePending: false })
+    expect(await pendingMark(db)).toBeNull()
+  })
+})
+
+describe('migration 12: the live row stored before sync waits for the first pull', () => {
+  const atVersion11 = async () => {
+    const database = await openMemoryDatabase()
+    await runMigrations(database, migrations.slice(0, 11))
+    return database
+  }
+
+  it('marks the live row as an untouched copy and queues nothing', async () => {
+    const database = await atVersion11()
+    await createTobaccoRepository(database).save(quitting, options())
+    await database.run("INSERT INTO tobacco (id, updated_at, deleted) VALUES ('t-gone', '2026-11-01T00:00:00.000Z', 1)")
+    await database.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
+
+    await runMigrations(database, migrations)
+
+    expect(await outboxOf(database)).toEqual([])
+    expect(await pendingMark(database)).toBe('t-1')
+  })
+
+  it('a server row then wins over the marked row; without one the row is queued once', async () => {
+    const withServer = await atVersion11()
+    await createTobaccoRepository(withServer).save(quitting, options())
+    await withServer.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
+    await runMigrations(withServer, migrations)
+    const repository = createTobaccoRepository(withServer)
+    await repository.putSyncRecords([wire()])
+    expect(await repository.settleOnboardingCopy()).toBe('dropped')
+    expect(await repository.load()).toMatchObject({ id: 'server-1', status: 'current' })
+    expect(await outboxOf(withServer)).toEqual([])
+
+    const alone = await atVersion11()
+    await createTobaccoRepository(alone).save(quitting, options())
+    await alone.run("DELETE FROM sync_outbox WHERE table_name = 'tobacco'")
+    await runMigrations(alone, migrations)
+    expect(await createTobaccoRepository(alone).settleOnboardingCopy()).toBe('queued')
+    expect(await outboxOf(alone)).toEqual([expect.objectContaining({ id: 't-2', operation: 'insert', record: expect.objectContaining({ status: 'quitting', products: ['vape', 'heatedTobacco'], smokingAtHome: true }) })])
+  })
+
+  it('marks nothing on an install without a row', async () => {
+    const database = await atVersion11()
+    await runMigrations(database, migrations)
+    expect(await pendingMark(database)).toBeNull()
   })
 })
