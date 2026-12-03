@@ -1,12 +1,12 @@
 # After a tap on the Export my data row (the delete links only open that row, Dr. Fatima H6): "Preparing…" goes, the phone's
-# share sheet opens, and Back closes it without sharing. The parts follow Sulaman's ExportLine (#147): `<id>.preparing`
-# while the file is built, `<id>.tryAgain` when it failed. The share sheet is the system's, so only its file name is
+# share sheet opens, and Back closes it without sharing. The row's parts (other-screens "Export my data"):
+# `<id>.preparingLine` while the file is built, `<id>.tryAgain` when it failed. The share sheet is the system's, so only its file name is
 # asserted, and only on Android (its preview shows the name). iOS: by hand (export test plan EX5).
 appId: com.tothe100.app
 ---
 - extendedWaitUntil:
     notVisible:
-      id: me.privacy.export.preparing
+      id: me.privacy.export.preparingLine
     timeout: 15000
 - assertNotVisible:
     id: me.privacy.export.tryAgain

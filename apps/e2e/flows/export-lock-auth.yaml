@@ -40,7 +40,7 @@ env:
     timeout: 10000
 - runFlow: subflows/open-export.yaml
 - assertNotVisible:
-    id: me.privacy.export.preparing
+    id: me.privacy.export.preparingLine
 - assertNotVisible:
     id: me.privacy.export.tryAgain
 - assertVisible:
