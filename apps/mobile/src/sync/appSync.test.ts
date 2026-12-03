@@ -315,11 +315,11 @@ describe('createAppSync', () => {
     const focusRow = { id: '55555555-5555-4555-8555-555555555555', week_start: '2026-12-01', pillar: 'sleep', action: 'sleep.sameBedtime', progress_days: 10, dismissed_pillars: ['activity'], updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
     const page = (record: unknown, cursor: string) => ({ records: [record], next_cursor: cursor, has_more: false })
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), page(focusRow, 'f1')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), empty, page(focusRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -463,7 +463,7 @@ describe('screens reload after a pull', () => {
   const foodRow = { id: '88888888-8888-4888-8888-888888888888', day, good_groups: ['fruit'], limit_groups: [], source: 'photo', updated_at: pulledAt, deleted: false, device_id: 'other' }
 
   it('tells the weekly review store once per pulled table, and its next load has the pulled week and focus', async () => {
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, page(weeklyRow, 'w1'), empty, page(focusRow, 'f1')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, page(weeklyRow, 'w1'), empty, empty, page(focusRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createWeeklyReviewStore(
       { weeklyAnswers: sync.weeklyAnswers, periodicAnswers: sync.periodicAnswers, focus: sync.focus, state: createWeeklyReviewStateRepository(db) },
@@ -482,8 +482,8 @@ describe('screens reload after a pull', () => {
 
   it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
     const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
-    // One pull per table and pass, in appPullTables order: consents first, then check-ins, then food days.
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, page(laterRow, 'f2')] })
+    // One pull per table and pass, in appPullTables order: the market, consents, check-ins, food days, then the rest.
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, page(laterRow, 'f2')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
     const listener = jest.fn()

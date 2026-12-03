@@ -17,6 +17,8 @@ export type FocusPickerInput = {
   fallbackPillar: PillarId | null
   typicalDay: TypicalDay | null
   wheelchair: boolean
+  // A quit plan is active (scoring spec 9): Smoke-free is neither suggested nor offered.
+  hasActiveQuitPlan: boolean
 }
 
 export type FocusPicker = {
@@ -33,12 +35,12 @@ export type FocusPicker = {
   toSave: () => FocusInput | null
 }
 
-export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fallbackPillar }: FocusPickerInput): FocusPicker => {
-  const [suggested] = useState(() => suggestedAreaFor(result, dismissed, fallbackPillar))
+export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fallbackPillar, hasActiveQuitPlan }: FocusPickerInput): FocusPicker => {
+  const [suggested] = useState(() => suggestedAreaFor(result, dismissed, fallbackPillar, hasActiveQuitPlan))
   const [mode, setMode] = useState<'ideas' | 'areas'>('ideas')
   const [area, setArea] = useState<PillarId | null>(suggested)
   const [choice, setChoice] = useState<FocusChoice>({ kind: 'none' })
-  const areas = useMemo(() => focusAreasFor(result, areaPickerOrder), [result])
+  const areas = useMemo(() => focusAreasFor(result, areaPickerOrder, hasActiveQuitPlan), [result, hasActiveQuitPlan])
   return {
     mode,
     area,

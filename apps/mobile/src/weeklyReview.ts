@@ -406,15 +406,30 @@ export const dismissedPillarsFor = (rows: readonly FocusRecord[], beforeWeekStar
   ),
 ]
 
-// Measured areas a focus can be chosen from, in Home's group order. Current smokers' Smoke-free (quit plan) is left out.
-export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[]): PillarId[] =>
+// Scoring spec 9 (vape quit-plan ruling, section 3): Smoke-free is never a focus for a current smoker (level
+// `quitPlan`) or for anyone with an active quit plan, smoker or vaper, in any phase: they have the quit plan instead.
+// A finished plan is not active.
+const isFocusCandidate = (pillar: ScoreResult['pillars'][number], hasActiveQuitPlan: boolean): boolean =>
+  pillar.measured && pillar.level !== 'quitPlan' && !(hasActiveQuitPlan && pillar.id === 'smokeFree')
+
+// Measured areas a focus can be chosen from, in Home's group order.
+export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[], hasActiveQuitPlan = false): PillarId[] =>
   order.filter((id) => {
     const pillar = result.pillars.find((entry) => entry.id === id)
-    return !!pillar && pillar.measured && pillar.level !== 'quitPlan'
+    return !!pillar && isFocusCandidate(pillar, hasActiveQuitPlan)
   })
 
-export const suggestedAreaFor = (result: ScoreResult, dismissed: readonly PillarId[], fallback: PillarId | null): PillarId | null =>
-  pickFocus(result, [...dismissed]) ?? fallback
+// The suggested area, else the onboarding main focus; Smoke-free is never suggested while a quit plan is active.
+export const suggestedAreaFor = (
+  result: ScoreResult,
+  dismissed: readonly PillarId[],
+  fallback: PillarId | null,
+  hasActiveQuitPlan = false,
+): PillarId | null => {
+  const excluded: PillarId[] = hasActiveQuitPlan ? [...dismissed, 'smokeFree'] : [...dismissed]
+  const usableFallback = hasActiveQuitPlan && fallback === 'smokeFree' ? null : fallback
+  return pickFocus(result, excluded) ?? usableFallback
+}
 
 export type IdeaFilter = { typicalDay: TypicalDay | null; wheelchair: boolean; excludeAction: string | null }
 

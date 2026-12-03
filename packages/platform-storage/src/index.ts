@@ -49,8 +49,8 @@ export {
   userSettingsSyncTable,
 } from './userSettingsRepository'
 export type { ConsentMarketSetting, UserSettingsRepository, UserSettingsSyncRecord } from './userSettingsRepository'
-export { createTobaccoRepository } from './tobaccoRepository'
-export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus } from './tobaccoRepository'
+export { createTobaccoRepository, toTobaccoRowSyncRecord, tobaccoSyncTable } from './tobaccoRepository'
+export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, TobaccoRowSyncRecord } from './tobaccoRepository'
 export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { SyncedTable } from './syncedTable'

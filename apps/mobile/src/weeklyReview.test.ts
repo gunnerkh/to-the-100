@@ -1,3 +1,4 @@
+import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import type { FocusRecord, PeriodicAnswerRecord, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { checkInRecord } from './checkInTestHarness'
 import { focusIdeaById } from './consts'
@@ -7,6 +8,7 @@ import {
   dismissedPillarsFor,
   emptyLocalState,
   firstReviewDayFor,
+  focusAreasFor,
   focusToSave,
   ideasFor,
   isFirstReview,
@@ -22,6 +24,7 @@ import {
   skippedWeekFor,
   socialDaysPatch,
   stepLineFor,
+  suggestedAreaFor,
   wentWellLines,
   withCatchUpOffered,
   type WeekFacts,
@@ -313,3 +316,43 @@ describe('score input mapping', () => {
   })
 })
 
+
+describe('weekly focus and the quit plan (scoring spec 9, vape quit-plan ruling 3)', () => {
+  const pillar = (id: PillarId, weight: number, fraction: number, level: PillarResult['level'] = 'good'): PillarResult => ({
+    id,
+    weight,
+    measured: true,
+    earned: weight * fraction,
+    available: weight,
+    fraction,
+    level,
+    components: [],
+    progress: null,
+  })
+  // Smoke-free has the most to gain: a former smoker in a plan after the quit date (no `quitPlan` level).
+  const result = (smokeFreeLevel: PillarResult['level'] = 'good'): ScoreResult => ({
+    score: 60,
+    measuredCount: 3,
+    totalPillars: 11,
+    configVersion: '1',
+    pillars: [pillar('smokeFree', 13, 0.3, smokeFreeLevel), pillar('sleep', 12, 0.5), pillar('mood', 6, 0.5)],
+  })
+  const order: PillarId[] = ['sleep', 'mood', 'smokeFree']
+
+  it('suggests and offers Smoke-free without a plan', () => {
+    expect(suggestedAreaFor(result(), [], null)).toBe('smokeFree')
+    expect(focusAreasFor(result(), order)).toEqual(['sleep', 'mood', 'smokeFree'])
+  })
+
+  it('leaves Smoke-free out while a plan is active, in every phase, and never falls back to it', () => {
+    expect(suggestedAreaFor(result(), [], 'smokeFree', true)).toBe('sleep')
+    expect(focusAreasFor(result(), order, true)).toEqual(['sleep', 'mood'])
+    const onlySmokeFree: ScoreResult = { ...result(), pillars: [pillar('smokeFree', 13, 0.3)] }
+    expect(suggestedAreaFor(onlySmokeFree, [], 'smokeFree', true)).toBeNull()
+  })
+
+  it('leaves Smoke-free out for a current smoker (level quitPlan) with or without a plan', () => {
+    expect(suggestedAreaFor(result('quitPlan'), [], null)).toBe('sleep')
+    expect(focusAreasFor(result('quitPlan'), order)).toEqual(['sleep', 'mood'])
+  })
+})

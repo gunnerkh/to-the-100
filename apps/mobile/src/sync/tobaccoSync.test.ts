@@ -1,0 +1,280 @@
+/**
+ * @jest-environment node
+ */
+import type { AuthService } from '@tothe100/platform-auth'
+import { createOnboardingRepository, migrations, runMigrations, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
+import type { RpcCaller } from '@tothe100/platform-sync'
+import { createQuitPlanStore } from '../quitPlanStore'
+import { appPullTables, countUnsynced, createAppSync, healthEraseSyncTables, localOnlyRecordTables, onAnyTableChanged, quitPlanSyncTables, type AppSyncDependencies } from './appSync'
+import { openTestDatabase } from './testDatabase'
+
+// The tobacco row (the quit plan, architecture 6.3) through sync: push, pull, the health-consent gate, tombstones and
+// the one-time queue of migration 12.
+
+jest.mock('expo-secure-store', () => ({}))
+
+let ids = 0
+const newId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`
+const now = () => new Date('2026-12-03T10:00:00.000Z')
+const serverTime = '2026-12-03T10:00:01.000000+00:00'
+
+const fakeAuth = (): AuthService => ({
+  sendEmailCode: jest.fn(async () => 'sent' as const),
+  verifyEmailCode: jest.fn(async () => 'signedIn' as const),
+  signInWithProvider: jest.fn(async () => 'unavailable' as const),
+  hasProvider: () => false,
+  current: async () => ({ userId: 'user-1' }),
+  onChange: () => () => undefined,
+  signOut: async () => undefined,
+})
+
+type PushArgs = { p_table: string; p_records: { op: string; record: { id: string } & Record<string, unknown> }[] }
+
+// Accepts every push; answers the n-th pull of `tobacco` with `tobaccoPages[n]`, every other
+// pull with an empty page.
+const fakeServer = (tobaccoPages: Record<string, unknown>[][] = []) => {
+  const pushes: PushArgs[] = []
+  const pulled: string[] = []
+  const pages = [...tobaccoPages]
+  const rpc: RpcCaller = jest.fn(async (fn, args) => {
+    if (fn === 'sync_push') {
+      const push = args as unknown as PushArgs
+      pushes.push(push)
+      return { data: { accepted: push.p_records.map(({ record }) => ({ ...record, updated_at: serverTime })) }, error: null }
+    }
+    pulled.push(String(args.p_table))
+    const records = args.p_table === 'tobacco' ? (pages.shift() ?? []) : []
+    return { data: { records, next_cursor: records.length > 0 ? `c${pulled.length}` : (args.p_cursor ?? null), has_more: false }, error: null }
+  })
+  return { rpc, pushes, pulled }
+}
+
+const serverTobacco = (overrides: Record<string, unknown> = {}) => ({
+  id: '11111111-1111-4111-8111-111111111111',
+  status: 'quitting',
+  quit_date: '2026-12-04',
+  products: ['vape', 'cigarettes'],
+  smoking_at_home: false,
+  answered_on: '2026-11-20',
+  stopped_ago: null,
+  updated_at: serverTime,
+  deleted: false,
+  device_id: 'phone-b',
+  ...overrides,
+})
+
+const smoker: TobaccoInput = {
+  status: 'current',
+  quitDate: null,
+  products: ['cigarettes', 'heatedTobacco'],
+  smokingAtHome: true,
+  answeredOn: '2026-11-20',
+  stoppedAgo: null,
+}
+
+let db: SqlDatabase
+
+beforeEach(async () => {
+  ids = 0
+  db = await openTestDatabase()
+})
+
+const open = (overrides: Partial<AppSyncDependencies> = {}) =>
+  createAppSync({
+    db,
+    backend: { auth: fakeAuth(), rpc: fakeServer().rpc },
+    hasHealthConsent: async () => true,
+    allowsProductEvents: async () => false,
+    appVersion: '1.0.0',
+    newId,
+    now,
+    ...overrides,
+  })
+
+const quitPlanStoreOf = (sync: Awaited<ReturnType<typeof open>>, onSaved = jest.fn()) =>
+  createQuitPlanStore(sync.tobacco, sync.checkIns, {
+    now,
+    newId,
+    deviceId: sync.deviceId,
+    onSaved,
+    onExternalChange: onAnyTableChanged(sync, quitPlanSyncTables),
+  })
+
+describe('tobacco sync (architecture 6.3)', () => {
+  it('is pulled, erased with the health tables and no longer counted as local only', () => {
+    expect(appPullTables).toContain('tobacco')
+    expect(healthEraseSyncTables).toContain('tobacco')
+    expect(localOnlyRecordTables).not.toContain('tobacco')
+  })
+
+  it('pushes a saved row in the wire format: products as a list, smoking at home as a boolean', async () => {
+    const server = fakeServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const onSaved = jest.fn()
+    await quitPlanStoreOf(sync, onSaved).save(smoker)
+    expect(onSaved).toHaveBeenCalledTimes(1)
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
+    expect(server.pushes).toEqual([
+      {
+        p_health_epoch: 0,
+        p_table: 'tobacco',
+        p_records: [
+          {
+            op: 'insert',
+            record: {
+              id: expect.any(String),
+              updated_at: '2026-12-03T10:00:00.000Z',
+              deleted: false,
+              device_id: sync.deviceId,
+              status: 'current',
+              quit_date: null,
+              products: ['cigarettes', 'heatedTobacco'],
+              smoking_at_home: true,
+              answered_on: '2026-11-20',
+              stopped_ago: null,
+            },
+          },
+        ],
+      },
+    ])
+    expect(server.pulled).toContain('tobacco')
+    expect(await sync.outbox.size()).toBe(0)
+    expect(await countUnsynced(db, { unsyncedCount: async () => 0 })).toBe(0)
+  })
+
+  it('pulls a row from another phone into the local shape and tells the quit plan to read it again', async () => {
+    const server = fakeServer([[serverTobacco()]])
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    const listener = jest.fn()
+    store.onExternalChange?.(listener)
+
+    await sync.syncNow()
+
+    expect(listener).toHaveBeenCalled()
+    expect(await store.load()).toEqual({
+      id: '11111111-1111-4111-8111-111111111111',
+      updatedAt: serverTime,
+      status: 'quitting',
+      quitDate: '2026-12-04',
+      products: ['vape', 'cigarettes'],
+      smokingAtHome: false,
+      answeredOn: '2026-11-20',
+      stoppedAgo: null,
+    })
+    expect(await db.getFirst('SELECT products, smoking_at_home FROM tobacco')).toEqual({ products: '["vape","cigarettes"]', smoking_at_home: 0 })
+  })
+
+  it('round-trips the row: what is pushed comes back from a pull unchanged', async () => {
+    const first = fakeServer()
+    const phoneA = await open({ backend: { auth: fakeAuth(), rpc: first.rpc } })
+    await quitPlanStoreOf(phoneA).save({ ...smoker, status: 'quitting', quitDate: '2026-12-04', smokingAtHome: null })
+    await phoneA.syncNow()
+    const pushed = first.pushes[0]?.p_records[0]?.record
+
+    db = await openTestDatabase()
+    const second = fakeServer([[{ ...pushed, updated_at: serverTime }]])
+    const phoneB = await open({ backend: { auth: fakeAuth(), rpc: second.rpc } })
+    await phoneB.syncNow()
+    expect(await quitPlanStoreOf(phoneB).load()).toEqual({
+      id: pushed?.id,
+      updatedAt: serverTime,
+      status: 'quitting',
+      quitDate: '2026-12-04',
+      products: ['cigarettes', 'heatedTobacco'],
+      smokingAtHome: null,
+      answeredOn: '2026-11-20',
+      stoppedAgo: null,
+    })
+  })
+
+  it('does not store a row this app cannot hold (an unknown status, a plan without a quit date)', async () => {
+    const server = fakeServer([[serverTobacco({ status: 'paused' }), serverTobacco({ id: '22222222-2222-4222-8222-222222222222', quit_date: null })]])
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await sync.syncNow()
+    expect(await sync.tobacco.load()).toBeNull()
+  })
+
+  it('syncs nothing without the health-data consent: no push, no pull, the row waits', async () => {
+    const server = fakeServer([[serverTobacco()]])
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
+    await quitPlanStoreOf(sync).save(smoker)
+
+    expect(await sync.syncNow()).toBe('notAllowed')
+    expect(server.rpc).not.toHaveBeenCalled()
+    expect(await sync.outbox.size()).toBe(1)
+  })
+
+  it('with only consent decisions waiting and the consent off, pushes the decisions and leaves the row', async () => {
+    const server = fakeServer([[serverTobacco()]])
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
+    await quitPlanStoreOf(sync).save(smoker)
+    await createOnboardingRepository(db).recordConsent({ id: 'h1', purpose: 'healthProcessing', version: 'v', granted: false, recordedAt: '2026-12-03T09:00:00.000Z' })
+
+    await sync.syncNow()
+
+    expect(server.pushes.map(({ p_table }) => p_table)).toEqual(['consents'])
+    expect(server.pulled).toEqual([])
+    expect(await sync.tobacco.load()).toMatchObject({ status: 'current' })
+    expect(await sync.outbox.size()).toBe(1)
+  })
+
+  it('a pulled tombstone empties the row: the plan has no row, and nothing is pushed back', async () => {
+    const tombstone = serverTobacco({ status: null, quit_date: null, products: [], smoking_at_home: null, answered_on: null, deleted: true, updated_at: '2026-12-03T11:00:00.000000+00:00' })
+    const server = fakeServer([[serverTobacco()], [tombstone]])
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    await sync.syncNow()
+    expect(await store.load()).toMatchObject({ status: 'quitting' })
+
+    await sync.syncNow()
+
+    expect(await store.load()).toBeNull()
+    expect(await db.getFirst('SELECT status, quit_date, products, smoking_at_home, answered_on, deleted FROM tobacco')).toEqual({
+      status: null,
+      quit_date: null,
+      products: '[]',
+      smoking_at_home: null,
+      answered_on: null,
+      deleted: 1,
+    })
+    expect(server.pushes).toEqual([])
+  })
+})
+
+describe('migration 12: the row stored before sync is queued once', () => {
+  it('pushes the row an older app version stored, once', async () => {
+    db = await openTestDatabase(migrations.slice(0, 11))
+    await db.run(
+      `INSERT INTO tobacco (id, status, quit_date, products, smoking_at_home, answered_on, updated_at, device_id)
+       VALUES ('33333333-3333-4333-8333-333333333333', 'quitting', '2026-12-01', '["vape"]', 1, '2026-11-20', '2026-12-01T08:00:00.000Z', 'phone-a')`,
+    )
+    await runMigrations(db, migrations)
+
+    const server = fakeServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await sync.syncNow()
+    await sync.syncNow()
+
+    expect(server.pushes).toEqual([
+      expect.objectContaining({
+        p_table: 'tobacco',
+        p_records: [
+          {
+            op: 'insert',
+            record: expect.objectContaining({
+              id: '33333333-3333-4333-8333-333333333333',
+              status: 'quitting',
+              quit_date: '2026-12-01',
+              products: ['vape'],
+              smoking_at_home: true,
+              answered_on: '2026-11-20',
+              stopped_ago: null,
+            }),
+          },
+        ],
+      }),
+    ])
+  })
+})

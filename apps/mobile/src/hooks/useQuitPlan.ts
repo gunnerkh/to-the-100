@@ -1,5 +1,6 @@
 import type { TobaccoRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 import { checkInDayFor } from '../checkInAnswers'
 import { canCalculateScore } from '../onboardingFlow'
 import {
@@ -139,6 +140,22 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       unsubscribe?.()
     }
   }, [isReadyToLoad, openStore, read, attempt, tobaccoKey])
+
+  // Back in the foreground on a later check-in day than the last read: read again, so a plan that reached its first
+  // anniversary while the app was in the background ends before anything is scored (6.3, decision 61). Once per
+  // check-in day: the read moves `today`, so later returns on the same day read nothing.
+  const lastReadDay = useRef(snapshot.today)
+  lastReadDay.current = snapshot.today
+  useEffect(() => {
+    if (status !== 'ready') return undefined
+    const subscription = AppState.addEventListener('change', (appState) => {
+      const day = checkInDayFor(services.now())
+      if (appState !== 'active' || day === lastReadDay.current) return
+      lastReadDay.current = day
+      setAttempt((value) => value + 1)
+    })
+    return () => subscription.remove()
+  }, [status, services])
 
   // Before any change: read again, so a plan that reached its anniversary since the screen opened ends first and
   // nothing else is saved (6.3, "Plan screen open across 04:00").

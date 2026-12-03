@@ -7,6 +7,7 @@ import {
   createPeriodicAnswersRepository,
   createSyncOutboxRepository,
   createSyncStateRepository,
+  createTobaccoRepository,
   createUserSettingsRepository,
   createWeeklyAnswersRepository,
   createHealthEraseStore,
@@ -18,6 +19,7 @@ import {
   type SqlDatabase,
   type SyncOutboxRepository,
   type SyncStateRepository,
+  type TobaccoRepository,
   type WeeklyAnswersRepository,
 } from '@tothe100/platform-storage'
 import {
@@ -62,15 +64,23 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
  * `user_settings` (the consent market) and then `consents` come first (platform-sync's `firstTables`, architecture
  * 13.4 "Sync order as built"), so a second phone knows the market and the user's decisions before anything else.
  */
-export const appPullTables: readonly SyncTable[] = ['user_settings', 'consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
+export const appPullTables: readonly SyncTable[] = [
+  'user_settings',
+  'consents',
+  'checkins',
+  'food_days',
+  'weekly_answers',
+  'periodic_answers',
+  'tobacco',
+  'focus',
+]
 
 /**
  * The complement of `appPullTables`: local tables whose live rows (`deleted = 0`) never reach the server, so a sign-out
  * loses them and the warning counts them (architecture 5.3.3). Add a table here when it stores user records before its
- * sync exists; remove it when it joins `appPullTables`. `tobacco` (the quit plan, architecture 6.3): TODO(Sulaman) move
- * it to `appPullTables` and `healthEraseSyncTables` with its sync adapter once Gunduz's #165 merges.
+ * sync exists; remove it when it joins `appPullTables`. Empty since the tobacco row syncs (architecture 6.3).
  */
-export const localOnlyRecordTables: readonly string[] = ['tobacco']
+export const localOnlyRecordTables: readonly string[] = []
 
 export const parkedEventName = 'sync_change_parked'
 
@@ -81,7 +91,10 @@ export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', '
  * The synced tables "Delete my health information" empties (platform-storage's `localTableClasses`, class `health`).
  * After an erase, on this phone or followed from another one, their listeners fire so every screen reloads.
  */
-export const healthEraseSyncTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus']
+export const healthEraseSyncTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus', 'tobacco']
+
+/** The tobacco row (the quit plan, architecture 6.3): a pull of it reloads the plan, Home and the check-in. */
+export const quitPlanSyncTables: readonly SyncTable[] = ['tobacco']
 
 /** The confirmed meal logs behind the check-in's Food and Drinks cards. */
 export const mealLogSyncTables: readonly SyncTable[] = ['food_days']
@@ -191,6 +204,8 @@ export type AppSync = {
   weeklyAnswers: WeeklyAnswersRepository
   periodicAnswers: PeriodicAnswersRepository
   focus: FocusRepository
+  /** The tobacco answer and the quit plan (architecture 6.3). Every save is queued for sync in the same transaction. */
+  tobacco: TobaccoRepository
   /** The tables this phone pulls (those with a local copy). */
   pullTables: readonly SyncTable[]
   outbox: Outbox
@@ -395,6 +410,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const weeklyAnswers = createWeeklyAnswersRepository(db)
   const periodicAnswers = createPeriodicAnswersRepository(db)
   const focus = createFocusRepository(db)
+  const tobacco = createTobaccoRepository(db)
   const outboxRepository = createSyncOutboxRepository(db)
   const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
@@ -405,6 +421,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     checkIns,
     foodDays,
     weekly: { weeklyAnswers, periodicAnswers, focus },
+    tobacco,
   })
   const pullTables = pullTablesFor(tables)
 
@@ -628,6 +645,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     weeklyAnswers,
     periodicAnswers,
     focus,
+    tobacco,
     pullTables,
     outbox,
     syncNow: trackedSyncNow,
