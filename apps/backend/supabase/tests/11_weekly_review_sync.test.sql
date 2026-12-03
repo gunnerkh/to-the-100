@@ -128,8 +128,8 @@ insert into pushes values ('again', public.sync_push('weekly_answers', $$[{"op":
 select is(
   (select jsonb_build_object('deleted', result -> 'accepted' -> 0 -> 'deleted', 'social', result -> 'accepted' -> 0 -> 'social_days')
    from pushes where name = 'revive'),
-  '{"deleted": true, "social": 4}'::jsonb,
-  'delete wins: an update of a deleted week returns the unchanged tombstone');
+  '{"deleted": true, "social": null}'::jsonb,
+  'delete wins: an update of a deleted week returns the unchanged tombstone (emptied when it was deleted, 5.3.5)');
 select is(
   (select jsonb_build_object('id', result -> 'accepted' -> 0 ->> 'id', 'rekeyed', jsonb_array_length(result -> 'rekeyed'))
    from pushes where name = 'again'),

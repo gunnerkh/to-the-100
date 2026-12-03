@@ -27,9 +27,8 @@ export type DeleteAccountScreenProps = Omit<DeleteAccountServices, 'confirmIdent
   onDeleted: () => void
   // Back, Cancel and Not now: back to Me → Privacy and data with nothing changed.
   onClose: () => void
-  // The export line's link on step 1 (W8): back to Me → Privacy and data, where the Export row is (Dr. Fatima H6).
-  // Null hides the line: until the Export row and its notice ship, builds outside the team don't show it (R1).
-  onOpenExport: (() => void) | null
+  // The export line's link on step 1 (W8): back to Me → Privacy and data, on the Export row (Dr. Fatima H6).
+  onOpenExport: () => void
 }
 
 type EndState = Extract<DeleteAccountPhase['kind'], 'offline' | 'failed' | 'wipeFailed'>
@@ -258,7 +257,7 @@ export const DeleteAccountScreen = ({
         ]}
         testID="me.deleteAccount.keptList"
       />
-      {onOpenExport ? <ExportLine onPress={onOpenExport} testID="me.deleteAccount.exportLine" /> : null}
+      <ExportLine onPress={onOpenExport} screen="deleteAccount" />
       <AppText testID="me.deleteAccount.undoLine">{t('me.privacy.deleteAccount.undoLine')}</AppText>
       <ConfirmDialog visible={phase.kind === 'confirm'} onCancel={flow.keep} testID="me.deleteAccountConfirm">
         <AppText variant="question" testID="me.deleteAccountConfirm.title">

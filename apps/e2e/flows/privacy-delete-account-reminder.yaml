@@ -1,0 +1,130 @@
+# The still-pending reminder (Hirao 5.4.2 sections 2 and 6; Halimat #148 "Still-pending reminder"; Dr. Fatima,
+# receipt registration check 5 item 4 (d): in the app only, never a notification). Delete receipt test plan DA26-DA31.
+# IDs only.
+# Expected:
+#   - After unknown → Not now, the delete stays pending (the receipt stays). The same day, a restart does NOT open
+#     the reminder: the person just chose "Not now" today (DR-F6 asks Hirao and Halimat to confirm this reading).
+#   - On a new reminder day (the fake sets the reminder's day key to yesterday), a restart opens "Delete my account"
+#     at the unknown state once, with the `fromReminder` marker and the same three buttons.
+#   - Not now closes it; a second restart the same day does not show it again.
+#   - The account still exists all the way (status `pending`): nothing on the phone is deleted (Home keeps its
+#     number).
+#   - Never a push notification, lock-screen text or badge: checked by hand (DA29).
+# Setup: fresh install, `sixAreas` seed, account-server-fake: registration ok, delete-account never answers, status
+# `pending`, receipts dated 2 hours back (so `pending` is final: `stillPending`).
+# PENDING until Sulaman wires the receipt and the reminder (5.4.2 sections 2 and 6) and the fake link exists (DR-F4).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account still pending, the reminder shows at most once a day
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer&status=pending&receiptAge=old
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+
+# 1. No answer → unknown → Not now: the delete stays pending.
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- tapOn:
+    id: me.deleteAccount.unknown.notNow
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+
+# 2. Restart the same day: no reminder.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 60000
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+
+# 3. A new reminder day: the restart opens the unknown state once, marked as the reminder.
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer&status=pending&receiptAge=old&reminderShown=yesterday
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 60000
+- assertVisible:
+    id: me.deleteAccount.unknown.fromReminder
+- assertVisible:
+    id: me.deleteAccount.unknown.title
+- assertVisible:
+    id: me.deleteAccount.unknown.body
+- assertVisible:
+    id: me.deleteAccount.unknown.retry
+- assertVisible:
+    id: me.deleteAccount.unknown.keepAccount
+- assertVisible:
+    id: me.deleteAccount.unknown.notNow
+- assertNotVisible:
+    id: me.deleteAccount.state.failed
+- assertNotVisible:
+    id: me.deleteAccount.state.offline
+- takeScreenshot: privacy-delete-account-reminder-01-shown-${LANGUAGE}
+
+# 4. Not now: closed, nothing deleted.
+- tapOn:
+    id: me.deleteAccount.unknown.notNow
+- extendedWaitUntil:
+    notVisible:
+      id: me.deleteAccount.state.unknown
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000
+
+# 5. Restart again the same day: no second reminder.
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 60000
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown

@@ -1,0 +1,103 @@
+# The 20-registration cap (Halimat #148 "Can't delete from the app"; Dr. Fatima, receipt registration check 5 item 1
+# (a)-(c): a refusal is never a dead end; Hirao 5.4.2 "As built", the cap). Delete receipt test plan DA48-DA54.
+# IDs only.
+# Expected:
+#   - When register_account_deletion refuses a new hash (the account already has 20), nothing is sent: the cap
+#     state (title, body with the support address, Email us, Not now), NO Try again anywhere, never the unknown or
+#     sign-in-needed state.
+#   - No deletion page URL in config yet, so no "Open the deletion page".
+#   - "Email us" is not tapped here (it opens the mail app): by hand (DA50).
+#   - Not now: Privacy and data; nothing on the phone changed.
+#   - No receipt was kept, so on a new reminder day a restart shows no reminder.
+# Setup: fresh install, `sixAreas` seed, account-server-fake with register=cap.
+# PENDING until #142 gives the app a result it can tell apart from other failures (DR-F1), Sulaman builds the state,
+# and the fake link exists (DR-F4).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account refused at the registration cap shows the support address, no Try again
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/account-server-fake?register=cap&delete=deleted&status=pending
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+
+# 1. The refusal: the cap state, no Try again.
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.cap
+    timeout: 15000
+- assertVisible:
+    id: me.deleteAccount.cap.title
+- assertVisible:
+    id: me.deleteAccount.cap.body
+- assertVisible:
+    id: me.deleteAccount.cap.emailUs
+- assertVisible:
+    id: me.deleteAccount.cap.notNow
+- assertVisible:
+    text: '.*@.*'
+- assertNotVisible:
+    id: me.deleteAccount.cap.retry
+- assertNotVisible:
+    id: me.deleteAccount.failed.retry
+- assertNotVisible:
+    id: me.deleteAccount.unknown.retry
+- assertNotVisible:
+    id: me.deleteAccount.cap.openWebDelete
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+- assertNotVisible:
+    id: me.deleteAccount.state.signInNeeded
+- takeScreenshot: privacy-delete-account-cap-01-state-${LANGUAGE}
+
+# 2. Not now: nothing changed on the phone.
+- tapOn:
+    id: me.deleteAccount.cap.notNow
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000
+
+# 3. No receipt was kept: a new reminder day brings no reminder.
+- openLink: tothe100://debug/account-server-fake?register=cap&delete=deleted&status=pending&reminderShown=yesterday
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 60000
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown

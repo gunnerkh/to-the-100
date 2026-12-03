@@ -45,13 +45,16 @@ export const periodicAnswerTypes = ['who5', 'purpose', 'close_people', 'groups',
 
 export type PeriodicAnswerType = (typeof periodicAnswerTypes)[number]
 
-/** One row per complete answer (WHO-5 only when all five statements are answered). No cut-off, no label. */
+/**
+ * One row per complete answer (WHO-5 only when all five statements are answered). No cut-off, no label. A tombstone
+ * keeps no content (architecture 5.3.5): `answerType`, `answeredOn` and `value` are null only there.
+ */
 export type PeriodicAnswerSyncRecord = SyncMetadataFields & {
-  answerType: PeriodicAnswerType
+  answerType: PeriodicAnswerType | null
   /** "YYYY-MM-DD". */
-  answeredOn: string
+  answeredOn: string | null
   /** WHO-5 raw total 0-25, purpose 1-4, close people 0/1/3/6, groups 0/1, waist in cm, weight in kg 20-400 (H4; converted in code). */
-  value: number
+  value: number | null
   /** Item answers in statement order (WHO-5 five of 0-5, purpose two of 1-4); null for single answers. */
   itemAnswers: number[] | null
 }
@@ -72,11 +75,14 @@ export const focusPillars = [
 
 export type FocusPillar = (typeof focusPillars)[number]
 
-/** One live row per focus week (review day + 1). `action` is the focus library id, never translated text. */
+/**
+ * One live row per focus week (review day + 1). `action` is the focus library id, never translated text. `pillar` and
+ * `action` are null only on a tombstone (architecture 5.3.5).
+ */
 export type FocusSyncRecord = SyncMetadataFields & {
   weekStart: string
-  pillar: FocusPillar
-  action: string
+  pillar: FocusPillar | null
+  action: string | null
   progressDays: number
   dismissedPillars: FocusPillar[]
 }
@@ -127,9 +133,14 @@ export const toWeeklyAnswersSyncRecord = (record: SyncRecord): WeeklyAnswersSync
   }
 }
 
-/** Pulled `periodic_answers` row. Unknown answer types (a newer app's) and values the local table refuses are not stored. */
+/**
+ * Pulled `periodic_answers` row. Unknown answer types (a newer app's) and values the local table refuses are not
+ * stored. A tombstone keeps no content (architecture 5.3.5): it is stored with null type, date, value and items,
+ * whatever it carries (never with made-up values).
+ */
 export const toPeriodicAnswerSyncRecord = (record: SyncRecord): PeriodicAnswerSyncRecord | null => {
   const fields: Record<string, unknown> = record
+  if (record.deleted) return { ...metadata(record), answerType: null, answeredOn: null, value: null, itemAnswers: null }
   const answeredOn = dayOrNull(fields.answeredOn)
   const value = finiteOrNull(fields.value)
   if (!isOneOf(periodicAnswerTypes, fields.answerType) || !answeredOn || value === null) return null
@@ -138,12 +149,17 @@ export const toPeriodicAnswerSyncRecord = (record: SyncRecord): PeriodicAnswerSy
   return { ...metadata(record), answerType: fields.answerType, answeredOn, value, itemAnswers: items }
 }
 
-/** Pulled `focus` row. An unknown pillar (a newer app's) is not stored; unknown dismissed pillars are dropped. */
+/**
+ * Pulled `focus` row. An unknown pillar (a newer app's) is not stored; unknown dismissed pillars are dropped. A
+ * tombstone keeps only its week (architecture 5.3.5): no pillar, action, progress or dismissed pillars.
+ */
 export const toFocusSyncRecord = (record: SyncRecord): FocusSyncRecord | null => {
   const fields: Record<string, unknown> = record
   const weekStart = dayOrNull(fields.weekStart)
+  if (!weekStart) return null
+  if (record.deleted) return { ...metadata(record), weekStart, pillar: null, action: null, progressDays: 0, dismissedPillars: [] }
   const action = stringOrNull(fields.action)
-  if (!weekStart || !action || !isOneOf(focusPillars, fields.pillar)) return null
+  if (!action || !isOneOf(focusPillars, fields.pillar)) return null
   const dismissed = Array.isArray(fields.dismissedPillars)
     ? fields.dismissedPillars.filter((pillar): pillar is FocusPillar => isOneOf(focusPillars, pillar))
     : []

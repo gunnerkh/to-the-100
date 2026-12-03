@@ -2,17 +2,20 @@ import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type Synce
 import type { FocusInput, FocusRecord, FocusSyncRecord, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
 
+// pillar and action are null only on a tombstone (CHECK (deleted = 1 OR ... IS NOT NULL), migration 10).
 type FocusRow = {
   id: string
   week_start: string
-  pillar: string
-  action: string
+  pillar: string | null
+  action: string | null
   progress_days: number
   dismissed_pillars: string
   updated_at: string
   deleted: 0 | 1
   device_id: string | null
 }
+
+type LiveFocusRow = FocusRow & { pillar: string; action: string }
 
 export type FocusRepository = SyncedTable<FocusSyncRecord> & {
   // Live focus rows with `week_start` from `fromWeekStart` to `toWeekStart` (inclusive), oldest first.
@@ -33,7 +36,7 @@ const parseList = (value: string): string[] => {
   return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
 }
 
-const toRecord = (row: FocusRow): FocusRecord => ({
+const toRecord = (row: LiveFocusRow): FocusRecord => ({
   id: row.id,
   weekStart: row.week_start,
   pillar: row.pillar,
@@ -81,7 +84,7 @@ export const createFocusRepository = (db: SqlDatabase, { onRecordChanged }: Repo
 
   listFocus: async (fromWeekStart, toWeekStart) =>
     (
-      await db.getAll<FocusRow>(`SELECT ${selectColumns} FROM focus WHERE deleted = 0 AND week_start BETWEEN ? AND ? ORDER BY week_start`, [
+      await db.getAll<LiveFocusRow>(`SELECT ${selectColumns} FROM focus WHERE deleted = 0 AND week_start BETWEEN ? AND ? ORDER BY week_start`, [
         fromWeekStart,
         toWeekStart,
       ])

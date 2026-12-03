@@ -124,7 +124,8 @@ describe('Offline Snap or say flows', () => {
 
   it('switch airplane mode only in flows tagged offline (the runner skips them on iOS)', () => {
     for (const flow of flows) expect(usesAirplaneMode(flow), flow.name).toBe(needsAirplaneMode(flow))
-    expect(flows.filter(needsAirplaneMode).map((flow) => flow.name)).toEqual(['snap-offline.yaml'])
+    // The delete receipt plan's offline case (DA59-DA63) is the second one.
+    expect(flows.filter(needsAirplaneMode).map((flow) => flow.name)).toEqual(['privacy-delete-account-offline-start.yaml', 'snap-offline.yaml'])
   })
 
   // A failed flow must never leave the emulator offline for the next one.

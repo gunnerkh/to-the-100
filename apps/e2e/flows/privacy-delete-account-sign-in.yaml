@@ -1,0 +1,143 @@
+# Sign-in needed (Halimat #148; Dr. Fatima, receipt registration check 3 and 5 item 5; Hirao 5.4.2 "A dead session on
+# Try again"; Gunduz #142 `signInToFinish`). Delete receipt test plan DA41-DA47. IDs only, plus the words the state
+# must never use.
+# Expected:
+#   - Only on "Try again" after the status said the account is there (`pending`) and the resend got 401: the
+#     sign-in-needed state (title, body, Sign in, Not now), never the unknown state again, no Try again on it, never
+#     "session", "token" or "expired".
+#   - Sign in cancelled: the same state, no extra message.
+#   - Sign in with the same account: straight to working and then done (no step 2 again), Done → Welcome.
+#   - Part 2: a 401 on the FIRST attempt is the failed state (nothing was sent), never sign-in needed.
+# Setup: fresh install, `sixAreas` seed, account-server-fake. Part 1: delete answers no answer, then 401, then deleted;
+# status `pending`; Sign in is cancelled once, then succeeds for the same account. Part 2 (fresh install again): the
+# first delete answers 401.
+# PENDING until Sulaman wires the receipt and the sign-in state (5.4.2; #148) and the fake link exists (DR-F4).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account, Try again needs a sign-in, then finishes; a first-attempt 401 is failed
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer,unauthorized,deleted&status=pending&signIn=cancel,sameAccount&receiptAge=old
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+
+# 1. No answer → unknown → Try again: the status says the account is there, the resend gets 401 → sign-in needed.
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- tapOn:
+    id: me.deleteAccount.unknown.retry
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.signInNeeded
+    timeout: 15000
+- assertVisible:
+    id: me.deleteAccount.signInNeeded.title
+- assertVisible:
+    id: me.deleteAccount.signInNeeded.body
+- assertVisible:
+    id: me.deleteAccount.signInNeeded.signIn
+- assertVisible:
+    id: me.deleteAccount.signInNeeded.notNow
+- assertNotVisible:
+    id: me.deleteAccount.signInNeeded.retry
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+- assertNotVisible:
+    id: me.deleteAccountConfirm
+- assertNotVisible:
+    text: '.*([Ss]ession|[Tt]oken|[Ee]xpired).*'
+- takeScreenshot: privacy-delete-account-sign-in-01-state-${LANGUAGE}
+
+# 2. Sign in cancelled: the same state, nothing else.
+- tapOn:
+    id: me.deleteAccount.signInNeeded.signIn
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.signInNeeded
+    timeout: 10000
+- assertNotVisible:
+    id: me.deleteAccount.state.failed
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+
+# 3. Sign in with the same account: the delete finishes without step 2.
+- tapOn:
+    id: me.deleteAccount.signInNeeded.signIn
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.done
+    timeout: 15000
+- assertNotVisible:
+    id: me.deleteAccountConfirm
+- assertVisible:
+    id: me.deleteAccount.done.title
+- takeScreenshot: privacy-delete-account-sign-in-02-done-${LANGUAGE}
+- tapOn:
+    id: me.deleteAccount.done.close
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 15000
+- assertNotVisible:
+    id: tabs.bar.home
+
+# Part 2. A 401 on the first attempt: failed (nothing was sent), never sign-in needed.
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=unauthorized&status=pending
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.failed
+    timeout: 15000
+- assertVisible:
+    id: me.deleteAccount.failed.retry
+- assertNotVisible:
+    id: me.deleteAccount.state.signInNeeded
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+- tapOn:
+    id: me.deleteAccount.failed.notNow
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000

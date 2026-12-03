@@ -4,21 +4,34 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
-import { isSignedIn } from '../../onboardingServices'
+import { createAppExportMyData } from '../../exportServices'
+import { isSignedIn, openAppSync } from '../../onboardingServices'
 import { PlaceholderScreen, PrivacySection } from '../../components'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useThemeColors } from '../../hooks'
+import { useExportMyData, useExportRowFocus, useThemeColors } from '../../hooks'
+
+const openExportSources = async () => (await openAppSync()).exportSources()
+const createExport = (confirmIdentity: () => Promise<boolean>) => createAppExportMyData(openExportSources, confirmIdentity)
 
 // Me is still a placeholder. "Need help?" is already here, as the first row (need-help.md 2: row 2, under the
-// name and plan, which don't exist yet), then Privacy and data with the AI reading row (snap-confirm 15.4). The
-// health data check link exists only in development builds.
+// name and plan, which don't exist yet), then Privacy and data with its consent, app lock, Export my data and delete
+// rows. The health data check link exists only in development builds.
 const MeScreen = () => {
   const { t } = useTranslation()
   const router = useRouter()
   const themeColors = useThemeColors()
   // Read the AI reading row again whenever Me comes back into view (after the consent screen).
   const [reloadKey, setReloadKey] = useState(0)
-  useFocusEffect(useCallback(() => setReloadKey((value) => value + 1), []))
+  // The delete screens' export link lands here with the Export row in view and focused (other-screens "Export my data").
+  const { scrollRef, focusExportRequest, onScreenFocus, scrollTo } = useExportRowFocus()
+  useFocusEffect(
+    useCallback(() => {
+      setReloadKey((value) => value + 1)
+      onScreenFocus()
+    }, [onScreenFocus]),
+  )
+  // Export my data (PD4), behind app lock's prompt with its own reason line.
+  const exportMyData = useExportMyData(createExport)
   // "Sign out" only while signed in (architecture 5.3.3; Me section 10, under Help and contact once that exists).
   const [signedIn, setSignedIn] = useState(false)
   useFocusEffect(
@@ -37,7 +50,7 @@ const MeScreen = () => {
   )
 
   return (
-    <PlaceholderScreen titleKey="tabs.me" testID="tabs.me">
+    <PlaceholderScreen titleKey="tabs.me" testID="tabs.me" scrollRef={scrollRef}>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push('/need-help')}
@@ -69,6 +82,9 @@ const MeScreen = () => {
         reloadKey={reloadKey}
         onDeleteHealth={() => router.push('/delete-health')}
         onDeleteAccount={() => router.push('/delete-account')}
+        exportMyData={exportMyData}
+        focusExportRequest={focusExportRequest}
+        onScrollTo={scrollTo}
       />
       {signedIn ? (
         <Pressable

@@ -5,17 +5,13 @@ import { createFakeDeleteAccountOnServer, currentAccountDeleteFake, fakeContextF
 import { DeleteAccountScreen } from '../components'
 import { useAppLock } from '../hooks'
 import { appSeedFlags, isDebugSeedEnabled } from '../debugSeed'
+import { requestExportRowFocus } from '../exportRowFocus'
 import { openAppSync, resetAppServices } from '../onboardingServices'
 import { createAppDeleteAccountContext, createAppDeleteAccountOnServer, createAppWipePhone } from '../privacyDeletionServices'
 
 const appDeleteAccountOnServer = createAppDeleteAccountOnServer(openAppSync)
 const appWipePhone = createAppWipePhone(openAppSync)
 const appLoadContext = createAppDeleteAccountContext(openAppSync)
-
-// W8 and Dr. Fatima H6: the export line leaves this screen the way Cancel does, back to Me → Privacy and data.
-// R1: shown only in development builds (`__DEV__`) until the Export row and its "not protected" notice ship; preview
-// and production builds hide it. TODO(Sulaman): focus the Export row on arrival once it exists (keys from #148).
-const showsExportLine = __DEV__
 
 // The server answer and the words for this screen: the real ones, or in a development build bundled with
 // EXPO_PUBLIC_E2E_SEED=1 the ones the account-delete-fake link set (accountDeleteFake.ts). The phone wipe is always real.
@@ -37,6 +33,11 @@ const DeleteAccountRoute = () => {
     router.replace('/')
     resetAppServices()
   }, [router])
+  // W8 and Dr. Fatima H6: the export link leaves the way Cancel does, onto Me's Export my data row, focused.
+  const openExport = () => {
+    requestExportRowFocus()
+    router.back()
+  }
   return (
     <DeleteAccountScreen
       deleteAccountOnServer={services.deleteAccountOnServer}
@@ -45,7 +46,7 @@ const DeleteAccountRoute = () => {
       confirmIdentity={confirmIdentity}
       onDeleted={onDeleted}
       onClose={() => router.back()}
-      onOpenExport={showsExportLine ? () => router.back() : null}
+      onOpenExport={openExport}
     />
   )
 }

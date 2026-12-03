@@ -1,14 +1,18 @@
 # The export link on step 1 of both deletes (story PD4 and PD1/PD3; checklist W8: a link, never an extra step;
 # other-screens "Delete my health information" line 15 and "Delete my account" `exportLine`; export test plan
-# EX13-EX15).
+# EX30-EX33b). Rewritten for Dr. Fatima's H6 (as built in Sulaman's Export row PR #157): the link no longer exports.
 # Expected:
-#   - Step 1 of "Delete my health information" shows "To keep a copy, export your data first."; tapping it exports
-#     (Preparing, share sheet) and, after the sheet closes, the person is back on step 1 with nothing deleted.
-#   - The same on step 1 of "Delete my account".
+#   - Step 1 of "Delete my health information" shows "To keep a copy, export your data first."; tapping it leaves
+#     the delete and lands on Me → Privacy and data with the "Export my data" row scrolled into view (screen-reader
+#     focus on the row is checked by hand, EX33). Nothing starts: no preparing line, no share sheet, no prompt.
+#   - The same from step 1 of "Delete my account".
 #   - Continue is never required to reach the link, and Delete is never tapped: Home keeps its number.
-# PENDING until Export is wired and both exportLine IDs are in the app (privacyIdsAwaitingApp). Tag `seed`.
+# Device note (EF9): Maestro can't target the nested link words (`.exportLink` is a span inside the `.exportLine`
+# text). The tap is on `.exportLine`; in AZ and JA the link words may not sit where Maestro taps (the middle of the
+# line). If the tap misses on a device, record it as Flow, not App, and check EX31-EX32 by hand in AZ and JA.
+# PENDING until #157 (the Export row) is merged and this passes once on a device. Tag `seed`.
 appId: com.tothe100.app
-name: Export my data - the link on step 1 of both deletes
+name: Export my data - the link on step 1 of both deletes opens the Export row and starts nothing
 tags:
   - export
   - seed
@@ -28,7 +32,7 @@ env:
       id: home.score.state.number
     timeout: 15000
 
-# Delete my health information, step 1.
+# Delete my health information, step 1 → the link → Me's Export row.
 - runFlow: subflows/open-delete-health.yaml
 - scrollUntilVisible:
     element:
@@ -38,19 +42,20 @@ env:
     text: 'To keep a copy, export your data first\.'
 - tapOn:
     id: me.deleteHealth.exportLine
-- runFlow: subflows/export-share-and-close.yaml
 - extendedWaitUntil:
     visible:
-      id: me.deleteHealth
+      id: me.privacy.export
     timeout: 5000
+- assertNotVisible:
+    id: me.deleteHealth
 - assertNotVisible:
     id: me.deleteHealthConfirm
 - assertNotVisible:
     id: me.deleteHealth.state.done
-- tapOn:
-    id: me.deleteHealth.cancel
+- assertNotVisible:
+    text: '.*tothe100-export-.*'
 
-# Delete my account, step 1.
+# Delete my account, step 1 → the link → Me's Export row.
 - scrollUntilVisible:
     element:
       id: me.privacy.deleteAccount
@@ -68,17 +73,18 @@ env:
     text: 'To keep a copy, export your data first\.'
 - tapOn:
     id: me.deleteAccount.exportLine
-- runFlow: subflows/export-share-and-close.yaml
 - extendedWaitUntil:
     visible:
-      id: me.deleteAccount
+      id: me.privacy.export
     timeout: 5000
+- assertNotVisible:
+    id: me.deleteAccount
 - assertNotVisible:
     id: me.deleteAccountConfirm
 - assertNotVisible:
     id: me.deleteAccount.state.done
-- tapOn:
-    id: me.deleteAccount.cancel
+- assertNotVisible:
+    text: '.*tothe100-export-.*'
 
 # Nothing was deleted.
 - tapOn:
