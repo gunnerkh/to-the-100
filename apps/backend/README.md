@@ -204,6 +204,22 @@ Server side (Hirao's weekly review data decisions, architecture 5.3.4):
   typed weights and caps progress above 7 at 7 (the old checks cannot hold them); phones keep
   their copies.
 
+## Tobacco and the quit plan over sync
+
+The tobacco answer and the quit plan are one row of `tobacco` (architecture 6.3): `status`
+(`never`, `former`, `current`, `quitting`), `quit_date`, `products`, `smoking_at_home`, and since
+`20261215100000_tobacco_quit_plan_columns.sql` `answered_on` (date, the check-in day of the latest
+real tobacco answer; the 13-month re-check runs from it) and `stopped_ago` (`under1`, `1to5`,
+`5to15`, `over15`; the onboarding "when did you stop" bucket). Both are nullable. One live row per
+user (natural key `{}`), `edit` mode, last write wins; health table (consent gate, health epoch,
+"Delete my health information"). The server stores what the phone sends: which actions move
+`answered_on` is the app's rule (quit-plan 6.2 and 6.3). An update without the two fields keeps the
+stored values. Tombstones keep neither. Wire record and parser: `TobaccoSyncRecord` and
+`toTobaccoSyncRecord` in `platform-sync`. Test `20_tobacco_quit_plan_columns.test.sql` (push,
+pull, consent gate, export, tombstone, both deletes); export test 15 and tombstone test 19 cover
+the columns too. Rollback drops both columns (phones keep their copies; push ignores the fields
+while they are gone).
+
 ## Free AI log limit (server only)
 
 Rule (snap-confirm 6, paywall 11): Free users get 3 AI logs per local day. A read counts when it
