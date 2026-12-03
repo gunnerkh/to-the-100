@@ -87,6 +87,9 @@ export type CheckInScoringContext = {
 //   smoker back to 0 and a vaper back to 3, never 0.
 // - Finished plan ("Yes, keep my quit date" or the first anniversary): a former user from the quit date, no slip rule.
 // - Anything else: the onboarding answer, as before.
+// TODO(Hirao, architecture 6.3): the tobacco row is the single source. Before (or with) the first other writer of
+// tobacco answers (the Me tobacco edit), build the non-plan scoring base from the row (status, products,
+// smokingAtHome, years since quitting from stopped_ago); the onboarding answer then only seeds the first score.
 const tobaccoFor = (
   base: ScoringInput['tobacco'],
   days: readonly CheckInDay[],
