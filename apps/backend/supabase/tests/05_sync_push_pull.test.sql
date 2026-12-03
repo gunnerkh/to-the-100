@@ -189,8 +189,8 @@ insert into pushes values ('undelete', public.sync_push('checkins', $$[{"op": "u
   "id": "a0000000-0000-0000-0000-000000000005", "day": "2026-11-05", "mood": 1, "deleted": false}}]$$));
 select is((select (result -> 'accepted' -> 0 ->> 'deleted')::boolean from pushes where name = 'undelete'), true,
   'delete wins: pushing an edit of a tombstone returns the tombstone');
-select is((select (result -> 'accepted' -> 0 ->> 'mood')::int from pushes where name = 'undelete'), 3,
-  'delete wins: the edit''s values are not stored');
+select is((select (result -> 'accepted' -> 0 ->> 'mood')::int from pushes where name = 'undelete'), null::int,
+  'delete wins: the edit''s values are not stored (the tombstone holds no content, 5.3.5)');
 select is(
   (select (result -> 'accepted' -> 0 ->> 'updated_at')::timestamptz from pushes where name = 'undelete'),
   now() - interval '2 hours',
@@ -200,7 +200,7 @@ select results_eq(
        update public.checkins set deleted = false, mood = 2
        where id = 'a0000000-0000-0000-0000-000000000005' returning deleted, mood)
      select deleted, mood from upd $$,
-  $$ values (true, 3::smallint) $$,
+  $$ values (true, null::smallint) $$,
   'delete wins: a direct update of a tombstone is ignored by the trigger');
 
 -- A day whose record was deleted can get a new record (unique only among live rows).

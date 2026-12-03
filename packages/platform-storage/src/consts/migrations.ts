@@ -1,5 +1,5 @@
 import type { Migration } from '../types'
-import { tombstoneContentStatements } from './tombstoneContent'
+import { migration10Statements, migration9Statements } from './tombstoneContent'
 
 export const migrations: readonly Migration[] = [
   {
@@ -383,6 +383,17 @@ export const migrations: readonly Migration[] = [
     // device_id. Triggers empty the content whenever a row is or becomes a tombstone (every path, including tombstones
     // pulled from the server), and existing tombstones are emptied once here. Nothing is queued: the server ignores
     // updates to rows it already holds as deleted, so its copies need their own migration (see consts/tombstoneContent).
-    statements: tombstoneContentStatements(),
+    statements: migration9Statements(),
+  },
+  {
+    version: 10,
+    name: 'tombstone_content_nullable',
+    // Architecture 5.3.5 step 2, after the server's 20261214100000_tombstone_content: food_days.source,
+    // periodic_answers.answer_type, answered_on and value, and focus.pillar and action may be NULL on a tombstone (and
+    // only there: CHECK (deleted = 1 OR <column> IS NOT NULL)). The three tables are rebuilt (SQLite cannot drop NOT
+    // NULL) with their indexes and migration 9's triggers, which now empty those columns too; stored tombstones are
+    // emptied. Nothing is queued: the server emptied its own copies. An install still on migration 9 cannot store a
+    // pulled tombstone with null in those columns, so dev phones update or reinstall.
+    statements: migration10Statements(),
   },
 ]
