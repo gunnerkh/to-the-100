@@ -361,7 +361,7 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 - Three from the focus library (content file, not config) for that area, in library order, minus this week's action and minus ideas that don't fit the user: typical day (no "walk after lunch" ideas for shift or night work), wheelchair users (no step ideas), quit mode, and one-off ideas already done in the last 4 focus weeks (8.1). Each idea has a stable id, its text, its check type and its target days ("5 days"; one-off ideas "1 day", 8.1).
 - "Keep this week's focus" shows only when a focus exists this week and isn't one of the three.
 - With an active quit plan, a Smoke-free focus is never kept or copied forward (no "Keep" answer; nothing ticked writes no row).
-- **Nothing is pre-selected.** One tap ticks one answer; tapping another moves the tick. There is no way to un-tick except choosing another answer; saving with nothing ticked keeps this week's focus.
+- **Nothing is pre-selected.** One tap ticks one answer; tapping another moves the tick. There is no way to un-tick except choosing another answer; saving with nothing ticked keeps this week's focus (except a Smoke-free focus during an active quit plan, or a one-off done this week: then no row is written).
 
 **Choose another area**
 - Pushes "Choose an area" (`weeklyReview.areaPicker.title` **new**), a list of measured areas in Home's group order (Physical, Daily habits, Mind and people, Health numbers), each row with its level word, 48 pt or more. Smoke-free is left out for current smokers. Under the title: "Only areas with data are listed. You can add more from Home." (`weeklyReview.areaPicker.helper` **new**).
