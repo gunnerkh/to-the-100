@@ -3,11 +3,11 @@
 // against the flows and apps/mobile/src. Plan: docs/qa/export-test-plan.md.
 
 /**
- * Export test IDs for the Me row, proposed by Malik on Sulaman's ExportLine pattern (#147: the delete links are
- * `<id>`, `<id>.preparing` while the file is built, `<id>.tryAgain` after a failure). Export test plan finding EF1: #147
- * has the links on both deletes but no "Export my data" row in Me → Privacy and data yet (PD4's entry point).
+ * Export test IDs for the Me row that the flows select, as named in other-screens "Export my data" (Halimat): the row,
+ * `.preparingLine` while the file is built, `.tryAgain` after a failure. The row also sets `.helperLine`, `.notice` and
+ * `.failedLine` (unit-tested in apps/mobile exportRow.test.tsx). Finding EF1 closed: the row is in Me → Privacy and data.
  */
-export const proposedExportTestIds: readonly string[] = ['me.privacy.export', 'me.privacy.export.preparing', 'me.privacy.export.tryAgain']
+export const proposedExportTestIds: readonly string[] = ['me.privacy.export', 'me.privacy.export.preparingLine', 'me.privacy.export.tryAgain']
 
 /** The link on step 1 of both deletes (other-screens: `exportLine`, "To keep a copy, export your data first."). */
 export const deleteExportLineIds: readonly string[] = [
@@ -17,13 +17,10 @@ export const deleteExportLineIds: readonly string[] = [
 
 /**
  * IDs the export flows select that the app does not set yet. exportFlows.test.ts fails when one appears in
- * apps/mobile/src, so each entry goes in the change that adds it. The delete links came with #147 (Dr. Fatima H6: the
- * link opens the Export row and no longer exports, so it has no `.preparing` / `.tryAgain` parts); the row's entries
- * go with the Me row.
+ * apps/mobile/src, so each entry goes in the change that adds it. Empty: the delete links came with #147, the Me row
+ * and its parts with Sulaman's Export row PR.
  */
-export const exportIdsAwaitingApp: Readonly<Record<string, string>> = Object.fromEntries(
-  proposedExportTestIds.map((testId) => [testId, 'Export my data (PD4)']),
-)
+export const exportIdsAwaitingApp: Readonly<Record<string, string>> = {}
 
 /**
  * Development-only links the export flows open that the app doesn't have yet. Ask for Sulaman (finding EF2):

@@ -184,7 +184,7 @@ describe('Me → Privacy and data: the app lock row', () => {
         onTurnOnAiReading={jest.fn()}
         onTurnOnHealthData={jest.fn()}
         reloadKey={0}
-        onDeleteHealth={jest.fn()}
+        exportMyData={jest.fn()} onDeleteHealth={jest.fn()}
         onDeleteAccount={jest.fn()}
       />,
     )
