@@ -235,7 +235,7 @@ describe('migrations 9 and 10: tombstones already stored', () => {
     )
     const before = await createSyncOutboxRepository(old).peek(100)
 
-    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco'] })
     db = old
     await expectEmptied('checkins', 'c-gone')
     await expectEmptied('food_days', 'f-gone')
@@ -300,12 +300,15 @@ describe('migration 10: the rebuild', () => {
     focus: await database.getAll('SELECT * FROM focus WHERE deleted = 0 ORDER BY id'),
   })
 
+  // Up to migration 10 only, so a later migration's new objects (11: tobacco) don't count as a change here.
+  const throughVersion10 = migrations.slice(0, 10)
+
   it('keeps every row, index and trigger; only the three tables and their triggers change', async () => {
     const old = await atVersion9()
     const before = await schema(old)
     const liveBefore = await liveRows(old)
 
-    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 9, applied: ['tombstone_content_nullable'] })
+    expect(await runMigrations(old, throughVersion10)).toMatchObject({ fromVersion: 9, applied: ['tombstone_content_nullable'] })
     const after = await schema(old)
 
     const names = (objects: SchemaObject[]) => objects.map(({ type, name, tbl_name }) => ({ type, name, tbl_name }))
@@ -326,9 +329,9 @@ describe('migration 10: the rebuild', () => {
   it('leaves the outbox alone and runs once', async () => {
     const old = await atVersion9()
     const outboxBefore = await createSyncOutboxRepository(old).peek(100)
-    await runMigrations(old, migrations)
+    await runMigrations(old, throughVersion10)
     expect(await createSyncOutboxRepository(old).peek(100)).toEqual(outboxBefore)
-    expect(await runMigrations(old, migrations)).toEqual({ fromVersion: 10, toVersion: 10, applied: [] })
+    expect(await runMigrations(old, throughVersion10)).toEqual({ fromVersion: 10, toVersion: 10, applied: [] })
   })
 
   it('the rebuilt tables keep their old checks and live-only unique keys', async () => {

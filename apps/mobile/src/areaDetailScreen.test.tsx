@@ -134,7 +134,7 @@ describe('Area detail: Smoke-free (section 11, test 22)', () => {
     expect(screen.getByText('Points start the day after your quit date and rise over the years after.')).toBeOnTheScreen()
     expect(screen.getByTestId('area.detail.part.smokeFreeHome')).toHaveTextContent('Your answer: someone smokes inside your home')
     await fireEvent.press(screen.getByTestId('area.detail.nextStep.startQuit'))
-    expect(onOpen).toHaveBeenCalledWith({ to: 'quitPlan' })
+    expect(onOpen).toHaveBeenCalledWith({ to: 'quitSetup' })
   })
 
   const smoker = { ...neverSmoker, tobacco: { ...emptyTobacco, status: 'yes' as const, products: ['cigarettes' as const], perDay: 10, smokeAtHome: false } }

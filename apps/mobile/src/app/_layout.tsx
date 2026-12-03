@@ -9,6 +9,8 @@ import {
   MealLogProvider,
   OnboardingProvider,
   PendingDeleteReminder,
+  QuitPlanProvider,
+  QuitPlanToastHost,
   SyncProvider,
   WeeklyReviewProvider,
 } from '../components'
@@ -26,6 +28,7 @@ import {
   openAppCheckInStore,
   openAppMealLogStore,
   openAppOnboardingStore,
+  openAppQuitPlanStore,
   openAppSync,
   openAppWeeklyReviewStore,
   resetAppServices,
@@ -90,36 +93,43 @@ const RootLayout = () => {
           />
           <OnboardingProvider openStore={openAppOnboardingStore} services={services}>
             <WeeklyReviewProvider openStore={openAppWeeklyReviewStore}>
-              <CheckInProvider openStore={openAppCheckInStore}>
-                <MealLogProvider openStore={openAppMealLogStore}>
-                  <StatusBar style="auto" />
-                  <Stack screenOptions={{ headerShown: false }}>
-                    <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal' }} />
-                    {/* Modals too, so they open above the check-in sheet. */}
-                    <Stack.Screen name="snap" options={{ presentation: 'fullScreenModal' }} />
-                    <Stack.Screen name="need-help" options={{ presentation: 'fullScreenModal' }} />
-                    {/* The AI reading consent from Me (snap-confirm 15.4); Snap or say shows it inside its own modal. */}
-                    <Stack.Screen name="ai-consent" options={{ presentation: 'fullScreenModal' }} />
-                    {/* The health-data consent from Me when it is off (consent ruling 3). */}
-                    <Stack.Screen name="health-consent" options={{ presentation: 'fullScreenModal' }} />
-                    {/* Sign out from Me, and "This phone has data from another account" (architecture 5.3.3). */}
-                    <Stack.Screen name="sign-out" options={{ presentation: 'fullScreenModal' }} />
-                    <Stack.Screen name="account-mismatch" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-                    {/* Pushed screens without the tab bar (weekly review section 3). Back is handled inside, step by
-                        step, so the edge swipe is off rather than leaving the whole review. */}
-                    <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />
-                    <Stack.Screen name="focus-picker" options={{ gestureEnabled: false }} />
-                    {/* Area detail, Why this matters and How your score works: pushed, Back and the edge swipe pop (pillar-detail 2.2). */}
-                    <Stack.Screen name="area/[pillar]/index" />
-                    <Stack.Screen name="area/[pillar]/why" />
-                    <Stack.Screen name="how-score-works" />
-                    {/* F15 delete flows: pushed with their own Back arrow. No edge swipe, so Back stays disabled while a
-                        delete runs. */}
-                    <Stack.Screen name="delete-health" options={{ gestureEnabled: false }} />
-                    <Stack.Screen name="delete-account" options={{ gestureEnabled: false }} />
-                  </Stack>
-                </MealLogProvider>
-              </CheckInProvider>
+              {/* Outside the check-in: the score reads the quit plan, ended on its anniversary first (6.3). */}
+              <QuitPlanProvider openStore={openAppQuitPlanStore}>
+                <CheckInProvider openStore={openAppCheckInStore}>
+                  <MealLogProvider openStore={openAppMealLogStore}>
+                    <StatusBar style="auto" />
+                    <Stack screenOptions={{ headerShown: false }}>
+                      <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal' }} />
+                      {/* Modals too, so they open above the check-in sheet. */}
+                      <Stack.Screen name="snap" options={{ presentation: 'fullScreenModal' }} />
+                      <Stack.Screen name="need-help" options={{ presentation: 'fullScreenModal' }} />
+                      {/* The AI reading consent from Me (snap-confirm 15.4); Snap or say shows it inside its own modal. */}
+                      <Stack.Screen name="ai-consent" options={{ presentation: 'fullScreenModal' }} />
+                      {/* The health-data consent from Me when it is off (consent ruling 3). */}
+                      <Stack.Screen name="health-consent" options={{ presentation: 'fullScreenModal' }} />
+                      {/* Sign out from Me, and "This phone has data from another account" (architecture 5.3.3). */}
+                      <Stack.Screen name="sign-out" options={{ presentation: 'fullScreenModal' }} />
+                      <Stack.Screen name="account-mismatch" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+                      {/* Pushed screens without the tab bar (weekly review section 3). Back is handled inside, step by
+                          step, so the edge swipe is off rather than leaving the whole review. */}
+                      <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />
+                      <Stack.Screen name="focus-picker" options={{ gestureEnabled: false }} />
+                      {/* Area detail, Why this matters and How your score works: pushed, Back and the edge swipe pop (pillar-detail 2.2). */}
+                      <Stack.Screen name="area/[pillar]/index" />
+                      <Stack.Screen name="area/[pillar]/why" />
+                      <Stack.Screen name="how-score-works" />
+                      {/* F15 delete flows: pushed with their own Back arrow. No edge swipe, so Back stays disabled while a
+                          delete runs. */}
+                      <Stack.Screen name="delete-health" options={{ gestureEnabled: false }} />
+                      <Stack.Screen name="delete-account" options={{ gestureEnabled: false }} />
+                      {/* The quit plan: pushed with Back and the edge swipe, no tab bar (quit-plan 2.3). */}
+                      <Stack.Screen name="quit-plan/index" />
+                      <Stack.Screen name="quit-plan/date" />
+                    </Stack>
+                    <QuitPlanToastHost />
+                  </MealLogProvider>
+                </CheckInProvider>
+              </QuitPlanProvider>
             </WeeklyReviewProvider>
           </OnboardingProvider>
         </SyncProvider>

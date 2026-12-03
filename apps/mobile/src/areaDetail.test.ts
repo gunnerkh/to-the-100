@@ -1,4 +1,5 @@
 import type { ComponentResult, PillarResult, ScoringInput } from '@tothe100/core-scoring'
+import type { QuitPhase, QuitProduct } from './quitPlan'
 import {
   areaStateFor,
   isLowBmiForIdeas,
@@ -153,8 +154,23 @@ describe('nextStepFor (section 5)', () => {
     const tobacco = (status: NonNullable<ScoringInput['tobacco']>['status']) => ({ ...input, tobacco: { status, smokingAtHome: false, yearsSinceQuit: 3 } })
 
     expect(nextStepFor(context({ pillar: smokeFree('current', 0), input: tobacco('current') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.quitBody', action: 'startQuit' })
-    // Quit plan day 1 (decision 54): the plan exists, so no "Start a quit plan".
-    expect(nextStepFor(context({ pillar: smokeFree('current', 0), input: tobacco('current'), isQuitDayOne: true }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.quitDayOne', action: null })
+    // A plan is active (quit-plan 4): the phase rows and "Open your quit plan", never "Start a quit plan".
+    const plan = (phase: QuitPhase, product: QuitProduct = 'smoke') => ({ phase, product, dateLabel: 'Friday 4 December' })
+    expect(nextStepFor(context({ pillar: smokeFree('current', 0), input: tobacco('current'), quitPlan: plan({ kind: 'ahead', day: 0 }) }))).toEqual({
+      kind: 'info',
+      lineKey: 'pillar.smokeFree.quitDate',
+      params: { date: 'Friday 4 December' },
+      action: 'openQuit',
+    })
+    expect(nextStepFor(context({ pillar: smokeFree('current', 0), input: tobacco('current'), quitPlan: plan({ kind: 'dayOne', day: 1 }) }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.quitDayOne', action: 'openQuit' })
+    expect(nextStepFor(context({ pillar: smokeFree('vapeOnly', 3), input: tobacco('vapeOnly'), quitPlan: plan({ kind: 'dayOne', day: 1 }, 'vape') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.quitDayOneVape', action: 'openQuit' })
+    // Day N scores as a former user, but the plan's row wins over "rises each year".
+    expect(nextStepFor(context({ pillar: smokeFree('formerSmoker', 6), input: tobacco('formerSmoker'), quitPlan: plan({ kind: 'dayN', day: 12 }) }))).toEqual({
+      kind: 'info',
+      lineKey: 'pillar.smokeFree.quitDay',
+      params: { day: 12 },
+      action: 'openQuit',
+    })
     expect(nextStepFor(context({ pillar: smokeFree('vapeOnly', 3), input: tobacco('vapeOnly') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.vapeQuit', action: 'startQuit' })
     expect(nextStepFor(context({ pillar: smokeFree('never', 12), input: tobacco('never'), smokeAtHome: true }))).toMatchObject({ kind: 'idea', idea: { id: 'smokeFree.smokeFreeHome', targetDays: 1 } })
     expect(nextStepFor(context({ pillar: smokeFree('formerSmoker', 9), input: tobacco('formerSmoker') }))).toEqual({ kind: 'info', lineKey: 'pillar.smokeFree.risesEachYear', action: null })

@@ -1,0 +1,352 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import type { TobaccoInput } from '@tothe100/platform-storage'
+import type { ReactElement } from 'react'
+import { addDays } from './checkInAnswers'
+import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
+import { AreaDetailScreen, QuitDateScreen, QuitPlanScreen } from './components'
+import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
+
+// The quit plan (docs/design/quit-plan.md 1.1; Malik's quit-plan test plan). The harness clock is Monday 30 November
+// 2026, 15:00, so today's check-in day is 2026-11-30; onboarding finished on 20 November.
+const today = '2026-11-30'
+
+const profile = { birthYear: 1965, sex: 'male' as const, heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false }
+const smokerOnboarding: CheckInSetup['onboarding'] = {
+  tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], perDay: 10, smokeAtHome: false },
+  alcohol: 'noOrRarely',
+  profile,
+  baseline: emptyBaseline,
+}
+const vaperOnboarding: CheckInSetup['onboarding'] = {
+  ...smokerOnboarding,
+  tobacco: { ...emptyTobacco, status: 'yes', products: ['vape'], perDay: null, smokeAtHome: false },
+}
+
+const smokerRow: TobaccoInput = { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: false, answeredOn: '2026-11-20', stoppedAgo: null }
+const vaperRow: TobaccoInput = { ...smokerRow, products: ['vape'] }
+const planRow = (quitDate: string, row: TobaccoInput = smokerRow): TobaccoInput => ({ ...row, status: 'quitting', quitDate })
+const slips = (...days: string[]) => days.map((day) => checkInRecord(day, { smokeFree: false }))
+const yesDays = (...days: string[]) => days.map((day) => checkInRecord(day, { smokeFree: true }))
+
+const renderWith = async (element: ReactElement, setup: CheckInSetup) => {
+  const harness = setUpCheckIn({ tobacco: null, onboarding: smokerOnboarding, ...setup })
+  await render(<harness.Providers>{element}</harness.Providers>)
+  return harness
+}
+
+const renderSetup = async (setup: CheckInSetup, mode: 'start' | 'change' = 'start') => {
+  const onDone = jest.fn()
+  const harness = await renderWith(<QuitDateScreen mode={mode} onBack={jest.fn()} onDone={onDone} />, setup)
+  await screen.findByTestId('quit.setup.title')
+  return { ...harness, onDone }
+}
+
+const renderPlan = async (setup: CheckInSetup) => {
+  const onClosed = jest.fn()
+  const onChangeDate = jest.fn()
+  const harness = await renderWith(<QuitPlanScreen onBack={jest.fn()} onChangeDate={onChangeDate} onClosed={onClosed} />, setup)
+  await screen.findByTestId('quit.screen.hero')
+  return { ...harness, onClosed, onChangeDate }
+}
+
+const renderArea = async (setup: CheckInSetup) => {
+  const onOpen = jest.fn()
+  const harness = await renderWith(<AreaDetailScreen pillar="smokeFree" onOpen={onOpen} onBack={jest.fn()} />, setup)
+  await screen.findByTestId(/^area\.detail\.state\.(quitPlan|partial|full)$/)
+  return { ...harness, onOpen }
+}
+
+const isSelected = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.selected === true
+
+describe('the tobacco row (architecture 6.3)', () => {
+  it('copies the onboarding answer once, dated the day onboarding finished', async () => {
+    const { quitPlanStore } = await renderSetup({ tobacco: null })
+    expect(quitPlanStore?.saves).toEqual([smokerRow])
+  })
+})
+
+describe('Set your quit date (quit-plan 3; tests 1, 4, 5)', () => {
+  it('nothing is chosen; "Set my quit date" with nothing chosen says "Choose a day first." and saves nothing', async () => {
+    const { quitPlanStore, onDone } = await renderSetup({ tobacco: smokerRow })
+    expect(screen.getByTestId('quit.setup.title')).toHaveTextContent('When do you want to stop smoking?')
+    expect(screen.getByTestId('quit.setup.pointsNote')).toHaveTextContent('Points start the day after your quit date and rise over the years after.')
+    expect(isSelected('quit.setup.option.today')).toBe(false)
+    expect(isSelected('quit.setup.option.tomorrow')).toBe(false)
+
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    expect(screen.getByTestId('quit.setup.chooseFirst')).toHaveTextContent('Choose a day first.')
+    expect(quitPlanStore?.saves).toEqual([])
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('Tomorrow: the plan is set for that day, answered_on doesn\'t move, and the toast says so', async () => {
+    const { quitPlanStore, onDone } = await renderSetup({ tobacco: smokerRow })
+    expect(screen.getByTestId('quit.setup.option.tomorrow').props.accessibilityLabel).toBe('Tomorrow, Tuesday, December 1')
+    await fireEvent.press(screen.getByTestId('quit.setup.option.tomorrow'))
+    expect(isSelected('quit.setup.option.tomorrow')).toBe(true)
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('saved'))
+    expect(quitPlanStore?.row).toMatchObject({ status: 'quitting', quitDate: '2026-12-01', answeredOn: '2026-11-20' })
+    expect(await screen.findByTestId('quit.toast')).toHaveTextContent(/Your quit plan is set\./)
+  })
+
+  it('Another day lists 13 dates, d2 to d14; choosing d5 saves today + 5', async () => {
+    const { quitPlanStore, onDone } = await renderSetup({ tobacco: smokerRow })
+    await fireEvent.press(screen.getByTestId('quit.setup.option.anotherDay'))
+    expect(screen.getByTestId('quit.setup.date.d2')).toBeOnTheScreen()
+    expect(screen.getByTestId('quit.setup.date.d14')).toBeOnTheScreen()
+    expect(screen.queryByTestId('quit.setup.date.d15')).toBeNull()
+    expect(screen.queryByTestId('quit.setup.date.d1')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    expect(screen.getByTestId('quit.setup.chooseFirst')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('quit.setup.date.d5'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('saved'))
+    expect(quitPlanStore?.row?.quitDate).toBe(addDays(today, 5))
+  })
+
+  it('a vaper: "stop vaping" and the vaper points line (ruling 4)', async () => {
+    await renderSetup({ onboarding: vaperOnboarding, tobacco: vaperRow })
+    expect(screen.getByTestId('quit.setup.title')).toHaveTextContent('When do you want to stop vaping?')
+    expect(screen.getByTestId('quit.setup.pointsNote')).toHaveTextContent(
+      'Your Smoke-free points stay as they are until your quit date. From the next day, they go up.',
+    )
+  })
+
+  it('a failed save keeps the choice and offers Try again', async () => {
+    const { quitPlanStore, onDone } = await renderSetup({ tobacco: smokerRow })
+    if (quitPlanStore) quitPlanStore.failNextWrite = true
+    await fireEvent.press(screen.getByTestId('quit.setup.option.today'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    expect(await screen.findByTestId('quit.setup.error')).toHaveTextContent(/^Couldn't save your quit date\. Try again\./)
+    expect(isSelected('quit.setup.option.today')).toBe(true)
+    expect(onDone).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByTestId('quit.setup.tryAgain'))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('saved'))
+    expect(quitPlanStore?.row).toMatchObject({ status: 'quitting', quitDate: today })
+  })
+})
+
+describe('Change your quit date (6.1; test 10)', () => {
+  it('ahead: the current date is ticked, no notes; saving the same date closes with no toast', async () => {
+    const { onDone } = await renderSetup({ tobacco: planRow('2026-12-01') }, 'change')
+    expect(screen.getByTestId('quit.setup.mode.change')).toBeOnTheScreen()
+    expect(screen.getByTestId('quit.setup.title')).toHaveTextContent('Change your quit date')
+    expect(screen.getByTestId('quit.setup.current')).toHaveTextContent('Your quit date now: Tuesday, December 1')
+    expect(isSelected('quit.setup.option.tomorrow')).toBe(true)
+    expect(screen.queryByTestId('quit.setup.restartNote')).toBeNull()
+    expect(screen.queryByTestId('quit.setup.pointsRestart')).toBeNull()
+
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('unchanged'))
+    expect(screen.queryByTestId('quit.toast')).toBeNull()
+  })
+
+  it('day 30: the restart and points notes; saving Today restarts at day 1 with "Quit date changed."', async () => {
+    const { quitPlanStore, onDone } = await renderSetup({ tobacco: planRow('2026-11-01') }, 'change')
+    expect(screen.getByTestId('quit.setup.restartNote')).toHaveTextContent(
+      "Your day count starts again from the new date. The smoke-free days you've had stay in your check-ins.",
+    )
+    expect(screen.getByTestId('quit.setup.pointsRestart')).toHaveTextContent('Smoke-free points start again the day after your new quit date.')
+    await fireEvent.press(screen.getByTestId('quit.setup.option.today'))
+    await fireEvent.press(screen.getByTestId('quit.setup.confirm'))
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('saved'))
+    expect(quitPlanStore?.row).toMatchObject({ status: 'quitting', quitDate: today, answeredOn: '2026-11-20' })
+    expect(await screen.findByTestId('quit.toast')).toHaveTextContent(/Quit date changed\./)
+  })
+
+  it('a vaper on day 30: the vape-free restart note and the vaper points note', async () => {
+    await renderSetup({ onboarding: vaperOnboarding, tobacco: planRow('2026-11-01', vaperRow) }, 'change')
+    expect(screen.getByTestId('quit.setup.restartNote')).toHaveTextContent(/vape-free days you've had/)
+    expect(screen.getByTestId('quit.setup.pointsRestart')).toHaveTextContent(
+      'Your Smoke-free points go back to where they started until the day after your new quit date.',
+    )
+  })
+})
+
+describe('Your quit plan (5)', () => {
+  it('ahead, vaper: "Starts …", no days block, "Vape-free today?", the support line, no buddy prompt, no smoke-free days', async () => {
+    await renderPlan({ onboarding: vaperOnboarding, tobacco: planRow('2026-12-01', vaperRow) })
+    expect(screen.getByTestId('quit.screen.phase.ahead')).toBeOnTheScreen()
+    expect(screen.getByTestId('quit.screen.hero')).toHaveTextContent('Starts Tuesday, December 1')
+    expect(screen.queryByTestId('quit.screen.freeDays')).toBeNull()
+    expect(screen.getByTestId('quit.screen.how')).toHaveTextContent(/From your quit date, your daily check-in asks “Vape-free today\?”/)
+    expect(screen.getByTestId('quit.screen.support')).toHaveTextContent(
+      'For help with quitting, including nicotine replacement, talk to a pharmacist or your doctor.',
+    )
+    const all = screen.getByTestId('quit.screen')
+    expect(within(all).queryByText(/budd(y|ies)|share|invite|tell a/i)).toBeNull()
+    expect(within(all).queryByText(/smoke-free days?/i)).toBeNull()
+  })
+
+  it('day 1, smoker: "Day 1", the quit date line and the day-2 points line', async () => {
+    await renderPlan({ tobacco: planRow(today) })
+    expect(screen.getByTestId('quit.screen.phase.dayOne')).toBeOnTheScreen()
+    expect(screen.getByTestId('quit.screen.hero')).toHaveTextContent('Day 1')
+    expect(screen.getByTestId('quit.screen.quitDate')).toHaveTextContent('Quit date: Monday, November 30')
+    expect(screen.getByText('Points start on day 2 of your quit plan, from 4:00 AM.')).toBeOnTheScreen()
+    expect(screen.queryByTestId('quit.screen.freeDays')).toBeNull()
+  })
+
+  it('day 12 with "Yes" on 2 days and slips on others: "2 smoke-free days so far", never a slip count (test 6)', async () => {
+    const records = [...yesDays('2026-11-20', '2026-11-25'), ...slips('2026-11-21', '2026-11-22'), ...yesDays('2026-11-10')]
+    await renderPlan({ tobacco: planRow('2026-11-19'), records })
+    expect(screen.getByTestId('quit.screen.phase.dayN')).toBeOnTheScreen()
+    expect(screen.getByTestId('quit.screen.hero')).toHaveTextContent('Day 12')
+    expect(await screen.findByTestId('quit.screen.freeDays')).toHaveTextContent(/^2 smoke-free days so far/)
+    expect(screen.getByText('Your check-in asks every day. Answering takes a few seconds.')).toBeOnTheScreen()
+    expect(screen.queryByText(/slipped 2|2 slips/i)).toBeNull()
+  })
+
+  it('day 12 with no "Yes" answers: no days block (missing is not bad)', async () => {
+    await renderPlan({ tobacco: planRow('2026-11-19') })
+    await waitFor(() => expect(screen.getByTestId('quit.screen.phase.dayN')).toBeOnTheScreen())
+    expect(screen.queryByTestId('quit.screen.freeDays')).toBeNull()
+  })
+
+  it('a vaper on day 12: "vape-free days so far", never "smoke-free days"', async () => {
+    await renderPlan({ onboarding: vaperOnboarding, tobacco: planRow('2026-11-19', vaperRow), records: yesDays('2026-11-20') })
+    expect(await screen.findByTestId('quit.screen.freeDays')).toHaveTextContent(/^1 vape-free day so far/)
+    expect(within(screen.getByTestId('quit.screen')).queryByText(/smoke-free days?/i)).toBeNull()
+  })
+
+  it('Change quit date opens the change screen', async () => {
+    const { onChangeDate } = await renderPlan({ tobacco: planRow(today) })
+    await fireEvent.press(screen.getByTestId('quit.screen.changeDate'))
+    expect(onChangeDate).toHaveBeenCalled()
+  })
+})
+
+describe('Stop the quit plan (6.2; tests 11, 12, 20c)', () => {
+  it('day 1: no question; Keep changes nothing; Stop removes the date, keeps answered_on, "Quit plan stopped."', async () => {
+    const { quitPlanStore, onClosed } = await renderPlan({ tobacco: planRow(today) })
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    expect(screen.getByTestId('quit.stop')).toBeOnTheScreen()
+    expect(screen.queryByTestId('quit.stop.answer.yes')).toBeNull()
+    await fireEvent.press(screen.getByTestId('quit.stop.keep'))
+    expect(screen.queryByTestId('quit.stop')).toBeNull()
+    expect(quitPlanStore?.row?.status).toBe('quitting')
+
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.confirm'))
+    await waitFor(() => expect(onClosed).toHaveBeenCalledWith('saved'))
+    expect(quitPlanStore?.row).toMatchObject({ status: 'current', quitDate: null, answeredOn: '2026-11-20' })
+    expect(await screen.findByTestId('quit.toast')).toHaveTextContent(/Quit plan stopped\./)
+  })
+
+  it('day 12, "Yes, keep my quit date": finished, a fresh answer dated today, "Your quit date is kept."', async () => {
+    const { quitPlanStore, onClosed } = await renderPlan({ tobacco: planRow('2026-11-19') })
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    expect(screen.getByText('Are you smoke-free now?')).toBeOnTheScreen()
+    expect(screen.getByTestId('quit.stop.answer.yes').props.accessibilityLabel).toBe(
+      'Yes, keep my quit date, The daily question stops. Your quit date stays Thursday, November 19.',
+    )
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.yes'))
+    await waitFor(() => expect(onClosed).toHaveBeenCalledWith('saved'))
+    expect(quitPlanStore?.row).toMatchObject({ status: 'former', quitDate: '2026-11-19', answeredOn: today })
+    expect(await screen.findByTestId('quit.toast')).toHaveTextContent(/Your quit date is kept\./)
+  })
+
+  it('day 12, a vaper is asked about both, and "No, not right now" removes the date', async () => {
+    const { quitPlanStore, onClosed } = await renderPlan({ onboarding: vaperOnboarding, tobacco: planRow('2026-11-19', vaperRow) })
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    expect(screen.getByText('Are you vape-free and smoke-free now?')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.no'))
+    await waitFor(() => expect(onClosed).toHaveBeenCalledWith('saved'))
+    expect(quitPlanStore?.row).toMatchObject({ status: 'current', quitDate: null, answeredOn: '2026-11-20' })
+  })
+})
+
+describe('The first anniversary (6.3, decision 61; tests 20, 20a, 21)', () => {
+  it('fewer than 3 slip days: finished on read, 9 of 13, no message of any kind', async () => {
+    const { quitPlanStore } = await renderArea({ tobacco: planRow('2025-11-30'), records: slips('2026-11-28', '2026-11-29') })
+    expect(quitPlanStore?.row).toMatchObject({ status: 'former', quitDate: '2025-11-30', answeredOn: today })
+    expect(screen.getByText('9 of 13 points')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.nextStep.openQuit')).toBeNull()
+    expect(screen.queryByTestId('area.detail.nextStep.startQuit')).toBeNull()
+    expect(screen.queryByTestId('quit.toast')).toBeNull()
+    expect(screen.queryByText(/congratulat|well done|milestone|anniversary|one year/i)).toBeNull()
+  })
+
+  it('3 slip days in the 7 before it (the guard): removed, back to "Start a quit plan", answered_on unchanged', async () => {
+    const { quitPlanStore } = await renderArea({ tobacco: planRow('2025-11-30'), records: slips('2026-11-24', '2026-11-27', '2026-11-29') })
+    expect(quitPlanStore?.row).toMatchObject({ status: 'current', quitDate: null, answeredOn: '2026-11-20' })
+    expect(screen.getByTestId('area.detail.nextStep.startQuit')).toBeOnTheScreen()
+    expect(screen.queryByText(/of 13/)).toBeNull()
+    expect(screen.queryByTestId('quit.toast')).toBeNull()
+  })
+
+  it('a vaper with the guard goes back to 3 of 13, never 0', async () => {
+    await renderArea({ onboarding: vaperOnboarding, tobacco: planRow('2025-11-30', vaperRow), records: slips('2026-11-24', '2026-11-27', '2026-11-29') })
+    expect(screen.getByText('3 of 13 points')).toBeOnTheScreen()
+    expect(screen.getByText("A quit plan works for vaping too, when you're ready.")).toBeOnTheScreen()
+  })
+
+  it('the plan screen open across 04:00 on the anniversary: Stop closes it to area detail, no toast, nothing else saved', async () => {
+    let clock = new Date(2026, 10, 30, 15, 0)
+    const { quitPlanStore, onClosed } = await renderPlan({ tobacco: planRow('2025-12-01'), services: { now: () => clock } })
+    expect(screen.getByTestId('quit.screen.hero')).toHaveTextContent('Day 365')
+
+    clock = new Date(2026, 11, 1, 4, 0)
+    await fireEvent.press(screen.getByTestId('quit.screen.stop'))
+    await fireEvent.press(screen.getByTestId('quit.stop.answer.no'))
+    await waitFor(() => expect(onClosed).toHaveBeenCalledWith('planEnded'))
+    expect(quitPlanStore?.row).toMatchObject({ status: 'former', quitDate: '2025-12-01', answeredOn: '2026-12-01' })
+    expect(screen.queryByTestId('quit.toast')).toBeNull()
+  })
+})
+
+describe('Smoke-free area detail with a plan (4, 4.1; Malik QF4; ruling tests 13-15)', () => {
+  it('vaper ahead: "Quit plan", 3 of 13 (never 0), the vaper line and "Open your quit plan"', async () => {
+    const { onOpen } = await renderArea({ onboarding: vaperOnboarding, tobacco: planRow('2026-12-01', vaperRow) })
+    expect(screen.getByTestId('area.detail.state.quitPlan')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Quit plan')
+    expect(screen.getByText('3 of 13 points')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent(
+      'Your Smoke-free points stay as they are until your quit date. From the next day, they go up.',
+    )
+    expect(screen.getByText('Your quit date is Tuesday, December 1.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('area.detail.nextStep.openQuit'))
+    expect(onOpen).toHaveBeenCalledWith({ to: 'quitPlan' })
+  })
+
+  it('vaper day 1: "Quit plan · day 1", still 3, the vaper day-1 lines', async () => {
+    await renderArea({ onboarding: vaperOnboarding, tobacco: planRow(today, vaperRow) })
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Quit plan · day 1')
+    expect(screen.getByText('Day 1 of your quit plan. Your Smoke-free points go up on day 2, from 4:00 AM.')).toBeOnTheScreen()
+    expect(screen.getByText('3 of 13 points')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent('Your Smoke-free points go up on day 2 of your quit plan, from 4:00 AM.')
+  })
+
+  it('vaper day 11 with 3 slip days: 3 of 13 and the vaper line, never "Points are paused"', async () => {
+    await renderArea({ onboarding: vaperOnboarding, tobacco: planRow('2026-11-20', vaperRow), records: slips('2026-11-25', '2026-11-27', '2026-11-29') })
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Quit plan · day 11')
+    expect(screen.getByText('3 of 13 points')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent(/back where they started for now/)
+    expect(screen.queryByText(/Points are paused/)).toBeNull()
+  })
+
+  it('vaper day 2 with no slips: 6 of 13, "Day 2 of your quit plan."', async () => {
+    await renderArea({ onboarding: vaperOnboarding, tobacco: planRow(addDays(today, -1), vaperRow) })
+    expect(screen.getByText('6 of 13 points')).toBeOnTheScreen()
+    expect(screen.getByText('Day 2 of your quit plan.')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.pointsFromQuit')).toBeNull()
+  })
+
+  it('smoker day 12 with 3 slip days: no points lines (K5) and "Points are paused for now…"', async () => {
+    await renderArea({ tobacco: planRow('2026-11-19'), records: slips('2026-11-25', '2026-11-27', '2026-11-29') })
+    expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Quit plan · day 12')
+    expect(screen.queryByText(/of 13/)).toBeNull()
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent(/^Points are paused for now/)
+  })
+
+  it('a finished plan ("Yes") shows the quit rows: "Quit less than a year ago", no plan rows', async () => {
+    await renderArea({ tobacco: { ...smokerRow, status: 'former', quitDate: '2026-11-19', answeredOn: today } })
+    expect(screen.getByText(/Quit less than a year ago/)).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.nextStep.openQuit')).toBeNull()
+    expect(screen.getByText('6 of 13 points')).toBeOnTheScreen()
+  })
+})

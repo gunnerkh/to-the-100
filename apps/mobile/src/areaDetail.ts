@@ -12,6 +12,7 @@ import {
 } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { FocusIdea, TypicalDay } from './consts'
+import type { QuitPhase, QuitProduct } from './quitPlan'
 import { ideasFor } from './weeklyReview'
 
 // Area detail (docs/design/pillar-detail.md): which state, next step, parts and points an area shows.
@@ -71,7 +72,7 @@ export const isLowBmiForIdeas = (bmi: number | null | undefined, ageYears: numbe
 
 // ---- Your next step (section 5) ----------------------------------------------------------------------------
 
-export type AreaAction = 'checkIn' | 'checkSettings' | 'addNow' | 'addReading' | 'startQuit'
+export type AreaAction = 'checkIn' | 'checkSettings' | 'addNow' | 'addReading' | 'startQuit' | 'openQuit'
 
 export type HealthNumberId = ComponentId<'healthNumbers'>
 
@@ -84,7 +85,7 @@ export type NextStep =
   | { kind: 'focus'; actionKey: TranslationKey; daysDone: number; target: number }
   | { kind: 'allPoints'; points: number; addPart: AreaAction | null }
   | { kind: 'idea'; idea: FocusIdea }
-  | { kind: 'info'; lineKey: TranslationKey; action: AreaAction | null }
+  | { kind: 'info'; lineKey: TranslationKey; params?: Record<string, string | number>; action: AreaAction | null }
   | { kind: 'nothing' }
 
 export type CurrentFocus = { pillar: PillarId; action: string; actionKey: TranslationKey | null; daysDone: number; target: number }
@@ -103,10 +104,12 @@ export type NextStepContext = {
   wheelchair: boolean
   typicalDay: TypicalDay | null
   focus: CurrentFocus | null
-  // Today (the check-in day) is the quit plan's quit date: day 1 (section 11, decision 54). Picked from the quit date,
-  // never from the points.
-  isQuitDayOne?: boolean
+  // An active quit plan (quit-plan 4): its phase from the quit date and today's check-in day, never from the points.
+  quitPlan?: AreaQuitPlan | null
 }
+
+// What area detail needs of an active plan. `dateLabel` is the quit date, already formatted for the language.
+export type AreaQuitPlan = { phase: QuitPhase; product: QuitProduct; dateLabel: string }
 
 // 5.1: the line and button to add an area for the first time.
 const addStepFor = (id: PillarId, heightCm: number | null): NextStep => {
@@ -156,11 +159,22 @@ const buildingStepFor = (context: NextStepContext, progress: PillarProgress): Ne
   return isTodayOpen(pillar.id, context.today) ? { kind: 'building', progress, action, helper: null } : { kind: 'building', progress, action: null, helper: 'doneToday' }
 }
 
+// Quit-plan 4 and build note 5: with a plan active the phase rows come first, for smokers and vapers, because anyone on
+// day N scores as a former user and would otherwise get "rises each year".
+const quitPlanStepFor = ({ phase, product, dateLabel }: AreaQuitPlan): NextStep => {
+  switch (phase.kind) {
+    case 'ahead':
+      return { kind: 'info', lineKey: 'pillar.smokeFree.quitDate', params: { date: dateLabel }, action: 'openQuit' }
+    case 'dayOne':
+      return { kind: 'info', lineKey: product === 'vape' ? 'pillar.smokeFree.quitDayOneVape' : 'pillar.smokeFree.quitDayOne', action: 'openQuit' }
+    case 'dayN':
+      return { kind: 'info', lineKey: 'pillar.smokeFree.quitDay', params: { day: phase.day }, action: 'openQuit' }
+  }
+}
+
 const smokeFreeStepFor = (context: NextStepContext): NextStep | null => {
   const status = context.input?.tobacco?.status
-  // Day 1 has a plan already, so no "Start a quit plan". TODO(Sulaman): "Open your quit plan" (`pillar.smokeFree.openQuit`,
-  // section 11) once the key and the quit plan screen exist.
-  if (status === 'current' && context.isQuitDayOne) return { kind: 'info', lineKey: 'pillar.smokeFree.quitDayOne', action: null }
+  if (context.quitPlan) return quitPlanStepFor(context.quitPlan)
   if (status === 'current') return { kind: 'info', lineKey: 'pillar.smokeFree.quitBody', action: 'startQuit' }
   if (status === 'vapeOnly') return { kind: 'info', lineKey: 'pillar.smokeFree.vapeQuit', action: 'startQuit' }
   // Never smoked or quit: the home idea only when someone smokes at home (F8), else rule 2 or "rises each year".
@@ -223,6 +237,29 @@ export const nextStepFor = (context: NextStepContext): NextStep | null => {
   if (state === 'notAdded') return addStepFor(pillar.id, context.heightCm)
   if (state === 'building' && pillar.progress) return buildingStepFor(context, pillar.progress)
   return measuredStepFor(context)
+}
+
+// ---- Quit plan points lines (quit-plan 4.1; pillar detail 22b-22d) ---------------------------------------------
+
+// Smokers at level quitPlan keep K5 (no points lines: the area is 0). Vapers at level quitPlan see theirs: 3 is not
+// a 0, so K5's reason doesn't apply (ruling 2.1; Malik QF4).
+export const showsQuitPlanPoints = (state: AreaState, product: QuitProduct | null): boolean => state === 'quitPlan' && product === 'vape'
+
+// The line under the weight (test ID `area.detail.pointsFromQuit`, whichever text shows). A vaper never gets a smoker
+// line ("smoke-free days", ruling 4), and never `pointsPaused`.
+export const quitPointsLineFor = (state: AreaState, plan: AreaQuitPlan | null): TranslationKey | null => {
+  if (!plan) return state === 'quitPlan' ? 'pillar.smokeFree.pointsFromQuit' : null
+  const isVaper = plan.product === 'vape'
+  switch (plan.phase.kind) {
+    case 'ahead':
+      return isVaper ? 'pillar.smokeFree.pointsFromQuitVape' : 'pillar.smokeFree.pointsFromQuit'
+    case 'dayOne':
+      return isVaper ? 'pillar.smokeFree.pointsUpTomorrowVape' : 'pillar.smokeFree.pointsStartTomorrow'
+    case 'dayN':
+      // Back to the starting points after 3 or more slip days in 7: no banner, no message, only this line.
+      if (state !== 'quitPlan') return null
+      return isVaper ? 'pillar.smokeFree.pointsPausedVape' : 'pillar.smokeFree.pointsPaused'
+  }
 }
 
 // ---- What counts (section 6, 9) ----------------------------------------------------------------------------

@@ -19,6 +19,8 @@ import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
+import { useOptionalQuitPlan } from './useQuitPlan'
+import type { ScoringQuitPlan } from '../quitPlan'
 import { logStorageFailure } from '../storageFailureLog'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
@@ -40,14 +42,15 @@ export type CheckInToast = 'checkInDone' | 'changesSaved' | 'snapSaved' | 'weekS
 // from the check-in Food or Drinks card), so it never sits hidden under the sheet.
 export type CheckInToastPlace = 'home' | 'checkInSheet'
 
-// Settings the check-in depends on that have no screen yet.
+// Settings the check-in depends on. Inside QuitPlanProvider the quit plan comes from the tobacco row and `quitDate` is
+// not read; it stays for tests and stories without the plan provider (an active smoker's plan).
 export type CheckInSettings = {
   // Quit mode's quit date, "YYYY-MM-DD"; null when quit mode is off.
   quitDate: string | null
   extrasTurnedOn: boolean
 }
 
-// TODO(Sulaman): read quit mode and the Extras setting once quit mode and Me → Extras are built.
+// TODO(Sulaman): read the Extras setting once Me → Extras is built.
 export const defaultCheckInSettings: CheckInSettings = { quitDate: null, extrasTurnedOn: false }
 
 export type CheckInContextValue = {
@@ -98,10 +101,21 @@ const applyPatch = (record: CheckInRecord | undefined, day: string, patch: Answe
 // Loads the last 30 days of check-ins once onboarding is finished, saves every tap and keeps today's score current.
 export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
-  { quitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
+  { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
   const { status: onboardingStatus, completed, answers, healthConsent, services } = useOnboarding()
   const weekly = useOptionalWeeklyReview()
+  const quitPlanState = useOptionalQuitPlan()
+  // Card E asks only while a plan is active; a finished plan stops it (quit-plan 6.2, 6.3).
+  const quitDate = quitPlanState ? quitPlanState.activeQuitDate : settingsQuitDate
+  const planFromProvider = quitPlanState ? quitPlanState.scoringPlan : undefined
+  const quitPlan = useMemo(
+    (): ScoringQuitPlan | null =>
+      planFromProvider !== undefined ? planFromProvider : settingsQuitDate ? { status: 'active', quitDate: settingsQuitDate } : null,
+    [planFromProvider, settingsQuitDate],
+  )
+  // The plan is read (and ended on its anniversary) before anything is scored (architecture 6.3 section 3).
+  const isQuitPlanLoading = quitPlanState?.status === 'loading'
   const [status, setStatus] = useState<CheckInStatus>('loading')
   const [records, setRecords] = useState<CheckInRecord[]>([])
   const [dateKeys, setDateKeys] = useState<readonly string[]>([])
@@ -237,7 +251,7 @@ export const useCheckInState = (
   // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).
   const score = useMemo((): CheckInScoreState => {
     if (!hasScoreConsent) return { status: 'noConsent' }
-    if (status !== 'ready') return { status: 'loading' }
+    if (status !== 'ready' || isQuitPlanLoading) return { status: 'loading' }
     const today = dateKeys.at(-1) ?? checkInDayFor(services.now())
     const input = checkInScoringInputFor(answers, records, {
       now: services.now(),
@@ -245,10 +259,10 @@ export const useCheckInState = (
       dateKeys,
       health,
       weekly: weeklyData ? weeklyScoringSources(weeklyData, today, answers.profile.heightCm) : undefined,
-      quitDate,
+      quitPlan,
     })
     return { status: 'ready', result: calculateScore(input), input }
-  }, [answers, dateKeys, hasScoreConsent, health, quitDate, records, services, status, weeklyData])
+  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, records, services, status, weeklyData])
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {

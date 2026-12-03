@@ -1,5 +1,5 @@
 import type { Migration } from '../types'
-import { migration10Statements, migration9Statements } from './tombstoneContent'
+import { migration10Statements, migration11Statements, migration9Statements } from './tombstoneContent'
 
 export const migrations: readonly Migration[] = [
   {
@@ -395,5 +395,15 @@ export const migrations: readonly Migration[] = [
     // emptied. Nothing is queued: the server emptied its own copies. An install still on migration 9 cannot store a
     // pulled tombstone with null in those columns, so dev phones update or reinstall.
     statements: migration10Statements(),
+  },
+  {
+    version: 11,
+    name: 'create_tobacco',
+    // Architecture 6.3: the tobacco answer and the quit plan in one row (status, quit date, products, smoking at home,
+    // answered on, stopped ago), the local copy of the server's `public.tobacco`. Health data (class `health`): the
+    // health erase deletes it, the export has its live row. Local only for now: the sync adapter waits for the server's
+    // `answered_on` and `stopped_ago` columns (Gunduz), so nothing is queued here. The app copies the onboarding answer
+    // into it once (quitPlanStore.ts).
+    statements: migration11Statements(),
   },
 ]

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
-import { useCheckIn, useHomeView, useOnboarding, useThemeColors } from '../../hooks'
+import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
 import { AreasSection } from './AreasSection'
 import { FocusCard } from './FocusCard'
 import { HomeHeader } from './HomeHeader'
@@ -36,6 +36,8 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
   const { services, answers } = useOnboarding()
   const { status, toast, toastPlace, dismissToast } = useCheckIn()
   const home = useHomeView()
+  // The Smoke-free pill follows an active quit plan (quit-plan 4, build note 5a), for smokers and vapers.
+  const quitPhase = useOptionalQuitPlan()?.phase ?? null
   const isLarge = home.layout === 'large'
   const locale = localeFor(i18n.language, services.region)
 
@@ -58,7 +60,7 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
         <TodayCard layout={home.layout} sleep={home.sleep} steps={home.steps} locale={locale} onOpen={onOpen} />
         {isLarge ? review : null}
         {home.showFocusCard ? <FocusCard focus={home.focus} onOpen={onOpen} /> : null}
-        {home.showAreas && home.result ? <AreasSection result={home.result} onOpen={onOpen} /> : null}
+        {home.showAreas && home.result ? <AreasSection result={home.result} quitPhase={quitPhase} onOpen={onOpen} /> : null}
       </ScrollView>
       {/* A toast for the check-in sheet is drawn there, on top (CheckInSheet), not here under it. */}
       {toast && toastPlace === 'home' ? (

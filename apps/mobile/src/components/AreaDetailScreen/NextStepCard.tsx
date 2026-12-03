@@ -16,6 +16,7 @@ const actionLabelKeys: Record<AreaAction, TranslationKey> = {
   addNow: 'pillar.detail.addNow',
   addReading: 'pillar.healthNumbers.addReading',
   startQuit: 'pillar.smokeFree.startQuit',
+  openQuit: 'pillar.smokeFree.openQuit',
 }
 
 const actionTestIDs: Record<AreaAction, string> = {
@@ -24,6 +25,7 @@ const actionTestIDs: Record<AreaAction, string> = {
   addNow: 'area.detail.nextStep.addNow',
   addReading: 'area.detail.nextStep.addReading',
   startQuit: 'area.detail.nextStep.startQuit',
+  openQuit: 'area.detail.nextStep.openQuit',
 }
 
 export const linkForAction = (action: AreaAction, pillar: PillarId): AreaLink => {
@@ -33,6 +35,8 @@ export const linkForAction = (action: AreaAction, pillar: PillarId): AreaLink =>
     case 'checkSettings':
       return { to: 'connectedData' }
     case 'startQuit':
+      return { to: 'quitSetup' }
+    case 'openQuit':
       return { to: 'quitPlan' }
     case 'addNow':
     case 'addReading':
@@ -133,7 +137,7 @@ export const NextStepCard = ({ step, pillar, area, onOpen, onMakeFocus }: NextSt
       case 'info':
         return (
           <>
-            <AppText>{t(step.lineKey, { time: dayStartTimeLabel(i18n.language) })}</AppText>
+            <AppText>{t(step.lineKey, { time: dayStartTimeLabel(i18n.language), ...step.params })}</AppText>
             {step.action ? button(step.action) : null}
           </>
         )
