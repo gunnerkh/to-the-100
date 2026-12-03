@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
 import type { AiConsentGate } from '../../aiConsent'
+import type { ExportMyData } from '../../exportFlow'
 import { aiConsentPlaceholders, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useAiReadingSetting, useHealthDataSetting, useOptionalAppLock, useThemeColors, type AppLockContextValue } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { AppText, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { ExportRow } from './ExportRow'
 
 export type PrivacySectionProps = {
   gate: AiConsentGate
@@ -19,6 +21,12 @@ export type PrivacySectionProps = {
   // F15: the two delete rows, last and in this order (other-screens, Me tab 5). Each opens its step 1 screen.
   onDeleteHealth: () => void
   onDeleteAccount: () => void
+  // F15 Export my data (PD4): the row runs it (app lock, preparing, share sheet).
+  exportMyData: ExportMyData
+  // Above 0 and changed: bring the Export row into view and focus it (the delete screens' export link).
+  focusExportRequest?: number
+  // Scrolls Me so that this y (within the section's parent) is in view.
+  onScrollTo?: (y: number) => void
 }
 
 type SettingRowProps = {
@@ -150,9 +158,19 @@ const LoadingRow = ({ testID }: { testID: string }) => {
   )
 }
 
-// Me → Privacy and data (snap-confirm 15.4, consent ruling 3, F15): the health-data consent, AI reading and the two
-// delete rows, and app lock. Export and the other consents join them later.
-export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, reloadKey, onDeleteHealth, onDeleteAccount }: PrivacySectionProps) => {
+// Me → Privacy and data (snap-confirm 15.4, consent ruling 3, F15): the health-data consent, AI reading, app lock,
+// Export my data and the two delete rows. The other consents join them later.
+export const PrivacySection = ({
+  gate,
+  onTurnOnAiReading,
+  onTurnOnHealthData,
+  reloadKey,
+  onDeleteHealth,
+  onDeleteAccount,
+  exportMyData,
+  focusExportRequest = 0,
+  onScrollTo,
+}: PrivacySectionProps) => {
   const { t, i18n } = useTranslation()
   const appLock = useOptionalAppLock()
   // Turning health off can turn AI reading off too: the AI row reads the table again afterwards.
@@ -162,9 +180,14 @@ export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, re
   const ai = useAiReadingSetting({ gate, language: i18n.language, onTurnOn: onTurnOnAiReading, reloadKey: reloadKey + cascadeCount })
   const isLoading = health.setting.status === 'loading' || ai.setting.status === 'loading'
   const hasError = health.setting.status === 'error' || ai.setting.status === 'error'
+  // Where the section starts in Me's scroll view, so the Export row can be scrolled into view.
+  const sectionTop = useRef(0)
+  const onLayout = (event: LayoutChangeEvent) => {
+    sectionTop.current = event.nativeEvent.layout.y
+  }
 
   return (
-    <View style={styles.section} testID="me.privacy">
+    <View style={styles.section} testID="me.privacy" onLayout={onLayout}>
       <AppText variant="question" testID="me.privacy.title">
         {t('me.privacy.title')}
       </AppText>
@@ -225,7 +248,14 @@ export const PrivacySection = ({ gate, onTurnOnAiReading, onTurnOnHealthData, re
       ) : null}
       {/* App lock is a phone setting, not a consent: it doesn't wait for the consent rows. */}
       {appLock ? <AppLockRow appLock={appLock} reloadKey={reloadKey} /> : null}
-      {/* The delete rows don't depend on the consent rows loading: deleting works with health on or off. */}
+      {/* Export and the delete rows don't depend on the consent rows loading: they work with health on or off (E13).
+          Export comes after "Phone permissions" (not built yet) and before the delete rows (Me tab item 5). */}
+      <ExportRow
+        exportMyData={exportMyData}
+        reloadKey={reloadKey}
+        focusRequest={focusExportRequest}
+        onScrollTo={(yInSection) => onScrollTo?.(sectionTop.current + yInSection)}
+      />
       <LinkRow
         label={t('me.privacy.deleteHealth.row')}
         helper={t('me.privacy.deleteHealth.rowHelper')}

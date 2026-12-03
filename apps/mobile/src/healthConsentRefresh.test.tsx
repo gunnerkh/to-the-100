@@ -116,7 +116,7 @@ const Session = ({ gate }: { gate: AiConsentGate }) => {
   return (
     <>
       <HomeScreen onOpen={jest.fn()} />
-      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={() => setIsConsentOpen(true)} reloadKey={reloadKey} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />
+      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={() => setIsConsentOpen(true)} reloadKey={reloadKey} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />
       {isConsentOpen ? <HealthConsentScreen gate={gate} onDone={closeConsent} /> : null}
       <Probe />
     </>
