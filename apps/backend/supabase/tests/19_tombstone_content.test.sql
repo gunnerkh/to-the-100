@@ -151,7 +151,7 @@ insert into pushes values ('food_tombstone', public.sync_push('food_days', $$[{"
   "id": "d1900000-0000-0000-0000-000000000001", "day": "2026-11-28", "good_groups": ["fruit"],
   "limit_groups": ["sweetsPastries"], "source": "photo", "deleted": true, "device_id": "phone-a"}}]$$));
 select is(
-  (select result -> 'accepted' -> 0 - '{updated_at}'::text[] from pushes where name = 'food_tombstone'),
+  (select (result -> 'accepted' -> 0) - '{updated_at}'::text[] from pushes where name = 'food_tombstone'),
   '{"id": "d1900000-0000-0000-0000-000000000001", "day": "2026-11-28", "good_groups": [], "limit_groups": [],
     "source": null, "deleted": true, "device_id": "phone-a"}'::jsonb,
   'an inserted tombstone keeps only id, day, deleted and device_id (groups empty, source null)');
