@@ -55,7 +55,7 @@ create temporary view column_classes as
     + (exists (select 1 from kept_columns k where k.table_name = x.table_name and k.column_name = x.column_name))::int
       as classes
   from (
-    select c.table_name::text as table_name, c.column_name::text as column_name
+    select c.table_name::text collate "default" as table_name, c.column_name::text collate "default" as column_name
     from information_schema.columns c
     join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
     where c.table_schema = 'public' and t.table_type = 'BASE TABLE'
@@ -76,20 +76,21 @@ select is_empty(
      cross join lateral jsonb_each(private.tombstone_content_columns(t.table_name::text)) as e
      where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
        and not exists (select 1 from information_schema.columns c
-                       where c.table_schema = 'public' and c.table_name = t.table_name and c.column_name = e.key) $$,
+                       where c.table_schema = 'public' and c.table_name = t.table_name
+                         and c.column_name::text collate "default" = e.key) $$,
   'guard: every listed content column exists');
 select is_empty(
   $$ select t.table_name, e.key from information_schema.tables t
      cross join lateral jsonb_each(private.tombstone_content_columns(t.table_name::text)) as e
      join information_schema.columns c
-       on c.table_schema = 'public' and c.table_name = t.table_name and c.column_name = e.key
+       on c.table_schema = 'public' and c.table_name = t.table_name and c.column_name::text collate "default" = e.key
      where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
        and e.value = 'null'::jsonb and c.is_nullable <> 'YES' $$,
   'guard: a column a tombstone holds as null is nullable');
-select results_eq(
-  $$ select c.relname::text from pg_trigger t join pg_class c on c.oid = t.tgrelid
+select set_eq(
+  $$ select c.relname::text collate "default" from pg_trigger t join pg_class c on c.oid = t.tgrelid
      join pg_namespace n on n.oid = c.relnamespace
-     where n.nspname = 'public' and t.tgname = 'tombstone_clear' and not t.tgisinternal order by 1 $$,
+     where n.nspname = 'public' and t.tgname = 'tombstone_clear' and not t.tgisinternal $$,
   $$ values ('activities'), ('checkins'), ('extras'), ('focus'), ('food_days'), ('health_daily'), ('health_numbers'),
             ('periodic_answers'), ('score_snapshots'), ('tobacco'), ('weekly_answers') $$,
   'every public synced table with content has the tombstone_clear trigger (not profile, user_settings, consents, events, buddies)');
@@ -100,12 +101,13 @@ select is_empty(
        and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'tombstone_clear' and not t.tgisinternal) $$,
   'every table with a content list has the trigger');
 select ok(
-  'set_updated_at' < 'tombstone_clear' collate "C" and 'tombstone_clear' < 'tombstone_wins' collate "C",
+  'set_updated_at'::text collate "C" < 'tombstone_clear'::text collate "C"
+  and 'tombstone_clear'::text collate "C" < 'tombstone_wins'::text collate "C",
   'trigger names fire in order: set_updated_at, tombstone_clear, tombstone_wins');
-select results_eq(
-  $$ select con.conrelid::regclass::text || '.' || con.conname::text from pg_constraint con
+select set_eq(
+  $$ select (con.conrelid::regclass::text || '.' || con.conname::text) collate "default" from pg_constraint con
      join pg_namespace n on n.oid = con.connamespace
-     where n.nspname = 'public' and con.contype = 'c' and con.conname like '%\_live\_check' order by 1 $$,
+     where n.nspname = 'public' and con.contype = 'c' and con.conname::text like '%\_live\_check' $$,
   $$ values ('activities.activities_activity_type_live_check'), ('activities.activities_day_live_check'),
             ('activities.activities_met_live_check'), ('activities.activities_minutes_live_check'),
             ('activities.activities_source_live_check'), ('focus.focus_action_live_check'), ('focus.focus_pillar_live_check'),

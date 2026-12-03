@@ -79,9 +79,13 @@ $$;
 
 -- Every path: a pushed delete, a tombstone inserted by a phone, the rekey path, a direct update. An update of a row
 -- that is already a tombstone is emptied here too, then ignored by tombstone_wins (which keeps the stored row).
+-- Security definer: sync_push runs as the signed-in user, who has no usage on the private schema, so the call to
+-- private.tombstone_content_columns would fail (42501) and every pushed delete would come back as 'forbidden'. The
+-- function only reads NEW and the fixed column list; it touches no table.
 create function private.clear_tombstone_content()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 begin
