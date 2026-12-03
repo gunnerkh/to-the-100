@@ -5,9 +5,15 @@ import { I18nextProvider } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
-import { PrivacySection } from './components'
+import { PlaceholderScreen, PrivacySection } from './components'
+import { spacing } from './consts'
 import { createExportMyData, type ExportDocument, type ExportMyData } from './exportFlow'
-import { AppLockContext, useExportMyData, type AppLockContextValue } from './hooks'
+import { requestExportRowFocus } from './exportRowFocus'
+import { AppLockContext, useExportMyData, useExportRowFocus, type AppLockContextValue, type ExportRowFocus } from './hooks'
+
+// The test renderer has no native views, so findNodeHandle answers null there and nothing would be focused: a fixed
+// node lets the tests see each setAccessibilityFocus call.
+jest.mock('react-native', () => Object.setPrototypeOf({ findNodeHandle: () => 42 }, jest.requireActual('react-native')))
 
 // Me → Privacy and data → "Export my data" (PD4; other-screens "Export my data", Halimat, signed off by Dr. Fatima
 // H1-H6): one row, the "not protected" notice always shown, "Preparing your file…" while the file is built, a calm
@@ -201,9 +207,43 @@ describe('Export my data row, failed', () => {
     expect(screen.getByTestId('me.privacy.export.tryAgain')).toHaveTextContent('Try again')
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/\berror\b/i)
     expect(deps.share).not.toHaveBeenCalled()
-    // The row's label now carries the failure line, so focus on the row reads it.
-    expect(screen.getByRole('button', { name: /Export my data.*couldn't be prepared.*no longer protects it/ })).toBeTruthy()
+    // The row's label now starts with the failure line, so focus on the row reads it first.
+    expect(screen.getByRole('button', { name: /^Your file couldn't be prepared.*Export my data.*no longer protects it/s })).toBeTruthy()
     expect(announce).toHaveBeenCalledWith(failed)
+  })
+
+  it('a failure focuses the row; its label is the failure line, then the row, then the notice', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+    await renderSection(exportWith(fakes({ buildDocument: jest.fn(async () => Promise.reject(new Error('x'))) })))
+    const row = screen.getByTestId('me.privacy.export')
+    // Before: the default label (the row's texts in reading order).
+    expect(row.props.accessibilityLabel).toBeUndefined()
+    // Other parts of the section may move focus while they load; count from the tap.
+    focus.mockClear()
+    await fireEvent.press(row)
+    await screen.findByTestId('me.privacy.export.failedLine')
+    expect(focus).toHaveBeenCalledTimes(1)
+    const label: string = screen.getByTestId('me.privacy.export').props.accessibilityLabel
+    expect(label).toBe([failed, 'Export my data', notice].join('\n'))
+    expect(label.indexOf(failed)).toBeLessThan(label.indexOf('Export my data'))
+    expect(label.indexOf('Export my data')).toBeLessThan(label.indexOf(notice))
+  })
+
+  it('"Try again" that works: the default label is back', async () => {
+    let fails = true
+    const deps = fakes({
+      buildDocument: jest.fn(async () => {
+        if (fails) throw new Error('x')
+        return document
+      }),
+    })
+    await renderSection(exportWith(deps))
+    await fireEvent.press(screen.getByTestId('me.privacy.export'))
+    await screen.findByTestId('me.privacy.export.tryAgain')
+    fails = false
+    await fireEvent.press(screen.getByTestId('me.privacy.export.tryAgain'))
+    await waitFor(() => expect(deps.share).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByTestId('me.privacy.export').props.accessibilityLabel).toBeUndefined())
   })
 
   it('the share sheet can\'t open: the same failure line, and the file is still removed', async () => {
@@ -261,32 +301,100 @@ describe('Export my data row, failed', () => {
   })
 })
 
-describe('arriving from a delete screen\'s export link', () => {
-  it('scrolls the row into view and starts nothing', async () => {
+// Me as the delete screens' export link finds it: its scroll view, Privacy and data, and Me's focus hook.
+type MeHarnessProps = { exportMyData: ExportMyData; onControls: (focus: ExportRowFocus) => void }
+
+const MeHarness = ({ exportMyData, onControls }: MeHarnessProps) => {
+  const focus = useExportRowFocus()
+  onControls(focus)
+  return (
+    <PlaceholderScreen titleKey="tabs.me" testID="tabs.me" scrollRef={focus.scrollRef}>
+      {sectionFor(exportMyData, { focusExportRequest: focus.focusExportRequest, onScrollTo: focus.scrollTo })}
+    </PlaceholderScreen>
+  )
+}
+
+const renderMe = async (exportMyData: ExportMyData) => {
+  let controls: ExportRowFocus | null = null
+  const keep = (focus: ExportRowFocus) => {
+    controls = focus
+  }
+  await renderView(<MeHarness exportMyData={exportMyData} onControls={keep} />, { wrapper: providersFor('en') })
+  await screen.findByTestId('me.privacy.export')
+  const current = (): ExportRowFocus => {
+    if (!controls) throw new Error('No controls')
+    return controls
+  }
+  const scrollView = current().scrollRef.current
+  if (!scrollView) throw new Error('No scroll view')
+  // Jest's ScrollView mock shares one scrollTo mock between renders: start each test at zero calls.
+  const scrollTo = jest.spyOn(scrollView, 'scrollTo').mockImplementation(() => undefined)
+  scrollTo.mockClear()
+  return { current, scrollTo }
+}
+
+// The section starts at y 300 in Me's content; the row at 420 within the section.
+const layOut = async () => {
+  await fireEvent(screen.getByTestId('me.privacy'), 'layout', { nativeEvent: { layout: { x: 0, y: 300, width: 320, height: 900 } } })
+  const rowContainer = screen.getByTestId('me.privacy.export').parent
+  if (!rowContainer) throw new Error('No row container')
+  await fireEvent(rowContainer, 'layout', { nativeEvent: { layout: { x: 0, y: 420, width: 320, height: 160 } } })
+}
+
+describe("arriving from a delete screen's export link", () => {
+  it('Me back in view with a request: scrolls to the row and focuses it, and starts nothing', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
     const deps = fakes()
-    const exportMyData = exportWith(deps)
-    const onScrollTo = jest.fn()
-    const view = await renderSection(exportMyData, { onScrollTo })
-    await fireEvent(screen.getByTestId('me.privacy'), 'layout', { nativeEvent: { layout: { x: 0, y: 300, width: 320, height: 900 } } })
-    const rowContainer = screen.getByTestId('me.privacy.export').parent
-    if (!rowContainer) throw new Error('No row container')
-    await fireEvent(rowContainer, 'layout', { nativeEvent: { layout: { x: 0, y: 420, width: 320, height: 160 } } })
-    expect(onScrollTo).not.toHaveBeenCalled()
-    await view.rerender(sectionFor(exportMyData, { focusExportRequest: 1, onScrollTo }))
-    expect(onScrollTo).toHaveBeenCalledWith(720)
+    const { current, scrollTo } = await renderMe(exportWith(deps))
+    await layOut()
+    expect(scrollTo).not.toHaveBeenCalled()
+    // Other parts of Me may move focus while they load; count from Me coming back into view.
+    focus.mockClear()
+    requestExportRowFocus()
+    await act(async () => current().onScreenFocus())
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo).toHaveBeenCalledWith({ y: 720 - spacing.section, animated: true })
+    expect(focus).toHaveBeenCalledTimes(1)
     expect(deps.confirmIdentity).not.toHaveBeenCalled()
     expect(deps.buildDocument).not.toHaveBeenCalled()
   })
 
-  it('a request before the row has a layout waits for it', async () => {
-    const onScrollTo = jest.fn()
-    await renderSection(exportWith(fakes()), { focusExportRequest: 1, onScrollTo })
-    expect(onScrollTo).not.toHaveBeenCalled()
-    const rowContainer = screen.getByTestId('me.privacy.export').parent
-    if (!rowContainer) throw new Error('No row container')
-    await fireEvent(rowContainer, 'layout', { nativeEvent: { layout: { x: 0, y: 50, width: 320, height: 160 } } })
-    expect(onScrollTo).toHaveBeenCalledTimes(1)
-    expect(onScrollTo).toHaveBeenCalledWith(50)
+  it('Me back in view without a request: no scroll, no focus', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+    const { current, scrollTo } = await renderMe(exportWith(fakes()))
+    await layOut()
+    focus.mockClear()
+    await act(async () => current().onScreenFocus())
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  it('a request while Me is still loading is applied after layout, once', async () => {
+    const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+    const { current, scrollTo } = await renderMe(exportWith(fakes()))
+    focus.mockClear()
+    requestExportRowFocus()
+    await act(async () => current().onScreenFocus())
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(focus).not.toHaveBeenCalled()
+    await layOut()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo).toHaveBeenCalledWith({ y: 720 - spacing.section, animated: true })
+    expect(focus).toHaveBeenCalledTimes(1)
+    // A later layout (a text size change) doesn't scroll again.
+    await layOut()
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+  })
+
+  it('reduced motion: the scroll jumps', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true)
+    jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
+    const { current, scrollTo } = await renderMe(exportWith(fakes()))
+    await act(async () => undefined)
+    await layOut()
+    requestExportRowFocus()
+    await act(async () => current().onScreenFocus())
+    expect(scrollTo).toHaveBeenCalledWith({ y: 720 - spacing.section, animated: false })
   })
 })
 

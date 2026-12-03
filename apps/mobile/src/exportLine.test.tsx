@@ -10,8 +10,9 @@ import { requestExportRowFocus, takeExportRowFocusRequest } from './exportRowFoc
 
 // W8: the export line on step 1 of both deletes is a link to Export my data, not a step (other-screens 2 and 3).
 // Dr. Fatima H6: it never starts the export; it closes the delete screen like Cancel and lands on the Export row, so
-// the person reads its "not protected" notice first. Only `me.privacy.export.linkWords` are the link (other-screens
-// "Export my data"); if the words aren't in the line exactly once, the whole line is the link.
+// the person reads its "not protected" notice first. Only `me.privacy.export.linkWords` are drawn as the link (other-screens
+// "Export my data"); if the words aren't in the line exactly once, the whole line is. The tap target and the screen
+// reader's link are the whole line (Hirao, #157: 48 pt, one link).
 
 const safeAreaMetrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
 
@@ -99,14 +100,22 @@ describe.each([
     ['en', 'export your data'],
     ['az', 'məlumatlarınızı ixrac edin'],
     ['ja', 'データを書き出して'],
-  ])('%s: only the link words are the link, inside the sentence', async (language, words) => {
+  ])('%s: the whole line is one 48 pt link read as the full sentence; only the link words are drawn as the link', async (language, words) => {
+    const i18n = createI18n({ language })
+    const sentence = i18n.t(root === 'me.deleteHealth' ? 'me.privacy.deleteHealth.exportLine' : 'me.privacy.deleteAccount.exportLine')
     await render(screenFor({ onOpenExport: jest.fn(), onClose: jest.fn(), deleteData: jest.fn() }), language)
-    const link = await screen.findByTestId(`${root}.exportLink`)
+    const link = await screen.findByTestId(`${root}.exportLine`)
     expect(link.props.accessibilityRole).toBe('link')
-    expect(link).toHaveTextContent(words, { exact: true })
-    expect(screen.getByRole('link', { name: words })).toBeTruthy()
-    // The line itself isn't a link: it reads whole, the words are their own element.
-    expect(screen.getByTestId(`${root}.exportLine`).props.accessibilityRole).toBeUndefined()
+    expect(link.props.accessibilityLabel).toBe(sentence)
+    expect(link).toHaveStyle({ minHeight: 48 })
+    // A screen reader hears one link, the full sentence: nothing inside the line is a link of its own.
+    expect(screen.getByRole('link', { name: sentence })).toBe(link)
+    expect(screen.getAllByRole('link').filter((element) => element !== link && /export|ixrac|書き出/.test(String(element.props.accessibilityLabel ?? '')))).toHaveLength(0)
+    expect(screen.getByTestId(`${root}.exportLink`).props.accessibilityRole).toBeUndefined()
+    // Underlined and in the accent colour: the link words only.
+    const drawnWords = screen.getByTestId(`${root}.exportLink`)
+    expect(drawnWords).toHaveTextContent(words, { exact: true })
+    expect(drawnWords).toHaveStyle({ textDecorationLine: 'underline' })
   })
 
   it('leaves for Privacy and data without exporting or deleting anything (H6)', async () => {
@@ -114,7 +123,7 @@ describe.each([
     const onClose = jest.fn()
     const deleteData = jest.fn()
     await render(screenFor({ onOpenExport, onClose, deleteData }))
-    await fireEvent.press(await screen.findByTestId(`${root}.exportLink`))
+    await fireEvent.press(await screen.findByTestId(`${root}.exportLine`))
     expect(onOpenExport).toHaveBeenCalledTimes(1)
     expect(deleteData).not.toHaveBeenCalled()
     // No export UI on this screen: no working line, no share sheet, no app lock prompt.
@@ -134,9 +143,11 @@ describe('the link words not in the line exactly once: the whole line is the lin
         </SafeAreaProvider>
       ),
     })
-    const link = await screen.findByTestId('me.deleteHealth.exportLink')
+    const link = await screen.findByTestId('me.deleteHealth.exportLine')
     expect(link.props.accessibilityRole).toBe('link')
-    expect(link).toHaveTextContent('To keep a copy, export your data first.')
+    const drawn = screen.getByTestId('me.deleteHealth.exportLink')
+    expect(drawn).toHaveTextContent('To keep a copy, export your data first.', { exact: true })
+    expect(drawn).toHaveStyle({ textDecorationLine: 'underline' })
     await fireEvent.press(link)
     expect(onOpenExport).toHaveBeenCalledTimes(1)
   })

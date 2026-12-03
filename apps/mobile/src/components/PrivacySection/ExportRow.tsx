@@ -47,14 +47,19 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
   const isFailed = phase.kind === 'failed'
   const preparingText = t('me.privacy.export.preparing')
   const failedText = t('me.privacy.export.failed')
+  const rowTitle = t('me.privacy.export.row')
+  const noticeText = t('me.privacy.export.notProtected')
+  // After a failure the line is heard first, then the row and the notice (Hirao, #157). Otherwise the default label:
+  // the row's texts in reading order (title, helper or status, notice).
+  const failedLabel = isFailed ? [failedText, rowTitle, noticeText].join('\n') : undefined
 
   // "Preparing your file…" is announced once, politely; focus stays where it is.
   useEffect(() => {
     if (isPreparing) AccessibilityInfo.announceForAccessibility(preparingText)
   }, [isPreparing, preparingText])
 
-  // A failure moves focus to the row, whose label now carries the failure line; iOS also says it (Android reads the
-  // focused row).
+  // A failure moves focus to the row, whose label now starts with the failure line; iOS also says it (Android reads
+  // the focused row).
   useEffect(() => {
     if (failureCount === 0) return
     const node = rowRef.current ? findNodeHandle(rowRef.current) : null
@@ -88,6 +93,7 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
       <Pressable
         ref={rowRef}
         accessibilityRole="button"
+        accessibilityLabel={failedLabel}
         // Busy, and a second tap does nothing, but not greyed out (other-screens "Export my data", step 2).
         accessibilityState={{ busy: isPreparing, disabled: isPreparing }}
         disabled={isPreparing}
@@ -97,7 +103,7 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
       >
         <View style={styles.rowTop}>
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowLabel, { color: themeColors.text }]}>
-            {t('me.privacy.export.row')}
+            {rowTitle}
           </Text>
           <Ionicons name="share-outline" size={22} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" />
         </View>
@@ -123,7 +129,7 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
         )}
         {/* PD4: always shown, in every state, before the person taps. Part of the row's label. */}
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={secondaryStyle} testID="me.privacy.export.notice">
-          {t('me.privacy.export.notProtected')}
+          {noticeText}
         </Text>
       </Pressable>
       {isFailed ? <TextLink label={t('common.tryAgain')} onPress={start} testID="me.privacy.export.tryAgain" /> : null}

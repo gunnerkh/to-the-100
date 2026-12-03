@@ -1,15 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Link, useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, type ScrollViewInstance } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
-import { takeExportRowFocusRequest } from '../../exportRowFocus'
 import { createAppExportMyData } from '../../exportServices'
 import { isSignedIn, openAppSync } from '../../onboardingServices'
 import { PlaceholderScreen, PrivacySection } from '../../components'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
-import { useExportMyData, useReducedMotion, useThemeColors } from '../../hooks'
+import { useExportMyData, useExportRowFocus, useThemeColors } from '../../hooks'
 
 const openExportSources = async () => (await openAppSync()).exportSources()
 const createExport = (confirmIdentity: () => Promise<boolean>) => createAppExportMyData(openExportSources, confirmIdentity)
@@ -24,18 +23,12 @@ const MeScreen = () => {
   // Read the AI reading row again whenever Me comes back into view (after the consent screen).
   const [reloadKey, setReloadKey] = useState(0)
   // The delete screens' export link lands here with the Export row in view and focused (other-screens "Export my data").
-  const [focusExportRequest, setFocusExportRequest] = useState(0)
+  const { scrollRef, focusExportRequest, onScreenFocus, scrollTo } = useExportRowFocus()
   useFocusEffect(
     useCallback(() => {
       setReloadKey((value) => value + 1)
-      if (takeExportRowFocusRequest()) setFocusExportRequest((value) => value + 1)
-    }, []),
-  )
-  const scrollRef = useRef<ScrollViewInstance>(null)
-  const isReducedMotion = useReducedMotion()
-  const scrollTo = useCallback(
-    (y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.section), animated: !isReducedMotion }),
-    [isReducedMotion],
+      onScreenFocus()
+    }, [onScreenFocus]),
   )
   // Export my data (PD4), behind app lock's prompt with its own reason line.
   const exportMyData = useExportMyData(createExport)

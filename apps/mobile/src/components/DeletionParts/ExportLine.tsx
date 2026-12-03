@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, spacing, typography } from '../../consts'
 import { splitAtLinkWords } from '../../exportLink'
 import { useThemeColors } from '../../hooks'
@@ -10,7 +10,7 @@ export type ExportLineProps = {
   screen: 'deleteHealth' | 'deleteAccount'
 }
 
-// Literal, so the e2e ID check sees them: the whole line, and the link inside it.
+// Literal, so the e2e ID check sees them: the line (the link, what Maestro taps) and the words drawn as the link.
 const ids = {
   deleteHealth: { line: 'me.deleteHealth.exportLine', link: 'me.deleteHealth.exportLink', key: 'me.privacy.deleteHealth.exportLine' },
   deleteAccount: { line: 'me.deleteAccount.exportLine', link: 'me.deleteAccount.exportLink', key: 'me.privacy.deleteAccount.exportLine' },
@@ -18,9 +18,9 @@ const ids = {
 
 // "To keep a copy, export your data first." on step 1 of both deletes (W8): a link, not a step. It never starts the
 // export itself: the person reads the Export row's notice that the file isn't protected once it leaves the app first
-// (Dr. Fatima H6). Only `me.privacy.export.linkWords` are the link, inside the sentence, so AZ and JA word order holds;
-// if the words aren't in the line exactly once, the whole line is the link (other-screens "Export my data").
-// Screen reader: the line reads whole, then the link words are their own element with the link role.
+// (Dr. Fatima H6). The whole line is one link with a 48 pt target and the full sentence as its label (Hirao, #157:
+// our 48 pt rule, no inline-link exception), so a screen reader hears one link. Only `me.privacy.export.linkWords` are
+// drawn as the link (underlined, accent colour); if they aren't in the line exactly once, the whole line is.
 export const ExportLine = ({ onPress, screen }: ExportLineProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
@@ -28,32 +28,28 @@ export const ExportLine = ({ onPress, screen }: ExportLineProps) => {
   const line = t(key)
   const parts = splitAtLinkWords(line, t('me.privacy.export.linkWords'))
   const linkStyle = [styles.link, { color: themeColors.accent }]
-
-  if (!parts) {
-    return (
-      <Pressable
-        accessibilityRole="link"
-        onPress={onPress}
-        testID={linkTestID}
-        hitSlop={spacing.item}
-        style={({ pressed }) => [styles.container, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={linkStyle} testID={lineTestID}>
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={line}
+      onPress={onPress}
+      testID={lineTestID}
+      style={({ pressed }) => [styles.container, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      {parts ? (
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.line, { color: themeColors.text }]}>
+          {parts.before}
+          <Text style={linkStyle} testID={linkTestID}>
+            {parts.linkWords}
+          </Text>
+          {parts.after}
+        </Text>
+      ) : (
+        <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={linkStyle} testID={linkTestID}>
           {line}
         </Text>
-      </Pressable>
-    )
-  }
-  return (
-    <View style={styles.container}>
-      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.line, { color: themeColors.text }]} testID={lineTestID}>
-        {parts.before}
-        <Text accessibilityRole="link" onPress={onPress} style={linkStyle} testID={linkTestID}>
-          {parts.linkWords}
-        </Text>
-        {parts.after}
-      </Text>
-    </View>
+      )}
+    </Pressable>
   )
 }
 
@@ -61,6 +57,7 @@ const styles = StyleSheet.create({
   container: {
     minHeight: minTapTarget,
     justifyContent: 'center',
+    paddingVertical: spacing.item / 2,
   },
   line: {
     fontSize: typography.body,
