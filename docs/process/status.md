@@ -1,8 +1,39 @@
 # Project status and handoff
 
-Last updated: 2 December 2026, round 22 merged (PRs #141-#151 merged; round 23 proposed, not yet agreed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 3 December 2026, round 23 start (PRs up to #153 merged; the round 23 team plan agreed by the founder, "Agree, start team"; the team added two sequencing refinements: Sulaman's three mobile PRs in order, and Seima drafts AZ/JA but edits translation files only after Dr. Fatima's English sign-off). Before that, 2 Dec: round 22 merged (PRs #141-#151; round 23 proposed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (2 Dec 2026, round 22)
+## Now (3 Dec 2026, round 23)
+
+**Merged since the round 22 status (#152-#153):** the round 22 status and round 23 proposals (Kataoka, #152); the phone export leaves deleted rows out (Gunduz, #153). Round 22 itself (#141-#151) is listed under "Round 22" below.
+
+**Round 23 team plan (agreed 3 Dec, "Agree, start team", with two team refinements (sequencing only): Sulaman's work goes in three separate PRs in the order below; Seima drafts AZ/JA for the delete-account strings while Dr. Fatima signs off the English, and edits translation files only after that sign-off):**
+
+| Who | Task | Done means |
+|---|---|---|
+| **Sulaman** | Three PRs, in order: Export row; receipt wiring; quit-plan screen | Sole editor of `apps/mobile`. **PR 1 (its own PR, first):** the Me "Export my data" row with the #148/#149 copy (PD4 notice on the row, states), and the dev-only gate on the export link in both deletes removed. **PR 2 (after PR 1):** the receipt wired with the #142 API: `finishAccountDeletionOnStart` with `refreshSession`, `keepAccount`, `deleteAccountOnServerResult` / `signInToFinish`, and the once-a-day reminder. **PR 3 (after PR 2):** the quit-plan screen (quit-plan.md 1.1, vaper points visible, Malik's QF4; vaper lines only with Hirao's `core-scoring` vaper change, note under decision 59). Each PR: Hirao reviews; local checks pass |
+| **Gunduz** | Tombstone migrations | Phone export skips deleted rows (done, #153). Tombstone step 1 server migration and step 2 phone migration 10 (architecture 5.3.5); dev phones updated or reinstalled. Hirao reviews; local and database tests pass |
+| **Seima** | Delete-account drafts; G110; batch 6 | AZ/JA **drafts** for #148's new delete-account strings (`signInAgainBody`, `signIn`, `keepAccount`, `keptToast`, `capBody`, `capBodyWeb`, `emailUs`, `emailSubject`, `openWebDelete`) prepared through the glossary workflow while Dr. Fatima signs off the English; **translation files edited only after that sign-off**, string checks pass. Glossary G110 "export"; native-review batch 6 |
+| **Dr. Fatima** | Sign-offs; counsel items | Written sign-off on the English delete-account strings above first (so Seima can commit), then the AZ/JA check; counsel items: the privacy-policy line for the receipt code, deleted rows left out of the export, C6 |
+| **Malik** | Gate evening; tombstone and export tests | Gate evening on the founder's "go" (Android share test R4/EX12), with a **written G1 gate result**; two-phone tombstone test; EF4 (export settings: Need help country, check-in time) |
+| **Hirao** | Reviews; iOS file protection | Reviews of Sulaman's three PRs and Gunduz's migrations; the iOS file-protection entitlement PR once the Apple account exists |
+| **Kataoka** | Status, stories | This status; stories for round 23; with Dr. Fatima, a draft support process for "we'll delete your account for you" for the founder to approve |
+
+**Not in round 23:** RevenueCat (waits for the developer accounts, decision 60).
+
+**CI:** GitHub Actions runs real jobs. Required checks on `main` are not restored yet; that is the founder's call (open item 6).
+
+**Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). Malik's written gate result still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
+
+**Founder, open:**
+1. **Restart Docker, free disk to over 20 GB, then a quiet evening "go" for Malik** (decision 50).
+2. **Send the lawyer pack** (decision 49). The Azerbaijani lawyer must be hired by **12 Dec** (decision 30).
+3. **Apple and Google developer accounts** (blocking the first internal build and RevenueCat), **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
+4. **Send native-review batches 1-5 to the native reviewers** (decision 33).
+5. **A real support email address** (needed before the hosted version).
+6. **Decide whether to make CI checks required on `main` again.**
+7. **A written support process for "we'll delete your account for you"** (Kataoka and Dr. Fatima draft it for you to approve).
+
+### Round 22 (2 Dec, kept for reference)
 
 **Merged since round 21 (#132-#140):** app lock (Sulaman, #137); account-delete receipt round trip proven on a running local Supabase, 508 database tests pass (Gunduz, #135); quit-plan screen spec for smokers and vapers, health wording signed off (Halimat, Dr. Fatima, #138); app-lock test cases and the gate device-run script (Malik, #139); quit-plan text in EN/AZ/JA (Seima, #140). Also: decisions 59-60 and PRD 0.9 (Kataoka, #132); the vape quit-plan ruling (Dr. Fatima, #133, `docs/compliance/vape-quit-plan-ruling-2026-12-02.md`); the receipt-in-the-app plan with the vaper scoring note (Hirao, #134); native review pack batch 4 and the vaper rule in scoring spec 6.3 (Seima, #136).
 
@@ -30,7 +61,7 @@ PRD 0.10 (F9 and 6.3) and scoring spec 7, 9 and 12 (vaper level exception, focus
 
 **Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). **Malik's written gate result** still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
 
-**Open / next round (round 23 proposals, not yet agreed):**
+**Round 23 proposals (written 2 Dec; agreed 3 Dec with two refinements; superseded by "Now" above):**
 
 | Who | Task | Done means |
 |---|---|---|
@@ -44,14 +75,7 @@ PRD 0.10 (F9 and 6.3) and scoring spec 7, 9 and 12 (vaper level exception, focus
 
 **Not next round:** RevenueCat (waits for the developer accounts, decision 60).
 
-**Founder, open:**
-1. **Restart Docker, free disk to over 20 GB, then a quiet evening "go" for Malik** (decision 50).
-2. **Send the lawyer pack** (decision 49). The Azerbaijani lawyer must be hired by **12 Dec** (decision 30).
-3. **Apple and Google developer accounts** (blocking the first internal build and RevenueCat), **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
-4. **Send native-review batches 1-5 to the native reviewers** (decision 33).
-5. **A real support email address** (needed before the hosted version).
-6. **Decide whether to make CI checks required on `main` again.**
-7. **A written support process for "we'll delete your account for you"** (Kataoka and Dr. Fatima draft it for you to approve).
+**Founder, open (round 22 list):** unchanged on 3 Dec; the current list is under "Now" above.
 
 ### Round 21 (2 Dec, kept for reference)
 
@@ -217,7 +241,7 @@ PRD 0.7 (F15, 6.3 and section 12) updated.
   - Merged since: **#114-#121** (round 19 work, #117-#121 listed in "Now" above; see `git log` for #114-#116).
   - Merged since: **#122-#131** (round 20 work; see "Now" above and `git log`).
   - Merged since: **#132-#140** (round 21 work; see "Now" above and `git log`).
-  - Open: #141-#146 (see "Open PRs" under "Now" above); #141 is Kataoka's PR for decisions 61-62, PRD 0.10, scoring spec 7, 9, 11 and 12 and this status (this change).
+  - Merged since: **#141-#153** (round 22 work and the round 23 proposals; see "Now" and "Round 22" above and `git log`).
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
