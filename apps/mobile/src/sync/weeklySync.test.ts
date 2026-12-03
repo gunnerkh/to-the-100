@@ -66,3 +66,50 @@ describe('weekly review wire records', () => {
     expect(toFoodDaySyncRecord({ ...meta, day: '2026-11-30', source: 'guess' } as never)).toBeNull()
   })
 })
+
+// Architecture 5.3.5: the server sends tombstones with null in these columns. Null is allowed only on a tombstone, and a
+// tombstone is stored empty whatever it carries.
+describe('tombstones keep no content', () => {
+  const tombstone = { ...meta, deleted: true }
+
+  it('food days: a tombstone with a null source is stored, with no groups; a live one is not', () => {
+    expect(toFoodDaySyncRecord({ ...tombstone, day: '2026-11-30', source: null, goodGroups: [], limitGroups: [] } as never)).toEqual({
+      ...tombstone,
+      day: '2026-11-30',
+      source: null,
+      goodGroups: [],
+      limitGroups: [],
+    })
+    expect(toFoodDaySyncRecord({ ...tombstone, day: '2026-11-30', source: 'photo', goodGroups: ['fruit'] } as never)).toMatchObject({
+      source: null,
+      goodGroups: [],
+    })
+    expect(toFoodDaySyncRecord({ ...meta, day: '2026-11-30', source: null } as never)).toBeNull()
+    expect(toFoodDaySyncRecord({ ...tombstone, day: null, source: null } as never)).toBeNull()
+  })
+
+  it('periodic answers: a tombstone with null type, date and value is stored; a live one is not', () => {
+    const empty = { answerType: null, answeredOn: null, value: null, itemAnswers: null }
+    expect(toPeriodicAnswerSyncRecord({ ...tombstone, ...empty } as never)).toEqual({ ...tombstone, ...empty })
+    expect(toPeriodicAnswerSyncRecord({ ...tombstone, answerType: 'weight', answeredOn: '2026-11-29', value: 19.9 } as never)).toEqual({
+      ...tombstone,
+      ...empty,
+    })
+    expect(toPeriodicAnswerSyncRecord({ ...meta, ...empty } as never)).toBeNull()
+    expect(toPeriodicAnswerSyncRecord({ ...meta, answerType: 'who5', answeredOn: '2026-11-29', value: null } as never)).toBeNull()
+  })
+
+  it('focus: a tombstone keeps its week only; a live focus still needs pillar and action', () => {
+    expect(toFocusSyncRecord({ ...tombstone, weekStart: '2026-12-01', pillar: null, action: null, progressDays: 0, dismissedPillars: [] } as never)).toEqual({
+      ...tombstone,
+      weekStart: '2026-12-01',
+      pillar: null,
+      action: null,
+      progressDays: 0,
+      dismissedPillars: [],
+    })
+    expect(toFocusSyncRecord({ ...tombstone, weekStart: null, pillar: null, action: null } as never)).toBeNull()
+    expect(toFocusSyncRecord({ ...meta, weekStart: '2026-12-01', pillar: null, action: null } as never)).toBeNull()
+    expect(toFocusSyncRecord({ ...meta, weekStart: '2026-12-01', pillar: 'sleep', action: null } as never)).toBeNull()
+  })
+})

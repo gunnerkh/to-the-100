@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository } from './checkInRepository'
 import { migrations } from './consts/migrations'
-import { tombstoneContent } from './consts/tombstoneContent'
+import { tombstoneContent, tombstoneNullColumns } from './consts/tombstoneContent'
 import { createFocusRepository } from './focusRepository'
+import { createFoodDayRepository } from './foodDayRepository'
 import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
@@ -80,20 +81,35 @@ describe('a deletion on this phone', () => {
     expect(entries[entries.length - 1]?.record).toMatchObject({ deleted: true, weekStart: '2026-11-23', socialDays: null, cigarettes: null })
   })
 
-  it('periodic answer: the item answers go (value, type and day stay until the server allows them empty)', async () => {
+  it('periodic answer: type, day, value and item answers all go (no natural key: the date is content), pushed as null', async () => {
     const repository = createPeriodicAnswersRepository(db)
     await repository.saveAnswer({ answerType: 'who5', answeredOn: '2026-11-29', value: 17, itemAnswers: [4, 3, 3, 4, 3] }, options())
     const { id } = (await db.getFirst<{ id: string }>('SELECT id FROM periodic_answers')) ?? { id: '' }
     await repository.deleteAnswer(id, deleteOptions)
-    expect(await expectEmptied('periodic_answers', id)).toMatchObject({ answer_type: 'who5', value: 17 })
+    expect(await expectEmptied('periodic_answers', id)).toMatchObject({ answer_type: null, answered_on: null, value: null })
+    const entries = await outbox()
+    expect(entries[entries.length - 1]).toMatchObject({
+      table: 'periodic_answers',
+      record: { id, deleted: true, answerType: null, answeredOn: null, value: null, itemAnswers: null },
+    })
   })
 
-  it('focus: progress and dismissed pillars go (pillar and action stay until the server allows them empty)', async () => {
+  it('focus: pillar, action, progress and dismissed pillars go; the week stays; pushed as null', async () => {
     const repository = createFocusRepository(db)
     await repository.saveFocus({ weekStart: '2026-11-30', pillar: 'activity', action: 'walk', progressDays: 3, dismissedPillars: ['sleep'] }, options())
     const { id } = (await db.getFirst<{ id: string }>('SELECT id FROM focus')) ?? { id: '' }
     await repository.deleteFocus('2026-11-30', deleteOptions)
-    expect(await expectEmptied('focus', id)).toMatchObject({ week_start: '2026-11-30' })
+    expect(await expectEmptied('focus', id)).toMatchObject({ week_start: '2026-11-30', pillar: null, action: null })
+    const entries = await outbox()
+    expect(entries[entries.length - 1]?.record).toMatchObject({
+      deleted: true,
+      weekStart: '2026-11-30',
+      pillar: null,
+      action: null,
+      progressDays: 0,
+      dismissedPillars: [],
+    })
+    expect(await repository.listFocus('2026-11-01', '2026-12-31')).toEqual([])
   })
 })
 
@@ -148,6 +164,43 @@ describe('the other ways a row becomes a tombstone', () => {
     expect(await checkIns.loadDay('2026-11-28')).toMatchObject({ mood: 4 })
   })
 
+  it('a pulled food-day tombstone with a null source is stored, and the day is gone', async () => {
+    const foodDays = createFoodDayRepository(db)
+    await foodDays.addLog('2026-11-29', { goodGroups: ['fruit'], limitGroups: [], alcoholGrams: 0, source: 'photo' }, options())
+    const { id } = (await db.getFirst<{ id: string }>('SELECT id FROM food_days')) ?? { id: '' }
+    const pulled = { goodGroups: [], limitGroups: [], source: null, deleted: true, updatedAt: '2026-11-30T09:00:00+00:00', deviceId: 'device-3' }
+    await foodDays.putSyncRecords([
+      { ...pulled, id, day: '2026-11-29' },
+      { ...pulled, id: 'f-remote', day: '2026-11-28' },
+    ])
+    await expectEmptied('food_days', id)
+    await expectEmptied('food_days', 'f-remote')
+    expect(await foodDays.loadDay('2026-11-29')).toBeNull()
+  })
+
+  it('pulled periodic-answer and focus tombstones with null content are stored', async () => {
+    const pulled = { deleted: true, updatedAt: '2026-11-30T09:00:00+00:00', deviceId: null }
+    await createPeriodicAnswersRepository(db).putSyncRecords([
+      { ...pulled, id: 'p-remote', answerType: null, answeredOn: null, value: null, itemAnswers: null },
+    ])
+    await createFocusRepository(db).putSyncRecords([
+      { ...pulled, id: 'fo-remote', weekStart: '2026-11-30', pillar: null, action: null, progressDays: 0, dismissedPillars: [] },
+    ])
+    await expectEmptied('periodic_answers', 'p-remote')
+    await expectEmptied('focus', 'fo-remote')
+  })
+
+  it('a live row with null in a relaxed column is refused by the table itself', async () => {
+    const liveInserts = [
+      "INSERT INTO food_days (id, day, source, updated_at) VALUES ('x', '2026-11-29', NULL, 't')",
+      "INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES ('x', 'who5', '2026-11-29', NULL, 't')",
+      "INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('x', '2026-11-30', 'sleep', NULL, 't')",
+    ]
+    for (const statement of liveInserts) await expect(db.run(statement)).rejects.toThrow(/CHECK constraint failed/)
+    const live = { id: 'p-live', answerType: null, answeredOn: '2026-11-29', value: 3, itemAnswers: null, deleted: false, updatedAt: 't', deviceId: null }
+    await expect(createPeriodicAnswersRepository(db).putSyncRecords([live])).rejects.toThrow()
+  })
+
   it('a live row is never touched', async () => {
     const repository = createCheckInRepository(db)
     await repository.saveAnswers('2026-11-29', { mood: 2, drinks: 1 }, options())
@@ -155,7 +208,7 @@ describe('the other ways a row becomes a tombstone', () => {
   })
 })
 
-describe('migration 9: tombstones already stored', () => {
+describe('migrations 9 and 10: tombstones already stored', () => {
   it('empties existing tombstones once, leaves live rows and the outbox alone', async () => {
     const old = await openMemoryDatabase()
     await runMigrations(old, migrations.slice(0, 8))
@@ -182,7 +235,7 @@ describe('migration 9: tombstones already stored', () => {
     )
     const before = await createSyncOutboxRepository(old).peek(100)
 
-    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable'] })
     db = old
     await expectEmptied('checkins', 'c-gone')
     await expectEmptied('food_days', 'f-gone')
@@ -199,5 +252,95 @@ describe('migration 9: tombstones already stored', () => {
       for (const column of Object.keys(content)) expect({ table, column, exists: columns.includes(column) }).toEqual({ table, column, exists: true })
       for (const kept of ['id', 'deleted', 'updated_at', 'device_id']) expect(Object.keys(content)).not.toContain(kept)
     }
+  })
+
+  it('every relaxed column is emptied to NULL, nullable, and required on a live row', async () => {
+    for (const [table, columns] of Object.entries(tombstoneNullColumns)) {
+      const info = await db.getAll<{ name: string; notnull: number }>(`PRAGMA table_info(${table})`)
+      const sql = (await db.getFirst<{ sql: string }>("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [table]))?.sql ?? ''
+      for (const column of columns) {
+        expect({ table, column, empty: tombstoneContent[table]?.[column] }).toEqual({ table, column, empty: 'NULL' })
+        expect({ table, column, notnull: info.find((row) => row.name === column)?.notnull }).toEqual({ table, column, notnull: 0 })
+        expect(sql).toContain(`CHECK (deleted = 1 OR ${column} IS NOT NULL)`)
+      }
+    }
+  })
+})
+
+describe('migration 10: the rebuild', () => {
+  type SchemaObject = { type: string; name: string; tbl_name: string; sql: string | null }
+  const schema = async (database: SqlDatabase) =>
+    database.getAll<SchemaObject>("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name")
+  const rebuilt = Object.keys(tombstoneNullColumns)
+
+  const atVersion9 = async () => {
+    const old = await openMemoryDatabase()
+    await runMigrations(old, migrations.slice(0, 9))
+    await old.run(
+      `INSERT INTO food_days (id, day, good_groups, limit_groups, source, alcohol_grams, log_count, updated_at, deleted, device_id) VALUES
+         ('f-live', '2026-11-21', '["fruit"]', '[]', 'photo', 12.5, 2, 't1', 0, 'd'),
+         ('f-gone', '2026-11-20', '[]', '[]', 'voice', 0, 0, 't2', 1, 'd')`,
+    )
+    await old.run(
+      `INSERT INTO periodic_answers (id, answer_type, answered_on, value, item_answers, updated_at, deleted, device_id) VALUES
+         ('p-live', 'weight', '2026-11-22', 72.4, NULL, 't3', 0, 'd'),
+         ('p-gone', 'who5', '2026-11-15', 9, NULL, 't4', 1, 'd')`,
+    )
+    await old.run(
+      `INSERT INTO focus (id, week_start, pillar, action, progress_days, dismissed_pillars, updated_at, deleted, device_id) VALUES
+         ('fo-live', '2026-11-30', 'sleep', 'bedBy23', 2, '["food"]', 't5', 0, 'd'),
+         ('fo-gone', '2026-11-23', 'mood', 'call', 0, '[]', 't6', 1, 'd')`,
+    )
+    return old
+  }
+
+  const liveRows = async (database: SqlDatabase) => ({
+    food: await database.getAll('SELECT * FROM food_days WHERE deleted = 0 ORDER BY id'),
+    periodic: await database.getAll('SELECT * FROM periodic_answers WHERE deleted = 0 ORDER BY id'),
+    focus: await database.getAll('SELECT * FROM focus WHERE deleted = 0 ORDER BY id'),
+  })
+
+  it('keeps every row, index and trigger; only the three tables and their triggers change', async () => {
+    const old = await atVersion9()
+    const before = await schema(old)
+    const liveBefore = await liveRows(old)
+
+    expect(await runMigrations(old, migrations)).toMatchObject({ fromVersion: 9, applied: ['tombstone_content_nullable'] })
+    const after = await schema(old)
+
+    const names = (objects: SchemaObject[]) => objects.map(({ type, name, tbl_name }) => ({ type, name, tbl_name }))
+    expect(names(after)).toEqual(names(before))
+    const changed = (object: SchemaObject) => (object.type === 'table' || object.type === 'trigger') && rebuilt.includes(object.tbl_name)
+    expect(after.filter((object) => !changed(object))).toEqual(before.filter((object) => !changed(object)))
+    expect(after.filter((object) => object.type === 'trigger' && rebuilt.includes(object.tbl_name))).toHaveLength(6)
+    expect(await liveRows(old)).toEqual(liveBefore)
+    for (const table of rebuilt) expect(await old.getAll(`SELECT id FROM ${table}`)).toHaveLength(2)
+
+    db = old
+    await expectEmptied('food_days', 'f-gone')
+    await expectEmptied('periodic_answers', 'p-gone')
+    await expectEmptied('focus', 'fo-gone')
+    expect(await storedRow('focus', 'fo-gone')).toMatchObject({ week_start: '2026-11-23', updated_at: 't6', device_id: 'd' })
+  })
+
+  it('leaves the outbox alone and runs once', async () => {
+    const old = await atVersion9()
+    const outboxBefore = await createSyncOutboxRepository(old).peek(100)
+    await runMigrations(old, migrations)
+    expect(await createSyncOutboxRepository(old).peek(100)).toEqual(outboxBefore)
+    expect(await runMigrations(old, migrations)).toEqual({ fromVersion: 10, toVersion: 10, applied: [] })
+  })
+
+  it('the rebuilt tables keep their old checks and live-only unique keys', async () => {
+    const refused = [
+      "INSERT INTO food_days (id, day, source, updated_at) VALUES ('x', '2026-11-29', 'guess', 't')",
+      "INSERT INTO periodic_answers (id, answer_type, answered_on, value, updated_at) VALUES ('x', 'weight', '2026-11-29', 19.9, 't')",
+      "INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('x', '2026-11-30', 'luck', 'a', 't')",
+    ]
+    for (const statement of refused) await expect(db.run(statement)).rejects.toThrow(/CHECK/)
+    await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('y', '2026-11-30', 'sleep', 'a', 't')")
+    await expect(db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('z', '2026-11-30', 'food', 'b', 't')")).rejects.toThrow(
+      /UNIQUE/,
+    )
   })
 })

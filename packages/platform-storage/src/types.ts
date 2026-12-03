@@ -210,7 +210,8 @@ export type FoodDaySyncRecord = {
   day: string
   goodGroups: readonly string[]
   limitGroups: readonly string[]
-  source: 'tap' | 'photo' | 'voice'
+  // Null only on a tombstone, which keeps no content (architecture 5.3.5).
+  source: FoodDayRecord['source'] | null
 }
 
 export type FoodDayLog = {
@@ -299,17 +300,19 @@ export type WeeklyAnswersSyncRecord = SyncRecordFields &
     completedAt: string | null
   }
 
+// Null in answerType, answeredOn and value only on a tombstone, which keeps no content (architecture 5.3.5).
 export type PeriodicAnswerSyncRecord = SyncRecordFields & {
-  answerType: PeriodicAnswerType
-  answeredOn: string
-  value: number
+  answerType: PeriodicAnswerType | null
+  answeredOn: string | null
+  value: number | null
   itemAnswers: readonly number[] | null
 }
 
+// Null in pillar and action only on a tombstone (architecture 5.3.5).
 export type FocusSyncRecord = SyncRecordFields & {
   weekStart: string
-  pillar: string
-  action: string
+  pillar: string | null
+  action: string | null
   progressDays: number
   dismissedPillars: readonly string[]
 }

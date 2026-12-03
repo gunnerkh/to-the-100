@@ -22,7 +22,7 @@ const render = (element: ReactElement) => renderView(element, { wrapper: Provide
 describe('Me → Privacy and data: AI reading', () => {
   const renderSection = async (gate = createMemoryAiConsentGate('granted'), reloadKey = 0) => {
     const onTurnOn = jest.fn()
-    const view = await render(<PrivacySection gate={gate} onTurnOnAiReading={onTurnOn} onTurnOnHealthData={jest.fn()} reloadKey={reloadKey} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
+    const view = await render(<PrivacySection gate={gate} onTurnOnAiReading={onTurnOn} onTurnOnHealthData={jest.fn()} reloadKey={reloadKey} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
     await screen.findByTestId('me.privacy.aiReading')
     return { gate, onTurnOn, view }
   }
@@ -85,7 +85,7 @@ describe('Me → Privacy and data: AI reading', () => {
     const gate = createMemoryAiConsentGate('needed')
     const { view } = await renderSection(gate, 0)
     gate.current = 'granted'
-    await view.rerender(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={1} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
+    await view.rerender(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={1} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
     expect(await screen.findByTestId('me.privacy.aiReading.on')).toBeTruthy()
   })
 
@@ -97,7 +97,7 @@ describe('Me → Privacy and data: AI reading', () => {
       if (fails) throw new Error('locked')
       return status()
     }
-    await render(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={0} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
+    await render(<PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={jest.fn()} reloadKey={0} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />)
     expect(await screen.findByTestId('me.privacy.state.error')).toHaveTextContent(/This setting couldn't be loaded\./)
     fails = false
     await fireEvent.press(screen.getByTestId('me.privacy.tryAgain'))
@@ -150,7 +150,7 @@ describe('Me → Privacy and data: health information (the health-off cascade)',
   const renderSection = async (gate = createMemoryAiConsentGate('granted')) => {
     const onTurnOnHealthData = jest.fn()
     const view = await render(
-      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={onTurnOnHealthData} reloadKey={0} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />,
+      <PrivacySection gate={gate} onTurnOnAiReading={jest.fn()} onTurnOnHealthData={onTurnOnHealthData} reloadKey={0} exportMyData={jest.fn()} onDeleteHealth={jest.fn()} onDeleteAccount={jest.fn()} />,
     )
     await screen.findByTestId('me.privacy.healthData')
     return { gate, onTurnOnHealthData, view }

@@ -1,14 +1,15 @@
-// What a tombstone keeps (Dr. Fatima, Export privacy check R2): id, the natural key, deleted, updated_at and device_id.
-// Every other column is content and is emptied the moment a row becomes a tombstone, on every path (a delete on this
-// phone, a rekey, markDeleted, a tombstone pulled from the server) and for tombstones already stored (migration 9).
-//
-// Only columns that may be empty on the phone AND on the server are listed, so a pushed tombstone stays valid for
-// sync_push. Still kept, because both schemas make them NOT NULL (see the PR, a coordinated change is needed):
-// food_days.source, periodic_answers.answer_type, answered_on and value, focus.pillar and action. No stand-in values
-// are written for those: a made-up answer would look like a real one.
+// What a tombstone keeps (Dr. Fatima, Export privacy check R2; architecture 5.3.5): id, the natural key, deleted,
+// updated_at and device_id. Every other column is content and is emptied the moment a row becomes a tombstone, on
+// every path (a delete on this phone, a rekey, markDeleted, a tombstone pulled from the server) and for tombstones
+// already stored (migrations 9 and 10). The server does the same (apps/backend 20261214100000_tombstone_content).
 //
 // Values are SQL literals: NULL, or the column's empty default ('[]', 0) where the column is NOT NULL.
-export const tombstoneContent: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+
+type ContentColumns = Readonly<Record<string, Readonly<Record<string, string>>>>
+
+// Migration 9, frozen: the columns that could be emptied before the server and migration 10 allowed null in
+// food_days.source, periodic_answers.answer_type, answered_on and value, and focus.pillar and action.
+const migration9Content: ContentColumns = {
   checkins: {
     mood: 'NULL',
     mood_tags: 'NULL',
@@ -47,6 +48,42 @@ export const tombstoneContent: Readonly<Record<string, Readonly<Record<string, s
   },
 }
 
+// Migration 10, frozen: the three rebuilt tables with every content column (their triggers are re-created).
+const migration10Content: ContentColumns = {
+  food_days: {
+    good_groups: "'[]'",
+    limit_groups: "'[]'",
+    source: 'NULL',
+    alcohol_grams: '0',
+    log_count: '0',
+  },
+  periodic_answers: {
+    // No natural key, so the type and the date are content too.
+    answer_type: 'NULL',
+    answered_on: 'NULL',
+    value: 'NULL',
+    item_answers: 'NULL',
+  },
+  focus: {
+    pillar: 'NULL',
+    action: 'NULL',
+    progress_days: '0',
+    dismissed_pillars: "'[]'",
+  },
+}
+
+// The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
+// table's triggers (tombstoneContentStatements) and empties its stored tombstones.
+export const tombstoneContent: ContentColumns = { ...migration9Content, ...migration10Content }
+
+// The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
+// required on a live row.
+export const tombstoneNullColumns: Readonly<Record<string, readonly string[]>> = {
+  food_days: ['source'],
+  periodic_answers: ['answer_type', 'answered_on', 'value'],
+  focus: ['pillar', 'action'],
+}
+
 const assignments = (content: Readonly<Record<string, string>>) =>
   Object.entries(content)
     .map(([column, value]) => `${column} = ${value}`)
@@ -59,13 +96,97 @@ const holdsContent = (content: Readonly<Record<string, string>>) =>
     .join(' OR ')
 
 // Two triggers per table (an update that makes or rewrites a tombstone, and an inserted tombstone), then the backfill.
-export const tombstoneContentStatements = (): string[] =>
-  Object.entries(tombstoneContent).flatMap(([table, content]) => [
+const tombstoneContentStatements = (content: ContentColumns): string[] =>
+  Object.entries(content).flatMap(([table, columns]) => [
     `CREATE TRIGGER ${table}_tombstone_clear_update AFTER UPDATE ON ${table}
-     WHEN NEW.deleted = 1 AND (${holdsContent(content)})
-     BEGIN UPDATE ${table} SET ${assignments(content)} WHERE id = NEW.id; END`,
+     WHEN NEW.deleted = 1 AND (${holdsContent(columns)})
+     BEGIN UPDATE ${table} SET ${assignments(columns)} WHERE id = NEW.id; END`,
     `CREATE TRIGGER ${table}_tombstone_clear_insert AFTER INSERT ON ${table}
-     WHEN NEW.deleted = 1 AND (${holdsContent(content)})
-     BEGIN UPDATE ${table} SET ${assignments(content)} WHERE id = NEW.id; END`,
-    `UPDATE ${table} SET ${assignments(content)} WHERE deleted = 1`,
+     WHEN NEW.deleted = 1 AND (${holdsContent(columns)})
+     BEGIN UPDATE ${table} SET ${assignments(columns)} WHERE id = NEW.id; END`,
+    `UPDATE ${table} SET ${assignments(columns)} WHERE deleted = 1`,
   ])
+
+export const migration9Statements = (): string[] => tombstoneContentStatements(migration9Content)
+
+// SQLite cannot drop NOT NULL, so the three tables are rebuilt: the new table (same columns and checks as migrations 5
+// and 6, minus NOT NULL on the six columns), copy, drop, rename. Dropping a table drops its indexes and migration 9's
+// triggers, so both are created again, the triggers with every content column; then stored tombstones are emptied.
+// Everything runs in the migration's one transaction.
+const dayCheck = (column: string) => `CHECK (${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')`
+
+const rebuiltTables: readonly { table: string; create: string; columns: string; indexes: readonly string[] }[] = [
+  {
+    table: 'food_days',
+    create: `CREATE TABLE food_days_rebuild (
+        id TEXT PRIMARY KEY NOT NULL,
+        day TEXT NOT NULL ${dayCheck('day')},
+        good_groups TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(good_groups) AND json_type(good_groups) = 'array'),
+        limit_groups TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(limit_groups) AND json_type(limit_groups) = 'array'),
+        source TEXT CHECK (source IN ('tap', 'photo', 'voice')),
+        alcohol_grams REAL NOT NULL DEFAULT 0 CHECK (alcohol_grams >= 0 AND alcohol_grams <= 2000),
+        log_count INTEGER NOT NULL DEFAULT 0 CHECK (log_count >= 0),
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT,
+        CHECK (deleted = 1 OR source IS NOT NULL)
+      ) STRICT`,
+    columns: 'id, day, good_groups, limit_groups, source, alcohol_grams, log_count, updated_at, deleted, device_id',
+    indexes: ['CREATE UNIQUE INDEX food_days_day_live ON food_days (day) WHERE deleted = 0'],
+  },
+  {
+    table: 'periodic_answers',
+    create: `CREATE TABLE periodic_answers_rebuild (
+        id TEXT PRIMARY KEY NOT NULL,
+        answer_type TEXT CHECK (answer_type IN ('who5', 'purpose', 'close_people', 'groups', 'waist', 'weight')),
+        answered_on TEXT ${dayCheck('answered_on')},
+        value REAL CHECK (value >= 0),
+        item_answers TEXT CHECK (
+          item_answers IS NULL OR (json_valid(item_answers) AND json_type(item_answers) = 'array' AND json_array_length(item_answers) <= 10)
+        ),
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT,
+        CHECK (answer_type <> 'weight' OR value BETWEEN 20 AND 400),
+        CHECK (deleted = 1 OR answer_type IS NOT NULL),
+        CHECK (deleted = 1 OR answered_on IS NOT NULL),
+        CHECK (deleted = 1 OR value IS NOT NULL)
+      ) STRICT`,
+    columns: 'id, answer_type, answered_on, value, item_answers, updated_at, deleted, device_id',
+    indexes: ['CREATE INDEX periodic_answers_type_day ON periodic_answers (answer_type, answered_on)'],
+  },
+  {
+    table: 'focus',
+    create: `CREATE TABLE focus_rebuild (
+        id TEXT PRIMARY KEY NOT NULL,
+        week_start TEXT NOT NULL ${dayCheck('week_start')},
+        pillar TEXT CHECK (pillar IN (
+          'activity', 'food', 'smokeFree', 'fitness', 'healthNumbers', 'sleep',
+          'familyFriends', 'alcohol', 'body', 'mood', 'purpose'
+        )),
+        action TEXT CHECK (length(action) BETWEEN 1 AND 64),
+        progress_days INTEGER NOT NULL DEFAULT 0 CHECK (progress_days BETWEEN 0 AND 10),
+        dismissed_pillars TEXT NOT NULL DEFAULT '[]' CHECK (
+          json_valid(dismissed_pillars) AND json_type(dismissed_pillars) = 'array' AND json_array_length(dismissed_pillars) <= 11
+        ),
+        updated_at TEXT NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+        device_id TEXT,
+        CHECK (deleted = 1 OR pillar IS NOT NULL),
+        CHECK (deleted = 1 OR action IS NOT NULL)
+      ) STRICT`,
+    columns: 'id, week_start, pillar, action, progress_days, dismissed_pillars, updated_at, deleted, device_id',
+    indexes: ['CREATE UNIQUE INDEX focus_week_live ON focus (week_start) WHERE deleted = 0'],
+  },
+]
+
+export const migration10Statements = (): string[] => [
+  ...rebuiltTables.flatMap(({ table, create, columns, indexes }) => [
+    create,
+    `INSERT INTO ${table}_rebuild (${columns}) SELECT ${columns} FROM ${table}`,
+    `DROP TABLE ${table}`,
+    `ALTER TABLE ${table}_rebuild RENAME TO ${table}`,
+    ...indexes,
+  ]),
+  ...tombstoneContentStatements(migration10Content),
+]
