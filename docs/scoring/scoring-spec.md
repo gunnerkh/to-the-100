@@ -284,7 +284,7 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
 
 ## 9. Weekly focus
 
-- Candidates: measured pillars, excluding Smoke-free for current smokers **and for anyone with an active quit plan, smoker or vaper** (they get the quit plan instead), and pillars the user dismissed in the last 4 weeks. A plan that has finished (stopped with "Yes, keep my quit date", or by itself at the first anniversary, decision 61) is not active.
+- Candidates: measured pillars, excluding Smoke-free for current smokers **and for anyone with an active quit plan, smoker or vaper** (they get the quit plan instead), and pillars the user dismissed in the last 4 weeks. A plan that has finished (stopped with "Yes, keep my quit date", or by itself at the first anniversary, decision 61) is not active. When a plan starts, an existing Smoke-free focus finishes its week; it is not kept or copied into the next week.
 - Pick the pillar with the most points to gain: `weight_p × (1 − fraction_p)`. Ties go to the higher weight.
 - Each pillar has a short list of starter actions (in the content file, not the config). The user can change the focus at any time.
 

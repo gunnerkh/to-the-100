@@ -360,6 +360,7 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 **Ideas**
 - Three from the focus library (content file, not config) for that area, in library order, minus this week's action and minus ideas that don't fit the user: typical day (no "walk after lunch" ideas for shift or night work), wheelchair users (no step ideas), quit mode, and one-off ideas already done in the last 4 focus weeks (8.1). Each idea has a stable id, its text, its check type and its target days ("5 days"; one-off ideas "1 day", 8.1).
 - "Keep this week's focus" shows only when a focus exists this week and isn't one of the three.
+- With an active quit plan, a Smoke-free focus is never kept or copied forward (no "Keep" answer; nothing ticked writes no row).
 - **Nothing is pre-selected.** One tap ticks one answer; tapping another moves the tick. There is no way to un-tick except choosing another answer; saving with nothing ticked keeps this week's focus.
 
 **Choose another area**
@@ -367,7 +368,7 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 - Tapping an area returns to the focus step with "Ideas for {area}" and its three ideas; any tick is cleared. Back returns with nothing changed.
 
 **Save my week**
-- Writes next week's `focus` row (`week_start` = review day + 1): the ticked idea's area and action id, `progress_days` 0. "Keep" or nothing ticked: a copy of this week's area and action. No focus this week and nothing ticked: no row (Home shows "Pick one small step for this week.", `home.focus.pick`).
+- Writes next week's `focus` row (`week_start` = review day + 1): the ticked idea's area and action id, `progress_days` 0. "Keep" or nothing ticked: a copy of this week's area and action. No focus this week and nothing ticked: no row (Home shows "Pick one small step for this week.", `home.focus.pick`). With an active quit plan, a Smoke-free focus is never kept or copied forward (no "Keep" answer; nothing ticked writes no row).
 - If the saved area is not the suggested one, the suggested area is written to `dismissed_pillars` on the new row.
 - Marks the review done (Build notes, `completed_at`), closes to Home and shows the toast. "See you next {weekday}." uses the user's review day. The toast is announced and stays at least 4 seconds. **Changed in 1.0:** the closing line is in the toast at every size (no second line in the footer), so the footer keeps one button.
 - **Home after saving on review day:** the focus card shows the new focus with **"Starts tomorrow"** in place of the bar (`home.focus.startsTomorrow` **new**, [Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)). From tomorrow it reads "0 of 5 days · starts today" (a one-off idea: "0 of 1 day · starts today", 8.1), then counts.

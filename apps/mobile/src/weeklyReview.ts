@@ -442,12 +442,23 @@ export const ideasFor = (pillar: PillarId, { typicalDay, wheelchair, excludeActi
 
 export type FocusChoice = { kind: 'idea'; idea: FocusIdea } | { kind: 'keep' } | { kind: 'none' }
 
+// This week's focus may be kept or copied forward, except a Smoke-free focus while a quit plan is active: it finishes
+// its week and is never carried on (section 8; scoring spec 9).
+export const canCarryFocusForward = (current: FocusRecord | null, hasActiveQuitPlan = false): current is FocusRecord =>
+  !!current && !(hasActiveQuitPlan && current.pillar === 'smokeFree')
+
 // "Save my week" (section 8): the ticked idea, or a copy of this week's focus ("Keep" or nothing ticked), or no row.
 export const focusToSave = (
   choice: FocusChoice,
-  { focusWeekStart, current, suggested }: { focusWeekStart: string; current: FocusRecord | null; suggested: PillarId | null },
+  {
+    focusWeekStart,
+    current,
+    suggested,
+    hasActiveQuitPlan = false,
+  }: { focusWeekStart: string; current: FocusRecord | null; suggested: PillarId | null; hasActiveQuitPlan?: boolean },
 ): FocusInput | null => {
-  const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : current ? { pillar: current.pillar, action: current.action } : null
+  const carried = canCarryFocusForward(current, hasActiveQuitPlan) ? { pillar: current.pillar, action: current.action } : null
+  const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : carried
   if (!chosen) return null
   const dismissed = suggested !== null && suggested !== chosen.pillar ? [suggested] : []
   return { weekStart: focusWeekStart, pillar: chosen.pillar, action: chosen.action, progressDays: 0, dismissedPillars: dismissed }

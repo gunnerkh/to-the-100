@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
 import { useThemeColors } from '../../hooks'
-import { focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice } from '../../weeklyReview'
+import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice } from '../../weeklyReview'
 import { AnswerButton, AppText, TextLink } from '../OnboardingParts'
 
 export type FocusPickerInput = {
@@ -55,7 +55,7 @@ export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fal
       setChoice({ kind: 'none' })
       setMode('ideas')
     },
-    toSave: () => focusToSave(choice, { focusWeekStart, current, suggested }),
+    toSave: () => focusToSave(choice, { focusWeekStart, current, suggested, hasActiveQuitPlan }),
   }
 }
 
@@ -69,7 +69,7 @@ export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
     ? ideasFor(picker.area, { typicalDay: input.typicalDay, wheelchair: input.wheelchair, excludeAction: input.current?.action ?? null })
     : []
   const currentIdea = input.current ? focusIdeaById(input.current.action) : undefined
-  const showsKeep = !!input.current && !ideas.some((idea) => idea.id === input.current?.action)
+  const showsKeep = canCarryFocusForward(input.current, input.hasActiveQuitPlan) && !ideas.some((idea) => idea.id === input.current?.action)
   const isTicked = (id: string) => picker.choice.kind === 'idea' && picker.choice.idea.id === id
   const total = ideas.length + (showsKeep ? 1 : 0)
 
