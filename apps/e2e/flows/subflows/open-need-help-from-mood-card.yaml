@@ -1,0 +1,17 @@
+# From Home: opens today's check-in and the "Need help?" link on its Mood card (need-help.md 2). Ends on the Need help
+# screen. The link is on the card before any face is chosen; nothing is answered here.
+# Close with close-need-help-from-mood-card.yaml, which goes back to Home.
+appId: com.tothe100.app
+---
+- runFlow: open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.needHelp
+- tapOn:
+    id: checkIn.mood.needHelp
+- extendedWaitUntil:
+    visible:
+      id: needHelp.screen
+    timeout: 5000
+- assertVisible:
+    id: needHelp.title

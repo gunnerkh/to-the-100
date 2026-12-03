@@ -1,0 +1,50 @@
+# Need help with "Another country" saved (ZZ; need-help.md 3.1, founder decision 63, T14 (b)): the 3.1 fallback with
+# the line "You chose another country, so this page shows general help." above it, and both ways out ("Change
+# country" and "Use my phone's region") in one block directly under the directory button, visible WITHOUT
+# scrolling at default text. There is only one "Change country": the one in that block, none under the footer.
+# Starts at the top of the screen, at default text.
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: needHelp.state.notCovered
+    timeout: 5000
+- assertVisible:
+    id: needHelp.country.otherShowing
+    text: 'You chose another country, so this page shows general help\.'
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Call (1 1 2|112)'
+- assertNotVisible:
+    id: needHelp.emergency.second
+- assertNotVisible:
+    id: needHelp.lines
+# No scroll before these: the links block is on the first screen at default text (T14 (b)).
+- assertVisible:
+    id: needHelp.country.otherShowing.links
+- assertVisible:
+    id: needHelp.country.otherShowing.links
+    below:
+      id: needHelp.directory
+- assertVisible:
+    id: needHelp.country.change
+    text: 'Change country'
+    childOf:
+      id: needHelp.country.otherShowing.links
+- assertVisible:
+    id: needHelp.country.otherShowing.useRegion
+    text: 'Use my phone.s region( \(.+\))?'
+    childOf:
+      id: needHelp.country.otherShowing.links
+# Only one "Change country": nothing under the footer (the usual link there is replaced by the block above).
+- scrollUntilVisible:
+    element:
+      id: needHelp.footer
+- assertNotVisible:
+    id: needHelp.country.change
+    below:
+      id: needHelp.footer
+- scrollUntilVisible:
+    element:
+      id: needHelp.title
+    direction: UP

@@ -26,8 +26,8 @@ apps/e2e/
     needhelp-entry-points.yaml   Opened from the check-in Mood card and from Me; "Very low" never opens it
     needhelp-azerbaijan.yaml     Region AZ: 112, then "Talk to someone you trust", then the directory; no other number
     needhelp-not-covered.yaml    Region not covered (en_DE): local emergency fallback, Call 112, directory
-    needhelp-change-country.yaml "Change country": Azerbaijan, Japan (119 and 110), another country
-    needhelp-large-text.yaml     200% text, Azerbaijani: Me row and Call 112 visible without scrolling
+    needhelp-change-country.yaml "Change country": Azerbaijan, Japan (119 and 110); T14 (a)-(c): Japan and "Another country" kept on reopen (Me, Mood card) and restart, then "Use my phone's region"
+    needhelp-large-text.yaml     200% text, Azerbaijani: Me row and Call 112 visible without scrolling; screenshots of the long "Another country" strings (T14 M1)
     lock-*.yaml                  PENDING: app lock (F15, decision 52) through the app-lock-fake link; docs/qa/app-lock-test-plan.md
     quitplan-*.yaml              PENDING (+ SEED): quit plan for vapers (ruling tests 13-18, no "smoke-free days"), the first anniversary (decision 61), no buddy prompt (62); docs/qa/quit-plan-test-plan.md
     export-*.yaml                PENDING, SEED: Export my data (PD4): share and cancel, app lock first, failure, the link on both deletes; docs/qa/export-test-plan.md
@@ -69,6 +69,10 @@ apps/e2e/
       complete-onboarding.yaml   Setup only: Welcome to Home quickly, for the language flows
       home-keep-state.yaml       Launch keeping data; finish onboarding only on a fresh install (Home and Need help flows)
       open-need-help-from-me.yaml  Me, then the "Need help?" row (checked visible without scrolling)
+      open-need-help-from-mood-card.yaml  Home, today's check-in, then "Need help?" on the Mood card (nothing answered)
+      close-need-help-from-me.yaml / close-need-help-from-mood-card.yaml  Close Need help and go back to Home
+      assert-need-help-japan.yaml  Japan's layout: 119, then "Call 110 (police)" (T14 (a))
+      assert-need-help-another-country.yaml  "Another country" (ZZ) saved: 3.1 fallback, the otherShowing line, both links under the directory without scrolling, one "Change country" (T14 (b))
       snap-fresh-user.yaml       Fresh install to Home quickly (English only: clearing data clears the Android app language)
       snap-relaunch-camera-off.yaml  Restart keeping data, camera permission denied (also resets the fake AI count)
       snap-open.yaml             Home "Snap or say a meal" to the Snap or say screen
@@ -317,7 +321,7 @@ Already in the app (`apps/mobile`):
 | Not built stub | `home.notBuilt` | `.title`, `.back`, and `home.notBuilt.target.<link>` (an empty view, not an accessibility element): `.target.areasToAdd`, `.howScoreWorks`, `.scoreConsent`, `.whatChanged`, `.whyScoreMoved`, `.weeklyReview`, `.connectedData`, `.focusDetail`, `.focusPicker`, `.target.area.<pillarId>`. Every Home link except the check-in opens it |
 | Seed link | `debug.seed` | `.state.seeding`, `.state.error` (development builds with the seed flag only, section 2) |
 | Snap or say scenario link | `debug.snapFake` | `.state.applying`, `.state.error` (development builds with the seed flag only, section 2) |
-| Need help | `needHelp.screen` | `needHelp.close`, `.title`, `.debugBanner` (development builds), `.footer`; layouts `needHelp.state.lines`, `.state.noVerifiedLine` (Azerbaijan, 5.1), `.state.notCovered` (3.1); `needHelp.emergency.text`, `needHelp.emergency.call`, `.emergency.second` (Japan 110), `.emergency.number` and `.emergency.secondNumber` with `needHelp.noCalls` (device can't call, or a tel:/sms: link failed); `needHelp.lines`, cards `needHelp.line.0` ... `.line.2` with `.number`, `.call`, `.text`, `.chat`; `needHelp.trust`, `.trust.message`; `needHelp.directory`; `needHelp.country.change`, `.country.list`, `.country.option.az` (`jp`, `us`, `gb`, `ie`, `ca`, `au`, `in`, `other`) |
+| Need help | `needHelp.screen` | `needHelp.close`, `.title`, `.debugBanner` (development builds), `.footer`; layouts `needHelp.state.lines`, `.state.noVerifiedLine` (Azerbaijan, 5.1), `.state.notCovered` (3.1); `needHelp.emergency.text`, `needHelp.emergency.call`, `.emergency.second` (Japan 110), `.emergency.number` and `.emergency.secondNumber` with `needHelp.noCalls` (device can't call, or a tel:/sms: link failed); `needHelp.lines`, cards `needHelp.line.0` ... `.line.2` with `.number`, `.call`, `.text`, `.chat`; `needHelp.trust`, `.trust.message`; `needHelp.directory`; `needHelp.country.change`, `.country.list`, `.country.option.phoneRegion`, `.country.option.az` (`jp`, `us`, `gb`, `ie`, `ca`, `au`, `in`, `other`); while "Another country" (ZZ) is saved: `needHelp.country.otherShowing` (the line), `.country.otherShowing.links` (the block under the directory) holding `needHelp.country.change` and `.country.otherShowing.useRegion` |
 
 ### Snap or say test IDs (Sulaman, 30 Nov 2026)
 
@@ -396,6 +400,21 @@ Ten flows (tag `snap`), written against Sulaman's screens from PR #58 and the fa
 3. **iOS test-ID fix:** `subflows/check-in-done.yaml` asserts the `home.today.checkInRow` label instead of `home.today.checkInDone`, as the Home flows already do.
 
 Need help: "Change country" is now saved until the user changes it, and unverified lines never show in production ([need-help.md 11](../design/need-help.md#11-team-decisions), tests T14 and T15); `needhelp-change-country.yaml` gets a reopen-and-restart step.
+
+### Need help T14: the saved country (Malik, 3 Dec 2026, PR #171)
+
+Against [need-help.md section 8 T14](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests) (a)-(e) and 3.1, founder decision 63 ("Another country" saved as `ZZ`). `homeAndHelpFlows.test.ts` ("T14: the saved Need help country") fails in `pnpm test` if a step below leaves the flow, and if one of the named unit tests is renamed or removed.
+
+| T14 | Where | How | Status |
+|---|---|---|---|
+| (a) Japan kept: reopen from Me, from the Mood card, restart | `needhelp-change-country.yaml`, `subflows/assert-need-help-japan.yaml` | Maestro (en, region DE) | Automated |
+| (b) "Another country": 3.1 fallback with "You chose another country, so this page shows general help." on every manual open (Me, Mood card) and after restart; `needHelp.country.otherShowing.links` under the directory button without scrolling at default text, holding `needHelp.country.change` and `.otherShowing.useRegion`; only one "Change country" | `needhelp-change-country.yaml`, `subflows/assert-need-help-another-country.yaml` | Maestro | Automated, except the **automatic sheet** open: not built (launch blocker TODO in `NeedHelpScreen.tsx`); add it to the flow when section 4 lands |
+| (c) "Use my phone's region" clears it: region's layout at once and on the next open, line and links gone | `needhelp-change-country.yaml` (region DE: 3.1 fallback without the line); `needhelp-large-text.yaml` (region AZ: back to 5.1) | Maestro | Automated |
+| (d) Saved value unreadable (failed read, unknown code), region covered, then region unknown | `apps/mobile/src/needHelp.test.tsx`: "a store that cannot be read falls back to the phone region", "a failed read with an unknown region shows the 3.1 fallback, never a blank screen", "memory: a failed synchronous read stays unknown ...; an invalid value is null" | Unit tests (Maestro can't corrupt the store) | Covered by unit tests |
+| (e) Cold start, open at once, late read; Call pressed while opening | same file: "first frame: a saved country in memory shows at once ...", "a late saved value does not change this open; the next open shows it" (also presses Call: dials the number shown), "a pick made before the saved country arrives is not overwritten by it" | Unit tests (Maestro can't delay the storage read) | Covered by unit tests. **Screen-reader announcement held up to 300 ms: not built yet** (partly covered: the visual first frame is) |
+| M1 200% text, Azerbaijani, 360 x 800: the long strings `help.country.otherShowing` ("Başqa ölkə seçdiyiniz üçün bu səhifədə ümumi kömək göstərilir.") and `help.country.useRegion` ("Telefonun region ayarından istifadə edin (Azərbaycan)") | `needhelp-large-text.yaml` saves screenshots `needhelp-large-text-04-other-line-az` and `-05-other-links-az` | **Manual.** On a 360 x 800 Android emulator (or a phone that size) at 200% text, app in Azerbaijani, region Azerbaijan: Me, "Kömək lazımdır?", "Ölkəni dəyişin", "Başqa ölkə". Check both strings wrap in whole words, nothing is clipped, cut off with "..." or overlaps, both links are full-size tap targets, the Call 112 button stays one line. Then tap "Telefonun region ayarından istifadə edin (Azərbaycan)" and check the 5.1 layout returns. Repeat in Japanese (`ja`, region JP) for 「その他の国」 and スマートフォンの地域設定を使う（日本） | Manual, each release candidate |
+
+The saved country outlives a flow (the region flows keep app data), so `needhelp-change-country.yaml` starts with "Use my phone's region" in case an earlier run stopped half-way, and both it and `needhelp-large-text.yaml` end with nothing saved. If either fails in the middle, open Need help once and pick "Use my phone's region" (or reinstall) before running `needhelp-azerbaijan.yaml` or `needhelp-not-covered.yaml`.
 
 **Open for Sulaman** (Home and Need help):
 - Done (Malik, 30 Nov 2026): the seed link (section 2), `home.notBuilt.target.*`, and `home.today.checkInDone` outside the row button; `subflows/check-in-done.yaml` asserts both the ID and the row label.

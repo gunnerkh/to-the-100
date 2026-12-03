@@ -3,6 +3,10 @@
 # emergency text and the "Call 112" button are on the first screen without scrolling; "Talk to someone you trust"
 # and the directory follow on scroll. Everything stacks; screenshots are saved for the truncation review (the
 # number must never break across lines; a person checks that).
+# T14 at 200% (need-help.md 6 "Large text", 3.1): "Another country" shows the long Azerbaijani line
+# help.country.otherShowing and the long "Use my phone's region (Azərbaycan)" link; the flow checks both are there,
+# saves screenshots and goes back with "Use my phone's region" (nothing saved at the end). Whether they wrap without
+# clipping on a 360 x 800 phone is a MANUAL check on those screenshots (docs/qa/e2e.md, "Need help T14", M1).
 # The runner (`pnpm e2e`) sets the text size for flows tagged `largeText` (docs/qa/e2e.md, section 2).
 appId: com.tothe100.app
 name: Need help - 200% text, Azerbaijani
@@ -39,6 +43,46 @@ env:
     element:
       id: needHelp.country.change
 - takeScreenshot: needhelp-large-text-03-bottom-${LANGUAGE}
+
+# "Another country" at 200%: the long otherShowing line and "Use my phone's region (Azərbaycan)".
+- tapOn:
+    id: needHelp.country.change
+- extendedWaitUntil:
+    visible:
+      id: needHelp.country.list
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.option.other
+- tapOn:
+    id: needHelp.country.option.other
+- extendedWaitUntil:
+    visible:
+      id: needHelp.state.notCovered
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.otherShowing
+    direction: UP
+- assertVisible:
+    id: needHelp.country.otherShowing
+    text: 'Başqa ölkə seçdiyiniz üçün bu səhifədə ümumi kömək göstərilir\.'
+- takeScreenshot: needhelp-large-text-04-other-line-${LANGUAGE}
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.otherShowing.useRegion
+- assertVisible:
+    id: needHelp.country.otherShowing.useRegion
+    text: 'Telefonun region ayarından istifadə edin \(Azərbaycan\)'
+- takeScreenshot: needhelp-large-text-05-other-links-${LANGUAGE}
+- tapOn:
+    id: needHelp.country.otherShowing.useRegion
+- extendedWaitUntil:
+    visible:
+      id: needHelp.state.noVerifiedLine
+    timeout: 5000
+- assertNotVisible:
+    id: needHelp.country.otherShowing
 - tapOn:
     id: needHelp.close
 - extendedWaitUntil:

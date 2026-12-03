@@ -1,0 +1,20 @@
+# Need help shows Japan's layout (need-help.md 5, T8, T14 (a)): 119 first, then the smaller "Call 110 (police)".
+# Japan's lines are unverified today: release builds show the no-verified-line layout, development builds the draft
+# cards, so both are accepted. Starts at the top of the screen; Call buttons are never tapped.
+appId: com.tothe100.app
+---
+- extendedWaitUntil:
+    visible:
+      id: needHelp\.state\.(lines|noVerifiedLine)
+    timeout: 5000
+- assertNotVisible:
+    id: needHelp.state.notCovered
+- assertNotVisible:
+    id: needHelp.country.otherShowing
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Call (1 1 9|119)'
+# The accessibility label reads the number digit by digit, and that label is what Maestro reads on Android (F4).
+- assertVisible:
+    id: needHelp.emergency.second
+    text: 'Call (1 1 0|110) \(police\)'
