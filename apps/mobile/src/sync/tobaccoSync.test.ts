@@ -253,12 +253,16 @@ describe('tobacco sync (architecture 6.3)', () => {
 })
 
 // A server holding one user's tobacco row. An insert that meets the live row is applied to it and comes back rekeyed;
-// every write gets a later server time; a pull returns the row when it changed since the cursor.
+// every write gets a later server time; a pull returns the row when it changed since the cursor. `expireCursors` makes
+// every tobacco cursor handed out so far too old (decision 4: the phone was away more than 29 days), so a pull from one
+// is answered with cursor_expired and no records, as sync_pull does.
 const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
   let version = 0
   const stamp = () => `2026-12-03T10:00:${String((version += 1)).padStart(2, '0')}.000000+00:00`
   let row: Record<string, unknown> | null = initial ? { ...initial, updated_at: stamp() } : null
   let rowVersion = version
+  let expiredUpTo = -1
+  const expiredPulls: string[] = []
   const tobaccoPushes: PushArgs['p_records'] = []
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     if (fn === 'sync_push') {
@@ -282,10 +286,28 @@ const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
       return { data: { accepted, rejected: [], dropped: [], rekeyed }, error: null }
     }
     const from = args.p_cursor === null || args.p_cursor === undefined ? -1 : Number(args.p_cursor)
+    if (args.p_table === 'tobacco' && from >= 0 && from <= expiredUpTo) {
+      expiredPulls.push(String(args.p_cursor))
+      return { data: { records: [], next_cursor: null, has_more: false, cursor_expired: true }, error: null }
+    }
     const records = args.p_table === 'tobacco' && row && rowVersion > from ? [row] : []
     return { data: { records, next_cursor: args.p_table === 'tobacco' ? String(version) : (args.p_cursor ?? null), has_more: false }, error: null }
   })
-  return { rpc, tobaccoPushes, row: () => row }
+  const expireCursors = () => {
+    expiredUpTo = version
+    version += 1
+  }
+  return { rpc, tobaccoPushes, row: () => row, expireCursors, expiredPulls }
+}
+
+const copyPendingId = async () =>
+  (await db.getFirst<{ value: string | null }>("SELECT value FROM sync_state WHERE key = 'tobacco.copyPending'"))?.value ?? null
+
+// The quit plan's read (useQuitPlanState in hooks/useQuitPlan.ts): no live row and the health consent on, so it copies
+// the onboarding answer again.
+const readQuitPlan = async (store: ReturnType<typeof quitPlanStoreOf>, answer: TobaccoInput) => {
+  if (!(await store.load())) await store.saveOnboardingCopy(answer)
+  return store.load()
 }
 
 const serverPlan = { ...serverTobacco(), id: '44444444-4444-4444-8444-444444444444', device_id: 'phone-a' }
@@ -374,6 +396,70 @@ describe('pull before copying (Hirao, #167 review)', () => {
     expect(server.row()).toMatchObject({ id: serverPlan.id, status: 'quitting', quit_date: '2026-12-05' })
     expect(await store.load()).toMatchObject({ id: serverPlan.id, status: 'quitting', quitDate: '2026-12-05' })
     expect(await db.getFirst('SELECT count(*) AS n FROM tobacco WHERE deleted = 0')).toEqual({ n: 1 })
+  })
+
+  it('(e) a held copy meets a full re-pull (cursor expired) and no server row: dropped once, read again, sent once', async () => {
+    const server = tobaccoServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const listener = jest.fn()
+    const store = quitPlanStoreOf(sync)
+    store.onExternalChange?.(listener)
+
+    // An earlier complete pass left a tobacco cursor; the copy is made after it (say the health consent came later),
+    // so it is held until the next complete pull.
+    await sync.syncNow()
+    expect(await sync.tobacco.load()).toBeNull()
+    await store.saveOnboardingCopy(smoker)
+    const firstCopy = (await store.load())?.id
+    expect(firstCopy).toEqual(expect.any(String))
+    expect(await copyPendingId()).toBe(firstCopy)
+
+    // The phone is away long enough for the cursor to expire. The full re-pull returns nothing, the engine tombstones
+    // every unseen row without a queued insert (the held copy has none), and the settle step finds no live row.
+    server.expireCursors()
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(server.expiredPulls).toHaveLength(1)
+    expect(await store.load()).toBeNull()
+    expect(await copyPendingId()).toBeNull()
+    expect(await db.getFirst('SELECT count(*) AS n FROM tobacco')).toEqual({ n: 0 })
+    expect(await sync.outbox.size()).toBe(0)
+    expect(server.tobaccoPushes).toEqual([])
+    // The drop tells the quit plan to read again.
+    expect(listener).toHaveBeenCalled()
+
+    // That read finds no row and copies the onboarding answer again, held as before.
+    const secondCopy = await readQuitPlan(store, smoker)
+    expect(secondCopy).toMatchObject({ status: 'current', products: ['cigarettes', 'heatedTobacco'], answeredOn: '2026-11-20' })
+    expect(secondCopy?.id).not.toBe(firstCopy)
+    expect(await copyPendingId()).toBe(secondCopy?.id)
+
+    // The next complete pull (cursor fine again) finds no server row and queues the copy; the pass after sends it.
+    await sync.syncNow()
+    expect(server.tobaccoPushes).toEqual([])
+    await sync.syncNow()
+    await sync.syncNow()
+
+    expect(server.expiredPulls).toHaveLength(1)
+    expect(server.tobaccoPushes).toEqual([
+      {
+        op: 'insert',
+        record: expect.objectContaining({
+          id: secondCopy?.id,
+          deleted: false,
+          status: 'current',
+          quit_date: null,
+          products: ['cigarettes', 'heatedTobacco'],
+          smoking_at_home: true,
+          answered_on: '2026-11-20',
+          stopped_ago: null,
+        }),
+      },
+    ])
+    expect(server.row()).toMatchObject({ id: secondCopy?.id, deleted: false, status: 'current', products: ['cigarettes', 'heatedTobacco'], answered_on: '2026-11-20' })
+    expect(await store.load()).toMatchObject({ id: secondCopy?.id, status: 'current', quitDate: null, products: ['cigarettes', 'heatedTobacco'], smokingAtHome: true })
+    expect(await db.getFirst('SELECT count(*) AS n FROM tobacco WHERE deleted = 0')).toEqual({ n: 1 })
+    expect(await copyPendingId()).toBeNull()
+    expect(await sync.outbox.size()).toBe(0)
   })
 })
 
