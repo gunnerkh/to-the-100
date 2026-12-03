@@ -1,0 +1,127 @@
+# "Delete my account" → no answer → "Keep my account" (Halimat #148; Dr. Fatima, receipt registration check 5 item 4;
+# Hirao 5.4.2 "As built"; Gunduz #142 `keepAccount`). Delete receipt test plan DA35-DA40
+# (docs/qa/delete-account-receipt-test-plan.md). IDs only, so it runs in every language.
+# Expected:
+#   - The unknown state has "Try again" and "Keep my account" (and "Not now"). Same size and style is checked by hand
+#     (DA35, H): Maestro can't compare button styles.
+#   - "Keep my account" is one tap: no confirm dialog (no step 2, no second dialog), the toast `keptToast`, back to
+#     Privacy and data, the phone's data unchanged (Home keeps its number).
+#   - The reminder stops: on a new reminder day (the fake moves the reminder's day key back) a restart opens Home,
+#     not the delete screen, and "Delete my account" opens at step 1 again (no pending delete), never at unknown.
+# Setup: fresh install, `sixAreas` seed, then account-server-fake: registration ok, delete-account never answers,
+# status `pending` (the account is there), receipts dated 2 hours back.
+# PENDING until Sulaman wires the receipt (5.4.2 section 8) and the fake link exists (DR-F4); then until it passes once
+# on a device.
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account, no answer, Keep my account stops the reminder
+tags:
+  - privacy
+  - seed
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer&status=pending&receiptAge=old
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+
+# 1. No answer → unknown, with Keep my account next to Try again.
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- assertVisible:
+    id: me.deleteAccount.unknown.retry
+- assertVisible:
+    id: me.deleteAccount.unknown.keepAccount
+- assertVisible:
+    id: me.deleteAccount.unknown.notNow
+- assertNotVisible:
+    id: me.deleteAccount.unknown.fromReminder
+- takeScreenshot: privacy-delete-account-keep-01-unknown-${LANGUAGE}
+
+# 2. Keep my account: one tap, no dialog, the toast, Privacy and data, nothing on the phone changed.
+- tapOn:
+    id: me.deleteAccount.unknown.keepAccount
+- assertNotVisible:
+    id: me.deleteAccountConfirm
+- assertNotVisible:
+    text: '.*[Aa]re you sure.*'
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.keptToast
+    timeout: 5000
+- takeScreenshot: privacy-delete-account-keep-02-toast-${LANGUAGE}
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 5000
+
+# 3. A new reminder day, restart: no reminder, Home as before.
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer&status=pending&receiptAge=old&reminderShown=yesterday
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 60000
+- assertNotVisible:
+    id: me.deleteAccount
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+
+# 4. Delete my account opens at step 1 again: there is no pending delete any more. Leave without deleting.
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.deleteAccount
+- tapOn:
+    id: me.privacy.deleteAccount
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.continue
+    timeout: 5000
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+- tapOn:
+    id: me.deleteAccount.cancel
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000

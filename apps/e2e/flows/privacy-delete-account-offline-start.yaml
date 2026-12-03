@@ -1,0 +1,126 @@
+# Offline stays unknown (Hirao 5.4.1 decision table, 5.4.2 sections 2 and 3: offline skips the start check, "nothing
+# is deleted without a tap"; Halimat other-screens 3: after an unknown, never `offlineBody` or `failedBody`).
+# Delete receipt test plan DA59-DA62. ANDROID ONLY: Maestro switches airplane mode on an Android emulator only, so the
+# runner skips `offline` flows on iOS (docs/qa/e2e.md). Airplane mode goes off again when the flow ends, also on a
+# failure (onFlowComplete). IDs only.
+# Expected:
+#   - Pending delete, then offline: a restart opens Home with the number (nothing deleted, no reminder, no 5-second
+#     wait is checked by hand, DA60), even though the server would now say "deleted".
+#   - Me → Delete my account opens at the unknown state (a pending delete), not step 1. Try again offline: unknown
+#     again, never the offline or failed state, never "Nothing was changed".
+#   - Online again, restart: the status says deleted → wipe, Welcome with `deletedNotice`.
+# Setup: fresh install, `sixAreas` seed, account-server-fake: delete-account never answers, status `deleted`.
+# PENDING until Sulaman wires the receipt and the start check (5.4.2) and the fake link exists (DR-F4).
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+appId: com.tothe100.app
+name: Privacy - delete my account pending and offline stays unknown, nothing deleted until online (Android)
+tags:
+  - privacy
+  - seed
+  - offline
+  - pending
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- setAirplaneMode: disabled
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+- openLink: tothe100://debug/account-server-fake?register=ok&delete=noAnswer&status=deleted&receiptAge=old
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- runFlow: subflows/delete-account-confirm.yaml
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- tapOn:
+    id: me.deleteAccount.unknown.notNow
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+
+# 1. Offline restart: Home as before, nothing deleted, no reminder.
+- setAirplaneMode: enabled
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 60000
+- assertNotVisible:
+    id: onboarding.welcome
+- assertNotVisible:
+    id: me.deleteAccount.state.unknown
+
+# 2. A fresh visit opens at unknown; Try again offline stays unknown.
+- tapOn:
+    id: tabs.bar.me
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: me.privacy.deleteAccount
+- tapOn:
+    id: me.privacy.deleteAccount
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 5000
+- assertNotVisible:
+    id: me.deleteAccount.continue
+- tapOn:
+    id: me.deleteAccount.unknown.retry
+- extendedWaitUntil:
+    visible:
+      id: me.deleteAccount.state.unknown
+    timeout: 15000
+- assertNotVisible:
+    id: me.deleteAccount.state.offline
+- assertNotVisible:
+    id: me.deleteAccount.state.failed
+- assertNotVisible:
+    text: '.*[Nn]othing was changed.*'
+- takeScreenshot: privacy-delete-account-offline-start-01-unknown-${LANGUAGE}
+- tapOn:
+    id: me.deleteAccount.unknown.notNow
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.deleteAccount
+    timeout: 5000
+
+# 3. Online again, restart: the status says deleted → wipe, Welcome with the notice.
+- setAirplaneMode: disabled
+- runFlow:
+    file: subflows/launch-app.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      CLEAR_STATE: "false"
+- extendedWaitUntil:
+    visible:
+      id: onboarding.welcome
+    timeout: 60000
+- assertVisible:
+    id: onboarding.welcome.deletedNotice
+- assertNotVisible:
+    id: tabs.bar.home
