@@ -3,7 +3,7 @@
 -- service_role (the edge function), the erase as A (authenticated, JWT claims set).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -22,8 +22,8 @@ insert into public.checkins (user_id, day, mood, deleted) values
   ('11111111-1111-1111-1111-111111111111', '2026-11-27', 4, false),
   ('11111111-1111-1111-1111-111111111111', '2026-11-26', 2, true),
   ('22222222-2222-2222-2222-222222222222', '2026-11-27', 5, false);
-insert into public.tobacco (user_id, status) values
-  ('11111111-1111-1111-1111-111111111111', 'former');
+insert into public.tobacco (user_id, status, answered_on, stopped_ago) values
+  ('11111111-1111-1111-1111-111111111111', 'former', '2026-11-20', '1to5');
 insert into public.focus (user_id, week_start, pillar, action) values
   ('11111111-1111-1111-1111-111111111111', current_date - 1, 'activity', 'walk');
 
@@ -84,6 +84,11 @@ select is_empty(
        jsonb_array_elements(t.value) as r
      where (r ->> 'deleted')::boolean $$,
   'no exported row is a deleted item, in any table');
+select is(
+  (select jsonb_build_object('status', r -> 'status', 'answered_on', r -> 'answered_on', 'stopped_ago', r -> 'stopped_ago')
+   from jsonb_array_elements(public.export_data_document('11111111-1111-1111-1111-111111111111') -> 'tables' -> 'tobacco') as r),
+  '{"status": "former", "answered_on": "2026-11-20", "stopped_ago": "1to5"}'::jsonb,
+  'the tobacco answer is exported with its answer date and "when did you stop" (architecture 6.3)');
 select is(
   (select r -> 'consent_market'
    from jsonb_array_elements(public.export_data_document('11111111-1111-1111-1111-111111111111') -> 'tables' -> 'user_settings') as r),
