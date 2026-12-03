@@ -1055,10 +1055,16 @@ describe('the cap reason through the flows (DR-F1: a distinct reason, never a Tr
 
 describe('keepAccount ("Keep my account": Dr. Fatima receipt check section 5; architecture 5.4.2 section 8a)', () => {
   const keepWith = async (
-    options: { status?: 'pending' | 'deleted' | 'notFound' | 'noAnswer' | 'never'; session?: Parameters<typeof refresh>[0]; online?: boolean } = {},
+    options: {
+      status?: 'pending' | 'deleted' | 'notFound' | 'noAnswer' | 'never'
+      session?: Parameters<typeof refresh>[0]
+      online?: boolean
+      /** The receipt's age; the default (2 hours) is settled. */
+      ageMs?: number
+    } = {},
   ) => {
     const backend = fakeServer()
-    const stored = await storedFor()
+    const stored = { ...(await storedFor()), createdAt: new Date(now.getTime() - (options.ageMs ?? 2 * 60 * 60 * 1000)).toISOString() }
     const hash = sha256Hex(stored.receipt)
     const status = options.status ?? 'pending'
     if (status === 'pending') backend.registered.add(hash)
@@ -1070,7 +1076,7 @@ describe('keepAccount ("Keep my account": Dr. Fatima receipt check section 5; ar
     const run = (server: Parameters<typeof keepAccount>[0]['server'] = backend.server) =>
       keepAccount({
         server,
-        receipts: { store: receipts.store, owner, crypto: nodeCrypto, refreshSession: refresh(options.session) },
+        receipts: { store: receipts.store, owner, crypto: nodeCrypto, refreshSession: refresh(options.session), now: () => now },
         isOnline: async () => options.online ?? true,
         wipe,
         timeoutMs: 20,
@@ -1078,7 +1084,7 @@ describe('keepAccount ("Keep my account": Dr. Fatima receipt check section 5; ar
     return { backend, receipts, hash, wipe, run, stored }
   }
 
-  it('pending: cancels this phone\'s registration and removes the receipt; no wipe', async () => {
+  it('pending for a receipt older than 1 hour: cancels this phone\'s registration and removes the receipt; no wipe', async () => {
     const { backend, receipts, hash, wipe, run } = await keepWith({ status: 'pending' })
     expect(await run()).toBe('cancelled')
     expect(backend.calls).toEqual(['status', `cancel:${hash}`])
@@ -1086,6 +1092,34 @@ describe('keepAccount ("Keep my account": Dr. Fatima receipt check section 5; ar
     expect(receipts.current()).toBeNull()
     expect(wipe).not.toHaveBeenCalled()
     expect(await hasPendingAccountDeletion({ store: receipts.store, owner })).toBe(false)
+  })
+
+  it('pending for a young receipt (1 hour or less): the first request may still run; nothing changes, cancel never called', async () => {
+    for (const ageMs of [5 * 60 * 1000, deletionReceiptSettledMs]) {
+      const { backend, receipts, hash, stored, wipe, run } = await keepWith({ status: 'pending', ageMs })
+      expect(await run()).toBe('unknown')
+      expect(backend.calls).toEqual(['status'])
+      expect(backend.registered.has(hash)).toBe(true)
+      expect(receipts.current()).toEqual(stored)
+      expect(receipts.events).toEqual([])
+      expect(wipe).not.toHaveBeenCalled()
+    }
+  })
+
+  it('pending with an unreadable createdAt is not settled either: nothing changes', async () => {
+    const { backend, receipts, wipe } = await keepWith({ status: 'pending' })
+    const odd = { ...(receipts.current() as StoredDeletionReceipt), createdAt: 'not a date' }
+    const oddReceipts = memoryReceipts(odd)
+    backend.registered.add(sha256Hex(odd.receipt))
+    const result = await keepAccount({
+      server: backend.server,
+      receipts: { store: oddReceipts.store, owner, crypto: nodeCrypto, refreshSession: refresh(), now: () => now },
+      isOnline: async () => true,
+      wipe,
+      timeoutMs: 20,
+    })
+    expect(result).toBe('unknown')
+    expect(oddReceipts.current()).toEqual(odd)
   })
 
   it('pending, but the cancel call fails (expired session): the local receipt goes, the server row stays harmlessly', async () => {
@@ -1160,7 +1194,7 @@ describe('keepAccount ("Keep my account": Dr. Fatima receipt check section 5; ar
     const keep = (store: DeletionReceiptStore) =>
       keepAccount({
         server: backend.server,
-        receipts: { store, owner, crypto: nodeCrypto, refreshSession: refresh() },
+        receipts: { store, owner, crypto: nodeCrypto, refreshSession: refresh(), now: () => now },
         isOnline: async () => true,
         wipe: async () => undefined,
       })

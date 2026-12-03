@@ -616,9 +616,10 @@ export const hasPendingAccountDeletion = async (receipts: Pick<AccountDeletionRe
  * the account is there and the local receipt was removed, but the cancel call failed, so the server row stays
  * harmlessly (it goes with the account if the account is ever deleted, and no phone holds its receipt any more).
  * `deleted`: the first request had already deleted the account, so the phone was wiped and the receipt removed: show
- * `deletedNotice` once, then onboarding, never a "kept" toast. `unknown`: the status could not be asked (offline, no
- * server, no answer, a time-out): nothing changed and the receipt stays, shown as the unknown state with the offline
- * line (ruling 7.4 E: a deleted account's data must never stay on the phone silently).
+ * `deletedNotice` once, then onboarding, never a "kept" toast. `unknown`: it can't be told yet (offline, no server, no
+ * answer, a time-out, or `pending` for a receipt of 1 hour or less, whose request may still be running): nothing
+ * changed and the receipt stays, shown as the unknown state (ruling 7.4 E: a deleted account's data must never stay on
+ * the phone silently).
  */
 export type KeepAccountResult = 'noReceipt' | 'cancelled' | 'localOnly' | 'deleted' | 'unknown'
 
@@ -628,14 +629,17 @@ export type KeepAccountResult = 'noReceipt' | 'cancelled' | 'localOnly' | 'delet
  * already have deleted the account:
  * - `deleted`, or `not_found` with the one session refresh refused or no session (C2): the account is gone; the
  *   existing wipe runs, then the receipt goes (`deleted`).
- * - `pending`, or `not_found` while the refresh still works for the owner: the account is there; cancel this phone's
- *   registration and remove the receipt (`cancelled`, or `localOnly` if the cancel call fails).
+ * - `pending` for a receipt older than 1 hour (the start check's settled rule), or `not_found` while the refresh still
+ *   works for the owner: the account is there and the delete did not run; cancel this phone's registration and
+ *   remove the receipt (`cancelled`, or `localOnly` if the cancel call fails).
+ * - `pending` for a receipt of 1 hour or less: the first request may still be running, and a cancel now would drop
+ *   the receipt the start check needs if it then deletes the account. Nothing changes (`unknown`).
  * - Offline, no server, no answer, a time-out, or a refresh with no answer: nothing changes, the receipt stays
  *   (`unknown`).
  */
 export const keepAccount = async (deps: {
   server: Pick<AccountDeletionServer, 'cancelDeletion' | 'deletionStatus'> | null
-  receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner' | 'crypto' | 'refreshSession'>
+  receipts: Pick<AccountDeletionReceiptDeps, 'store' | 'owner' | 'crypto' | 'refreshSession' | 'now'>
   isOnline: () => Promise<boolean>
   /** The account-delete wipe, as `finishAccountDeletionOnStart` takes it. */
   wipe: () => Promise<void>
@@ -654,6 +658,7 @@ export const keepAccount = async (deps: {
   const answer = await Promise.race([statusAnswerOf(server, stored.receipt), timeout])
   clearTimeout(timer)
   if (answer === 'noAnswer') return 'unknown'
+  if (answer === 'pending' && !isSettled(stored, deps.receipts.now())) return 'unknown'
 
   let gone = answer === 'deleted'
   if (answer === 'notFound') {
@@ -673,7 +678,7 @@ export const keepAccount = async (deps: {
       () => true,
       () => false,
     )
-  await deps.receipts.store.remove()
+  await removeReceipt(deps.receipts.store)
   return cancelled ? 'cancelled' : 'localOnly'
 }
 
