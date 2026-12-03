@@ -75,7 +75,59 @@ export const deleteAccountTestIds: readonly string[] = [
   'me.deleteAccount.done.planLine',
   'me.deleteAccount.done.storeLink',
   'me.deleteAccount.done.close',
+  // Round 22-23 receipt states (Halimat #148, other-screens 3 test ID table; Hirao 5.4.2; Gunduz #142). Hosted only:
+  // on a development build the account-server-fake link (below) drives them. Delete receipt test plan
+  // (docs/qa/delete-account-receipt-test-plan.md), DA26-DA66.
+  // Unknown, round 22: "Keep my account" (equal weight with Try again), its toast, and the marker when the
+  // still-pending reminder opened the screen.
+  'me.deleteAccount.unknown.keepAccount',
+  'me.deleteAccount.keptToast',
+  'me.deleteAccount.unknown.fromReminder',
+  // Sign-in needed: only after "Try again" got a 401 once the status had confirmed the account exists.
+  'me.deleteAccount.state.signInNeeded',
+  'me.deleteAccount.signInNeeded.title',
+  'me.deleteAccount.signInNeeded.body',
+  'me.deleteAccount.signInNeeded.signIn',
+  'me.deleteAccount.signInNeeded.notNow',
+  // The 20-registration cap: the support address, no Try again; the web page button only once its URL is in config.
+  'me.deleteAccount.state.cap',
+  'me.deleteAccount.cap.title',
+  'me.deleteAccount.cap.body',
+  'me.deleteAccount.cap.emailUs',
+  'me.deleteAccount.cap.openWebDelete',
+  'me.deleteAccount.cap.notNow',
+  // The first-attempt 401 lands on the failed state (with its Try again), never on sign-in needed.
+  'me.deleteAccount.failed.retry',
+  'me.deleteAccount.failed.notNow',
+  // Retry buttons that must never show: the cap and sign-in-needed states have none (the app's end-state template
+  // would give them one).
+  'me.deleteAccount.cap.retry',
+  'me.deleteAccount.signInNeeded.retry',
 ]
+
+/**
+ * The receipt-state IDs (round 22-23) from Halimat's other-screens 3 test ID table. privacyFlows.test.ts checks each
+ * one is in that table.
+ */
+export const deleteAccountReceiptTestIds: readonly string[] = [
+  'me.deleteAccount.unknown.keepAccount',
+  'me.deleteAccount.keptToast',
+  'me.deleteAccount.unknown.fromReminder',
+  'me.deleteAccount.state.signInNeeded',
+  'me.deleteAccount.signInNeeded.title',
+  'me.deleteAccount.signInNeeded.body',
+  'me.deleteAccount.signInNeeded.signIn',
+  'me.deleteAccount.signInNeeded.notNow',
+  'me.deleteAccount.state.cap',
+  'me.deleteAccount.cap.title',
+  'me.deleteAccount.cap.body',
+  'me.deleteAccount.cap.emailUs',
+  'me.deleteAccount.cap.openWebDelete',
+  'me.deleteAccount.cap.notNow',
+]
+
+/** IDs a flow may only ever assert as not visible: a retry button on a state that must not have one. */
+export const deleteAccountNeverVisibleIds: readonly string[] = ['me.deleteAccount.cap.retry', 'me.deleteAccount.signInNeeded.retry']
 
 /** The account done state's IDs (other-screens 3 test ID table). privacyFlows.test.ts checks they are in the design. */
 export const deleteAccountDoneTestIds: readonly string[] = deleteAccountTestIds.filter((testId) => /\.done(\.|$)/.test(testId))
@@ -87,20 +139,40 @@ export const proposedPrivacyFlowTestIds: readonly string[] = [...deleteHealthTes
  * IDs a privacy flow selects that the app does not set yet, with what each waits for. privacyFlows.test.ts fails when
  * one of them appears in apps/mobile/src, so the entry goes in the same change that adds the ID to the app.
  */
-export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {}
+export const privacyIdsAwaitingApp: Readonly<Record<string, string>> = {
+  // Not matched by an end-state template, so the plain check sees them (Sulaman, receipt wiring, 5.4.2 section 8).
+  'me.deleteAccount.unknown.keepAccount': 'Keep my account on the unknown state (#148; keepAccount from #142)',
+  'me.deleteAccount.keptToast': 'the toast after Keep my account (#148)',
+  'me.deleteAccount.unknown.fromReminder': 'the marker view when the still-pending reminder opened the screen (#148)',
+  'me.deleteAccount.signInNeeded.signIn': 'the Sign in button on the sign-in-needed state (#148)',
+  'me.deleteAccount.cap.emailUs': 'Email us on the cap state (#148)',
+  'me.deleteAccount.cap.openWebDelete': 'Open the deletion page, only once a deletion page URL is in config (#148, A11)',
+}
 
 /**
  * Phases a privacy flow expects that `DeleteAccountPhase` (apps/mobile/src/deleteAccountFlow.ts) doesn't have yet.
  * privacyFlows.test.ts fails once the phase is in the app, so the entry goes in the same change.
  */
-export const privacyPhasesAwaitingApp: Readonly<Record<string, string>> = {}
+export const privacyPhasesAwaitingApp: Readonly<Record<string, string>> = {
+  // The screen's end-state template is `me.deleteAccount.state.${end}` and `me.deleteAccount.${end}.title|body|retry|
+  // notNow`, so `state.signInNeeded`, `signInNeeded.title`, `state.cap`, `cap.title` and the rest already "exist" for
+  // the ID check (F18). These two hold them until the phases are in `DeleteAccountPhase`. The phase names must be
+  // exactly these, because the template derives the IDs from them (DR-F3).
+  signInNeeded: 'sign-in needed after a 401 on Try again, account confirmed (#148; signInToFinish from #142)',
+  cap: 'the 20-registration cap: support address, no Try again (#148; needs a distinct result from #142, DR-F1)',
+}
 
 /**
  * Text a privacy flow expects that the app doesn't show yet, as the translation key's last part. The IDs
  * `me.deleteAccount.unknown.title` and `.body` match the app's end-state templates already, so the ID check can't
  * tell; this holds them until the screen calls t('…unknownTitle'). privacyFlows.test.ts fails once it does.
  */
-export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {}
+export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {
+  keepAccount: 'Keep my account (#148); key not in core-i18n yet (DR-F2)',
+  keptToast: '"We won\'t ask about deleting your account again." (#148); key not in core-i18n yet (DR-F2)',
+  signInAgainBody: '"Sign in again to finish deleting your account." (#148; Dr. Fatima 5 item 5); not in core-i18n yet',
+  capBody: 'the cap body with {supportEmail} (#148); not in core-i18n yet (DR-F2)',
+}
 
 /**
  * Development-only links a privacy flow opens that the app doesn't have yet (route file under apps/mobile/src/app).
@@ -113,7 +185,46 @@ export const privacyTextAwaitingApp: Readonly<Record<string, string>> = {}
  * Gated like the seed link (`__DEV__` and EXPO_PUBLIC_E2E_SEED=1), then goes to Home. privacyFlows.test.ts fails once
  * the route exists, so the entry goes in the same change.
  */
-export const privacyDebugLinksAwaitingApp: Readonly<Record<string, string>> = {}
+export const privacyDebugLinksAwaitingApp: Readonly<Record<string, string>> = {
+  'account-server-fake': 'fake server answers for the receipt states, with the real receipt and wipe (DR-F4)',
+}
+
+/**
+ * Ask for Sulaman (delete receipt test plan, DR-F4). account-delete-fake replaces the whole `deleteAccountOnServer`, so
+ * it can't reach the receipt, the start check, the reminder or Keep my account. This link swaps only the **server
+ * port** (`AccountDeletionServer` and the session refresh) and gives the database a fake bound owner, so platform-sync's
+ * real decision table, the real secure-storage receipt, the real start and foreground checks and the real wipe run:
+ *   tothe100://debug/account-server-fake?register=…&delete=…&status=…[&refresh=…][&signIn=…][&receiptAge=old]
+ *     [&reminderShown=yesterday]
+ *   - register: ok | cap (register_account_deletion answers true | false, the 20-registration refusal)
+ *   - delete: the delete-account answers in order, comma-separated, the last one repeats:
+ *     noAnswer | deleted | unauthorized | failed
+ *   - status: the account-deletion-status answers in order, the last repeats: pending | notFound | deleted | noAnswer
+ *   - refresh: the one session refresh before a wipe on not_found: refreshed | refused (default refused)
+ *   - signIn: what the sign-in-needed state's Sign in does, in order: sameAccount | cancel | otherAccount
+ *   - receiptAge=old: receipts this phone saves are dated 2 hours back, so `pending` is final at once (a flow can't
+ *     wait an hour). Without it a receipt is dated now.
+ *   - reminderShown=yesterday: sets the still-pending reminder's day key (`tothe100.delete-pending-shown.v1`) to the
+ *     day before, so the next start or foreground is a new day for the reminder. Nothing else about time is faked.
+ * Kept in the app's own storage like app-lock-fake, so it survives a restart (the start check needs that); Maestro's
+ * clearState removes it. Gated like the seed link (`__DEV__` and EXPO_PUBLIC_E2E_SEED=1), then Home. Opening it again
+ * replaces the answers but keeps any receipt already stored.
+ */
+export const accountServerFakeParams = {
+  register: ['ok', 'cap'],
+  delete: ['noAnswer', 'deleted', 'unauthorized', 'failed'],
+  status: ['pending', 'notFound', 'deleted', 'noAnswer'],
+  refresh: ['refreshed', 'refused'],
+  signIn: ['sameAccount', 'cancel', 'otherAccount'],
+  receiptAge: ['old'],
+  reminderShown: ['yesterday'],
+} as const satisfies Record<string, readonly string[]>
+
+/** Parameters every account-server-fake link must give (the rest have defaults). */
+export const accountServerFakeRequired: readonly string[] = ['register', 'delete', 'status']
+
+/** Parameters that take a comma-separated sequence of answers (one per request, the last repeats). */
+export const accountServerFakeSequences: readonly string[] = ['delete', 'status', 'signIn']
 
 /** Scenarios the flows may ask of the account-delete-fake link (see above). */
 export const accountDeleteFakeScenarios = ['noAnswerThenDeleted', 'noAnswer', 'deleted', 'noAccount'] as const
@@ -157,6 +268,24 @@ export const retiredPrivacyCopy = ['from today on'] as const
 export const deleteAccountCopy = {
   title: 'Delete your account?',
 } as const
+
+/**
+ * English of the round-22 receipt states, exactly as in other-screens 3 (Halimat #148; Dr. Fatima approved the sign-in
+ * line, receipt check 5 item 5, and the Keep rules, item 4). Not in core-i18n yet (DR-F2): the flows check by ID; these
+ * lines are checked against the design and the banned words.
+ */
+export const deleteAccountReceiptCopy = {
+  keepAccount: 'Keep my account',
+  keptToast: "We won't ask about deleting your account again.",
+  signInAgainBody: 'Sign in again to finish deleting your account.',
+  capBody: "This can't be finished from the app, and nothing was changed. Email us at {supportEmail} and we'll delete your account for you.",
+} as const
+
+/** The sign-in-needed state never says these (other-screens 3: plain words, W3, W9). */
+export const signInNeededBannedWords = ['session', 'token', 'expired'] as const
+
+/** The Keep path never says these (Dr. Fatima, receipt check 5 item 4 (e): no "Are you sure", no loss wording). */
+export const keepAccountBannedWords = ['are you sure', 'lose', 'losing', 'miss ', 'gone forever'] as const
 
 /** Words the deletion copy must never use (other-screens: never "lost", "wiped" or "erased forever"; no "error"). */
 export const bannedDeletionWords = ['lost', 'wiped', 'erased forever', 'error'] as const

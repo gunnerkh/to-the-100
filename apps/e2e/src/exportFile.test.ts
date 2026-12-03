@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { exportFileProblems, optionsFromClasses, readLocalTableClasses } from './exportFile'
+import { exportFileProblems, exportSettingsProblems, optionsFromClasses, pendingExportSettings, readLocalTableClasses } from './exportFile'
 
 // The export file checker (export test plan section 5) against F15 plan 4. The table list comes from platform-storage's
 // own classification, so a new local table makes the checker expect it in every export.
@@ -120,5 +120,70 @@ describe('exportFileProblems (F15 plan 4; PD4)', () => {
     expect(check({ ...goodFile(), format: 'other' }).some((problem) => problem.startsWith('format'))).toBe(true)
     expect(check({ ...goodFile(), formatVersion: 2 }).some((problem) => problem.startsWith('formatVersion'))).toBe(true)
     expect(exportFileProblems(name, '{', options)).toEqual(['not valid JSON'])
+  })
+
+  it('needs appLock as true or false', () => {
+    const file = goodFile()
+    ;(file.phone as { settings: Record<string, unknown> }).settings = { needHelpCountry: 'AZ', checkInTime: '20:00' }
+    expect(check(file)).toContain('phone.settings.appLock is not true or false')
+  })
+})
+
+// Two-phone tombstone plan TS9-TS10 (docs/qa/tombstone-two-phone-test-plan.md): Dr. Fatima's receipt check 5 item 3,
+// architecture 5.3.5. The phone export (#153) and the server export (migration 20261213100000) leave deleted rows out;
+// the checker fails a device or local-stack file that still has one.
+describe('no deleted rows in either export (#151, #153)', () => {
+  const withRows = (section: 'phone' | 'server', rows: Array<Record<string, unknown>>) => {
+    const file = goodFile()
+    if (section === 'phone') (file.phone as { tables: Record<string, unknown> }).tables.food_days = rows
+    else Object.assign(file, { server: { format: 'tothe100-server-export', formatVersion: 1, tables: { food_days: rows } }, serverIncluded: true })
+    return file
+  }
+  const live = { id: 'f1', day: '2026-12-01', good_groups: ['fruit'], updated_at: '2026-12-01T20:00:00.000Z', deleted: 0 }
+
+  it.each([
+    ['phone', 1],
+    ['phone', true],
+    ['server', true],
+  ] as const)('flags a %s tombstone with deleted = %s', (section, deleted) => {
+    const tombstone = { id: 'f2', day: '2026-12-02', updated_at: '2026-12-02T20:00:00.000Z', deleted }
+    expect(check(withRows(section, [live, tombstone]))).toContain(`${section}.tables.food_days[1] is a deleted row; exports leave deleted items out`)
+  })
+
+  it.each([['phone'], ['server']] as const)('passes live %s rows (deleted 0 or false)', (section) => {
+    expect(check(withRows(section, [live, { ...live, id: 'f3', deleted: false }]))).toEqual([])
+  })
+})
+
+// EF4 (export test plan): F15 plan 4 lists app lock, the Need help country and the check-in time as phone settings in
+// the export; #147 exports appLock only. Sulaman and Hirao: see the EF4 row for where the two values live today.
+describe('EF4: phone.settings has the Need help country and the check-in time', () => {
+  const settingsOf = (settings: Record<string, unknown>) => JSON.stringify({ ...goodFile(), phone: { tables: {}, settings } })
+
+  it('the settings checker passes the full set and names each missing or malformed value', () => {
+    expect(exportSettingsProblems(settingsOf({ appLock: true, needHelpCountry: 'AZ', checkInTime: '07:30' }))).toEqual([])
+    expect(exportSettingsProblems(settingsOf({ appLock: true, needHelpCountry: null, checkInTime: '20:00' }))).toEqual([])
+    expect(exportSettingsProblems(settingsOf({ appLock: false }))).toEqual([
+      'phone.settings has no needHelpCountry (EF4)',
+      'phone.settings has no checkInTime (EF4)',
+    ])
+    expect(exportSettingsProblems(settingsOf({ appLock: false, needHelpCountry: 'Azerbaijan', checkInTime: '8pm' }))).toEqual([
+      'phone.settings.needHelpCountry is neither a two-letter country code nor null',
+      'phone.settings.checkInTime is not HH:MM',
+    ])
+  })
+
+  // The file today: the shape #147's buildExportDocument writes. Fails until EF4 is fixed.
+  const exportFlowSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'mobile', 'src', 'exportFlow.ts'), 'utf8')
+  const settingsType = /settings:\s*\{([^}]*)\}/.exec(exportFlowSource)?.[1] ?? ''
+
+  it('reads the settings type from the app (so the pending case below is about the real file)', () => {
+    expect(settingsType).toContain('appLock')
+  })
+
+  // PENDING (known gap, EF4). `it.fails` passes while the expectation fails. When Sulaman adds both settings, this goes
+  // red: change it to `it`, move the two checks from exportSettingsProblems into exportFileProblems, and close EF4.
+  it.fails('PENDING EF4: the export document type has needHelpCountry and checkInTime next to appLock', () => {
+    for (const key of pendingExportSettings) expect(settingsType, `ExportDocument.phone.settings has no ${key}`).toContain(key)
   })
 })

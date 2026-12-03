@@ -178,6 +178,8 @@ Levels: **M** Maestro (file), **R** RNTL, **U** unit, **H** manual on a device. 
 | DA21 | Android back, iOS edge swipe on the done state | Same as Done (Welcome); never back into the deleted app | A5 | H |
 | DA22 | Signed in (fake `deleted`) | `doneBodySignedIn` ("…our servers… within 30 days"); internal builds only before G3 | G3, W6 | H |
 
+**Superseded (round 23):** DA23-DA25 below were written for the 1-hour settle rule that Dr. Fatima rejected (ruling 7.4 E). Since #142, `not_found` means the account is gone after one session refresh. They are replaced by DA55 (refresh refused → wipe, `deletedNotice` once), DA56 (refresh works → still pending) and DA59 (offline → nothing) in the [delete receipt test plan](delete-account-receipt-test-plan.md), which also has the new states (DA26-DA66: reminder, Keep my account, sign-in needed, cap) and the mapping of architecture 5.4.2's "DA14-DA16" to DA57, DA64 and DA58 (DR-F9).
+
 **Purged receipt** (Dr. Fatima, vape quit-plan ruling 7.4 E, #144; architecture 5.4.1). The deletion log keeps ids and times for 30 days, so after the unknown state a later status check can answer `not_found` for a receipt that was purged. `not_found` must never be read as "nothing happened" or as "deleted": it triggers an **account check**.
 
 | ID | Steps | Expected | Checklist | Level |
@@ -213,6 +215,7 @@ Moved to its own plan on 2 Dec 2026: [app-lock-test-plan.md](app-lock-test-plan.
 | `privacy-delete-account-unknown.yaml` | privacy, seed, pending | D1 + `account-delete-fake` | DA11, DA12, DA14, DA15 |
 | `privacy-delete-account-done.yaml` | privacy, seed, pending | D1 (twice) + `account-delete-fake` | DA17-DA19 |
 | `privacy-health-off-dialog.yaml` | privacy, seed, pending | D1 | HO1-HO4 |
+| `privacy-delete-account-keep.yaml`, `-reminder.yaml`, `-sign-in.yaml`, `-cap.yaml`, `-start-check.yaml`, `-offline-start.yaml` (+ offline) | privacy, seed, pending | D1 + `account-server-fake` (ask, DR-F4) | [Delete receipt test plan](delete-account-receipt-test-plan.md) section 5 |
 | subflows `open-delete-health.yaml`, `delete-health-confirm.yaml`, `delete-account-confirm.yaml` | — | — | Shared steps |
 
 `apps/e2e/src/privacyFlows.test.ts` (runs in `pnpm test`): the privacy flows stay `pending`; they use only the IDs in `privacyTestIds.ts`; **every ID they select (subflows included) exists in `apps/mobile/src`, except the ones named in `privacyIdsAwaitingApp`** (empty since #147 added `me.deleteHealth.exportLine`; until #147 is on main it holds only that ID), and each named one must still be missing from the app; every proposed ID is used, valid, unique, and the delete-health ones are in Halimat's design table; Delete is tapped only right after step 1's Continue, in every flow; the cancel flow never taps Delete; the account flow cancels at both steps before it deletes and never taps the store link; the asserted copy equals the design and avoids "lost", "wiped", "erased forever", "error"; no flow expects "from today on", and the design no longer has that restart line.
