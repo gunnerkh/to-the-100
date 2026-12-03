@@ -163,13 +163,14 @@ describe('EF4: phone.settings has the Need help country and the check-in time', 
   it('the settings checker passes the full set and names each missing or malformed value', () => {
     expect(exportSettingsProblems(settingsOf({ appLock: true, needHelpCountry: 'AZ', checkInTime: '07:30' }))).toEqual([])
     expect(exportSettingsProblems(settingsOf({ appLock: true, needHelpCountry: null, checkInTime: '20:00' }))).toEqual([])
+    expect(exportSettingsProblems(settingsOf({ appLock: false, needHelpCountry: null, checkInTime: null }))).toEqual([])
     expect(exportSettingsProblems(settingsOf({ appLock: false }))).toEqual([
       'phone.settings has no needHelpCountry (EF4)',
       'phone.settings has no checkInTime (EF4)',
     ])
     expect(exportSettingsProblems(settingsOf({ appLock: false, needHelpCountry: 'Azerbaijan', checkInTime: '8pm' }))).toEqual([
       'phone.settings.needHelpCountry is neither a two-letter country code nor null',
-      'phone.settings.checkInTime is not HH:MM',
+      'phone.settings.checkInTime is neither HH:MM nor null',
     ])
   })
 

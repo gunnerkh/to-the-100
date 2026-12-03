@@ -110,10 +110,10 @@ export const exportFileProblems = (fileName: string, content: string, options: E
 
 /**
  * EF4 (export test plan): F15 plan 4 lists the phone-only settings as "app lock, Need help country, check-in time", but
- * the export has `appLock` only (#147). The key names are my proposal; Hirao confirms them with the fix.
+ * the export has `appLock` only (#147). Key names confirmed by Hirao (architecture 5.4.2 section 8a, EF4):
  * - `needHelpCountry`: the country picked with "Change country" (need-help.md 3.1 and team decision 11, saved on the
- *   phone), as an ISO code, or null for "Use my phone's region".
- * - `checkInTime`: the daily check-in time, `HH:MM`.
+ *   phone under `tothe100.need-help-country.v1`), as an ISO 3166-1 alpha-2 code, or null for "Use my phone's region".
+ * - `checkInTime`: the daily check-in time, `HH:MM`, or null when it was never set.
  * Kept apart from `exportFileProblems` while EF4 is open, so `export:check` reports it as PENDING and a device run of
  * the other EX cases is not blocked by a known, tracked gap. exportFile.test.ts holds the failing expectation; once the
  * app has both, that test turns red and these checks move into `exportFileProblems`.
@@ -135,8 +135,8 @@ export const exportSettingsProblems = (content: string): string[] => {
     problems.push('phone.settings.needHelpCountry is neither a two-letter country code nor null')
   }
   if (!('checkInTime' in settings)) problems.push('phone.settings has no checkInTime (EF4)')
-  else if (!(typeof settings.checkInTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.checkInTime))) {
-    problems.push('phone.settings.checkInTime is not HH:MM')
+  else if (settings.checkInTime !== null && !(typeof settings.checkInTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.checkInTime))) {
+    problems.push('phone.settings.checkInTime is neither HH:MM nor null')
   }
   return problems
 }
