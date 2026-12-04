@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -57,11 +57,13 @@ apps/
   e2e/                     Maestro end-to-end flows
 tools/
   ai-eval/                 AI evaluation harness (gold sets, metrics, cost); not shipped in the app
+  self-harm-collisions/    Development-time collision check of the self-harm lists against word lists (7.5); not shipped
 packages/
   core-scoring/            Score engine + versioned config (pure TypeScript)
   core-types/              Shared domain types (pillars, inputs, records)
   core-content/            Actions, crisis lines, food and drink catalogues per language
   core-i18n/               Translations and formatting helpers
+  core-self-harm-check/    On-phone self-harm phrase check and its per-language lists (7.5)
   platform-health/         HealthKit and Health Connect adapters
   platform-storage/        Encrypted SQLite, migrations, repositories
   platform-sync/           Sync record types, merge rules (delete wins), outbox; later the push/pull client
@@ -951,9 +953,158 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 
 ### 7.4 Safety and quality
 - Inputs are treated as data, never as instructions; the model has no tools.
-- Self-harm language in transcripts or typed text is detected on the phone with a keyword and phrase list per language (reviewed by the mental-health advisor) and opens the Need help screen; the AI is not relied on for this.
+- Self-harm language in transcripts or typed text is detected on the phone with a keyword and phrase list per language (reviewed by the mental-health advisor) and opens the Need help screen; the AI is not relied on for this. How the check works for Azerbaijani and Japanese, and where it lives: 7.5.
 - AI evaluation set: at least 200 local meal photos and 100 voice samples per language, run on every model or prompt change. Launch bar: 85% food-group accuracy.
 - Vendor chosen after the accuracy and cost spike; candidates must support EU (or Japan) regions, no training on inputs and a signed DPA.
+
+### 7.5 Self-harm check: Azerbaijani and Japanese (4 Dec 2026, round 26, Hirao)
+
+Answers Seima's Q8 and AQ10-AQ11 ([AZ/JA draft, section 1](../localisation/self-harm-phrases-azja-draft-2026-12-04.md#1-answer-to-q8-how-matching-should-work-for-az-and-ja)). The English rules stay as they are ([English draft, section 2](../compliance/self-harm-phrases-draft-2026-12-04.md)): explicit phrases only, no fuzzy matching, no negation logic, no AI, no word-splitting library, every shipped list runs on every input whatever the app language, and the one public function answers only `true` or `false` and logs, stores and sends nothing. What the lists say is Dr. Fatima's and the advisor's call; this section is only how the code reads them.
+
+#### 1. One function, two paths
+
+`hasSelfHarmLanguage(text)` runs both paths on every input and returns `true` if either matches.
+
+| Path | Lists | Unit of matching |
+|---|---|---|
+| Latin | English, Azerbaijani, and the Japanese romaji rows (JM90-JM91 move into the Latin rows) | Whole tokens in a row; a token ending in `*` matches by prefix (3) |
+| Japanese | Japanese | Substring inside one unbroken stretch (4) |
+
+#### 2. Latin path: the clean-up
+
+The input and every row go through the same function, in this order (steps 1, 2 and 4-7 are the English ones, unchanged):
+
+1. `normalize('NFKC')`.
+2. `toLowerCase()`. Never `toLocaleLowerCase()`.
+3. **Delete U+0307** (the dot `İ` leaves after lowering). Already built in #190; it stays here, before the fold.
+4. **Fold the Azerbaijani letters** to plain Latin. One fixed table, applied to every input (English text has none of these letters, so English results don't change):
+
+   | To | From |
+   |---|---|
+   | `e` | `ə` U+0259, `ǝ` U+01DD, Cyrillic `ә` U+04D9, `ä` |
+   | `i` | `ı` U+0131 |
+   | `s` | `ş` U+015F, `ș` U+0219 |
+   | `c` | `ç` |
+   | `g` | `ğ` |
+   | `o` | `ö` |
+   | `u` | `ü` |
+
+   No digraph folds (`sh`, `ch`): they would break English. If the AZ reviewer says people write `sh` for `ş`, those spellings come in as separate rows.
+5. Delete apostrophes.
+6. Anything not `a-z` or `0-9` becomes a space; cut runs of 3 or more of the same letter to one; split on spaces.
+7. Join `my self` → `myself` (English only; Azerbaijani needs no join).
+
+**Rows are written with the proper letters** in the package source (`özümü öldür*`), so the advisor and the reviewers read them as Azerbaijani. The matcher normalises each row once, when the module loads, with the same function. A unit test checks, row by row, that the normalised row equals Seima's "Folded" column, and that normalising twice gives the same result. The English rows are already stored normalised; they keep working because normalising them changes nothing.
+
+**Masks:** the masks of every Latin list (English and Azerbaijani) run once, longest first, before any Latin row is checked. So the English `suicide wings` mask also protects the AZ row `suicid*` (Seima 1.5).
+
+#### 3. Azerbaijani: accept the `*` prefix mark
+
+**Decision: accept Seima's hand-written `*`, with four rules the code enforces.** Writing every form out would give 5-8 rows per meaning that the reviewers must each check, and it would still miss forms nobody thought of (`öldürəcəyəm`, `öldürəcəm`, `öldürərəm`, and the next spoken variant). A prefix is still an exact, hand-written rule that the advisor reads row by row. It is not stemming and not fuzzy matching. The cost is that a short prefix can catch innocent words; the rules and the collision check (6) are there for that.
+
+1. **`*` only at the end of a token, one per token, never a token on its own.** A row token `öldür*` matches a text token that starts with `oldur` after the fold.
+2. **Azerbaijani rows and masks only** (and Turkish rows if the advisor adds them, AQ2). English rows stay whole tokens; a `*` in an English or Japanese row fails a unit test.
+3. **At least 4 letters before the `*`, counted after the fold.** This makes `öl*` (folds to `ol*`, matches `oldum`, "I became") and `as*` impossible to write. A shorter prefix fails a unit test.
+4. **Every `*` row goes through the collision check (6) before the advisor signs the list.**
+
+Masks may use `*` too (AX01 `ölmək istəmir*`), with the same rules.
+
+#### 4. Japanese path
+
+The input goes through these steps; the rows and masks go through steps 1-5 once, at module load:
+
+1. `normalize('NFKC')` (half-width `ｼﾆﾀｲ` → `シニタイ`, full-width `ＯＤ` → `OD`).
+2. `toLowerCase()` (Latin letters inside Japanese).
+3. **Delete the stretch marks** `ー` U+30FC, `〜` U+301C and `~` (NFKC already turns `～` U+FF5E into `~`). Deleted, not turned into breaks, so `死にたーい` stays one word. This runs before step 4, because `ー` counts as a letter and `〜` as punctuation.
+4. **Breaks:** every character outside an explicit allow-list becomes a break, and runs of breaks collapse to one. The allow-list is written as code-point ranges, not `\p{L}`, so it behaves the same on Hermes, Node and every phone: `a-z`, `0-9`, hiragana U+3041-U+3096, katakana U+30A1-U+30FA, U+30FD-U+30FF, `々` U+3005, `〆` U+3006, kanji U+3400-U+4DBF and U+4E00-U+9FFF. Everything else (spaces including U+3000, `。、！？…`, line breaks, emoji, other scripts) is a break.
+5. Cut runs of 3 or more of the same character to one.
+6. **Two copies.** Copy A is the text after step 5. Copy B is copy A with katakana U+30A1-U+30F6 moved down by 0x60 to hiragana.
+7. **Masks** run on both copies, longest first; each found span becomes a break. On copy B a mask is used in its hiragana form.
+8. **Match:** split each copy on breaks; a row matches when one stretch contains it (`stretch.includes(row)`). **A row can never match across a break**, because it is checked inside one stretch at a time and a row with a break in it is a data error (unit test).
+
+**Which copy a row uses is worked out from the row, not written by hand:** a row with any katakana in it is checked against copy A; every other row (kanji, hiragana, digits, Latin) against copy B. That is Seima's A/B column, and a unit test checks the derived copy equals her column for every row, so a typo can't send a katakana row like `リスカ` to copy B (where it would hide inside `さっぱりすかっと`, test JS30).
+
+No kanji-to-kana conversion and no word splitter (MeCab, kuromoji): both need a dictionary, change between versions and guess. A phrase often written in kana gets its own kana row.
+
+#### 5. Where the code lives: a new package, `@tothe100/core-self-harm-check`
+
+**Decision: move the matcher out of `apps/mobile` into a new core package, `packages/core-self-harm-check`.** Reasons:
+
+- The dependency rules need it. The checker is used from Snap or say and onboarding today, which will move into `feature-capture` and `feature-onboarding`; a feature package can't import from `apps/mobile`. The collision tool (6) also needs the real normalisers and rows, and a tool can't import an app either.
+- It is pure TypeScript with no React Native, no I/O and no dependencies, which is what `core-*` is for.
+- A package of its own makes "the matcher reads nothing but its lists" a boundary the linter enforces, not a string test on one file.
+
+Not `core-i18n`: those are user-facing strings with Seima as owner and their own checks; these lists are never shown, are owned by Dr. Fatima and the advisor, and have their own release gate. Not the planned `core-content`: it doesn't exist yet, and the crisis lines it would hold have a different review cycle (every 3 months).
+
+```
+packages/core-self-harm-check/
+  index.ts                       export * from './src'
+  src/
+    index.ts                     the public API below, nothing else
+    hasSelfHarmLanguage.ts       runs both paths
+    latinPath.ts                 clean-up 2, prefix match 3, Latin masks
+    japanesePath.ts              clean-up 4, copies, stretches
+    listStatus.ts                per-language status (7)
+    consts/                      phrasesEn.ts, phrasesAz.ts, phrasesJa.ts (rows and masks with their IDs)
+    *.test.ts                    S/I (EN), AS/AI (AZ), JS/JI (JA) test sets as test data, and the row checks above
+```
+
+Public API (named exports, `type` not `interface`):
+
+```ts
+export type SelfHarmListLanguage = 'en' | 'az' | 'ja'
+export type SelfHarmListStatus = 'draft' | 'approved'
+export const hasSelfHarmLanguage: (text: string) => boolean
+export const selfHarmListStatuses: Readonly<Record<SelfHarmListLanguage, SelfHarmListStatus>>
+// For the development-time collision tool only: each row's ID and its normalised form (and copy, for JA).
+export const selfHarmRowsForReview: () => readonly SelfHarmReviewRow[]
+```
+
+The test sets stay inside the package as test files; they are not exported and never ship. `apps/mobile` keeps `useAutoHelpSheet`, the sheet and the release gate, and imports only `hasSelfHarmLanguage` and `selfHarmListStatuses`. The release test's "the matcher imports only its list" string check is replaced by the boundary rule plus one check that `src/` has no `console.`, `fetch(`, storage or analytics call.
+
+#### 6. The collision check: development time only
+
+A small tool in `tools/self-harm-collisions` (tools may import core; never shipped in the app). It runs by hand, not in CI, whenever a JA row or an AZ `*` row is added or changed, and before the list goes to the advisor:
+
+1. Read a word list file from a path given on the command line. The word lists are **not committed** and never bundled in the app.
+2. Normalise each entry with the package's own functions (`selfHarmRowsForReview` and the same clean-up), so the tool and the phone can't disagree.
+3. Japanese: list every entry (written form and kana reading) that contains a row, in copy A or copy B as the row says. Azerbaijani: list every word whose folded form starts with a `*` prefix.
+4. Write the hits to a gitignored `out/` file: row ID, the word, the source. Nothing else.
+5. A native reviewer marks each hit: harmless (needs a mask or a longer row) or fine (the word really is self-harm language). Seima changes the rows. The counts and decisions go into the crisis-flow test record (compliance 6.1).
+
+Sources, after a licence check first (Dr. Fatima confirms before anyone downloads anything):
+- **Japanese:** JMdict (EDRDG, CC BY-SA 4.0; used locally and not shipped, so share-alike doesn't reach the app), plus 300+ everyday sentences about food, drink, exercise, sleep and weather written by Seima and checked by the JA reviewer, which we own.
+- **Azerbaijani:** a word list whose licence allows local use (the reviewer suggests one; a Hunspell `az` dictionary is the first candidate), plus the same kind of team-written everyday sentences.
+- **Never user logs, never real users' text.** Test data only (need-help 4.4 H2).
+
+One small unit test with a 20-word fixture runs in CI so the tool doesn't silently break; the real lists never enter CI.
+
+#### 7. Release status per language
+
+- `selfHarmListStatuses` holds one status per language: `{ en: 'draft', az: 'draft', ja: 'draft' }` today. Only the advisor's written sign-off for that language (name and date in the compliance file) changes one to `approved`, in its own PR.
+- **The shipped languages are the app's languages** (`supportedLanguages` from `core-i18n`). Every shipped language must have a list; there's no build without one, because an Azerbaijani user with no AZ list would get no check at all.
+- The gate (`selfHarmListReleaseProblem`, Sulaman's #190) changes to: a preview or production build fails if **any** shipped language has no list or a `draft` list, and the message names the languages. Local and development builds may use drafts, as now.
+- An `approved` list also needs its test sets at the size need-help 4.4 H2 asks for (at least 200 explicit statements and 300 idioms and near-misses). The release check counts them and fails if an approved language has fewer, and the package tests enforce 100% matches and at most 2% idiom triggers per language.
+- The draft AZ and JA rows go into the package now, marked `draft`, so the code and Malik's tests can run against them. They change only when Seima updates the rows after the native reviewers.
+
+#### 8. "Once per log": Sulaman's rule is right
+
+"Once per log, reset when Snap or say opens again" matches need-help 4.3 item 4 and SH-L4 to SH-L6. The guard is a ref in `useAutoHelpSheet`, so it lives exactly as long as the Snap or say screen: one opening of the screen is one log (it closes on save and on Discard), "Say it again" and "Type it" stay in the same log, and nothing is stored, so the next opening starts clean. Keep it. Two notes, no change needed now:
+- `SnapScreenContent` is shown only while the check-in and meal logs are `ready`. If the check-in reloads in the middle (its load effect sets `loading`, for example when health permission changes), the content remounts: the log in progress is lost and the guard resets with it. That is a log-loss edge case, not a safety one (the sheet can only open again, never fail to open). Malik adds it to the edge-case list.
+- Onboarding uses the same hook on the welcome step, so leaving onboarding and coming back later can open the sheet again for the same "Something else" text. That is acceptable: we store nothing that would let us remember it.
+
+#### 9. Tasks and estimates
+
+| Who | Task | Estimate |
+|---|---|---|
+| Sulaman | Create `packages/core-self-harm-check`; move the matcher, the English rows and masks, and the S/I tests from `apps/mobile` without changing behaviour; `apps/mobile` imports from the package; per-language status and the new gate (7) | 0.5 day |
+| Sulaman | Latin path: fold table, `*` prefix with its four rules, the AZ draft rows and masks, the "Folded" column and idempotence tests, AS/AI test sets | 1 day |
+| Sulaman | Japanese path: stretch marks, allow-list breaks, copies A/B, masks, derived copy plus the check against Seima's column, JS/JI test sets; one timing check on a mid-range Android (SH-N6, under 100 ms) | 1 day |
+| Gunduz | `tools/self-harm-collisions` and its fixture test, after Dr. Fatima's licence check | 0.5 day |
+| Seima with the reviewers | Run the collision report, mark the hits, update the rows | Their time, after the tool |
+| Malik | AZ/JA cases in the self-harm test plan; SH-N5 (each UI language with another language's phrase); the remount edge case in 8 | 0.5 day |
+
+One PR per row in this table. Nothing here makes a release possible: every list stays `draft` until the mental-health advisor (status item 8, hire by 18 Dec) signs it.
 
 ## 8. Backend (Supabase, EU region)
 
