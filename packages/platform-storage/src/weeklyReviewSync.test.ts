@@ -240,6 +240,7 @@ describe('focus for sync', () => {
       action: 'activity.walkAfterDinner',
       progressDays: 0,
       dismissedPillars: [],
+      countsFrom: null,
     })
     await outbox.acknowledge([first])
     await focus.saveFocus({ ...pick, progressDays: 9 }, options('2026-12-08T12:00:00.000Z'))

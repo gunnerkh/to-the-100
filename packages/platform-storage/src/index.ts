@@ -41,6 +41,8 @@ export { createPeriodicAnswersRepository, periodicAnswersSyncTable, toPeriodicAn
 export type { PeriodicAnswersRepository } from './periodicAnswersRepository'
 export { createFocusRepository, focusSyncTable, toFocusSyncRecord } from './focusRepository'
 export type { FocusRepository } from './focusRepository'
+export { createFocusDaysRepository, focusDaysSyncTable, toFocusDayRowSyncRecord } from './focusDaysRepository'
+export type { FocusDaysRepository } from './focusDaysRepository'
 export {
   consentMarketSettings,
   createUserSettingsRepository,
@@ -55,6 +57,10 @@ export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository
 export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { SyncedTable } from './syncedTable'
 export type {
+  FocusDayInput,
+  FocusDayRecord,
+  FocusDayRowSyncRecord,
+  FocusDaySource,
   FocusInput,
   FocusRecord,
   FocusSyncRecord,
