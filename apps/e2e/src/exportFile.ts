@@ -33,6 +33,37 @@ const walk = (value: unknown, path: string, visit: (path: string, key: string, v
   }
 }
 
+/**
+ * EF4 (export test plan; architecture 5.4.2 section 8a, decision 63): the phone-only settings, exactly these three keys.
+ * - `appLock`: true or false.
+ * - `needHelpCountry`: an ISO 3166-1 alpha-2 code in capitals (`ZZ` = "Another country"), or null for "Use my phone's
+ *   region". Nothing else: no name, no lower case, no three-letter code.
+ * - `checkInTime`: `HH:MM` (00:00-23:59), or null when it was never set.
+ * Part of every `exportFileProblems` run since #171 put both new keys in the app's file.
+ */
+export const exportSettingsKeys = ['appLock', 'needHelpCountry', 'checkInTime'] as const
+
+const countryCode = /^[A-Z]{2}$/
+const checkInTime = /^([01]\d|2[0-3]):[0-5]\d$/
+
+const settingsProblems = (settings: unknown): string[] => {
+  if (!isRecord(settings)) return ['phone.settings is missing']
+  const problems: string[] = []
+  if (typeof settings.appLock !== 'boolean') problems.push('phone.settings.appLock is not true or false')
+  if (!('needHelpCountry' in settings)) problems.push('phone.settings has no needHelpCountry (EF4)')
+  else if (settings.needHelpCountry !== null && !(typeof settings.needHelpCountry === 'string' && countryCode.test(settings.needHelpCountry))) {
+    problems.push(`phone.settings.needHelpCountry ${JSON.stringify(settings.needHelpCountry)} is neither a two-letter capital country code (or ZZ) nor null`)
+  }
+  if (!('checkInTime' in settings)) problems.push('phone.settings has no checkInTime (EF4)')
+  else if (settings.checkInTime !== null && !(typeof settings.checkInTime === 'string' && checkInTime.test(settings.checkInTime))) {
+    problems.push(`phone.settings.checkInTime ${JSON.stringify(settings.checkInTime)} is neither HH:MM nor null`)
+  }
+  for (const key of Object.keys(settings)) {
+    if (!(exportSettingsKeys as readonly string[]).includes(key)) problems.push(`phone.settings has "${key}", which is not one of ${exportSettingsKeys.join(', ')} (EF4)`)
+  }
+  return problems
+}
+
 export const exportFileProblems = (fileName: string, content: string, options: ExportCheckOptions): string[] => {
   const problems: string[] = []
   if (!exportFileNamePattern.test(fileName)) problems.push(`file name "${fileName}" is not tothe100-export-YYYY-MM-DD.json`)
@@ -69,8 +100,7 @@ export const exportFileProblems = (fileName: string, content: string, options: E
         if (!Array.isArray(rows) || !rows.every(isRecord)) problems.push(`phone.tables.${table} is not a list of rows`)
       }
     }
-    if (!isRecord(phone.settings)) problems.push('phone.settings is missing')
-    else if (typeof phone.settings.appLock !== 'boolean') problems.push('phone.settings.appLock is not true or false')
+    problems.push(...settingsProblems(phone.settings))
   }
 
   // server: a separate section, or null with serverIncluded false (F15 plan 4; PD4 "(hosted)").
@@ -109,39 +139,6 @@ export const exportFileProblems = (fileName: string, content: string, options: E
 }
 
 /**
- * EF4 (export test plan): F15 plan 4 lists the phone-only settings as "app lock, Need help country, check-in time", but
- * the export has `appLock` only (#147). Key names confirmed by Hirao (architecture 5.4.2 section 8a, EF4):
- * - `needHelpCountry`: the country picked with "Change country" (need-help.md 3.1 and team decision 11, saved on the
- *   phone under `tothe100.need-help-country.v1`), as an ISO 3166-1 alpha-2 code, or null for "Use my phone's region".
- * - `checkInTime`: the daily check-in time, `HH:MM`, or null when it was never set.
- * Kept apart from `exportFileProblems` while EF4 is open, so `export:check` reports it as PENDING and a device run of
- * the other EX cases is not blocked by a known, tracked gap. exportFile.test.ts holds the failing expectation; once the
- * app has both, that test turns red and these checks move into `exportFileProblems`.
- */
-export const pendingExportSettings = ['needHelpCountry', 'checkInTime'] as const
-
-export const exportSettingsProblems = (content: string): string[] => {
-  let file: unknown
-  try {
-    file = JSON.parse(content)
-  } catch {
-    return []
-  }
-  const settings = isRecord(file) && isRecord(file.phone) ? file.phone.settings : undefined
-  if (!isRecord(settings)) return []
-  const problems: string[] = []
-  if (!('needHelpCountry' in settings)) problems.push('phone.settings has no needHelpCountry (EF4)')
-  else if (settings.needHelpCountry !== null && !(typeof settings.needHelpCountry === 'string' && /^[A-Z]{2}$/.test(settings.needHelpCountry))) {
-    problems.push('phone.settings.needHelpCountry is neither a two-letter country code nor null')
-  }
-  if (!('checkInTime' in settings)) problems.push('phone.settings has no checkInTime (EF4)')
-  else if (settings.checkInTime !== null && !(typeof settings.checkInTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.checkInTime))) {
-    problems.push('phone.settings.checkInTime is neither HH:MM nor null')
-  }
-  return problems
-}
-
-/**
  * The table classes from platform-storage's source (`localTableClasses` in healthErase.ts), so the check follows a new
  * table without a copy of the list here.
  */
@@ -165,8 +162,6 @@ export const runExportCheck = (filePath: string, healthErasePath: string): numbe
   const content = readFileSync(filePath, 'utf8')
   const problems = exportFileProblems(basename(filePath), content, options)
   for (const problem of problems) console.log(`FAIL ${problem}`)
-  // EF4 is open: reported, not failed (see exportSettingsProblems). Record it in the run as PENDING EF4.
-  for (const problem of exportSettingsProblems(content)) console.log(`PENDING EF4 ${problem}`)
   if (problems.length === 0) console.log(`PASS ${basename(filePath)}: ${options.userTables.length} user tables, no internals, no secrets`)
   return problems.length === 0 ? 0 : 1
 }
