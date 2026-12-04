@@ -1656,7 +1656,7 @@ export const en = {
   },
   // Sign-out and the account mismatch screen (architecture 5.3.3). Halimat's final English (other-screens "Sign out and
   // the account mismatch screen", 4 Dec 2026), signed off by Dr. Fatima 4 Dec (four changes applied). Deletion lines
-  // LEGAL until counsel (W10). Inventory rows 675-690. {healthApp} as in `deleteAccount.keptHealthApp`.
+  // LEGAL until counsel (W10). Inventory rows 684-699. {healthApp} as in `deleteAccount.keptHealthApp`.
   // `unsynced.body` / `mismatch.unsyncedBody` count `pending`; both `stuckLine` keys count `stuck` (parked changes).
   // `mismatch.methodHint`: ICU select on {method} (apple, google; email falls to other); ask state only, and only
   // when `sync_state.syncedProvider` is known.

@@ -1579,18 +1579,22 @@ export const az: TranslationResource = {
         donePlanLine: '{store} vasitəsilə aldığınız ödənişli tarif hələ də aktivdir. Ödənişi dayandırmaq üçün tarifi orada ləğv edin.',
         done: 'Hazırdır',
         deletedNotice: 'Hesabınız silindi.',
-        // TODO(Seima): English until translated (AZ). Round 22 receipt states (Halimat #148, other-screens 3; hosted builds only). {supportEmail} comes from the
-        // app's `support.email` config, never typed into the string.
-        keepAccount: 'Keep my account',
-        keptToast: "We'll stop reminding you to finish deleting your account.",
-        signInAgainBody: 'Sign in again to finish deleting your account.',
-        signIn: 'Sign in',
-        capBody: "This can't be finished from the app, and nothing was changed. Email us at {supportEmail} and we'll delete your account for you.",
+        // Round 22 receipt states (Halimat #148, other-screens 3; hosted builds only). EN signed off by Dr. Fatima, 3 Dec
+        // (receipt-registration-check section 6). Seima's drafts from batch 6 section 9 (inventory 675-683), awaiting
+        // Dr. Fatima's AZ/JA check and native review (batch 7). "silməyi başa çatdırmaq" is the same "finish" verb in
+        // `keptToast` and `signInAgainBody`. {supportEmail} comes from `support.email` config and never takes a suffix:
+        // "ünvanına" carries the case. "To-the-100" stays bare in `emailSubject` (the ending sits on "hesabımın").
+        keepAccount: 'Hesabım qalsın',
+        keptToast: 'Hesabınızı silməyi başa çatdırmaq barədə sizə artıq xatırlatmayacağıq.',
+        signInAgainBody: 'Hesabınızı silməyi başa çatdırmaq üçün yenidən daxil olun.',
+        signIn: 'Daxil olun',
+        capBody:
+          'Hesabın silinməsini tətbiqdən başa çatdırmaq mümkün deyil və heç nə dəyişmədi. {supportEmail} ünvanına yazın, hesabınızı biz siləcəyik.',
         capBodyWeb:
-          "This can't be finished from the app, and nothing was changed. You can delete your account on our website, or email us at {supportEmail}.",
-        emailUs: 'Email us',
-        emailSubject: 'Delete my To-the-100 account',
-        openWebDelete: 'Open the deletion page',
+          'Hesabın silinməsini tətbiqdən başa çatdırmaq mümkün deyil və heç nə dəyişmədi. Hesabınızı saytımızda silə və ya {supportEmail} ünvanına yaza bilərsiniz.',
+        emailUs: 'Bizə e-poçtla yazın',
+        emailSubject: 'To-the-100 hesabımın silinməsi',
+        openWebDelete: 'Hesabı silmə səhifəsini açın',
         retry: 'Yenidən cəhd edin',
         notNow: 'İndi yox',
       },
@@ -1598,7 +1602,7 @@ export const az: TranslationResource = {
   },
   // NEEDS NATIVE (LEGAL) REVIEW. Sign-out and the account mismatch screen (architecture 5.3.3). Seima's AZ of
   // Halimat's final English (other-screens, 4 Dec 2026; Dr. Fatima signed off the English 4 Dec; her AZ check
-  // pending). Inventory rows 675-690. "Sign in" = "daxil olun" and "sign out" = "hesabdan çıxın" as `onboarding.signIn`.
+  // pending). Inventory rows 684-699. "Sign in" = "daxil olun" and "sign out" = "hesabdan çıxın" as `onboarding.signIn`.
   // "Removes" (comes back) = "götürür"; "deletes" (gone) = "silir". "welcome screen" as `deleteAccount.intro`.
   // {healthApp} bare (G86): "{healthApp} tətbiqində". No suffix on `#` or on a closing "}}".
   account: {

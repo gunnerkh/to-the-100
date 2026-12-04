@@ -1578,18 +1578,22 @@ export const ja: TranslationResource = {
         donePlanLine: '{store}で購入した有料プランは、まだ有効です。お支払いを止めるには、{store}で解約してください。',
         done: '完了',
         deletedNotice: 'アカウントを削除しました。',
-        // TODO(Seima): English until translated (JA). Round 22 receipt states (Halimat #148, other-screens 3; hosted builds only). {supportEmail} comes from the
-        // app's `support.email` config, never typed into the string.
-        keepAccount: 'Keep my account',
-        keptToast: "We'll stop reminding you to finish deleting your account.",
-        signInAgainBody: 'Sign in again to finish deleting your account.',
-        signIn: 'Sign in',
-        capBody: "This can't be finished from the app, and nothing was changed. Email us at {supportEmail} and we'll delete your account for you.",
+        // Round 22 receipt states (Halimat #148, other-screens 3; hosted builds only). EN signed off by Dr. Fatima, 3 Dec
+        // (receipt-registration-check section 6). Seima's drafts from batch 6 section 9 (inventory 675-683), awaiting
+        // Dr. Fatima's AZ/JA check and native review (batch 7). 「削除を完了する」 is the same "finish" in `keptToast` and
+        // `signInAgainBody`; `keptToast` is a plain statement, not an apology. {supportEmail} comes from `support.email`
+        // config. 「お知らせ」 = reminders, as `deleted.profile`. `keepAccount` = step 2's `keep`.
+        keepAccount: 'アカウントを残す',
+        keptToast: 'アカウントの削除を完了するよう、今後はお知らせしません。',
+        signInAgainBody: 'アカウントの削除を完了するには、もう一度ログインしてください。',
+        signIn: 'ログインする',
+        capBody:
+          'アプリからは削除を完了できません。何も変更されていません。{supportEmail}までメールでご連絡いただければ、こちらでアカウントを削除します。',
         capBodyWeb:
-          "This can't be finished from the app, and nothing was changed. You can delete your account on our website, or email us at {supportEmail}.",
-        emailUs: 'Email us',
-        emailSubject: 'Delete my To-the-100 account',
-        openWebDelete: 'Open the deletion page',
+          'アプリからは削除を完了できません。何も変更されていません。アカウントは当社のウェブサイトで削除できます。{supportEmail}までメールでご連絡いただくこともできます。',
+        emailUs: 'メールで連絡する',
+        emailSubject: 'To-the-100アカウントの削除依頼',
+        openWebDelete: 'アカウント削除のページを開く',
         retry: 'もう一度試す',
         notNow: 'あとで',
       },
@@ -1597,7 +1601,7 @@ export const ja: TranslationResource = {
   },
   // NEEDS NATIVE (LEGAL) REVIEW. Sign-out and the account mismatch screen (architecture 5.3.3). Seima's JA of
   // Halimat's final English (other-screens, 4 Dec 2026; Dr. Fatima signed off the English 4 Dec; her JA check
-  // pending). Inventory rows 675-690. 「ログイン」「ログアウト」 as `onboarding.signIn`; "our servers" 「当社のサーバー」 and
+  // pending). Inventory rows 684-699. 「ログイン」「ログアウト」 as `onboarding.signIn`; "our servers" 「当社のサーバー」 and
   // "welcome screen" 「最初の画面」 as `deleteAccount`. "Removes" (comes back) = 「取り除く」; "deletes" (gone) = 「削除」.
   // No plural forms in JA: one `other` branch; 「その変更」 covers one and many.
   account: {
