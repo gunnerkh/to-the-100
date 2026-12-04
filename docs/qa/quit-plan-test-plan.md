@@ -133,6 +133,14 @@ The anniversary is a **date**, not "day 365 + 1": the same day and month a year 
 | Q62-4 | quit-plan.md 10 | No `quit.*buddy*`, `*share*`, `*invite*` or `*tell*` test ID | S (runs now: pass) |
 | Q62-5 | Family tab, once built (F10) | Quit date, day count, vape-free or smoke-free days, slips and plan status are never a "What I share" item; the Smoke-free area and its pill are never shared | H, when Family lands |
 
+### 4.7a The row through sync: pull before copying (architecture 6.3; Hirao, #167 review)
+
+Automated in `apps/mobile/src/sync/tobaccoSync.test.ts`, "pull before copying", against a fake one-row server (cases a-d there: server row wins, no server row sends the copy, migration 12, a real offline write).
+
+| ID | Steps | Expected | Level |
+|---|---|---|---|
+| QS1 | (e) Onboarding copy held (`tobacco.copyPending`) after an earlier complete pass; the phone is away until the tobacco cursor expires; the server has **no** row. Sync, then read the quit plan, then sync twice | The full re-pull tombstones the held copy (it has no queued insert) and the settle step drops it: no row, no mark, nothing pushed, the quit plan is told to read again. That read finds no row and copies the onboarding answer again (new id, held). The next pass queues it, the one after sends it: exactly one insert, and the server ends with one live row, the person's answer (status, products, smoking at home, answered on). One expired pull only. Also checked by hand once (not committed): with the read happening inside the pass, before the settle step, it still ends with one insert and one live server row | U (passes) |
+
 ### 4.7 Halimat's spec tests, mapped
 
 | Spec test | Here | Level |
