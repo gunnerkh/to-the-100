@@ -44,7 +44,7 @@ import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
-import { forgetNeedHelpCountry } from './needHelpServices'
+import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
@@ -149,6 +149,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     emailSignIn: auth ? { sendCode: auth.sendEmailCode, verifyCode: auth.verifyEmailCode } : null,
     isSignedIn: async () => (auth ? (await auth.current()).userId !== null : false),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
+    needHelp: createNeedHelpServices(),
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
   }
 }

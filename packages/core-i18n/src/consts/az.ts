@@ -1015,6 +1015,11 @@ export const az: TranslationResource = {
   help: {
     link: 'Kömək lazımdır?',
     title: 'Bununla tək üzləşməli deyilsiniz',
+    // new (need-help.md 4.3, 7.1): the automatic sheet only. EN approved by Dr. Fatima 29 Nov; this text is the 7.1 draft, for Seima and the native reviewers
+    auto: {
+      line: 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Qeydiniz yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.',
+      back: 'Qeydə qayıdın',
+    },
     emergency: {
       text: 'Təhlükə altındasınızsa, {number} nömrəsinə zəng edin.',
       button: 'Zəng edin: {number}',

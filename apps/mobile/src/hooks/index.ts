@@ -43,6 +43,8 @@ export type { WeeklyReviewContextValue, WeeklyReviewStatus } from './useWeeklyRe
 export { useReviewToday } from './useReviewToday'
 export type { ReviewToday } from './useReviewToday'
 export { useAnnounceOnShow } from './useAnnounceOnShow'
+export { useAutoHelpSheet } from './useAutoHelpSheet'
+export type { AutoHelpSheetState } from './useAutoHelpSheet'
 export { useDelayedFlag } from './useDelayedFlag'
 export { QuitPlanContext, useOptionalQuitPlan, useQuitPlan, useQuitPlanState } from './useQuitPlan'
 export type { QuitPlanContextValue, QuitPlanStatus, QuitPlanStopAnswer, QuitPlanToast, QuitPlanWriteResult } from './useQuitPlan'

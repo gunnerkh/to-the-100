@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { useCheckIn, useIsOffline, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
+import { useAutoHelpSheet, useCheckIn, useIsOffline, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
 import { snapLanguageOf } from '../../snapDrinks'
 import type { SnapItem, SnapSource } from '../../snapItems'
+import { AutoHelpSheet, type NeedHelpServices } from '../NeedHelpScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { aiConsentUsesCheckbox } from '../../consts'
 import { AiConsentView } from './AiConsentView'
@@ -14,6 +15,8 @@ import { CameraOffView, CheckingView, FailedView, LimitView, ReadingView, VoiceI
 
 export type SnapScreenProps = {
   services: SnapServices
+  // The automatic Need help sheet on explicit self-harm language in a voice or typed log (need-help.md 4).
+  needHelpServices: NeedHelpServices
   // "voice" from the check-in Drinks card microphone; otherwise the Snap or say screen first.
   startWith?: 'choose' | 'voice'
   onClose: () => void
@@ -60,7 +63,22 @@ export const SnapScreen = (props: SnapScreenProps) => {
   )
 }
 
-const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFoods, onSeePlus, onSaved }: SnapScreenProps) => {
+// The automatic Need help sheet over the whole flow: "Back to my log" shows the flow exactly where it was.
+const SnapScreenContent = (props: SnapScreenProps) => {
+  const helpSheet = useAutoHelpSheet()
+  return (
+    <AutoHelpSheet services={props.needHelpServices} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close}>
+      <SnapFlowView {...props} checkText={helpSheet.check} />
+    </AutoHelpSheet>
+  )
+}
+
+type SnapFlowViewProps = SnapScreenProps & {
+  // need-help.md 4.1: the final voice transcript and "Type it" text, checked before the confirm sheet.
+  checkText: (text: string) => unknown
+}
+
+const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, onSeePlus, onSaved, checkText }: SnapFlowViewProps) => {
   const { i18n } = useTranslation()
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
@@ -93,6 +111,7 @@ const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFo
           flow.sayIt()
         }}
         onDiscard={onClose}
+        onTypedText={checkText}
         startsAdding
       />
     )
@@ -154,7 +173,17 @@ const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFo
         />
       )
     case 'voiceInput':
-      return <VoiceInputView initialText={phase.text} onRead={flow.readTranscript} onBack={flow.backToChoose} onClose={onClose} />
+      return (
+        <VoiceInputView
+          initialText={phase.text}
+          onRead={(text) => {
+            checkText(text)
+            flow.readTranscript(text)
+          }}
+          onBack={flow.backToChoose}
+          onClose={onClose}
+        />
+      )
     case 'reading':
       return (
         <ReadingView source={phase.source} photo={phase.photo} transcript={phase.transcript} isSlow={phase.isSlow} onCancel={flow.cancelReading} />
@@ -184,6 +213,7 @@ const SnapScreenContent = ({ services, startWith = 'choose', onClose, onChooseFo
           onLooksRight={(items) => save(items, phase.source)}
           onRedo={phase.source === 'photo' ? flow.takePhoto : flow.sayIt}
           onDiscard={onClose}
+          onTypedText={checkText}
         />
       )
   }

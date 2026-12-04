@@ -1016,6 +1016,11 @@ export const ja: TranslationResource = {
   help: {
     link: '困ったときは',
     title: 'ひとりで抱え込まなくて大丈夫です',
+    // new (need-help.md 4.3, 7.1): the automatic sheet only. EN approved by Dr. Fatima 29 Nov; this text is the 7.1 draft, for Seima and the native reviewers
+    auto: {
+      line: 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。',
+      back: '記録に戻る',
+    },
     emergency: {
       text: '身の危険が迫っているときは、{number}に電話してください。',
       button: '{number}に電話する',

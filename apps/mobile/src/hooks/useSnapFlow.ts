@@ -389,8 +389,8 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         setPhase({ name: 'choose', showsOfflineLine: true })
         return
       }
-      // TODO(Sulaman), LAUNCH BLOCKER with Need help (Dr. Fatima, PR #51): check the transcript against the
-      // on-phone self-harm phrase list first and open Need help (snap-confirm 7.3, architecture 7.4).
+      // The self-harm check (need-help.md 4) runs in SnapScreen on this same final text, before this, so the sheet
+      // opens even offline; the read goes on underneath it.
       read({ source: 'voice', transcript })
     },
     [isOffline, read],

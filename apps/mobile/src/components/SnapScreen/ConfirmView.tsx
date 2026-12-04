@@ -38,6 +38,8 @@ export type ConfirmViewProps = {
   onDiscard: () => void
   // "Type it" after a voice read that wasn't understood opens straight on "Add an item".
   startsAdding?: boolean
+  // An item name typed in "Add an item", for the automatic Need help check (need-help.md 4.1, "Type it").
+  onTypedText?: (text: string) => void
 }
 
 type SubView = { name: 'list' } | { name: 'edit'; id: string } | { name: 'add' }
@@ -66,6 +68,7 @@ export const ConfirmView = ({
   onRedo,
   onDiscard,
   startsAdding = false,
+  onTypedText,
 }: ConfirmViewProps) => {
   const { t } = useTranslation()
   const { fontScale } = useWindowDimensions()
@@ -121,6 +124,7 @@ export const ConfirmView = ({
         onBack={() => setView({ name: 'list' })}
         onAdd={(item, opensEditor) => {
           change([...items, item])
+          onTypedText?.(item.name)
           setView(opensEditor ? { name: 'edit', id: item.id } : { name: 'list' })
         }}
       />
