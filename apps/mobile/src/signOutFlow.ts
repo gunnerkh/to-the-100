@@ -1,11 +1,7 @@
-import type { WipeMode } from './sync'
+import type { UnsyncedChanges } from '@tothe100/platform-sync'
+import type { AppSync, WipeMode } from './sync'
 
-/**
- * The two counts of the pre-sign-out check (architecture 5.3.3, decided 4 Dec 2026, item 2). `pending`: outbox entries
- * that are not parked (Try again can clear them). `stuck`: parked entries and live rows of local-only tables (only a new
- * app version can clear them).
- */
-export type UnsyncedChanges = { pending: number; stuck: number }
+export type { UnsyncedChanges }
 
 /** How the earlier account signed in, kept on this phone only (`sync_state.syncedProvider`, other-screens 3). */
 export type SignInMethod = 'apple' | 'google' | 'email'
@@ -27,20 +23,11 @@ export type SignOutPhase =
   | { kind: 'wipeFailed' }
 
 /**
- * What `AppSync.signOut` answers: today `{ unsynced }`, after Gunduz's split `{ pending, stuck }`. Read through
- * `toUnsyncedChanges`, so the screen works with both.
+ * The part of `AppSync` the flow uses. `signOut` runs the last pass, then answers platform-sync's
+ * `countUnsyncedChanges` (architecture 5.3.3, decided 4 Dec, item 2): `pending` (Try again can clear them) and `stuck`
+ * (parked, or in a local-only table: only an app update can clear them).
  */
-type SignOutCheckAnswer = { unsynced?: number; pending?: number; stuck?: number }
-
-/**
- * The part of `AppSync` the flow uses. `signOut` runs the last pass; `countUnsyncedChanges` (platform-sync, Gunduz,
- * round 25) then gives the two counts. Without it the counts come from `signOut`'s answer.
- */
-export type SignOutSync = {
-  signOut: () => Promise<SignOutCheckAnswer>
-  wipe: (mode?: WipeMode) => Promise<void>
-  countUnsyncedChanges?: () => Promise<UnsyncedChanges> | UnsyncedChanges
-}
+export type SignOutSync = Pick<AppSync, 'signOut' | 'wipe'>
 
 export type SignOutFlowServices = {
   openSync: () => Promise<SignOutSync>
@@ -60,12 +47,6 @@ export type SignOutFlow = {
   /** "Cancel" on a confirm, the warning or `failed` (mismatch): back to the first step. */
   back: () => void
 }
-
-/** The older single count is all pending: Try again is the right offer for it. */
-export const toUnsyncedChanges = (answer: SignOutCheckAnswer): UnsyncedChanges => ({
-  pending: answer.pending ?? answer.unsynced ?? 0,
-  stuck: answer.stuck ?? 0,
-})
 
 export const createSignOutFlow = (services: SignOutFlowServices, setPhase: (phase: SignOutPhase) => void): SignOutFlow => {
   const wipe = async () => {
@@ -87,9 +68,7 @@ export const createSignOutFlow = (services: SignOutFlowServices, setPhase: (phas
       setPhase({ kind: 'checking' })
       let changes: UnsyncedChanges
       try {
-        const sync = await services.openSync()
-        const answer = await sync.signOut()
-        changes = sync.countUnsyncedChanges ? await sync.countUnsyncedChanges() : toUnsyncedChanges(answer)
+        changes = await (await services.openSync()).signOut()
       } catch {
         setPhase({ kind: 'failed' })
         return

@@ -3,7 +3,6 @@ export {
   bindAccount,
   boundInvoke,
   boundRpc,
-  countUnsynced,
   createAppSync,
   healthEraseSyncTables,
   HealthErasePendingError,

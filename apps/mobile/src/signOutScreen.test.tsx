@@ -8,7 +8,7 @@ import { SignOutScreen, type SignOutScreenProps } from './components'
 import type { SignInMethod, SignOutSync, UnsyncedChanges } from './signOutFlow'
 
 // Other-screens, "Sign out and the account mismatch screen" (Halimat, Dr. Fatima 4 Dec); architecture 5.3.3 decided
-// 4 Dec. `countUnsyncedChanges` stands in for platform-sync's (Gunduz, round 25).
+// 4 Dec. `signOut` answers platform-sync's `countUnsyncedChanges` (Gunduz, #185).
 
 const safeAreaMetrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
 const i18n = createI18n({ language: 'en' })
@@ -26,8 +26,7 @@ type FakeOptions = { changes?: UnsyncedChanges; checkFails?: boolean; wipeFailur
 const fakeSync = ({ changes = { pending: 0, stuck: 0 }, checkFails = false, wipeFailures = 0 }: FakeOptions = {}) => {
   let failuresLeft = wipeFailures
   return {
-    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : {})),
-    countUnsyncedChanges: jest.fn(async () => changes),
+    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : changes)),
     wipe: jest.fn(async () => {
       if (failuresLeft === 0) return
       failuresLeft -= 1

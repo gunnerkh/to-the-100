@@ -17,12 +17,12 @@ import {
   type FoodDayRepository,
   type PeriodicAnswersRepository,
   type SqlDatabase,
-  type SyncOutboxRepository,
   type SyncStateRepository,
   type TobaccoRepository,
   type WeeklyAnswersRepository,
 } from '@tothe100/platform-storage'
 import {
+  countUnsyncedChanges,
   createHealthEraseAwareSync,
   createSupabaseAccountServer,
   createSupabaseTransport,
@@ -54,6 +54,7 @@ import {
   type SyncClient,
   type SyncRunResult,
   type SyncTable,
+  type UnsyncedChanges,
 } from '@tothe100/platform-sync'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
 import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
@@ -164,7 +165,8 @@ export type AppSyncDependencies = {
 export type AccountBinding = 'adopted' | 'bound' | 'otherAccount'
 
 /** What the sign-out screen needs after the last pass: how many changes would be lost (parked ones included). */
-export type SignOutCheck = { unsynced: number }
+/** The sign-out and mismatch warnings' two counts (architecture 5.3.3, decided 4 Dec, item 2; platform-sync). */
+export type SignOutCheck = UnsyncedChanges
 
 /**
  * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
@@ -223,7 +225,7 @@ export type AppSync = {
   onAccountMismatch: (listener: () => void) => () => void
   /** The database's owner compared with the signed-in account; binds an unowned database. `signedOut` without a session. */
   accountBinding: () => Promise<AccountBinding | 'signedOut'>
-  /** One last pass (at most `signOutSyncLimitMs`, no error offline), then the count of changes a wipe would lose. */
+  /** One last pass (at most `signOutSyncLimitMs`, no error offline), then the changes a wipe would lose: `pending` and `stuck`. */
   signOut: () => Promise<SignOutCheck>
   /**
    * Deletes everything of this account on the phone: stops sync, signs out on this phone, deletes the database and its
@@ -357,22 +359,6 @@ export const boundInvoke =
     if (userId === null || userId !== owner) return { status: 401, data: null }
     return invoke(name, body)
   }
-
-/**
- * The sign-out warning's count: outbox entries including parked ones (not product events), plus live rows of local
- * tables that do not sync yet (`localOnlyRecordTables`).
- */
-export const countUnsynced = async (
-  db: SqlDatabase,
-  outbox: Pick<SyncOutboxRepository, 'unsyncedCount'>,
-  localOnlyTables: readonly string[] = localOnlyRecordTables,
-): Promise<number> => {
-  let unsynced = await outbox.unsyncedCount()
-  for (const table of localOnlyTables) {
-    unsynced += (await db.getFirst<{ live: number }>(`SELECT count(*) AS live FROM "${table}" WHERE deleted = 0`))?.live ?? 0
-  }
-  return unsynced
-}
 
 const timedOut = Symbol('timedOut')
 
@@ -686,7 +672,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         trackedSyncNow().catch(() => undefined),
         signOutSyncLimitMs,
       )
-      return { unsynced: await countUnsynced(db, outboxRepository) }
+      return countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
     },
     wipe,
     deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),

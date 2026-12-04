@@ -1,17 +1,15 @@
 /**
  * @jest-environment node
  */
-import { createSignOutFlow, toUnsyncedChanges, type SignOutPhase, type SignOutSync, type UnsyncedChanges } from './signOutFlow'
+import { createSignOutFlow, type SignOutPhase, type SignOutSync, type UnsyncedChanges } from './signOutFlow'
 
 type SetupOptions = { changes?: UnsyncedChanges; wipeFailures?: number; checkFails?: boolean; wipeMode?: 'keepSession' }
 
-// `countUnsyncedChanges` stands in for platform-sync's (Gunduz, round 25): the flow uses it when the sync has it.
 const setup = ({ changes = { pending: 0, stuck: 0 }, wipeFailures = 0, checkFails = false, wipeMode }: SetupOptions = {}) => {
   const phases: SignOutPhase[] = []
   let failuresLeft = wipeFailures
   const sync = {
-    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : {})),
-    countUnsyncedChanges: jest.fn(async () => changes),
+    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : changes)),
     wipe: jest.fn(async () => {
       if (failuresLeft === 0) return
       failuresLeft -= 1
@@ -76,19 +74,5 @@ describe('createSignOutFlow', () => {
     flow.back()
     expect(phases).toEqual([{ kind: 'confirmDelete' }, { kind: 'ask' }])
   })
-
-  it('without countUnsyncedChanges it reads the counts from signOut', async () => {
-    const phases: SignOutPhase[] = []
-    const sync: SignOutSync = { signOut: async () => ({ pending: 1, stuck: 4 }), wipe: async () => undefined }
-    await createSignOutFlow({ openSync: async () => sync, onWiped: jest.fn() }, (phase) => phases.push(phase)).check()
-    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 1, stuck: 4 })
-  })
 })
 
-describe('toUnsyncedChanges', () => {
-  it('reads the split counts, and an older single count as pending', () => {
-    expect(toUnsyncedChanges({ pending: 2, stuck: 1 })).toEqual({ pending: 2, stuck: 1 })
-    expect(toUnsyncedChanges({ unsynced: 3 })).toEqual({ pending: 3, stuck: 0 })
-    expect(toUnsyncedChanges({})).toEqual({ pending: 0, stuck: 0 })
-  })
-})
