@@ -1603,24 +1603,24 @@ export const az: TranslationResource = {
   // NEEDS NATIVE (LEGAL) REVIEW. Sign-out and the account mismatch screen (architecture 5.3.3). Seima's AZ of
   // Halimat's final English (other-screens, 4 Dec 2026; Dr. Fatima signed off the English 4 Dec; her AZ check
   // pending). Inventory rows 684-699. "Sign in" = "daxil olun" and "sign out" = "hesabdan çıxın" as `onboarding.signIn`.
-  // "Removes" (comes back) = "götürür"; "deletes" (gone) = "silir". "welcome screen" as `deleteAccount.intro`.
+  // "Removes" (comes back) = "bu telefondan çıxarır"; "deletes" (gone) = "silir". "welcome screen" as `deleteAccount.intro`.
   // {healthApp} bare (G86): "{healthApp} tətbiqində". No suffix on `#` or on a closing "}}".
   account: {
     signOutRow: 'Hesabdan çıxın',
     signOut: {
       title: 'Bu telefonda hesabdan çıxmaq istəyirsiniz?',
-      body: 'Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Bu telefonda isə tətbiq məlumatlarınızı götürür və ilk dəfə açdığınız kimi yenidən başlayır.',
+      body: 'Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Tətbiq isə məlumatlarınızı bu telefondan çıxarır və ilk dəfə açdığınız kimi yenidən başlayır.',
       settingsLine:
-        'Tətbiq kilidi, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma vaxtınız yalnız bu telefonda saxlanılır, ona görə yenidən daxil olandan sonra onları təzədən qurmalı olacaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
+        'Tətbiq kilidi, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma vaxtınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
       healthAppLine: '{healthApp} tətbiqində heç nə dəyişmir.',
       confirm: 'Hesabdan çıxın',
       cancel: 'Ləğv edin',
       checking: 'Son dəyişiklikləriniz hesabınızda saxlanılır…',
-      working: 'Hesabdan çıxılır və məlumatlarınız bu telefondan götürülür…',
+      working: 'Hesabdan çıxılır və məlumatlarınız bu telefondan çıxarılır…',
       failed: 'Hesabdan çıxmaq başa çatmadı. Bu telefondan heç nə silinmədi. Yenidən cəhd edə bilərsiniz.',
       retry: 'Yenidən cəhd edin',
       wipeFailed:
-        'Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, bu, onu növbəti dəfə açanda başa çatacaq.',
+        'Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, hesabdan çıxma onu növbəti dəfə açanda başa çatacaq.',
       doneNotice: 'Hesabdan çıxdınız.',
     },
     unsynced: {

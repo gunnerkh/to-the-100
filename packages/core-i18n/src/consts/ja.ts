@@ -1635,10 +1635,10 @@ export const ja: TranslationResource = {
     mismatch: {
       title: 'このスマートフォンに、別のアカウントの情報があります',
       body: 'このスマートフォンにある情報は、今ログインしたアカウントではなく、以前ここで使われていたアカウントのものです。2つのアカウントの間で、情報は何も移動していません。以前のアカウントでログインするか、このスマートフォンの情報を削除して続けることができます。',
-      // Impersonal, never "you" (Dr. Fatima condition 4). Button names as Apple and Google localise them
-      // (「Appleでサインイン」, 「Googleでログイン」).
+      // Impersonal, never "you" (Dr. Fatima condition 4). App's one term ログイン, no quoted button labels
+      // (our buttons say 「Appleで続ける」; Fatima AZ/JA check 4 Dec).
       methodHint:
-        '{method, select, apple {以前のアカウントでは、「Appleでサインイン」が使われていました。} google {以前のアカウントでは、「Googleでログイン」が使われていました。} other {以前のアカウントでは、メールアドレスでのログインが使われていました。}}',
+        '{method, select, apple {以前のアカウントでは、Appleでのログインが使われていました。} google {以前のアカウントでは、Googleでのログインが使われていました。} other {以前のアカウントでは、メールアドレスでのログインが使われていました。}}',
       signInEarlier: '以前のアカウントでログイン',
       deleteData: 'このスマートフォンの情報を削除する',
       deleteTitle: 'このスマートフォンの情報を削除しますか？',
