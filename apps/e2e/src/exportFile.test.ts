@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { exportFileProblems, exportSettingsProblems, optionsFromClasses, pendingExportSettings, readLocalTableClasses } from './exportFile'
+import { exportFileProblems, exportSettingsKeys, optionsFromClasses, readLocalTableClasses } from './exportFile'
 
 // The export file checker (export test plan section 5) against F15 plan 4. The table list comes from platform-storage's
 // own classification, so a new local table makes the checker expect it in every export.
@@ -93,9 +93,12 @@ describe('exportFileProblems (F15 plan 4; PD4)', () => {
     [{ note: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig' }],
     [{ note: 'data:image/jpeg;base64,AAAA' }],
   ])('rejects secrets, tokens and raw data: %j', (extra) => {
+    // In a table row, not phone.settings: there any extra key already fails EF4, which would hide a broken secret check.
     const file = goodFile()
-    ;(file.phone as { settings: Record<string, unknown> }).settings = { ...(file.phone as { settings: Record<string, unknown> }).settings, ...extra }
-    expect(check(file).length).toBeGreaterThan(0)
+    const tables = (file.phone as { tables: Record<string, Array<Record<string, unknown>>> }).tables
+    tables.checkins = [{ ...tables.checkins?.[0], ...extra }]
+    const [key] = Object.keys(extra)
+    expect(check(file).some((problem) => problem.startsWith(`$.phone.tables.checkins[0].${key}:`))).toBe(true)
   })
 
   it('keeps dates and units as stored: ISO times, YYYY-MM-DD days, numbers for kg and cm', () => {
@@ -155,37 +158,73 @@ describe('no deleted rows in either export (#151, #153)', () => {
   })
 })
 
-// EF4 (export test plan): F15 plan 4 lists app lock, the Need help country and the check-in time as phone settings in
-// the export; #147 exports appLock only. Sulaman and Hirao: see the EF4 row for where the two values live today.
-describe('EF4: phone.settings has the Need help country and the check-in time', () => {
-  const settingsOf = (settings: Record<string, unknown>) => JSON.stringify({ ...goodFile(), phone: { tables: {}, settings } })
+// EF4 (export test plan; architecture 5.4.2 section 8a; decision 63): phone.settings is exactly appLock,
+// needHelpCountry and checkInTime. Since #168 and #171 these checks are part of exportFileProblems, so every file above
+// runs them too; this block names each rule.
+describe('EF4: phone.settings in every export', () => {
+  const withSettings = (settings: Record<string, unknown>) => ({ ...goodFile(), phone: { ...(goodFile().phone as object), settings } })
+  const settingsProblems = (settings: Record<string, unknown>) => check(withSettings(settings)).filter((problem) => problem.startsWith('phone.settings'))
 
-  it('the settings checker passes the full set and names each missing or malformed value', () => {
-    expect(exportSettingsProblems(settingsOf({ appLock: true, needHelpCountry: 'AZ', checkInTime: '07:30' }))).toEqual([])
-    expect(exportSettingsProblems(settingsOf({ appLock: true, needHelpCountry: null, checkInTime: '20:00' }))).toEqual([])
-    expect(exportSettingsProblems(settingsOf({ appLock: false, needHelpCountry: null, checkInTime: null }))).toEqual([])
-    expect(exportSettingsProblems(settingsOf({ appLock: false }))).toEqual([
+  it.each([
+    [{ appLock: true, needHelpCountry: 'AZ', checkInTime: '07:30' }],
+    [{ appLock: false, needHelpCountry: 'JP', checkInTime: '00:00' }],
+    [{ appLock: true, needHelpCountry: 'ZZ', checkInTime: '23:59' }],
+    [{ appLock: true, needHelpCountry: null, checkInTime: '20:00' }],
+    [{ appLock: false, needHelpCountry: null, checkInTime: null }],
+  ])('passes %j', (settings) => {
+    expect(check(withSettings(settings))).toEqual([])
+  })
+
+  it.each([
+    ['a country name', 'Azerbaijan'],
+    ['lower case', 'az'],
+    ['mixed case', 'Az'],
+    ['three letters', 'AZE'],
+    ['one letter', 'A'],
+    ['an empty string', ''],
+    ['a number', 31],
+    ['a locale', 'az-AZ'],
+  ])('rejects needHelpCountry as %s', (_label, needHelpCountry) => {
+    expect(settingsProblems({ appLock: false, needHelpCountry, checkInTime: '20:00' })).toEqual([
+      `phone.settings.needHelpCountry ${JSON.stringify(needHelpCountry)} is neither a two-letter capital country code (or ZZ) nor null`,
+    ])
+  })
+
+  it.each([['8pm'], ['7:30'], ['24:00'], ['12:60'], ['20:00:00'], [''], [1200]])('rejects checkInTime %j', (checkInTime) => {
+    expect(settingsProblems({ appLock: false, needHelpCountry: 'AZ', checkInTime })).toEqual([
+      `phone.settings.checkInTime ${JSON.stringify(checkInTime)} is neither HH:MM nor null`,
+    ])
+  })
+
+  it.each([['true'], [1], [null]])('rejects appLock %j', (appLock) => {
+    expect(settingsProblems({ appLock, needHelpCountry: 'AZ', checkInTime: '20:00' })).toEqual(['phone.settings.appLock is not true or false'])
+  })
+
+  it('names each missing key (the #147 file had appLock only)', () => {
+    expect(settingsProblems({ appLock: false })).toEqual(['phone.settings has no needHelpCountry (EF4)', 'phone.settings has no checkInTime (EF4)'])
+    expect(settingsProblems({})).toEqual([
+      'phone.settings.appLock is not true or false',
       'phone.settings has no needHelpCountry (EF4)',
       'phone.settings has no checkInTime (EF4)',
     ])
-    expect(exportSettingsProblems(settingsOf({ appLock: false, needHelpCountry: 'Azerbaijan', checkInTime: '8pm' }))).toEqual([
-      'phone.settings.needHelpCountry is neither a two-letter country code nor null',
-      'phone.settings.checkInTime is neither HH:MM nor null',
+  })
+
+  it.each([['reviewDay'], ['needHelpRegion'], ['language']])('rejects the extra key %s', (key) => {
+    expect(settingsProblems({ appLock: false, needHelpCountry: 'AZ', checkInTime: '20:00', [key]: 'x' })).toEqual([
+      `phone.settings has "${key}", which is not one of appLock, needHelpCountry, checkInTime (EF4)`,
     ])
   })
 
-  // The file today: the shape #147's buildExportDocument writes. Fails until EF4 is fixed.
+  it('needs phone.settings to be an object', () => {
+    expect(check({ ...goodFile(), phone: { ...(goodFile().phone as object), settings: null } })).toContain('phone.settings is missing')
+  })
+
+  // The app's ExportDocument type (Sulaman, #171) has exactly the keys the checker allows, so the two can't drift.
   const exportFlowSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'mobile', 'src', 'exportFlow.ts'), 'utf8')
   const settingsType = /settings:\s*\{([^}]*)\}/.exec(exportFlowSource)?.[1] ?? ''
 
-  it('reads the settings type from the app (so the pending case below is about the real file)', () => {
-    expect(settingsType).toContain('appLock')
-  })
-
-  // EF4 fixed in the app (Sulaman): ExportDocument.phone.settings has both keys. The two checks still live in
-  // exportSettingsProblems; moving them into exportFileProblems is in exportFile.ts, after Gunduz's #168 (which lets
-  // checkInTime be null) lands.
-  it('EF4: the export document type has needHelpCountry and checkInTime next to appLock', () => {
-    for (const key of pendingExportSettings) expect(settingsType, `ExportDocument.phone.settings has no ${key}`).toContain(key)
+  it('the app export document type has exactly the checked settings keys', () => {
+    const typeKeys = [...settingsType.matchAll(/(\w+)\s*:/g)].map((match) => match[1])
+    expect(typeKeys).toEqual([...exportSettingsKeys])
   })
 })
