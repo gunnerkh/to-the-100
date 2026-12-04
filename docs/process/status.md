@@ -47,6 +47,7 @@ Last updated: 4 December 2026, round 24 start (round 23 merged, PRs #152-#172; f
 5. **A real support email address** (needed before the hosted version).
 6. **Decide whether to make CI checks required on `main` again.**
 7. **Approve the "we'll delete your account for you" support process** (draft in #155).
+8. **Hire the mental-health advisor by 18 Dec** (decision 38; added 4 Dec, founder "Yes, add it"). Needed to finish the self-harm phrase lists and to verify the crisis lines and 112 before release.
 
 ### Round 23 (3 Dec, kept for reference)
 
