@@ -706,3 +706,24 @@ describe('onboarding screen 1 after an account deletion finished at start-up', (
     expect(screen.queryByTestId('onboarding.welcome.deletedNotice')).toBeNull()
   })
 })
+
+// Other-screens, "Sign out and the account mismatch screen": once on screen 1 after a sign-out or the mismatch delete.
+describe('onboarding screen 1 after a sign-out or the account mismatch delete', () => {
+  it.each([
+    ['signedOut', 'onboarding.welcome.signedOutNotice', "You're signed out."],
+    ['mismatchDone', 'onboarding.welcome.mismatchDoneNotice', "The earlier account's information is deleted from this phone."],
+  ] as const)('shows the %s notice once', async (notice, testID, text) => {
+    const takeWelcomeNotice = jest.fn(async () => notice)
+    await start({ services: { takeWelcomeNotice } })
+    expect(await screen.findByTestId(testID)).toHaveTextContent(text)
+    expect(screen.queryByTestId('onboarding.welcome.deletedNotice')).toBeNull()
+    expect(takeWelcomeNotice).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows nothing when there is no notice', async () => {
+    await start({ services: { takeWelcomeNotice: jest.fn(async () => null) } })
+    await screen.findByTestId('onboarding.welcome')
+    expect(screen.queryByTestId('onboarding.welcome.signedOutNotice')).toBeNull()
+    expect(screen.queryByTestId('onboarding.welcome.mismatchDoneNotice')).toBeNull()
+  })
+})

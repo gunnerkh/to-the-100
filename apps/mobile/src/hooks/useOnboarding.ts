@@ -36,6 +36,9 @@ export type OnboardingServices = {
   // True once after the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`
   // (other-screens 3). Reading it clears it. Left out: never shown.
   takeDeletedNotice?: () => Promise<boolean>
+  // Once after a sign-out (`signedOut`) or the account mismatch delete (`mismatchDone`): onboarding screen 1 shows that
+  // notice (other-screens, "Sign out and the account mismatch screen"). Reading it clears it. Left out: never shown.
+  takeWelcomeNotice?: () => Promise<'signedOut' | 'mismatchDone' | null>
 }
 
 export type OnboardingStatus = 'loading' | 'error' | 'ready'

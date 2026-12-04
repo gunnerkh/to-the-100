@@ -14,6 +14,8 @@ export {
   parkedEvents,
   quitPlanSyncTables,
   readBoundOwner,
+  readSyncedProvider,
+  syncedProviderKey,
   unparkAfterUpdate,
   weeklyReviewSyncTables,
 } from './appSync'
@@ -27,9 +29,11 @@ export {
   removeDeviceSettingsFrom,
   runLocalDataWipe,
   takeDeletedNotice,
+  takeWelcomeNotice,
+  welcomeNoticeKey,
   wipePendingKey,
 } from './localDataWipe'
-export type { LocalDataWipeSteps, PendingWipeSteps, WipeMarkerStore, WipeMode } from './localDataWipe'
+export type { LocalDataWipeSteps, PendingWipeSteps, WelcomeNotice, WipeMarkerStore, WipeMode } from './localDataWipe'
 export {
   createOutboxAdapter,
   createSyncStoreAdapter,

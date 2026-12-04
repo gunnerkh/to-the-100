@@ -1,0 +1,286 @@
+import { act, fireEvent, render as renderView, screen } from '@testing-library/react-native'
+import { createI18n } from '@tothe100/core-i18n'
+import type { ReactElement, ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { BackHandler } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { SignOutScreen, type SignOutScreenProps } from './components'
+import type { SignInMethod, SignOutSync, UnsyncedChanges } from './signOutFlow'
+
+// Other-screens, "Sign out and the account mismatch screen" (Halimat, Dr. Fatima 4 Dec); architecture 5.3.3 decided
+// 4 Dec. `countUnsyncedChanges` stands in for platform-sync's (Gunduz, round 25).
+
+const safeAreaMetrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }
+const i18n = createI18n({ language: 'en' })
+
+const Providers = ({ children }: { children: ReactNode }) => (
+  <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+    <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+  </SafeAreaProvider>
+)
+
+const render = (element: ReactElement) => renderView(element, { wrapper: Providers })
+
+type FakeOptions = { changes?: UnsyncedChanges; checkFails?: boolean; wipeFailures?: number }
+
+const fakeSync = ({ changes = { pending: 0, stuck: 0 }, checkFails = false, wipeFailures = 0 }: FakeOptions = {}) => {
+  let failuresLeft = wipeFailures
+  return {
+    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : {})),
+    countUnsyncedChanges: jest.fn(async () => changes),
+    wipe: jest.fn(async () => {
+      if (failuresLeft === 0) return
+      failuresLeft -= 1
+      throw new Error('disk')
+    }),
+  } satisfies SignOutSync
+}
+
+const renderScreen = async (variant: SignOutScreenProps['variant'], sync: SignOutSync, extra: Partial<SignOutScreenProps> = {}) => {
+  const props = { onClose: jest.fn(), onWiped: jest.fn(), onSignInEarlier: jest.fn(), ...extra }
+  await render(<SignOutScreen variant={variant} openSync={async () => sync} {...props} />)
+  return props
+}
+
+const pressAndWait = async (testID: string) => {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId(testID))
+  })
+}
+
+// Android Back: the screen's own listener is the last one added.
+const pressAndroidBack = () => {
+  const calls = (BackHandler.addEventListener as jest.Mock).mock.calls
+  const handler = calls[calls.length - 1]?.[1] as (() => boolean) | undefined
+  return handler?.()
+}
+
+beforeEach(() => {
+  jest.spyOn(BackHandler, 'addEventListener')
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+})
+
+describe('Sign out', () => {
+  it('ask: title, body, the settings line and the health app line, in that order', async () => {
+    await renderScreen('signOut', fakeSync())
+    expect(screen.getByTestId('me.signOut.title')).toHaveTextContent('Sign out on this phone?')
+    expect(screen.getByTestId('me.signOut.body')).toHaveTextContent('Everything in your account stays on our servers', { exact: false })
+    expect(screen.getByTestId('me.signOut.settingsLine')).toHaveTextContent('App lock, your Need help country', { exact: false })
+    expect(screen.getByTestId('me.signOut.healthAppLine')).toHaveTextContent(/^Nothing in (Apple Health|Health Connect) changes\.$/)
+  })
+
+  it('Cancel, ✕ and Back on ask leave without checking anything', async () => {
+    const sync = fakeSync()
+    const props = await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.cancel')
+    await pressAndWait('me.signOut.close')
+    expect(pressAndroidBack()).toBe(true)
+    expect(props.onClose).toHaveBeenCalledTimes(3)
+    expect(sync.signOut).not.toHaveBeenCalled()
+  })
+
+  it('nothing left: wipes and hands over to the welcome screen', async () => {
+    const sync = fakeSync()
+    const props = await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.confirm')
+    expect(sync.wipe).toHaveBeenCalledWith('signOut')
+    expect(props.onWiped).toHaveBeenCalledTimes(1)
+  })
+
+  it('pending only: one change, singular words, Try again, Sign out anyway and Cancel', async () => {
+    const sync = fakeSync({ changes: { pending: 1, stuck: 0 } })
+    await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.title')).toHaveTextContent("Some changes aren't in your account yet")
+    expect(screen.getByTestId('me.signOut.body')).toHaveTextContent("1 change hasn't reached your account yet.", { exact: false })
+    expect(screen.getByTestId('me.signOut.body')).toHaveTextContent('it is deleted from this phone', { exact: false })
+    expect(screen.queryByTestId('me.signOut.stuckLine')).toBeNull()
+    expect(screen.getByTestId('me.signOut.retry')).toBeTruthy()
+
+    await pressAndWait('me.signOut.retry')
+    expect(sync.signOut).toHaveBeenCalledTimes(2)
+    await pressAndWait('me.signOut.unsyncedCancel')
+    expect(screen.getByTestId('me.signOut.confirm')).toBeTruthy()
+  })
+
+  it('stuck only: the stuck title and line, no body, no Try again, Sign out anyway is the primary', async () => {
+    const sync = fakeSync({ changes: { pending: 0, stuck: 2 } })
+    const props = await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.title')).toHaveTextContent("Some changes can't reach your account")
+    expect(screen.queryByTestId('me.signOut.body')).toBeNull()
+    expect(screen.getByTestId('me.signOut.stuckLine')).toHaveTextContent("2 changes couldn't be saved to your account.", { exact: false })
+    expect(screen.queryByTestId('me.signOut.retry')).toBeNull()
+    await pressAndWait('me.signOut.anyway')
+    expect(props.onWiped).toHaveBeenCalledTimes(1)
+  })
+
+  it('both: the body counts pending and the stuck line counts stuck', async () => {
+    await renderScreen('signOut', fakeSync({ changes: { pending: 3, stuck: 1 } }))
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.title')).toHaveTextContent("Some changes aren't in your account yet")
+    expect(screen.getByTestId('me.signOut.body')).toHaveTextContent("3 changes haven't reached", { exact: false })
+    expect(screen.getByTestId('me.signOut.stuckLine')).toHaveTextContent("1 change couldn't be saved", { exact: false })
+  })
+
+  it('failed check: the failed line, nothing deleted, Try again checks again, Cancel leaves', async () => {
+    const sync = fakeSync({ checkFails: true })
+    const props = await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.failed')).toHaveTextContent('Nothing was deleted from this phone.', { exact: false })
+    expect(sync.wipe).not.toHaveBeenCalled()
+    await pressAndWait('me.signOut.failedRetry')
+    expect(sync.signOut).toHaveBeenCalledTimes(2)
+    await pressAndWait('me.signOut.failedCancel')
+    expect(props.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('wipe-failed: only Try again, no ✕, Back does nothing, Try again finishes the wipe', async () => {
+    const sync = fakeSync({ wipeFailures: 1 })
+    const props = await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.wipeFailed')).toHaveTextContent('Some of your information is still on this phone.', { exact: false })
+    expect(screen.queryByTestId('me.signOut.close')).toBeNull()
+    expect(screen.queryByTestId('me.signOut.failedCancel')).toBeNull()
+    expect(pressAndroidBack()).toBe(true)
+    expect(props.onClose).not.toHaveBeenCalled()
+
+    await pressAndWait('me.signOut.wipeFailedRetry')
+    expect(sync.signOut).toHaveBeenCalledTimes(1)
+    expect(sync.wipe).toHaveBeenCalledTimes(2)
+    expect(props.onWiped).toHaveBeenCalledTimes(1)
+  })
+
+  it('the checking line waits 300 ms, so a fast pass does not flash', async () => {
+    jest.useFakeTimers()
+    try {
+      const sync = fakeSync()
+      sync.signOut.mockImplementation(() => new Promise(() => undefined))
+      await renderScreen('signOut', sync)
+      await pressAndWait('me.signOut.confirm')
+      expect(screen.queryByText('Saving your latest changes to your account…')).toBeNull()
+      expect(screen.queryByTestId('me.signOut.close')).toBeNull()
+      await act(async () => {
+        jest.advanceTimersByTime(300)
+      })
+      expect(screen.getByText('Saving your latest changes to your account…')).toBeTruthy()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+})
+
+describe('This phone has information from another account', () => {
+  it('ask: no ✕, Back does nothing, nothing names the account', async () => {
+    const props = await renderScreen('accountMismatch', fakeSync())
+    expect(screen.getByTestId('me.accountMismatch.title')).toHaveTextContent('This phone has information from another account')
+    expect(screen.queryByTestId('me.accountMismatch.close')).toBeNull()
+    expect(pressAndroidBack()).toBe(true)
+    expect(props.onClose).not.toHaveBeenCalled()
+    expect(screen.queryByText(/@/)).toBeNull()
+  })
+
+  it.each([
+    ['apple', 'The earlier account used Sign in with Apple.'],
+    ['google', 'The earlier account used Sign in with Google.'],
+    ['email', 'The earlier account used an email address to sign in.'],
+  ] as const)('the method hint for %s, on ask only', async (method, text) => {
+    await renderScreen('accountMismatch', fakeSync({ changes: { pending: 1, stuck: 0 } }), { readSignInMethod: async () => method })
+    expect(await screen.findByTestId('me.accountMismatch.methodHint')).toHaveTextContent(text)
+    await pressAndWait('me.accountMismatch.deleteData')
+    expect(screen.queryByTestId('me.accountMismatch.methodHint')).toBeNull()
+    await pressAndWait('me.accountMismatch.deleteConfirm')
+    expect(screen.queryByTestId('me.accountMismatch.methodHint')).toBeNull()
+  })
+
+  it('no stored method (a phone bound before it was kept): no hint line at all', async () => {
+    await renderScreen('accountMismatch', fakeSync(), { readSignInMethod: async (): Promise<SignInMethod | null> => null })
+    await act(async () => undefined)
+    expect(screen.queryByTestId('me.accountMismatch.methodHint')).toBeNull()
+  })
+
+  it('a failed read of the method: no hint line', async () => {
+    await renderScreen('accountMismatch', fakeSync(), { readSignInMethod: async () => Promise.reject(new Error('locked')) })
+    await act(async () => undefined)
+    expect(screen.queryByTestId('me.accountMismatch.methodHint')).toBeNull()
+  })
+
+  it('confirm delete: ✕, Cancel and Back return to ask', async () => {
+    await renderScreen('accountMismatch', fakeSync())
+    await pressAndWait('me.accountMismatch.deleteData')
+    expect(screen.getByTestId('me.accountMismatch.title')).toHaveTextContent('Delete the information on this phone?')
+    await pressAndWait('me.accountMismatch.deleteCancel')
+    expect(screen.getByTestId('me.accountMismatch.signInEarlier')).toBeTruthy()
+    await pressAndWait('me.accountMismatch.deleteData')
+    await pressAndWait('me.accountMismatch.close')
+    expect(screen.getByTestId('me.accountMismatch.signInEarlier')).toBeTruthy()
+    await pressAndWait('me.accountMismatch.deleteData')
+    await act(async () => {
+      pressAndroidBack()
+    })
+    expect(screen.getByTestId('me.accountMismatch.signInEarlier')).toBeTruthy()
+  })
+
+  it('delete with nothing pending keeps the new session and lands on welcome', async () => {
+    const sync = fakeSync()
+    const props = await renderScreen('accountMismatch', sync)
+    await pressAndWait('me.accountMismatch.deleteData')
+    await pressAndWait('me.accountMismatch.deleteConfirm')
+    expect(sync.wipe).toHaveBeenCalledWith('keepSession')
+    expect(props.onWiped).toHaveBeenCalledTimes(1)
+  })
+
+  it('unsynced: "Sign in with the earlier account" first, no Try again, earlier-account words', async () => {
+    const sync = fakeSync({ changes: { pending: 2, stuck: 1 } })
+    const props = await renderScreen('accountMismatch', sync)
+    await pressAndWait('me.accountMismatch.deleteData')
+    await pressAndWait('me.accountMismatch.deleteConfirm')
+    expect(screen.getByTestId('me.accountMismatch.title')).toHaveTextContent("Some changes aren't in the earlier account yet")
+    expect(screen.getByTestId('me.accountMismatch.body')).toHaveTextContent("2 changes on this phone haven't reached the earlier account.", { exact: false })
+    expect(screen.getByTestId('me.accountMismatch.stuckLine')).toHaveTextContent('saved to the earlier account', { exact: false })
+    expect(screen.queryByTestId('me.accountMismatch.retry')).toBeNull()
+    expect(screen.queryByText(/sign out/i)).toBeNull()
+    await pressAndWait('me.accountMismatch.unsyncedSignIn')
+    expect(props.onSignInEarlier).toHaveBeenCalledTimes(1)
+    expect(sync.wipe).not.toHaveBeenCalled()
+  })
+
+  it('stuck only: the mismatch stuck title, no body, buttons unchanged', async () => {
+    await renderScreen('accountMismatch', fakeSync({ changes: { pending: 0, stuck: 1 } }))
+    await pressAndWait('me.accountMismatch.deleteData')
+    await pressAndWait('me.accountMismatch.deleteConfirm')
+    expect(screen.getByTestId('me.accountMismatch.title')).toHaveTextContent("Some changes can't reach the earlier account")
+    expect(screen.queryByTestId('me.accountMismatch.body')).toBeNull()
+    expect(screen.getByTestId('me.accountMismatch.stuckLine')).toHaveTextContent("1 change on this phone couldn't", { exact: false })
+    expect(screen.getByTestId('me.accountMismatch.unsyncedSignIn')).toBeTruthy()
+    expect(screen.getByTestId('me.accountMismatch.anyway')).toBeTruthy()
+  })
+
+  it('failed check: its own line, nothing deleted, Cancel returns to ask', async () => {
+    const sync = fakeSync({ checkFails: true })
+    await renderScreen('accountMismatch', sync)
+    await pressAndWait('me.accountMismatch.deleteData')
+    await pressAndWait('me.accountMismatch.deleteConfirm')
+    expect(screen.getByTestId('me.accountMismatch.failed')).toHaveTextContent("The information on this phone wasn't deleted", { exact: false })
+    await pressAndWait('me.accountMismatch.failedCancel')
+    expect(screen.getByTestId('me.accountMismatch.signInEarlier')).toBeTruthy()
+    expect(sync.wipe).not.toHaveBeenCalled()
+  })
+
+  it('wipe-failed: only Try again, which finishes the delete and keeps the session', async () => {
+    const sync = fakeSync({ wipeFailures: 1 })
+    const props = await renderScreen('accountMismatch', sync)
+    await pressAndWait('me.accountMismatch.deleteData')
+    await pressAndWait('me.accountMismatch.deleteConfirm')
+    expect(screen.getByTestId('me.accountMismatch.wipeFailed')).toHaveTextContent("Some of the earlier account's information is still on this phone.", {
+      exact: false,
+    })
+    expect(screen.queryByTestId('me.accountMismatch.close')).toBeNull()
+    await pressAndWait('me.accountMismatch.wipeFailedRetry')
+    expect(sync.wipe).toHaveBeenNthCalledWith(2, 'keepSession')
+    expect(props.onWiped).toHaveBeenCalledTimes(1)
+  })
+})

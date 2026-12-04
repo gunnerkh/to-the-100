@@ -277,6 +277,21 @@ const syncedUserKey = 'syncedUserId'
 export const readBoundOwner = (db: SqlDatabase): Promise<string | null> => createSyncStateRepository(db).get(syncedUserKey)
 
 /**
+ * How the bound owner signed in (`apple`, `google`, `email`), for the mismatch screen's method hint (other-screens 3,
+ * Dr. Fatima 4 Dec). Stored in `sync_state` on this phone only, never sent or logged; every wipe deletes it with the
+ * database. Never an email, name or relay address.
+ */
+export const syncedProviderKey = 'syncedProvider'
+
+const signInMethods = ['apple', 'google', 'email'] as const
+
+/** The stored sign-in method, or null when it is missing (phones bound before it was kept) or not one of the three. */
+export const readSyncedProvider = async (db: SqlDatabase): Promise<(typeof signInMethods)[number] | null> => {
+  const stored = await createSyncStateRepository(db).get(syncedProviderKey)
+  return signInMethods.find((method) => method === stored) ?? null
+}
+
+/**
  * Parked changes get another chance after an app update (architecture 5.3.2, decision 5): the new
  * version may accept what the old one sent wrongly. Once per version.
  */
