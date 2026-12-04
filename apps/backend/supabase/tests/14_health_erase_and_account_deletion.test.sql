@@ -69,6 +69,7 @@ select results_eq(
        ('public', 'events', 'user_id', false),
        ('public', 'extras', 'user_id', true),
        ('public', 'focus', 'user_id', true),
+       ('public', 'focus_days', 'user_id', true),
        ('public', 'food_days', 'user_id', true),
        ('public', 'health_daily', 'user_id', true),
        ('public', 'health_numbers', 'user_id', true),
