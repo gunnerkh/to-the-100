@@ -209,6 +209,14 @@ The founder said yes to Kataoka's recommendation C.
 |---|---|---|---|
 | 63 | "Another country" on the Need help screen | **"Another country" is remembered, stored as `ZZ`, and every open (manual or automatic) shows the [3.1 fallback](../design/need-help.md#31-which-countrys-list) until the person picks a country or "Use my phone's region".** | Showing a wrong country's number is worse than showing general help; this also follows the 30 Nov team rule that a saved choice lasts "until the user picks another country or Use my phone's region" ([need help 11](../design/need-help.md#11-team-decisions), item 1). The value (`needHelpCountry`: country code, `ZZ`, or null for the phone's region) stays on the phone only: not synced, no event; it is included in the user's own export as `phone.settings.needHelpCountry`. **Hirao confirmed `ZZ` fits EF4** (the export value stays a 2-letter code or null). Halimat updated need help 3.1, 6, 7.1 and test T14 (section 8); Sulaman builds; Malik tests T14. |
 
+## Version 1 gap check (4 Dec 2026)
+
+The founder said "Yes, that order" to founder decision 1 in Kataoka's [Version 1 gap check](v1-gap-check-2026-12-04.md).
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 64 | Order of the remaining P0 features | **Build focus days (F5), the automatic self-harm sheet (F13) and notifications (F16) next, in parallel; health numbers (F7) after.** **This replaces the order in decision 48 for the remaining features** (F8 and F15 are done). | The self-harm sheet is a launch blocker (need-help 4.3). Focus days drive our north-star metric (weekly acted users), and `focus.progress_days` is never counted today. Notifications need no developer accounts (local reminders only), so they are not blocked. Owners as in the gap check, round 25: Hirao (focus-day storage and rule), Gunduz (notifications package), Sulaman (self-harm sheet, with Dr. Fatima's draft English list), Malik (tests). F7 entry follows in round 26. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
