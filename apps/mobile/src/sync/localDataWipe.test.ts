@@ -11,6 +11,8 @@ import {
   removeDeviceSettingsFrom,
   runLocalDataWipe,
   takeDeletedNotice,
+  takeWelcomeNotice,
+  welcomeNoticeKey,
   wipePendingKey,
   type PendingWipeSteps,
 } from './localDataWipe'
@@ -96,12 +98,43 @@ describe('account deletion wipe (wipe-failed, then the next start)', () => {
     expect(marker.has(deletedNoticeKey)).toBe(false)
   })
 
-  it('a start-up finish of a sign-out or an account mismatch sets no notice', async () => {
+  it('a start-up finish of a sign-out or an account mismatch sets no deleted notice', async () => {
     for (const mode of ['signOut', 'keepSession']) {
       const { steps, marker } = fakeSteps(new Map([[wipePendingKey, mode]]))
       await finishPendingWipe(steps)
       expect(marker.has(deletedNoticeKey)).toBe(false)
     }
+  })
+})
+
+// Other-screens, "Sign out and the account mismatch screen": wipe-failed says "it finishes the next time you open it";
+// the welcome screen then says once which wipe finished.
+describe('the sign-out and mismatch notice on welcome', () => {
+  it.each([
+    ['signOut', 'signedOut'],
+    ['keepSession', 'mismatchDone'],
+  ] as const)('a start-up finish of %s sets %s once, after the device settings are gone', async (mode, notice) => {
+    const { steps, marker } = fakeSteps(new Map([[wipePendingKey, mode]]))
+    // A wipe that removes everything it knows: the notice must be written after it.
+    const removeDeviceSettings = async () => {
+      marker.delete(welcomeNoticeKey)
+    }
+    await finishPendingWipe({ ...steps, removeDeviceSettings })
+    expect(marker.has(wipePendingKey)).toBe(false)
+    expect(await takeWelcomeNotice(steps.marker)).toBe(notice)
+    expect(await takeWelcomeNotice(steps.marker)).toBeNull()
+  })
+
+  it('a wipe that finishes in the session sets no notice by itself (the screen sets it)', async () => {
+    const { steps, marker } = fakeSteps()
+    await runLocalDataWipe({ ...steps, stopSync: async () => undefined }, 'signOut')
+    expect(marker.has(welcomeNoticeKey)).toBe(false)
+  })
+
+  it('a stored value it does not know shows nothing and is cleared', async () => {
+    const { steps, marker } = fakeSteps(new Map([[welcomeNoticeKey, 'somethingNew']]))
+    expect(await takeWelcomeNotice(steps.marker)).toBeNull()
+    expect(marker.has(welcomeNoticeKey)).toBe(false)
   })
 })
 

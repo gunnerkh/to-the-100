@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { minTapTarget, spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -19,11 +19,13 @@ export type SnapFrameProps = {
   // Sticky footer: the one primary button and its secondary (snap-confirm 3, item 7).
   footer?: ReactNode
   testID: string
+  // Set to move screen-reader focus to the title when the state changes (with `useAnnounceOnShow`).
+  titleRef?: RefObject<ViewInstance | null>
 }
 
 // The Snap or say sheet: full height, so 200% text never truncates (snap-confirm 8). Everything scrolls except the
 // footer.
-export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, children, footer, testID }: SnapFrameProps) => {
+export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, children, footer, testID, titleRef }: SnapFrameProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -42,7 +44,7 @@ export const SnapFrame = ({ title, onClose, onBack, backLabel, backTestID, child
             <Ionicons name="arrow-back" size={26} color={themeColors.accent} />
           </Pressable>
         ) : null}
-        <View style={styles.title}>
+        <View ref={titleRef} accessible={titleRef ? true : undefined} accessibilityRole={titleRef ? 'header' : undefined} style={styles.title}>
           <AppText variant="question" testID={`${testID}.title`}>
             {title}
           </AppText>

@@ -10,15 +10,15 @@ import {
   createWeeklyReviewStateRepository,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
-import type { RpcCaller } from '@tothe100/platform-sync'
+import { countUnsyncedChanges, type RpcCaller } from '@tothe100/platform-sync'
 import { createMealLogStore } from '../mealLogStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
   bindAccount,
   boundInvoke,
-  countUnsynced,
   createAppSync,
+  localOnlyRecordTables,
   mealLogSyncTables,
   onAnyTableChanged,
   parkedEventName,
@@ -593,7 +593,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ unsynced: 0 })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0 })
     expect(server.pushes).toHaveLength(1)
   })
 
@@ -602,7 +602,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc } })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ unsynced: 1 })
+    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0 })
   })
 
   it('stops waiting for the last pass after the limit', async () => {
@@ -610,10 +610,10 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc }, signOutSyncLimitMs: 20 })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ unsynced: 1 })
+    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0 })
   })
 
-  it('counts parked changes and meal logs (food days), not product events', async () => {
+  it('counts parked changes as stuck and meal logs (food days) as pending, not product events', async () => {
     const outbox = createSyncOutboxRepository(db)
     const record = (id: string) => ({ id, updatedAt: now().toISOString(), deleted: false, deviceId: 'phone' })
     await outbox.enqueue('checkins', record('a'), 'insert')
@@ -621,18 +621,28 @@ describe('sign-out (architecture 5.3.3)', () => {
     await outbox.enqueue('events', record('c'), 'insert')
     await outbox.park([{ table: 'checkins', id: 'a' }])
 
-    expect(await countUnsynced(db, outbox)).toBe(2)
+    expect(await countUnsyncedChanges(outbox, { db, tables: localOnlyRecordTables })).toEqual({ pending: 1, stuck: 1 })
   })
 
-  it('counts live rows of a table listed as not syncing yet (none today: food days sync since #65)', async () => {
+  it('a parked change reaches the sign-out warning as stuck', async () => {
+    const rpc: RpcCaller = jest.fn(async () => Promise.reject(new TypeError('Network request failed')))
+    const sync = await open({ backend: { auth: fakeAuth(), rpc } })
+    await saveMood(sync, 3)
+    const outbox = createSyncOutboxRepository(db)
+    await outbox.park((await outbox.peek(100)).map(({ table, id }) => ({ table, id })))
+
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 1 })
+  })
+
+  it('counts live rows of a table listed as not syncing yet as stuck (none today: food days sync since #65)', async () => {
     const sync = await open({ backend: null })
     await saveMood(sync, 3)
     const outbox = createSyncOutboxRepository(db)
     await outbox.discard((await outbox.peek(100)).map(({ table, id }) => ({ table, id })))
 
-    expect(await countUnsynced(db, outbox)).toBe(0)
+    expect(await countUnsyncedChanges(outbox, { db, tables: localOnlyRecordTables })).toEqual({ pending: 0, stuck: 0 })
     // Stand-in for a local-only table: its live rows are lost on sign-out, so they count.
-    expect(await countUnsynced(db, outbox, ['checkins'])).toBe(1)
+    expect(await countUnsyncedChanges(outbox, { db, tables: ['checkins'] })).toEqual({ pending: 0, stuck: 1 })
   })
 
   it('wipes in order: marker, stop sync, sign out, database and key, notifications, app lock setting, marker cleared', async () => {

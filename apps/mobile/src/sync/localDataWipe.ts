@@ -45,6 +45,17 @@ export type WipeMode = 'signOut' | 'deleteAccount' | 'keepSession'
  */
 export const deletedNoticeKey = 'tothe100.deleted-notice.v1'
 
+/**
+ * Which notice onboarding screen 1 shows once after a sign-out (`account.signOut.doneNotice`) or the mismatch delete
+ * (`account.mismatch.doneNotice`) (other-screens, "Sign out and the account mismatch screen"). Set after the wipe, in
+ * the session or by the start-up finish, so the wipe never removes it. Holds only the notice's name: no id, no data.
+ */
+export const welcomeNoticeKey = 'tothe100.welcome-notice.v1'
+
+export type WelcomeNotice = 'signedOut' | 'mismatchDone'
+
+const welcomeNotices: readonly WelcomeNotice[] = ['signedOut', 'mismatchDone']
+
 /** The part of secure storage the marker needs (platform-storage's `expoSecureKeyStore` in the app). */
 export type WipeMarkerStore = {
   getItem: (key: string) => Promise<string | null>
@@ -124,7 +135,9 @@ export const finishPendingWipe = async (steps: PendingWipeSteps): Promise<boolea
     await steps.marker.removeItem(wipePendingKey)
     return true
   }
-  await finish(steps, mode)
+  await finishBeforeMarker(steps, mode)
+  await steps.marker.setItem(welcomeNoticeKey, mode === 'keepSession' ? 'mismatchDone' : 'signedOut')
+  await steps.marker.removeItem(wipePendingKey)
   return true
 }
 
@@ -133,4 +146,12 @@ export const takeDeletedNotice = async (store: Pick<WipeMarkerStore, 'getItem' |
   if ((await store.getItem(deletedNoticeKey)) === null) return false
   await store.removeItem(deletedNoticeKey)
   return true
+}
+
+/** Reads and clears the sign-out or mismatch notice: the notice once after that wipe, otherwise null. */
+export const takeWelcomeNotice = async (store: Pick<WipeMarkerStore, 'getItem' | 'removeItem'>): Promise<WelcomeNotice | null> => {
+  const stored = await store.getItem(welcomeNoticeKey)
+  if (stored === null) return null
+  await store.removeItem(welcomeNoticeKey)
+  return welcomeNotices.find((notice) => notice === stored) ?? null
 }
