@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Version | 1 |
+| Version | 2 (4 Dec 2026, round 24: section 6 now holds the 9 Delete my account rows as they are in the app, with the brief, questions N1-N4 and a comment sheet). 1 (3 Dec 2026: Need help rows 1-5) |
 | Owner | Seima (localisation). Health wording also goes to Dr. Fatima; English questions to Halimat; locale-file fixes to Seima and test changes to Sulaman |
-| Last updated | 3 December 2026 |
-| Strings | **5 rows** (section 3): the Need help country picker and the "Another country" line (PR #171, decision 63), inventory rows 670-674, all in the app's locale files. **Plus section 6:** the 9 Delete my account drafts carried over from [batch 6 section 9](native-review-batch-6.md#9-next-delete-my-account-new-states-drafts-en-signed-off-3-dec) with questions N1-N4, unchanged |
-| Status | Rows 1-5 are `seima-reviewed` at most. **Nothing is native-approved.** |
-| Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 3 section 9](native-review-batch-3.md#9-need-help-four-new-lines) (earlier Need help lines), [batch 6](native-review-batch-6.md), [glossary](../process/glossary.md) G44, G93, G109, [string inventory](string-inventory.md) rows 670-674, [need-help 3.1, 7.1 and 11](../design/need-help.md), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
+| Last updated | 4 December 2026 |
+| Strings | **14 rows.** Section 3: the Need help country picker and the "Another country" line (PR #171, decision 63), inventory rows 670-674, rows 1-5. Section 6: the Delete my account receipt states (#148), inventory rows 675-683, rows 6-14, **now in `az.ts` and `ja.ts`** (round 24). Rounds 23-24 added no other new AZ/JA text: the quit-plan screen (#166/#167 were sync changes) uses the strings already in [batch 5](native-review-batch-5.md), and the Export my data row is in [batch 6](native-review-batch-6.md) |
+| Status | Rows 1-5 are `seima-reviewed` at most. Rows 6-14 are in the files and **awaiting Dr. Fatima's AZ/JA check**. **Nothing is native-approved.** |
+| Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 3 section 9](native-review-batch-3.md#9-need-help-four-new-lines) (earlier Need help lines), [batch 6](native-review-batch-6.md) (section 9: first drafts of rows 6-14), [glossary](../process/glossary.md) G44, G74, G93, G109, [string inventory](string-inventory.md) rows 670-683, [need-help 3.1, 7.1 and 11](../design/need-help.md), [other-screens section 3](../design/other-screens.md#3-delete-my-account-f15), [Dr. Fatima's sign-off](../compliance/receipt-registration-check-2026-12-02.md) section 6, [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
 
-This is the seventh set of strings for our two native reviewers. It is short, and it is on the **Need help** screen, so it matters more than its size suggests.
+This is the seventh set of strings for our two native reviewers. It has two parts: the **Need help** screen (section 3), and three new situations when **deleting an account** can't finish in one go (section 6). Both are read at difficult moments, so they matter more than their size suggests.
 
 The person can now choose which country's help the screen shows, and the app remembers it: a country, "Another country", or "Use my phone's region" (go back to automatic). When "Another country" is saved, the screen shows general help (call your local emergency number, 112 in many countries, and a link to a helpline directory) with one line on top saying why.
 
@@ -71,7 +71,8 @@ The list opens after "Change country". "Use my phone's region" is first, the cou
 
 - **Malik:** screenshot rows 3, 4 and 5 at 200% on 360 × 800 in AZ and JA (test T14 b and c). Row 5 and the two links must sit under the directory button without scrolling at default text.
 - **Sulaman:** `apps/mobile/src/needHelp.test.tsx` line 387 still matches the old English (`/Showing help for another country\./`); it needs the new text. I haven't edited tests.
-- **Dr. Fatima:** rows 3-5 are HW; any reviewer change comes to you with a back-translation.
+- **Dr. Fatima:** rows 3-5 are HW; any reviewer change comes to you with a back-translation. Rows 6-14 (section 6) are in `az.ts` and `ja.ts` and need your AZ/JA check **before** this batch goes to the reviewers; look hardest at rows 10-11 (the promise) and row 9.
+- **Malik:** rows 6-14 at 200% on 360 × 800 in AZ (row 11 and the row 13 button are the longest); the reviewers will need screenshots of the three states, since they can't reach them on their own.
 - **Glossary:** proposed **G111** "Use my phone's region" = AZ "Telefonun region ayarından istifadə edin", JA 「スマートフォンの地域設定を使う」 (avoid AZ "yer", "məkan" (location), JA 「現在地」 (GPS location)). I'll add it as `proposed` in the next glossary update; the AZ word waits for Q1.
 
 ### 5.1 Strings that most need the native reviewer
@@ -82,15 +83,69 @@ The list opens after "Change country". "Use my phone's region" is first, the cou
 
 ---
 
-## 6. Carried over: Delete my account, new states
+## 6. Delete my account: sign-in needed, Keep my account, and the email route
 
-The nine rows N-1 to N-9 and questions N1-N4 in [batch 6 section 9](native-review-batch-6.md#9-next-delete-my-account-new-states-drafts-en-signed-off-3-dec) belong to this batch. Review them there; they are unchanged. They are still drafts, not in `az.ts` or `ja.ts`.
+These nine lines are only in the signed-in version of the app. They appear when deleting an account can't finish in one go:
+- **Sign-in needed:** the person's sign-in ran out before they tapped "Try again". Title "Hesabınız silinmədi" / 「アカウントは削除されませんでした」 (already reviewed), then row 6, and the buttons row 7 and "İndi yox" / 「あとで」.
+- **Keep my account:** the app couldn't tell whether the account was deleted; the person decides to keep it after all. One tap (row 8), then a short message at the bottom of the screen (row 9).
+- **Email route:** the server refuses more delete attempts, so the app offers email (rows 10, 12, 13) and, later, a page on our website (rows 11, 14).
+
+The English is final (Halimat), and Dr. Fatima signed it off on 3 Dec with one change: row 9 now says the reminders stop, with the same "finish" verb as row 6. The AZ and JA are my drafts from [batch 6 section 9](native-review-batch-6.md#9-next-delete-my-account-new-states-drafts-en-signed-off-3-dec), unchanged, and are now in the app. **Dr. Fatima checks them before you do; if she changes anything, I update this table first.**
+
+### 6.1 Brief for these rows
+
+1. **Neutral, no pressure either way.** Keeping the account must not sound like relief ("good choice"), and deleting must not sound like loss. No AZ "təəssüf", "itirəcəksiniz"; no JA 「残念」「失われます」.
+2. **Row 9 only stops the reminders.** It must never read as "you can't delete your account any more": the person can still delete it from Me.
+3. **Rows 10 and 11 contain a promise from the company** ("we'll delete your account for you"). It must be clear and firm, and polite.
+4. **`{supportEmail}` is an email address** (for example support@…). AZ never adds an ending to it: "ünvanına" carries the case. Keep it as one piece so it can be copied.
+5. **Rows 6, 9, 10, 11 are HW and LEGAL.** Give an **English back-translation** for every change.
+6. **Where to see it:** only in a test build, signed in. Malik can show you each state on a phone.
+
+### 6.2 Rows
+
+Prefix `me.privacy.deleteAccount.`. Existing words reused: "Yenidən cəhd edin" / 「もう一度試す」, "İndi yox" / 「あとで」 (G74), "Daxil olun" / 「ログイン」 (sign-in screens), "{email} ünvanına" (email sign-in), 「当社の」 (our), 「お知らせ」 (reminders).
+
+| # | Key | English | AZ now | JA now | Seima's review | Proposed fix | Context | Length | Flags | Pri |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | `.signInAgainBody` | Sign in again to finish deleting your account. | Hesabınızı silməyi başa çatdırmaq üçün yenidən daxil olun. | アカウントの削除を完了するには、もう一度ログインしてください。 | Same "finish" verb as row 9. No word for "session", "token" or "expired" | — | Body under "Your account wasn't deleted" | 46 / 58 / 30 | HW, LEGAL | 2 |
+| 7 | `.signIn` | Sign in | Daxil olun | ログインする | **N1.** Button verb | — | Primary button under row 6 | 7 / 10 / 6 | — | 3 |
+| 8 | `.keepAccount` | Keep my account | Hesabım qalsın | アカウントを残す | **N2.** AZ first person ("let my account stay"); JA same as the button on the confirm step | — | Next to "Try again", same size, neither stronger | 15 / 14 / 8 | LEGAL | 2 |
+| 9 | `.keptToast` | We'll stop reminding you to finish deleting your account. | Hesabınızı silməyi başa çatdırmaq barədə sizə artıq xatırlatmayacağıq. | アカウントの削除を完了するよう、今後はお知らせしません。 | **N3.** Back-translations: AZ "We won't remind you any more about finishing deleting your account."; JA "We won't notify you from now on to finish deleting your account." JA is a plain statement, no apology | — | Short message after row 8, on Privacy and data; in the app only, never a notification | 57 / 70 / 27 | HW, LEGAL | 1 |
+| 10 | `.capBody` | This can't be finished from the app, and nothing was changed. Email us at {supportEmail} and we'll delete your account for you. | Hesabın silinməsini tətbiqdən başa çatdırmaq mümkün deyil və heç nə dəyişmədi. {supportEmail} ünvanına yazın, hesabınızı biz siləcəyik. | アプリからは削除を完了できません。何も変更されていません。{supportEmail}までメールでご連絡いただければ、こちらでアカウントを削除します。 | **N4.** "This" named as "the deleting" in both. Back-translation (AZ and JA): "Deleting the account can't be finished from the app, and nothing was changed. Write to {supportEmail} and we will delete your account." | — | Body under "Your account wasn't deleted"; buttons row 13 and "Not now" | 128 / 140 / 72 + address | HW, LEGAL, PZ | 1 |
+| 11 | `.capBodyWeb` | This can't be finished from the app, and nothing was changed. You can delete your account on our website, or email us at {supportEmail}. | Hesabın silinməsini tətbiqdən başa çatdırmaq mümkün deyil və heç nə dəyişmədi. Hesabınızı saytımızda silə və ya {supportEmail} ünvanına yaza bilərsiniz. | アプリからは削除を完了できません。何も変更されていません。アカウントは当社のウェブサイトで削除できます。{supportEmail}までメールでご連絡いただくこともできます。 | First sentence as row 10. JA split so it doesn't run on | — | Replaces row 10 once our website has a deletion page | 136 / 152 / 81 + address. AZ up to 5 lines at 200% | HW, LEGAL, PZ, LEN | 1 |
+| 12 | `.emailSubject` | Delete my To-the-100 account | To-the-100 hesabımın silinməsi | To-the-100アカウントの削除依頼 | Subject line of the email the person sends us, in their voice. Brand untranslated | — | Filled in the mail app; our support team reads it | 28 / 30 / 18 | PZ | 3 |
+| 13 | `.emailUs` | Email us | Bizə e-poçtla yazın | メールで連絡する | **N4.** "e-poçtla" says how (not a chat) | — | Button; opens the mail app | 8 / 19 (+138%) / 8. Wraps at 200%, never cut | LEN | 2 |
+| 14 | `.openWebDelete` | Open the deletion page | Hesabı silmə səhifəsini açın | アカウント削除のページを開く | Names whose deletion | — | Button, only with row 11. Offline it shows "Needs internet" | 22 / 28 / 14 | LEN | 3 |
+
+### 6.3 Questions for these rows
+
+| Q | Rows | Language | Question |
+|---|---|---|---|
+| N1 | 7 | JA | 「ログインする」 here, while the sign-in screen's button says 「ログイン」. Fine as a pair, or should both be 「ログイン」? |
+| N2 | 8 | AZ, JA | AZ "Hesabım qalsın" (first person) next to "Yenidən cəhd edin" (Siz imperative): does the pair read naturally, and are both equally neutral? The confirm step says "Hesab qalsın" (no "my"): one style for both? JA 「アカウントを残す」 next to 「もう一度試す」: equally neutral? |
+| N3 | 9 | AZ, JA | (a) Could anyone read it as "you can't delete your account any more"? (b) AZ "…barədə sizə artıq xatırlatmayacağıq": natural, or is "Hesabınızın silinməsini başa çatdırmağı artıq xatırlatmayacağıq" better? (c) JA 「今後はお知らせしません」: neutral, not cold, not an apology? |
+| N4 | 10, 11, 13 | AZ, JA | AZ "hesabınızı biz siləcəyik": natural and clearly a promise? AZ "e-poçtla yazın" or "məktub yazın": which do people of 50-70 say? JA 「こちらでアカウントを削除します」: polite enough for a promise from the company, or 「削除いたします」? |
+
+### 6.4 Rows that depend on each other
+
+| If a reviewer changes… | …then also change | Why |
+|---|---|---|
+| The "finish" verb in row 6 or 9 | The other one | Dr. Fatima's condition: the two lines read as the same request |
+| Row 10, first sentence | Row 11, first sentence | Same words |
+| Row 8 (AZ style) | The confirm step's "Hesab qalsın" (inventory row 616) and the quit plan's "Plan qalsın" | One style for "keep" buttons |
+| Row 13 (AZ "e-poçt") | Nothing else yet; the sign-in screens say "e-poçt" too | One word for email |
+
+### 6.5 Strings in this section that most need the native reviewer
+
+1. Rows 10 and 11: the promise to delete by email (a legal right and a promise from the company).
+2. Row 9 and row 8: neutral, no relief, no pressure; row 9 never "closed for good".
+3. Row 6: plain words for an expired sign-in.
 
 ---
 
 ## 7. Comment sheet
 
-Same as [batch 1](native-review-batch-1.md#how-to-return-comments): one line per row you want to comment on. Rows you don't list count as `OK`. Write `OK`, `→ new text` with a reason, or `?` with a question. Answer Q1-Q4 (and N1-N4) by number. Give an English back-translation for every **HW** row you change.
+Same as [batch 1](native-review-batch-1.md#how-to-return-comments): one line per row you want to comment on. Rows you don't list count as `OK`. Write `OK`, `→ new text` with a reason, or `?` with a question. Answer Q1-Q4 and N1-N4 by number. Give an English back-translation for every **HW** row you change (rows 3-6 and 9-11).
 
 | # or Q | AZ native | AZ back-translation (HW rows) | JA native | JA back-translation (HW rows) |
 |---|---|---|---|---|
