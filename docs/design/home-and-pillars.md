@@ -155,7 +155,7 @@ An empty circle means "not yet today", never "missed". "No circle" means we have
 
 | State | Content | Tap |
 |---|---|---|
-| Active | "This week's focus · Activity" (secondary) · the action, body bold ("Walk 20 minutes after lunch") · 8 pt progress bar · "3 of 5 days" | Focus detail ("Change focus") |
+| Active | "This week's focus · Activity" (secondary) · the action, body bold ("Walk 20 minutes after lunch") · 8 pt progress bar · "3 of 5 days" | [Focus detail](focus-detail.md) ("Done today", "Change focus") |
 | Saved in today's weekly review (review day, after "Save my week") | The new focus, with "Starts tomorrow" (`home.focus.startsTomorrow`) in place of the bar and count ([weekly review 8](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker)) | Focus detail |
 | First day of a focus | Same, with "0 of 5 days · starts today" and an empty bar | Focus detail |
 | Target reached | Full bar · "5 of 5 days · done for this week". No praise word, no confetti, no colour change | Focus detail |
