@@ -188,7 +188,8 @@ describe('focus days from sync (pull)', () => {
       pulled('remote-1'),
       pulled('remote-2', { deleted: true, weekStart: null, day: null, action: null, source: null, markedOn: null }),
     ])
-    expect((await repository.listFocusDays(week)).map((row) => row.id)).toEqual(['fd-1', 'remote-1'])
+    // Oldest day first is the contract; rows of the same day come in no promised order.
+    expect((await repository.listFocusDays(week)).map((row) => row.id).sort()).toEqual(['fd-1', 'remote-1'])
     expect(await storedRow('focus_days', 'remote-2')).toMatchObject({ deleted: 1, day: null, action: null })
   })
 
