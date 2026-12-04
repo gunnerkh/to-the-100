@@ -9,7 +9,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 ## Product
 - [Product requirements (PRD)](product/prd.md): what Version 1 does and why
 - [Decisions log](product/decisions-log.md): every founder decision, newest at the bottom
-- User stories with acceptance criteria: [Weekly review and focus](product/stories/weekly-review.md) (F5; behaviour level, aligned with Halimat's build spec); [Privacy and account](product/stories/privacy-and-account.md) (F15 and quit day 1; mapped to Dr. Fatima's F15 checklist IDs)
+- User stories with acceptance criteria: [Weekly review and focus](product/stories/weekly-review.md) (F5; behaviour level, aligned with Halimat's build spec); [Privacy and account](product/stories/privacy-and-account.md) (F15 and quit day 1; mapped to Dr. Fatima's F15 checklist IDs); [Notifications](product/stories/notifications.md) (F16, local reminders only, NT1-NT7)
 
 ## Scoring
 - [Scoring spec](scoring/scoring-spec.md): exact formula per pillar, missing-data rule, rolling windows, levels, trends, config and test cases (draft, needs advisor sign-off)
@@ -33,7 +33,7 @@ These docs are the single source of truth for the product. Start with the PRD.
 
 ## Process
 - [Team](process/team.md): the eight named Claude Code agents (PM, tech lead, mobile, backend and AI, design, QA, clinical and compliance, localisation) and how to talk to them
-- [Test strategy](qa/test-strategy.md): test levels, edge cases and what each PR needs · [Device test sheet](qa/device-test-sheet.md) · [End-to-end tests (Maestro)](qa/e2e.md): running the flows locally, the test ID convention and the CI proposal · [Running the iOS suite from Terminal](qa/ios-maestro-from-terminal.md) (for the founder)
+- [Test strategy](qa/test-strategy.md): test levels, edge cases and what each PR needs · [Device test sheet](qa/device-test-sheet.md) · [End-to-end tests (Maestro)](qa/e2e.md): running the flows locally, the test ID convention and the CI proposal · [Running the iOS suite from Terminal](qa/ios-maestro-from-terminal.md) (for the founder) · Round 25: [Self-harm sheet test plan](qa/self-harm-sheet-test-plan.md) · [Focus days test plan](qa/focus-days-test-plan.md) · [Need help screen-reader checklist](qa/need-help-screen-reader-checklist.md)
 - [Pull request checklist](process/pr-checklist.md): what every PR must pass before merging (three self-review passes, testing, language, health wording, privacy, accessibility, scoring, AI, backend, release). Short version: `.github/pull_request_template.md`
 
 ## Localisation
