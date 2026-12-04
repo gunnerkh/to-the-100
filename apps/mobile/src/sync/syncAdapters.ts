@@ -5,6 +5,7 @@ import {
   type ConsentSyncRecord,
   type ConsentSyncRepository,
   type FoodDayRepository,
+  type FocusDaysRepository,
   type FoodDaySyncRecord,
   type SyncOutboxEntry,
   type SyncOutboxRepository,
@@ -15,6 +16,7 @@ import {
 } from '@tothe100/platform-storage'
 import {
   syncTables,
+  toFocusDaySyncRecord,
   toTobaccoSyncRecord,
   type Outbox,
   type OutboxEntry,
@@ -183,6 +185,7 @@ export const localSyncTables = ({
   foodDays,
   weekly,
   tobacco,
+  focusDays,
 }: {
   /** The consent market row; syncs without the health-data consent (platform-storage createUserSettingsRepository). */
   userSettings?: UserSettingsRepository
@@ -196,6 +199,8 @@ export const localSyncTables = ({
    * platform-sync's `toTobaccoSyncRecord` drops a row this app cannot hold (an unknown status, a plan without a date).
    */
   tobacco?: TobaccoRepository
+  /** The counted focus days (architecture 5.3.6): a health table, edit mode, no natural key. */
+  focusDays?: FocusDaysRepository
 }): LocalSyncTables => ({
   ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
@@ -205,6 +210,7 @@ export const localSyncTables = ({
   periodic_answers: localSyncTable(weekly.periodicAnswers, toPeriodicAnswerSyncRecord),
   focus: localSyncTable(weekly.focus, toFocusSyncRecord),
   ...(tobacco ? { tobacco: localSyncTable(tobacco, toTobaccoSyncRecord) } : {}),
+  ...(focusDays ? { focus_days: localSyncTable(focusDays, toFocusDaySyncRecord) } : {}),
 })
 
 // The consent market, then consent decisions, before every other table: platform-sync's `firstTables` (architecture

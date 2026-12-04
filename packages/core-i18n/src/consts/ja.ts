@@ -449,6 +449,7 @@ export const ja: TranslationResource = {
       startsTomorrow: '明日から',
       pick: '今週の小さな一歩を選びましょう。',
       choose: '目標を選ぶ',
+      change: '目標を変更する',
       a11yLabel: '今週の目標、{area}。{progress}。',
     },
     areas: {
@@ -601,6 +602,10 @@ export const ja: TranslationResource = {
       otherArea: 'ほかの分野を選ぶ',
       save: '保存して終了',
       saveFocus: '保存',
+      changeTitle: '今週の目標を変更',
+      changeTitleNext: '来週の目標を変更',
+      changeHelper: '新しい目標は今日から始まります。すでに記録した日はそのまま残ります。',
+      changeHelperTomorrow: '新しい目標は明日から始まります。',
       savedToast: { sat: '1週間を保存しました。来週の土曜日にまた。', sun: '1週間を保存しました。来週の日曜日にまた。', mon: '1週間を保存しました。来週の月曜日にまた。' },
     },
     areaPicker: {
@@ -624,10 +629,35 @@ export const ja: TranslationResource = {
       cigarettes: '先週は1日に何本くらい吸いましたか？',
     },
   },
+  // NEEDS NATIVE REVIEW: Sulaman's drafts for focus detail (round 26), for Seima after Dr. Fatima's EN sign-off.
+  focusDetail: {
+    doneToday: '今日できた',
+    doneYesterday: '昨日できた',
+    countedToday: '今日の分を記録しました',
+    countedTodaySteps: '歩数から今日の分を記録しました',
+    countedYesterday: '昨日の分を記録しました',
+    undo: '取り消す',
+    undoTodayA11y: '今日の分を取り消す',
+    undoYesterdayA11y: '昨日の分を取り消す',
+    announceCounted: '記録しました。{progress}',
+    announceUndone: '取り消しました。{progress}',
+    howTap: 'できた日は「今日できた」をタップしてください。',
+    howSteps: '{steps}歩以上の日は自動で記録されます。「今日できた」をタップしても記録できます。',
+    howOnce: 'できたら「今日できた」をタップしてください。',
+    until: '{date}まで',
+    daysCounted: '記録した日：{days}',
+    daySeparator: '、',
+    headerA11y: '今週の目標、{area}。{action}。',
+    saveError: '保存できませんでした。もう一度お試しください。',
+    loadError: '目標を読み込めませんでした。もう一度お試しください。',
+    nextSavedToast: '来週の目標：{action}',
+    alcoholCaution: '毎日お酒を飲む場合は、完全にやめる前に医師か薬剤師に相談してください。',
+  },
   // NEEDS NATIVE REVIEW: focus library drafts (Sulaman).
   focusIdea: {
     activity: {
       walkAfterDinner: '夕食後に10分歩く',
+      steps: '1日7,000歩以上',
       walkAfterLunch: '昼食後に20分歩く',
       moveEveryHour: '1時間ごとに数分立って体を動かす',
     },
@@ -652,7 +682,7 @@ export const ja: TranslationResource = {
       trySomething: 'クラブや教室、サークルに参加してみる',
     },
     alcohol: {
-      oneMoreFreeDay: '今週、お酒を飲まない日を1日増やす',
+      oneMoreFreeDay: 'お酒を飲まない日',
       smallerGlass: '小さめのグラスを選ぶ',
       waterBetween: 'お酒の合間に水を1杯',
     },

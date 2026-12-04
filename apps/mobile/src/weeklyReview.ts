@@ -483,13 +483,26 @@ export const focusToSave = (
     suggested,
     hasActiveQuitPlan = false,
     offer,
-  }: { focusWeekStart: string; current: FocusRecord | null; suggested: PillarId | null; hasActiveQuitPlan?: boolean; offer?: IdeaOffer },
+    countsFrom,
+    canKeep = true,
+  }: {
+    focusWeekStart: string
+    current: FocusRecord | null
+    suggested: PillarId | null
+    hasActiveQuitPlan?: boolean
+    offer?: IdeaOffer
+    // A change of focus inside a week that already has one: the first day that counts (architecture 5.3.6).
+    countsFrom?: string | null
+    // false in the picker's change mode: nothing ticked saves nothing (focus-detail 7).
+    canKeep?: boolean
+  },
 ): FocusInput | null => {
-  const carried = canCarryFocusForward(current, hasActiveQuitPlan, offer) ? { pillar: current.pillar, action: current.action } : null
+  const carried = canKeep && canCarryFocusForward(current, hasActiveQuitPlan, offer) ? { pillar: current.pillar, action: current.action } : null
   const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : carried
   if (!chosen) return null
   const dismissed = suggested !== null && suggested !== chosen.pillar ? [suggested] : []
-  return { weekStart: focusWeekStart, pillar: chosen.pillar, action: chosen.action, progressDays: 0, dismissedPillars: dismissed }
+  const focus = { weekStart: focusWeekStart, pillar: chosen.pillar, action: chosen.action, progressDays: 0, dismissedPillars: dismissed }
+  return countsFrom === undefined ? focus : { ...focus, countsFrom }
 }
 
 // ---- Skipped week (section 12) -----------------------------------------------------------------------------

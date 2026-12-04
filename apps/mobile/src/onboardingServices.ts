@@ -38,6 +38,7 @@ import {
   createRefreshSession,
 } from './deletionReceipts'
 import { clearExportFolder } from './exportServices'
+import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
@@ -345,6 +346,19 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables),
     },
   )
+}
+
+// Counted focus days (architecture 5.3.6, migration 13), in the same encrypted database. Each write is queued for sync
+// and asks for a pass. A pull from another phone, or a health erase, reads them again (focus detail, Home's card).
+export const openAppFocusDaysStore = async (): Promise<FocusDaysStore> => {
+  const sync = await openAppSync()
+  return createFocusDaysStore(sync.focusDays, {
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onSaved: () => sync.request('recordSaved'),
+    onExternalChange: onAnyTableChanged(sync, ['focus_days']),
+  })
 }
 
 // The tobacco answer and the quit plan (architecture 6.3, migration 11), in the same encrypted database, with the

@@ -1,55 +1,10 @@
-import type { FocusClock, FocusDay, FocusDayMeasures, FocusWeek, NewFocusDay } from '@tothe100/core-scoring'
+import type { FocusClock, FocusDayMeasures, FocusWeek } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInAnswers, FocusRecord } from '@tothe100/platform-storage'
 import { addDays, checkInDayFor, dateOf, isMorningWindow } from './checkInAnswers'
 import { alcoholCaution, focusIdeaById, reviewDayOptions, weeklyReviewConfig, type FocusIdea } from './consts'
 import type { ReviewDay } from './onboardingAnswers'
 import { currentFocusFor } from './weeklyReview'
-
-/**
- * Where the phone keeps counted focus days (architecture 5.3.6). The names match Gunduz's `focusDaysRepository` in
- * platform-storage, so the app switches to it without changing callers. Each write is queued for sync there.
- */
-export type FocusDaysStore = {
-  /** The live rows of one focus week. */
-  listFocusDays: (weekStart: string) => Promise<FocusDay[]>
-  /** Inserts the rows (the store adds the ids) and returns them as stored. */
-  insertFocusDays: (rows: readonly NewFocusDay[]) => Promise<FocusDay[]>
-  /** Undo: tombstones the rows. */
-  tombstoneFocusDays: (ids: readonly string[]) => Promise<void>
-}
-
-export type MemoryFocusDaysStore = FocusDaysStore & { rows: FocusDay[]; failNextWrite: boolean }
-
-/** In-memory store, for tests and until the phone storage lands (gunduz-focus-days-phone). */
-export const createMemoryFocusDaysStore = (initial: readonly FocusDay[] = [], newId: () => string = createCounterId()): MemoryFocusDaysStore => {
-  const store: MemoryFocusDaysStore = {
-    rows: [...initial],
-    failNextWrite: false,
-    listFocusDays: async (weekStart) => store.rows.filter((row) => row.weekStart === weekStart),
-    insertFocusDays: async (rows) => {
-      failIfAsked()
-      const stored = rows.map((row) => ({ ...row, id: newId() }))
-      store.rows = [...store.rows, ...stored]
-      return stored
-    },
-    tombstoneFocusDays: async (ids) => {
-      failIfAsked()
-      store.rows = store.rows.filter((row) => !ids.includes(row.id))
-    },
-  }
-  const failIfAsked = () => {
-    if (!store.failNextWrite) return
-    store.failNextWrite = false
-    throw new Error('write failed')
-  }
-  return store
-}
-
-function createCounterId(): () => string {
-  let count = 0
-  return () => `focus-day-${(count += 1)}`
-}
 
 /** The focus rule's clock from the screen's last refresh time (5.3.6): the buttons never change under a finger. */
 export const focusClockFor = (refreshedAt: Date): FocusClock => ({ today: checkInDayFor(refreshedAt), inMorningWindow: isMorningWindow(refreshedAt) })
@@ -61,8 +16,7 @@ export const nextReviewDayOnOrAfter = (day: string, reviewDay: ReviewDay): strin
 
 /**
  * The focus week of a live focus row (architecture 5.3.6): from its start to the day before the next row starts, else
- * to the next review day; at most 10 days (H8). `countsFrom` stays null until the phone stores `focus.counts_from`
- * (Gunduz); a change of focus writes a new row that starts today, so nothing counts twice meanwhile.
+ * to the next review day; at most 10 days (H8). `countsFrom` is set by a change of focus ("Make it my focus").
  */
 export const focusWeekFor = (row: FocusRecord, rows: readonly FocusRecord[], reviewDay: ReviewDay, idea: FocusIdea): FocusWeek => {
   const nextStart = rows
@@ -71,7 +25,7 @@ export const focusWeekFor = (row: FocusRecord, rows: readonly FocusRecord[], rev
     .sort()[0]
   const lastDay = nextStart ? addDays(nextStart, -1) : nextReviewDayOnOrAfter(row.weekStart, reviewDay)
   const maxLastDay = addDays(row.weekStart, weeklyReviewConfig.focusWeekMaxDays - 1)
-  return { weekStart: row.weekStart, lastDay: lastDay < maxLastDay ? lastDay : maxLastDay, action: row.action, countsFrom: null, targetDays: idea.targetDays }
+  return { weekStart: row.weekStart, lastDay: lastDay < maxLastDay ? lastDay : maxLastDay, action: row.action, countsFrom: row.countsFrom ?? null, targetDays: idea.targetDays }
 }
 
 /** What focus detail and Home show for "this week's focus" today (H8 and focus-detail S7, S8). */
@@ -107,4 +61,23 @@ export const hasRecentStepsFor = (health: HealthCoverageReport | null, today: st
 export const needsAlcoholCautionFor = (answersFor: (day: string) => Pick<CheckInAnswers, 'drinks'> | null, today: string): boolean => {
   const days = Array.from({ length: alcoholCaution.windowDays }, (_, index) => addDays(today, -index))
   return days.filter((day) => (answersFor(day)?.drinks ?? 0) > 0).length >= alcoholCaution.minDrinkDays
+}
+
+/**
+ * Where a focus chosen outside the weekly review is saved (focus-detail 7, area detail 13, architecture 5.3.6). With a
+ * focus already running this week its row is replaced and counting starts today (`countsFrom`); the old action's days
+ * stay stored but no longer count. `forTomorrow` (S7) replaces next week's row, which has nothing counted yet.
+ */
+export const focusSlotFor = (
+  rows: readonly FocusRecord[],
+  today: string,
+  forTomorrow = false,
+): { weekStart: string; countsFrom: string | null; current: FocusRecord | null } => {
+  if (forTomorrow) {
+    const tomorrow = addDays(today, 1)
+    return { weekStart: tomorrow, countsFrom: null, current: rows.find((row) => row.weekStart === tomorrow) ?? null }
+  }
+  const current = currentFocusFor(rows, today)
+  if (!current) return { weekStart: today, countsFrom: null, current: null }
+  return { weekStart: current.weekStart, countsFrom: current.weekStart < today ? today : null, current }
 }

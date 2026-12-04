@@ -6,6 +6,7 @@ import { expoSecureKeyStore } from '@tothe100/platform-storage'
 import {
   AppLockProvider,
   CheckInProvider,
+  FocusDaysProvider,
   MealLogProvider,
   OnboardingProvider,
   PendingDeleteReminder,
@@ -26,6 +27,7 @@ import {
   markDeletedNotice,
   onAppServicesReset,
   openAppCheckInStore,
+  openAppFocusDaysStore,
   openAppMealLogStore,
   openAppOnboardingStore,
   openAppQuitPlanStore,
@@ -101,6 +103,7 @@ const RootLayout = () => {
               {/* Outside the check-in: the score reads the quit plan, ended on its anniversary first (6.3). */}
               <QuitPlanProvider openStore={openAppQuitPlanStore}>
                 <CheckInProvider openStore={openAppCheckInStore}>
+                  <FocusDaysProvider openStore={openAppFocusDaysStore}>
                   <MealLogProvider openStore={openAppMealLogStore}>
                     <StatusBar style="auto" />
                     <Stack screenOptions={{ headerShown: false }}>
@@ -119,6 +122,7 @@ const RootLayout = () => {
                           step, so the edge swipe is off rather than leaving the whole review. */}
                       <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />
                       <Stack.Screen name="focus-picker" options={{ gestureEnabled: false }} />
+                      <Stack.Screen name="focus" />
                       {/* Area detail, Why this matters and How your score works: pushed, Back and the edge swipe pop (pillar-detail 2.2). */}
                       <Stack.Screen name="area/[pillar]/index" />
                       <Stack.Screen name="area/[pillar]/why" />
@@ -133,6 +137,7 @@ const RootLayout = () => {
                     </Stack>
                     <QuitPlanToastHost />
                   </MealLogProvider>
+                  </FocusDaysProvider>
                 </CheckInProvider>
               </QuitPlanProvider>
             </WeeklyReviewProvider>

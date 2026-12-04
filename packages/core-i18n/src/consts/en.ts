@@ -452,6 +452,7 @@ export const en = {
       startsTomorrow: 'Starts tomorrow',
       pick: 'Pick one small step for this week.',
       choose: 'Choose a focus',
+      change: 'Change focus',
       a11yLabel: "This week's focus, {area}. {progress}.",
     },
     areas: {
@@ -610,6 +611,10 @@ export const en = {
       otherArea: 'Choose another area',
       save: 'Save my week',
       saveFocus: 'Save',
+      changeTitle: "Change this week's focus",
+      changeTitleNext: "Change next week's focus",
+      changeHelper: 'Your new focus starts today. Days already counted stay counted.',
+      changeHelperTomorrow: 'Your new focus starts tomorrow.',
       savedToast: { sat: 'Week saved. See you next Saturday.', sun: 'Week saved. See you next Sunday.', mon: 'Week saved. See you next Monday.' },
     },
     areaPicker: {
@@ -634,11 +639,37 @@ export const en = {
       cigarettes: 'About how many cigarettes a day last week?',
     },
   },
+  // Focus detail (docs/design/focus-detail.md 9). Signed off by Dr. Fatima, 4 Dec 2026 (rulings 5.2-5.4); `alcoholCaution`
+  // is her draft safety note (compliance 6.4, advisor item D4). Never "missed", "streak", "goal", "left", praise or "!".
+  focusDetail: {
+    doneToday: 'Done today',
+    doneYesterday: 'Done yesterday',
+    countedToday: 'Counted for today',
+    countedTodaySteps: 'Counted for today from your steps',
+    countedYesterday: 'Counted for yesterday',
+    undo: 'Undo',
+    undoTodayA11y: 'Undo today',
+    undoYesterdayA11y: 'Undo yesterday',
+    announceCounted: 'Counted. {progress}',
+    announceUndone: 'Not counted. {progress}',
+    howTap: 'On each day you do it, tap Done today.',
+    howSteps: 'Counts by itself on days with {steps} steps or more. You can also tap Done today.',
+    howOnce: "When you've done it, tap Done today.",
+    until: 'Until {date}',
+    daysCounted: 'Days counted: {days}',
+    daySeparator: ', ',
+    headerA11y: "This week's focus, {area}. {action}.",
+    saveError: "Couldn't save that. Try again.",
+    loadError: "Couldn't load your focus. Try again.",
+    nextSavedToast: "Next week's focus: {action}",
+    alcoholCaution: 'If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely.',
+  },
   // Focus library (scoring spec 9: "a short list of starter actions in the content file"). Draft ideas until
   // core-content exists; Halimat and Dr. Fatima to review. Ids are stored in focus.action, never this text.
   focusIdea: {
     activity: {
       walkAfterDinner: 'A 10-minute walk after dinner',
+      steps: '7,000 steps or more in a day',
       walkAfterLunch: 'Walk 20 minutes after lunch',
       moveEveryHour: 'Get up and move for a few minutes every hour',
     },
@@ -663,7 +694,7 @@ export const en = {
       trySomething: 'Try a club, class or group',
     },
     alcohol: {
-      oneMoreFreeDay: 'One more alcohol-free day this week',
+      oneMoreFreeDay: 'An alcohol-free day',
       smallerGlass: 'Choose a smaller glass',
       waterBetween: 'A glass of water between drinks',
     },

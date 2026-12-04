@@ -21,9 +21,10 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return '/quit-plan/date'
     case 'quitPlan':
       return '/quit-plan'
+    case 'focusDetail':
+      return '/focus'
     case 'areasToAdd':
     case 'connectedData':
-    case 'focusDetail':
       return { pathname: '/not-built', params: { target: link.to } }
   }
 }
