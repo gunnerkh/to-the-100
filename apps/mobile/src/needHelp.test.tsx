@@ -403,8 +403,9 @@ describe('the saved country (11.1, T14)', () => {
         }),
     )
     await renderHelp({ region: 'GB', readSavedCountry })
-    await fireEvent.press(screen.getByTestId('needHelp.country.change'))
-    await fireEvent.press(screen.getByTestId('needHelp.country.option.az'))
+    // Screen-reader focus is still held (up to 300 ms) while the read is pending; a tap works all the same.
+    await fireEvent.press(screen.getByTestId('needHelp.country.change', { includeHiddenElements: true }))
+    await fireEvent.press(screen.getByTestId('needHelp.country.option.az', { includeHiddenElements: true }))
     await act(async () => {
       answer('JP')
     })
@@ -535,6 +536,67 @@ describe('ZZ and the saved country in memory (founder, 3 Dec)', () => {
     await waitFor(() => expect(services.readSavedCountry).toHaveBeenCalled())
     expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
     expect(screen.getByTestId('needHelp.emergency.call')).toBeTruthy()
+  })
+
+  // need-help.md 3.1 step 2, section 6 and T14 (d): a saved value that can't be read as a choice counts as nothing saved.
+  describe('an unreadable or invalid saved value (T14 (d))', () => {
+    const invalidValues = ['X1', 'usa', '', 'jp', 'XX', 'DE', '{"country":"JP"}', '\u0000\u00ff garbage']
+
+    it.each(invalidValues)('%j with the phone region covered: the phone region\'s list, without the "another country" line', async (stored) => {
+      await renderHelp(memoryServices(memoryStore([[needHelpCountryKey, stored]]), 'GB'))
+      expect(screen.getByTestId('needHelp.state.lines')).toBeTruthy()
+      expect(screen.getByText('Samaritans')).toBeTruthy()
+      expect(screen.queryByTestId('needHelp.country.otherShowing')).toBeNull()
+      expect(screen.getByTestId('needHelp.emergency.call')).toBeTruthy()
+    })
+
+    it.each(invalidValues)('%j with the phone region unknown: the 3.1 fallback without the "another country" line', async (stored) => {
+      await renderHelp(memoryServices(memoryStore([[needHelpCountryKey, stored]]), null))
+      expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
+      expect(screen.queryByTestId('needHelp.country.otherShowing')).toBeNull()
+      expect(screen.getByTestId('needHelp.emergency.call')).toBeTruthy()
+    })
+
+    it('read later by the async read (the synchronous read failed): still the phone region, on this open and the next', async () => {
+      const store = memoryStore([[needHelpCountryKey, 'X1']])
+      const memory = createSavedCountryMemory(store, () => {
+        throw new Error('keychain busy')
+      })
+      const change: Partial<NeedHelpServices> = { region: 'GB', savedCountryNow: memory.now, readSavedCountry: jest.fn(memory.read), saveCountry: jest.fn(memory.save) }
+      await renderHelp(change)
+      await waitFor(() => expect(memory.now()).toBeNull())
+      expect(screen.getByText('Samaritans')).toBeTruthy()
+      await screen.unmount()
+
+      await renderHelp(change)
+      expect(screen.getByText('Samaritans')).toBeTruthy()
+      expect(screen.queryByTestId('needHelp.country.otherShowing')).toBeNull()
+    })
+
+    it('a storage error on both reads with the region unknown: the 3.1 fallback, never a blank screen or an error', async () => {
+      const memory = createSavedCountryMemory(
+        {
+          ...memoryStore(),
+          getItem: async () => Promise.reject(new Error('keychain')),
+        },
+        () => {
+          throw new Error('keychain')
+        },
+      )
+      await renderHelp({ region: null, savedCountryNow: memory.now, readSavedCountry: jest.fn(memory.read) })
+      await act(async () => undefined)
+      expect(screen.getByTestId('needHelp.state.notCovered')).toBeTruthy()
+      expect(screen.queryByTestId('needHelp.country.otherShowing')).toBeNull()
+      expect(screen.getByTestId('needHelp.emergency.call')).toBeTruthy()
+    })
+
+    it('only a covered country or ZZ counts as saved, and only those are ever written', async () => {
+      expect(await readNeedHelpCountry(memoryStore([[needHelpCountryKey, 'XX']]))).toBeNull()
+      expect(await readNeedHelpCountry(memoryStore([[needHelpCountryKey, 'AZ']]))).toBe('AZ')
+      const store = memoryStore([[needHelpCountryKey, 'AZ']])
+      await writeNeedHelpCountry(store, 'XX')
+      expect(store.secure.has(needHelpCountryKey)).toBe(false)
+    })
   })
 
   // need-help.md 3.1 "Read once, never switch under a thumb", T14 (e); Hirao's #171 review.
