@@ -1599,37 +1599,65 @@ export const ja: TranslationResource = {
       },
     },
   },
-  // FOR SEIMA: English copies of new keys (architecture 5.3.3, draft English); please translate.
-  // Sign-out and the account mismatch screen (architecture 5.3.3). Gunduz's draft English from the copy in 5.3.3;
-  // Halimat writes the final text, Dr. Fatima checks the wording on deletion. New, not in the inventory yet.
+  // NEEDS NATIVE (LEGAL) REVIEW. Sign-out and the account mismatch screen (architecture 5.3.3). Seima's JA of
+  // Halimat's final English (other-screens, 4 Dec 2026; Dr. Fatima signed off the English 4 Dec; her JA check
+  // pending). Inventory rows 684-699. 「ログイン」「ログアウト」 as `onboarding.signIn`; "our servers" 「当社のサーバー」 and
+  // "welcome screen" 「最初の画面」 as `deleteAccount`. "Removes" (comes back) = 「取り除く」; "deletes" (gone) = 「削除」.
+  // No plural forms in JA: one `other` branch; 「その変更」 covers one and many.
   account: {
-    signOutRow: 'Sign out',
+    signOutRow: 'ログアウト',
     signOut: {
-      title: 'Sign out?',
-      body: 'Your data stays in your account and is removed from this phone.',
-      confirm: 'Sign out',
-      cancel: 'Cancel',
-      checking: 'Saving your latest answers to your account…',
-      working: 'Removing your data from this phone…',
-      failed: "Signing out didn't finish. Try again.",
-      retry: 'Try again',
+      title: 'このスマートフォンでログアウトしますか？',
+      body: 'アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。',
+      settingsLine:
+        'アプリのロック、「困ったときは」で選んだ国、お知らせの時間は、このスマートフォンにだけ保存されています。そのため、ログインしたあと、もう一度設定することになります。それまで、このスマートフォンではお知らせが止まります。',
+      healthAppLine: '{healthApp}のデータは何も変わりません。',
+      confirm: 'ログアウト',
+      cancel: 'キャンセル',
+      checking: '最新の変更をアカウントに保存しています…',
+      working: 'ログアウトして、このスマートフォンから情報を取り除いています…',
+      failed: 'ログアウトを完了できませんでした。このスマートフォンからは何も削除されていません。もう一度お試しください。',
+      retry: 'もう一度試す',
+      wipeFailed:
+        'ログアウトを完了できませんでした。一部の情報が、まだこのスマートフォンに残っています。「もう一度試す」をタップすると完了します。アプリを閉じた場合は、次に開いたときに完了します。',
+      doneNotice: 'ログアウトしました。',
     },
     unsynced: {
-      title: "Some answers aren't in your account yet",
-      body: "{count, plural, one {# answer hasn't} other {# answers haven't}} reached your account yet. If you sign out now, they are deleted from this phone.",
-      retry: 'Try again',
-      confirm: 'Sign out anyway',
-      cancel: 'Cancel',
+      title: 'アカウントにまだ保存されていない変更があります',
+      body: '{count, plural, other {#件の変更}}が、まだアカウントに届いていません。インターネット接続を確認してから、「もう一度試す」をタップしてください。今ログアウトすると、その変更はこのスマートフォンから削除されます。この操作は取り消せません。',
+      stuckTitle: 'アカウントに届かない変更があります',
+      stuckLine:
+        '{count, plural, other {#件の変更}}を、アカウントに保存できませんでした。もう一度試しても解決しませんが、アプリを更新すると解決することがあります。今ログアウトすると、その変更はこのスマートフォンから削除されます。この操作は取り消せません。',
+      retry: 'もう一度試す',
+      confirm: 'それでもログアウトする',
+      cancel: 'キャンセル',
     },
     mismatch: {
-      title: 'This phone has data from another account',
-      body: 'The answers on this phone belong to a different account from the one you just signed in with.',
-      signInEarlier: 'Sign in with the earlier account',
-      deleteData: 'Delete the data on this phone',
-      deleteTitle: 'Delete the data on this phone?',
-      deleteBody: 'Answers already in the earlier account stay there. Then you continue with the account you just signed in with.',
-      deleteConfirm: 'Delete and continue',
-      deleteUnsyncedConfirm: 'Delete anyway',
+      title: 'このスマートフォンに、別のアカウントの情報があります',
+      body: 'このスマートフォンにある情報は、今ログインしたアカウントではなく、以前ここで使われていたアカウントのものです。2つのアカウントの間で、情報は何も移動していません。以前のアカウントでログインするか、このスマートフォンの情報を削除して続けることができます。',
+      // Impersonal, never "you" (Dr. Fatima condition 4). App's one term ログイン, no quoted button labels
+      // (our buttons say 「Appleで続ける」; Fatima AZ/JA check 4 Dec).
+      methodHint:
+        '{method, select, apple {以前のアカウントでは、Appleでのログインが使われていました。} google {以前のアカウントでは、Googleでのログインが使われていました。} other {以前のアカウントでは、メールアドレスでのログインが使われていました。}}',
+      signInEarlier: '以前のアカウントでログイン',
+      deleteData: 'このスマートフォンの情報を削除する',
+      deleteTitle: 'このスマートフォンの情報を削除しますか？',
+      deleteBody:
+        'この操作で、To-the-100がこのスマートフォンに保存したデータがすべて削除されます。以前のアカウントにすでにあるものは、当社のサーバーにそのまま残ります。そのあとは、今ログインしたアカウントで続けられ、そのアカウントの情報がこのスマートフォンに届きます。',
+      deleteConfirm: '削除して続ける',
+      checking: 'このスマートフォンの情報を確認しています…',
+      unsyncedTitle: '以前のアカウントにまだ届いていない変更があります',
+      unsyncedBody:
+        'このスマートフォンにある{count, plural, other {#件の変更}}が、まだ以前のアカウントに届いていません。残したい場合は、以前のアカウントでログインしてください。今削除すると、その変更はこのスマートフォンから削除されます。この操作は取り消せません。',
+      stuckTitle: '以前のアカウントに届かない変更があります',
+      stuckLine:
+        'このスマートフォンにある{count, plural, other {#件の変更}}を、以前のアカウントに保存できませんでした。以前のアカウントでログインして、アプリを更新すると、解決することがあります。今削除すると、その変更はこのスマートフォンから削除されます。この操作は取り消せません。',
+      deleteUnsyncedConfirm: 'それでも削除する',
+      working: 'このスマートフォンの情報を削除しています…',
+      failed: 'このスマートフォンの情報は削除されておらず、何も変更されていません。もう一度お試しください。',
+      wipeFailed:
+        '以前のアカウントの情報の一部が、まだこのスマートフォンに残っています。「もう一度試す」をタップすると、削除が完了します。アプリを閉じた場合は、次に開いたときに完了します。',
+      doneNotice: '以前のアカウントの情報を、このスマートフォンから削除しました。',
     },
   },
 }

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Version | 2 (4 Dec 2026, round 24: section 6 now holds the 9 Delete my account rows as they are in the app, with the brief, questions N1-N4 and a comment sheet). 1 (3 Dec 2026: Need help rows 1-5) |
+| Version | 3 (4 Dec 2026: section 8, rows 15-19, the five sign-out lines Dr. Fatima changed in her AZ/JA check, inventory rows 685, 686, 688, 690, 695). 2 (4 Dec 2026, round 24: section 6 now holds the 9 Delete my account rows as they are in the app, with the brief, questions N1-N4 and a comment sheet). 1 (3 Dec 2026: Need help rows 1-5) |
 | Owner | Seima (localisation). Health wording also goes to Dr. Fatima; English questions to Halimat; locale-file fixes to Seima and test changes to Sulaman |
 | Last updated | 4 December 2026 |
-| Strings | **14 rows.** Section 3: the Need help country picker and the "Another country" line (PR #171, decision 63), inventory rows 670-674, rows 1-5. Section 6: the Delete my account receipt states (#148), inventory rows 675-683, rows 6-14, **now in `az.ts` and `ja.ts`** (round 24). Rounds 23-24 added no other new AZ/JA text: the quit-plan screen (#166/#167 were sync changes) uses the strings already in [batch 5](native-review-batch-5.md), and the Export my data row is in [batch 6](native-review-batch-6.md) |
+| Strings | **19 rows.** Section 8: five sign-out lines (rows 15-19), in the files, Fatima AZ/JA check passed 4 Dec (changes applied). Section 3: the Need help country picker and the "Another country" line (PR #171, decision 63), inventory rows 670-674, rows 1-5. Section 6: the Delete my account receipt states (#148), inventory rows 675-683, rows 6-14, **now in `az.ts` and `ja.ts`** (round 24). Rounds 23-24 added no other new AZ/JA text: the quit-plan screen (#166/#167 were sync changes) uses the strings already in [batch 5](native-review-batch-5.md), and the Export my data row is in [batch 6](native-review-batch-6.md) |
 | Status | Rows 1-5 are `seima-reviewed` at most. Rows 6-14 are in the files and **awaiting Dr. Fatima's AZ/JA check**. **Nothing is native-approved.** |
 | Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 3 section 9](native-review-batch-3.md#9-need-help-four-new-lines) (earlier Need help lines), [batch 6](native-review-batch-6.md) (section 9: first drafts of rows 6-14), [glossary](../process/glossary.md) G44, G74, G93, G109, [string inventory](string-inventory.md) rows 670-683, [need-help 3.1, 7.1 and 11](../design/need-help.md), [other-screens section 3](../design/other-screens.md#3-delete-my-account-f15), [Dr. Fatima's sign-off](../compliance/receipt-registration-check-2026-12-02.md) section 6, [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
 
@@ -150,3 +150,28 @@ Same as [batch 1](native-review-batch-1.md#how-to-return-comments): one line per
 | # or Q | AZ native | AZ back-translation (HW rows) | JA native | JA back-translation (HW rows) |
 |---|---|---|---|---|
 | | | | | |
+
+---
+
+## 8. Sign out: the five lines Dr. Fatima changed
+
+Me → "Hesabdan çıxın" / 「ログアウト」 opens a confirm step; rows 15-16 are its text, rows 17-18 show while signing out and if it stops half way. Row 19 is on the "another account" screen (the phone holds an earlier account's information). English is final (Halimat, signed off by Dr. Fatima 4 Dec). Dr. Fatima checked my AZ/JA on 4 Dec and changed these five; **the text below is hers, now in `az.ts` / `ja.ts`.** The other sign-out rows (inventory 684-699) passed her check and come in a later batch. "Removes" (comes back when you sign in) is AZ "bu telefondan çıxarır" / JA 「取り除く」; "deletes" (gone) is "silir" / 「削除」: keep the two apart.
+
+| # | Key | English | AZ now | JA now | Dr. Fatima's reason | Context | Length | Flags | Pri |
+|---|---|---|---|---|---|---|---|---|---|
+| 15 | `account.signOut.body` | Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen. | Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Tətbiq isə məlumatlarınızı bu telefondan çıxarır və ilk dəfə açdığınız kimi yenidən başlayır. | (unchanged) アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。 | AZ was "götürür", which can read as "the app takes (collects) your information" | Confirm step body | 190 / about 180 / about 90 | LEGAL | 1 |
+| 16 | `account.signOut.settingsLine` | App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | Tətbiq kilidi, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma vaxtınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır. | (unchanged) | AZ was one long sentence with "yenidən … təzədən"; now three short ones | Under row 15 | 185 / about 210 / about 105. AZ may reach 7-8 lines at 200% | LEGAL, GL G44, G104, LEN | 1 |
+| 17 | `account.signOut.working` | Signing out and removing your information from this phone… | Hesabdan çıxılır və məlumatlarınız bu telefondan çıxarılır… | (unchanged) | Same verb as row 15 | Spinner label | 58 / 59 / 30 | — | 3 |
+| 18 | `account.signOut.wipeFailed` | Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it finishes the next time you open it. | Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, hesabdan çıxma onu növbəti dəfə açanda başa çatacaq. | (unchanged) | AZ was "bu, onu", where neither "it" was clear; now the subject is named ("signing out"), as the delete version says "silmə onu" | Shown if removal stops half way | 170 / about 215 / about 90 | LEGAL, LEN | 1 |
+| 19 | `account.mismatch.methodHint` | {method, select, apple {The earlier account used Sign in with Apple.} google {The earlier account used Sign in with Google.} other {The earlier account used an email address to sign in.}} | (unchanged) | {method, select, apple {以前のアカウントでは、Appleでのログインが使われていました。} google {以前のアカウントでは、Googleでのログインが使われていました。} other {以前のアカウントでは、メールアドレスでのログインが使われていました。}} | JA quoted 「Appleでサインイン」 / 「Googleでログイン」, labels not in our app (our buttons say 「Appleで続ける」), and mixed two verbs; now one term, no quotes | Hint under the "another account" title; never "you" | about 45 / 40 / 30 per branch | LEGAL, PZ | 2 |
+
+### 8.1 Questions for these rows
+
+| Q | Rows | Language | Question |
+|---|---|---|---|
+| S1 | 15, 17 | AZ | "məlumatlarınızı bu telefondan çıxarır" / "çıxarılır": clearly "takes off this phone, comes back later", and clearly different from "silir" (deletes)? |
+| S2 | 16 | AZ | Three short sentences: natural, or too choppy? Is "quracaqsınız" (you'll set up) right for app lock and a reminder time, or "təyin edəcəksiniz"? |
+| S3 | 18 | AZ | "hesabdan çıxma onu … başa çatacaq": natural, or would "tətbiq hesabdan çıxmanı … başa çatdıracaq" read better? |
+| S4 | 19 | JA | 「Appleでのログイン」 without quotes: clear that it means the Apple button? Natural for someone of 65? |
+
+Rows 15, 16 and 18 are LEGAL: give an English back-translation for any change, for Dr. Fatima. If row 15's verb changes, change row 17 too.

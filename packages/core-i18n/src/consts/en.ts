@@ -1654,36 +1654,64 @@ export const en = {
       },
     },
   },
-  // Sign-out and the account mismatch screen (architecture 5.3.3). Gunduz's draft English from the copy in 5.3.3;
-  // Halimat writes the final text, Dr. Fatima checks the wording on deletion. New, not in the inventory yet.
+  // Sign-out and the account mismatch screen (architecture 5.3.3). Halimat's final English (other-screens "Sign out and
+  // the account mismatch screen", 4 Dec 2026), signed off by Dr. Fatima 4 Dec (four changes applied). Deletion lines
+  // LEGAL until counsel (W10). Inventory rows 684-699. {healthApp} as in `deleteAccount.keptHealthApp`.
+  // `unsynced.body` / `mismatch.unsyncedBody` count `pending`; both `stuckLine` keys count `stuck` (parked changes).
+  // `mismatch.methodHint`: ICU select on {method} (apple, google; email falls to other); ask state only, and only
+  // when `sync_state.syncedProvider` is known.
   account: {
     signOutRow: 'Sign out',
     signOut: {
-      title: 'Sign out?',
-      body: 'Your data stays in your account and is removed from this phone.',
+      title: 'Sign out on this phone?',
+      body: 'Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen.',
+      settingsLine:
+        "App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop.",
+      healthAppLine: 'Nothing in {healthApp} changes.',
       confirm: 'Sign out',
       cancel: 'Cancel',
-      checking: 'Saving your latest answers to your account…',
-      working: 'Removing your data from this phone…',
-      failed: "Signing out didn't finish. Try again.",
+      checking: 'Saving your latest changes to your account…',
+      working: 'Signing out and removing your information from this phone…',
+      failed: "Signing out didn't finish. Nothing was deleted from this phone. You can try again.",
       retry: 'Try again',
+      wipeFailed:
+        "Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it finishes the next time you open it.",
+      doneNotice: "You're signed out.",
     },
     unsynced: {
-      title: "Some answers aren't in your account yet",
-      body: "{count, plural, one {# answer hasn't} other {# answers haven't}} reached your account yet. If you sign out now, they are deleted from this phone.",
+      title: "Some changes aren't in your account yet",
+      body: "{count, plural, one {# change hasn't} other {# changes haven't}} reached your account yet. Check your internet connection, then tap Try again. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone.",
+      stuckTitle: "Some changes can't reach your account",
+      stuckLine:
+        "{count, plural, one {# change couldn't} other {# changes couldn't}} be saved to your account. Trying again won't help, but updating the app may. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone.",
       retry: 'Try again',
       confirm: 'Sign out anyway',
       cancel: 'Cancel',
     },
     mismatch: {
-      title: 'This phone has data from another account',
-      body: 'The answers on this phone belong to a different account from the one you just signed in with.',
+      title: 'This phone has information from another account',
+      body: 'The information on this phone belongs to the account used here before, not the one you just signed in with. Nothing has moved between the two accounts. You can sign in with the earlier account, or delete the information on this phone and continue.',
+      methodHint:
+        '{method, select, apple {The earlier account used Sign in with Apple.} google {The earlier account used Sign in with Google.} other {The earlier account used an email address to sign in.}}',
       signInEarlier: 'Sign in with the earlier account',
-      deleteData: 'Delete the data on this phone',
-      deleteTitle: 'Delete the data on this phone?',
-      deleteBody: 'Answers already in the earlier account stay there. Then you continue with the account you just signed in with.',
+      deleteData: 'Delete the information on this phone',
+      deleteTitle: 'Delete the information on this phone?',
+      deleteBody:
+        'This deletes everything To-the-100 has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then you continue with the account you just signed in with, and its own information comes to this phone.',
       deleteConfirm: 'Delete and continue',
+      checking: 'Checking the information on this phone…',
+      unsyncedTitle: "Some changes aren't in the earlier account yet",
+      unsyncedBody:
+        "{count, plural, one {# change on this phone hasn't} other {# changes on this phone haven't}} reached the earlier account. To keep {count, plural, one {it} other {them}}, sign in with the earlier account. If you delete now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone.",
+      stuckTitle: "Some changes can't reach the earlier account",
+      stuckLine:
+        "{count, plural, one {# change on this phone couldn't} other {# changes on this phone couldn't}} be saved to the earlier account. Signing in with the earlier account and updating the app may help. If you delete now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone.",
       deleteUnsyncedConfirm: 'Delete anyway',
+      working: 'Deleting the information on this phone…',
+      failed: "The information on this phone wasn't deleted, and nothing was changed. You can try again.",
+      wipeFailed:
+        "Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it.",
+      doneNotice: "The earlier account's information is deleted from this phone.",
     },
   },
 } as const

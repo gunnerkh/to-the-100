@@ -40,10 +40,20 @@ describe('translation resources', () => {
   })
 
   it.each(supportedLanguages)('%s uses the same placeholders as English', (language) => {
-    // An ICU argument is a name followed by "}" or "," ({done}, {target, plural, …}); text inside a plural branch
-    // such as "{Gün: …" is not one. A placeholder used in several branches counts once.
+    // The argument names from the parsed ICU message ({done}, {target, plural, …}), so a one-word plural or select
+    // branch such as "one {it} other {them}" is text, not a placeholder. A placeholder used in several branches counts once.
+    type AstNode = { type: number; value?: unknown; options?: Record<string, { value: AstNode[] }>; children?: AstNode[] }
+    const argumentTypes = new Set([1, 2, 3, 4, 5, 6]) // argument, number, date, time, select, plural
+    const collect = (nodes: AstNode[], names: Set<string>): Set<string> => {
+      for (const node of nodes) {
+        if (argumentTypes.has(node.type) && typeof node.value === 'string') names.add(node.value)
+        for (const option of Object.values(node.options ?? {})) collect(option.value, names)
+        if (node.children) collect(node.children, names)
+      }
+      return names
+    }
     const placeholders = (message: string) =>
-      [...new Set([...message.matchAll(/\{(\w+)\s*[},]/g)].map((match) => match[1]))].sort()
+      [...collect(new IntlMessageFormat(message, 'en').getAst() as AstNode[], new Set())].sort()
     for (const key of englishKeys) {
       expect(placeholders(valueAt(translations[language], key) as string), `${language}:${key}`).toEqual(
         placeholders(valueAt(translations.en, key) as string),

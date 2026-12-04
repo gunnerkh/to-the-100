@@ -64,6 +64,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
 9. Language and units.
 10. Help and contact; About; Terms.
+11. **Sign out** (signed in only; last row; [below](#sign-out-and-the-account-mismatch-screen-architecture-533-4-dec-2026)).
 
 ### App lock (decision 52, 1 Dec 2026)
 
@@ -516,6 +517,127 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 | `deleteAccount.deletedNotice` | Your account is deleted. | New (shown on onboarding screen 1) |
 
 - **For Seima:** `{store}` and `{healthApp}` take no AZ suffix; reorder around them. `unknownTitle` must not read as "we checked and it wasn't deleted" (JA e.g. 「削除されたかどうか確認できませんでした」). `restartLine`: keep "sleep … from now on" and "steps from the next full day, starting at midnight" as two clear time points; avoid a word for "tomorrow" (after midnight it points to the wrong day). JA e.g. 「睡眠は今から、歩数は次の午前0時から」 style; Seima chooses the natural form. JA list items: noun phrases, no full stop.
+
+### Sign out and the account mismatch screen (architecture 5.3.3, 4 Dec 2026)
+
+**Status: Signed off by Dr. Fatima 4 Dec (changes applied); deletion lines LEGAL until counsel (W10).** Her four changes (`signOut.settingsLine`, `signOut.failed`, `mismatch.stuckLine`, `mismatch.doneNotice`) are applied in her exact words, and the sign-in method hint (`account.mismatch.methodHint`) is added under her conditions. See [sign-out-copy-signoff-2026-12-04.md](../compliance/sign-out-copy-signoff-2026-12-04.md). Seima may translate the whole section (AZ, JA).
+
+Halimat, 4 Dec 2026 (founder agreed the task today). Final English for the `account.*` block in `en.ts`, replacing Gunduz's draft taken from [architecture 5.3.3](../architecture/architecture.md#533-sign-out-and-account-switch-on-one-phone-30-nov-2026-hirao). Built screen: `apps/mobile/src/components/SignOutScreen/SignOutScreen.tsx` on `signOutFlow.ts`. HW signed off 4 Dec (status above); the deletion lines follow W3, W6, W9 and stay LEGAL until counsel (W10). Hosted, signed-in builds only: the phone-only beta has no account, so it never shows the Sign out row or the mismatch screen.
+
+**What the words must make clear** (5.3.3): on this phone, signing out deletes everything the app saved here and the app starts again at the welcome screen; on our servers, everything that reached the account stays and comes back on the next sign-in; anything that hadn't reached the account is deleted for good; {healthApp} is not touched; other phones stay signed in (`scope: 'local'`; not said on screen, nobody asked). The mismatch screen must make clear that nothing moved between the two accounts.
+
+**Words used:** "information", not "data", in sentences (same as the delete screens: "Your health information", "Some of your information is still on this phone"). "Removes" for sign-out (it comes back when you sign in) and "deletes" where it is gone for good. Never "wipe", "lose", "lost", "erase" (W3), never "error" (W9). "Changes", not "answers", for the count: the count is outbox entries (settings, profile and consents too, not only answers), so "answers" would be untrue.
+
+**Key names:** all of Gunduz's keys are kept, none renamed. Changed values and **new keys** are marked; new keys need Gunduz or Sulaman to wire them (they aren't in `en.ts`).
+
+#### 1. The Sign out row (Me)
+
+| Key | English | vs draft |
+|---|---|---|
+| `account.signOutRow` | Sign out | Same |
+
+Plain row, 48 pt, the log-out icon is decoration (hidden from the screen reader), no colour. Last row in Me. Test ID `tabs.me.signOut` (exists).
+
+#### 2. Sign out: flow and copy
+
+**Flow:** row → **ask** → Sign out → **checking** (last sync pass, at most 15 s) → nothing left: **working** → welcome screen with `account.signOut.doneNotice`. If something hasn't reached the account: **unsynced** → Try again (back to checking) or Sign out anyway (working) or Cancel (back to ask). Failures: **failed** (the check failed, nothing deleted) or **wipe-failed** (the wipe started and stopped part way).
+
+Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left). One primary button per state. No red, no warning icon on any state; "Sign out anyway" uses the secondary style, never destructive.
+
+| State | Part | Key | English | vs draft |
+|---|---|---|---|---|
+| Ask | Title | `account.signOut.title` | Sign out on this phone? | **Changed** (says where; the sign-out is local) |
+| Ask | Body | `account.signOut.body` | Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen. | **Changed** (says both places plainly) |
+| Ask | Line | `account.signOut.settingsLine` | App lock, your Need help country and your reminder time are saved only on this phone, so you'll set them again after you sign in. Until then, reminders on this phone stop. | **New** (5.3.3 trade-off: local-only settings go too). **Dr. Fatima, 4 Dec:** names the reminder time (phone-only, EF4 `checkInTime`); "saved only", not "kept only" |
+| Ask | Line | `account.signOut.healthAppLine` | Nothing in {healthApp} changes. | **New** (same idea as `deleteAccount.keptHealthApp`; `{healthApp}` as there, no AZ suffix) |
+| Ask | Primary | `account.signOut.confirm` | Sign out | Same |
+| Ask | Secondary | `account.signOut.cancel` | Cancel | Same. Cancel, ✕ and Back: back to Me, nothing changed |
+| Checking | Line + spinner | `account.signOut.checking` | Saving your latest changes to your account… | **Changed** ("changes") |
+| Unsynced | Title | `account.unsynced.title` | Some changes aren't in your account yet | **Changed** |
+| Unsynced | Body | `account.unsynced.body` | {count, plural, one {# change hasn't} other {# changes haven't}} reached your account yet. Check your internet connection, then tap Try again. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **Changed** (says how to fix it, and that it is final) |
+| Unsynced | Line | `account.unsynced.stuckLine` | {count, plural, one {# change couldn't} other {# changes couldn't}} be saved to your account. Trying again won't help, but updating the app may. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **New** (Hirao, 4 Dec: replaces Halimat's `phoneOnlyLine`; Halimat confirmed 4 Dec with one edit: "won't help, but updating the app may" ends on what the person can do). Shown when `stuck` > 0 (parked changes). Meals sync, so they are not here. When both counts are above 0, body and line each say what happens to their own changes; that repeat is deliberate. Sign-out screen only (the mismatch screen has its own, section 3). See finding 2 |
+| Unsynced, stuck only | Title | `account.unsynced.stuckTitle` | Some changes can't reach your account | **New** (Hirao, 4 Dec: replaces `phoneOnlyTitle`; confirmed as is). Replaces `unsynced.title` when `pending` is 0 and `stuck` > 0; then `body` and Try again are hidden (retrying can't help) |
+| Unsynced | Primary | `account.unsynced.retry` | Try again | Same. Hidden in the stuck-only case |
+| Unsynced | Secondary | `account.unsynced.confirm` | Sign out anyway | Same (secondary style, not destructive; primary in the stuck-only case, normal style) |
+| Unsynced | Secondary | `account.unsynced.cancel` | Cancel | Same. Back to ask |
+| Working | Line + spinner | `account.signOut.working` | Signing out and removing your information from this phone… | **Changed** |
+| Failed | Status line | `account.signOut.failed` | Signing out didn't finish. Nothing was deleted from this phone. You can try again. | **Changed**. **Dr. Fatima, 4 Dec (W9):** "nothing was changed" was not strictly true (the check's sync pass may already have saved some changes to the account); what is true is that nothing was deleted here |
+| Failed | Buttons | `account.signOut.retry` · `account.signOut.cancel` | Try again · Cancel | Cancel **added** (the build shows only Try again; ✕ alone is too small a way out) |
+| Wipe-failed | Status line | `account.signOut.wipeFailed` | Signing out didn't finish. Some of your information is still on this phone. Tap Try again to finish. If you close the app instead, it finishes the next time you open it. | **New** (W9: "nothing was changed" would be false) |
+| Wipe-failed | Button | `account.signOut.retry` | Try again | Only button. No ✕, no Cancel, Android Back does nothing (as `deleteAccount` wipe-failed) |
+| Welcome screen | Notice | `account.signOut.doneNotice` | You're signed out. | **New**. Once, above the welcome title, after a sign-out (same place and style as `deleteAccount.deletedNotice`) |
+
+- Checking and working: show the line only after 300 ms, so a fast pass doesn't flash; busy state, ✕ hidden (as built). The line is the spinner's label and is announced once (polite).
+- Screen reader order (ask): title, body, settings line, {healthApp} line, Sign out, Cancel. Focus on the title on every state change; failed and wipe-failed lines are announced.
+- `{count}` in `body` is `pending`, in `stuckLine` it is `stuck` (architecture 5.3.3, decided 4 Dec, item 2); the state shows only when one of them is above 0. AZ: ICU plural kept for the count; JA has no plural, Seima uses one form.
+
+#### 3. "This phone has information from another account" (mismatch)
+
+**When:** a different account signs in while the phone's information belongs to another (`bindAccount` returns `otherAccount`). Sync never runs. The screen opens over everything as soon as the sign-in finishes.
+
+**Flow:** **ask** → "Sign in with the earlier account" (the new account is signed out on this phone, nothing deleted, the sign-in screen opens) **or** "Delete the information on this phone" → **confirm delete** → Delete and continue → **checking** → nothing unsynced: **working** → done (see finding 4). Unsynced → **mismatch unsynced** → Sign in with the earlier account, Delete anyway, or Cancel.
+
+**No ✕ on the ask state, and Android Back does nothing there** (the build shows ✕ and calls `onClose`). Closing would leave a new account signed in over the earlier account's information with sync stopped, which is the state this screen exists to end. On confirm delete and mismatch unsynced, ✕, Cancel and Back return to ask.
+
+| State | Part | Key | English | vs draft |
+|---|---|---|---|---|
+| Ask | Title | `account.mismatch.title` | This phone has information from another account | **Changed** ("information") |
+| Ask | Body | `account.mismatch.body` | The information on this phone belongs to the account used here before, not the one you just signed in with. Nothing has moved between the two accounts. You can sign in with the earlier account, or delete the information on this phone and continue. | **Changed** (no blame; says nothing was shared; names both ways out) |
+| Ask | Line | `account.mismatch.methodHint` | {method, select, apple {The earlier account used Sign in with Apple.} google {The earlier account used Sign in with Google.} other {The earlier account used an email address to sign in.}} | **New** (Dr. Fatima's ruling on finding 5, 4 Dec). One key with an ICU `select` on `{method}` (`apple`, `google`, `email` falls to `other`): each branch is a whole sentence, so Seima translates three full sentences and never inserts a brand name into a fixed frame. "Sign in with Apple" and "Sign in with Google" are the providers' button names; keep them as the platforms localise them. See the state rule below |
+| Ask | Primary | `account.mismatch.signInEarlier` | Sign in with the earlier account | Same. Primary: the choice that deletes nothing |
+| Ask | Secondary | `account.mismatch.deleteData` | Delete the information on this phone | **Changed** ("information") |
+| Confirm delete | Title | `account.mismatch.deleteTitle` | Delete the information on this phone? | **Changed** |
+| Confirm delete | Body | `account.mismatch.deleteBody` | This deletes everything To-the-100 has saved on this phone. Whatever is already in the earlier account stays there, on our servers. Then you continue with the account you just signed in with, and its own information comes to this phone. | **Changed** (says what goes, what stays and where; no "can't be undone" here, because synced information can still be reached by signing in with the earlier account: the unsynced state says it where it is true) |
+| Confirm delete | Primary | `account.mismatch.deleteConfirm` | Delete and continue | Same. Normal primary style, not destructive |
+| Confirm delete | Secondary | `account.signOut.cancel` | Cancel | Same key, reused (as built) |
+| Checking | Line + spinner | `account.mismatch.checking` | Checking the information on this phone… | **New**. "Saving … to your account" is untrue here: sync is blocked, nothing can be saved |
+| Unsynced | Title | `account.mismatch.unsyncedTitle` | Some changes aren't in the earlier account yet | **New** |
+| Unsynced | Body | `account.mismatch.unsyncedBody` | {count, plural, one {# change on this phone hasn't} other {# changes on this phone haven't}} reached the earlier account. To keep {count, plural, one {it} other {them}}, sign in with the earlier account. If you delete now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **New** (replaces `unsynced.body` on this screen) |
+| Unsynced | Line | `account.mismatch.stuckLine` | {count, plural, one {# change on this phone couldn't} other {# changes on this phone couldn't}} be saved to the earlier account. Signing in with the earlier account and updating the app may help. If you delete now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **New** (Halimat, 4 Dec). **Dr. Fatima, 4 Dec:** updating alone can't help while the new account is signed in (sync stays blocked), so the line names both steps. Shown when `stuck` > 0. Reusing `unsynced.stuckLine` here is wrong: it says "your account" (here it is the earlier one) and "If you sign out now" (here the action is delete) |
+| Unsynced, stuck only | Title | `account.mismatch.stuckTitle` | Some changes can't reach the earlier account | **New** (Halimat, 4 Dec; same reason). Replaces `mismatch.unsyncedTitle` when `pending` is 0 and `stuck` > 0; then `mismatch.unsyncedBody` is hidden. Buttons unchanged: Sign in with the earlier account stays primary (it keeps the changes on this phone) |
+| Unsynced | Primary | `account.mismatch.signInEarlier` | Sign in with the earlier account | **Replaces "Try again"** on this screen: a retry can't push to the earlier account while the new one is signed in |
+| Unsynced | Secondary | `account.mismatch.deleteUnsyncedConfirm` | Delete anyway | Same (secondary style, not destructive) |
+| Unsynced | Secondary | `account.unsynced.cancel` | Cancel | Same. Back to ask |
+| Working | Line + spinner | `account.mismatch.working` | Deleting the information on this phone… | **New** (the build reuses the sign-out line, which says "Signing out") |
+| Failed | Status line | `account.mismatch.failed` | The information on this phone wasn't deleted, and nothing was changed. You can try again. | **New** (the build reuses "Signing out didn't finish") |
+| Failed | Buttons | `account.signOut.retry` · `account.signOut.cancel` | Try again · Cancel | Cancel returns to ask |
+| Wipe-failed | Status line | `account.mismatch.wipeFailed` | Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it. | **New** |
+| Wipe-failed | Button | `account.signOut.retry` | Try again | Only button, no ✕, Back does nothing |
+| After the delete | Notice | `account.mismatch.doneNotice` | The earlier account's information is deleted from this phone. | **New**. **Dr. Fatima, 4 Dec:** "earlier", not "other" (every other line says "the earlier account"; "other" could suggest a third account). Once, above the welcome title (onboarding screen 1, signed in as the new account; finding 4), same style as `account.signOut.doneNotice` |
+
+- Screen reader order (ask): title, body, method hint (when shown), Sign in with the earlier account, Delete the information on this phone. Focus on the title.
+- The screen names no account (no email, no name): the phone knows the earlier account's user id and, for accounts bound after this ships, its sign-in method only.
+- **Method hint state rule** (Dr. Fatima's conditions, 4 Dec): shown on the **ask state only**, directly after the body, same 17 pt body style, no icon, no colour. Shown **only when `sync_state.syncedProvider` is known** (`apple`, `google` or `email`, saved when the phone is bound to an account); when it is missing (phones bound before this ships) the line is not rendered at all, no gap, no placeholder, and the rest of the copy is unchanged. Only the method is ever shown: never an email, masked email, Apple relay address, name or avatar, and none of those is stored. `syncedProvider` is stored on the phone only: never sent to the server, never in an analytics event or log; every wipe removes it (sign-out, mismatch delete, account delete). Wording never says "you" (on a shared phone the holder may not be the earlier person). Not shown on confirm delete, unsynced, failed or wipe-failed.
+
+#### 4. Accessibility and languages
+
+17 pt body, 20 pt title, 48 pt buttons; at 200% the body scrolls and the footer grows, nothing truncates, primary first in the footer. The unsynced state has three buttons stacked full width at every size. AZ: the long bodies wrap to about 9 lines at 200% on 360 x 800; the footer must not cover the last line. AZ and JA: use the same words for "this phone", "account" and "our servers" as the delete screens (Seima's glossary).
+
+#### 5. Test IDs
+
+Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `.confirm`, `.cancel`, `.retry`, `.anyway`, `.unsyncedCancel`, `.failed`, `.failedRetry`; `me.accountMismatch`, `.body`, `.signInEarlier`, `.deleteData`, `.deleteConfirm`, `.deleteCancel`, `.anyway`, `.unsyncedCancel`, `.failed`, `.failedRetry`. New, for Malik to register in e2e 3 (none equals a key):
+
+| Element | Test ID |
+|---|---|
+| Ask lines | `me.signOut.settingsLine`, `me.signOut.healthAppLine`; `me.accountMismatch.methodHint` (rendered only when the method is known) |
+| Stuck line | `me.signOut.stuckLine`, `me.accountMismatch.stuckLine` (the mismatch one shows `account.mismatch.stuckLine`) |
+| Cancel on failed | `me.signOut.failedCancel`, `me.accountMismatch.failedCancel` |
+| Wipe-failed line and button | `me.signOut.wipeFailed`, `me.signOut.wipeFailedRetry`; `me.accountMismatch.wipeFailed`, `me.accountMismatch.wipeFailedRetry` |
+| Mismatch unsynced primary (replaces `me.accountMismatch.retry`) | `me.accountMismatch.unsyncedSignIn` |
+| Notices | `onboarding.welcome.signedOutNotice`; `onboarding.welcome.mismatchDoneNotice` (the mismatch delete lands on welcome, finding 4) |
+
+**For Malik:** online with nothing pending (ask → checking → welcome, notice once); airplane mode with a pending check-in (unsynced, count 1, singular words; Try again offline stays on unsynced; online → welcome); a parked change only (stuck title and line, no Try again); force the check to fail (failed line, nothing deleted, Cancel works); force the wipe to fail (wipe-failed, no ✕, Back does nothing, Try again finishes; close the app, next start finishes, welcome screen); other phone still signed in after sign-out; {healthApp} unchanged. Mismatch: account B on phone A (no ✕ on ask, Back does nothing, nothing pushed or pulled); Sign in with the earlier account (B signed out on this phone, A's data intact, sync resumes after A signs in); delete with A's pending change (mismatch unsynced, "Sign in with the earlier account" first, no Try again); delete with nothing pending (B's information comes down; welcome screen with `onboarding.welcome.mismatchDoneNotice` once); mismatch with a parked change only (mismatch stuck title and line, "earlier account" wording, no "sign out" words); force the mismatch check to fail (`me.accountMismatch.failed`, nothing deleted, `failedCancel` returns to ask) and the mismatch wipe to fail (`me.accountMismatch.wipeFailed`, only `wipeFailedRetry`, finishes the delete, B still signed in). Method hint: A bound with Apple, Google, email (each sentence on ask; not on confirm delete or unsynced); a phone bound with no stored method (no `me.accountMismatch.methodHint`, no gap); no email or name anywhere on screen, in logs or analytics; after each wipe (sign-out, mismatch delete, account delete) `syncedProvider` is gone. EN, AZ, JA at 200% on 360 x 800.
+
+#### 6. Findings for Hirao, Gunduz and Sulaman (5.3.3 and the build)
+
+**Answered by Hirao, 4 Dec 2026** ([architecture 5.3.3, "Decided 4 Dec 2026"](../architecture/architecture.md#533-sign-out-and-account-switch-on-one-phone-30-nov-2026-hirao)): 1 yes; 2 no, meals sync since #65, the case Try again can't clear is parked changes, so the phone-only keys became `stuckTitle` and `stuckLine` (Hirao draft, Halimat confirmed 4 Dec with one edit to `stuckLine`, and added `mismatch.stuckTitle` and `mismatch.stuckLine` because the sign-out wording is untrue on the mismatch screen; Gunduz or Sulaman to wire); 3 yes, split into `failed` and `wipeFailed`, Try again on wipe-failed runs the wipe again; 4 the welcome screen, signed in as the new account, notice there; 5 no email; the sign-in method hint only if Dr. Fatima agrees. Build work is round 25 (Gunduz, Sulaman).
+
+1. **Mismatch "Try again" can't work.** 5.3.3 gives the mismatch screen "the same unsynced warning" with "Try again", but sync is blocked for the new account, so a retry never pushes the earlier account's changes. The only way to save them is to sign in with the earlier account. Copy above replaces Try again there; the flow needs the change (Gunduz, Sulaman).
+2. **Phone-only rows make the warning permanent.** The unsynced count includes live `food_days` rows, which never sync. Anyone who has logged a meal sees "Some changes aren't in your account yet" on every sign-out, and Try again can't clear it. Proposal: `signOut()` returns `{ pending, phoneOnly }`; copy above handles pending only, phone-only only, and both (Gunduz).
+3. **Two different failures share one state.** `failed` is set when the check fails (nothing deleted) and when the wipe throws part way (marker set). W9 needs two lines, and after a wipe failure Try again must run `wipe()` again, not `check()` (which would sync from a half-deleted database) (Gunduz, Sulaman). Also confirm that a half-finished mismatch wipe (`keepSession`) finished at start-up keeps the new account signed in.
+4. **Where does the person land after the mismatch delete?** 5.3.3 says they "continue with the new account, which then pulls its own data", but the wipe also deletes the consent records, and consents are per person (5.3.3's own reason). They should land on the onboarding consent screens, signed in, then pull. Hirao to confirm; the `doneNotice` shows on that first screen.
+5. **"The earlier account" is unnamed.** The phone stores only the user id, so the person may not know which account to sign in with. If Gunduz can keep the earlier account's sign-in method (Apple, Google, email) at binding time, a line like "You used Sign in with Apple before." would help 40-70 users a lot. **Resolved 4 Dec:** Dr. Fatima approved with conditions; the copy is `account.mismatch.methodHint` (section 3, worded so it never says "you"). Build (Gunduz, Sulaman): store `syncedProvider` in `sync_state` at binding, phone only, removed by every wipe.
+6. **5.3.3's draft line "Your data stays in your account" is only true for what reached the account.** The new body says "Everything in your account stays", and the unsynced state covers the rest.
 
 ## Need help?
 
