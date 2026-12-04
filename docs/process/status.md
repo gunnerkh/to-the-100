@@ -1,8 +1,55 @@
 # Project status and handoff
 
-Last updated: 4 December 2026, round 24 start (round 23 merged, PRs #152-#172; founder decision 63 on 3 Dec; the round 24 team plan agreed by the founder, "Agree, start team"). Before that, 3 Dec: round 23 start (PRs up to #153 merged; the round 23 team plan agreed by the founder, "Agree, start team"; the team added two sequencing refinements: Sulaman's three mobile PRs in order, and Seima drafts AZ/JA but edits translation files only after Dr. Fatima's English sign-off). Before that, 2 Dec: round 22 merged (PRs #141-#151; round 23 proposed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 4 December 2026, round 25 start (founder: "Start round 25", after merging #178, #179 and #180; PRs #173-#180 merged since the round 24 start; founder decision 64 and the Version 1 gap check). Before that, earlier on 4 Dec: round 24 start (round 23 merged, PRs #152-#172; founder decision 63 on 3 Dec; the round 24 team plan agreed by the founder, "Agree, start team"). Before that, 3 Dec: round 23 start (PRs up to #153 merged; the round 23 team plan agreed by the founder, "Agree, start team"; the team added two sequencing refinements: Sulaman's three mobile PRs in order, and Seima drafts AZ/JA but edits translation files only after Dr. Fatima's English sign-off). Before that, 2 Dec: round 22 merged (PRs #141-#151; round 23 proposed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (4 Dec 2026, round 24)
+## Now (4 Dec 2026, round 25)
+
+**Merged since the round 24 start (#173-#180):**
+- **Round 24 work (#173-#177):** the round 24 status (Kataoka, #173); how to time the start-up read of the saved country, architecture 5.4.2 8a (Hirao, #174); Seima's delete-account AZ/JA in `az.ts` and `ja.ts` and native-review batch 7 (#175), with Dr. Fatima's AZ/JA check (pass, `docs/compliance/delete-account-azja-check-2026-12-04.md`); Malik's EF4 checks run on every export in `exportFileProblems` (#176); Sulaman's Need help follow-ups: screen-reader focus hold, unreadable saved value, dev-only read timing (#177).
+- **Dr. Fatima, #178:** ruling: a skipped `smoking_at_home` answer scores like "No" and stays null in storage. Closes the open item from round 24.
+- **Kataoka, #179:** Version 1 gap check (`docs/product/v1-gap-check-2026-12-04.md`) and decision 64.
+- **Halimat, #180:** sign-out and account-mismatch screen copy (other-screens.md; Hirao's answers in architecture 5.3.3).
+
+**Founder decision 64 (4 Dec, "Yes, that order"):** focus days (F5), the automatic self-harm sheet (F13) and notifications (F16) next, in parallel; health numbers (F7) after. Replaces the order in decision 48 for the remaining features.
+
+**Round 25 team plan (running, from the gap check section 3):**
+
+| Who | Task | Done means |
+|---|---|---|
+| **Hirao** | Focus days storage and counting | Counted dates stored, not just a count (H9); a pure rule in a package: once per check-in day, automatic when steps meet the action, "Done today" otherwise, counted days stay counted, never changes the score; migration and tests. Reviews |
+| **Gunduz** | `countUnsyncedChanges`, then notifications package | First the platform-sync `countUnsyncedChanges` for the sign-out warning (pending and stuck changes). Then new `packages/platform-notifications` (local only, `expo-notifications` behind an adapter): schedule and cancel the user-set check-in and weekly review reminders, quiet hours 21:30-08:00, cancel all on sign-out and wipe, neutral text keys only; unit tests for stories NT1-NT5. No `apps/mobile` edits. Hirao reviews |
+| **Sulaman** | Sign-out screens, then the self-harm sheet | Sole editor of `apps/mobile`. First the sign-out and account-mismatch screens wired with Halimat's #180 copy. Then the automatic sheet from need-help 4.3 on "Type it", the voice transcript and onboarding "Something else"; on-phone matcher with Dr. Fatima's draft EN list; "Back to my log" keeps the log; nothing stored; release check fails while the list is still a draft. Hirao reviews; local checks pass |
+| **Dr. Fatima** | English self-harm draft list | An English draft phrase list and idiom list for need-help 4.2, marked "draft until the mental-health advisor reviews", for Sulaman's matcher and Malik's tests |
+| **Seima** | AZ/JA idiom and near-miss drafts | After Dr. Fatima's list: AZ/JA idiom and near-miss drafts for the self-harm test set, for the native reviewers. **No file edits** |
+| **Halimat** | Focus detail build spec | Focus detail (K6, story WR11): "Done today", yesterday until 12:00, Undo, "Change focus", one-off ideas, states, test IDs and test cases |
+| **Malik** | Tests | `smoking_at_home` null tests (#178 ruling); test cases for the self-harm sheet (need-help 4.3-4.4: match, idiom no-match, log kept, nothing stored) and for Hirao's focus-day rule; a VoiceOver/TalkBack focus checklist. The G1 gate run if the founder says "go" |
+| **Kataoka** | F16 stories, status | F16 notifications stories NT1-NT7 (`docs/product/stories/notifications.md`, local only in Version 1); this status; WR11 updated when Halimat's focus detail spec lands |
+
+**Not in round 25:** RevenueCat (decision 60); Buddy (F10) and Progress (F12) build work; the one-nudge-a-day candidates, quit-plan reminder and free-month reminder (later F16 stories).
+
+**Next (round 26, planned):** Sulaman wires focus detail and the reminders (Me → Notifications from a Halimat spec); then F7 entry.
+
+**Open items carried:**
+- Verify the 112 number from official sources before release (owner: mental-health advisor).
+- SIM-country fallback is in the spec but not built (no Expo API for it).
+- The Maestro flows have not yet run on an emulator.
+- Hirao's saved-country timing measurement runs when a real phone or the first internal build exists.
+
+**CI:** GitHub Actions runs real jobs. Required checks on `main` are not restored yet; that is the founder's call (open item 6).
+
+**Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). Malik's written gate result still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
+
+**Founder, open:**
+1. **Apple and Google developer accounts** — the main blocker (the first test build and RevenueCat). Also **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
+2. **Restart Docker, free disk to over 20 GB, then a quiet evening "go" for Malik's G1 gate run** (decision 50).
+3. **Hire the Azerbaijani lawyer by 12 Dec** (decision 30; 8 days left) and **send the lawyer pack** (decision 49).
+4. **Send native-review batches 1-7 to the native reviewers** (decision 33).
+5. **A real support email address** (needed before the hosted version).
+6. **Decide whether to make CI checks required on `main` again.**
+7. **Approve the "we'll delete your account for you" support process** (draft in #155).
+8. **Hire the mental-health advisor by 18 Dec** (decision 38; added 4 Dec, founder "Yes, add it"). Needed to finish the self-harm phrase lists and to verify the crisis lines and 112 before release.
+
+### Round 24 (4 Dec, kept for reference)
 
 **Merged in round 23 (#152-#172):**
 - **Kataoka:** #152 round 22 status and round 23 proposals.
@@ -39,15 +86,7 @@ Last updated: 4 December 2026, round 24 start (round 23 merged, PRs #152-#172; f
 
 **Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). Malik's written gate result still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
 
-**Founder, open:**
-1. **Apple and Google developer accounts** — the main blocker (the first test build and RevenueCat). Also **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
-2. **Restart Docker, free disk to over 20 GB, then a quiet evening "go" for Malik's G1 gate run** (decision 50).
-3. **Hire the Azerbaijani lawyer by 12 Dec** (decision 30; 8 days left) and **send the lawyer pack** (decision 49).
-4. **Send native-review batches 1-7 to the native reviewers** (decision 33).
-5. **A real support email address** (needed before the hosted version).
-6. **Decide whether to make CI checks required on `main` again.**
-7. **Approve the "we'll delete your account for you" support process** (draft in #155).
-8. **Hire the mental-health advisor by 18 Dec** (decision 38; added 4 Dec, founder "Yes, add it"). Needed to finish the self-harm phrase lists and to verify the crisis lines and 112 before release.
+**Founder, open (round 24 list):** the same eight items as under "Now" above (item 8 was added on 4 Dec).
 
 ### Round 23 (3 Dec, kept for reference)
 
@@ -289,6 +328,7 @@ PRD 0.7 (F15, 6.3 and section 12) updated.
   - Merged since: **#122-#131** (round 20 work; see "Now" above and `git log`).
   - Merged since: **#132-#140** (round 21 work; see "Now" above and `git log`).
   - Merged since: **#141-#153** (round 22 work and the round 23 proposals; see "Now" and "Round 22" above and `git log`).
+  - Merged since: **#154-#172** (round 23 work; see "Round 24" above) and **#173-#180** (round 24 work, the `smoking_at_home` ruling, the Version 1 gap check and decision 64, the sign-out copy; see "Now" above).
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
