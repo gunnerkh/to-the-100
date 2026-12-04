@@ -26,6 +26,9 @@ export type NeedHelpScreenProps = {
   onClose: () => void
   // Development builds show unverified drafts under a banner; production builds never do (need-help.md rule 6).
   showUnverified: boolean
+  // The automatic sheet (need-help.md 4.3): `help.auto.line` above the title and "Back to my log" always visible at
+  // the bottom. Left out: the screen opened by a tap.
+  onBackToLog?: () => void
 }
 
 // What the blocks of the screen can do. `dial` opens tel: and sms: links and switches the screen to the
@@ -284,12 +287,8 @@ const OtherCountryLinks = ({ region, onUseRegion, onChange }: OtherCountryLinksP
 
 // Need help? (docs/design/need-help.md 0.4). One job: connect the person with another human. No mood question,
 // no score, no tips. Works offline; nothing is sent anywhere and nothing is recorded about opening it.
-// TODO(Sulaman), LAUNCH BLOCKER (Dr. Fatima, PR #51): the automatic sheet for explicit self-harm language
-// (section 4) is not built. Onboarding screen 1 already has a free-text field, "Something else"
-// (`onboarding.welcome.why.otherText` in WelcomeStep.tsx), which section 4.1 says must be checked; it is not
-// checked yet. The sheet adds `help.auto.line` above the title and "Back to my log" at the bottom, and must be
-// in place, for that field and for every later voice or typed input, before release.
-export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpScreenProps) => {
+// Opened by a tap, or as the automatic sheet on explicit self-harm language (section 4, `AutoHelpSheet`).
+export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog }: NeedHelpScreenProps) => {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
@@ -369,6 +368,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         {showUnverified ? <StatusMessage text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
+        {onBackToLog ? <AppText testID="needHelp.auto.line">{t('help.auto.line')}</AppText> : null}
         <View ref={titleRef} accessible accessibilityRole="header">
           <AppText variant="title" testID="needHelp.title">
             {t('help.title')}
@@ -397,6 +397,11 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
           <TextLink role="button" label={t('help.country.change')} onPress={() => setIsPickingCountry(true)} testID="needHelp.country.change" />
         )}
       </ScrollView>
+      {onBackToLog ? (
+        <View style={[styles.autoFooter, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>
+          <SecondaryButton label={t('help.auto.back')} onPress={onBackToLog} testID="needHelp.auto.back" />
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -440,6 +445,11 @@ const styles = StyleSheet.create({
   bigNumber: {
     fontSize: typography.screenTitle,
     fontWeight: '700',
+  },
+  autoFooter: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.card,
   },
   footer: {
     fontSize: typography.secondary,

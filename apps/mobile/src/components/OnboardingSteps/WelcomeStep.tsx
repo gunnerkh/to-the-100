@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View, type ViewInstance } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
-import { useAnnounceOnShow, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
+import { useAnnounceOnShow, useAutoHelpSheet, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { signInPath, toggleItem } from '../../onboardingFlow'
+import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
 // Screen 1: welcome and "your why". Not scored; no Skip because Continue works with nothing chosen.
@@ -14,6 +15,13 @@ export const WelcomeStep = () => {
   const { answers, update, services } = useOnboarding()
   const router = useRouter()
   const { goNext } = useOnboardingNavigation('welcome')
+  const helpSheet = useAutoHelpSheet()
+  // need-help.md 4.1: the "Something else" text is checked once it is final, on Continue. On a match the sheet opens
+  // instead of the next screen; "Back to my log" returns here with the text as it was, and Continue then goes on.
+  const continueOn = () => {
+    if (services.needHelp && answers.reasons.includes('other') && helpSheet.check(answers.reasonOther)) return
+    goNext()
+  }
   const [showsDeletedNotice, setShowsDeletedNotice] = useState(false)
   const noticeRef = useRef<ViewInstance | null>(null)
   const notice = showsDeletedNotice ? t('me.privacy.deleteAccount.deletedNotice') : null
@@ -33,13 +41,13 @@ export const WelcomeStep = () => {
     }
   }, [services])
 
-  return (
+  const welcome = (
     <OnboardingScreen
       step="welcome"
       testID="onboarding.welcome"
       footer={
         <>
-          <PrimaryButton label={t('common.continue')} onPress={goNext} testID="onboarding.welcome.continue" />
+          <PrimaryButton label={t('common.continue')} onPress={continueOn} testID="onboarding.welcome.continue" />
           {/* Opens sign-in, outside the numbered steps (Kataoka, 29 Nov). */}
           <TextLink label={t('onboarding.welcome.signInLink')} onPress={() => router.push(signInPath)} testID="onboarding.welcome.haveAccount" />
         </>
@@ -78,6 +86,12 @@ export const WelcomeStep = () => {
         </View>
       ) : null}
     </OnboardingScreen>
+  )
+  if (!services.needHelp) return welcome
+  return (
+    <AutoHelpSheet services={services.needHelp} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close}>
+      {welcome}
+    </AutoHelpSheet>
   )
 }
 

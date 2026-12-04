@@ -1040,6 +1040,11 @@ export const en = {
   help: {
     link: 'Need help?',
     title: "You don't have to go through this alone",
+    // new (need-help.md 4.3, 7.1): the automatic sheet only. EN approved by Dr. Fatima 29 Nov
+    auto: {
+      line: "If things feel very hard right now, you can talk to someone. Your log will be here when you're ready.",
+      back: 'Back to my log',
+    },
     emergency: {
       text: "If you're in danger now, call {number}.",
       button: 'Call {number}',

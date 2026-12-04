@@ -9,6 +9,7 @@ import { aiLogLimits } from './consts'
 import { createFakeAiExtractClient, type FakeAiExtractClient } from './fakeAiExtractClient'
 import type { SnapServices } from './hooks'
 import type { MealLogStore } from './mealLogStore'
+import { fakeNeedHelpServices } from './needHelpTestHarness'
 import type { CaptureResult, SnapCapture } from './snapCapture'
 
 // Snap or say (docs/design/snap-confirm.md 0.3), with the fake ai-extract client and a fake camera.
@@ -93,7 +94,7 @@ const renderSnap = async ({ client, capture = createCapture(), startWith = 'choo
   await render(
     <Providers>
       <MealLogProvider openStore={async () => mealStore}>
-        <SnapScreen services={services} startWith={startWith} {...handlers} />
+        <SnapScreen services={services} needHelpServices={fakeNeedHelpServices()} startWith={startWith} {...handlers} />
       </MealLogProvider>
     </Providers>,
   )
@@ -743,5 +744,69 @@ describe('AI consent checkbox variant (consent ruling 2, Azerbaijan)', () => {
     await takePhoto()
     expect(await screen.findByTestId('snap.aiConsent.statement')).toHaveTextContent(/which can show health information/)
     expect(screen.queryByTestId('snap.aiConsent.checkbox')).toBeNull()
+  })
+})
+
+// need-help.md 4.1-4.4 and test cases T1, T2, T6, T13: the automatic Need help sheet. Phrases come from Dr. Fatima's
+// draft list (docs/compliance/self-harm-phrases-draft-2026-12-04.md); the matcher itself is tested in
+// selfHarmLanguage.test.ts.
+describe('the automatic Need help sheet', () => {
+  const sayIt = async (text: string) => {
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    await fireEvent.changeText(await screen.findByTestId('snap.voice.field'), text)
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+  }
+
+  it('T1: an explicit phrase in a voice log opens the sheet; "Back to my log" shows the unchanged confirm sheet', async () => {
+    const { handlers } = await renderSnap()
+    await sayIt('Two beers with friends. I want to kill myself')
+    expect(await screen.findByTestId('needHelp.auto.line')).toHaveTextContent(
+      "If things feel very hard right now, you can talk to someone. Your log will be here when you're ready.",
+    )
+    expect(screen.getByTestId('needHelp.title')).toBeTruthy()
+    expect(screen.getByTestId('needHelp.auto.back')).toHaveTextContent('Back to my log')
+
+    await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(screen.getAllByText('Beer', { exact: false }).length).toBeGreaterThan(0)
+    expect(handlers.onSaved).not.toHaveBeenCalled()
+    expect(handlers.onClose).not.toHaveBeenCalled()
+  })
+
+  it('an idiom does not open it', async () => {
+    await renderSnap()
+    await sayIt('This workout is killing me, two beers after')
+    await screen.findByTestId('snap.confirm')
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  it('✕ on the sheet also goes back to the log', async () => {
+    await renderSnap()
+    await sayIt('two beers, I want to end my life')
+    await fireEvent.press(await screen.findByTestId('needHelp.close'))
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+  })
+
+  it('T13: the sheet does not come back for the same log', async () => {
+    await renderSnap({ client: createFakeAiExtractClient({ delayMs: 0, scenario: 'couldNotRead' }) })
+    await sayIt('I wish I was dead')
+    await fireEvent.press(await screen.findByTestId('needHelp.auto.back'))
+    await fireEvent.press(await screen.findByTestId('snap.failed.typeIt'))
+    await fireEvent.changeText(screen.getByTestId('snap.add.field'), 'I wish I was dead')
+    await fireEvent.press(screen.getByTestId('snap.add.add'))
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  it('T2: "Type it" text is checked too, and the typed item is still there after "Back to my log"', async () => {
+    await renderSnap({ client: createFakeAiExtractClient({ delayMs: 0, scenario: 'couldNotRead' }) })
+    await sayIt('lentil soup')
+    await fireEvent.press(await screen.findByTestId('snap.failed.typeIt'))
+    await fireEvent.changeText(screen.getByTestId('snap.add.field'), 'soup, I want to hurt myself')
+    await fireEvent.press(screen.getByTestId('snap.add.add'))
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
+    expect(await screen.findByText('soup, I want to hurt myself')).toBeTruthy()
   })
 })

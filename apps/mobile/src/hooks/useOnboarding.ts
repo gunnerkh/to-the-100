@@ -1,6 +1,7 @@
 import type { SendEmailCodeResult, VerifyEmailCodeResult } from '@tothe100/platform-auth'
 import type { HealthAdapter } from '@tothe100/platform-health'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, consentVersionFor, healthConsentPurpose } from '../consts'
 import { emptyAnswers, type ConsentDecision, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
@@ -36,6 +37,8 @@ export type OnboardingServices = {
   // True once after the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`
   // (other-screens 3). Reading it clears it. Left out: never shown.
   takeDeletedNotice?: () => Promise<boolean>
+  // The automatic Need help sheet for the "Something else" text (need-help.md 4.1). Left out: no sheet (tests only).
+  needHelp?: NeedHelpServices
 }
 
 export type OnboardingStatus = 'loading' | 'error' | 'ready'

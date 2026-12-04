@@ -2,11 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
-import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
+import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl, selfHarmListStatus } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
+import { appVariantFrom } from './appIdentity'
+import { selfHarmListReleaseProblem } from './selfHarmListGate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
 // Runs in `pnpm test`, alone with `pnpm --filter @tothe100/mobile release:check`, and on EAS after install.
@@ -314,5 +316,35 @@ describe('crisis lines (decision 42)', () => {
 
   it('an uncovered country gets the emergency number and the directory', () => {
     expect(helpContentFor('FR', { includeUnverified: false }).kind).toBe('notCovered')
+  })
+})
+
+// The automatic Need help sheet (need-help.md 4): the phrase list is Dr. Fatima's draft until the mental-health advisor
+// signs it off (docs/compliance/self-harm-phrases-draft-2026-12-04.md, section 6). EAS runs this file after install
+// with the profile's APP_VARIANT, so a preview or production build fails here while the list is a draft.
+describe('self-harm phrase list (need-help 4.2)', () => {
+  it('a preview or production build refuses a draft list', () => {
+    expect(selfHarmListReleaseProblem(selfHarmListStatus, appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+  })
+
+  it.each([
+    ['draft', 'local', false],
+    ['draft', 'development', false],
+    ['draft', 'preview', true],
+    ['draft', 'production', true],
+    ['approved', 'preview', false],
+    ['approved', 'production', false],
+  ] as const)('%s list, %s build: refused %s', (status, variant, isRefused) => {
+    expect(selfHarmListReleaseProblem(status, variant) !== null).toBe(isRefused)
+  })
+
+  it('the list is a draft today: no release build can pass until the advisor signs', () => {
+    expect(selfHarmListStatus).toBe('draft')
+  })
+
+  it('the matcher reads nothing but its list, and logs, stores and sends nothing', () => {
+    const matcher = read(join(srcRoot, 'selfHarmLanguage.ts'))
+    expect(matcher.match(/^import .*$/gm)).toEqual(["import { selfHarmMasksEn, selfHarmPhrasesEn, type SelfHarmListRow } from './consts'"])
+    expect(matcher).not.toMatch(/console\.|fetch\(|Storage|setItem|track\(|logEvent/)
   })
 })

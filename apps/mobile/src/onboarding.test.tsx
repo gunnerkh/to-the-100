@@ -10,6 +10,7 @@ import {
   type MemoryRepository,
 } from './onboardingTestHarness'
 import type { OnboardingServices } from './hooks'
+import { fakeNeedHelpServices } from './needHelpTestHarness'
 
 type StartOptions = {
   step?: OnboardingStep
@@ -704,5 +705,35 @@ describe('onboarding screen 1 after an account deletion finished at start-up', (
     expect(screen.queryByTestId('onboarding.welcome.deletedNotice')).toBeNull()
     await start({ services: { takeDeletedNotice: jest.fn(async () => Promise.reject(new Error('locked'))) } })
     expect(screen.queryByTestId('onboarding.welcome.deletedNotice')).toBeNull()
+  })
+})
+
+// need-help.md 4.1: the "Something else" text on screen 1 is checked on Continue. Phrases from Dr. Fatima's draft list.
+describe('onboarding screen 1: the automatic Need help sheet', () => {
+  const typeOther = async (text: string) => {
+    await press('onboarding.welcome.why.other')
+    await fireEvent.changeText(screen.getByTestId('onboarding.welcome.why.otherText'), text)
+  }
+
+  it('an explicit phrase opens the sheet instead of the next screen; back keeps the text, Continue then goes on', async () => {
+    await start({ services: { needHelp: fakeNeedHelpServices() } })
+    await typeOther("I don't want to live anymore")
+    await press('onboarding.welcome.continue')
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    expect(screen.queryByTestId('onboarding.focus')).toBeNull()
+
+    await press('needHelp.auto.back')
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+    expect(screen.getByTestId('onboarding.welcome.why.otherText').props.value).toBe("I don't want to live anymore")
+    await press('onboarding.welcome.continue')
+    expect(await screen.findByTestId('onboarding.focus')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  it('a longevity "why" does not open it', async () => {
+    await start({ services: { needHelp: fakeNeedHelpServices() } })
+    await typeOther('I want to live to 100 and not die young like my dad')
+    await press('onboarding.welcome.continue')
+    expect(await screen.findByTestId('onboarding.focus')).toBeTruthy()
   })
 })
