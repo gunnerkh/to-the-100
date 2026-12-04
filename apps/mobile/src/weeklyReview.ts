@@ -3,7 +3,9 @@ import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf, isLimitAnswered } from './checkInAnswers'
 import {
+  alcoholCaution,
   firstReviewOnboardingDay,
+  focusIdeaById,
   focusLibrary,
   reviewDayOptions,
   weeklyReviewConfig,
@@ -431,21 +433,46 @@ export const suggestedAreaFor = (
   return pickFocus(result, excluded) ?? usableFallback
 }
 
-export type IdeaFilter = { typicalDay: TypicalDay | null; wheelchair: boolean; excludeAction: string | null }
+// Who an idea may be offered to, beyond the area (weekly review 8, focus-detail 10.3-10.4, Dr. Fatima 5.4). Every
+// caller passes all of them, so no screen can forget a guard.
+export type IdeaOffer = {
+  wheelchair: boolean
+  // F8: `smokeFree.smokeFreeHome` only when someone smokes at home.
+  smokeAtHome: boolean | null
+  // 10.3: the step idea only with a Health step total on one of the last 7 check-in days.
+  hasRecentSteps: boolean
+  // Dr. Fatima 5.4: drinks on 6-7 of the last 7 days. "An alcohol-free day" is left out, so cutting-down ideas come first.
+  alcoholCaution: boolean
+}
 
-export const ideasFor = (pillar: PillarId, { typicalDay, wheelchair, excludeAction }: IdeaFilter): FocusIdea[] =>
+export type IdeaFilter = IdeaOffer & { typicalDay: TypicalDay | null; excludeAction: string | null }
+
+/** Whether an idea may be offered (picker, "Keep", area detail next step) to this person. */
+export const isOfferedIdea = (entry: FocusIdea, offer: IdeaOffer): boolean => {
+  if (offer.wheelchair && entry.usesSteps) return false
+  if (entry.id === 'smokeFree.smokeFreeHome' && offer.smokeAtHome !== true) return false
+  if (entry.check.type === 'automatic' && entry.check.measure.kind === 'steps' && !offer.hasRecentSteps) return false
+  if (entry.id === alcoholCaution.freeDayIdeaId && offer.alcoholCaution) return false
+  return true
+}
+
+export const ideasFor = (pillar: PillarId, { typicalDay, excludeAction, ...offer }: IdeaFilter): FocusIdea[] =>
   focusLibrary
     .filter((entry) => entry.pillar === pillar && entry.id !== excludeAction)
-    .filter((entry) => !(wheelchair && entry.usesSteps))
+    .filter((entry) => isOfferedIdea(entry, offer))
     .filter((entry) => !(typicalDay === 'shiftWork' && entry.afterLunch))
     .slice(0, 3)
 
 export type FocusChoice = { kind: 'idea'; idea: FocusIdea } | { kind: 'keep' } | { kind: 'none' }
 
 // This week's focus may be kept or copied forward, except a Smoke-free focus while a quit plan is active: it finishes
-// its week and is never carried on (section 8; scoring spec 9).
-export const canCarryFocusForward = (current: FocusRecord | null, hasActiveQuitPlan = false): current is FocusRecord =>
-  !!current && !(hasActiveQuitPlan && current.pillar === 'smokeFree')
+// its week and is never carried on (section 8; scoring spec 9). Nor an idea no longer offered to the person (Dr. Fatima
+// 5.4: "An alcohol-free day" for the daily-drinking group is not kept), when `offer` is given.
+export const canCarryFocusForward = (current: FocusRecord | null, hasActiveQuitPlan = false, offer?: IdeaOffer): current is FocusRecord => {
+  if (!current || (hasActiveQuitPlan && current.pillar === 'smokeFree')) return false
+  const entry = offer ? focusIdeaById(current.action) : undefined
+  return !(entry && offer && !isOfferedIdea(entry, offer))
+}
 
 // "Save my week" (section 8): the ticked idea, or a copy of this week's focus ("Keep" or nothing ticked), or no row.
 export const focusToSave = (
@@ -455,9 +482,10 @@ export const focusToSave = (
     current,
     suggested,
     hasActiveQuitPlan = false,
-  }: { focusWeekStart: string; current: FocusRecord | null; suggested: PillarId | null; hasActiveQuitPlan?: boolean },
+    offer,
+  }: { focusWeekStart: string; current: FocusRecord | null; suggested: PillarId | null; hasActiveQuitPlan?: boolean; offer?: IdeaOffer },
 ): FocusInput | null => {
-  const carried = canCarryFocusForward(current, hasActiveQuitPlan) ? { pillar: current.pillar, action: current.action } : null
+  const carried = canCarryFocusForward(current, hasActiveQuitPlan, offer) ? { pillar: current.pillar, action: current.action } : null
   const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : carried
   if (!chosen) return null
   const dismissed = suggested !== null && suggested !== chosen.pillar ? [suggested] : []
