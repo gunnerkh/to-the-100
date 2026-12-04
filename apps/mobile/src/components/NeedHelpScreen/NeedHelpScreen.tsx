@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
-import { useIsOffline, useThemeColors } from '../../hooks'
+import { useHeldFocus, useIsOffline, useThemeColors } from '../../hooks'
 import {
   anotherCountry,
   clockFor,
@@ -36,6 +36,9 @@ type HelpActions = {
   share: (message: string) => void
   platform: NeedHelpServices['platform']
 }
+
+// need-help.md 3.1: only screen-reader focus may wait for the saved country's read, and for no longer than this.
+const needHelpFocusHoldMs = 300
 
 // The emergency button uses the normal primary style: calm, no red, no warning icon (rule 5). 56 pt tall,
 // full width, the number never breaks across lines, and screen readers hear it digit by digit.
@@ -300,10 +303,10 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
   const [canCall, setCanCall] = useState(true)
 
   // Memory didn't have it (the synchronous read failed): read it now only to fill memory for the next open. The
-  // answer never changes this open.
-  useEffect(() => {
-    if (services.savedCountryNow() === undefined) services.readSavedCountry().catch(() => undefined)
-  }, [services])
+  // answer never changes this open. The screen and its Call button are drawn at once; only screen-reader focus waits
+  // for the read, up to 300 ms, so the first thing read out is what stays on screen (3.1; T14 (e)).
+  const titleRef = useRef<ViewInstance | null>(null)
+  const isFocusHeld = useHeldFocus(titleRef, services.savedCountryNow() === undefined ? services.readSavedCountry : null, needHelpFocusHoldMs)
 
   useEffect(() => {
     let isActive = true
@@ -346,7 +349,12 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: themeColors.background }]} testID="needHelp.screen">
+    <View
+      accessibilityElementsHidden={isFocusHeld}
+      importantForAccessibility={isFocusHeld ? 'no-hide-descendants' : 'auto'}
+      style={[styles.screen, { backgroundColor: themeColors.background }]}
+      testID="needHelp.screen"
+    >
       <View style={[styles.topBar, { paddingTop: insets.top }]}>
         <Pressable
           accessibilityRole="button"
@@ -361,9 +369,11 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         {showUnverified ? <StatusMessage text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
-        <AppText variant="title" testID="needHelp.title">
-          {t('help.title')}
-        </AppText>
+        <View ref={titleRef} accessible accessibilityRole="header">
+          <AppText variant="title" testID="needHelp.title">
+            {t('help.title')}
+          </AppText>
+        </View>
         {isPickingCountry ? (
           <CountryList region={services.region} onPick={pickCountry} />
         ) : (

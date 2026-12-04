@@ -38,6 +38,14 @@ export const isCountryCode = (value: unknown): value is string => typeof value =
  */
 export const anotherCountry = 'ZZ'
 
+/**
+ * A value "Change country" can save: a covered country, or ZZ for "Another country". Anything else in storage (damaged,
+ * a code we don't cover, or from a future version) can't be read as a choice and counts as nothing saved, so the screen
+ * uses the phone's region (need-help.md 3.1 step 2; T14 (d)).
+ */
+export const isSavedCountryValue = (value: unknown): value is string =>
+  value === anotherCountry || (typeof value === 'string' && isCrisisCountry(value))
+
 // A real country: a two-letter code that isn't ZZ.
 const isKnownCountry = (country: string | null): country is string => isCountryCode(country) && country !== anotherCountry
 
@@ -60,16 +68,16 @@ export type NeedHelpCountryStore = WipeMarkerStore
 
 /**
  * The country picked with "Change country" ("ZZ" for "Another country"), or null for "Use my phone's region". No key,
- * or a value that isn't a two-letter code (damaged, or from a future version), reads as not saved.
+ * or a value "Change country" can't have saved (damaged, an uncovered code, or from a future version), reads as not saved.
  */
 export const readNeedHelpCountry = async (store: Pick<NeedHelpCountryStore, 'getItem'>): Promise<string | null> => {
   const stored = await store.getItem(needHelpCountryKey)
-  return isCountryCode(stored) ? stored : null
+  return isSavedCountryValue(stored) ? stored : null
 }
 
-/** Saves the picked country. Null ("Use my phone's region"), or anything that isn't a country code, removes the key. */
+/** Saves the picked country. Null ("Use my phone's region"), or anything that isn't a savable value, removes the key. */
 export const writeNeedHelpCountry = async (store: Pick<NeedHelpCountryStore, 'setItem' | 'removeItem'>, country: string | null): Promise<void> => {
-  if (isCountryCode(country)) await store.setItem(needHelpCountryKey, country)
+  if (isSavedCountryValue(country)) await store.setItem(needHelpCountryKey, country)
   else await store.removeItem(needHelpCountryKey)
 }
 
@@ -95,7 +103,7 @@ export const createSavedCountryMemory = (store: NeedHelpCountryStore, readNow?: 
       triedNow = true
       try {
         const stored = readNow(needHelpCountryKey)
-        value = isCountryCode(stored) ? stored : null
+        value = isSavedCountryValue(stored) ? stored : null
       } catch {
         // Left unknown: the async read tries again, and the screen shows the phone's region meanwhile.
       }
@@ -113,12 +121,41 @@ export const createSavedCountryMemory = (store: NeedHelpCountryStore, readNow?: 
       return value
     },
     save: async (country) => {
-      value = isCountryCode(country) ? country : null
+      value = isSavedCountryValue(country) ? country : null
       await writeNeedHelpCountry(store, country)
     },
     forget: () => {
       value = null
     },
+  }
+}
+
+export type ReadTimingOptions = {
+  isDev: boolean
+  log: (line: string) => void
+  clock: () => number
+}
+
+/**
+ * Development builds only: logs how long the start-up read of the saved country took, for Hirao's measurement step
+ * (PR #174). Only the duration, never the value. A release build gets `readNow` back unchanged and logs nothing.
+ */
+export const withSavedCountryReadTiming = (
+  readNow: (key: string) => string | null,
+  { isDev, log, clock }: ReadTimingOptions,
+): ((key: string) => string | null) => {
+  if (!isDev) return readNow
+  return (key) => {
+    const startedAt = clock()
+    let hasFailed = true
+    try {
+      const stored = readNow(key)
+      hasFailed = false
+      return stored
+    } finally {
+      const duration = (clock() - startedAt).toFixed(1)
+      log(hasFailed ? `[needHelp] saved country read failed: ${duration} ms` : `[needHelp] saved country read: ${duration} ms`)
+    }
   }
 }
 
