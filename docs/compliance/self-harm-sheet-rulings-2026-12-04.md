@@ -5,6 +5,7 @@
 | Author | Dr. Fatima, 4 Dec 2026, round 26 |
 | Answers | Malik's [self-harm sheet test plan](../qa/self-harm-sheet-test-plan.md) section 1: **SF1** (voice text sent to the AI vendor) and **SF3** (onboarding "Something else" text). SF2 stays with Halimat; SF4 follows from SF1 rule 2 below |
 | Based on | [need-help.md 4.1-4.4](../design/need-help.md#4-automatic-opening-on-explicit-self-harm-language), [compliance 3.3, 3.4, 5, 6.1](compliance.md), the [English draft list](self-harm-phrases-draft-2026-12-04.md) section 2, [F15 plan](../architecture/f15-privacy-and-account-plan.md) (onboarding answers are phone only), architecture 7.2, and the code on `main` at #190 |
+| Also | Section 5: sign-off of Halimat's round 26 reminder copy and focus-detail copy (PR #194), and her two questions (7,000 steps; alcohol-free day) |
 | Builders | Sulaman (`apps/mobile`), Gunduz (`ai-extract`, vendor set-up), Hirao reviews, Malik tests (SH-N4, SH-S3) |
 
 This is not legal or medical advice. Items marked **(counsel)** need a qualified lawyer; items marked **(advisor)** need the mental-health advisor (decision 38).
@@ -78,9 +79,56 @@ Conditions (all already true in the code; keep them true):
 
 **Test (Malik, SH-S3):** after a match in "Something else" and finishing onboarding, the export's `reasonOther` equals the typed text; nothing else in the export or the database differs from a run with a non-matching text.
 
-## 5. Reminder copy (round 26)
+## 5. Sign-offs on Halimat's round 26 copy (PR #194)
 
-Halimat's reminder copy was not on a `halimat-round-26` branch when I checked (4 Dec), so there is no sign-off yet. What I will check when it lands: neutral text only (no health words, no score, no mood or WHO-5 content, nothing from the person's own text), no guilt or streak pressure, no lock-screen detail beyond "check-in" or "weekly review", quiet hours 21:30-08:00, and nothing sent or scheduled because the sheet opened (SH-S6).
+Checked against Halimat's `docs/design/notifications.md` "Reminder copy (round 26)" and `docs/design/focus-detail.md` sections 9-10 (her worktree, 4 Dec).
+
+### 5.1 Reminder copy: signed off, no changes
+
+| Key | English | Result |
+|---|---|---|
+| `notifications.checkIn.body` | Your check-in is ready when you are. | **Signed off** |
+| `notifications.weeklyReview.body` | Your week is ready to look back on. | **Signed off** |
+| `notifications.channel.reminders` | Reminders | **Signed off** |
+| `notifications.weeklyReview.timeHelper` | Any time between {from} and {to} | **Signed off** |
+| `notifications.weeklyReview.timeOutside` | Choose a time between {from} and {to}. | **Signed off** |
+
+Why it passes: no health, alcohol, smoking, mood, sleep, weight or score words; no numbers, names, streaks, "missed" or exclamation marks; the same text for everyone, so nothing about the person can be read off the lock screen (compliance 3, NT4). No title key is right. Dropping "20-second" is right: no promise or timer. The 08:00-21:29 limit for the weekly review is right.
+
+Conditions (keep true in code and in AZ/JA):
+1. These texts stay neutral even when "Show details in notifications" is on. That setting must never add health detail to these two reminders.
+2. Nothing is scheduled, changed or cancelled because the self-harm sheet opened (SH-S6), and no reminder text ever comes from the person's own words (SF3 condition 2).
+3. Seima may translate now, within Halimat's length and tone rules; I check AZ/JA after.
+
+### 5.2 Focus detail copy (section 9): signed off
+
+All of section 9 is signed off as written, including `focusDetail.howSteps` ("Counts by itself on days with {steps} steps or more. You can also tap Done today.") and the "never used" list. The two questions are answered below.
+
+### 5.3 Question 1: the 7,000-step idea. Number and wording signed off
+
+**`focusIdea.activity.steps` "7,000 steps or more in a day", target 5 days, automatic: signed off.**
+
+- **The number.** 7,000 is well supported as a sensible daily step level for adults. In a 2022 meta-analysis of 15 cohorts, the drop in mortality risk levelled off at about 6,000-8,000 steps a day for people aged 60 and over, and 8,000-10,000 for younger adults (Paluch et al., *Lancet Public Health* 2022). A 2025 meta-analysis found most of the benefit by about 7,000 steps compared with 2,000 (Ding et al., *Lancet Public Health* 2025) **(citation to verify before quoting anywhere)**. 7,000 sits below the full-points value (8,000 from 60, 10,000 under 60; scoring 6.1), which suits "a step towards it".
+- **The wording** makes no claim and promises nothing. Keep it that way: no "for a longer life", no "linked to", no "recommended" next to this idea in any language.
+- **Conditions:**
+  1. Offered only as in 10.3 (not wheelchair users, health information on, a step total in the last 7 days). The "Steps not available" behaviour (counts by tap, no warning) is right.
+  2. No pressure lines. If Sulaman shows today's steps on focus detail, it is a plain count, never "X to go" or "only".
+  3. **Suggestion, not a block (Halimat's call):** when someone's recent step totals are far below 7,000 (for example under 4,000, the zero-points value), list the walk ideas before this one, so the first step offered is a small one. A new or large jump in activity is the usual reason for the general "check with your doctor if unsure" advice. Activity already carries the pregnancy note (compliance 6.2).
+
+### 5.4 Question 2: "An alcohol-free day" for someone who drinks a lot every day
+
+**The wording is fine. Who gets offered the idea needs a guard.**
+
+- **The wording** "An alcohol-free day" (target 2, "Done today") is neutral and supportive: no "should", no "bad", no labels. **Signed off.** For most drinkers, a few drink-free days a week is ordinary public-health advice (for example the UK Chief Medical Officers' low-risk drinking guidance).
+- **The risk.** For someone who is physically dependent on alcohol, a sudden full day without alcohol can bring on withdrawal. Withdrawal usually starts within 6-24 hours, and severe forms such as seizures can be dangerous. That is why compliance 6.4 already says alcohol-free challenges must carry a "get medical advice before stopping suddenly" note for heavy drinkers. An app cannot tell who is dependent, and must not try or say so (no diagnosis).
+- **Ruling:**
+  1. **Not offered automatically to the daily-drinking group.** If the person meets the condition that already shows the compliance 6.4 safety note, `alcohol.oneMoreFreeDay` is left out of the picker, "Keep" and the area-detail next step. That condition is drinks logged on 6 or 7 of the last 7 days, or "Yes" to the heavy-day onboarding question ([licence requests 6.2](licence-requests.md)). They see "Use a smaller glass" and "Water between drinks" first: cutting down step by step. Sulaman adds this as a filter input to `ideasFor`, like `hasRecentSteps`.
+  2. **Already chosen, then the condition becomes true:** the focus keeps working (no removal, no warning), and focus detail shows the safety note once under the action line.
+  3. **The safety note (draft, advisor to confirm, compliance 6.4):** "If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely." It is shown as plain text, not red and not an alert. It never says "heavy", "dependent", "addiction" or "withdrawal" about the person. The same line goes in Alcohol area detail for that group, if it isn't there already.
+  4. Never offered to people who don't drink (compliance 6.4: non-drinkers are never asked why or nudged about alcohol).
+- **Needs the advisor and a physician:** the condition (6-7 days, the heavy-day answer) and the note wording, as advisor-brief item D4. Until then, use the above as the draft.
+
+Sources for 5.3-5.4: Paluch AE et al., Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts, *Lancet Public Health* 2022;7(3):e219-e228. Ding D et al., Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis, *Lancet Public Health* 2025 **(verify details)**. UK Chief Medical Officers' Low Risk Drinking Guidelines, 2016. NICE CG100 (alcohol-use disorders: physical complications; withdrawal management) **(verify edition)**.
 
 ## 6. Open items
 
@@ -91,3 +139,6 @@ Halimat's reminder copy was not on a `halimat-round-26` branch when I checked (4
 | 3 | Privacy-policy line on keyboard dictation | Dr. Fatima **(counsel)** |
 | 4 | Advisor confirms "Back to my log" returning to the voice text (not a confirm sheet) is right for the person | Mental-health advisor **(advisor)** |
 | 5 | Need-help 4.3 item 3 and 4.4 updated for voice and onboarding | Halimat |
+| 6 | Alcohol: filter `alcohol.oneMoreFreeDay` for the daily-drinking group; the note on focus detail and in area detail (5.4) | Sulaman, Halimat (spec line) |
+| 7 | Alcohol note wording and the 6-7-day condition confirmed | Mental-health advisor and physician **(advisor)** |
+| 8 | Optional: walk ideas before the 7,000-step idea for low step totals (5.3) | Halimat |
