@@ -1,5 +1,6 @@
 import type { AuthService } from '@tothe100/platform-auth'
 import {
+  bindAccount,
   createCheckInRepository,
   createConsentSyncRepository,
   createFocusRepository,
@@ -11,7 +12,11 @@ import {
   createUserSettingsRepository,
   createWeeklyAnswersRepository,
   createHealthEraseStore,
+  readSyncedProvider,
   runPendingVacuum,
+  syncedProviderKey,
+  syncedUserIdKey,
+  type AccountBindingResult,
   type CheckInRepository,
   type FocusRepository,
   type FoodDayRepository,
@@ -162,7 +167,7 @@ export type AppSyncDependencies = {
  * now belongs to this account (the first sign-in pushes everything queued before it). `bound`: it already belonged to
  * this account. `otherAccount`: it belongs to someone else; nothing syncs.
  */
-export type AccountBinding = 'adopted' | 'bound' | 'otherAccount'
+export type AccountBinding = AccountBindingResult
 
 /** What the sign-out screen needs after the last pass: how many changes would be lost (parked ones included). */
 /** The sign-out and mismatch warnings' two counts (architecture 5.3.3, decided 4 Dec, item 2; platform-sync). */
@@ -273,25 +278,14 @@ export type AppSync = {
 }
 
 const unparkedVersionKey = 'unparkedForVersion'
-const syncedUserKey = 'syncedUserId'
+const syncedUserKey = syncedUserIdKey
 
 /** The database's bound owner (`syncedUserId`, architecture 5.3.3), or null. The receipt's owner, never the session's. */
 export const readBoundOwner = (db: SqlDatabase): Promise<string | null> => createSyncStateRepository(db).get(syncedUserKey)
 
-/**
- * How the bound owner signed in (`apple`, `google`, `email`), for the mismatch screen's method hint (other-screens 3,
- * Dr. Fatima 4 Dec). Stored in `sync_state` on this phone only, never sent or logged; every wipe deletes it with the
- * database. Never an email, name or relay address.
- */
-export const syncedProviderKey = 'syncedProvider'
-
-const signInMethods = ['apple', 'google', 'email'] as const
-
-/** The stored sign-in method, or null when it is missing (phones bound before it was kept) or not one of the three. */
-export const readSyncedProvider = async (db: SqlDatabase): Promise<(typeof signInMethods)[number] | null> => {
-  const stored = await createSyncStateRepository(db).get(syncedProviderKey)
-  return signInMethods.find((method) => method === stored) ?? null
-}
+// The bound owner's sign-in method for the mismatch screen's hint (other-screens 3, Dr. Fatima 4 Dec) lives in
+// platform-storage with the binding, which writes both in one transaction (#198).
+export { readSyncedProvider, syncedProviderKey }
 
 /**
  * Parked changes get another chance after an app update (architecture 5.3.2, decision 5): the new
@@ -317,14 +311,6 @@ export const consentsOnlyOutbox = (outbox: Outbox): Outbox => {
   }
 }
 
-/** The local database belongs to one account (architecture 5.3.3). Never resets cursors, never re-binds. */
-export const bindAccount = async (state: SyncStateRepository, userId: string): Promise<AccountBinding> => {
-  const owner = await state.get(syncedUserKey)
-  if (owner === userId) return 'bound'
-  if (owner !== null) return 'otherAccount'
-  await state.set(syncedUserKey, userId)
-  return 'adopted'
-}
 
 /**
  * The guard inside the RPC caller (architecture 5.3.3): every `sync_push` and `sync_pull` checks that the signed-in
@@ -487,8 +473,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     : null
 
   const accountBinding = async (): Promise<AccountBinding | 'signedOut'> => {
-    const userId = backend ? (await backend.auth.current()).userId : null
-    return userId ? bindAccount(state, userId) : 'signedOut'
+    const snapshot = backend ? await backend.auth.current() : null
+    // Binds an unowned database to the user and keeps how they signed in, in one transaction (platform-storage).
+    return snapshot?.userId ? bindAccount(db, snapshot.userId, snapshot.signInMethod) : 'signedOut'
   }
 
   // A database that belongs to an account has a server copy, signed in or not: its erase stays pending until the

@@ -15,13 +15,13 @@ import { createMealLogStore } from '../mealLogStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
-  bindAccount,
   boundInvoke,
   createAppSync,
   localOnlyRecordTables,
   mealLogSyncTables,
   onAnyTableChanged,
   parkedEventName,
+  readSyncedProvider,
   weeklyReviewSyncTables,
   type AppSyncDependencies,
 } from './appSync'
@@ -538,12 +538,24 @@ describe('account binding (architecture 5.3.3)', () => {
     expect(await sync.accountBinding()).toBe('bound')
   })
 
-  it('binds once and never re-binds', async () => {
+  it('binds once and never re-binds; keeps the sign-in method at adoption only (#198)', async () => {
+    const auth = { ...fakeAuth('user-1'), current: async () => ({ userId: 'user-1', signInMethod: 'apple' as const }) }
+    const sync = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    expect(await sync.accountBinding()).toBe('adopted')
+    expect(await sync.accountBinding()).toBe('bound')
     const state = createSyncStateRepository(db)
-    expect(await bindAccount(state, 'user-1')).toBe('adopted')
-    expect(await bindAccount(state, 'user-1')).toBe('bound')
-    expect(await bindAccount(state, 'user-2')).toBe('otherAccount')
     expect(await state.get('syncedUserId')).toBe('user-1')
+    expect(await readSyncedProvider(db)).toBe('apple')
+  })
+
+  it('stores no method when the session has none, and changes nothing for another account', async () => {
+    const auth = fakeAuth('user-1')
+    const sync = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    expect(await sync.accountBinding()).toBe('adopted')
+    expect(await readSyncedProvider(db)).toBeNull()
+    auth.setUser('user-2')
+    expect(await sync.accountBinding()).toBe('otherAccount')
+    expect(await createSyncStateRepository(db).get('syncedUserId')).toBe('user-1')
   })
 
   it('another account on this phone: no push, no pull, no cursor reset, and the app is told', async () => {
