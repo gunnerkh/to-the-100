@@ -25,6 +25,12 @@ export type SyncOutboxRepository = {
    * count the sign-out warning shows (architecture 5.3.3).
    */
   unsyncedCount: () => Promise<number>
+  /**
+   * The same changes split for the sign-out warning (architecture 5.3.3, decided 4 Dec 2026): `waiting` will still be
+   * pushed, `parked` will not until an app update. Product events left out. Input to platform-sync
+   * `countUnsyncedChanges`.
+   */
+  unsyncedCounts: () => Promise<{ waiting: number; parked: number }>
 }
 
 const sequenceKey = 'outbox.sequence'
@@ -151,4 +157,11 @@ export const createSyncOutboxRepository = (db: SqlDatabase): SyncOutboxRepositor
 
   unsyncedCount: async () =>
     (await db.getFirst<{ unsynced: number }>("SELECT count(*) AS unsynced FROM sync_outbox WHERE table_name <> 'events'"))?.unsynced ?? 0,
+
+  unsyncedCounts: async () => {
+    const counts = await db.getFirst<{ waiting: number | null; parked: number | null }>(
+      "SELECT sum(CASE WHEN parked = 0 THEN 1 ELSE 0 END) AS waiting, sum(CASE WHEN parked = 1 THEN 1 ELSE 0 END) AS parked FROM sync_outbox WHERE table_name <> 'events'",
+    )
+    return { waiting: counts?.waiting ?? 0, parked: counts?.parked ?? 0 }
+  },
 })
