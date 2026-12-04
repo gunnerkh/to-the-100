@@ -23,7 +23,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   limit" below). Not synced, not in the Data API.
 - **Synced tables** (architecture 5.2): `profile`, `consents`, `checkins`, `food_days`,
   `activities`, `health_daily`, `health_numbers`, `weekly_answers`, `periodic_answers`,
-  `tobacco`, `extras`, `focus`, `score_snapshots`, `buddies`, `events`, `user_settings`. Each has `id`,
+  `tobacco`, `extras`, `focus`, `focus_days`, `score_snapshots`, `buddies`, `events`, `user_settings`. Each has `id`,
   `user_id`, `updated_at`, `deleted` and `device_id` (architecture 5.3).
 - **Only daily totals and user answers.** There are no columns for raw Health samples, photos,
   audio, OCR text or transcripts; a pgTAP guard fails if one is added.

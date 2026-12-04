@@ -91,7 +91,7 @@ select set_eq(
   $$ select c.relname::text collate "default" from pg_trigger t join pg_class c on c.oid = t.tgrelid
      join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and t.tgname = 'tombstone_clear' and not t.tgisinternal $$,
-  $$ values ('activities'), ('checkins'), ('extras'), ('focus'), ('food_days'), ('health_daily'), ('health_numbers'),
+  $$ values ('activities'), ('checkins'), ('extras'), ('focus'), ('focus_days'), ('food_days'), ('health_daily'), ('health_numbers'),
             ('periodic_answers'), ('score_snapshots'), ('tobacco'), ('weekly_answers') $$,
   'every public synced table with content has the tombstone_clear trigger (not profile, user_settings, consents, events, buddies)');
 select is_empty(
@@ -111,6 +111,9 @@ select set_eq(
   $$ values ('activities.activities_activity_type_live_check'), ('activities.activities_day_live_check'),
             ('activities.activities_met_live_check'), ('activities.activities_minutes_live_check'),
             ('activities.activities_source_live_check'), ('focus.focus_action_live_check'), ('focus.focus_pillar_live_check'),
+            ('focus_days.focus_days_action_live_check'), ('focus_days.focus_days_day_live_check'),
+            ('focus_days.focus_days_marked_on_live_check'), ('focus_days.focus_days_source_live_check'),
+            ('focus_days.focus_days_week_start_live_check'),
             ('food_days.food_days_source_live_check'), ('health_numbers.health_numbers_measured_on_live_check'),
             ('health_numbers.health_numbers_number_type_live_check'), ('health_numbers.health_numbers_source_live_check'),
             ('health_numbers.health_numbers_unit_live_check'), ('health_numbers.health_numbers_value_live_check'),
