@@ -15,5 +15,6 @@ export type {
   SecureKeyValueStore,
   SendEmailCodeResult,
   SessionStorage,
+  SignInMethod,
   VerifyEmailCodeResult,
 } from './types'
