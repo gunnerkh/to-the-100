@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
 import { useThemeColors } from '../../hooks'
-import { focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice } from '../../weeklyReview'
+import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice } from '../../weeklyReview'
 import { AnswerButton, AppText, TextLink } from '../OnboardingParts'
 
 export type FocusPickerInput = {
@@ -17,6 +17,8 @@ export type FocusPickerInput = {
   fallbackPillar: PillarId | null
   typicalDay: TypicalDay | null
   wheelchair: boolean
+  // A quit plan is active (scoring spec 9): Smoke-free is neither suggested nor offered.
+  hasActiveQuitPlan: boolean
 }
 
 export type FocusPicker = {
@@ -33,12 +35,12 @@ export type FocusPicker = {
   toSave: () => FocusInput | null
 }
 
-export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fallbackPillar }: FocusPickerInput): FocusPicker => {
-  const [suggested] = useState(() => suggestedAreaFor(result, dismissed, fallbackPillar))
+export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fallbackPillar, hasActiveQuitPlan }: FocusPickerInput): FocusPicker => {
+  const [suggested] = useState(() => suggestedAreaFor(result, dismissed, fallbackPillar, hasActiveQuitPlan))
   const [mode, setMode] = useState<'ideas' | 'areas'>('ideas')
   const [area, setArea] = useState<PillarId | null>(suggested)
   const [choice, setChoice] = useState<FocusChoice>({ kind: 'none' })
-  const areas = useMemo(() => focusAreasFor(result, areaPickerOrder), [result])
+  const areas = useMemo(() => focusAreasFor(result, areaPickerOrder, hasActiveQuitPlan), [result, hasActiveQuitPlan])
   return {
     mode,
     area,
@@ -53,7 +55,7 @@ export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fal
       setChoice({ kind: 'none' })
       setMode('ideas')
     },
-    toSave: () => focusToSave(choice, { focusWeekStart, current, suggested }),
+    toSave: () => focusToSave(choice, { focusWeekStart, current, suggested, hasActiveQuitPlan }),
   }
 }
 
@@ -67,7 +69,7 @@ export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
     ? ideasFor(picker.area, { typicalDay: input.typicalDay, wheelchair: input.wheelchair, excludeAction: input.current?.action ?? null })
     : []
   const currentIdea = input.current ? focusIdeaById(input.current.action) : undefined
-  const showsKeep = !!input.current && !ideas.some((idea) => idea.id === input.current?.action)
+  const showsKeep = canCarryFocusForward(input.current, input.hasActiveQuitPlan) && !ideas.some((idea) => idea.id === input.current?.action)
   const isTicked = (id: string) => picker.choice.kind === 'idea' && picker.choice.idea.id === id
   const total = ideas.length + (showsKeep ? 1 : 0)
 

@@ -2,9 +2,13 @@ import {
   quitPlanBaselineFor,
   quitPlanEndingFor,
   tobaccoStatusFor,
+  yearsSinceQuitFor,
   type CheckInDay,
+  type QuitAgoAnswer,
   type QuitPlanBaseline,
+  type ScoringInput,
   type TobaccoProduct,
+  type TobaccoUse,
 } from '@tothe100/core-scoring'
 import type { CheckInRecord, TobaccoInput, TobaccoRowStatus } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
@@ -51,6 +55,24 @@ export const quitBaselineFor = (row: Pick<TobaccoRowValues, 'products'>): QuitPl
   quitPlanBaselineFor(tobaccoStatusFor('current', productsOf(row))) ?? 'current'
 
 export const quitProductFor = (row: Pick<TobaccoRowValues, 'products'>): QuitProduct => (quitBaselineFor(row) === 'vapeOnly' ? 'vape' : 'smoke')
+
+const rowTobaccoUse: Record<TobaccoRowStatus, TobaccoUse> = { never: 'never', former: 'former', current: 'current', quitting: 'current' }
+
+const quitAgoAnswers: readonly QuitAgoAnswer[] = ['under1', '1to5', '5to15', 'over15']
+
+const isQuitAgoAnswer = (value: string | null): value is QuitAgoAnswer => value !== null && (quitAgoAnswers as readonly string[]).includes(value)
+
+/**
+ * The tobacco scoring base from the live row (architecture 6.3; Hirao, #167 review): the row is the one tobacco
+ * answer, and a synced row may come from another phone whose onboarding answer differed. A plan (`quitting`) scores
+ * from the status before it, `current`; the plan itself is applied on top (checkInScore.ts). Years since quitting come
+ * from `stopped_ago`.
+ */
+export const tobaccoScoringBaseFor = (row: TobaccoRowValues): NonNullable<ScoringInput['tobacco']> => ({
+  status: tobaccoStatusFor(rowTobaccoUse[row.status], productsOf(row)),
+  yearsSinceQuit: isQuitAgoAnswer(row.stoppedAgo) ? yearsSinceQuitFor(row.stoppedAgo) : null,
+  smokingAtHome: row.smokingAtHome === true,
+})
 
 /** The quit date while a plan is active; null otherwise (finished plans don't ask card E any more). */
 export const activeQuitDateFor = (row: TobaccoRowValues | null): string | null => (row?.status === 'quitting' ? row.quitDate : null)

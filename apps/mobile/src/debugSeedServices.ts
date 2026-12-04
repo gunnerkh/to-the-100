@@ -6,7 +6,8 @@ import { openAppDatabase } from './onboardingServices'
 
 // The app's side of the dev seed (debugSeed.ts): the dev clock and backdating onboarding. Development builds with
 // EXPO_PUBLIC_E2E_SEED=1 only: the root layout applies the clock through `withAppDevClock`, which leaves a release
-// build's services untouched, and only the seed route (app/debug/seed-home.tsx) moves the clock or the onboarding day.
+// build's services untouched, and only the seed routes (app/debug/seed-home.tsx, app/debug/seed-quit-plan.tsx) move the
+// clock; only seed-home moves the onboarding day.
 
 const offsetKey = 'devClockOffsetMs'
 

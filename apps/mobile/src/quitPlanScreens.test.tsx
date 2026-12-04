@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import type { TobaccoInput } from '@tothe100/platform-storage'
 import type { ReactElement } from 'react'
+import { AppState, type AppStateStatus } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { AreaDetailScreen, QuitDateScreen, QuitPlanScreen } from './components'
@@ -296,6 +297,58 @@ describe('The first anniversary (6.3, decision 61; tests 20, 20a, 21)', () => {
     await waitFor(() => expect(onClosed).toHaveBeenCalledWith('planEnded'))
     expect(quitPlanStore?.row).toMatchObject({ status: 'former', quitDate: '2025-12-01', answeredOn: '2026-12-01' })
     expect(screen.queryByTestId('quit.toast')).toBeNull()
+  })
+})
+
+describe('The anniversary when the app comes back to the foreground (6.3, decision 61)', () => {
+  let appStateListener: ((state: AppStateStatus) => void) | null = null
+  beforeEach(() => {
+    appStateListener = null
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((type, listener) => {
+      if (type === 'change') appStateListener = listener as (state: AppStateStatus) => void
+      return { remove: jest.fn() }
+    })
+  })
+  afterEach(() => jest.restoreAllMocks())
+
+  const comeBack = async () => {
+    await act(async () => {
+      appStateListener?.('active')
+    })
+  }
+
+  it('back on the anniversary after 04:00: the plan ends quietly on that read; another return that day reads nothing', async () => {
+    let clock = new Date(2026, 10, 30, 15, 0)
+    const { quitPlanStore } = await renderArea({ tobacco: planRow('2025-12-01'), services: { now: () => clock } })
+    expect(quitPlanStore?.row).toMatchObject({ status: 'quitting' })
+    const load = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'load')
+
+    // Same check-in day (before 04:00 the next morning): nothing is read.
+    clock = new Date(2026, 11, 1, 3, 59)
+    await comeBack()
+    expect(load).not.toHaveBeenCalled()
+
+    clock = new Date(2026, 11, 1, 4, 0)
+    await comeBack()
+    await waitFor(() => expect(quitPlanStore?.row).toMatchObject({ status: 'former', quitDate: '2025-12-01', answeredOn: '2026-12-01' }))
+    expect(screen.queryByTestId('quit.toast')).toBeNull()
+    const reads = load.mock.calls.length
+
+    clock = new Date(2026, 11, 1, 18, 0)
+    await comeBack()
+    expect(load.mock.calls.length).toBe(reads)
+  })
+
+  it('going to the background reads nothing', async () => {
+    let clock = new Date(2026, 10, 30, 15, 0)
+    const { quitPlanStore } = await renderArea({ tobacco: planRow('2025-12-01'), services: { now: () => clock } })
+    const load = jest.spyOn(quitPlanStore as NonNullable<typeof quitPlanStore>, 'load')
+    clock = new Date(2026, 11, 1, 9, 0)
+    await act(async () => {
+      appStateListener?.('background')
+    })
+    expect(load).not.toHaveBeenCalled()
+    expect(quitPlanStore?.row).toMatchObject({ status: 'quitting' })
   })
 })
 

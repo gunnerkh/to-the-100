@@ -1,5 +1,6 @@
 import type { TobaccoRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 import { checkInDayFor } from '../checkInAnswers'
 import { canCalculateScore } from '../onboardingFlow'
 import {
@@ -86,16 +87,20 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
   const tobaccoKey = JSON.stringify(answers.tobacco)
   const tobaccoRef = useRef(answers.tobacco)
   tobaccoRef.current = answers.tobacco
+  const healthConsentRef = useRef(healthConsent)
+  healthConsentRef.current = healthConsent
 
   const read = useCallback(
     async (store: QuitPlanStore): Promise<Snapshot> => {
       const today = checkInDayFor(services.now())
       let row = await store.load()
-      if (!row) {
+      // The one-time copy needs the health-data consent (the row is health data and syncs under it); without it the
+      // score keeps the onboarding answer. The copy is never sent before a pull has shown the server has no row.
+      if (!row && canCalculateScore(healthConsentRef.current)) {
         const answeredOn = completedAt ? checkInDayFor(new Date(completedAt)) : today
         const copy = tobaccoRowFromOnboarding(tobaccoRef.current, answeredOn)
         if (copy) {
-          await store.save(copy)
+          await store.saveOnboardingCopy(copy)
           row = await store.load()
         }
       }
@@ -138,7 +143,23 @@ export const useQuitPlanState = (openStore: () => Promise<QuitPlanStore>): QuitP
       isActive = false
       unsubscribe?.()
     }
-  }, [isReadyToLoad, openStore, read, attempt, tobaccoKey])
+  }, [isReadyToLoad, openStore, read, attempt, tobaccoKey, healthConsent])
+
+  // Back in the foreground on a later check-in day than the last read: read again, so a plan that reached its first
+  // anniversary while the app was in the background ends before anything is scored (6.3, decision 61). Once per
+  // check-in day: the read moves `today`, so later returns on the same day read nothing.
+  const lastReadDay = useRef(snapshot.today)
+  lastReadDay.current = snapshot.today
+  useEffect(() => {
+    if (status !== 'ready') return undefined
+    const subscription = AppState.addEventListener('change', (appState) => {
+      const day = checkInDayFor(services.now())
+      if (appState !== 'active' || day === lastReadDay.current) return
+      lastReadDay.current = day
+      setAttempt((value) => value + 1)
+    })
+    return () => subscription.remove()
+  }, [status, services])
 
   // Before any change: read again, so a plan that reached its anniversary since the screen opened ends first and
   // nothing else is saved (6.3, "Plan screen open across 04:00").

@@ -401,9 +401,22 @@ export const migrations: readonly Migration[] = [
     name: 'create_tobacco',
     // Architecture 6.3: the tobacco answer and the quit plan in one row (status, quit date, products, smoking at home,
     // answered on, stopped ago), the local copy of the server's `public.tobacco`. Health data (class `health`): the
-    // health erase deletes it, the export has its live row. Local only for now: the sync adapter waits for the server's
-    // `answered_on` and `stopped_ago` columns (Gunduz), so nothing is queued here. The app copies the onboarding answer
-    // into it once (quitPlanStore.ts).
+    // health erase deletes it, the export has its live row. Nothing is queued here: sync came later (migration 12). The
+    // app copies the onboarding answer into it once (hooks/useQuitPlan.ts).
     statements: migration11Statements(),
+  },
+  {
+    version: 12,
+    name: 'mark_tobacco_copy',
+    // The tobacco row syncs (architecture 6.3; the server's `answered_on` and `stopped_ago`, #165). The live row stored
+    // before sync is NOT queued: like a new onboarding copy, it is marked as untouched (`tobacco.copyPending`,
+    // tobaccoRepository.ts) and the first complete pull of `tobacco` decides (Hirao, #167 review): a server row wins and
+    // the local row is dropped; no server row, and it is queued as an insert. Rows from #166 exist only on dev phones,
+    // so a dev phone may lose a local plan to a server row (accepted). Nothing is queued here.
+    statements: [
+      `INSERT INTO sync_state (key, value)
+       SELECT 'tobacco.copyPending', id FROM tobacco WHERE deleted = 0 LIMIT 1
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+    ],
   },
 ]
