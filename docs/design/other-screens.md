@@ -524,7 +524,7 @@ Halimat, 4 Dec 2026 (founder agreed the task today). Final English for the `acco
 
 **What the words must make clear** (5.3.3): on this phone, signing out deletes everything the app saved here and the app starts again at the welcome screen; on our servers, everything that reached the account stays and comes back on the next sign-in; anything that hadn't reached the account is deleted for good; {healthApp} is not touched; other phones stay signed in (`scope: 'local'`; not said on screen, nobody asked). The mismatch screen must make clear that nothing moved between the two accounts.
 
-**Words used:** "information", not "data", in sentences (same as the delete screens: "Your health information", "Some of your information is still on this phone"). "Removes" for sign-out (it comes back when you sign in) and "deletes" where it is gone for good. Never "wipe", "lose", "lost", "erase" (W3), never "error" (W9). "Changes", not "answers", for the count: the count is outbox entries (settings, profile and consents too, not only answers) plus phone-only rows, so "answers" would be untrue.
+**Words used:** "information", not "data", in sentences (same as the delete screens: "Your health information", "Some of your information is still on this phone"). "Removes" for sign-out (it comes back when you sign in) and "deletes" where it is gone for good. Never "wipe", "lose", "lost", "erase" (W3), never "error" (W9). "Changes", not "answers", for the count: the count is outbox entries (settings, profile and consents too, not only answers), so "answers" would be untrue.
 
 **Key names:** all of Gunduz's keys are kept, none renamed. Changed values and **new keys** are marked; new keys need Gunduz or Sulaman to wire them (they aren't in `en.ts`).
 
@@ -553,10 +553,10 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Checking | Line + spinner | `account.signOut.checking` | Saving your latest changes to your account… | **Changed** ("changes") |
 | Unsynced | Title | `account.unsynced.title` | Some changes aren't in your account yet | **Changed** |
 | Unsynced | Body | `account.unsynced.body` | {count, plural, one {# change hasn't} other {# changes haven't}} reached your account yet. Check your internet connection, then tap Try again. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **Changed** (says how to fix it, and that it is final) |
-| Unsynced | Line | `account.unsynced.phoneOnlyLine` | Some of what you saved, such as meals you logged, is kept only on this phone for now, not in an account. It is deleted with the rest. This can't be undone. | **New**. Shown when phone-only rows exist (today `food_days`). See finding 2 |
-| Unsynced, phone-only rows only | Title | `account.unsynced.phoneOnlyTitle` | Some things are kept only on this phone | **New**. Replaces `unsynced.title` when every unsynced item is phone-only; then `body` and Try again are hidden (retrying can't help) |
-| Unsynced | Primary | `account.unsynced.retry` | Try again | Same. Hidden in the phone-only case |
-| Unsynced | Secondary | `account.unsynced.confirm` | Sign out anyway | Same (secondary style, not destructive; primary in the phone-only case, normal style) |
+| Unsynced | Line | `account.unsynced.stuckLine` | {count, plural, one {# change couldn't} other {# changes couldn't}} be saved to your account, and trying again won't help. Updating the app may fix this. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **New** (Hirao, 4 Dec: replaces Halimat's `phoneOnlyLine`, Halimat to confirm the wording). Shown when `stuck` > 0 (parked changes). Meals sync, so they are not here. See finding 2 |
+| Unsynced, stuck only | Title | `account.unsynced.stuckTitle` | Some changes can't reach your account | **New** (Hirao, 4 Dec: replaces `phoneOnlyTitle`). Replaces `unsynced.title` when `pending` is 0 and `stuck` > 0; then `body` and Try again are hidden (retrying can't help) |
+| Unsynced | Primary | `account.unsynced.retry` | Try again | Same. Hidden in the stuck-only case |
+| Unsynced | Secondary | `account.unsynced.confirm` | Sign out anyway | Same (secondary style, not destructive; primary in the stuck-only case, normal style) |
 | Unsynced | Secondary | `account.unsynced.cancel` | Cancel | Same. Back to ask |
 | Working | Line + spinner | `account.signOut.working` | Signing out and removing your information from this phone… | **Changed** |
 | Failed | Status line | `account.signOut.failed` | Signing out didn't finish, and nothing was changed. You can try again. | **Changed** (W9: true here, nothing was deleted) |
@@ -567,7 +567,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 
 - Checking and working: show the line only after 300 ms, so a fast pass doesn't flash; busy state, ✕ hidden (as built). The line is the spinner's label and is announced once (polite).
 - Screen reader order (ask): title, body, settings line, {healthApp} line, Sign out, Cancel. Focus on the title on every state change; failed and wipe-failed lines are announced.
-- `{count}` is never 0 on this state. AZ: ICU plural kept for the count; JA has no plural, Seima uses one form.
+- `{count}` in `body` is `pending`, in `stuckLine` it is `stuck` (architecture 5.3.3, decided 4 Dec, item 2); the state shows only when one of them is above 0. AZ: ICU plural kept for the count; JA has no plural, Seima uses one form.
 
 #### 3. "This phone has information from another account" (mismatch)
 
@@ -590,7 +590,7 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Checking | Line + spinner | `account.mismatch.checking` | Checking the information on this phone… | **New**. "Saving … to your account" is untrue here: sync is blocked, nothing can be saved |
 | Unsynced | Title | `account.mismatch.unsyncedTitle` | Some changes aren't in the earlier account yet | **New** |
 | Unsynced | Body | `account.mismatch.unsyncedBody` | {count, plural, one {# change on this phone hasn't} other {# changes on this phone haven't}} reached the earlier account. To keep {count, plural, one {it} other {them}}, sign in with the earlier account. If you delete now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **New** (replaces `unsynced.body` on this screen) |
-| Unsynced | Line | `account.unsynced.phoneOnlyLine` | (as in 2) | Shown when phone-only rows exist. Phone-only rows only: title `unsynced.phoneOnlyTitle`, no body |
+| Unsynced | Line | `account.unsynced.stuckLine` | (as in 2) | Shown when `stuck` > 0. Stuck only: title `unsynced.stuckTitle`, no body |
 | Unsynced | Primary | `account.mismatch.signInEarlier` | Sign in with the earlier account | **Replaces "Try again"** on this screen: a retry can't push to the earlier account while the new one is signed in |
 | Unsynced | Secondary | `account.mismatch.deleteUnsyncedConfirm` | Delete anyway | Same (secondary style, not destructive) |
 | Unsynced | Secondary | `account.unsynced.cancel` | Cancel | Same. Back to ask |
@@ -615,15 +615,17 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 | Element | Test ID |
 |---|---|
 | Ask lines | `me.signOut.settingsLine`, `me.signOut.healthAppLine` |
-| Phone-only line | `me.signOut.phoneOnlyLine`, `me.accountMismatch.phoneOnlyLine` |
+| Stuck line | `me.signOut.stuckLine`, `me.accountMismatch.stuckLine` |
 | Cancel on failed | `me.signOut.failedCancel`, `me.accountMismatch.failedCancel` |
 | Wipe-failed line and button | `me.signOut.wipeFailed`, `me.signOut.wipeFailedRetry`; `me.accountMismatch.wipeFailed`, `me.accountMismatch.wipeFailedRetry` |
 | Mismatch unsynced primary (replaces `me.accountMismatch.retry`) | `me.accountMismatch.unsyncedSignIn` |
-| Notices | `onboarding.welcome.signedOutNotice`; `me.accountMismatch.doneNotice` (Malik: match the landing screen's prefix once finding 4 is answered) |
+| Notices | `onboarding.welcome.signedOutNotice`; `onboarding.welcome.mismatchDoneNotice` (the mismatch delete lands on welcome, finding 4) |
 
-**For Malik:** online with nothing pending (ask → checking → welcome, notice once); airplane mode with a pending check-in (unsynced, count 1, singular words; Try again offline stays on unsynced; online → welcome); a logged meal only (phone-only title and line, no Try again); force the check to fail (failed line, nothing deleted, Cancel works); force the wipe to fail (wipe-failed, no ✕, Back does nothing, Try again finishes; close the app, next start finishes, welcome screen); other phone still signed in after sign-out; {healthApp} unchanged. Mismatch: account B on phone A (no ✕ on ask, Back does nothing, nothing pushed or pulled); Sign in with the earlier account (B signed out on this phone, A's data intact, sync resumes after A signs in); delete with A's pending change (mismatch unsynced, "Sign in with the earlier account" first, no Try again); delete with nothing pending (B's information comes down). EN, AZ, JA at 200% on 360 x 800.
+**For Malik:** online with nothing pending (ask → checking → welcome, notice once); airplane mode with a pending check-in (unsynced, count 1, singular words; Try again offline stays on unsynced; online → welcome); a parked change only (stuck title and line, no Try again); force the check to fail (failed line, nothing deleted, Cancel works); force the wipe to fail (wipe-failed, no ✕, Back does nothing, Try again finishes; close the app, next start finishes, welcome screen); other phone still signed in after sign-out; {healthApp} unchanged. Mismatch: account B on phone A (no ✕ on ask, Back does nothing, nothing pushed or pulled); Sign in with the earlier account (B signed out on this phone, A's data intact, sync resumes after A signs in); delete with A's pending change (mismatch unsynced, "Sign in with the earlier account" first, no Try again); delete with nothing pending (B's information comes down). EN, AZ, JA at 200% on 360 x 800.
 
 #### 6. Findings for Hirao, Gunduz and Sulaman (5.3.3 and the build)
+
+**Answered by Hirao, 4 Dec 2026** ([architecture 5.3.3, "Decided 4 Dec 2026"](../architecture/architecture.md#533-sign-out-and-account-switch-on-one-phone-30-nov-2026-hirao)): 1 yes; 2 no, meals sync since #65, the case Try again can't clear is parked changes, so the phone-only keys became `stuckTitle` and `stuckLine` (Hirao draft, Halimat to confirm); 3 yes, split into `failed` and `wipeFailed`, Try again on wipe-failed runs the wipe again; 4 the welcome screen, signed in as the new account, notice there; 5 no email; the sign-in method hint only if Dr. Fatima agrees. Build work is round 25 (Gunduz, Sulaman).
 
 1. **Mismatch "Try again" can't work.** 5.3.3 gives the mismatch screen "the same unsynced warning" with "Try again", but sync is blocked for the new account, so a retry never pushes the earlier account's changes. The only way to save them is to sign in with the earlier account. Copy above replaces Try again there; the flow needs the change (Gunduz, Sulaman).
 2. **Phone-only rows make the warning permanent.** The unsynced count includes live `food_days` rows, which never sync. Anyone who has logged a meal sees "Some changes aren't in your account yet" on every sign-out, and Try again can't clear it. Proposal: `signOut()` returns `{ pending, phoneOnly }`; copy above handles pending only, phone-only only, and both (Gunduz).
