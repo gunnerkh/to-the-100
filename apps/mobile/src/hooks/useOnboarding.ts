@@ -39,6 +39,9 @@ export type OnboardingServices = {
   takeDeletedNotice?: () => Promise<boolean>
   // The automatic Need help sheet for the "Something else" text (need-help.md 4.1). Left out: no sheet (tests only).
   needHelp?: NeedHelpServices
+  // Once after a sign-out (`signedOut`) or the account mismatch delete (`mismatchDone`): onboarding screen 1 shows that
+  // notice (other-screens, "Sign out and the account mismatch screen"). Reading it clears it. Left out: never shown.
+  takeWelcomeNotice?: () => Promise<'signedOut' | 'mismatchDone' | null>
 }
 
 export type OnboardingStatus = 'loading' | 'error' | 'ready'

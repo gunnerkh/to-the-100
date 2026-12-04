@@ -144,7 +144,8 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 | `periodic_answers` | WHO-5, purpose, close people, groups, waist, typed weight (5.3.4 decision 4), with dates |
 | `tobacco` | The current tobacco answer and the quit plan: status (`never`, `former`, `current`, `quitting`), quit date, products, smoking at home, answered on (6.3). Not built yet; until it is, the answer lives in `onboarding_state` |
 | `extras` | Day, extra type (non-food Extras only) |
-| `focus` | Week, pillar, action, progress days, dismissed pillars |
+| `focus` | Week, pillar, action, counts from (mid-week change), dismissed pillars; progress days is deprecated (5.3.6) |
+| `focus_days` | One row per counted focus day: week, day, action, source (tap or automatic), marked on (5.3.6) |
 | `score_snapshots` | Day, score, measured count, config version, per-pillar fractions |
 | `events` | Pseudonymous product events (neutral names) |
 
@@ -468,6 +469,52 @@ Answers to Halimat's H1-H8 in [weekly review 1.0](../design/weekly-review.md#ope
 - A late edit from phone B doesn't bring the row back.
 
 **#151 itself** (the phone migration 9 already built) can merge before these steps. It is correct on its own and closes the larger part of R2 on the phone.
+
+### 5.3.6 Focus days: storage and counting (H9, K6, WR11; 4 Dec 2026, Hirao)
+
+Closes weekly review H9 and the F5 gap "focus days are never counted" (gap check 4 Dec, decision 64).
+
+**Decision: one row per counted day in a new synced table `focus_days`. No `done_days` array.**
+- Rows: `week_start`, `day` (check-in day), `action` (library id), `source` (`tap` or `automatic`), `marked_on` (the check-in day the row was written: today for a tap, the day itself for an automatic row), plus the sync columns. Edit mode, **no natural key** (like `periodic_answers`).
+- Why rows and not `focus.done_days date[]`: the focus row syncs last-write-wins as a whole, so one phone's array overwrites the other's ticks, which is the problem H9 names. A union in SQL would fix that but makes Undo impossible (a union never removes a date) and puts merge logic in the server (5.3.2 decision 1 says no). Separate rows merge with the sync we already have: both phones' rows are kept, Undo is a tombstone, and delete wins carries it to the other phone.
+- Why no natural key: two phones that count the same day keep two rows, and every count uses **distinct days**, so duplicates are harmless. A natural key would keep the action in every tombstone (5.3.5).
+- `focus.counts_from` (new, nullable date): the first day the current action counts after a mid-week change (K2). Null means the whole week counts. The phone sets it to today in "Make it my focus" when a focus already exists this week.
+- `focus.progress_days` is **deprecated**. The server no longer reads it; `buddy_shared_status()` counts distinct `focus_days` of the owner's live focus (same week and action, from `counts_from`, up to each day). It is dropped after round 26.
+- Health table, like `focus`: behind the health consent and the health epoch, erased by "Delete my health information", exported live rows only, deleted with the account. Migration `20261216100000_focus_days.sql`, pgTAP `21_focus_days`.
+- Trade-off: one more synced table (one more pull per pass, a few rows a week), and a row per day rather than one field.
+
+**The rule: `core-scoring/src/focusDays.ts`** (pure; it never reads or returns a `ScoringInput` or `ScoreResult`, so focus progress cannot change the score). It sits in `core-scoring` with the other habit counting the app shares with the score. When `core-content` exists, the rule can move to its own `core-focus` package unchanged.
+- A focus day counts once per check-in day, whatever the source and however many rows it has.
+- Range: from `counts_from` (or `week_start`) to the week's last day (the next review day), at most 10 days (H8). So the most countable days is 10, not the 7 in K6.
+- "Done today": today, and yesterday from 04:00 to 11:59, only inside the range and only if not counted yet. A one-off idea (target 1) that is done offers nothing more that week (weekly review 8.1).
+- Automatic: when Health data arrives, each day in the range, up to today, that meets the action's measure gets an `automatic` row. Days earlier in the current focus count too, for example after Health is turned back on. Nothing is ever removed when data changes: **a counted day stays counted.**
+- **Undo removes only taps** (Malik FD2): a day is undoable when it has a tap made today (`marked_on` = today) and **no automatic row**. Undo tombstones every tap row of that day that the phone holds. A day the steps counted can't be undone.
+- **Two phones and Undo** (Malik FD4, Halimat 13.2): Undo is a tombstone and delete wins, so phone B can't bring back a tap row that phone A undid. If phone B tapped the same day and had not synced yet, B's tap is a different row and stays counted. That is a real second tap, and B shows its own Undo for the rest of the day. No per-date undo marker is needed, and Undo is not limited to the phone that tapped.
+
+**API for Sulaman (round 26).** Import from `@tothe100/core-scoring`:
+
+| Call | Use |
+|---|---|
+| `focusDayView(week, days, clock)` | One call per render of focus detail and the Home card: `{ done, target, reached, countedDays, markableDays, undoableDays }` |
+| `markFocusDay(week, days, day, clock)` | "Done today" (or yesterday): the `NewFocusDay` to insert, or null |
+| `focusDaysToUndo(week, days, day, clock)` | Undo: the rows to tombstone |
+| `automaticFocusDays(week, check, measures, days, clock)` | After each Health import and on Home load: the rows to insert |
+| `focusProgress`, `countedFocusDays`, `focusCountsFrom` | Weekly review step 1, the one-off "done in the last 4 weeks" rule |
+
+- `week: FocusWeek` = `{ weekStart, lastDay, action, countsFrom, targetDays }`, built from the live focus row (H8: the latest live row with `week_start` on or before today). `lastDay` is the day before the next focus row's `week_start`, or the next review day. A focus ends the day before the next one starts; review day still counts for the ending focus.
+- `clock: FocusClock` = `{ today: checkInDayFor(refreshTime), inMorningWindow }`. Build it from the screen's last refresh time, not on every tap, so the buttons don't change under the finger at 04:00 or 12:00.
+- `measures`: one `{ day, steps, walkMinutes, sleepHours }` per check-in day. The Health total for date D counts for check-in day D, as the score does.
+- `days`: the live `focus_days` rows of that week.
+
+**Focus library fields (Malik FD6, Halimat 13.9).** Each idea needs `check: FocusCheck` in the content file: `{ type: 'tap' }` or `{ type: 'automatic', measure: { kind: 'steps', atLeast: 7000 } }` (also `walkMinutes` and `sleepHours` with `atLeast`/`atMost`). This replaces the proposed `checkType` plus `minSteps`: one field covers steps, walks and nights, and a tap idea can't carry a step number by mistake. Today no idea has a check, so nothing counts automatically until Halimat and Dr. Fatima set them.
+
+**Open for content (Malik FD7).** The draft library in `apps/mobile/src/consts/weeklyReview.ts` has 10 ideas with a 1-day target, but weekly review 8.1 allows exactly one (`smokeFree.smokeFreeHome`). The rule treats every target of 1 as a one-off (no button once done), so those 10 behave as one-offs until their targets are fixed. Owner: Halimat with Kataoka; the content-file test of 8.1 should fail the build on it.
+
+**Tasks (round 26):**
+- Gunduz, about 1.5 days: phone migration (table `focus_days` with the same checks, `focus.counts_from`); `focusDaysRepository` in `platform-storage` (`listFocusDays(weekStart)`, `insertFocusDays(rows)`, `tombstoneFocusDays(ids)`, each queued in the outbox in the same transaction); the wire record in `platform-sync`; the pull in `createAppSync`; included in the phone export and the health erase.
+- Sulaman, about 2.5 days: focus detail from Halimat's spec, wired with the API above; the Home card reads `focusDayView` instead of `progressDays`; `counts_from` written by "Make it my focus"; `automaticFocusDays` after each Health import.
+- Halimat and Dr. Fatima: `check` for each library idea; fix the 1-day targets.
+- Malik: the FD cases against `focusDays.test.ts` and pgTAP 21; a two-phone Undo check on the local stack.
 
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.

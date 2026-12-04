@@ -56,12 +56,16 @@ import {
   mealLogSyncTables,
   onAnyTableChanged,
   quitPlanSyncTables,
+  readSyncedProvider,
   removeDeviceSettingsFrom,
   runLocalDataWipe,
   takeDeletedNotice,
+  takeWelcomeNotice,
   weeklyReviewSyncTables,
+  welcomeNoticeKey,
   type AppSync,
   type PendingWipeSteps,
+  type WelcomeNotice,
 } from './sync'
 import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
 
@@ -146,6 +150,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     isSignedIn: async () => (auth ? (await auth.current()).userId !== null : false),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
+    takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
   }
 }
 
@@ -276,6 +281,17 @@ export const onAppServicesReset = (listener: () => void): (() => void) => {
     resetListeners.delete(listener)
   }
 }
+
+/**
+ * After a sign-out or the mismatch delete finished in this session: onboarding screen 1 says so once. Set after the wipe
+ * (the wipe removes device settings); a failure only loses the notice.
+ */
+export const markWelcomeNotice = async (notice: WelcomeNotice): Promise<void> => {
+  await expoSecureKeyStore.setItem(welcomeNoticeKey, notice)
+}
+
+/** Mismatch screen's method hint: how the earlier account signed in, or null when unknown (other-screens 3). */
+export const readEarlierSignInMethod = async (): Promise<'apple' | 'google' | 'email' | null> => readSyncedProvider(await openAppDatabase())
 
 /** Mismatch screen, "Sign in with the earlier account": leaves the new account's session; the data stays, bound. */
 export const signOutKeepingData = async (): Promise<void> => {

@@ -8,6 +8,15 @@ import { signInPath, toggleItem } from '../../onboardingFlow'
 import { AutoHelpSheet } from '../NeedHelpScreen'
 import { AppText, MultiChoice, OnboardingScreen, PrimaryButton, TextLink } from '../OnboardingParts'
 
+type WelcomeNoticeShown = 'deleted' | 'signedOut' | 'mismatchDone'
+
+// Literal test IDs, so the e2e ID check sees each one.
+const welcomeNotices = {
+  deleted: { key: 'me.privacy.deleteAccount.deletedNotice', testID: 'onboarding.welcome.deletedNotice' },
+  signedOut: { key: 'account.signOut.doneNotice', testID: 'onboarding.welcome.signedOutNotice' },
+  mismatchDone: { key: 'account.mismatch.doneNotice', testID: 'onboarding.welcome.mismatchDoneNotice' },
+} as const
+
 // Screen 1: welcome and "your why". Not scored; no Skip because Continue works with nothing chosen.
 export const WelcomeStep = () => {
   const { t } = useTranslation()
@@ -22,18 +31,22 @@ export const WelcomeStep = () => {
     if (services.needHelp && answers.reasons.includes('other') && helpSheet.check(answers.reasonOther)) return
     goNext()
   }
-  const [showsDeletedNotice, setShowsDeletedNotice] = useState(false)
+  const [notice, setNotice] = useState<WelcomeNoticeShown | null>(null)
   const noticeRef = useRef<ViewInstance | null>(null)
-  const notice = showsDeletedNotice ? t('me.privacy.deleteAccount.deletedNotice') : null
-  useAnnounceOnShow(noticeRef, notice, showsDeletedNotice)
+  const noticeText = notice ? t(welcomeNotices[notice].key) : null
+  useAnnounceOnShow(noticeRef, noticeText, notice)
 
-  // Once, only after the start-up wipe finished an account deletion (other-screens 3; Dr. Fatima 9.5 item 6).
+  // Once: after the start-up wipe finished an account deletion (other-screens 3; Dr. Fatima 9.5 item 6), or after a
+  // sign-out or the account mismatch delete (other-screens, "Sign out and the account mismatch screen").
   useEffect(() => {
     let isActive = true
-    void services
-      .takeDeletedNotice?.()
-      .then((shows) => {
-        if (isActive && shows) setShowsDeletedNotice(true)
+    const takeNotice = async (): Promise<WelcomeNoticeShown | null> => {
+      if (await services.takeDeletedNotice?.()) return 'deleted'
+      return (await services.takeWelcomeNotice?.()) ?? null
+    }
+    void takeNotice()
+      .then((shown) => {
+        if (isActive && shown) setNotice(shown)
       })
       .catch(() => undefined)
     return () => {
@@ -53,9 +66,9 @@ export const WelcomeStep = () => {
         </>
       }
     >
-      {notice ? (
-        <View ref={noticeRef} accessible accessibilityLiveRegion="polite" testID="onboarding.welcome.deletedNotice">
-          <AppText>{notice}</AppText>
+      {notice && noticeText ? (
+        <View ref={noticeRef} accessible accessibilityLiveRegion="polite" testID={welcomeNotices[notice].testID}>
+          <AppText>{noticeText}</AppText>
         </View>
       ) : null}
       <AppText variant="secondary">{t('app.name')}</AppText>

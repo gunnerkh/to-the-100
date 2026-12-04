@@ -312,6 +312,15 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.7)(jsdom@26.1.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)
 
+  packages/platform-notifications:
+    devDependencies:
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.7)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15))
+
   packages/platform-storage:
     devDependencies:
       '@types/sql.js':

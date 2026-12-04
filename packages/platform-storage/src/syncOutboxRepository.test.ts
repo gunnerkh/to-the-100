@@ -89,6 +89,21 @@ describe('sync outbox repository', () => {
     expect(await outbox.unsyncedCount()).toBe(2)
   })
 
+  it('splits unsynced changes into waiting and parked, product events left out', async () => {
+    expect(await outbox.unsyncedCounts()).toEqual({ waiting: 0, parked: 0 })
+
+    await outbox.enqueue('checkins', record('a'), 'insert')
+    await outbox.enqueue('food_days', record('b'), 'update')
+    await outbox.enqueue('weekly_answers', record('c'), 'insert')
+    await outbox.enqueue('events', record('e'), 'insert')
+    await outbox.park([
+      { table: 'checkins', id: 'a' },
+      { table: 'events', id: 'e' },
+    ])
+
+    expect(await outbox.unsyncedCounts()).toEqual({ waiting: 2, parked: 1 })
+  })
+
   it('refuses a peek limit below 1', async () => {
     await expect(outbox.peek(0)).rejects.toThrow(RangeError)
   })

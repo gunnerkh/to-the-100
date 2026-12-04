@@ -160,6 +160,21 @@ Automated in `apps/mobile/src/sync/tobaccoSync.test.ts`, "pull before copying", 
 | pillar detail 22b, 22c, 22d (#143) | QV13-QV18, QW1-QW4, Q61-2 | M, S |
 | pillar detail 25 (3-of-7 sentence) | `area-smoke-free.yaml` (QF8); AZ and JA at 200%: H | M, H |
 
+### 4.8 Home answer skipped: `smoking_at_home` null (Dr. Fatima's ruling, 4 Dec 2026)
+
+Source: [smoking-at-home null ruling](../compliance/smoking-at-home-null-ruling-2026-12-04.md) (pointer in scoring spec 6.3). Null means "not answered": it scores like "No" (no minus 2), stays null everywhere it is saved, and shows no home line and no home focus idea.
+
+| # | Case | Expected | Level | Status |
+|---|---|---|---|---|
+| SH1 | Engine: each tobacco status (never, vape only, current, former in each quit-year band) with the home answer null, against the same with "No" | Same Smoke-free points, level and measured flag; never the 2-point deduction; Smoke-free stays measured. Whole score and pillars equal | U, `packages/core-scoring/src/smokingAtHomeNull.test.ts` | **Written** (Malik, round 25); the main session runs it |
+| SH2 | Quit-plan builders (`tobaccoInputForQuitPlan` smoker and vaper, `tobaccoInputForFinishedQuitPlan`) with null | Same points as "No" on the quit date, day 2, a year on; finished plan 6 in the first year | U, same file | **Written** |
+| SH3 | Never-smoker who skips "Does anyone smoke inside your home?" in onboarding | First score: Smoke-free 13, Great. `firstScore.test.ts` has the `true` case (line 43) but no null case | R, `apps/mobile/src/firstScore.test.ts` | **Ask, Sulaman** |
+| SH4 | Same user opens area detail, Smoke-free | No "Your answer: …" home line (`area.detail.part.smokeFreeHome` absent); no "Talk with the people you live with about smoking outside" idea; no "You may be exposed to smoke" or any nudge about the skip | R, `areaDetailScreen.test.tsx` and `areaDetail.test.ts` (both test only `true` and `false` today) | **Ask, Sulaman** |
+| SH5 | Skipped home answer, synced, then a full re-pull (sign out and in, or a second phone) | `smoking_at_home` is still null on the server row and on the phone after the pull; never `false`. Export `tobacco.smoking_at_home` is `null` | R, `sync/tobaccoSync.test.ts` (has a tombstone with null; no live row with null through a re-pull); H on two phones | **Ask, Sulaman** (Gunduz for the server side) |
+| SH6 | Me → change the tobacco answer, leave the home question unanswered | Saved as null, not `false`; area detail still shows no home line | H | By hand when the Me edit exists |
+
+If any of SH3-SH5 shows `false` stored or a home line for a skip, that is a **blocking** bug against ruling point 2 or 3.
+
 ## 5. Automation map
 
 | Flow (`apps/e2e/flows/`) | Tags | Cases |

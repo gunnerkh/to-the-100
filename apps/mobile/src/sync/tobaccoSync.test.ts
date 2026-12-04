@@ -3,9 +3,9 @@
  */
 import type { AuthService } from '@tothe100/platform-auth'
 import { createOnboardingRepository, migrations, runMigrations, type SqlDatabase, type TobaccoInput } from '@tothe100/platform-storage'
-import type { RpcCaller } from '@tothe100/platform-sync'
+import { countUnsyncedChanges, type RpcCaller } from '@tothe100/platform-sync'
 import { createQuitPlanStore } from '../quitPlanStore'
-import { appPullTables, countUnsynced, createAppSync, healthEraseSyncTables, localOnlyRecordTables, onAnyTableChanged, quitPlanSyncTables, type AppSyncDependencies } from './appSync'
+import { appPullTables, createAppSync, healthEraseSyncTables, localOnlyRecordTables, onAnyTableChanged, quitPlanSyncTables, type AppSyncDependencies } from './appSync'
 import { openTestDatabase } from './testDatabase'
 
 // The tobacco row (the quit plan, architecture 6.3) through sync: push, pull, the health-consent gate, tombstones and
@@ -149,7 +149,10 @@ describe('tobacco sync (architecture 6.3)', () => {
     ])
     expect(server.pulled).toContain('tobacco')
     expect(await sync.outbox.size()).toBe(0)
-    expect(await countUnsynced(db, { unsyncedCount: async () => 0 })).toBe(0)
+    expect(await countUnsyncedChanges({ unsyncedCounts: async () => ({ waiting: 0, parked: 0 }) }, { db, tables: localOnlyRecordTables })).toEqual({
+      pending: 0,
+      stuck: 0,
+    })
   })
 
   it('pulls a row from another phone into the local shape and tells the quit plan to read it again', async () => {

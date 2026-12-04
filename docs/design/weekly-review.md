@@ -400,7 +400,7 @@ The "0 of 1 day" line is plain and neutral, as "0 of 5 days" is on a first day. 
 **Tapping the card** opens **focus detail**, as for every focus (Home 5). The card itself never marks anything done: one tap target, one behaviour, and no risk of a scroll ticking it by accident. In focus detail (K6):
 - Not done: primary **"Done today"**. Before 12:00, the yesterday option from K6 also shows, **but only for a day inside this focus's own counting range** (a focus chosen today can't mark yesterday).
 - Done: "Done today" is replaced by the reached line "1 of 1 day · done for this week" and a text link **"Undo"** for the rest of that check-in day (K6 undo rule). Undo brings back "0 of 1 day" and the "Done today" button. After that check-in day ends, no undo and no button: for a one-off, a second "Done today" in the same week would count nothing, so it isn't offered. ("Change focus" stays.)
-- Focus detail is still to be specced in full (K6 item 6); these are the one-off rules it must follow.
+- Focus detail is now specced in full in [focus-detail.md](focus-detail.md) (4 Dec 2026), which follows these one-off rules (its sections 5.1, 5.2 and tests 20-22).
 
 **"Make it my focus" mid-week (area detail 13, K2).** The one-off keeps its own target: "normal target" means the action's library target, which is 1 here. So:
 - **Changing to it:** it counts from today, "0 of 1 day · starts today", and can be done the same day. Never a target cut to the days left (K2) and never the old focus's target.
@@ -749,7 +749,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | K5 | ~~Home "Starts tomorrow".~~ **Decided:** yes (team decision K5) | — |
 | K6 | ~~Focus progress counting.~~ **Decided:** the focus-day rule in team decision K6; storage is Hirao's call (H9 below) | — |
 | K7 | ~~Skipped-week extra card in the check-in spec.~~ **Decided:** Kataoka added the line to [daily check-in 2](daily-check-in.md#2-layout) in this change; this page stays the spec for the card | — |
-| H9 | **Focus days storage** (from K6): `focus.progress_days` is a count, which can't merge two phones' ticks or tell which days were counted. Proposal: store the counted local dates (`focus.done_days date[]`, union on sync; `progress_days` derived). Your call, with Gunduz for the migration | Hirao, Gunduz |
+| H9 | ~~Focus days storage.~~ **Decided (Hirao, 4 Dec 2026):** one `focus_days` row per counted day (not an array), `focus.counts_from` for mid-week changes, `progress_days` deprecated; rule in `core-scoring` ([architecture 5.3.6](../architecture/architecture.md)) | — |
 | H1 | **`call_share`:** three answers (0, 0.5, 1) instead of two, and `null` (follow-up skipped) scored as 0.5. Alternatives: treat `null` as 0 (all in person) or leave the week unmeasured | Hirao |
 | H2 | **Onboarding strength answer** (0 · 1 · 2+): does it count as one answered week for the 2-week rule, so the first review measures strength days? | Hirao |
 | H3 | **Strength sources:** the 28-day automatic rule, and voice-logged strength sessions vs the weekly answer (answer wins; logged days count when skipped) | Hirao |
