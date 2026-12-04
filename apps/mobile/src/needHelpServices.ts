@@ -2,10 +2,17 @@ import { expoSecureKeyStore, readSecureItemNow } from '@tothe100/platform-storag
 import { getLocales } from 'expo-localization'
 import { Linking, Platform, Share } from 'react-native'
 import type { NeedHelpServices } from './components/NeedHelpScreen/types'
-import { createSavedCountryMemory } from './needHelp'
+import { createSavedCountryMemory, withSavedCountryReadTiming } from './needHelp'
+
+// Development builds log the start-up read's duration (never the value); release builds call readSecureItemNow as is.
+const readSavedCountryNow = withSavedCountryReadTiming(readSecureItemNow, {
+  isDev: __DEV__,
+  log: (line) => console.info(line),
+  clock: () => performance.now(),
+})
 
 // One copy for the app run, shared by the Need help? route and the lock screen's entry.
-const savedCountry = createSavedCountryMemory(expoSecureKeyStore, readSecureItemNow)
+const savedCountry = createSavedCountryMemory(expoSecureKeyStore, readSavedCountryNow)
 
 /** Reads the saved Need help country into memory. Called once at app start; never throws. */
 export const preloadNeedHelpCountry = (): void => {
