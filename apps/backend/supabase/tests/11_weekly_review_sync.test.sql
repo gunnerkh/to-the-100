@@ -166,7 +166,7 @@ select is(
 select is(
   (select r - 'updated_at'
    from jsonb_array_elements(public.sync_pull('focus', null, 100) -> 'records') r),
-  '{"id": "b0000000-0000-0000-0000-000000000021", "week_start": "2026-11-30", "pillar": "activity",
+  '{"id": "b0000000-0000-0000-0000-000000000021", "week_start": "2026-11-30", "counts_from": null, "pillar": "activity",
     "action": "walk_after_lunch", "progress_days": 10, "dismissed_pillars": ["sleep", "food"],
     "deleted": false, "device_id": "phone-a"}'::jsonb,
   'a focus pulls in the wire format');
