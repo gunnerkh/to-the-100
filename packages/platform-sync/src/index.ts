@@ -88,6 +88,8 @@ export { createSyncClient } from './syncClient'
 export { toTobaccoSyncRecord, tobaccoMaxProducts, tobaccoStatuses, tobaccoStoppedAgoAnswers, tobaccoSyncTable } from './tobacco'
 export type { TobaccoStatus, TobaccoStoppedAgo, TobaccoSyncRecord } from './tobacco'
 export { SyncError } from './SyncError'
+export { countUnsyncedChanges } from './unsyncedChanges'
+export type { LiveRowCounter, LocalOnlyRecords, OutboxUnsyncedCounts, UnsyncedChanges, UnsyncedCountSource } from './unsyncedChanges'
 export type {
   FullPullState,
   MergeDecision,

@@ -400,7 +400,7 @@ The "0 of 1 day" line is plain and neutral, as "0 of 5 days" is on a first day. 
 **Tapping the card** opens **focus detail**, as for every focus (Home 5). The card itself never marks anything done: one tap target, one behaviour, and no risk of a scroll ticking it by accident. In focus detail (K6):
 - Not done: primary **"Done today"**. Before 12:00, the yesterday option from K6 also shows, **but only for a day inside this focus's own counting range** (a focus chosen today can't mark yesterday).
 - Done: "Done today" is replaced by the reached line "1 of 1 day · done for this week" and a text link **"Undo"** for the rest of that check-in day (K6 undo rule). Undo brings back "0 of 1 day" and the "Done today" button. After that check-in day ends, no undo and no button: for a one-off, a second "Done today" in the same week would count nothing, so it isn't offered. ("Change focus" stays.)
-- Focus detail is still to be specced in full (K6 item 6); these are the one-off rules it must follow.
+- Focus detail is now specced in full in [focus-detail.md](focus-detail.md) (4 Dec 2026), which follows these one-off rules (its sections 5.1, 5.2 and tests 20-22).
 
 **"Make it my focus" mid-week (area detail 13, K2).** The one-off keeps its own target: "normal target" means the action's library target, which is 1 here. So:
 - **Changing to it:** it counts from today, "0 of 1 day · starts today", and can be done the same day. Never a target cut to the days left (K2) and never the old focus's target.

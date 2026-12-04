@@ -1,5 +1,6 @@
 import { SyncError } from './SyncError'
 import type { Outbox, OutboxEntry, OutboxKey, SyncOperation, SyncTable } from './types'
+import type { UnsyncedCountSource } from './unsyncedChanges'
 
 const keyOf = ({ table, id }: OutboxKey): string => `${table}\u0000${id}`
 
@@ -7,7 +8,7 @@ const keyOf = ({ table, id }: OutboxKey): string => `${table}\u0000${id}`
  * In-memory outbox: the reference implementation of the `Outbox` contract, used in tests. It is
  * lost when the app closes, so the app needs a persistent one (encrypted SQLite) before sync ships.
  */
-export const createMemoryOutbox = (): Outbox => {
+export const createMemoryOutbox = (): Outbox & UnsyncedCountSource => {
   // A Map keeps insertion order. Re-enqueueing deletes and re-inserts, so order is "oldest edit first".
   const entries = new Map<string, OutboxEntry>()
   let nextSequence = 1
@@ -90,5 +91,11 @@ export const createMemoryOutbox = (): Outbox => {
 
   const size: Outbox['size'] = async () => waiting().length
 
-  return { enqueue, peek, acknowledge, discard, recordRejection, park, unparkAll, pendingIds, size }
+  const unsyncedCounts: UnsyncedCountSource['unsyncedCounts'] = async () => {
+    const counted = [...entries.values()].filter((entry) => entry.table !== 'events')
+    const parked = counted.filter((entry) => entry.parked).length
+    return { waiting: counted.length - parked, parked }
+  }
+
+  return { enqueue, peek, acknowledge, discard, recordRejection, park, unparkAll, pendingIds, size, unsyncedCounts }
 }
