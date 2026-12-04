@@ -116,4 +116,4 @@ Acceptance criteria:
 
 ## Open
 1. **Halimat:** the weekly review time picker limited to 08:00-21:30, or allow a later time as with the check-in? My recommendation: limit it; the quiet-hours exception is for the check-in only.
-2. **Founder (proposed, not decided):** move "Show details in notifications" (notifications rule 3) to "Coming soon". Version 1 reminders are neutral by design and have no details to show, so the toggle would do nothing.
+2. **Founder (proposed, not decided):** move "Show details in notifications" (notifications rule 3) to "Coming soon". Version 1 reminders are neutral by design and have no details to show, so the toggle would do nothing. Asked again in the round 26 status (4 Dec) as decision 65 if agreed; recommendation yes.

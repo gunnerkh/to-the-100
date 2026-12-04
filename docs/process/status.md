@@ -1,8 +1,65 @@
 # Project status and handoff
 
-Last updated: 4 December 2026, round 25 start (founder: "Start round 25", after merging #178, #179 and #180; PRs #173-#180 merged since the round 24 start; founder decision 64 and the Version 1 gap check). Before that, earlier on 4 Dec: round 24 start (round 23 merged, PRs #152-#172; founder decision 63 on 3 Dec; the round 24 team plan agreed by the founder, "Agree, start team"). Before that, 3 Dec: round 23 start (PRs up to #153 merged; the round 23 team plan agreed by the founder, "Agree, start team"; the team added two sequencing refinements: Sulaman's three mobile PRs in order, and Seima drafts AZ/JA but edits translation files only after Dr. Fatima's English sign-off). Before that, 2 Dec: round 22 merged (PRs #141-#151; round 23 proposed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 4 December 2026, round 26 start (founder: "Start round 26", after merging #181-#190, the round 25 work). Before that, earlier on 4 Dec: round 25 start (founder: "Start round 25", after merging #178, #179 and #180; PRs #173-#180 merged since the round 24 start; founder decision 64 and the Version 1 gap check). Before that, earlier on 4 Dec: round 24 start (round 23 merged, PRs #152-#172; founder decision 63 on 3 Dec; the round 24 team plan agreed by the founder, "Agree, start team"). Before that, 3 Dec: round 23 start (PRs up to #153 merged; the round 23 team plan agreed by the founder, "Agree, start team"; the team added two sequencing refinements: Sulaman's three mobile PRs in order, and Seima drafts AZ/JA but edits translation files only after Dr. Fatima's English sign-off). Before that, 2 Dec: round 22 merged (PRs #141-#151; round 23 proposed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (4 Dec 2026, round 25)
+## Now (4 Dec 2026, round 26)
+
+**Round 25 merged (#181-#190), by person:**
+- **Kataoka:** #181 round 25 status and the F16 notifications stories NT1-NT7.
+- **Dr. Fatima:** #182 English self-harm draft phrase and idiom list (need-help 4.2), marked "draft until the mental-health advisor reviews".
+- **Malik:** #183 tests: `smoking_at_home` null cases, self-harm sheet test plan, focus-day test plan, VoiceOver/TalkBack focus checklist.
+- **Halimat:** #184 focus detail build spec (`docs/design/focus-detail.md`, K6, story WR11).
+- **Gunduz:** #185 `countUnsyncedChanges` for the sign-out warning; #186 `packages/platform-notifications` (local check-in and weekly review reminders, quiet hours, cancel all).
+- **Hirao:** #187 focus days: counted days stored per day (H9), pure rule in `core-scoring`.
+- **Seima:** #188 AZ/JA self-harm phrase drafts for the native reviewers (no translation-file edits).
+- **Sulaman:** #189 sign-out and account-mismatch screens on the final copy, with the two unsynced counts; #190 the automatic Need help sheet on explicit self-harm language. The launch-blocker code is removed; **release builds stay blocked until the mental-health advisor signs the phrase list.**
+
+**Round 26 team plan (running):**
+
+| Who | Task | Done means |
+|---|---|---|
+| **Sulaman** | Reminders on the phone, then focus detail and the Home card | Sole editor of `apps/mobile`. First #186 wired: onboarding screen 9, check-in done, weekly review saved, language change, sign-out and wipe, Me → Notifications (stories NT1-NT7). Then focus detail from #184 and the Home focus card reading the same counted days (#187). Hirao reviews; local checks pass |
+| **Gunduz** | Focus days storage and sync, then the sign-in method | Phone storage and sync for #187's counted days (migration, sync, export, erase); then saving the sign-in method. No `apps/mobile` screen edits. Hirao reviews; local and database tests pass |
+| **Halimat** | Reminder copy; focus targets and the step idea; SF2 | Me → Notifications spec and reminder copy (states, test IDs); the focus library targets (K-b) and the step idea (K-a) settled with Kataoka (stories WR12); the SF2 wording (the sheet's line and button on onboarding "Something else") |
+| **Dr. Fatima** | SF1, SF3; reminder copy sign-off | Written rulings: SF1 (does voice text reach the AI provider before the self-harm check?) and SF3 (is the onboarding "why" saved when it matched?); written sign-off on the reminder copy; check of the focus targets and the step idea wording and number (WR12) |
+| **Hirao** | AZ/JA matcher design | How the on-phone matcher handles AZ and JA (letter folding, word endings, no spaces in JA) from #188; reviews |
+| **Malik** | Two-phone Undo test; notification tests | The two-phone Undo pgTAP test for focus days; extra notification tests (quiet-hours boundaries, time-zone and daylight-saving change, empty pending list after sign-out) |
+| **Seima** | Reminder copy AZ/JA | AZ/JA for the reminder copy after Dr. Fatima's sign-off; string checks pass |
+| **Kataoka** | Status, stories, founder questions | This status; stories WR11 and WR12 (focus library view, below); decisions 65-66 recorded and the PRD updated if the founder agrees; F7 health numbers stories ready for after round 26 |
+
+**After round 26:** F7 health numbers entry (decision 64).
+
+**Founder decisions, round 26 (proposed, not decided):**
+- **(a) Move "Show details in notifications" to Coming soon** (decision 65 if agreed). **Recommendation: yes.** Version 1 reminders are neutral by design and carry no details, so the toggle in Me would do nothing. It comes back when a notification has something private to show (notifications stories, Open 2). If agreed: PRD F16 and section 8, the notifications design rule 3, and string 357 `settings.notifications.showDetails` marked "not in v1" (Seima).
+- **(b) A Russian phrase list before the Azerbaijan launch** (Seima's AQ1, `docs/localisation/self-harm-phrases-azja-draft-2026-12-04.md`; decision 66 if agreed). **Recommendation: yes, a short one, and it only blocks the release in Azerbaijan.** Many people aged 40-70 in Azerbaijan type in Russian, or Azerbaijani in Cyrillic letters, and the automatic sheet would miss them; a missed sheet is the worst failure of this feature. Keep it narrow: a short Russian list of explicit phrases in the on-phone matcher only (no Russian app language), and Cyrillic Azerbaijani folded to Latin in Hirao's matcher design. Seima drafts; the mental-health advisor reviews (need-help 5.2 already asks for someone who speaks Azerbaijani and Russian). Advisor input: Dr. Fatima confirms in her round 26 rulings that the same review and release rule as the AZ/JA lists apply; the mental-health advisor (founder item 8, hire by 18 Dec) has the final word on the phrases.
+
+**Focus targets and the step idea (Kataoka with Halimat, focus detail 14 K-a to K-d):** agreed with Halimat's direction; written as story WR12 in `docs/product/stories/weekly-review.md`. Short version: add the automatic step idea (7,000 steps, 5 days, never for wheelchair users or with health information off); one-offs only where the action is done once (book a check, tell someone, a craving plan, try a club, plan something to look forward to, talk about smoking outside); "Meet a friend or relative" and the alcohol-free day become 2-day habits; the two blood pressure and test-result ideas wait for F7. Dr. Fatima checks the wording and numbers. No founder decision needed.
+
+**Not in round 26:** RevenueCat (decision 60); Buddy (F10) and Progress (F12) build work; the one-nudge-a-day candidates, quit-plan reminder and free-month reminder.
+
+**Open items carried:**
+- Verify the 112 number from official sources before release (owner: mental-health advisor).
+- The self-harm phrase lists (EN, AZ, JA) stay drafts until the mental-health advisor signs them; release builds are blocked until then.
+- SIM-country fallback is in the spec but not built (no Expo API for it).
+- The Maestro flows have not yet run on an emulator.
+- Hirao's saved-country timing measurement runs when a real phone or the first internal build exists.
+
+**CI:** GitHub Actions runs real jobs. Required checks on `main` are not restored yet; that is the founder's call (open item 6).
+
+**Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). Malik's written gate result still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
+
+**Founder, open:**
+1. **Apple and Google developer accounts** — the main blocker (the first test build and RevenueCat). Also **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
+2. **Restart Docker, free disk to over 20 GB, then a quiet evening "go" for Malik's G1 gate run** (decision 50).
+3. **Hire the Azerbaijani lawyer by 12 Dec** (decision 30; 8 days left) and **send the lawyer pack** (decision 49).
+4. **Send native-review batches 1-7 to the native reviewers** (decision 33), and the AZ/JA self-harm drafts (#188) once the mental-health advisor is hired.
+5. **A real support email address** (needed before the hosted version).
+6. **Decide whether to make CI checks required on `main` again.**
+7. **Approve the "we'll delete your account for you" support process** (draft in #155).
+8. **Hire the mental-health advisor by 18 Dec** (decision 38). Now also needed to sign the self-harm phrase lists, which unblock release builds.
+9. **Answer (a) and (b) above.**
+
+### Round 25 (4 Dec, kept for reference)
 
 **Merged since the round 24 start (#173-#180):**
 - **Round 24 work (#173-#177):** the round 24 status (Kataoka, #173); how to time the start-up read of the saved country, architecture 5.4.2 8a (Hirao, #174); Seima's delete-account AZ/JA in `az.ts` and `ja.ts` and native-review batch 7 (#175), with Dr. Fatima's AZ/JA check (pass, `docs/compliance/delete-account-azja-check-2026-12-04.md`); Malik's EF4 checks run on every export in `exportFileProblems` (#176); Sulaman's Need help follow-ups: screen-reader focus hold, unreadable saved value, dev-only read timing (#177).
@@ -328,7 +385,7 @@ PRD 0.7 (F15, 6.3 and section 12) updated.
   - Merged since: **#122-#131** (round 20 work; see "Now" above and `git log`).
   - Merged since: **#132-#140** (round 21 work; see "Now" above and `git log`).
   - Merged since: **#141-#153** (round 22 work and the round 23 proposals; see "Now" and "Round 22" above and `git log`).
-  - Merged since: **#154-#172** (round 23 work; see "Round 24" above) and **#173-#180** (round 24 work, the `smoking_at_home` ruling, the Version 1 gap check and decision 64, the sign-out copy; see "Now" above).
+  - Merged since: **#154-#172** (round 23 work; see "Round 24" above) and **#173-#180** (round 24 work, the `smoking_at_home` ruling, the Version 1 gap check and decision 64, the sign-out copy; see "Round 25" above) and **#181-#190** (round 25 work; see "Now" above).
 - The team is eight Claude Code agents in `.claude/agents/` (see `docs/process/team.md`): Kataoka (PM), Hirao (tech lead), Sulaman (mobile), Gunduz (backend and AI), Halimat (design), Malik (QA), Dr. Fatima (clinical and compliance), Seima (localisation). Address them by name.
 - Last meeting minutes: `docs/meetings/2026-11-28-team-review.md`. Next team meeting: Monday 14 December 2026.
 
