@@ -1596,37 +1596,64 @@ export const az: TranslationResource = {
       },
     },
   },
-  // FOR SEIMA: English copies of new keys (architecture 5.3.3, draft English); please translate.
-  // Sign-out and the account mismatch screen (architecture 5.3.3). Gunduz's draft English from the copy in 5.3.3;
-  // Halimat writes the final text, Dr. Fatima checks the wording on deletion. New, not in the inventory yet.
+  // NEEDS NATIVE (LEGAL) REVIEW. Sign-out and the account mismatch screen (architecture 5.3.3). Seima's AZ of
+  // Halimat's final English (other-screens, 4 Dec 2026; Dr. Fatima signed off the English 4 Dec; her AZ check
+  // pending). Inventory rows 675-690. "Sign in" = "daxil olun" and "sign out" = "hesabdan çıxın" as `onboarding.signIn`.
+  // "Removes" (comes back) = "götürür"; "deletes" (gone) = "silir". "welcome screen" as `deleteAccount.intro`.
+  // {healthApp} bare (G86): "{healthApp} tətbiqində". No suffix on `#` or on a closing "}}".
   account: {
-    signOutRow: 'Sign out',
+    signOutRow: 'Hesabdan çıxın',
     signOut: {
-      title: 'Sign out?',
-      body: 'Your data stays in your account and is removed from this phone.',
-      confirm: 'Sign out',
-      cancel: 'Cancel',
-      checking: 'Saving your latest answers to your account…',
-      working: 'Removing your data from this phone…',
-      failed: "Signing out didn't finish. Try again.",
-      retry: 'Try again',
+      title: 'Bu telefonda hesabdan çıxmaq istəyirsiniz?',
+      body: 'Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Bu telefonda isə tətbiq məlumatlarınızı götürür və ilk dəfə açdığınız kimi yenidən başlayır.',
+      settingsLine:
+        'Tətbiq kilidi, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma vaxtınız yalnız bu telefonda saxlanılır, ona görə yenidən daxil olandan sonra onları təzədən qurmalı olacaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır.',
+      healthAppLine: '{healthApp} tətbiqində heç nə dəyişmir.',
+      confirm: 'Hesabdan çıxın',
+      cancel: 'Ləğv edin',
+      checking: 'Son dəyişiklikləriniz hesabınızda saxlanılır…',
+      working: 'Hesabdan çıxılır və məlumatlarınız bu telefondan götürülür…',
+      failed: 'Hesabdan çıxmaq başa çatmadı. Bu telefondan heç nə silinmədi. Yenidən cəhd edə bilərsiniz.',
+      retry: 'Yenidən cəhd edin',
+      wipeFailed:
+        'Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, bu, onu növbəti dəfə açanda başa çatacaq.',
+      doneNotice: 'Hesabdan çıxdınız.',
     },
     unsynced: {
-      title: "Some answers aren't in your account yet",
-      body: "{count, plural, one {# answer hasn't} other {# answers haven't}} reached your account yet. If you sign out now, they are deleted from this phone.",
-      retry: 'Try again',
-      confirm: 'Sign out anyway',
-      cancel: 'Cancel',
+      title: 'Bəzi dəyişikliklər hələ hesabınıza çatmayıb',
+      body: '{count, plural, one {# dəyişiklik} other {# dəyişiklik}} hələ hesabınıza çatmayıb. İnternet bağlantınızı yoxlayın, sonra “Yenidən cəhd edin” düyməsinə toxunun. İndi hesabdan çıxsanız, {count, plural, one {bu dəyişiklik} other {bu dəyişikliklər}} bu telefondan silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+      stuckTitle: 'Bəzi dəyişikliklər hesabınıza çata bilmir',
+      stuckLine:
+        '{count, plural, one {# dəyişiklik} other {# dəyişiklik}} hesabınızda saxlanıla bilmədi. Yenidən cəhd etmək kömək etməyəcək, amma tətbiqi yeniləmək kömək edə bilər. İndi hesabdan çıxsanız, {count, plural, one {bu dəyişiklik} other {bu dəyişikliklər}} bu telefondan silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+      retry: 'Yenidən cəhd edin',
+      confirm: 'Yenə də hesabdan çıxın',
+      cancel: 'Ləğv edin',
     },
     mismatch: {
-      title: 'This phone has data from another account',
-      body: 'The answers on this phone belong to a different account from the one you just signed in with.',
-      signInEarlier: 'Sign in with the earlier account',
-      deleteData: 'Delete the data on this phone',
-      deleteTitle: 'Delete the data on this phone?',
-      deleteBody: 'Answers already in the earlier account stay there. Then you continue with the account you just signed in with.',
-      deleteConfirm: 'Delete and continue',
-      deleteUnsyncedConfirm: 'Delete anyway',
+      title: 'Bu telefonda başqa hesabın məlumatları var',
+      body: 'Bu telefondakı məlumatlar indi daxil olduğunuz hesaba yox, burada əvvəl istifadə olunan hesaba aiddir. İki hesab arasında heç nə ötürülməyib. Əvvəlki hesabla daxil ola və ya bu telefondakı məlumatları silib davam edə bilərsiniz.',
+      // Impersonal ("daxil olunub"), never "you" (Dr. Fatima condition 4). Brand names bare, as the in-app buttons.
+      methodHint:
+        '{method, select, apple {Əvvəlki hesaba Apple ilə daxil olunub.} google {Əvvəlki hesaba Google ilə daxil olunub.} other {Əvvəlki hesaba e-poçt ünvanı ilə daxil olunub.}}',
+      signInEarlier: 'Əvvəlki hesabla daxil olun',
+      deleteData: 'Bu telefondakı məlumatları silin',
+      deleteTitle: 'Bu telefondakı məlumatlar silinsin?',
+      deleteBody:
+        'Bu, To-the-100 tətbiqinin bu telefonda saxladığı hər şeyi silir. Əvvəlki hesabda olanlar orada, serverlərimizdə qalır. Sonra indi daxil olduğunuz hesabla davam edirsiniz və həmin hesabın öz məlumatları bu telefona gəlir.',
+      deleteConfirm: 'Silin və davam edin',
+      checking: 'Bu telefondakı məlumatlar yoxlanılır…',
+      unsyncedTitle: 'Bəzi dəyişikliklər hələ əvvəlki hesaba çatmayıb',
+      unsyncedBody:
+        'Bu telefondakı {count, plural, one {# dəyişiklik} other {# dəyişiklik}} hələ əvvəlki hesaba çatmayıb. {count, plural, one {Onu} other {Onları}} saxlamaq üçün əvvəlki hesabla daxil olun. İndi silsəniz, {count, plural, one {bu dəyişiklik} other {bu dəyişikliklər}} bu telefondan silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+      stuckTitle: 'Bəzi dəyişikliklər əvvəlki hesaba çata bilmir',
+      stuckLine:
+        'Bu telefondakı {count, plural, one {# dəyişiklik} other {# dəyişiklik}} əvvəlki hesabda saxlanıla bilmədi. Əvvəlki hesabla daxil olub tətbiqi yeniləmək kömək edə bilər. İndi silsəniz, {count, plural, one {bu dəyişiklik} other {bu dəyişikliklər}} bu telefondan silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+      deleteUnsyncedConfirm: 'Yenə də silin',
+      working: 'Bu telefondakı məlumatlar silinir…',
+      failed: 'Bu telefondakı məlumatlar silinmədi və heç nə dəyişmədi. Yenidən cəhd edə bilərsiniz.',
+      wipeFailed:
+        'Əvvəlki hesabın məlumatlarının bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, silmə onu növbəti dəfə açanda başa çatacaq.',
+      doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
     },
   },
 }
