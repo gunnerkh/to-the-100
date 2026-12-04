@@ -23,6 +23,7 @@ export {
   deletedNoticeKey,
   deletePendingShownKey,
   finishPendingWipe,
+  needHelpCountryKey,
   removeDeviceSettingsFrom,
   runLocalDataWipe,
   takeDeletedNotice,

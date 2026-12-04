@@ -44,6 +44,7 @@ import { createFlooredHealthAdapter } from './healthImportFloor'
 import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
+import { forgetNeedHelpCountry } from './needHelpServices'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
@@ -195,7 +196,10 @@ const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> =>
   marker: expoSecureKeyStore,
   deleteDatabase: () => deleteEncryptedDatabase({ keyStore: expoSecureKeyStore, db }),
   cancelNotifications: cancelScheduledNotifications,
-  removeDeviceSettings: removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder),
+  removeDeviceSettings: async () => {
+    await removeDeviceSettingsFrom(expoSecureKeyStore, clearExportFolder)()
+    forgetNeedHelpCountry()
+  },
 })
 
 // One encrypted connection for the whole app. A failed open is not kept, so "Try again" opens it again. A sign-out wipe

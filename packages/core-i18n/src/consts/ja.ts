@@ -1062,6 +1062,10 @@ export const ja: TranslationResource = {
       change: '国を変更する',
       title: '国を選ぶ',
       other: 'その他の国',
+      useRegion: 'スマートフォンの地域設定を使う（{country}）',
+      useRegionUnknown: 'スマートフォンの地域設定を使う',
+      // Seima, 3 Dec: matches the final English; NEEDS NATIVE REVIEW (batch 7)
+      otherShowing: '「その他の国」を選んだので、このページでは一般的な案内を表示しています。',
       name: {
         az: 'アゼルバイジャン',
         jp: '日本',

@@ -19,7 +19,7 @@ import { withAppDevClock } from '../debugSeedServices'
 import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
 import { i18n } from '../i18n'
-import { createNeedHelpServices } from '../needHelpServices'
+import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
 import {
   appLifecycle,
   createAppOnboardingServices,
@@ -44,7 +44,12 @@ const RootLayout = () => {
   // The dev clock (debugSeedServices.ts) only in a development build bundled with EXPO_PUBLIC_E2E_SEED=1.
   const services = useMemo(() => withAppDevClock(createAppOnboardingServices()), [])
   const appLockServices = useMemo(createAppLockServices, [])
-  const needHelpServices = useMemo(createNeedHelpServices, [])
+  // The saved Need help country is read into memory once here, so the screen and the lock screen's entry have it on
+  // their first frame (need-help.md 11.1).
+  const needHelpServices = useMemo(() => {
+    preloadNeedHelpCountry()
+    return createNeedHelpServices()
+  }, [])
   const router = useRouter()
   const pathname = usePathname()
   // After a sign-out wipe the providers hold stores of the deleted database: a new key remounts them all, and they

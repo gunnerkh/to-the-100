@@ -1,11 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
 import { useIsOffline, useThemeColors } from '../../hooks'
-import { clockFor, countryFromRegion, helpContentFor, spokenDigits, telUrl, unbreakable, type ClockReading, type HelpContent } from '../../needHelp'
+import {
+  anotherCountry,
+  clockFor,
+  countryFromRegion,
+  helpContentFor,
+  isCrisisCountry,
+  spokenDigits,
+  telUrl,
+  unbreakable,
+  type ClockReading,
+  type HelpContent,
+} from '../../needHelp'
 import { AppText, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CrisisLineCard } from './CrisisLineCard'
 import type { NeedHelpServices } from './types'
@@ -131,15 +142,19 @@ type ContentProps = {
   isOffline: boolean
   clock: ClockReading | null
   actions: HelpActions
+  // Only while "Another country" (ZZ) is saved: the line above the emergency block, and the two links under the
+  // directory button.
+  otherCountryLinks?: ReactNode
 }
 
-const HelpBody = ({ content, canCall, isOffline, clock, actions }: ContentProps) => {
+const HelpBody = ({ content, canCall, isOffline, clock, actions, otherCountryLinks }: ContentProps) => {
   const { t } = useTranslation()
 
   if (content.kind === 'notCovered') {
     return (
       <View style={styles.body} testID="needHelp.state.notCovered">
         <View style={styles.block}>
+          {otherCountryLinks ? <AppText testID="needHelp.country.otherShowing">{t('help.country.otherShowing')}</AppText> : null}
           <AppText>{t('help.fallback.text')}</AppText>
           <AppText accessibilityLabel={t('help.fallback.usually112', { number: spokenDigits(fallbackEmergencyNumber) })}>
             {t('help.fallback.usually112', { number: unbreakable(fallbackEmergencyNumber) })}
@@ -147,6 +162,7 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions }: ContentProps)
         </View>
         <EmergencyBlock number={content.emergency} canCall={canCall} actions={actions} secondEmergency={null} />
         <DirectoryLink actions={actions} url={content.directoryUrl} />
+        {otherCountryLinks}
         <TrustSection actions={actions} />
       </View>
     )
@@ -198,23 +214,67 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions }: ContentProps)
   )
 }
 
-type CountryListProps = { onPick: (country: string | null) => void }
+// A listed country, "Use my phone's region" (forgets the saved one) or "Another country" (saved as ZZ: every open shows
+// the 3.1 fallback until the person changes it; founder, 3 Dec).
+type CountryPick = { kind: 'country'; country: string } | { kind: 'phoneRegion' } | { kind: 'another' }
 
-// "Change country": for someone travelling, or helping a parent abroad (3.1).
-const CountryList = ({ onPick }: CountryListProps) => {
+type RegionLabelProps = { region: string | null }
+
+// "Use my phone's region (Japan)", or without the brackets when the region or its name isn't known.
+const usePhoneRegionLabel = ({ region }: RegionLabelProps): string => {
+  const { t, i18n } = useTranslation()
+  const country = countryFromRegion(region)
+  if (country === null) return t('help.country.useRegionUnknown')
+  const name = isCrisisCountry(country)
+    ? t(`help.country.name.${country.toLowerCase() as Lowercase<typeof country>}`)
+    : regionDisplayName(country, i18n.language)
+  return name ? t('help.country.useRegion', { country: name }) : t('help.country.useRegionUnknown')
+}
+
+// Hermes may not have Intl.DisplayNames; then the label goes without the name.
+const regionDisplayName = (country: string, language: string): string | null => {
+  try {
+    if (typeof Intl.DisplayNames !== 'function') return null
+    return new Intl.DisplayNames([language], { type: 'region', fallback: 'none' }).of(country) ?? null
+  } catch {
+    return null
+  }
+}
+
+type CountryListProps = { region: string | null; onPick: (pick: CountryPick) => void }
+
+// "Change country": for someone travelling, or helping a parent abroad (3.1, 11.1).
+const CountryList = ({ region, onPick }: CountryListProps) => {
   const { t } = useTranslation()
+  const phoneRegionLabel = usePhoneRegionLabel({ region })
   return (
     <View style={styles.block} testID="needHelp.country.list">
       <AppText variant="question">{t('help.country.title')}</AppText>
+      <SecondaryButton label={phoneRegionLabel} onPress={() => onPick({ kind: 'phoneRegion' })} testID="needHelp.country.option.phoneRegion" />
       {crisisCountries.map((country) => (
         <SecondaryButton
           key={country}
           label={t(`help.country.name.${country.toLowerCase() as Lowercase<typeof country>}`)}
-          onPress={() => onPick(country)}
+          onPress={() => onPick({ kind: 'country', country })}
           testID={`needHelp.country.option.${country.toLowerCase()}`}
         />
       ))}
-      <SecondaryButton label={t('help.country.other')} onPress={() => onPick(null)} testID="needHelp.country.option.other" />
+      <SecondaryButton label={t('help.country.other')} onPress={() => onPick({ kind: 'another' })} testID="needHelp.country.option.other" />
+    </View>
+  )
+}
+
+type OtherCountryLinksProps = { region: string | null; onUseRegion: () => void; onChange: () => void }
+
+// While "Another country" is the saved choice (Hirao's #171 review): both ways out, inside the 3.1 body directly under
+// the directory button, so nothing but the one line sits above the emergency button.
+const OtherCountryLinks = ({ region, onUseRegion, onChange }: OtherCountryLinksProps) => {
+  const { t } = useTranslation()
+  const phoneRegionLabel = usePhoneRegionLabel({ region })
+  return (
+    <View style={styles.block} testID="needHelp.country.otherShowing.links">
+      <TextLink role="button" label={t('help.country.change')} onPress={onChange} testID="needHelp.country.change" />
+      <TextLink role="button" label={phoneRegionLabel} onPress={onUseRegion} testID="needHelp.country.otherShowing.useRegion" />
     </View>
   )
 }
@@ -231,10 +291,19 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
   const isOffline = useIsOffline()
-  const [country, setCountry] = useState(() => countryFromRegion(services.region))
+  // Read once, never switch under a thumb (need-help.md 3.1; T14 (e)). The saved country from memory (read at app
+  // start) on the first frame; the phone's region when nothing is saved or the saved value isn't known yet (the 3.1
+  // fallback when the region isn't known either). Only the person's own pick changes the country while it's open.
+  const [country, setCountry] = useState(() => services.savedCountryNow() ?? countryFromRegion(services.region))
   const [isPickingCountry, setIsPickingCountry] = useState(false)
   // Until the phone answers, assume it can call: the emergency button must never wait.
   const [canCall, setCanCall] = useState(true)
+
+  // Memory didn't have it (the synchronous read failed): read it now only to fill memory for the next open. The
+  // answer never changes this open.
+  useEffect(() => {
+    if (services.savedCountryNow() === undefined) services.readSavedCountry().catch(() => undefined)
+  }, [services])
 
   useEffect(() => {
     let isActive = true
@@ -263,11 +332,17 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
     platform: services.platform,
   }
 
+  // ZZ is never a crisis country: the 3.1 fallback, the directory's home page, and no time zone (`clock` is only read
+  // for a country with lines).
   const content = helpContentFor(country, { includeUnverified: showUnverified })
   const clock = content.kind === 'lines' ? clockFor(content.country, services.region, services.now()) : null
-  const pickCountry = (picked: string | null) => {
-    setCountry(picked)
+  const isOtherCountry = country === anotherCountry
+  // A failed save still shows the pick for this visit (memory holds it for this app run); nothing to tell the person.
+  const pickCountry = (pick: CountryPick) => {
     setIsPickingCountry(false)
+    const saved = pick.kind === 'country' ? pick.country : pick.kind === 'another' ? anotherCountry : null
+    setCountry(saved ?? countryFromRegion(services.region))
+    services.saveCountry(saved).catch(() => undefined)
   }
 
   return (
@@ -290,14 +365,25 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified }: NeedHelpSc
           {t('help.title')}
         </AppText>
         {isPickingCountry ? (
-          <CountryList onPick={pickCountry} />
+          <CountryList region={services.region} onPick={pickCountry} />
         ) : (
-          <HelpBody content={content} canCall={canCall} isOffline={isOffline} clock={clock} actions={actions} />
+          <HelpBody
+            content={content}
+            canCall={canCall}
+            isOffline={isOffline}
+            clock={clock}
+            actions={actions}
+            otherCountryLinks={
+              isOtherCountry ? (
+                <OtherCountryLinks region={services.region} onUseRegion={() => pickCountry({ kind: 'phoneRegion' })} onChange={() => setIsPickingCountry(true)} />
+              ) : undefined
+            }
+          />
         )}
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="needHelp.footer" style={[styles.footer, { color: themeColors.secondaryText }]}>
           {t('help.footer')}
         </Text>
-        {isPickingCountry ? null : (
+        {isPickingCountry || isOtherCountry ? null : (
           <TextLink role="button" label={t('help.country.change')} onPress={() => setIsPickingCountry(true)} testID="needHelp.country.change" />
         )}
       </ScrollView>

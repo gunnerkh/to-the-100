@@ -21,6 +21,12 @@ export const expoSecureKeyStore: SecureKeyStore = {
   removeItem: (key) => SecureStore.deleteItemAsync(key, secureStoreOptions),
 }
 
+/**
+ * A synchronous read from the same store, for a small value a screen needs on its first frame (the Need help country,
+ * need-help.md 11.1). It blocks the JavaScript thread for one keychain read; use it once and keep the value in memory.
+ */
+export const readSecureItemNow = (key: string): string | null => SecureStore.getItem(key, secureStoreOptions)
+
 export type OpenEncryptedDatabaseOptions = {
   name?: string
   keyStore?: SecureKeyStore

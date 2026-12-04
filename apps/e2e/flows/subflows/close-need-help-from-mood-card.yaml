@@ -1,0 +1,15 @@
+# Closes Need help opened from the check-in Mood card: back to the check-in sheet, then the sheet, then Home.
+appId: com.tothe100.app
+---
+- tapOn:
+    id: needHelp.close
+- extendedWaitUntil:
+    visible:
+      id: checkIn.sheet
+    timeout: 5000
+- tapOn:
+    id: checkIn.sheet.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

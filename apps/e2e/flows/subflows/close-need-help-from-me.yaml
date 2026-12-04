@@ -1,0 +1,17 @@
+# Closes Need help opened from Me: back to Me, then Home.
+appId: com.tothe100.app
+---
+- tapOn:
+    id: needHelp.close
+- extendedWaitUntil:
+    visible:
+      id: tabs.me
+    timeout: 5000
+- assertNotVisible:
+    id: needHelp.screen
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000

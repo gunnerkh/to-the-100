@@ -221,8 +221,33 @@ const expectedTexts: Record<string, Expected[]> = {
     { language: 'en', key: 'help.emergency.button', values: { number: '1 1 9' } },
     { language: 'en', key: 'help.emergency.police', values: { number: '110' } },
     { language: 'en', key: 'help.card.callA11yLabel', values: { name: 'よりそいホットライン' } },
+    // T14: the country list's first and last options. The region's name comes from Intl on the phone (Germany on
+    // en_DE), or no brackets when Hermes has no Intl.DisplayNames; the flow accepts both.
+    { language: 'en', key: 'help.country.useRegion', values: { country: 'Germany' } },
+    { language: 'en', key: 'help.country.useRegionUnknown' },
+    { language: 'en', key: 'help.country.other' },
   ],
-  'needhelp-large-text.yaml': [{ language: 'az', key: 'help.emergency.button', values: { number: '1 1 2' } }],
+  'needhelp-large-text.yaml': [
+    { language: 'az', key: 'help.emergency.button', values: { number: '1 1 2' } },
+    // T14 at 200%: the two long Azerbaijani strings of the "Another country" layout (region Azerbaijan).
+    { language: 'az', key: 'help.country.otherShowing' },
+    { language: 'az', key: 'help.country.useRegion', values: { country: createI18n({ language: 'az' }).t('help.country.name.az') } },
+  ],
+}
+
+// Subflows that assert strings, checked the same way (the flows above only see their own text).
+const expectedSubflowTexts: Record<string, Expected[]> = {
+  'assert-need-help-another-country.yaml': [
+    { language: 'en', key: 'help.country.otherShowing' },
+    { language: 'en', key: 'help.country.change' },
+    { language: 'en', key: 'help.country.useRegion', values: { country: 'Germany' } },
+    { language: 'en', key: 'help.country.useRegionUnknown' },
+    { language: 'en', key: 'help.emergency.button', values: { number: '1 1 2' } },
+  ],
+  'assert-need-help-japan.yaml': [
+    { language: 'en', key: 'help.emergency.button', values: { number: '1 1 9' } },
+    { language: 'en', key: 'help.emergency.police', values: { number: '110' } },
+  ],
 }
 
 describe('Texts in the Home and Need help flows', () => {
@@ -236,6 +261,11 @@ describe('Texts in the Home and Need help flows', () => {
       .map(render)
       .filter((text) => !flowMatchesText(flow.text, text))
     expect(missing).toEqual([])
+  })
+
+  it.each(Object.entries(expectedSubflowTexts))('subflows/%s asserts the strings from core-i18n', (name, expected) => {
+    const text = readFileSync(join(flowsDirectory, 'subflows', name), 'utf8')
+    expect(expected.map(render).filter((rendered) => !flowMatchesText(text, rendered))).toEqual([])
   })
 
   it('check the Azerbaijani layout has no "Talk to someone" heading, by asserting its text is not visible', () => {
@@ -306,5 +336,104 @@ describe('Home links that are built never expect the "not built yet" stub', () =
       .map((testId) => /^home\.notBuilt\.target\.([A-Za-z]+)$/.exec(testId)?.[1])
       .filter((target): target is string => target !== undefined)
     expect(stubTargets.filter((target) => routedLinks.has(target))).toEqual([])
+  })
+})
+
+// T14, the saved Need help country (need-help.md section 8 T14 (a)-(e), 3.1; founder decision 63: "Another country"
+// is saved as ZZ). needhelp-change-country.yaml must keep every step of (a)-(c) in this order; (d) and (e) can't be
+// driven from Maestro and are held by the mobile unit tests named below, so removing one of those fails here too.
+describe('T14: the saved Need help country', () => {
+  const flow = flowNamed('needhelp-change-country.yaml')
+
+  // One word per step that matters, in the order the flow runs them (top-level lines only; subflows by name).
+  const t14Steps = (text: string): string[] => {
+    const lines = text.split('\n')
+    return lines.flatMap((line, index) => {
+      if (/subflows\/home-keep-state\.yaml/.test(line)) return ['restart']
+      if (/subflows\/open-need-help-from-me\.yaml/.test(line)) return ['openFromMe']
+      if (/subflows\/open-need-help-from-mood-card\.yaml/.test(line)) return ['openFromMoodCard']
+      if (/subflows\/assert-need-help-japan\.yaml/.test(line)) return ['isJapan']
+      if (/subflows\/assert-need-help-another-country\.yaml/.test(line)) return ['isAnotherCountry']
+      const tapped = /^\s+id:\s*needHelp\.country\.(option\.\w+|otherShowing\.useRegion)\s*$/.exec(line)?.[1]
+      if (tapped && /^\s*- tapOn:\s*$/.test(lines[index - 1] ?? '')) return [`pick:${tapped.replace('option.', '')}`]
+      return []
+    })
+  }
+
+  it('(a) Japan, (b) Another country, (c) Use my phone\'s region: reopened from Me and the Mood card, and after a restart', () => {
+    expect(t14Steps(flow.text)).toEqual([
+      'restart',
+      'openFromMe',
+      // Clean start, in case an earlier run stopped half-way (the saved country outlives a flow).
+      'pick:phoneRegion',
+      'pick:az',
+      'pick:jp',
+      // (a)
+      'openFromMe',
+      'isJapan',
+      'openFromMoodCard',
+      'isJapan',
+      'restart',
+      'openFromMe',
+      'isJapan',
+      // (b)
+      'pick:other',
+      'isAnotherCountry',
+      'openFromMe',
+      'isAnotherCountry',
+      'openFromMoodCard',
+      'isAnotherCountry',
+      'restart',
+      'openFromMe',
+      'isAnotherCountry',
+      // (c), which also leaves nothing saved for the next flow.
+      'pick:otherShowing.useRegion',
+      'openFromMe',
+    ])
+  })
+
+  it('(b) the "Another country" check: the otherShowing line, both links inside the links block, one "Change country"', () => {
+    const text = readFileSync(join(flowsDirectory, 'subflows', 'assert-need-help-another-country.yaml'), 'utf8')
+    expect(text).toMatch(/assertVisible:\s*\n\s+id: needHelp\.country\.otherShowing\s*\n\s+text:/)
+    for (const link of ['needHelp.country.change', 'needHelp.country.otherShowing.useRegion']) {
+      const escaped = link.replaceAll('.', '\\.')
+      expect(text, link).toMatch(new RegExp(`id: ${escaped}\\s*\\n(\\s+text: [^\\n]+\\n)?\\s+childOf:\\s*\\n\\s+id: needHelp\\.country\\.otherShowing\\.links`))
+    }
+    // The links block sits under the directory button, and is checked before any scroll (visible without scrolling).
+    expect(text).toMatch(/id: needHelp\.country\.otherShowing\.links\s*\n\s+below:\s*\n\s+id: needHelp\.directory/)
+    expect(text.indexOf('scrollUntilVisible')).toBeGreaterThan(text.indexOf('id: needHelp.country.otherShowing.useRegion'))
+    // No second "Change country" under the footer.
+    expect(text).toMatch(/assertNotVisible:\s*\n\s+id: needHelp\.country\.change\s*\n\s+below:\s*\n\s+id: needHelp\.footer/)
+  })
+
+  it('(c) after "Use my phone\'s region" the line and the links block are gone, now and on the next open', () => {
+    const afterUseRegion = flow.text.slice(flow.text.lastIndexOf('id: needHelp.country.otherShowing.useRegion'))
+    expect(afterUseRegion.match(/assertNotVisible:\s*\n\s+id: needHelp\.country\.otherShowing\.links/g)).toHaveLength(2)
+    expect(afterUseRegion).toMatch(/notVisible:\s*\n\s+id: needHelp\.country\.otherShowing\s*\n/)
+    expect(afterUseRegion).toMatch(/assertNotVisible:\s*\n\s+id: needHelp\.country\.otherShowing\s*\n/)
+  })
+
+  it('200% text, Azerbaijani: the long "Another country" strings are on screen and screenshotted, then cleared', () => {
+    const largeText = flowNamed('needhelp-large-text.yaml')
+    expect(largeText.text).toMatch(/takeScreenshot: needhelp-large-text-04-other-line-/)
+    expect(largeText.text).toMatch(/takeScreenshot: needhelp-large-text-05-other-links-/)
+    expect(t14Steps(largeText.text).filter((step) => step.startsWith('pick:'))).toEqual(['pick:other', 'pick:otherShowing.useRegion'])
+  })
+
+  // (d) and (e) need a broken or slow store, which only a unit test can give. These are the tests that hold them.
+  it('(d) and (e) are covered by the mobile unit tests in apps/mobile/src/needHelp.test.tsx', () => {
+    const unitTests = readFileSync(join(mobileSource, 'needHelp.test.tsx'), 'utf8')
+    const held = [
+      // (d) unreadable saved value: region covered, region unknown, a value that isn't a country code.
+      'a store that cannot be read falls back to the phone region',
+      'a failed read with an unknown region shows the 3.1 fallback, never a blank screen',
+      'memory: a failed synchronous read stays unknown and the async read fills it; an invalid value is null',
+      // (e) cold start: the saved country on the first frame, a late read never switches the open screen, the
+      // Call button works during it and calls the number shown, the next open shows the saved country.
+      'first frame: a saved country in memory shows at once, without the async read',
+      'a late saved value does not change this open; the next open shows it',
+      'a pick made before the saved country arrives is not overwritten by it',
+    ]
+    expect(held.filter((title) => !unitTests.includes(`it('${title}'`))).toEqual([])
   })
 })

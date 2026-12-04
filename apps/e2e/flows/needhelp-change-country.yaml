@@ -1,7 +1,20 @@
-# Need help? "Change country" (need-help.md 3.1: for someone travelling, or helping a parent abroad).
+# Need help? "Change country" (need-help.md 3.1: for someone travelling, or helping a parent abroad), and the saved
+# country (team decision 11.1, founder decision 63; test T14 in need-help.md section 8).
 # Starts in an uncovered region (en_DE). Expected: "Change country" shows the country list in place of the help
 # (and hides itself); picking Azerbaijan shows the 5.1 layout with 112; picking Japan shows 119 first and the
-# smaller "Call 110 (police)" button; "Another country" goes back to the local emergency fallback.
+# smaller "Call 110 (police)" button.
+# T14 (a): Japan is kept when the screen is reopened from Me and from the check-in Mood card, and after a restart.
+# T14 (b): "Another country" is saved (ZZ): every open, from Me, from the Mood card and after a restart, shows the
+#   3.1 fallback with "You chose another country, so this page shows general help." and the two links ("Change
+#   country", "Use my phone's region") under the directory button without scrolling; only one "Change country".
+#   The automatic sheet (section 4) is not built yet (TODO in NeedHelpScreen.tsx), so its open is not tested here.
+# T14 (c): "Use my phone's region" goes back to the region (Germany: the 3.1 fallback WITHOUT the line) at once and on
+#   the next open, and forgets the saved country, so the flow ends with nothing saved.
+# T14 (d) failed or unknown saved value and (e) late read and cold start can't be driven from Maestro: they are unit
+# tests in apps/mobile/src/needHelp.test.tsx; the 300 ms screen-reader hold in (e) is not built yet. See
+# docs/qa/e2e.md, "Need help T14".
+# The saved country stays on the phone between flows (home-keep-state keeps data), so the flow first goes back to
+# "Use my phone's region" in case an earlier run stopped half-way, and always ends there.
 # Japan's crisis lines are all unverified today: release builds show the no-verified-line layout, development
 # builds the draft cards under a debug banner, so both are accepted and the cards' Call buttons are checked only
 # when they are there.
@@ -20,8 +33,30 @@ env:
       LOCALE: ${LOCALE}
 - runFlow:
     file: subflows/open-need-help-from-me.yaml
+
+# Clean start: "Use my phone's region" from the country list (one "Change country" is on screen in every layout).
+- scrollUntilVisible:
+    element:
+      id: needHelp.country.change
+- tapOn:
+    id: needHelp.country.change
+- extendedWaitUntil:
+    visible:
+      id: needHelp.country.list
+    timeout: 5000
 - assertVisible:
-    id: needHelp.state.notCovered
+    id: needHelp.country.option.phoneRegion
+    text: 'Use my phone.s region( \(.+\))?'
+- tapOn:
+    id: needHelp.country.option.phoneRegion
+- extendedWaitUntil:
+    visible:
+      id: needHelp.state.notCovered
+    timeout: 5000
+- assertNotVisible:
+    id: needHelp.country.otherShowing
+- assertNotVisible:
+    id: needHelp.country.otherShowing.links
 
 # Azerbaijan.
 - scrollUntilVisible:
@@ -119,7 +154,26 @@ env:
           text: 'Call .+'
 - takeScreenshot: needhelp-country-jp-${LANGUAGE}
 
-# "Another country": back to the local emergency fallback.
+# T14 (a): Japan is saved. Reopen from Me, from the check-in Mood card, then restart the app.
+- runFlow: subflows/close-need-help-from-me.yaml
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+- runFlow: subflows/assert-need-help-japan.yaml
+- runFlow: subflows/close-need-help-from-me.yaml
+- runFlow: subflows/open-need-help-from-mood-card.yaml
+- runFlow: subflows/assert-need-help-japan.yaml
+- runFlow: subflows/close-need-help-from-mood-card.yaml
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+- runFlow: subflows/assert-need-help-japan.yaml
+- takeScreenshot: needhelp-country-jp-after-restart-${LANGUAGE}
+
+# T14 (b): "Another country" is saved as ZZ: the 3.1 fallback with the otherShowing line on every open.
 - scrollUntilVisible:
     element:
       id: needHelp.country.change
@@ -132,18 +186,70 @@ env:
 - scrollUntilVisible:
     element:
       id: needHelp.country.option.other
+- assertVisible:
+    id: needHelp.country.option.other
+    text: 'Another country'
 - tapOn:
     id: needHelp.country.option.other
 - extendedWaitUntil:
     visible:
       id: needHelp.state.notCovered
     timeout: 5000
+- assertNotVisible:
+    id: needHelp.country.list
+- scrollUntilVisible:
+    element:
+      id: needHelp.title
+    direction: UP
+- runFlow: subflows/assert-need-help-another-country.yaml
+- takeScreenshot: needhelp-country-other-${LANGUAGE}
+- runFlow: subflows/close-need-help-from-me.yaml
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+- runFlow: subflows/assert-need-help-another-country.yaml
+- runFlow: subflows/close-need-help-from-me.yaml
+- runFlow: subflows/open-need-help-from-mood-card.yaml
+- runFlow: subflows/assert-need-help-another-country.yaml
+- runFlow: subflows/close-need-help-from-mood-card.yaml
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+- runFlow: subflows/assert-need-help-another-country.yaml
+- takeScreenshot: needhelp-country-other-after-restart-${LANGUAGE}
 
+# T14 (c): "Use my phone's region" from that screen: the region's layout at once (Germany: the 3.1 fallback without
+# the otherShowing line), the usual "Change country" back under the footer, and the same on the next open.
 - tapOn:
-    id: needHelp.close
+    id: needHelp.country.otherShowing.useRegion
 - extendedWaitUntil:
-    visible:
-      id: tabs.me
+    notVisible:
+      id: needHelp.country.otherShowing
     timeout: 5000
-- tapOn:
-    id: tabs.bar.home
+- assertVisible:
+    id: needHelp.state.notCovered
+- assertNotVisible:
+    id: needHelp.country.otherShowing.links
+- assertVisible:
+    id: needHelp.emergency.call
+    text: 'Call (1 1 2|112)'
+- scrollUntilVisible:
+    element:
+      id: needHelp.footer
+- assertVisible:
+    id: needHelp.country.change
+    below:
+      id: needHelp.footer
+- runFlow: subflows/close-need-help-from-me.yaml
+- runFlow:
+    file: subflows/open-need-help-from-me.yaml
+- assertVisible:
+    id: needHelp.state.notCovered
+- assertNotVisible:
+    id: needHelp.country.otherShowing
+- assertNotVisible:
+    id: needHelp.country.otherShowing.links
+- runFlow: subflows/close-need-help-from-me.yaml
