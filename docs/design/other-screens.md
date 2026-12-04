@@ -520,6 +520,8 @@ Halimat, 1 Dec 2026 (Round 18; **revised Round 19** for Dr. Fatima's sign-off, [
 
 ### Sign out and the account mismatch screen (architecture 5.3.3, 4 Dec 2026)
 
+**Dr. Fatima, 4 Dec: changes needed (4 keys: `signOut.settingsLine`, `signOut.failed`, `mismatch.stuckLine`, `mismatch.doneNotice`), everything else signed off; sign-in method hint allowed with conditions. See [sign-out-copy-signoff-2026-12-04.md](../compliance/sign-out-copy-signoff-2026-12-04.md).**
+
 Halimat, 4 Dec 2026 (founder agreed the task today). Final English for the `account.*` block in `en.ts`, replacing Gunduz's draft taken from [architecture 5.3.3](../architecture/architecture.md#533-sign-out-and-account-switch-on-one-phone-30-nov-2026-hirao). Built screen: `apps/mobile/src/components/SignOutScreen/SignOutScreen.tsx` on `signOutFlow.ts`. **Status: ready for Dr. Fatima's sign-off (4 Dec, after Hirao's answers) (HW; the deletion lines follow W3, W6, W9 and stay LEGAL until counsel, W10). Then Seima (AZ, JA).** Hosted, signed-in builds only: the phone-only beta has no account, so it never shows the Sign out row or the mismatch screen.
 
 **What the words must make clear** (5.3.3): on this phone, signing out deletes everything the app saved here and the app starts again at the welcome screen; on our servers, everything that reached the account stays and comes back on the next sign-in; anything that hadn't reached the account is deleted for good; {healthApp} is not touched; other phones stay signed in (`scope: 'local'`; not said on screen, nobody asked). The mismatch screen must make clear that nothing moved between the two accounts.
