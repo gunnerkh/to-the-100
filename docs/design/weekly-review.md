@@ -749,7 +749,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | K5 | ~~Home "Starts tomorrow".~~ **Decided:** yes (team decision K5) | — |
 | K6 | ~~Focus progress counting.~~ **Decided:** the focus-day rule in team decision K6; storage is Hirao's call (H9 below) | — |
 | K7 | ~~Skipped-week extra card in the check-in spec.~~ **Decided:** Kataoka added the line to [daily check-in 2](daily-check-in.md#2-layout) in this change; this page stays the spec for the card | — |
-| H9 | **Focus days storage** (from K6): `focus.progress_days` is a count, which can't merge two phones' ticks or tell which days were counted. Proposal: store the counted local dates (`focus.done_days date[]`, union on sync; `progress_days` derived). Your call, with Gunduz for the migration | Hirao, Gunduz |
+| H9 | ~~Focus days storage.~~ **Decided (Hirao, 4 Dec 2026):** one `focus_days` row per counted day (not an array), `focus.counts_from` for mid-week changes, `progress_days` deprecated; rule in `core-scoring` ([architecture 5.3.6](../architecture/architecture.md)) | — |
 | H1 | **`call_share`:** three answers (0, 0.5, 1) instead of two, and `null` (follow-up skipped) scored as 0.5. Alternatives: treat `null` as 0 (all in person) or leave the week unmeasured | Hirao |
 | H2 | **Onboarding strength answer** (0 · 1 · 2+): does it count as one answered week for the 2-week rule, so the first review measures strength days? | Hirao |
 | H3 | **Strength sources:** the 28-day automatic rule, and voice-logged strength sessions vs the weekly answer (answer wins; logged days count when skipped) | Hirao |

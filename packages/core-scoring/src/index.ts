@@ -23,6 +23,29 @@ export type {
   QuitPlanEndingInput,
   QuitPlanInput,
 } from './quitPlan'
+export {
+  automaticFocusDays,
+  countedFocusDays,
+  focusCountsFrom,
+  focusDaysToUndo,
+  focusDayView,
+  focusProgress,
+  markableFocusDays,
+  markFocusDay,
+  undoableFocusDays,
+} from './focusDays'
+export type {
+  FocusCheck,
+  FocusClock,
+  FocusDay,
+  FocusDayMeasures,
+  FocusDaySource,
+  FocusDayView,
+  FocusMeasure,
+  FocusProgress,
+  FocusWeek,
+  NewFocusDay,
+} from './focusDays'
 export { isBuilding, pillarProgress } from './progress'
 export {
   bodyMassIndexFor,

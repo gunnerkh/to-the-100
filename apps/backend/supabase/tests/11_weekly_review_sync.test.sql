@@ -182,11 +182,22 @@ select is_empty($$ select 1 from public.focus union all select 1 from public.wee
 -- ago after a review-day change (a 4-day week before it). C: one 10-day focus week started 9 days ago.
 reset role;
 delete from public.focus;
+-- Since 20261216100000 (H9) progress comes from the counted days in focus_days, up to each day; progress_days is
+-- ignored (set to 0 here to prove it).
 insert into public.focus (user_id, week_start, pillar, action, progress_days) values
-  ('11111111-1111-1111-1111-111111111111', current_date - 10, 'activity', 'walk_after_lunch', 5),
-  ('11111111-1111-1111-1111-111111111111', current_date - 3, 'sleep', 'same_bedtime', 1),
-  ('33333333-3333-3333-3333-333333333333', current_date - 9, 'food', 'extra_vegetables', 9),
-  ('33333333-3333-3333-3333-333333333333', current_date - 30, 'food', 'old_focus', 2);
+  ('11111111-1111-1111-1111-111111111111', current_date - 10, 'activity', 'walk_after_lunch', 0),
+  ('11111111-1111-1111-1111-111111111111', current_date - 3, 'sleep', 'same_bedtime', 0),
+  ('33333333-3333-3333-3333-333333333333', current_date - 9, 'food', 'extra_vegetables', 0),
+  ('33333333-3333-3333-3333-333333333333', current_date - 30, 'food', 'old_focus', 0);
+-- A: 5 days of the old focus (10 to 6 days ago), 1 day of the new one (3 days ago). C: 9 days, 9 to 1 days ago.
+insert into public.focus_days (user_id, week_start, day, action, source, marked_on)
+  select '11111111-1111-1111-1111-111111111111'::uuid, current_date - 10, g::date, 'walk_after_lunch', 'tap', g::date
+  from generate_series(current_date - 10, current_date - 6, interval '1 day') as g;
+insert into public.focus_days (user_id, week_start, day, action, source, marked_on) values
+  ('11111111-1111-1111-1111-111111111111', current_date - 3, current_date - 3, 'same_bedtime', 'tap', current_date - 3);
+insert into public.focus_days (user_id, week_start, day, action, source, marked_on)
+  select '33333333-3333-3333-3333-333333333333'::uuid, current_date - 9, g::date, 'extra_vegetables', 'automatic', g::date
+  from generate_series(current_date - 9, current_date - 1, interval '1 day') as g;
 insert into public.consents (user_id, purpose, item, consent_version, granted, decided_at) values
   ('11111111-1111-1111-1111-111111111111', 'buddy_sharing', 'focus', 'v1', true, now() - interval '1 hour'),
   ('33333333-3333-3333-3333-333333333333', 'buddy_sharing', 'focus', 'v1', true, now() - interval '1 hour');
@@ -210,8 +221,8 @@ select results_eq(
 select results_eq(
   $$ select focus_progress_days::int from public.shared_status
      where owner_id = '33333333-3333-3333-3333-333333333333' order by day $$,
-  $$ values (9), (9), (9), (9), (9), (9), (9) $$,
-  'decision 8: a 10-day focus week is shown on every day, the last ones included');
+  $$ values (4), (5), (6), (7), (8), (9), (9) $$,
+  'decision 8: a 10-day focus week is shown on every day, the last ones included (days counted up to each day, H9)');
 
 select * from finish();
 rollback;
