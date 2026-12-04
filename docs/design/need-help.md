@@ -96,6 +96,8 @@ Only text the user typed or said themselves, after the transcript is final:
 
 ### 4.2 How it is checked
 
+**English draft list, matching rules and test set (4 Dec 2026, DRAFT until the mental-health advisor reviews): [self-harm-phrases-draft-2026-12-04.md](../compliance/self-harm-phrases-draft-2026-12-04.md).**
+
 - **On the phone**, against a phrase list per language (EN, AZ, JA) written by Dr. Fatima and the mental-health advisor with the native reviewers. Explicit statements only ("I want to kill myself", "I want to end my life", 「死にたい」, "özümü öldürmək istəyirəm"; all **(verify)**).
 - **Idioms must not trigger it.** The list is tested against common idioms in each language: "this cake is killing me", "I'm dying for a coffee", 「死ぬほど美味しい」 ("delicious enough to die for"), 「疲れて死にそう」 ("dead tired"), and AZ equivalents. Native reviewers own this part.
 - Works offline. The AI vendor is not used for this check, and no extra field is added to the AI output (compliance 5 limits AI output to fixed fields). If the team later wants AI help with detection, that's a new safety review.
