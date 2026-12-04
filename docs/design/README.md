@@ -17,6 +17,7 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Home, pillars and progress](home-and-pillars.md) | Home, Areas to add, Progress tab |
 | [Area detail and How your score works](pillar-detail.md) | Build spec 1.0 for PRD F8: area (pillar) detail for all 11 areas in every state (not added, building, partial, full, score off, quit plan), health numbers rows, "Make it my focus", Why this matters, the How your score works method screen with research words, strings, test IDs and test cases |
 | [Weekly review](weekly-review.md) | Weekly review, monthly and quarterly add-ons, focus picker |
+| [Focus detail](focus-detail.md) | Build spec 1.0 for K6 / story WR11: the screen behind Home's focus card: "Done today", yesterday until 12:00, Undo, counted from steps, one-off ideas, "Change focus" (picker change mode), all states, strings, test IDs, tests |
 | [Quit plan](quit-plan.md) | Build spec 1.0 for PRD F9's date flow: set a quit date (Today = the check-in day), the plan screen before the date, on day 1 and day N, slips, change and stop, smokers and vapers (decision 59), strings, test IDs, tests |
 | [Family, quit mode and Me](other-screens.md) | Family tab, buddy invite, quit mode, Me |
 | [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (the store's 1-month trial, decision 26), restore, family plan, subscription states in Me |
