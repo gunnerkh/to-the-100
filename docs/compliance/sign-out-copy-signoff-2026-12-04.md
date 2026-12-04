@@ -44,3 +44,26 @@ Conditions:
 3. No hint when the value is missing (installs bound before this ships): the copy then stays as it is.
 4. Wording must not assume the holder is the earlier person ("You used ..." does on a shared phone). Suggested key `account.mismatch.methodHint`, after the body: "{method, select, apple {The earlier account used Sign in with Apple.} google {The earlier account used Sign in with Google.} other {The earlier account used an email address to sign in.}}" Halimat owns the final words; Seima translates; LEGAL with the rest until counsel.
 5. Shown on the mismatch ask state only.
+
+## AZ/JA check (4 Dec)
+
+Dr. Fatima, 4 Dec 2026. Written check of Seima's `account` block in `packages/core-i18n/src/consts/az.ts` and `ja.ts` (PR #180) against the English above, as applied in `en.ts`. Checklist as for the delete-account check: meaning matches; nothing more or less promised (what is deleted from the phone, what stays on the server, "can't be undone", "the earlier account", method hint never naming an email); no blame; plain register for ages 40-70; placeholders kept. I am not a native AZ or JA speaker: this is a meaning and promise check, and native review is still needed. Guidance, not legal or medical advice; deletion lines stay **LEGAL** (W10).
+
+**Result: four AZ changes, one JA change; everything else passes.** Placeholders (`{healthApp}`, `{count}`/`#`, `{method}`) are kept in every key; all four changed sign-off keys (`settingsLine`, `signOut.failed`, `mismatch.stuckLine`, `mismatch.doneNotice`) are carried correctly in both languages.
+
+| Key | AZ | JA |
+|---|---|---|
+| `account.signOutRow`, `signOut.title`, `.confirm`, `.cancel`, `.healthAppLine` | Pass | Pass |
+| `account.signOut.body` | **Change.** "tətbiq məlumatlarınızı götürür" without "from this phone" can read as "the app takes your information", i.e. collects it: the opposite of the message. Keep the removes/deletes split with "çıxarır" (not "silir"). Use: "Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Tətbiq isə məlumatlarınızı bu telefondan çıxarır və ilk dəfə açdığınız kimi yenidən başlayır." | Pass (「取り除かれ」 keeps the split) |
+| `account.signOut.settingsLine` | **Change (e, length).** Meaning is right, but one long sentence with "yenidən ... təzədən" is hard to read. Same facts, three short sentences. Use: "Tətbiq kilidi, “Kömək lazımdır?” üçün seçdiyiniz ölkə və xatırlatma vaxtınız yalnız bu telefonda saxlanılır. Daxil olandan sonra onları yenidən quracaqsınız. O vaxta qədər bu telefonda xatırlatmalar dayanır." | Pass (「困ったときは」 matches `needHelp.link`) |
+| `account.signOut.checking`, `.failed`, `.retry`, `.doneNotice` | Pass ("heç nə silinmədi", no "nothing was changed") | Pass |
+| `account.signOut.working` | **Change**, to match `body`. Use: "Hesabdan çıxılır və məlumatlarınız bu telefondan çıxarılır…" | Pass |
+| `account.signOut.wipeFailed` | **Change.** In "bu, onu növbəti dəfə açanda" neither pronoun has a clear referent ("onu" can be read as the information). Name the subject, as `mismatch.wipeFailed` does with "silmə onu". Use: "Hesabdan çıxmaq başa çatmadı. Məlumatlarınızın bir hissəsi hələ də bu telefondadır. Başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, hesabdan çıxma onu növbəti dəfə açanda başa çatacaq." | Pass |
+| `account.unsynced.*` | Pass ("Bunu geri qaytarmaq mümkün deyil" only where EN says it) | Pass (「この操作は取り消せません」 only where EN says it) |
+| `account.mismatch.title`, `.body`, `.signInEarlier`, `.deleteData` | Pass (no blame; "əvvəlki hesab" throughout) | Pass (「以前のアカウント」 throughout) |
+| `account.mismatch.methodHint` | Pass (impersonal, names no email) | **Change.** Our own sign-in buttons say 「Appleで続ける」 / 「Googleで続ける」 (`onboarding`), so quoting 「Appleでサインイン」 / 「Googleでログイン」 points to labels the user won't find in this app, and mixing サインイン/ログイン in one hint reads as two different things. Use the app's one term, no quotes: "{method, select, apple {以前のアカウントでは、Appleでのログインが使われていました。} google {以前のアカウントでは、Googleでのログインが使われていました。} other {以前のアカウントでは、メールアドレスでのログインが使われていました。}}" |
+| `account.mismatch.deleteTitle`, `.deleteBody`, `.deleteConfirm` | Pass (no "can't be undone"; earlier account stays on servers) | Pass |
+| `account.mismatch.checking`, `.working`, `.failed`, `.wipeFailed`, `.doneNotice` | Pass | Pass |
+| `account.mismatch.unsyncedTitle`, `.unsyncedBody`, `.stuckTitle`, `.stuckLine`, `.deleteUnsyncedConfirm` | Pass | Pass |
+
+Inventory rows 684-699 stay as they are until Seima applies the five changes; then they can read "Fatima AZ/JA check passed 4 Dec; native review pending".
