@@ -39,6 +39,8 @@ The app must stay outside medical-device rules in every market. That depends on 
 6. **No treatment claims.** The quit plan is "quit plan" and "smoke-free days", never "treatment", "therapy" or "cure".
 7. **No diagnosis-based personalisation** in Version 1 (for example, users who report diabetes are not scored on blood sugar).
 
+**Health numbers (F7), ruling of 5 Dec 2026 ([full text](health-numbers-ruling-2026-12-05.md)):** V1 takes blood pressure (mmHg), HbA1c or fasting blood sugar, and LDL or non-HDL cholesterol, stored as entered with their unit. Entry bands block impossible values and ask the user to confirm unusual ones; the bands are never shown. A confirm sheet carries a neutral safety line (urgent only for blood pressure or sugar measured today), never a category. The value never affects the score. Everyone may leave blood sugar out of the score, with no reason or diagnosis stored. Lab photos use the existing AI-reading consent. **(Physician: bands and safety wording. Counsel: the safety line under MDR Rule 11 and the PMD Act, which must be added to the intended-purpose memo.)**
+
 ### 2.3 Wording rules (apply to app, store listing, website, ads)
 
 | Allowed | Not allowed |
@@ -120,7 +122,7 @@ Withdrawing the health-data consent must offer deletion of saved health informat
 4. **The `me.privacy.deleteHealth.*` copy.** Approved for the phone-only beta, with changes: `deleted.numbers` adds lab reports; new `deleted.wheelchair` and `deleted.focusAndWhy`; `kept.account` says "paid plan" (not confused with the quit plan); `kept.profile` names the fields; `kept.choices` says "We keep it to show we followed your choices." instead of claiming a legal duty not yet confirmed per market; `restartLine` says Health copying resumes "from today on" (Hirao's `healthImportSince`; no re-import of past days, which I support: re-importing would undo what the user asked for). Accuracy conditions for the build:
    - consent rows are kept (Art. 7(1) proof of consent and withdrawal; Art. 17(3)(e) legal claims); they hold purpose, version, language, time and decision only, never health content;
    - Apple Health and Health Connect are never written to by the delete; if the app ever writes to them, `kept.healthApp` must say those entries stay there and where to delete them;
-   - all deletes run in one SQLite transaction (so "nothing was changed" in the failed state is true), then WAL checkpoint and `VACUUM` (Hirao 5.2), and the in-memory stores, caches and scheduled notifications that hold health content are cleared; files outside SQLite (lab reports) are deleted after commit with a retry flag;
+   - all deletes run in one SQLite transaction (so "nothing was changed" in the failed state is true), then WAL checkpoint and `VACUUM` (Hirao 5.2), and the in-memory stores, caches and scheduled notifications that hold health content are cleared; files outside SQLite are deleted after commit with a retry flag (Version 1 keeps no lab report files, decision 67; this applies to any temporary file left by an unfinished read);
    - the local database stays excluded from iCloud and Android backups (3.6); otherwise "deleted from this phone" isn't true;
    - `events` keep only neutral names; any event that reveals a health fact is deleted too or renamed.
    Alignment: GDPR Art. 17(1)(a) and (b) (erasure on request and after withdrawal), Art. 12(2) (make rights easy), Art. 5(1)(c) (minimisation); APPI request to stop using or delete (Art. 35 after the 2022 amendments; article number **verify**); Azerbaijan Law on Personal Data, the subject's right to have data destroyed (article **verify**, Q17). No health claims in the copy.
@@ -152,7 +154,7 @@ Withdrawing the health-data consent must offer deletion of saved health informat
 | Day values from Health (`health_daily`: steps, active minutes, sleep start and end, weight, VO2 max, mindful minutes) and pillar results | Calculated on phone | Phone + EU backend | Yes | Until the user deletes their health information (live copies at once, backups within 30 days) or the account (same); turning health off keeps them, unused (decision 51) |
 | Check-in answers | User | Phone + EU backend | Yes | Same as above |
 | Health numbers and lab values | User / lab import | Phone + EU backend | Yes | Same as above |
-| Photos of meals and lab reports | User | Temporary processing only | Sent to AI vendor for extraction | Deleted immediately after extraction (target under 1 minute); lab file kept only if the user chooses encrypted storage |
+| Photos of meals and lab reports | User | Temporary processing only | Sent to AI vendor for extraction | Deleted immediately after extraction (target under 1 minute). Lab report photos and files are never kept in Version 1 (decision 67, 5 Dec 2026); keeping a copy is Coming soon and needs a new review (storage, export, delete, consent text) |
 | Voice clips | User | Not handled by the app: the phone's keyboard turns speech into text | No audio is sent. Cloud speech-to-text or an audio path needs a new safety review ([SF1](self-harm-sheet-rulings-2026-12-04.md#2-sf1-ruling-on-a-match-nothing-is-sent)) | Not kept |
 | Transcripts and AI results | AI vendor | Phone + EU backend (confirmed result only) | Yes | Same as account |
 | Account (email or Apple/Google ID) | Sign-in | EU backend | Yes | Until deletion |

@@ -36,9 +36,20 @@ export type NativeIdTokenProvider = {
   getIdToken: () => Promise<{ idToken: string; nonce?: string } | 'cancelled'>
 }
 
+/**
+ * How the account signed in, for the account-mismatch screen's method hint (other-screens 3; Dr. Fatima's sign-off of
+ * 4 Dec 2026, condition 1). Only the method: never an email address, a masked email, an Apple relay address or a name.
+ */
+export type SignInMethod = 'apple' | 'google' | 'email'
+
 export type AuthSnapshot = {
   /** The Supabase user id; `null` when signed out. Never logged. */
   userId: string | null
+  /**
+   * The session's sign-in method (Supabase `app_metadata.provider`), or `null` when signed out or when the provider is
+   * not one of the three. Optional only so older fakes still type-check; `current` and `onChange` always set it.
+   */
+  signInMethod?: SignInMethod | null
 }
 
 export type AuthService = {

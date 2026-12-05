@@ -401,6 +401,7 @@ Its own E slot: three **reading rows** instead of part rows. No "Your data" list
 
 - **Changing the answer:** tapping the target line opens a bottom sheet titled "Is it in the target range your doctor gave you?" (`pillar.healthNumbers.targetRange`, inventory 268, fixed English) with Yes · No · Not sure as answer buttons and Close. Saves on tap, closes, recalculates.
 - **"Add a reading"** opens the Areas to add input for that number (number pad, voice or "Scan a lab report"; then the target question), and returns here.
+- **Round 27 (5 Dec 2026):** the entry, lab photo, past readings, "See all readings" link and the blood sugar row's "Leave blood sugar out of my score" / "Left out of your score" / "Count it again" (Dr. Fatima's HN8, which replaces "Not counted in your score" for that case) are specified in [health numbers](health-numbers.md) sections 3, 5.2 and 6. Voice means keyboard dictation into the same fields.
 - **Never:** "high", "low", "normal", "abnormal", a range, a colour, an arrow, a trend, or a disease name (compliance 2.2 rules 1-2). No interpretation text at all.
 
 **Next step (D) for Health numbers:**

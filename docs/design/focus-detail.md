@@ -372,6 +372,18 @@ Interim answers are what this spec assumes until he confirms.
 | Q-H8 | **"Delete my health information".** Are counted focus days (some come from steps) inside its scope? Dr. Fatima may need to say | Ask Dr. Fatima; the screen needs nothing either way |
 | Q-H9 | **Library fields.** ~~`checkType` and `minSteps`~~ Answered by #187: one `check` field in the `FocusCheck` shape (section 10.1) | Closed |
 
+### 13.1 Next-morning Undo: my answer for Hirao (round 27, 5 Dec 2026)
+
+**The clash.** Case 8 (section 12) says a tap on today made at 22:00 can still be undone the next morning, under G, until 12:00. Hirao's rule (`undoableFocusDays`, architecture "Undo removes only taps") allows Undo only for a tap made **in the same check-in day** (`markedOn === today`). There is a second, smaller gap: under his rule a "Done yesterday" tapped at 10:00 stays undoable until 04:00 the next day, but G (and its Undo) disappears at 12:00.
+
+**My answer: take Hirao's rule. Undo works on the check-in day the tap was made, and the screen shows it only where its button is.**
+1. **No next-morning Undo for last night's tap.** Undo is for a slip of the thumb, noticed in the moment. A wrong tap found the next morning is rare, and the cost is one extra day in a count that never touches the score. One sentence covers it for everyone: "You can undo a tap on the day you made it." It also matches story WR11 ("undone the same day"), needs no extra field, and keeps two phones simple.
+2. **G when yesterday was counted by a tap made yesterday:** nothing (as for steps); K lists the day. The table in 5.2 reads "Counted by a tap made this morning" for the Undo row.
+3. **One ask for Hirao:** cap yesterday's Undo at the morning window **inside the rule**, so the screen holds no time rules (Q-H3): in `undoableFocusDays`, a day before `clock.today` is undoable only when `clock.inMorningWindow`. A stale screen (5.3) still works, because taps use the last-refresh clock.
+4. **Case 8 becomes:** today counted by tap at 22:00 → at 03:30 Undo still shows; at 04:01 (screen reopened) no Undo anywhere, G shows nothing for yesterday, K lists it. Plus a new check: "Done yesterday" at 10:00 → Undo under G until 11:59; at 12:00 no Undo, and `undoableFocusDays` returns nothing for that day.
+
+If Hirao agrees, I change 5.2 and case 8 to this text in the same PR as his rule change; nothing else in this spec moves.
+
 ## 14. Questions for Kataoka (not the founder)
 
 | # | Question | My recommendation |

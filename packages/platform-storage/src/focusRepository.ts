@@ -10,6 +10,7 @@ type FocusRow = {
   action: string | null
   progress_days: number
   dismissed_pillars: string
+  counts_from: string | null
   updated_at: string
   deleted: 0 | 1
   device_id: string | null
@@ -20,8 +21,9 @@ type LiveFocusRow = FocusRow & { pillar: string; action: string }
 export type FocusRepository = SyncedTable<FocusSyncRecord> & {
   // Live focus rows with `week_start` from `fromWeekStart` to `toWeekStart` (inclusive), oldest first.
   listFocus: (fromWeekStart: string, toWeekStart: string) => Promise<FocusRecord[]>
-  // Writes the focus for its week, replacing that week's live row if there is one. Queues the row for sync in the
-  // same transaction.
+  // Writes the focus for its week, replacing that week's live row if there is one. `countsFrom` left out keeps the
+  // stored value (null for a new row); "Make it my focus" on a week that already has a focus passes today (5.3.6).
+  // Queues the row for sync in the same transaction.
   saveFocus: (focus: FocusInput, options: WriteOptions) => Promise<void>
   // Deletes the week's focus (a tombstone, so other phones learn about it) and queues the delete.
   deleteFocus: (weekStart: string, options: Omit<WriteOptions, 'newId'>) => Promise<void>
@@ -29,7 +31,7 @@ export type FocusRepository = SyncedTable<FocusSyncRecord> & {
 
 export const focusSyncTable = 'focus'
 
-const selectColumns = 'id, week_start, pillar, action, progress_days, dismissed_pillars, updated_at, deleted, device_id'
+const selectColumns = 'id, week_start, pillar, action, progress_days, dismissed_pillars, counts_from, updated_at, deleted, device_id'
 
 const parseList = (value: string): string[] => {
   const parsed: unknown = JSON.parse(value)
@@ -43,6 +45,7 @@ const toRecord = (row: LiveFocusRow): FocusRecord => ({
   action: row.action,
   progressDays: row.progress_days,
   dismissedPillars: parseList(row.dismissed_pillars),
+  countsFrom: row.counts_from,
   updatedAt: row.updated_at,
 })
 
@@ -57,19 +60,21 @@ export const toFocusSyncRecord = (row: FocusRow): FocusSyncRecord => ({
   action: row.action,
   progressDays: row.progress_days,
   dismissedPillars: parseList(row.dismissed_pillars),
+  countsFrom: row.counts_from,
 })
 
 const spec: SyncedTableSpec<FocusRow, FocusSyncRecord> = {
   table: focusSyncTable,
   selectColumns,
   toSyncRecord: toFocusSyncRecord,
-  columns: ['week_start', 'pillar', 'action', 'progress_days', 'dismissed_pillars'],
+  columns: ['week_start', 'pillar', 'action', 'progress_days', 'dismissed_pillars', 'counts_from'],
   values: (record) => [
     record.weekStart,
     record.pillar,
     record.action,
     record.progressDays,
     JSON.stringify([...new Set(record.dismissedPillars)]),
+    record.countsFrom ?? null,
   ],
   naturalKey: { column: 'week_start', value: (record) => record.weekStart },
 }
@@ -96,16 +101,16 @@ export const createFocusRepository = (db: SqlDatabase, { onRecordChanged }: Repo
       const existing = await liveId(transaction, focus.weekStart)
       const id = existing ?? newId()
       if (existing) {
+        const countsFrom = focus.countsFrom === undefined ? { sql: '', values: [] } : { sql: ', counts_from = ?', values: [focus.countsFrom] }
+        const device = deviceId === undefined ? { sql: '', values: [] } : { sql: ', device_id = ?', values: [deviceId] }
         await transaction.run(
-          `UPDATE focus SET pillar = ?, action = ?, progress_days = ?, dismissed_pillars = ?, updated_at = ?${
-            deviceId === undefined ? '' : ', device_id = ?'
-          } WHERE id = ?`,
-          [focus.pillar, focus.action, focus.progressDays, dismissed, updatedAt, ...(deviceId === undefined ? [] : [deviceId]), id],
+          `UPDATE focus SET pillar = ?, action = ?, progress_days = ?, dismissed_pillars = ?${countsFrom.sql}, updated_at = ?${device.sql} WHERE id = ?`,
+          [focus.pillar, focus.action, focus.progressDays, dismissed, ...countsFrom.values, updatedAt, ...device.values, id],
         )
       } else {
         await transaction.run(
-          'INSERT INTO focus (id, week_start, pillar, action, progress_days, dismissed_pillars, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          [id, focus.weekStart, focus.pillar, focus.action, focus.progressDays, dismissed, updatedAt, deviceId ?? null],
+          'INSERT INTO focus (id, week_start, pillar, action, progress_days, dismissed_pillars, counts_from, updated_at, device_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [id, focus.weekStart, focus.pillar, focus.action, focus.progressDays, dismissed, focus.countsFrom ?? null, updatedAt, deviceId ?? null],
         )
       }
       await queueRow(transaction, spec, id, existing ? 'update' : 'insert', onRecordChanged)

@@ -1,5 +1,5 @@
 import type { Migration } from '../types'
-import { migration10Statements, migration11Statements, migration9Statements } from './tombstoneContent'
+import { migration10Statements, migration11Statements, migration13Statements, migration9Statements } from './tombstoneContent'
 
 export const migrations: readonly Migration[] = [
   {
@@ -418,5 +418,13 @@ export const migrations: readonly Migration[] = [
        SELECT 'tobacco.copyPending', id FROM tobacco WHERE deleted = 0 LIMIT 1
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
     ],
+  },
+  {
+    version: 13,
+    name: 'create_focus_days',
+    // Architecture 5.3.6 (H9): the counted focus days, one row per day (never a count), and `focus.counts_from`, the
+    // local copies of the server's 20261216100000_focus_days. focus_days is health data (class `health`): the health
+    // erase deletes it, the export has its live rows, every wipe deletes it with the database. Nothing is queued.
+    statements: migration13Statements(),
   },
 ]

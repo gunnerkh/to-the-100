@@ -90,3 +90,41 @@ export const appNotifier = (): LocalNotifier => {
   notifier ??= createExpoNotifier()
   return notifier
 }
+
+export type ReminderKind = 'checkIn' | 'weeklyReview'
+
+/** Only the shape the tap handling reads, so tests pass plain objects. */
+export type ReminderResponse = {
+  actionIdentifier: string
+  notification: { request: { content: { data?: Record<string, unknown> | null } } }
+}
+
+/**
+ * The reminder a tap opened (NT1, NT2): the kind in the notification's data, set by `createExpoNotifier`. Null for
+ * anything else: another notification, or a swipe-away or action button rather than a tap on the notification itself.
+ */
+export const reminderKindOf = (response: ReminderResponse | null, defaultAction = Notifications.DEFAULT_ACTION_IDENTIFIER): ReminderKind | null => {
+  if (!response || response.actionIdentifier !== defaultAction) return null
+  const kind = response.notification.request.content.data?.kind
+  return kind === 'checkIn' || kind === 'weeklyReview' ? kind : null
+}
+
+/** Taps on reminders: the one that opened the app from closed (`last`), and the ones while it runs (`subscribe`). */
+export type ReminderTaps = {
+  last: () => ReminderKind | null
+  /** After `last` was handled, so a remount (after a wipe or reset) does not open it again. */
+  clearLast: () => void
+  subscribe: (listener: (kind: ReminderKind) => void) => () => void
+}
+
+export const appReminderTaps: ReminderTaps = {
+  last: () => reminderKindOf(Notifications.getLastNotificationResponse()),
+  clearLast: () => Notifications.clearLastNotificationResponse(),
+  subscribe: (listener) => {
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const kind = reminderKindOf(response)
+      if (kind) listener(kind)
+    })
+    return () => subscription.remove()
+  },
+}

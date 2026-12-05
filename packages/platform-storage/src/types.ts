@@ -280,9 +280,33 @@ export type FocusInput = {
   action: string
   progressDays: number
   dismissedPillars: readonly string[]
+  /**
+   * The first check-in day the action counts after a mid-week change (K2, architecture 5.3.6), "YYYY-MM-DD", from
+   * `weekStart` to 9 days after it. null: the whole week counts. Left out in `saveFocus`: a new week's row gets null and
+   * an existing row keeps its value. `listFocus` always returns it.
+   */
+  countsFrom?: string | null
 }
 
 export type FocusRecord = FocusInput & { id: string; updatedAt: string }
+
+export type FocusDaySource = 'tap' | 'automatic'
+
+/** One counted focus day to store (architecture 5.3.6). The same shape as core-scoring's `NewFocusDay`. */
+export type FocusDayInput = {
+  /** The focus row's `week_start`. */
+  weekStart: string
+  /** The counted check-in day, from `weekStart` to 9 days after it. */
+  day: string
+  /** The focus library id, as in `focus.action` (never translated text, at most 64 characters). */
+  action: string
+  source: FocusDaySource
+  /** The check-in day the row was written: the day itself for `automatic`, the day or the day after for `tap`. */
+  markedOn: string
+}
+
+/** A live `focus_days` row. The same shape as core-scoring's `FocusDay`, plus `updatedAt`. */
+export type FocusDayRecord = FocusDayInput & { id: string; updatedAt: string }
 
 // The weekly review tables in the sync wire format (backend `weekly_answers`, `periodic_answers`, `focus`,
 // camelCase). Every column of the three local tables syncs: none is local only.
@@ -315,4 +339,16 @@ export type FocusSyncRecord = SyncRecordFields & {
   action: string | null
   progressDays: number
   dismissedPillars: readonly string[]
+  /** Optional so a record from an older wire validator still fits; stored as null when it is missing. */
+  countsFrom?: string | null
+}
+
+// Null in every content field only on a tombstone, which keeps no content (architecture 5.3.5): focus_days has no
+// natural key, so the week and the day are content too.
+export type FocusDayRowSyncRecord = SyncRecordFields & {
+  weekStart: string | null
+  day: string | null
+  action: string | null
+  source: FocusDaySource | null
+  markedOn: string | null
 }

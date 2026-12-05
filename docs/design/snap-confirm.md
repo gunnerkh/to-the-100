@@ -412,7 +412,9 @@ A bottom sheet at full height (it opens on top of the Snap or say screen, so it 
 >
 > **Who and where:** {AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}
 >
-> **How long:** the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.
+> **How long:** the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account. Only the items you confirm are saved to your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.
+>
+> **[Changed 5 Dec 2026, founder decision 67, Halimat: `aiConsent.more.howLong.body`. Removed "If you choose to keep a lab report file, it is stored encrypted in your account until you delete it."; added "A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account." **Signed off by Dr. Fatima, 5 Dec 2026** (health-numbers ruling section 7, with "photo or file" since lab import also takes PDFs): a minor version. Seima may now change AZ/JA; Sulaman changes `en.ts`.]**
 >
 > **Your rights:** you can turn this off at any time in Me → Privacy and data. Turning it off stops new reads straight away; it doesn't undo reads already made. The logs you confirmed stay until you delete them or your account.
 >

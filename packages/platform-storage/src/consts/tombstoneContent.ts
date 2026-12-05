@@ -85,9 +85,31 @@ const migration11Content: ContentColumns = {
   },
 }
 
+// Migration 13, frozen: focus gains `counts_from` (its triggers are re-created), and the new `focus_days` table. The
+// same lists as the server's `private.tombstone_content_columns` (20261216100000_focus_days). focus_days has no
+// natural key, so the week and the day are content too.
+const migration13Content: ContentColumns = {
+  focus: {
+    ...migration10Content.focus,
+    counts_from: 'NULL',
+  },
+  focus_days: {
+    week_start: 'NULL',
+    day: 'NULL',
+    action: 'NULL',
+    source: 'NULL',
+    marked_on: 'NULL',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
-export const tombstoneContent: ContentColumns = { ...migration9Content, ...migration10Content, ...migration11Content }
+export const tombstoneContent: ContentColumns = {
+  ...migration9Content,
+  ...migration10Content,
+  ...migration11Content,
+  ...migration13Content,
+}
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
 // required on a live row.
@@ -229,4 +251,46 @@ export const migration11Statements = (): string[] => [
    ) STRICT`,
   'CREATE UNIQUE INDEX tobacco_one_live ON tobacco (deleted) WHERE deleted = 0',
   ...tombstoneContentStatements(migration11Content),
+]
+
+// The longest focus week in days, as the server's `public.focus_week_max_days()` (H8).
+const focusWeekMaxDays = 10
+
+// Migration 13 (architecture 5.3.6, H9): the phone copy of the server's 20261216100000_focus_days.
+// - `focus.counts_from`: the first day the current action counts after a mid-week change (K2). NULL = from week_start.
+//   SQLite can add a nullable column with a CHECK, so focus is not rebuilt; its tombstone triggers are dropped and
+//   created again with `counts_from` in the content list (no stored tombstone can hold a value: the column is new).
+// - `focus_days`: one row per counted focus day, no natural key (like periodic_answers), the same checks as the server.
+//   Every content column is nullable because a tombstone keeps none of it; a live row needs all of them.
+// Nothing is queued: the column is new and the table is empty.
+export const migration13Statements = (): string[] => [
+  `ALTER TABLE focus ADD COLUMN counts_from TEXT CHECK (
+     counts_from IS NULL OR (
+       counts_from GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+       AND counts_from >= week_start
+       AND counts_from < date(week_start, '+${focusWeekMaxDays} days')
+     )
+   )`,
+  'DROP TRIGGER focus_tombstone_clear_update',
+  'DROP TRIGGER focus_tombstone_clear_insert',
+  `CREATE TABLE focus_days (
+     id TEXT PRIMARY KEY NOT NULL,
+     week_start TEXT ${dayCheck('week_start')},
+     day TEXT ${dayCheck('day')},
+     action TEXT CHECK (length(action) BETWEEN 1 AND 64),
+     source TEXT CHECK (source IN ('tap', 'automatic')),
+     marked_on TEXT ${dayCheck('marked_on')},
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR week_start IS NOT NULL),
+     CHECK (deleted = 1 OR day IS NOT NULL),
+     CHECK (deleted = 1 OR action IS NOT NULL),
+     CHECK (deleted = 1 OR source IS NOT NULL),
+     CHECK (deleted = 1 OR marked_on IS NOT NULL),
+     CHECK (day >= week_start AND day < date(week_start, '+${focusWeekMaxDays} days')),
+     CHECK (marked_on >= day AND marked_on <= date(day, '+1 day') AND (source <> 'automatic' OR marked_on = day))
+   ) STRICT`,
+  'CREATE INDEX focus_days_week_live ON focus_days (week_start) WHERE deleted = 0',
+  ...tombstoneContentStatements(migration13Content),
 ]
