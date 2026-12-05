@@ -1665,4 +1665,11 @@ export const az: TranslationResource = {
       doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
     },
   },
+  // NEEDS NATIVE REVIEW, DRAFT: Sulaman's drafts of Halimat's reminder copy (PR #194), until Dr. Fatima's English
+  // sign-off and Seima's translations replace them.
+  notifications: {
+    checkIn: { body: 'Hazır olduğunuz zaman gündəlik qeydiniz sizi gözləyir.' },
+    weeklyReview: { body: 'Həftənizə nəzər salmağın vaxtıdır.' },
+    channel: { reminders: 'Xatırlatmalar' },
+  },
 }

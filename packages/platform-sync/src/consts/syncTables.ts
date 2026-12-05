@@ -15,6 +15,7 @@ export const syncTables = [
   'periodic_answers',
   'tobacco',
   'focus',
+  'focus_days',
   'score_snapshots',
   'events',
   'user_settings',

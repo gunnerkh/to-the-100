@@ -27,12 +27,15 @@ beforeEach(async () => {
 // A stored row as an export (or anyone reading the table) would see it.
 const storedRow = (table: string, id: string) => db.getFirst<Record<string, unknown>>(`SELECT * FROM ${table} WHERE id = ?`, [id])
 
-// Every content column holds its empty value.
+// Every content column holds its empty value. Only the columns the table has: a test that stops at an earlier
+// migration (10) runs before later columns exist (focus.counts_from, 13). That every listed column exists at the
+// latest version is its own test below.
 const expectEmptied = async (table: string, id: string) => {
   const row = await storedRow(table, id)
   expect(row?.deleted).toBe(1)
   const content = tombstoneContent[table] ?? {}
   for (const [column, literal] of Object.entries(content)) {
+    if (row && !(column in row)) continue
     const empty = literal === 'NULL' ? null : literal === "'[]'" ? '[]' : Number(literal)
     expect({ column, value: row?.[column] }).toEqual({ column, value: empty })
   }
@@ -235,7 +238,7 @@ describe('migrations 9 and 10: tombstones already stored', () => {
     )
     const before = await createSyncOutboxRepository(old).peek(100)
 
-    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_health_numbers'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers'] })
     db = old
     await expectEmptied('checkins', 'c-gone')
     await expectEmptied('food_days', 'f-gone')

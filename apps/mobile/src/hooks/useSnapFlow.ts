@@ -389,8 +389,8 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
         setPhase({ name: 'choose', showsOfflineLine: true })
         return
       }
-      // The self-harm check (need-help.md 4) runs in SnapScreen on this same final text, before this, so the sheet
-      // opens even offline; the read goes on underneath it.
+      // The self-harm check (need-help.md 4) runs in SnapScreen on this same final text, before this. On a match this
+      // is not called at all (SF1): the sheet opens, even offline, and nothing is sent.
       read({ source: 'voice', transcript })
     },
     [isOffline, read],
