@@ -48,7 +48,7 @@ export type ReminderState = {
   checkInDoneDays: readonly LocalDay[]
   /** Review days whose review is saved: no reminder for them. */
   reviewDoneDays: readonly LocalDay[]
-  /** Onboarding day 1, or `null` before onboarding is done. No review reminder on day 1 or 2. */
+  /** Onboarding day 1, or `null` before onboarding is done: then nothing is planned (NT1). No review reminder on day 1 or 2. */
   onboardingDay: LocalDay | null
 }
 

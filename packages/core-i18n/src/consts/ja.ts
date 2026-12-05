@@ -1695,4 +1695,11 @@ export const ja: TranslationResource = {
       doneNotice: '以前のアカウントの情報を、このスマートフォンから削除しました。',
     },
   },
+  // NEEDS NATIVE REVIEW, DRAFT: Sulaman's drafts of Halimat's reminder copy (PR #194), until Dr. Fatima's English
+  // sign-off and Seima's translations replace them.
+  notifications: {
+    checkIn: { body: '準備ができたら、今日のチェックをどうぞ。' },
+    weeklyReview: { body: '今週をふりかえる準備ができました。' },
+    channel: { reminders: 'お知らせ' },
+  },
 }

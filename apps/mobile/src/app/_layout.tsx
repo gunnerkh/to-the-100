@@ -12,6 +12,7 @@ import {
   PendingDeleteReminder,
   QuitPlanProvider,
   QuitPlanToastHost,
+  ReminderSync,
   SyncProvider,
   WeeklyReviewProvider,
 } from '../components'
@@ -21,6 +22,7 @@ import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
 import { i18n } from '../i18n'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
+import { appNotifier } from '../notificationServices'
 import {
   appLifecycle,
   createAppOnboardingServices,
@@ -46,6 +48,7 @@ const RootLayout = () => {
   // The dev clock (debugSeedServices.ts) only in a development build bundled with EXPO_PUBLIC_E2E_SEED=1.
   const services = useMemo(() => withAppDevClock(createAppOnboardingServices()), [])
   const appLockServices = useMemo(createAppLockServices, [])
+  const notifier = useMemo(appNotifier, [])
   // The saved Need help country is read into memory once here, so the screen and the lock screen's entry have it on
   // their first frame (need-help.md 11.1).
   const needHelpServices = useMemo(() => {
@@ -106,6 +109,8 @@ const RootLayout = () => {
                   <FocusDaysProvider openStore={openAppFocusDaysStore}>
                   <MealLogProvider openStore={openAppMealLogStore}>
                     <StatusBar style="auto" />
+                    {/* Local check-in and weekly review reminders (F16): rescheduled whenever what decides them changes. */}
+                    <ReminderSync notifier={notifier} />
                     <Stack screenOptions={{ headerShown: false }}>
                       <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal' }} />
                       {/* Modals too, so they open above the check-in sheet. */}

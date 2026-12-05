@@ -1750,4 +1750,12 @@ export const en = {
       doneNotice: "The earlier account's information is deleted from this phone.",
     },
   },
+  // Local reminders (stories NT1, NT2, NT4). Halimat's copy, notifications.md "Reminder copy (round 26)" (PR #194);
+  // Dr. Fatima's sign-off pending. No title: the body is the whole notification.
+  notifications: {
+    checkIn: { body: 'Your check-in is ready when you are.' },
+    weeklyReview: { body: 'Your week is ready to look back on.' },
+    // The Android notification channel's name, shown in the phone's settings for the app.
+    channel: { reminders: 'Reminders' },
+  },
 } as const
