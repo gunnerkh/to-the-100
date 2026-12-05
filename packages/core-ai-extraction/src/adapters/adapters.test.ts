@@ -68,7 +68,7 @@ describe('Vertex Gemini adapter', () => {
     }
     const adapter = createVertexGeminiAdapter({ projectId: 'tothe100-eval', region: 'europe-west3', model: 'gemini-test', tokenSource: async () => 'token-1', fetchImpl })
     const reply = await adapter.generate(photoCall(), new AbortController().signal)
-    expect(reply.usage).toEqual({ inputTokens: 300, outputTokens: 20, images: 1, audioClips: 0 })
+    expect(reply.usage).toEqual({ inputTokens: 300, outputTokens: 20, images: 1 })
     expect(requests[0]?.url).toBe(vertexEndpoint({ projectId: 'tothe100-eval', region: 'europe-west3', model: 'gemini-test' }))
     expect(requests[0]?.url.startsWith('https://europe-west3-aiplatform.googleapis.com/')).toBe(true)
     expect(requests[0]?.auth).toBe('Bearer token-1')

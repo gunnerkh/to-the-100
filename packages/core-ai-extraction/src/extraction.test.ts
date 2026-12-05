@@ -55,10 +55,24 @@ describe('parseExtractRequest', () => {
     expect(parseExtractRequest({ kind: 'voice', timeZone: 'UTC', locale: 'en', transcript: 'tea', audio: { mimeType: 'audio/mp4', data: tinyJpeg } })).toMatchObject({ ok: false })
   })
 
-  it('accepts voice as a transcript or as audio, and lab text', () => {
+  it('accepts voice as a transcript, and lab text', () => {
     expect(parseExtractRequest({ kind: 'voice', timeZone: 'UTC', locale: 'en', transcript: ' two beers ' })).toMatchObject({ ok: true })
-    expect(parseExtractRequest({ kind: 'voice', timeZone: 'UTC', locale: 'ja', audio: { mimeType: 'audio/mp4', data: tinyJpeg } })).toMatchObject({ ok: true })
     expect(parseExtractRequest({ kind: 'lab_report', timeZone: 'UTC', locale: 'en', labText: 'LDL 3.1 mmol/L' })).toMatchObject({ ok: true })
+  })
+
+  it('refuses audio for every kind, so raw audio can never reach the vendor (self-harm rulings SF1 rule 6)', () => {
+    const audio = { mimeType: 'audio/mp4', data: tinyJpeg }
+    for (const kind of ['voice', 'meal_photo', 'lab_report']) {
+      expect(parseExtractRequest({ kind, timeZone: 'UTC', locale: 'ja', audio })).toMatchObject({ ok: false, field: 'audio', problem: 'is not allowed' })
+    }
+    expect(parseExtractRequest({ kind: 'voice', timeZone: 'UTC', locale: 'en', transcript: 'tea', audio })).toMatchObject({ ok: false, field: 'audio' })
+    expect(parseExtractRequest({ ...photo, image: { mimeType: 'audio/mp4', data: tinyJpeg } })).toMatchObject({ ok: false, field: 'image.mimeType' })
+  })
+
+  it('a voice read never carries media', () => {
+    const parsed = parseExtractRequest({ kind: 'voice', timeZone: 'UTC', locale: 'en', transcript: 'two beers' })
+    if (!parsed.ok) throw new Error('expected a valid request')
+    expect(buildVendorCall(parsed.value).media).toBeNull()
   })
 
   it('refuses bad base64, oversized media, unknown types and locales', () => {

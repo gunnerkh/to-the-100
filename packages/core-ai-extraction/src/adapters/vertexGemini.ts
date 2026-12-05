@@ -141,7 +141,6 @@ export const createVertexGeminiAdapter = (config: VertexConfig): VendorAdapter =
           inputTokens: asCount(body.usageMetadata?.promptTokenCount),
           outputTokens: asCount(body.usageMetadata?.candidatesTokenCount),
           images: call.media?.mimeType.startsWith('image/') ? 1 : 0,
-          audioClips: call.media?.mimeType.startsWith('audio/') ? 1 : 0,
         },
       }
     },

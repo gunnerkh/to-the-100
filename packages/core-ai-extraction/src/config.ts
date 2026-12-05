@@ -18,8 +18,6 @@ export type ExtractionLimits = {
   vendorTimeoutMs: number
   /** Decoded bytes. The phone resizes photos before sending (architecture 7.1). */
   maxImageBytes: number
-  /** Decoded bytes; about one minute of compressed speech. */
-  maxAudioBytes: number
   maxTranscriptChars: number
   maxLabTextChars: number
   maxItems: number
@@ -30,7 +28,6 @@ export type ExtractionLimits = {
 export const defaultLimits: ExtractionLimits = {
   vendorTimeoutMs: 15_000,
   maxImageBytes: 4 * 1024 * 1024,
-  maxAudioBytes: 2 * 1024 * 1024,
   maxTranscriptChars: 2_000,
   maxLabTextChars: 8_000,
   maxItems: 20,
