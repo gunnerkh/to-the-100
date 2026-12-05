@@ -40,7 +40,7 @@ const weekdayName = (language: string, weekday: number, style: 'short' | 'long')
 
 // Screen 9a: check-in time, weekly review day, app lock, then the notification permission.
 // App lock is the real setting (F15, PD5): the toggle asks for the phone's authentication like the one in Me. The
-// answer is kept too. TODO(Sulaman): the reminder needs platform-notifications; stored as a choice only for now.
+// answer is kept too. The check-in time and review day drive the local reminders (ReminderSync).
 export const RhythmStep = () => {
   const { t, i18n } = useTranslation()
   const { answers, services, update } = useOnboarding()

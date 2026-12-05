@@ -450,6 +450,7 @@ export const az: TranslationResource = {
       startsTomorrow: 'Sabah başlayır',
       pick: 'Bu həftə üçün kiçik bir addım seçin.',
       choose: 'Hədəf seçin',
+      change: 'Hədəfi dəyişin',
       a11yLabel: 'Həftənin hədəfi: {area}. {progress}.',
     },
     areas: {
@@ -602,6 +603,10 @@ export const az: TranslationResource = {
       otherArea: 'Başqa sahə seçin',
       save: 'Yadda saxlayın və bitirin',
       saveFocus: 'Yadda saxlayın',
+      changeTitle: 'Bu həftənin hədəfini dəyişin',
+      changeTitleNext: 'Gələn həftənin hədəfini dəyişin',
+      changeHelper: 'Yeni hədəfiniz bu gün başlayır. Artıq sayılan günlər qalır.',
+      changeHelperTomorrow: 'Yeni hədəfiniz sabah başlayır.',
       savedToast: { sat: 'Həftə yadda saxlanıldı. Gələn şənbə görüşərik.', sun: 'Həftə yadda saxlanıldı. Gələn bazar günü görüşərik.', mon: 'Həftə yadda saxlanıldı. Gələn bazar ertəsi görüşərik.' },
     },
     areaPicker: {
@@ -625,10 +630,35 @@ export const az: TranslationResource = {
       cigarettes: 'Keçən həftə gündə təxminən neçə siqaret?',
     },
   },
+  // NEEDS NATIVE REVIEW: Sulaman's drafts for focus detail (round 26), for Seima after Dr. Fatima's EN sign-off.
+  focusDetail: {
+    doneToday: 'Bu gün etdim',
+    doneYesterday: 'Dünən etdim',
+    countedToday: 'Bu gün sayıldı',
+    countedTodaySteps: 'Addımlarınıza görə bu gün sayıldı',
+    countedYesterday: 'Dünən sayıldı',
+    undo: 'Geri qaytarın',
+    undoTodayA11y: 'Bu günü geri qaytarın',
+    undoYesterdayA11y: 'Dünəni geri qaytarın',
+    announceCounted: 'Sayıldı. {progress}',
+    announceUndone: 'Sayılmadı. {progress}',
+    howTap: 'Etdiyiniz hər gün «Bu gün etdim» düyməsinə toxunun.',
+    howSteps: '{steps} və daha çox addım atdığınız günlər özü sayılır. «Bu gün etdim» düyməsinə də toxuna bilərsiniz.',
+    howOnce: 'Etdikdən sonra «Bu gün etdim» düyməsinə toxunun.',
+    until: '{date} tarixinədək',
+    daysCounted: 'Sayılan günlər: {days}',
+    daySeparator: ', ',
+    headerA11y: 'Həftənin hədəfi, {area}. {action}.',
+    saveError: 'Yadda saxlamaq alınmadı. Yenidən cəhd edin.',
+    loadError: 'Hədəfinizi yükləmək alınmadı. Yenidən cəhd edin.',
+    nextSavedToast: 'Gələn həftənin hədəfi: {action}',
+    alcoholCaution: 'Hər gün içirsinizsə, alkoqolu tamamilə buraxmazdan əvvəl həkim və ya əczaçı ilə danışın.',
+  },
   // NEEDS NATIVE REVIEW: focus library drafts (Sulaman).
   focusIdea: {
     activity: {
       walkAfterDinner: 'Şam yeməyindən sonra 10 dəqiqəlik gəzinti',
+      steps: 'Gündə 7 000 və ya daha çox addım',
       walkAfterLunch: 'Nahardan sonra 20 dəqiqə gəzinti',
       moveEveryHour: 'Hər saat bir neçə dəqiqə qalxıb hərəkət edin',
     },
@@ -653,7 +683,7 @@ export const az: TranslationResource = {
       trySomething: 'Bir klub, kurs və ya qrupu sınayın',
     },
     alcohol: {
-      oneMoreFreeDay: 'Bu həftə daha bir alkoqolsuz gün',
+      oneMoreFreeDay: 'Alkoqolsuz bir gün',
       smallerGlass: 'Daha kiçik stəkan seçin',
       waterBetween: 'İçkilər arasında bir stəkan su',
     },
@@ -1664,5 +1694,12 @@ export const az: TranslationResource = {
         'Əvvəlki hesabın məlumatlarının bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, silmə onu növbəti dəfə açanda başa çatacaq.',
       doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
     },
+  },
+  // NEEDS NATIVE REVIEW, DRAFT: Sulaman's drafts of Halimat's reminder copy (PR #194), until Dr. Fatima's English
+  // sign-off and Seima's translations replace them.
+  notifications: {
+    checkIn: { body: 'Hazır olduğunuz zaman gündəlik qeydiniz sizi gözləyir.' },
+    weeklyReview: { body: 'Həftənizə nəzər salmağın vaxtıdır.' },
+    channel: { reminders: 'Xatırlatmalar' },
   },
 }

@@ -10,6 +10,7 @@ import {
   type EdgeFunctionCaller,
 } from '@tothe100/platform-auth'
 import { createHealthAdapter } from '@tothe100/platform-health'
+import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
   createOnboardingRepository,
   createSyncStateRepository,
@@ -38,6 +39,7 @@ import {
   createRefreshSession,
 } from './deletionReceipts'
 import { clearExportFolder } from './exportServices'
+import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { healthConsentPurpose, productEventsConsentPurpose } from './consts'
 import { createHealthConsentChanges } from './healthConsentChanges'
 import { createFlooredHealthAdapter } from './healthImportFloor'
@@ -45,6 +47,7 @@ import type { OnboardingServices } from './hooks'
 import { i18n } from './i18n'
 import { createMealLogStore, type MealLogStore } from './mealLogStore'
 import { createNeedHelpServices, forgetNeedHelpCountry } from './needHelpServices'
+import { appNotifier, requestReminderPermission } from './notificationServices'
 import { createOnboardingStore, type OnboardingStore } from './onboardingStore'
 import { appPendingDeleteReminder } from './pendingDeleteReminder'
 import { createQuitPlanStore, type QuitPlanStore } from './quitPlanStore'
@@ -137,8 +140,8 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     region: deviceRegion(),
     now: () => new Date(),
     openUrl: (url) => Linking.openURL(url),
-    // TODO(Sulaman): ask through platform-notifications (expo-notifications, local only) once it exists.
-    requestNotificationPermission: async () => undefined,
+    // Screen 9's "Continue" (NT6): the system prompt once, local reminders only.
+    requestNotificationPermission: () => requestReminderPermission(),
     // Apple and Google need the developer accounts (platform-auth README); until then they are unavailable.
     // A failed provider sign-in is treated like an unavailable one: onboarding finishes on the phone.
     signIn: async (provider) => {
@@ -193,9 +196,10 @@ const checkPendingDeletionOnStart = async (db: SqlDatabase): Promise<SqlDatabase
   return check === 'deleted' ? (await openEncryptedDatabase()).db : db
 }
 
-// Nothing is scheduled yet (no platform-notifications). TODO(Sulaman): cancel every scheduled local notification here
-// once reminders exist, so a wiped phone does not remind the next person about the earlier one's check-in.
-const cancelScheduledNotifications = async (): Promise<void> => undefined
+// Every wipe (sign-out, the account-mismatch delete, account deletion, and an interrupted one finished at start) cancels
+// the waiting reminders (NT5), so a wiped phone never reminds the next person. "Delete my health information" is not a
+// wipe and keeps them: they hold no health content and the account stays.
+const cancelScheduledNotifications = (): Promise<void> => cancelAllReminders(appNotifier())
 
 // The sign-out wipe's steps outside the database (architecture 5.3.3). `db` is the open connection, if any.
 const wipeSteps = (db: SqlDatabase | null): Omit<PendingWipeSteps, 'signOut'> => ({
@@ -345,6 +349,19 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables),
     },
   )
+}
+
+// Counted focus days (architecture 5.3.6, migration 13), in the same encrypted database. Each write is queued for sync
+// and asks for a pass. A pull from another phone, or a health erase, reads them again (focus detail, Home's card).
+export const openAppFocusDaysStore = async (): Promise<FocusDaysStore> => {
+  const sync = await openAppSync()
+  return createFocusDaysStore(sync.focusDays, {
+    now: () => new Date(),
+    newId: randomUUID,
+    deviceId: sync.deviceId,
+    onSaved: () => sync.request('recordSaved'),
+    onExternalChange: onAnyTableChanged(sync, ['focus_days']),
+  })
 }
 
 // The tobacco answer and the quit plan (architecture 6.3, migration 11), in the same encrypted database, with the

@@ -6,11 +6,14 @@ import { expoSecureKeyStore } from '@tothe100/platform-storage'
 import {
   AppLockProvider,
   CheckInProvider,
+  FocusDaysProvider,
   MealLogProvider,
   OnboardingProvider,
   PendingDeleteReminder,
   QuitPlanProvider,
   QuitPlanToastHost,
+  ReminderSync,
+  ReminderTapRouter,
   SyncProvider,
   WeeklyReviewProvider,
 } from '../components'
@@ -20,12 +23,14 @@ import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
 import { i18n } from '../i18n'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
+import { appNotifier, appReminderTaps, type ReminderKind } from '../notificationServices'
 import {
   appLifecycle,
   createAppOnboardingServices,
   markDeletedNotice,
   onAppServicesReset,
   openAppCheckInStore,
+  openAppFocusDaysStore,
   openAppMealLogStore,
   openAppOnboardingStore,
   openAppQuitPlanStore,
@@ -44,6 +49,7 @@ const RootLayout = () => {
   // The dev clock (debugSeedServices.ts) only in a development build bundled with EXPO_PUBLIC_E2E_SEED=1.
   const services = useMemo(() => withAppDevClock(createAppOnboardingServices()), [])
   const appLockServices = useMemo(createAppLockServices, [])
+  const notifier = useMemo(appNotifier, [])
   // The saved Need help country is read into memory once here, so the screen and the lock screen's entry have it on
   // their first frame (need-help.md 11.1).
   const needHelpServices = useMemo(() => {
@@ -76,6 +82,7 @@ const RootLayout = () => {
       })
   }, [router])
   const openDeleteReminder = useCallback(() => router.push('/delete-account?from=reminder'), [router])
+  const openReminder = useCallback((kind: ReminderKind) => router.push(kind === 'checkIn' ? '/check-in' : '/weekly-review'), [router])
 
   return (
     <I18nextProvider i18n={i18n}>
@@ -101,8 +108,13 @@ const RootLayout = () => {
               {/* Outside the check-in: the score reads the quit plan, ended on its anniversary first (6.3). */}
               <QuitPlanProvider openStore={openAppQuitPlanStore}>
                 <CheckInProvider openStore={openAppCheckInStore}>
+                  <FocusDaysProvider openStore={openAppFocusDaysStore}>
                   <MealLogProvider openStore={openAppMealLogStore}>
                     <StatusBar style="auto" />
+                    {/* Local check-in and weekly review reminders (F16): rescheduled whenever what decides them changes. */}
+                    <ReminderSync notifier={notifier} />
+                    {/* A tap on a reminder opens the check-in or the weekly review (NT1, NT2). */}
+                    <ReminderTapRouter taps={appReminderTaps} onOpen={openReminder} />
                     <Stack screenOptions={{ headerShown: false }}>
                       <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal' }} />
                       {/* Modals too, so they open above the check-in sheet. */}
@@ -119,6 +131,7 @@ const RootLayout = () => {
                           step, so the edge swipe is off rather than leaving the whole review. */}
                       <Stack.Screen name="weekly-review" options={{ gestureEnabled: false }} />
                       <Stack.Screen name="focus-picker" options={{ gestureEnabled: false }} />
+                      <Stack.Screen name="focus" />
                       {/* Area detail, Why this matters and How your score works: pushed, Back and the edge swipe pop (pillar-detail 2.2). */}
                       <Stack.Screen name="area/[pillar]/index" />
                       <Stack.Screen name="area/[pillar]/why" />
@@ -133,6 +146,7 @@ const RootLayout = () => {
                     </Stack>
                     <QuitPlanToastHost />
                   </MealLogProvider>
+                  </FocusDaysProvider>
                 </CheckInProvider>
               </QuitPlanProvider>
             </WeeklyReviewProvider>

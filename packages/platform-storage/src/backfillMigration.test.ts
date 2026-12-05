@@ -3,7 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { createCheckInRepository } from './checkInRepository'
 import { createConsentSyncRepository } from './consents'
 import { migrations } from './consts/migrations'
-import { createFocusRepository } from './focusRepository'
+import { toFocusSyncRecord } from './focusRepository'
 import { createPeriodicAnswersRepository } from './periodicAnswersRepository'
 import { runMigrations } from './runMigrations'
 import { createSyncOutboxRepository } from './syncOutboxRepository'
@@ -79,7 +79,13 @@ describe('migration 7 backfill', () => {
     const records = new Map((await createSyncOutboxRepository(db).peek(100)).map((entry) => [entry.id, entry.record]))
     expect(records.get('w-old')).toEqual((await createWeeklyAnswersRepository(db).getSyncRecords(['w-old'])).get('w-old'))
     expect(records.get('p-old')).toEqual((await createPeriodicAnswersRepository(db).getSyncRecords(['p-old'])).get('p-old'))
-    expect(records.get('f-old')).toEqual((await createFocusRepository(db).getSyncRecords(['f-old'])).get('f-old'))
+    // The focus repository reads focus.counts_from (migration 13), which does not exist at version 7: the backfilled
+    // record is compared with the repository's wire shape for the row as stored then.
+    const focusRow = await db.getFirst<Parameters<typeof toFocusSyncRecord>[0]>("SELECT *, NULL AS counts_from FROM focus WHERE id = 'f-old'")
+    if (!focusRow) throw new Error('f-old is missing')
+    const focusAtVersion7 = toFocusSyncRecord(focusRow)
+    delete focusAtVersion7.countsFrom
+    expect(records.get('f-old')).toEqual(focusAtVersion7)
     expect(records.get('c-health')).toEqual({
       ...(await createConsentSyncRepository(db).getSyncRecords(['c-health'])).get('c-health'),
       item: null,
