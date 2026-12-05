@@ -4,12 +4,15 @@ import type {
   NativeIdTokenProvider,
   NativeProvider,
   SendEmailCodeResult,
+  SignInMethod,
   VerifyEmailCodeResult,
 } from './types'
 
 type AuthErrorLike = { status?: number; code?: string }
 
-type SessionLike = { user: { id: string } } | null
+// `app_metadata.provider` is the method the session signed in with (Supabase Auth: `email` for the emailed code,
+// `apple`, `google`). The user's email and name are on the same object; nothing here reads them.
+type SessionLike = { user: { id: string; app_metadata?: { provider?: unknown } } } | null
 
 /**
  * The part of `SupabaseClient['auth']` this package uses. Kept narrow so tests can pass a fake;
@@ -44,7 +47,18 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const otpPattern = /^\d{6,10}$/
 
-const snapshotOf = (session: SessionLike): AuthSnapshot => ({ userId: session?.user.id ?? null })
+const signInMethods: readonly SignInMethod[] = ['apple', 'google', 'email']
+
+/** The session's sign-in method, only if it is one of the three (an allow-list, so nothing else can pass through). */
+const signInMethodOf = (session: SessionLike): SignInMethod | null => {
+  const provider = session?.user.app_metadata?.provider
+  return signInMethods.find((method) => method === provider) ?? null
+}
+
+const snapshotOf = (session: SessionLike): AuthSnapshot => ({
+  userId: session?.user.id ?? null,
+  signInMethod: session ? signInMethodOf(session) : null,
+})
 
 const sendResultFor = (error: AuthErrorLike): SendEmailCodeResult => {
   if (error.status === 429 || error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') {
