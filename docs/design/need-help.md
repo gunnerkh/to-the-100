@@ -105,17 +105,36 @@ Only text the user typed or said themselves, after the transcript is final:
 
 ### 4.3 What the user sees
 
-1. The voice or typed log finishes as normal. The check runs on the final transcript before the confirm sheet appears.
+1. The voice or typed log finishes as normal. The check runs on the final text, on the phone, before anything else happens with it: before the confirm sheet, and for voice **before the AI read**. Partial text is never checked or sent. **On a match nothing is sent** (Dr. Fatima SF1, [rulings 2](../compliance/self-harm-sheet-rulings-2026-12-04.md)): `ai-extract` is not called, no free read is counted, nothing is queued for later (offline too).
 2. On a match, a **full-height sheet** opens instead of the confirm sheet. It is the screen in section 3 with one extra line above the title:
    - **"If things feel very hard right now, you can talk to someone. Your log will be here when you're ready."** (EN approved by Dr. Fatima, 29 Nov; AZ and JA drafts in 7.1.)
    - Why this wording: it doesn't say we read, noticed or detected anything ("It sounds like…" in the earlier draft hinted that the app listens and judges). It doesn't assume the person is in crisis, which matters for false positives such as quoted lyrics. And it says straight away that the log isn't lost.
-3. A secondary button at the bottom, always visible: **"Back to my log"**. It closes the sheet and shows the confirm sheet with the log exactly as it was. The user's food or drink log is never lost or blocked.
-4. The sheet doesn't come back for the same log, even if the user edits the text. It can open again on a later, separate log.
+3. A secondary button at the bottom, always visible: **"Back to my log"**. It, ✕ and Android Back close the sheet and show the screen the person was on, with their text exactly as it was (Dr. Fatima SF1 rule 3). The user's food or drink log is never lost or blocked.
+   - **Voice ("Say it"):** back to the voice screen with the text as it was, **still editable**. Nothing has been sent. If the person then taps Continue, the text is sent as it stands then, as a normal read: no flag, field, header or log line says a sheet opened (SF1 rule 4). "Choose foods" stays available.
+   - **"Type it":** back to the log as it was (this route is local and never goes to the AI).
+   - **Onboarding screen 1, "Something else":** not a log, so the sheet uses the answer wording in 4.3.1.
+4. The sheet doesn't come back for the same log, even if the user edits the text ("Say it again" for the same log included, SF4). It can open again on a later, separate log.
 5. Nothing else changes: no score change, no message on Home, no notification, no changed check-in.
+
+### 4.3.1 Onboarding screen 1: the sheet over an answer, not a log (answers Malik's SF2, 4 Dec 2026)
+
+Onboarding screen 1 "Something else" is the person's answer to "What do you want to stay healthy for?", not a log, so "Your log will be here" and "Back to my log" don't fit. The sheet is the same; only these two strings change:
+
+| Slot | English | Key | Replaces |
+|---|---|---|---|
+| Line above the title | If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready. | `help.auto.lineAnswer` **new** | `help.auto.line` |
+| Secondary button at the bottom | Back to my answer | `help.auto.backAnswer` **new** | `help.auto.back` |
+
+- **Status:** English from design, 4 Dec 2026. **Waits for Dr. Fatima's sign-off** (same check as `help.auto.line`, HW and NR); then Seima's AZ/JA drafts for the native reviewers. AZ hint for Seima: "Qeydiniz" becomes "Cavabınız"; JA 「記録」 becomes 「回答」 (her call).
+- **Named "answer", not "onboarding",** so any future free-text field that is an answer rather than a log (4.1, "Any future free-text field") can reuse the pair.
+- **Where it goes:** "Back to my answer", ✕ and Android Back close the sheet and show screen 1 with the "Something else" chip still selected and the text exactly as typed, editable. Screen-reader focus goes to the text field (checklist C6). The first thing read when the sheet opens is `help.auto.lineAnswer`.
+- **Continue after that** goes to screen 2 with no sheet, even if the text was edited (item 4: the sheet doesn't come back for the same answer). The text is saved as typed (Dr. Fatima SF3).
+- Test IDs unchanged: the sheet's back button keeps `help.auto.back` as its test ID in both versions; Malik's SH-O2 checks the label text.
+- Build (Sulaman): `AutoHelpSheet` gets a `kind: 'log' | 'answer'` prop (default `'log'`); `WelcomeStep` passes `'answer'`.
 
 ### 4.4 What is stored
 
-- The phrase is not saved anywhere. The transcript is deleted after extraction as usual (compliance 3.4), and the matched words are excluded from the stored result.
+- The app keeps no separate copy of the words and no record that they matched. The person's own text stays only where it would be kept anyway: a voice text isn't sent on a match (SF1) and isn't stored after the log; the onboarding "why" is kept as typed, on the phone only (SF3). (Dr. Fatima's wording, [rulings 4](../compliance/self-harm-sheet-rulings-2026-12-04.md); the ruling file lands on her branch.)
 - **No record that the automatic sheet opened**, on the phone or the server. Product metrics count only `help_screen_viewed` (neutral name, no source, no text), which also fires for manual opens, so nobody can tell an automatic open from a tap.
 - **H2 decided (Dr. Fatima, 29 Nov): yes, measure misses and false triggers, from test data only.** Gunduz and the native reviewers build a labelled test set per language (at least 200 explicit statements, including spelling and transcription variants, and at least 300 idioms and near-misses). The release gate, which the advisor can change: 100% of the core explicit phrases match; no more than 2% of the idiom set triggers. Results go in the crisis-flow test record (compliance 6.1). Nothing is measured from real users' logs.
 
@@ -246,6 +265,8 @@ English is approved by Dr. Fatima (29 Nov 2026), pending the mental-health advis
 | `help.trust.message` (editable share text) | Can you call me when you have a moment? | Vaxtınız olanda mənə zəng edə bilərsiniz? | 時間があるときに、電話してもらえますか？ |
 | `help.footer` (368) | To-the-100 is not a medical or emergency service. | To-the-100 tibbi və ya təcili yardım xidməti deyil. | To-the-100は、医療サービスや緊急通報サービスではありません。 |
 | `help.auto.back` | Back to my log | Qeydə qayıdın | 記録に戻る |
+| `help.auto.lineAnswer` (new 4 Dec, onboarding sheet, 4.3.1; EN waits for Dr. Fatima) | If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready. | (Seima) | (Seima) |
+| `help.auto.backAnswer` (new 4 Dec, 4.3.1; EN waits for Dr. Fatima) | Back to my answer | (Seima) | (Seima) |
 | `help.fallback.text` | Call your local emergency number. | Yerli təcili yardım nömrəsinə zəng edin. | お住まいの地域の緊急番号に電話してください。 |
 | `help.fallback.112` | In many countries this is 112. | Bir çox ölkədə bu nömrə 112-dir. | 多くの国では112です。 |
 | `help.fallback.directory` | Find a helpline in your country | Ölkənizdə dəstək xətti tapın | お住まいの国の相談窓口を探す |
