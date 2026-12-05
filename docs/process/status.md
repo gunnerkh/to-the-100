@@ -33,7 +33,7 @@ Last updated: 4 December 2026, round 26 start (founder: "Start round 26", after 
 - **(a) Answered (decision 65, 5 Dec): "No, keep it".** "Show details in notifications" stays in Version 1; PRD, design rule 3 and string 357 unchanged. Open: what the setting changes in Version 1, since the reminders carry no details (notifications stories, Open 3; owners Halimat, Dr. Fatima, Hirao).
 - **(b) Answered (decision 66, 5 Dec): "Yes, add it".** A short Russian list of explicit self-harm phrases goes into the on-phone check only; the app's interface language stays EN, AZ and JA. Same release gate as the AZ/JA lists: a draft until a native Russian reviewer and the mental-health advisor check it, and the release check keeps failing until then. Owners:
   - **Dr. Fatima:** drafts the phrases in `docs/compliance/self-harm-phrases-ru-draft-2026-12-05.md`, marked draft.
-  - **Native Russian reviewer:** checks them before release. Not named yet; Kataoka proposes the founder finds one, as for the AZ/JA reviewers (decision 33). The mental-health advisor has the final word.
+  - **Native Russian reviewer:** checks them before release. Not named yet. **Seima owns finding one** (founder, 5 Dec: "Ask Seima to"): she writes the reviewer brief and the message to send (`docs/localisation/russian-reviewer-brief.md`, PR #205); the founder or an agency makes the contact. The mental-health advisor has the final word.
   - **Hirao:** adds `ru` to the matcher design (architecture 7.5, PR #193).
   - **Sulaman:** wires the Russian list into the matcher after Hirao's design.
   - **Malik:** adds Russian cases to the self-harm sheet test plan and tests it.
@@ -62,7 +62,7 @@ Last updated: 4 December 2026, round 26 start (founder: "Start round 26", after 
 6. **Decide whether to make CI checks required on `main` again.**
 7. **Approve the "we'll delete your account for you" support process** (draft in #155).
 8. **Hire the mental-health advisor by 18 Dec** (decision 38). Now also needed to sign the self-harm phrase lists, which unblock release builds.
-9. **Proposed: find a native Russian reviewer** for the Russian self-harm phrases (decision 66); please confirm. (a) and (b) are answered (decisions 65 and 66).
+9. **Russian reviewer (decision 66):** Seima owns finding one (founder, 5 Dec); the founder sends her prepared message to a candidate or agency. (a) and (b) are answered (decisions 65 and 66).
 
 ### Round 25 (4 Dec, kept for reference)
 
