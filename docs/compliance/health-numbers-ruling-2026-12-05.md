@@ -136,6 +136,8 @@ Exact English strings: section 8, keys `healthNumbers.check.*` and `healthNumber
 10. **The photo is never kept (decision 67, 5 Dec 2026).** It is used only to read the values, then deleted from the phone, our servers and the vendor, whether the user saves, edits, removes or closes. There is no "keep a copy" choice in V1. Keeping a copy is Coming soon and needs its own review: storage, export, delete and the consent text. **The consent's "How long" text and the PRD F7 acceptance line still say a file can be kept. They must drop that sentence before an external build (Halimat and Kataoka; wording only, minor version).**
 11. A lab read never counts toward the 3 free AI logs (PRD F7).
 
+**`aiConsent.more.howLong.body`, reviewed 5 Dec 2026 (Dr. Fatima; Halimat's PR #208 draft): approved with one change.** Lab import also takes PDFs, and a photo picked from the gallery stays in the gallery, so the sentence must cover files and say "copy". Use: "A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account." The rest of the paragraph is unchanged. **Version: minor.** Retention gets shorter and nothing new is processed, and no production grants exist yet (all are `0.1`). Seima may then change AZ and JA.
+
 ## 8. Final English strings (for Halimat; Seima after this sign-off)
 
 Fixed English unless Halimat proposes a change; any change comes back to me. All are **N** (new) keys.
