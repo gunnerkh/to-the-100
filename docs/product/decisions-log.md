@@ -217,6 +217,14 @@ The founder said "Yes, that order" to founder decision 1 in Kataoka's [Version 1
 |---|---|---|---|
 | 64 | Order of the remaining P0 features | **Build focus days (F5), the automatic self-harm sheet (F13) and notifications (F16) next, in parallel; health numbers (F7) after.** **This replaces the order in decision 48 for the remaining features** (F8 and F15 are done). | The self-harm sheet is a launch blocker (need-help 4.3). Focus days drive our north-star metric (weekly acted users), and `focus.progress_days` is never counted today. Notifications need no developer accounts (local reminders only), so they are not blocked. Owners as in the gap check, round 25: Hirao (focus-day storage and rule), Gunduz (notifications package), Sulaman (self-harm sheet, with Dr. Fatima's draft English list), Malik (tests). F7 entry follows in round 26. |
 
+## Round 26: "Show details in notifications" (5 Dec 2026)
+
+The founder answered round 26 question (a) in the [status](../process/status.md): "No, keep it". Kataoka had proposed moving the setting to "Coming soon"; the founder declined. No further reason was given.
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 65 | "Show details in notifications" (notifications rule 3) | **The setting stays in Version 1. It does not move to "Coming soon".** The proposal to move it was declined. | **What follows:** the toggle stays in Me → Notifications as in the [notifications design](../design/notifications.md) rule 3 (neutral text by default, users can turn details on); string 357 `settings.notifications.showDetails` stays in Version 1 and keeps its AZ/JA translation (Seima); PRD F16 and section 8 are unchanged. **What it does in Version 1 is not defined yet.** The Version 1 reminders (check-in, weekly review) are neutral by design and carry no details, and no document says what "details" means. Until that is settled, the reminder text stays neutral whatever the setting is (stories NT4). **Open question** ([notifications stories, Open 3](stories/notifications.md#open)): what the setting changes, if anything, for Version 1 notifications. Owners: Halimat (design: what the toggle shows and does), Dr. Fatima (what may appear on the lock screen when it is on), Hirao (how it is built and stored). Kataoka brings their answer back to the founder if it changes scope. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**

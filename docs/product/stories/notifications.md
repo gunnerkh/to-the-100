@@ -67,7 +67,7 @@ Acceptance criteria:
 - Shown in the app's language (not the phone's): EN, AZ with formal "Siz", JA polite form. When the user changes the app language, the scheduled reminders are rescheduled in the new language.
 - Dr. Fatima signs off the English keys before Seima translates (the usual chain).
 - With app lock on, the text is still neutral, so it can show on the lock screen.
-- "Show details in notifications" is **not** built with these reminders: they have no details to show (see Open 2).
+- "Show details in notifications" stays in Version 1 (decision 65). These reminders have no details to show, so their text stays neutral whatever the setting is. What the setting changes is open (Open 3).
 
 ## NT5. Cancel everything on sign-out and wipe
 
@@ -116,4 +116,5 @@ Acceptance criteria:
 
 ## Open
 1. **Halimat:** the weekly review time picker limited to 08:00-21:30, or allow a later time as with the check-in? My recommendation: limit it; the quiet-hours exception is for the check-in only.
-2. **Founder (proposed, not decided):** move "Show details in notifications" (notifications rule 3) to "Coming soon". Version 1 reminders are neutral by design and have no details to show, so the toggle would do nothing. Asked again in the round 26 status (4 Dec) as decision 65 if agreed; recommendation yes.
+2. **Closed (decision 65, 5 Dec 2026):** the founder declined moving "Show details in notifications" (notifications rule 3) to "Coming soon": "No, keep it". The setting stays in Version 1.
+3. **Halimat, Dr. Fatima, Hirao (from decision 65):** what does "Show details in notifications" change in Version 1? No document defines "details", and the Version 1 reminders are neutral and carry none. Halimat: what the toggle shows and does in Me → Notifications. Dr. Fatima: what may appear on the lock screen when it is on. Hirao: how it is built and stored. Until answered, reminder text stays neutral whatever the setting is (NT4).
