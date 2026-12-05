@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
 import { useThemeColors } from '../../hooks'
-import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice } from '../../weeklyReview'
+import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice, type IdeaOffer } from '../../weeklyReview'
 import { AnswerButton, AppText, TextLink } from '../OnboardingParts'
 
 export type FocusPickerInput = {
@@ -16,10 +16,29 @@ export type FocusPickerInput = {
   dismissed: readonly PillarId[]
   fallbackPillar: PillarId | null
   typicalDay: TypicalDay | null
-  wheelchair: boolean
+  // Who is offered which idea (wheelchair, smoking at home, recent steps, the alcohol caution).
+  offer: IdeaOffer
   // A quit plan is active (scoring spec 9): Smoke-free is neither suggested nor offered.
   hasActiveQuitPlan: boolean
+  // `review`: step 5 of the weekly review. `choose`: Home's "Choose a focus", which starts today. `change` and
+  // `changeNext`: focus detail's "Change focus" for this week or (S7) next week: no "Keep", nothing ticked saves nothing.
+  variant?: FocusPickerVariant
+  // A change inside a week that already has a focus: the first day that counts (architecture 5.3.6).
+  countsFrom?: string | null
 }
+
+export type FocusPickerVariant = 'review' | 'choose' | 'change' | 'changeNext'
+
+const titleKeys = {
+  review: 'weeklyReview.focus.title',
+  choose: 'home.focus.titleNone',
+  change: 'weeklyReview.focus.changeTitle',
+  changeNext: 'weeklyReview.focus.changeTitleNext',
+} as const
+
+const helperKeys = { change: 'weeklyReview.focus.changeHelper', changeNext: 'weeklyReview.focus.changeHelperTomorrow' } as const
+
+const isChange = (variant: FocusPickerVariant | undefined): variant is 'change' | 'changeNext' => variant === 'change' || variant === 'changeNext'
 
 export type FocusPicker = {
   mode: 'ideas' | 'areas'
@@ -35,7 +54,17 @@ export type FocusPicker = {
   toSave: () => FocusInput | null
 }
 
-export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fallbackPillar, hasActiveQuitPlan }: FocusPickerInput): FocusPicker => {
+export const useFocusPicker = ({
+  result,
+  current,
+  focusWeekStart,
+  dismissed,
+  fallbackPillar,
+  hasActiveQuitPlan,
+  offer,
+  variant,
+  countsFrom,
+}: FocusPickerInput): FocusPicker => {
   const [suggested] = useState(() => suggestedAreaFor(result, dismissed, fallbackPillar, hasActiveQuitPlan))
   const [mode, setMode] = useState<'ideas' | 'areas'>('ideas')
   const [area, setArea] = useState<PillarId | null>(suggested)
@@ -55,7 +84,7 @@ export const useFocusPicker = ({ result, current, focusWeekStart, dismissed, fal
       setChoice({ kind: 'none' })
       setMode('ideas')
     },
-    toSave: () => focusToSave(choice, { focusWeekStart, current, suggested, hasActiveQuitPlan }),
+    toSave: () => focusToSave(choice, { focusWeekStart, current, suggested, hasActiveQuitPlan, offer, countsFrom, canKeep: !isChange(variant) }),
   }
 }
 
@@ -66,16 +95,23 @@ export type FocusIdeasProps = { picker: FocusPicker; input: FocusPickerInput }
 export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
   const { t } = useTranslation()
   const ideas = picker.area
-    ? ideasFor(picker.area, { typicalDay: input.typicalDay, wheelchair: input.wheelchair, excludeAction: input.current?.action ?? null })
+    ? ideasFor(picker.area, { ...input.offer, typicalDay: input.typicalDay, excludeAction: input.current?.action ?? null })
     : []
   const currentIdea = input.current ? focusIdeaById(input.current.action) : undefined
-  const showsKeep = canCarryFocusForward(input.current, input.hasActiveQuitPlan) && !ideas.some((idea) => idea.id === input.current?.action)
+  const variant = input.variant ?? 'review'
+  const showsKeep =
+    !isChange(variant) && canCarryFocusForward(input.current, input.hasActiveQuitPlan, input.offer) && !ideas.some((idea) => idea.id === input.current?.action)
   const isTicked = (id: string) => picker.choice.kind === 'idea' && picker.choice.idea.id === id
   const total = ideas.length + (showsKeep ? 1 : 0)
 
   return (
     <>
-      <AppText variant="title">{t('weeklyReview.focus.title')}</AppText>
+      <AppText variant="title">{t(titleKeys[variant])}</AppText>
+      {isChange(variant) ? (
+        <AppText variant="secondary" testID="weeklyReview.focus.changeHelper">
+          {t(helperKeys[variant])}
+        </AppText>
+      ) : null}
       {picker.area && ideas.length > 0 ? (
         <>
           <AppText variant="secondary">{t('weeklyReview.focus.ideasFor', { area: t(pillarLabelKeys[picker.area]) })}</AppText>

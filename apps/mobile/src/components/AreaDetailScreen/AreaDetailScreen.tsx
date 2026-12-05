@@ -16,7 +16,8 @@ import {
 } from '../../areaDetail'
 import { addDays } from '../../checkInAnswers'
 import { focusIdeaById, focusTargetDays, levelLabelKeys, pillarLabelKeys, spacing, who5Enabled, type FocusIdea } from '../../consts'
-import { useCheckIn, useOnboarding, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
+import { focusSlotFor } from '../../focusDays'
+import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor } from '../../weeklyReview'
 import { Toast } from '../HomeScreen'
@@ -54,6 +55,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
   const checkIn = useCheckIn()
   const weekly = useOptionalWeeklyReview()
   const { answers, services } = useOnboarding()
+  const offer = useFocusOffer()
+  const focusDays = useOptionalFocusDays()
   const [pendingIdea, setPendingIdea] = useState<FocusIdea | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -97,7 +100,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         pillar: focusRow.pillar as PillarId,
         action: focusRow.action,
         actionKey: focusIdea?.labelKey ?? null,
-        daysDone: focusRow.progressDays,
+        // The same counted days as Home and focus detail (focus_days, architecture 5.3.6).
+        daysDone: focusDays?.view?.done ?? 0,
         target: focusIdea?.targetDays ?? focusTargetDays,
       }
     : null
@@ -115,6 +119,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         ageYears,
         wheelchair: answers.profile.wheelchair === true,
         typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
+        hasRecentSteps: offer.hasRecentSteps,
+        alcoholCaution: offer.alcoholCaution,
         focus,
         quitPlan,
       })
@@ -126,7 +132,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
     setPendingIdea(null)
     if (!weekly) return
     try {
-      await weekly.saveFocus({ weekStart: today, pillar: idea.pillar, action: idea.id, progressDays: 0, dismissedPillars: [] })
+      // A focus already running this week is replaced and counts from today (architecture 5.3.6, area detail K2).
+      const { weekStart, countsFrom } = focusSlotFor(focusRows, today)
+      await weekly.saveFocus({ weekStart, pillar: idea.pillar, action: idea.id, progressDays: 0, dismissedPillars: [], countsFrom })
       setToast(t('pillar.detail.focusSavedToast', { action: t(idea.labelKey) }))
     } catch {
       // weekly.saveError owns the message; the card stays as it was.
@@ -191,6 +199,12 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
             {step ? <NextStepCard step={step} pillar={pillarId} area={area} onOpen={onOpen} onMakeFocus={makeFocus} /> : null}
+            {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
+            {pillarId === 'alcohol' && offer.alcoholCaution ? (
+              <AppText variant="secondary" testID="area.detail.alcoholCaution">
+                {t('focusDetail.alcoholCaution')}
+              </AppText>
+            ) : null}
             {pillar ? (
               <WhatCountsSection
                 pillar={pillarId}

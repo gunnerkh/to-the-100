@@ -380,11 +380,11 @@ Every focus library entry (content file) has: a stable `id` (≤ 64 characters),
 
 **Which ideas may have a 1-day target.** All four must be true; a content-file test fails the build otherwise:
 1. **It's done once and then it's done.** Doing it a second time in the same week adds nothing (a conversation, setting something up). A habit is never 1 day, even a hard one: "Go to bed by 23:00" or "A 10-minute walk after dinner" stay at their normal targets.
-2. **Check type is `tap`.** The phone can't see a one-off action, and an `automatic` check measures repeated behaviour. `targetDays: 1` with `checkType: 'automatic'` is invalid.
+2. **Check type is `tap`.** The phone can't see a one-off action, and an `automatic` check measures repeated behaviour. `targetDays: 1` with `check.type: 'automatic'` is invalid.
 3. **A bigger target would make it unreachable or absurd.** With 5 days the user would be asked to have the same talk five times, or would see "1 of 5 days" all week, which reads as failing.
 4. **Dr. Fatima has checked the wording** (no health claim, no blame of anyone), as for every idea.
 
-**v1 library: exactly one one-off idea,** `focusIdea.smokeFree.smokeFreeHome` "Talk with the people you live with about smoking outside" (check type `tap`, target 1; Dr. Fatima F8, 1 Dec 2026; [area detail 11](pillar-detail.md#11-smoke-free)). Shown only when the home answer is "someone". A "get a reading" idea for Health numbers would also be one-off, but waits for the usability round (team decision K4). Hirao: `targetDays` must accept 1 (1-7).
+**v1 library: the one-offs in this list** (changed 4 Dec 2026 from "exactly one", story WR12; full targets table and the check field in [focus detail 10](focus-detail.md#10-focus-library-check-field-and-targets-settled-4-dec-2026-round-26)): `smokeFree.smokeFreeHome`, `smokeFree.tellSomeone`, `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. The content test fails the build for any other `targetDays: 1`. The check type is the entry's `check` field in Hirao's `FocusCheck` shape (`{ type: 'tap' }` or `{ type: 'automatic', measure }`). `smokeFreeHome` "Talk with the people you live with about smoking outside" (Dr. Fatima F8, 1 Dec 2026; [area detail 11](pillar-detail.md#11-smoke-free)) is shown only when the home answer is "someone". A "get a reading" idea for Health numbers would also be one-off, but waits for the usability round (team decision K4). Hirao: `targetDays` must accept 1 (1-7).
 
 **Home's focus card** ([Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)) uses the same states and keys as any focus; only the numbers and the plural change:
 

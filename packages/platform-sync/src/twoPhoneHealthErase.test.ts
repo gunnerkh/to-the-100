@@ -30,7 +30,7 @@ type WireRow = Record<string, unknown> & { id: string; updated_at: string }
 // private.user_data_tables.erase_with_health (migration 20261209100000).
 const serverHealthTables: ReadonlySet<string> = new Set([
   'checkins', 'food_days', 'activities', 'health_daily', 'health_numbers', 'weekly_answers',
-  'periodic_answers', 'tobacco', 'extras', 'focus', 'score_snapshots',
+  'periodic_answers', 'tobacco', 'extras', 'focus', 'focus_days', 'score_snapshots',
 ])
 
 // platform-storage localTableClasses, class `health`, that sync (weekly_review_state is local only).

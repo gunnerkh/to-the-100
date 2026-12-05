@@ -10,11 +10,11 @@ Pure TypeScript. The app supplies a `LocalNotifier` (expo-notifications in `apps
 |---|---|
 | `LocalNotifier` | What the app supplies: `schedule(request)` (same id replaces), `cancel(id)`, `cancelAll()`. |
 | `planReminders(settings, state, options?)` | Pure. The reminders to have waiting from today on, oldest first. |
-| `syncReminders(notifier, settings, state, options?)` | Cancels the ids over the horizon that are not planned, then schedules the plan. Returns the plan. |
+| `syncReminders(notifier, settings, state, options?)` | Cancels the ids that are not planned, from two days before today to one more horizon after this one (`reminderIdsToCancel`: a plan made before a time-zone change is cancelled too), then schedules the plan. Returns the plan. Nothing is planned while `onboardingDay` is null (NT1). |
 | `cancelAllReminders(notifier)` | For the sign-out wipe and the account-deletion wipe (architecture 5.3.3). Safe to run again. |
 | `reminderDate({ day, time })` | The phone-local `Date` for a request, for the adapter's date trigger. |
 | `createMemoryNotifier()` | In-memory `LocalNotifier`, for tests. |
-| `isInQuietHours`, `outsideQuietHours`, `checkInDayOf`, `reminderId`, `reminderIdsInHorizon` | The rules below, exported for tests in the app. |
+| `isInQuietHours`, `outsideQuietHours`, `checkInDayOf`, `reminderId`, `reminderIdsInHorizon`, `reminderIdsToCancel` | The rules below, exported for tests in the app. |
 
 ## Rules
 

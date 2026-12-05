@@ -28,6 +28,11 @@ const HomeRoute = () => {
       router.push('/focus-picker')
       return
     }
+    // Focus detail (focus-detail 3): nothing is marked by the tap on the card.
+    if (link.to === 'focusDetail') {
+      router.push('/focus')
+      return
+    }
     // Area detail and How your score works (pillar-detail 2.1). What changed scrolls there once it is built.
     if (link.to === 'area') {
       router.push({ pathname: '/area/[pillar]', params: { pillar: link.pillar } })

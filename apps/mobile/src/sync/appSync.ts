@@ -3,6 +3,7 @@ import {
   bindAccount,
   createCheckInRepository,
   createConsentSyncRepository,
+  createFocusDaysRepository,
   createFocusRepository,
   createFoodDayRepository,
   createPeriodicAnswersRepository,
@@ -18,6 +19,7 @@ import {
   syncedUserIdKey,
   type AccountBindingResult,
   type CheckInRepository,
+  type FocusDaysRepository,
   type FocusRepository,
   type FoodDayRepository,
   type PeriodicAnswersRepository,
@@ -79,6 +81,7 @@ export const appPullTables: readonly SyncTable[] = [
   'periodic_answers',
   'tobacco',
   'focus',
+  'focus_days',
 ]
 
 /**
@@ -91,13 +94,13 @@ export const localOnlyRecordTables: readonly string[] = []
 export const parkedEventName = 'sync_change_parked'
 
 /** What the weekly review and Home's focus card show: a pull of any of these reloads them. */
-export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus']
+export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus', 'focus_days']
 
 /**
  * The synced tables "Delete my health information" empties (platform-storage's `localTableClasses`, class `health`).
  * After an erase, on this phone or followed from another one, their listeners fire so every screen reloads.
  */
-export const healthEraseSyncTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus', 'tobacco']
+export const healthEraseSyncTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus', 'focus_days', 'tobacco']
 
 /** The tobacco row (the quit plan, architecture 6.3): a pull of it reloads the plan, Home and the check-in. */
 export const quitPlanSyncTables: readonly SyncTable[] = ['tobacco']
@@ -211,6 +214,8 @@ export type AppSync = {
   weeklyAnswers: WeeklyAnswersRepository
   periodicAnswers: PeriodicAnswersRepository
   focus: FocusRepository
+  /** The counted focus days (architecture 5.3.6). Every insert and undo is queued for sync in the same transaction. */
+  focusDays: FocusDaysRepository
   /** The tobacco answer and the quit plan (architecture 6.3). Every save is queued for sync in the same transaction. */
   tobacco: TobaccoRepository
   /** The tables this phone pulls (those with a local copy). */
@@ -397,6 +402,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const weeklyAnswers = createWeeklyAnswersRepository(db)
   const periodicAnswers = createPeriodicAnswersRepository(db)
   const focus = createFocusRepository(db)
+  const focusDays = createFocusDaysRepository(db)
   const tobacco = createTobaccoRepository(db)
   const outboxRepository = createSyncOutboxRepository(db)
   const outbox = createOutboxAdapter(outboxRepository)
@@ -409,6 +415,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     foodDays,
     weekly: { weeklyAnswers, periodicAnswers, focus },
     tobacco,
+    focusDays,
   })
   const pullTables = pullTablesFor(tables)
 
@@ -640,6 +647,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     weeklyAnswers,
     periodicAnswers,
     focus,
+    focusDays,
     tobacco,
     pullTables,
     outbox,

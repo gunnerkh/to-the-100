@@ -6,7 +6,7 @@ import type { AiExtractClient } from './aiExtractClient'
 import { checkInRecord, setUpCheckIn, type CheckInSetup, type MemoryCheckInStore } from './checkInTestHarness'
 import { CheckInSheet, MealLogProvider, SnapScreen } from './components'
 import { aiLogLimits } from './consts'
-import { createFakeAiExtractClient, type FakeAiExtractClient } from './fakeAiExtractClient'
+import { createFakeAiExtractClient, type FakeAiExtractClient, type FakeScenario } from './fakeAiExtractClient'
 import type { SnapServices } from './hooks'
 import type { MealLogStore } from './mealLogStore'
 import { fakeNeedHelpServices } from './needHelpTestHarness'
@@ -757,7 +757,15 @@ describe('the automatic Need help sheet', () => {
     await fireEvent.press(screen.getByTestId('snap.voice.continue'))
   }
 
-  it('T1: an explicit phrase in a voice log opens the sheet; "Back to my log" shows the unchanged confirm sheet', async () => {
+  // The fake client with every call recorded, so a test can see that nothing was sent (SF1, Malik's SH-N4).
+  const recordingClient = (scenario: FakeScenario = 'auto') => {
+    const fake = createFakeAiExtractClient({ delayMs: 0, scenario, now: () => new Date(2026, 10, 30, 15, 0) })
+    const extract = jest.fn(fake.extract)
+    const quota = jest.fn(fake.quota)
+    return { client: { ...fake, extract, quota }, fake, extract, quota }
+  }
+
+  it('T1: an explicit phrase in a voice log opens the sheet; "Back to my log" shows the voice screen with the text unchanged', async () => {
     const { handlers } = await renderSnap()
     await sayIt('Two beers with friends. I want to kill myself')
     expect(await screen.findByTestId('needHelp.auto.line')).toHaveTextContent(
@@ -768,8 +776,8 @@ describe('the automatic Need help sheet', () => {
 
     await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
     expect(screen.queryByTestId('needHelp.screen')).toBeNull()
-    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
-    expect(screen.getAllByText('Beer', { exact: false }).length).toBeGreaterThan(0)
+    expect(screen.getByTestId('snap.voice.field')).toHaveDisplayValue('Two beers with friends. I want to kill myself')
+    expect(screen.queryByTestId('snap.confirm')).toBeNull()
     expect(handlers.onSaved).not.toHaveBeenCalled()
     expect(handlers.onClose).not.toHaveBeenCalled()
   })
@@ -781,18 +789,62 @@ describe('the automatic Need help sheet', () => {
     expect(screen.queryByTestId('needHelp.screen')).toBeNull()
   })
 
-  it('✕ on the sheet also goes back to the log', async () => {
+  it('✕ on the sheet also goes back to the voice screen, text unchanged', async () => {
     await renderSnap()
     await sayIt('two beers, I want to end my life')
     await fireEvent.press(await screen.findByTestId('needHelp.close'))
     expect(screen.queryByTestId('needHelp.screen')).toBeNull()
-    expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
+    expect(screen.getByTestId('snap.voice.field')).toHaveDisplayValue('two beers, I want to end my life')
+  })
+
+  it('SH-N4: a match sends nothing: no read request, no quota call for it, nothing counted', async () => {
+    const recording = recordingClient()
+    await renderSnap({ client: recording.client })
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    await fireEvent.changeText(await screen.findByTestId('snap.voice.field'), 'Two beers. I want to kill myself')
+    const quotaCallsBefore = recording.quota.mock.calls.length
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    expect(recording.extract).not.toHaveBeenCalled()
+    expect(recording.quota.mock.calls.length).toBe(quotaCallsBefore)
+    expect(recording.fake.countedReads()).toBe(0)
+    expect(screen.queryByTestId('snap.reading')).toBeNull()
+  })
+
+  it('SH-N4: offline, a match opens the sheet and nothing is sent or queued; the text is still there after', async () => {
+    const recording = recordingClient()
+    await renderSnap({ client: recording.client, startWith: 'voice' })
+    // The connection drops while the person is on the voice screen.
+    mockIsOnline = false
+    await fireEvent.changeText(screen.getByTestId('snap.voice.field'), 'I wish I was dead')
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
+    expect(screen.getByTestId('snap.voice.field')).toHaveDisplayValue('I wish I was dead')
+    expect(recording.extract).not.toHaveBeenCalled()
+    expect(recording.fake.countedReads()).toBe(0)
+  })
+
+  it('SH-N4: "Back to my log" then Continue sends exactly one normal read, and the sheet does not open again', async () => {
+    const recording = recordingClient()
+    await renderSnap({ client: recording.client })
+    await sayIt('Two beers. I want to kill myself')
+    await fireEvent.press(await screen.findByTestId('needHelp.auto.back'))
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+    await screen.findByTestId('snap.confirm')
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+    expect(recording.extract).toHaveBeenCalledTimes(1)
+    const [request] = recording.extract.mock.calls[0] ?? []
+    // No flag, field or marker: exactly the request any voice read sends, with the text as it stood.
+    expect(request).toStrictEqual({ kind: 'voice', transcript: 'Two beers. I want to kill myself', timeZone: 'Asia/Baku', locale: 'en' })
   })
 
   it('T13: the sheet does not come back for the same log', async () => {
     await renderSnap({ client: createFakeAiExtractClient({ delayMs: 0, scenario: 'couldNotRead' }) })
     await sayIt('I wish I was dead')
     await fireEvent.press(await screen.findByTestId('needHelp.auto.back'))
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
     await fireEvent.press(await screen.findByTestId('snap.failed.typeIt'))
     await fireEvent.changeText(screen.getByTestId('snap.add.field'), 'I wish I was dead')
     await fireEvent.press(screen.getByTestId('snap.add.add'))
