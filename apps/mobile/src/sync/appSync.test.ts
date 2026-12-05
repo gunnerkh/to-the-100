@@ -15,13 +15,13 @@ import { createMealLogStore } from '../mealLogStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
-  bindAccount,
   boundInvoke,
   createAppSync,
   localOnlyRecordTables,
   mealLogSyncTables,
   onAnyTableChanged,
   parkedEventName,
+  readSyncedProvider,
   weeklyReviewSyncTables,
   type AppSyncDependencies,
 } from './appSync'
@@ -319,7 +319,7 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -357,6 +357,28 @@ describe('createAppSync', () => {
     await sync.focus.deleteFocus('2026-12-01', { updatedAt: now().toISOString(), deviceId: sync.deviceId })
     await sync.syncNow()
     expect(server.pushes.at(-1)).toMatchObject({ p_table: 'focus', p_records: [{ op: 'update', record: { deleted: true, week_start: '2026-12-01' } }] })
+  })
+
+  it('pushes a counted focus day and its Undo, and stores a pulled one (architecture 5.3.6)', async () => {
+    const pulledDay = { id: '66666666-6666-4666-8666-666666666666', week_start: '2026-12-01', day: '2026-12-02', action: 'sleep.sameBedtime', source: 'tap', marked_on: '2026-12-02', updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
+    const empty = { records: [], next_cursor: null, has_more: false }
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, empty, empty, empty, empty, { records: [pulledDay], next_cursor: 'd1', has_more: false }] })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const listener = jest.fn()
+    sync.onTableChanged('focus_days', listener)
+    const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
+    const [stored] = await sync.focusDays.insertFocusDays([{ weekStart: '2026-12-01', day: '2026-12-01', action: 'sleep.sameBedtime', source: 'tap', markedOn: '2026-12-01' }], options)
+
+    await sync.syncNow()
+    expect(listener).toHaveBeenCalled()
+    expect((await sync.focusDays.listFocusDays('2026-12-01')).map((row) => row.day)).toEqual(['2026-12-01', '2026-12-02'])
+    expect(server.pushes.find((push) => push.p_table === 'focus_days')?.p_records).toEqual([
+      { op: 'insert', record: expect.objectContaining({ week_start: '2026-12-01', day: '2026-12-01', action: 'sleep.sameBedtime', source: 'tap', marked_on: '2026-12-01' }) },
+    ])
+
+    await sync.focusDays.tombstoneFocusDays([stored?.id ?? ''], { updatedAt: now().toISOString(), deviceId: sync.deviceId })
+    await sync.syncNow()
+    expect(server.pushes.at(-1)).toMatchObject({ p_table: 'focus_days', p_records: [{ op: 'update', record: { deleted: true } }] })
   })
 
   it('unparks parked changes once after an app update', async () => {
@@ -483,7 +505,7 @@ describe('screens reload after a pull', () => {
   it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
     const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
     // One pull per table and pass, in appPullTables order: the market, consents, check-ins, food days, then the rest.
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, page(laterRow, 'f2')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, empty, page(laterRow, 'f2')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
     const listener = jest.fn()
@@ -538,12 +560,24 @@ describe('account binding (architecture 5.3.3)', () => {
     expect(await sync.accountBinding()).toBe('bound')
   })
 
-  it('binds once and never re-binds', async () => {
+  it('binds once and never re-binds; keeps the sign-in method at adoption only (#198)', async () => {
+    const auth = { ...fakeAuth('user-1'), current: async () => ({ userId: 'user-1', signInMethod: 'apple' as const }) }
+    const sync = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    expect(await sync.accountBinding()).toBe('adopted')
+    expect(await sync.accountBinding()).toBe('bound')
     const state = createSyncStateRepository(db)
-    expect(await bindAccount(state, 'user-1')).toBe('adopted')
-    expect(await bindAccount(state, 'user-1')).toBe('bound')
-    expect(await bindAccount(state, 'user-2')).toBe('otherAccount')
     expect(await state.get('syncedUserId')).toBe('user-1')
+    expect(await readSyncedProvider(db)).toBe('apple')
+  })
+
+  it('stores no method when the session has none, and changes nothing for another account', async () => {
+    const auth = fakeAuth('user-1')
+    const sync = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    expect(await sync.accountBinding()).toBe('adopted')
+    expect(await readSyncedProvider(db)).toBeNull()
+    auth.setUser('user-2')
+    expect(await sync.accountBinding()).toBe('otherAccount')
+    expect(await createSyncStateRepository(db).get('syncedUserId')).toBe('user-1')
   })
 
   it('another account on this phone: no push, no pull, no cursor reset, and the app is told', async () => {

@@ -17,6 +17,11 @@ const androidMinSdkVersion = 28
 // come later behind their own toggle and must be added here and in platform-health together.
 const healthConnectReadPermissions = ['android.permission.health.READ_STEPS', 'android.permission.health.READ_SLEEP']
 
+// The exact-alarm permissions (Android 12 and later). Never asked for (permissions 6.1, stories NT1).
+// The expo-notifications config plugin is not used either: it is for push (the iOS aps-environment entitlement), and
+// Version 1 reminders are local only (notifications rule 5).
+export const exactAlarmPermissions = ['android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.USE_EXACT_ALARM']
+
 // One value for iOS and Android, read when the config loads so `eas build` sees the profile's env (eas.json).
 const appBundleId = (): string => bundleIdFor(appVariantFrom(process.env.APP_VARIANT), process.env.APP_BUNDLE_ID)
 
@@ -41,6 +46,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Local health data must not leave the phone through Android backups (architecture doc, section 11).
     allowBackup: false,
     permissions: healthConnectReadPermissions,
+    // Reminders are local and inexact (permissions 6.1): without these, expo-notifications falls back to inexact
+    // alarms on Android 12 and later. Blocked so no library can add them.
+    blockedPermissions: exactAlarmPermissions,
   },
   // Translated system permission text (Info.plist). App strings live in packages/core-i18n.
   locales: {

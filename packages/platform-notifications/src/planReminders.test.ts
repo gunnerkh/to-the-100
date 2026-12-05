@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { addDays, reminderDate, weekdayOf } from './localTime'
-import { checkInDayOf, isInQuietHours, outsideQuietHours, planReminders, reminderIdsInHorizon } from './planReminders'
+import { checkInDayOf, isInQuietHours, outsideQuietHours, planReminders, reminderIdsInHorizon, reminderIdsToCancel } from './planReminders'
 import type { ReminderSettings, ReminderState } from './types'
 
 // Friday 4 Dec 2026. Saturday 5, Sunday 6, Monday 7.
@@ -130,6 +130,7 @@ describe('planReminders: weekly review', () => {
 
   it('sends none before onboarding is done', () => {
     expect(planReminders(reviewOnly({ weekday: 'sat' }), state({ onboardingDay: null }))).toEqual([])
+    expect(planReminders({ checkIn: { time: '19:00' }, weeklyReview: { weekday: 'sat' } }, state({ onboardingDay: null }))).toEqual([])
   })
 })
 
@@ -144,6 +145,16 @@ describe('planReminders: both and options', () => {
     expect(checkInDayOf('2026-12-05', '04:30', '05:00')).toBe(today)
     expect(() => planReminders(checkInOnly('19:00'), state(), { horizonDays: 0 })).toThrow(RangeError)
     expect(() => planReminders(checkInOnly('19:00'), state(), { horizonDays: 29 })).toThrow(RangeError)
+  })
+
+  it('cancels from two days before today to one more horizon after this one (plans made before a time-zone change)', () => {
+    expect(reminderIdsToCancel('2026-12-04', { horizonDays: 2 })).toEqual(
+      ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'].flatMap((day) => [
+        `checkIn:${day}`,
+        `weeklyReview:${day}`,
+      ]),
+    )
+    expect(() => reminderIdsToCancel('2026-12-04', { horizonDays: 29 })).toThrow(RangeError)
   })
 
   it('lists every id the horizon can hold, for cancelling', () => {
