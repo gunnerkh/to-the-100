@@ -22,6 +22,10 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   // The tobacco answer and the quit plan (architecture 6.3, migration 11). Erased in the same transaction that resets
   // onboarding_state.$.tobacco below.
   tobacco: 'health',
+  // Health numbers (architecture 5.3.7): the readings, and the "leave blood sugar out" flag with the remembered units.
+  // The flag is health data, not a setting: "Delete my health information" removes it (ruling 6 and 9).
+  health_numbers: 'health',
+  health_number_settings: 'health',
   profile: 'setting',
   onboarding_state: 'setting',
   // The consent market only (C3). Kept by the erase (F15 5.1, K2).

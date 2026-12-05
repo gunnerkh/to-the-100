@@ -191,8 +191,9 @@ select is_empty(
 select is(
   (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r' and public.sync_natural_key(c.relname) is not null),
-  10,
-  'decision 1: ten tables have a natural key (seven per day or week, plus profile, tobacco and user_settings)');
+  11,
+  'decision 1: eleven tables have a natural key (seven per day or week, plus profile, tobacco, user_settings and '
+  || 'health_number_settings)');
 
 -- Decision 4: a cursor older than the purge can guarantee is flagged, not continued.
 select ok(

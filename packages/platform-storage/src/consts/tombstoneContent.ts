@@ -85,9 +85,37 @@ const migration11Content: ContentColumns = {
   },
 }
 
+// The health numbers migration, frozen: the local copies of the server's health_numbers and health_number_settings
+// (20261217100000_health_numbers_entry), with the same content lists. Neither has a natural key column (settings has
+// one live row), so every column but the sync fields is content.
+const healthNumbersContent: ContentColumns = {
+  health_numbers: {
+    number_type: 'NULL',
+    value: 'NULL',
+    value_secondary: 'NULL',
+    unit: 'NULL',
+    measured_on: 'NULL',
+    in_target_range: 'NULL',
+    source: 'NULL',
+    saved_at: 'NULL',
+  },
+  health_number_settings: {
+    blood_sugar_left_out: 'NULL',
+    blood_sugar_left_out_on: 'NULL',
+    glucose_unit: 'NULL',
+    hba1c_unit: 'NULL',
+    cholesterol_unit: 'NULL',
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
-export const tombstoneContent: ContentColumns = { ...migration9Content, ...migration10Content, ...migration11Content }
+export const tombstoneContent: ContentColumns = {
+  ...migration9Content,
+  ...migration10Content,
+  ...migration11Content,
+  ...healthNumbersContent,
+}
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
 // required on a live row.
@@ -229,4 +257,60 @@ export const migration11Statements = (): string[] => [
    ) STRICT`,
   'CREATE UNIQUE INDEX tobacco_one_live ON tobacco (deleted) WHERE deleted = 0',
   ...tombstoneContentStatements(migration11Content),
+]
+
+// Health numbers (F7; architecture 5.3.7; Dr. Fatima's ruling of 5 Dec 2026; decision 67): the phone copies of the
+// server's tables, with the same checks. Values stay as entered, in their unit; the block and confirm bands are in
+// @tothe100/core-health-numbers, not here. No photo or file column: a lab photo is never kept (decision 67).
+// - `health_numbers`: no natural key (several readings a day are fine), so every content column is nullable for the
+//   tombstone and required on a live row. The target answer is required too (ruling 5).
+// - `health_number_settings`: one live row, the "Leave blood sugar out of my score" flag with its date (no reason, ruling
+//   9) and the remembered unit per number (ruling 1).
+// Both are health data (class `health`). Nothing is queued: the tables are new.
+export const healthNumbersStatements = (): string[] => [
+  `CREATE TABLE health_numbers (
+     id TEXT PRIMARY KEY NOT NULL,
+     number_type TEXT CHECK (number_type IN (
+       'blood_pressure', 'hba1c', 'fasting_glucose', 'ldl_cholesterol', 'non_hdl_cholesterol'
+     )),
+     value REAL CHECK (value > 0),
+     value_secondary REAL CHECK (value_secondary > 0),
+     unit TEXT CHECK (unit IN ('mmHg', 'percent', 'mmol/mol', 'mmol/L', 'mg/dL')),
+     measured_on TEXT ${dayCheck('measured_on')},
+     in_target_range TEXT CHECK (in_target_range IN ('yes', 'no', 'not_sure')),
+     source TEXT CHECK (source IN ('manual', 'lab_photo')),
+     saved_at TEXT,
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR number_type IS NOT NULL),
+     CHECK (deleted = 1 OR value IS NOT NULL),
+     CHECK (deleted = 1 OR unit IS NOT NULL),
+     CHECK (deleted = 1 OR measured_on IS NOT NULL),
+     CHECK (deleted = 1 OR in_target_range IS NOT NULL),
+     CHECK (deleted = 1 OR source IS NOT NULL),
+     CHECK ((number_type = 'blood_pressure') = (value_secondary IS NOT NULL)),
+     CHECK (value_secondary IS NULL OR value_secondary < value),
+     CHECK (number_type IS NULL OR unit IS NULL OR CASE number_type
+       WHEN 'blood_pressure' THEN unit = 'mmHg'
+       WHEN 'hba1c' THEN unit IN ('percent', 'mmol/mol')
+       ELSE unit IN ('mmol/L', 'mg/dL')
+     END)
+   ) STRICT`,
+  'CREATE INDEX health_numbers_type_day_live ON health_numbers (number_type, measured_on) WHERE deleted = 0',
+  `CREATE TABLE health_number_settings (
+     id TEXT PRIMARY KEY NOT NULL,
+     blood_sugar_left_out INTEGER CHECK (blood_sugar_left_out IN (0, 1)),
+     blood_sugar_left_out_on TEXT ${dayCheck('blood_sugar_left_out_on')},
+     glucose_unit TEXT CHECK (glucose_unit IN ('mmol/L', 'mg/dL')),
+     hba1c_unit TEXT CHECK (hba1c_unit IN ('percent', 'mmol/mol')),
+     cholesterol_unit TEXT CHECK (cholesterol_unit IN ('mmol/L', 'mg/dL')),
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR blood_sugar_left_out IS NOT NULL),
+     CHECK (deleted = 1 OR blood_sugar_left_out = (blood_sugar_left_out_on IS NOT NULL))
+   ) STRICT`,
+  'CREATE UNIQUE INDEX health_number_settings_one_live ON health_number_settings (deleted) WHERE deleted = 0',
+  ...tombstoneContentStatements(healthNumbersContent),
 ]

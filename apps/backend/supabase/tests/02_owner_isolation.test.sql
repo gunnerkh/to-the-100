@@ -25,8 +25,8 @@ insert into public.activities (user_id, day, activity_type, met, minutes, source
   select id, '2026-11-27', 'walking', 3.5, 30, 'tap' from u;
 insert into public.health_daily (user_id, day, steps) select id, '2026-11-27', 6000 from u;
 insert into public.extras (user_id, day, extra_type) select id, '2026-11-27', 'sauna' from u;
-insert into public.health_numbers (user_id, number_type, value, unit, measured_on, source)
-  select id, 'hba1c', 5.4, 'percent', '2026-10-01', 'manual' from u;
+insert into public.health_numbers (user_id, number_type, value, unit, measured_on, in_target_range, source)
+  select id, 'hba1c', 5.4, 'percent', '2026-10-01', 'yes', 'manual' from u;
 insert into public.weekly_answers (user_id, week_start, social_days)
   select id, '2026-11-23', 3 from u;
 insert into public.periodic_answers (user_id, answer_type, answered_on, value)

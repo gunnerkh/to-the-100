@@ -90,7 +90,11 @@ export type ScoringInput = {
     bloodPressure?: HealthNumberInput | null
     bloodSugar?: HealthNumberInput | null
     cholesterol?: HealthNumberInput | null
-    hasDiabetes?: boolean
+    /**
+     * "Leave blood sugar out of my score" (HN8, Dr. Fatima's health numbers ruling 9): the component is unmeasured, never
+     * zero. Anyone may choose it, for any reason; no diagnosis is stored or asked. Replaces the old diabetes flag.
+     */
+    bloodSugarLeftOut?: boolean
   }
   sleep?: {
     nights: number

@@ -262,10 +262,10 @@ describe('health numbers', () => {
     expect(pillar(result, 'healthNumbers').fraction).toBe(1)
   })
 
-  it('does not score blood sugar for people with diabetes', () => {
+  it('does not score blood sugar when the person leaves it out (HN8)', () => {
     const result = calculateScore({
       ...baseInput,
-      healthNumbers: { bloodSugar: { measuredDaysAgo: 10, inTargetRange: 'yes' }, hasDiabetes: true },
+      healthNumbers: { bloodSugar: { measuredDaysAgo: 10, inTargetRange: 'yes' }, bloodSugarLeftOut: true },
     })
     expect(pillar(result, 'healthNumbers').measured).toBe(false)
   })
