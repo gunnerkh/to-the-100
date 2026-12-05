@@ -46,8 +46,10 @@ const horizonOf = (today: LocalDay, options: ReminderPlanOptions): LocalDay[] =>
 
 const isFuture = (day: LocalDay, time: LocalTime, state: ReminderState): boolean => day !== state.today || isBefore(state.now, time)
 
+// NT1: nothing is sent before onboarding is finished. The check-in time is set on onboarding screen 9, before then, so
+// the package holds it back itself (Malik, 4 Dec 2026) and the app can't get it wrong.
 const checkInReminders = (settings: ReminderSettings, state: ReminderState, days: readonly LocalDay[], dayStartsAt: LocalTime) => {
-  if (settings.checkIn === null) return []
+  if (settings.checkIn === null || state.onboardingDay === null) return []
   const time = assertLocalTime(settings.checkIn.time)
   const done = new Set(state.checkInDoneDays)
   return days
@@ -71,8 +73,8 @@ const weeklyReviewReminders = (settings: ReminderSettings, state: ReminderState,
 
 /**
  * The user-set reminders to have waiting from today on, oldest first. Pure: the app passes the settings, today, now
- * and what is done, and gets the list back. Leaves out a check-in day already done, a saved review, a review on
- * onboarding day 1 or 2, and anything at or before now today.
+ * and what is done, and gets the list back. Leaves out everything before onboarding is done (`onboardingDay` null), a
+ * check-in day already done, a saved review, a review on onboarding day 1 or 2, and anything at or before now today.
  */
 export const planReminders = (
   settings: ReminderSettings,
@@ -92,3 +94,21 @@ export const planReminders = (
 /** Every id the plan could use over the horizon: the ones to cancel when they are not in the plan. */
 export const reminderIdsInHorizon = (today: LocalDay, options: ReminderPlanOptions = {}): string[] =>
   horizonOf(assertLocalDay(today), options).flatMap((day) => reminderKinds.map((kind) => reminderId(kind, day)))
+
+/** Local days a time-zone change can move the calendar day by: UTC-12 to UTC+14 is 26 hours. */
+const maxTimeZoneDayShift = 2
+
+/**
+ * The ids `syncReminders` cancels when they are not planned. An earlier sync planned from its own "today", so the
+ * window covers any plan made before the local day moved:
+ * - forward to one more horizon after this one: after the day goes back (flying west, the clock set back) by up to the
+ *   horizon, the old plan's last days lie past the new horizon's end (Malik, 4 Dec 2026: `checkIn:2026-12-18` left
+ *   waiting after Tokyo to New York);
+ * - back two days: after flying east, yesterday's reminder can still be waiting at a time that is later than now.
+ * Cancelling an id that is not waiting is not an error.
+ */
+export const reminderIdsToCancel = (today: LocalDay, options: ReminderPlanOptions = {}): string[] => {
+  const horizonDays = horizonOf(assertLocalDay(today), options).length
+  const days = Array.from({ length: maxTimeZoneDayShift + 2 * horizonDays }, (_, index) => addDays(today, index - maxTimeZoneDayShift))
+  return days.flatMap((day) => reminderKinds.map((kind) => reminderId(kind, day)))
+}

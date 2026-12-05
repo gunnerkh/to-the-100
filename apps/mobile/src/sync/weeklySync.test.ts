@@ -41,6 +41,13 @@ describe('weekly review wire records', () => {
     expect(toPeriodicAnswerSyncRecord({ ...weight, value: 400.1 } as never)).toBeNull()
   })
 
+  it('focus: countsFrom is kept as a date, and anything else is stored as null (architecture 5.3.6)', () => {
+    const focus = { ...meta, weekStart: '2026-12-01', pillar: 'activity', action: 'activity.walkAfterLunch', progressDays: 0, dismissedPillars: [] }
+    expect(toFocusSyncRecord({ ...focus, countsFrom: '2026-12-03' } as never)?.countsFrom).toBe('2026-12-03')
+    expect(toFocusSyncRecord({ ...focus, countsFrom: 'Wednesday' } as never)?.countsFrom).toBeNull()
+    expect(toFocusSyncRecord(focus as never)?.countsFrom).toBeNull()
+  })
+
   it('focus: progress days stay within the longest focus week (H8, 10 days)', () => {
     const focus = { ...meta, weekStart: '2026-12-01', pillar: 'activity', action: 'walkAfterLunch20', dismissedPillars: [] }
     expect(toFocusSyncRecord({ ...focus, progressDays: 10 } as never)?.progressDays).toBe(10)
@@ -51,7 +58,7 @@ describe('weekly review wire records', () => {
   it('focus: a known pillar and a library id; unknown dismissed pillars are dropped', () => {
     expect(
       toFocusSyncRecord({ ...meta, weekStart: '2026-12-01', pillar: 'activity', action: 'walkAfterLunch20', progressDays: 0, dismissedPillars: ['sleep', 'astrology'] } as never),
-    ).toEqual({ ...meta, weekStart: '2026-12-01', pillar: 'activity', action: 'walkAfterLunch20', progressDays: 0, dismissedPillars: ['sleep'] })
+    ).toEqual({ ...meta, weekStart: '2026-12-01', pillar: 'activity', action: 'walkAfterLunch20', progressDays: 0, dismissedPillars: ['sleep'], countsFrom: null })
     expect(toFocusSyncRecord({ ...meta, weekStart: '2026-12-01', pillar: 'luck', action: 'x' } as never)).toBeNull()
   })
 
@@ -107,6 +114,7 @@ describe('tombstones keep no content', () => {
       action: null,
       progressDays: 0,
       dismissedPillars: [],
+      countsFrom: null,
     })
     expect(toFocusSyncRecord({ ...tombstone, weekStart: null, pillar: null, action: null } as never)).toBeNull()
     expect(toFocusSyncRecord({ ...meta, weekStart: '2026-12-01', pillar: null, action: null } as never)).toBeNull()

@@ -1,0 +1,546 @@
+# Health numbers: add, change and delete readings, past readings, lab report photo
+
+| | |
+|---|---|
+| Status | **1.0 for build (round 27)**, 5 Dec 2026 (Halimat). Built on **Dr. Fatima's F7 ruling of 5 Dec 2026** ([health-numbers-ruling-2026-12-05.md](../compliance/health-numbers-ruling-2026-12-05.md), "the ruling"): numbers and units (ruling 1), block and confirm checks (2), allowed words (3), very high or low readings (4), lab photo (7), her final English strings (8) and "Leave blood sugar out of my score" (9, HN8) are used as written, except ruling 7.10 (keep a copy of the report), replaced by **founder decision 67** (5 Dec 2026: the photo is read, then discarded; keeping it is Coming soon). Her open items stay open: the bands and safety wording wait for the physician, the safety line for counsel (ruling 10). New strings of mine (section 11, marked **H**) go back to her before Seima starts AZ/JA |
+| Goal | Let someone add a blood pressure, blood sugar or cholesterol reading in under 20 seconds, say whether it is in the range their doctor gave them, fix or delete it later, and read numbers off a lab report photo, checking each one before it is saved |
+| Entry points | Home "Areas to add" card ("Add a reading"); area detail Health numbers ("Add a reading" in the next step card and in each reading row; target line; "See all readings"); Me → "Health numbers" (new row); deep links (3) |
+| Related | [PRD F7](../product/prd.md), [gap check F7](../product/v1-gap-check-2026-12-04.md), [the ruling](../compliance/health-numbers-ruling-2026-12-05.md), [Home: Areas to add](home-and-pillars.md#areas-to-add-flows), [area detail 10](pillar-detail.md#10-health-numbers), [scoring spec 6.5](../scoring/scoring-spec.md), [snap-confirm](snap-confirm.md) (AI label, consent, offline), [need help 5](need-help.md) (emergency numbers per country), [permissions 4](permissions.md), [Me tab](other-screens.md#me-tab), [glossary G48, G59-G61](../process/glossary.md), [focus detail](focus-detail.md) (patterns) |
+| Data | `health_numbers` rows (migration `20261128100300_answers_and_scores.sql`: `number_type`, `value`, `value_secondary`, `unit`, `measured_on`, `in_target_range`, `source`); `HealthNumberInput` in `core-scoring`; lab extraction `packages/core-ai-extraction/src/lab.ts` (markers `bpSystolic`, `bpDiastolic`, `hba1c`, `fastingGlucose`, `ldl`, `nonHdl`); entry checks `healthNumbers.entryChecks` (ruling 2) |
+| Sign-off needed | Dr. Fatima (the **H** strings in 11; the call button placement in 4.7), Seima (AZ/JA after that), Hirao (section 14), Malik (12-13), Kataoka (15) |
+
+## 1. Rules these screens never break
+
+1. **The app never judges a number** (ruling 3). Never "high", "low", "normal", "abnormal", "elevated", "borderline", "optimal", "healthy range", "at risk"; no reference range (not even the one printed on the report), no colour, icon or arrow tied to the value, no comparison with an earlier reading, no disease name, no medication advice. The only judgement shown is **the user's own answer** to the target-range question (G60).
+2. **The only place a value changes what the app shows is the confirm sheet** (4.7, ruling 4). It names no category, never changes the score or the user's answer, and is never repeated on Home, in notifications, on area detail or in the list.
+3. **Nothing from a photo is saved until every value is confirmed or removed** and the user taps "Save readings". Closing, Back, a call or the app closing discards it.
+4. **The photo is used only to read the values, then discarded** (founder decision 67, 5 Dec 2026; replaces ruling 7.10's keep option, which moves to Coming soon). Deleted on the server right after reading (target under 1 minute, ruling 6). On the phone it is held in memory only while it is being read and is released as soon as the values arrive: **after extraction it is never shown, stored or offered to view**. Never in the gallery, the database or a file.
+5. **One primary button per screen.** No sliders, no wheels for numbers: the phone's number pad.
+6. **Missing is not bad.** No reading is "Not added yet" with "Add a reading", never 0. An old reading is kept and shown with its date; it just doesn't count.
+7. **Under 20 seconds** for one blood pressure reading by hand: two numbers, Next, one answer, Save.
+8. **Private.** No value, marker, unit or "lab import" fact in a toast, notification, buddy view, analytics event (`reading_saved` only, no fields), crash log or the app switcher.
+
+## 2. Words used in this spec
+
+| Term | Meaning |
+|---|---|
+| Number | One of the three health numbers (G59): `bloodPressure`, `bloodSugar`, `cholesterol` |
+| Test type | Blood pressure: one. Blood sugar: `hba1c` or `fasting_glucose`. Cholesterol: `ldl_cholesterol` or `non_hdl_cholesterol` (storage values). Random sugar, total and HDL cholesterol, triglycerides and pulse are **not in V1** (ruling 1) |
+| Reading | One stored row: test type, value(s), unit as entered, date (and optional time, Q-H1), target answer, source (`manual`, `lab_import`, `health`) |
+| Counted reading | The newest reading per number measured in the last 12 months. HbA1c and fasting sugar share one component and one target answer; so do LDL and non-HDL (ruling 5) |
+| Target answer | "Is it in the target range your doctor gave you?" Yes / No / Not sure, asked with **every new reading**, never preselected (ruling 5) |
+| Blocked / confirm band | Ruling 2: a blocked value can't be saved; a confirm-band value opens the confirm sheet before saving |
+| Measured today | The reading's date is today's calendar date (decides the urgent line, ruling 4) |
+
+## 3. Routes and navigation
+
+| Route (expo-router, suggested file) | Deep link | Opens |
+|---|---|---|
+| `/health-numbers` (`app/health-numbers/index.tsx`) | `tothe100://health-numbers` | Past readings (6) |
+| `/health-numbers/add?number=bloodPressure` (`app/health-numbers/add.tsx`) | `tothe100://health-numbers/add?number=…` | Entry (4) for that number. No `number`: the chooser (4.1) |
+| `/health-numbers/[id]` (`app/health-numbers/[id].tsx`) | — | Change a reading (7) |
+| `/health-numbers/scan` (`app/health-numbers/scan.tsx`) | `tothe100://health-numbers/scan` | Lab report photo (8) |
+
+**Where each entry point goes**
+
+| From | Element (test ID) | Opens | After saving, returns to |
+|---|---|---|---|
+| Home, Areas to add, a health number suggestion | "Add a reading" (`home.areasToAdd.add`) | Entry for **that number** (no chooser) | Home; the card shows the next suggestion or hides |
+| Area detail Health numbers, next step card | "Add a reading" (`area.detail.nextStep.addReading`, exists) | Entry for the number the card names (area detail 10) | Area detail, new state at once (area detail 2.2) |
+| Area detail, a reading row | "Add a reading" (`area.detail.reading.<number>.add`, **new**) | Entry for that number | Area detail |
+| Area detail, a reading row | The target line | Existing target sheet (area detail 10), unchanged | Area detail |
+| Area detail, blood sugar row | "Count it again" when left out (5.2) | Nothing opens; the flag is cleared in place | — |
+| Area detail, Health numbers | **New** text link "See all readings" (`area.detail.readings.seeAll`) under the three rows, when there is at least one reading | Past readings | Back → area detail |
+| Me | **New row "Health numbers"** (`me.healthNumbers`), directly under "Profile and main focus" | Past readings | Back → Me |
+| Past readings | "Add a reading" (primary) | Chooser | Past readings |
+| Past readings | A reading | Change a reading | Past readings |
+| Entry screen, chooser | "Scan a lab report" | Lab report photo | Where the entry screen would have returned |
+
+- Pushed screens without the tab bar, with Back (area detail 2.2). Opened with nothing under them: Back goes to Home.
+- `AreaLink` today sends `{ to: 'areasToAdd', pillar: 'healthNumbers' }` with no number (`WhatCountsSection.tsx`, `NextStepCard.tsx`). Add `{ to: 'healthNumberEntry', number }`, mapped in `areaRoutes.ts` to `/health-numbers/add`. Other areas' `areasToAdd` links are unchanged.
+- **Health information off** (decision 51): Home hides Areas to add, area detail shows the score-off card, and the **Me row is hidden**. A screen open when consent goes off, or opened by deep link, closes to Home at once with no message, discarding unsaved input (focus detail S9 pattern). Saved readings are kept, unused.
+- Onboarding not finished: onboarding first. App lock: unlock first.
+
+## 4. Entry by number pad
+
+### 4.1 Chooser (only when no number is given)
+
+Title "Add a reading" (`pillar.healthNumbers.addReading`, exists). Three full-width secondary buttons, 56 pt, in fixed order: "Blood pressure", "Blood sugar", "Cholesterol" (`pillar.healthNumbers.<number>.name`). Under them a text-style button "Scan a lab report" (`healthNumbers.scan.open`, **H**). No primary: each button is one choice.
+
+### 4.2 Two steps
+
+**Step 1: the reading** (values, unit, date). Primary **"Next"**. **Step 2: the target question.** Primary **"Save reading"**. Then, only for a confirm-band value, the confirm sheet (4.7). One thing per step; the pad never covers the question.
+
+### 4.3 Step 1 layout
+
+| Slot | Content (English) | Key | Test ID |
+|---|---|---|---|
+| A. Top bar | Back · "1 of 2" (secondary text, not a bar) | `common.back`, `healthNumbers.step` **H** | `healthNumbers.add.back`, `healthNumbers.add.step` |
+| B. Title (22 pt, wraps) | "Blood pressure" / "Blood sugar" / "Cholesterol" | `healthNumbers.entry.bp.title`, `.sugar.title`, `.chol.title` | `healthNumbers.add.title` |
+| C. Test type (sugar and cholesterol) | Question "Which test is it?" / "Which value is it?", two choice chips (radio group, 56 pt): "HbA1c" · "Fasting blood sugar", or "LDL cholesterol" · "Non-HDL cholesterol". Helper under them (secondary): "Only HbA1c or a fasting test counts here. Readings after eating aren't used." / "Use the LDL or non-HDL value from your report. Total and HDL cholesterol aren't used." Nothing preselected the first time; afterwards the last type used for this number | `healthNumbers.entry.sugar.which`, `.hba1c`, `.fasting`, `.helper`; `.chol.which`, `.ldl`, `.nonHdl`, `.helper` | `healthNumbers.add.type.<numberType>` |
+| D. Value fields | 4.4 | — | 4.4 |
+| E. Unit (sugar and cholesterol) | Label "Unit", two chips (4.5) | `healthNumbers.entry.unit` | `healthNumbers.add.unit.<unit>` |
+| F. Date | Label "Date measured", value "Today, 08:40 · Change" (4.6) | `healthNumbers.entry.date`, `healthNumbers.when.value` **H** | `healthNumbers.add.when` |
+| G. Check message (only when shown) | 4.7 blocked messages | ruling 8 | `healthNumbers.add.state.blocked` |
+| H. Primary | "Next" | `common.next` | `healthNumbers.add.next` |
+| I. Secondary (outline, full width) | "Scan a lab report" | `healthNumbers.scan.open` **H** | `healthNumbers.add.scan` |
+| J. Blood sugar only, at the bottom | HN8 switch row (5.2) | ruling 9 | `healthNumbers.add.sugarLeaveOut` |
+
+- **"Next" is enabled once the required fields have a value** (BP: both numbers; sugar and cholesterol: test type, value, unit; all: a date). While disabled, a line under it says why: "Fill in {field} to continue." (`healthNumbers.needField` **H**), read with the button.
+- **The pad opens on the first empty field** when the screen appears (BP: the top number; sugar and cholesterol: only after the test type is chosen, so the pad doesn't cover the chips).
+- H and I sit above the pad (`KeyboardAvoidingView`) at default text; from 150% they are reached by scrolling, and scrolling closes the pad (`keyboardDismissMode="on-drag"`).
+
+### 4.4 Value fields
+
+Each field: label above (17 pt), a box 64 pt tall with digits at 28 pt, tabular figures, the unit inside the box at the end (secondary). No placeholder digits.
+
+| Number | Fields | Pad |
+|---|---|---|
+| Blood pressure | "Top number (systolic)" and "Bottom number (diastolic)" (`healthNumbers.entry.bp.top`, `.bottom`), side by side with "/" between them at default text, stacked from 150%. Unit mmHg in every market, no choice. **No pulse** (ruling 1) | `number-pad` |
+| Blood sugar, cholesterol | One box | `decimal-pad` for mmol/L and HbA1c %; `number-pad` for mg/dL and mmol/mol |
+
+- **Why the phone's pad and not our own keypad:** people know it; it works with VoiceOver, TalkBack, Switch Control, a Bluetooth keyboard and **keyboard dictation**, which is what "voice" means for numbers in V1 (ruling 1; same fields, same checks). iOS `number-pad` has no Next key, so a toolbar above the pad (`InputAccessoryView`) has "Next field" (`healthNumbers.nextField` **H**) and "Done" (`common.done`), each 48 pt. Android uses the pad's Next.
+- **No auto-advance** after 2 or 3 digits (it moves the cursor away from slow typists and confuses screen readers).
+- **Decimals** (ruling 1): mmol/L and HbA1c % one decimal place; mg/dL, mmol/mol and mmHg whole numbers. The box refuses a second decimal digit or a separator where none is allowed. Accept both "," and "." as the separator whatever the language (Android pads often show only "."); show the locale's (AZ "5,6", EN and JA "5.6").
+
+### 4.5 Unit
+
+- Chips show only the units the test type allows: HbA1c `%` or `mmol/mol`; fasting sugar, LDL and non-HDL `mmol/L` or `mg/dL`. Screen readers read the unit as words (`healthNumbers.unitA11y.<unit>` **H**: "percent", "millimoles per mole", "millimoles per litre", "milligrams per decilitre", "millimetres of mercury").
+- **Default by the app's market, not the language** (ruling 1 table): Azerbaijan mmol/L, mmol/L, % · Japan mg/dL, mg/dL, % · EN with region US mg/dL, mg/dL, % · EN UK mmol/L, mmol/L, mmol/mol · EN other mmol/L, mmol/L, %. **The user's last choice is remembered per number** and wins over the default.
+- Switching the chip keeps the typed digits and **never converts them**: the person is copying from paper. Stored and shown as entered.
+
+### 4.6 Date and time
+
+Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: now.** Change opens a bottom sheet:
+
+1. Choice buttons **Today · Yesterday · Another day** (`common.today`, `common.yesterday`, `healthNumbers.when.otherDay` **H**).
+2. "Another day" opens the **native calendar date picker** (iOS inline calendar, Android Material calendar), never wheels. From 5 years ago (K-c) to today; **future days can't be picked**. If one arrives anyway (a hardware keyboard, a clock change), "The date can't be in the future." (`healthNumbers.check.futureDate`) in slot G and Next is blocked.
+3. "Time" with the native time picker in **keyboard entry mode** where the platform has one, and "No time" (`healthNumbers.when.noTime` **H**). Time is optional.
+4. "Done" (primary) closes the sheet.
+
+- Dates in the user's locale (AZ "23 noy, b.e."; JA 「11/23（月）」, area detail 7); 24-hour times in AZ and JA, the phone's setting in EN.
+- The date is the **calendar date** of the reading, not the 04:00 check-in day (Q-H2); "measured today" (ruling 4) uses it.
+- Storage today has `measured_on date` only; time needs a nullable column (Q-H1). If Hirao says no, the time part goes and F shows the date only; nothing else changes.
+- A date older than 12 months saves normally and doesn't count; area detail shows its existing "Last added {monthYear}…" line (`pillar.healthNumbers.gapExpired`). No extra message here.
+
+### 4.7 Checks: blocked and confirm (ruling 2)
+
+The bands live in `healthNumbers.entryChecks` (ruling 2 table), never in `scoringConfig`, **never shown or named**. The checks convert units in code only for the comparison (ruling 1 factors).
+
+**Blocked, on "Next" (step 1).** The message appears in slot G, announced; focus moves to the first field it names; the field gets a 2 pt neutral outline. No red, no icon. Next stays blocked until the value changes.
+
+| Case | Message | Extra |
+|---|---|---|
+| Below "block below" or above "block above", zero, empty | "This doesn't look like a {number} reading. Check the number and the unit." (`healthNumbers.check.blocked`, `{number}` = `nameInSentence`) | — |
+| Same, but the value fits the **other unit's** accepted range (e.g. HbA1c "42 %") | The line above, then "This looks like it's in {unit}." (`healthNumbers.check.unit`) | Secondary button "Change to {unit}" (`healthNumbers.check.unitButton`): switches the chip, keeps the digits, clears the message |
+| Bottom number equal to or above the top number | "The top number should be larger than the bottom number. Check both." (`healthNumbers.check.bpOrder`) | Both boxes outlined |
+| Future date | "The date can't be in the future." | — |
+
+**Confirm band, on "Save reading" (step 2).** A bottom sheet opens before anything is saved (never a dialog with a timer). It is the same sheet at both ends of the band:
+
+| Slot | Content | Key | Shown |
+|---|---|---|---|
+| Title | "Please check this reading" | `healthNumbers.check.confirmTitle` | Always |
+| Body | "You entered {value} {unit}. Is that right?" (BP: "128/82 mmHg"; value in the locale's format) | `healthNumbers.check.confirmBody` | Always |
+| Urgent line | "If you feel unwell now, call {emergencyNumber}." | `healthNumbers.safety.urgent` | BP or **fasting** sugar, **measured today** |
+| Call button | "Call {emergencyNumber}": full width, 56 pt, outline style with a phone icon, directly under the urgent line. Opens the dialler with the number filled; never dials by itself | `healthNumbers.safety.callButton` | With the urgent line |
+| Re-measure line | "If you measured it just now, rest for 5 minutes and measure again." | `healthNumbers.safety.remeasure` | BP, measured today |
+| Doctor line | "If you have questions about this reading, talk to your doctor." | `healthNumbers.safety.doctor` | Always |
+| Primary | "Yes, save it": saves unchanged, closes, returns (4.8) | `healthNumbers.check.confirmYes` | Always |
+| Secondary | "Change it": closes the sheet and goes to step 1 with focus on the value; the target answer is kept | `healthNumbers.check.confirmChange` | Always |
+
+- `{emergencyNumber}` comes from the same per-country config as Need help (need help 3.1 and 5: phone region, then SIM; saved Need help country choice not used here): 112 Azerbaijan and EU, 119 Japan, 911 US, 999 UK. Unknown country: 112.
+- **Design call for Dr. Fatima:** the call button is outline, not primary, so the sheet keeps one primary ("Yes, save it", the action most people need after a typo check). It sits at the top, under the urgent line, so it is the first button read and reached. If she wants it primary, "Yes, save it" becomes the outline one.
+- Close (✕), swipe down or Back = "Change it". The sheet never opens Need help, never stores that it opened, and the saved reading looks like any other.
+- A confirm-band value saved with "Yes, save it" scores like any other (ruling 5). The user's target answer is never overridden.
+- Screen reader: title, body, urgent line, call button, re-measure line, doctor line, Yes, Change. Announced on open: the title.
+
+### 4.8 Step 2: the target question
+
+Title (22 pt): "Is it in the target range your doctor gave you?" (`pillar.healthNumbers.targetRange`, exists). Under it the reading as entered, secondary ("128/82 mmHg · today"). Three full-width answer buttons as a radio group, 56 pt: **Yes · No · Not sure** (`common.yes`, `common.no`, `common.notSure`), **nothing preselected**, ever (ruling 5). Primary **"Save reading"** (`healthNumbers.entry.save`), enabled once an answer is chosen; while not, "Choose an answer to save." (`healthNumbers.needAnswer` **H**). Top bar: Back (to step 1, values kept) and "2 of 2".
+
+- **Save:** blocked checks already passed in step 1; confirm band → 4.7 sheet; otherwise saves on the phone at once, closes to where it came from (table in 3), toast **"Reading saved."** (`healthNumbers.entry.saved`, no value, rule 8), at least 4 seconds, announced. The score recalculates; the screen it returns to shows the new state at once. Event `reading_saved` with no fields.
+- No "Skip": "Not sure" is always there (and area detail then shows "Ask your doctor what your target is.").
+
+## 5. States (entry)
+
+### 5.1 States
+
+| # | State | When | What shows |
+|---|---|---|---|
+| E1 | **Empty** | Opened | Fields empty, pad on the first field, "Next" disabled with its reason |
+| E2 | **Ready** | Required fields filled | "Next" enabled |
+| E3 | **Blocked** | 4.7 | Slot G message (and "Change to {unit}" when it applies) |
+| E4 | **Target question** | After Next | 4.8 |
+| E5 | **Confirm sheet** | Confirm band on Save | 4.7 |
+| E6 | **Saving** | Save | No spinner (local, well under a second); a second tap does nothing |
+| E7 | **Save error** | Local write failed | "Couldn't save that. Try again." (`healthNumbers.saveError` **H**) above "Save reading", announced; values and answer kept; Save retries |
+| E8 | **Leave with input** | Back or swipe on step 1 with a value typed | Dialog "Discard this reading?" (`healthNumbers.discard.title` **H**), "Keep editing" (primary) / "Discard" (outline, not red). Nothing typed: closes at once |
+| E9 | **Offline** | No connection | All of entry works (saved on the phone, syncs later). "Scan a lab report" shows "Needs internet" (8.8) |
+| E10 | **Consent off** | 3 | Closes to Home, discards |
+| E11 | **Blood sugar left out** | HN8 flag on | Entry works the same, target question included; the switch in slot J is on |
+
+### 5.2 "Leave blood sugar out of my score" (ruling 9, HN8)
+
+- **Where:** a switch row at the bottom of the **blood sugar entry screen** (slot J, below "Scan a lab report", separated by 24 pt) and on the **blood sugar row in area detail**. Not in Areas to add, not in the chooser, not on the lab screen. Never suggested from a reading; the app never asks why or about diabetes.
+- **Row:** label "Leave blood sugar out of my score" (`healthNumbers.sugar.leaveOut`), helper (secondary) "Your score is then worked out without it. It won't go down." (`healthNumbers.sugar.leaveOutHelper`), and a switch (48 pt target, "on"/"off" read out; a switch is not a slider). It acts at once, stores `bloodSugarLeftOut = true` with its date, recalculates; no dialog, no toast.
+- **Area detail, blood sugar row when left out:** value line "Left out of your score" (`healthNumbers.sugar.leftOut`), replacing "Not counted in your score" for this case; text link "Count it again" (`healthNumbers.sugar.addBack`, 48 pt) clears the flag in place. Readings stay saved and listed; the next step card skips blood sugar. ([area detail 10](pillar-detail.md#10-health-numbers) points here.)
+- Saving a new blood sugar reading while left out doesn't turn it back on.
+
+## 6. Past readings
+
+Route `/health-numbers`. Title "Health numbers" (existing area name).
+
+| Slot | Content | Key | Test ID |
+|---|---|---|---|
+| A. Top bar | Back | `common.back` | `healthNumbers.list.back` |
+| B. Primary (full width, top) | "Add a reading" → chooser | `pillar.healthNumbers.addReading` (exists) | `healthNumbers.list.add` |
+| C. One section per number, order BP, sugar, cholesterol | Heading (number name); rows newest first | — | `healthNumbers.list.section.<number>` |
+| D. Row (one button, at least 56 pt) | Line 1, body bold: the value as entered with its unit. BP "128/82 mmHg"; sugar and cholesterol with the test type: "HbA1c · 39 mmol/mol", "LDL cholesterol · 3.1 mmol/L". Line 2, secondary: date (and time) · "In the target range your doctor gave you: {answer}" (`pillar.healthNumbers.targetLine`, exists) · source when not typed: "From a lab report" / "From {healthApp}" (`healthNumbers.list.fromLab`, `.fromHealth` **H**). Chevron (decorative) | as listed | `healthNumbers.list.reading.<id>` |
+| E. Section with no readings | "Not added yet" and a text link "Add" → entry for that number | `pillar.detail.notAddedYet`, `pillar.detail.addPart` | `healthNumbers.list.section.<number>.add` |
+| F. Blood sugar left out | Line under the heading: "Left out of your score" (`healthNumbers.sugar.leftOut`) | ruling 9 | `healthNumbers.list.sugarLeftOut` |
+| G. Footer, secondary | "Readings from the last 12 months count in your score. Older ones are kept here." | `healthNumbers.list.helper` **H** | `healthNumbers.list.helper` |
+
+- **No colour, mark, trend, chart, "latest" badge or "counted" tick** (ruling 3: no comparison between readings; a tick would make the others look rejected). Area detail says which reading counts.
+- More than 20 rows in a section: 20 and "Show older" (`healthNumbers.list.showOlder` **H**).
+- Loading: skeleton of two rows per section, then "Loading…" after 1 second. Load error: "Couldn't load your readings. Try again." (`healthNumbers.list.loadError` **H**) + "Try again" (`common.tryAgain`).
+- Empty: B, then three sections in state E. No illustration, no "Get started!".
+- Screen reader per row: "Blood pressure, 128 over 82 millimetres of mercury. 3 December, 08:40. In the target range your doctor gave you: yes. From a lab report. Button." BP is "{top} over {bottom}" (`healthNumbers.a11y.bp` **H**), never "slash".
+
+## 7. Change and delete a reading
+
+Route `/health-numbers/[id]`. The entry steps prefilled, with these differences:
+
+| Part | Change mode | Key |
+|---|---|---|
+| Title | "Change reading", number name under it (secondary) | `healthNumbers.edit.title` **H** |
+| Step 1 | Values, unit, date prefilled; same checks (4.7) | — |
+| Step 2 | Target question with the **stored answer preselected** (it is this reading's own answer, not a copy; ruling 5 is about new readings). Primary "Save reading" | — |
+| Delete | Text button at the end of step 1, "Delete this reading", 48 pt, outline style, not red | `healthNumbers.edit.delete` **H** |
+| "Scan a lab report", HN8 switch | Not shown | — |
+
+- **Delete:** dialog "Delete this reading?" (`healthNumbers.delete.title` **H**), body "It will be removed from your score and from all your phones." (`.body` **H**), "Keep it" (primary) and "Delete" (outline). On Delete: tombstone (`deleted = true`, syncs, delete wins), close to past readings, toast "Reading deleted." (`healthNumbers.deletedToast` **H**), recalculate. No Undo toast: a toast times out before many people can reach it, and the dialog already asked.
+- **Confirm band on change:** the 4.7 sheet opens on "Save reading" as for a new reading, by the reading's date.
+- A changed `lab_import` reading keeps its source (Q-H4).
+- Changing only the answer is also possible from area detail's target sheet; both write the same row.
+- Two phones: last write wins per row; delete wins over a change. Deleted elsewhere while open: closes to past readings with "This reading was deleted." (`healthNumbers.edit.gone` **H**).
+- Readings from Apple Health or Health Connect (`source = health`, F6) open read-only: values, date and source line, the target question with Save, and no Delete (the reading belongs to the Health app; the app never writes to it, ruling 6). Line: "Change or delete this in {healthApp}." (`healthNumbers.edit.fromHealth` **H**).
+
+## 8. Lab report photo
+
+### 8.1 Flow
+
+```
+"Scan a lab report" ─▶ checks (8.2) ─▶ how-to ─▶ camera or photo library ─▶ Reading… ─▶ photo released ─▶ check what AI read (cards, date, target answers) ─▶ Save readings ─▶ back
+                                                                              └▶ nothing found or couldn't read (8.7)
+```
+
+Runs on the **fake vendor in round 27** (decision 46). The fake returns fixed `LabOutput` fixtures chosen by the dev seed (one per case in 13), through the same `validateLab` path. Non-production builds show a banner "Test reader: results are made up" (`healthNumbers.scan.fakeBanner`, debug only, not translated); the release check fails if the fake adapter is in a production build.
+
+### 8.2 Checks before the camera (as snap-confirm 2.1)
+
+| # | Check | If it fails |
+|---|---|---|
+| 1 | Health-data consent, then AI-reading consent (`ai_logging`, which already names lab reports; ruling 9) | The same screens as snap-confirm 15.1. A user who agreed for meals is **not asked again**. The AI consent's secondary button is "Type the numbers instead" (`aiConsent.decline.lab`) and opens the number pad entry (chooser if no number was set) |
+| 2 | Online | 8.8 |
+| 3 | Camera allowed | Permissions 4.2 pattern: "Choose a photo" still works |
+
+**No AI-log limit check:** a lab read never counts toward the 3 free AI logs (PRD F7, ruling 7.11); the limit sheet never appears here.
+
+### 8.3 How-to screen
+
+Title "Scan a lab report" (`healthNumbers.scan.title` **H**). AI tag and line "AI reads the photo. You check it." (`healthNumbers.scan.aiLabel` **H**). Body: "Take a photo of the page with your results. Lay it flat, in good light." (`healthNumbers.scan.howTo` **H**). "You can cover your name before you take the photo." (`lab.coverName`). Primary "Take a photo" (`healthNumbers.scan.take` **H**), secondary "Choose a photo" (`.choose` **H**), text button "Type the numbers instead" (`lab.none.button`) → entry. One page per photo in V1; PDF is K-b.
+
+### 8.4 Reading
+
+As snap-confirm 2.3: photo in the top half **while reading only**, "Reading your report…" (`healthNumbers.scan.reading` **H**), "Cancel" (secondary). After 5 s `snap.reading.slow`; after 15 s, 8.7. Reduced motion: text only.
+
+### 8.5 Check what AI read
+
+One scrolling screen (ruling 7: one card per value; Save off until each is handled; then one target question per number). Top to bottom:
+
+| Slot | Content | Key | Test ID |
+|---|---|---|---|
+| A. Top bar | Close (✕, 48 pt) | `common.close` | `healthNumbers.scan.close` |
+| B. Title | "Check what AI read" | `lab.confirm.title` | `healthNumbers.scan.confirm` |
+| C. AI label box | "AI read this. Check it looks right." (G48) | `snap.aiLabel` (exists) | `healthNumbers.scan.aiLabel` |
+| D. Photo line (secondary) | "Photo deleted after reading." **No thumbnail and no way to view the photo** (decision 67; unlike snap-confirm 3, which keeps a meal thumbnail) | `healthNumbers.scan.deleted` **H** | `healthNumbers.scan.photoDeleted` |
+| E. Test date | Label "Test date", the date as read, "Change" (4.6 sheet, date only). **Not read: empty, never today**, with "Add the test date from the report." (`lab.confirm.dateMissing`) and an "Add" button. One date for all values | `lab.confirm.date` | `healthNumbers.scan.testDate` |
+| F. Cards, grouped by number (BP, blood sugar, cholesterol) | 8.6 | — | `healthNumbers.scan.card.<numberType>` |
+| G. Target question per number | Shown under a number's cards **once at least one of its cards is "Looks right"**: "Is it in the target range your doctor gave you?" with Yes · No · Not sure (radio group, nothing preselected). One answer per number, stored on every reading of that number from this report | `pillar.healthNumbers.targetRange` | `healthNumbers.scan.target.<number>.<answer>` |
+| H. Other values line (secondary) | "Other values on the report aren't read or kept." | `lab.confirm.otherValues` | — |
+| I. Footer (sticky at default text; at the end from 150%) | Helper while not ready: "Confirm or remove each value to save." Primary "Save readings" | `lab.confirm.saveHelper`, `lab.confirm.save` | `healthNumbers.scan.save` |
+
+- **"Save readings" is enabled only when** every card is "Looks right" or removed, the test date is set, and each number with a confirmed card has a target answer. While a target answer is missing (cards all done), the helper reads "Answer the question for each number to save." (`healthNumbers.scan.needAnswer` **H**; for Dr. Fatima).
+- **Save:** runs the 4.7 confirm sheet for each confirmed value in the confirm band, one after the other, with the **urgent line only if the test date is today** (ruling 7.7). "Change it" returns to that card in edit mode. Then all rows are written in one local transaction (`source = lab_import`; nothing about the photo is stored), the screen closes to where "Scan a lab report" was opened from, toast "Reading saved." / plural (`healthNumbers.entry.saved`; one toast whatever the count). On failure: E7's line above Save; nothing written.
+- **Close, Back or swipe** with anything read: dialog "Discard this report?" / "Nothing from this photo will be saved." (`healthNumbers.scan.discardTitle`, `.discardBody` **H**), "Keep checking" (primary) / "Discard" (outline).
+- **Everything removed:** the cards area shows "Nothing to save from this photo." (`healthNumbers.scan.nothing` **H**) and Save turns into "Done" (closes, nothing saved).
+
+### 8.6 A value card
+
+Each card (16 pt padding, 56 pt buttons):
+
+1. **Name and test type** (body bold): "Blood pressure" · "HbA1c" · "Fasting blood sugar" · "LDL cholesterol" · "Non-HDL cholesterol" (ruling 8 keys).
+2. **Value and unit as printed**, 28 pt ("128/82 mmHg"; "39 mmol/mol").
+3. **Confidence under 0.8:** dashed border and "Please check this one carefully." (`lab.confirm.checkCarefully`). Never a number, never colour alone.
+4. **Actions:** "Looks right" (`lab.confirm.looksRight`), "Edit" (`lab.confirm.edit`), "Remove" (`lab.confirm.remove`), each 48 pt, side by side at default text, stacked from 150%. These are card buttons, not the screen's primary (outline style; "Looks right" shows a tick and "Confirmed" state after tapping, `healthNumbers.scan.confirmed` **H**).
+5. **Edit** turns the card's value into the 4.4 box with the 4.5 unit chips (the printed unit preselected), with "Done" (`common.done`). Blocked checks (4.7) run on Done; a **blocked value can't be confirmed** until edited (ruling 7.7), and the card shows the 4.7 message with "Change to {unit}" when it applies. Done returns the card to unconfirmed; the user then taps "Looks right".
+6. **Remove** takes the card off at once, with a line in its place "Removed. Undo" (`healthNumbers.scan.removed` **H**), Undo 48 pt, staying until Save (not a timed toast).
+
+- **BP:** one card with both numbers. If only one of `bpSystolic`/`bpDiastolic` was read, the card opens in Edit with the other box empty and "Add the other number from the report, or remove this one." (`healthNumbers.scan.bpHalf` **H**).
+- **A printed unit we don't accept** means the value is not extracted (ruling 7.5); it is simply not on the screen (the "Other values" line covers it).
+- Nothing is pre-confirmed (ruling 7.4).
+
+### 8.7 Nothing found, couldn't read
+
+In place of the cards, AI label on top, no icon, no red:
+
+| Case | Text | Primary | Secondary |
+|---|---|---|---|
+| Read, no supported values | "We couldn't find blood pressure, blood sugar or cholesterol on this report. You can type the numbers instead." (`lab.none`) | "Type the numbers instead" (`lab.none.button`) | "Retake photo" (`healthNumbers.scan.retake` **H**) |
+| Unreadable, vendor error, `validateLab` rejects, 15 s time-out | "Couldn't read this report. Try again in better light, or type the numbers." (`healthNumbers.scan.error` **H**) | "Try again" (`common.tryAgain`) | "Type the numbers instead" |
+| `consent_required` from the server | No error; the AI consent screen (snap-confirm 7.3) | — | — |
+
+The photo is deleted either way (ruling 7.9).
+
+### 8.8 Offline
+
+"Scan a lab report" stays visible with "Needs internet" on it (`snap.offline.needsInternet` pattern), focusable; tapping says "Reading a report needs internet. You can type the numbers." (`healthNumbers.scan.offline` **H**). Connection lost while reading: `snap.offline.dropped`; "Try again" reuses the photo in memory. No photo is queued for later. Connection lost on the check screen: nothing changes; Save works on the phone.
+
+## 9. Large text, languages, accessibility (ages 40-70)
+
+**Sizes:** body 17 pt, value digits 28 pt, nothing under 15 pt; targets at least 48 pt, answer and card buttons 56 pt. Text contrast 4.5:1, outlines 3:1.
+
+**Large text (150% and up, checked at 200% on 360 x 800):** one column; BP boxes, chips and card buttons stack; "Next", "Scan a lab report" and the lab footer are reached by scrolling, never hidden behind the pad. Step 2 shows the question and all three answers on the first screen at 200% in Azerbaijani (the reading line moves under the answers if needed). The confirm sheet opens full height; the urgent line and call button are on its first screen. Nothing truncates.
+
+**Screen reader:**
+- Step 1 order: Back · step · title · test type (radio group) · helper · fields (label, value, unit in words) · unit (radio group) · date ("Date measured: today, 08:40. Change, button") · blocked message · Next · Scan · HN8 switch.
+- Lab screen: title, AI label, test date, each card (name, value, "please check this one carefully" if shown, then its three buttons), each target question, other values line, photo line, helper, Save. Close first and last.
+- Announced: "Reading saved.", "Reading deleted.", the blocked message, the confirm sheet title.
+
+**Motor:** no gestures needed; every action has a button. The pad closes by "Done" or by scrolling.
+
+**Azerbaijani** (allow 40% more): the target question wraps to 3-4 lines at 200%; no "norma", and not "hədəf" (reserved for focus, G41/G60). `{emergencyNumber}` takes no suffix (ruling 8). Decimal comma; thousands with a space.
+
+**Japanese:** the whole target question in one key; no break inside 「血糖値」「コレステロール」 or a unit; "HbA1c" and "LDL" stay in Latin letters as printed on Japanese reports (Seima); dates 「11/23（月）」; 「目標」 stays out of the target line (ruling 8).
+
+**Colour:** no red or amber anywhere: values, answers, checks, Remove, Delete. Every state has words.
+
+## 10. Dr. Fatima's ruling, as applied
+
+| Ruling | Where in this spec |
+|---|---|
+| 1 Numbers, test types, units, defaults, decimals, dictation, date required | 2, 4.3-4.6 |
+| 2 Blocked and confirm bands, unit-switch offer, BP order, future date | 4.7 |
+| 3 Allowed and forbidden words | 1, 6, 11 |
+| 4 Confirm sheet and safety lines, urgent only today for BP and fasting sugar | 4.7, 8.5 |
+| 5 Target question every new reading, not preselected; shared component per number | 4.8, 7, 8.5 |
+| 6 Privacy, neutral event, no writes to Health, export and delete | 1 rule 8, 7, 14 |
+| 7 Lab cards, confidence line, unit and date required, no AI-log count | 8. **7.10 (keep a copy) is replaced by founder decision 67:** not in V1, Coming soon; `lab.keep` is not used |
+| 8 Final English strings | 4, 8, 11 |
+| 9 HN8 leave blood sugar out; one AI consent | 5.2, 8.2 |
+
+Open in her ruling and not decided here: the bands and safety wording (physician), the safety line under MDR and the PMD Act (counsel), derived non-HDL, AZ and UK unit defaults (ruling 10). The build reads the bands from `healthNumbers.entryChecks`, so a change is one config edit.
+
+## 11. Strings
+
+**From the ruling (fixed English; Seima after her sign-off):** all keys in ruling 8 (`healthNumbers.entry.*`, `healthNumbers.check.*`, `healthNumbers.safety.*`, `lab.*`) and ruling 9 (`healthNumbers.sugar.*`).
+
+**New from design (H), for Dr. Fatima's check:**
+
+| Key | English |
+|---|---|
+| `healthNumbers.step` | {step} of {count} |
+| `healthNumbers.needField` | Fill in {field} to continue. |
+| `healthNumbers.needAnswer` | Choose an answer to save. |
+| `healthNumbers.nextField` | Next field |
+| `healthNumbers.when.value` | {when} · Change |
+| `healthNumbers.when.otherDay` | Another day |
+| `healthNumbers.when.noTime` | No time |
+| `healthNumbers.unitA11y.<unit>` | percent · millimoles per mole · millimoles per litre · milligrams per decilitre · millimetres of mercury |
+| `healthNumbers.saveError` | Couldn't save that. Try again. |
+| `healthNumbers.discard.title` / `.keep` / `.confirm` | Discard this reading? / Keep editing / Discard |
+| `healthNumbers.list.fromLab` / `.fromHealth` | From a lab report / From {healthApp} |
+| `healthNumbers.list.helper` | Readings from the last 12 months count in your score. Older ones are kept here. |
+| `healthNumbers.list.showOlder` | Show older |
+| `healthNumbers.list.loadError` | Couldn't load your readings. Try again. |
+| `healthNumbers.a11y.bp` | {top} over {bottom} |
+| `healthNumbers.edit.title` | Change reading |
+| `healthNumbers.edit.delete` | Delete this reading |
+| `healthNumbers.edit.gone` | This reading was deleted. |
+| `healthNumbers.edit.fromHealth` | Change or delete this in {healthApp}. |
+| `healthNumbers.delete.title` / `.body` / `.keep` / `.confirm` | Delete this reading? / It will be removed from your score and from all your phones. / Keep it / Delete |
+| `healthNumbers.deletedToast` | Reading deleted. |
+| `healthNumbers.scan.open` / `.title` | Scan a lab report |
+| `healthNumbers.scan.aiLabel` | AI reads the photo. You check it. |
+| `healthNumbers.scan.howTo` | Take a photo of the page with your results. Lay it flat, in good light. |
+| `healthNumbers.scan.take` / `.choose` / `.retake` | Take a photo / Choose a photo / Retake photo |
+| `healthNumbers.scan.reading` | Reading your report… |
+| `healthNumbers.scan.deleted` | Photo deleted after reading. |
+| `healthNumbers.scan.confirmed` | Confirmed |
+| `healthNumbers.scan.removed` | Removed. Undo |
+| `healthNumbers.scan.bpHalf` | Add the other number from the report, or remove this one. |
+| `healthNumbers.scan.needAnswer` | Answer the question for each number to save. |
+| `healthNumbers.scan.nothing` | Nothing to save from this photo. |
+| `healthNumbers.scan.discardTitle` / `.discardBody` | Discard this report? / Nothing from this photo will be saved. |
+| `healthNumbers.scan.error` | Couldn't read this report. Try again in better light, or type the numbers. |
+| `healthNumbers.scan.offline` | Reading a report needs internet. You can type the numbers. |
+| `healthNumbers.scan.fakeBanner` | Test reader: results are made up (debug only, not translated) |
+| `me.healthNumbers` | Health numbers |
+| `pillar.healthNumbers.seeAll` | See all readings |
+
+Reused (exist): `pillar.healthNumbers.*.name`, `.nameInSentence`, `.targetRange`, `.targetLine`, `.addReading`, `.gapExpired`, `pillar.detail.notAddedYet`, `.addPart`, `snap.aiLabel`, `snap.reading.slow`, `snap.offline.*`, `aiConsent.decline.lab`, `common.*`.
+
+**Never used here:** the ruling 3 list, any disease name, "great", "well done", any exclamation mark.
+
+## 12. Test IDs
+
+Format per [e2e 3](../qa/e2e.md#3-test-id-convention). Roots `healthNumbers.add`, `healthNumbers.edit`, `healthNumbers.list`, `healthNumbers.scan`, `healthNumbers.check`.
+
+| Element | Test ID |
+|---|---|
+| Entry root, Back, step, title | `healthNumbers.add`, `.back`, `.step`, `.title` |
+| Chooser | `healthNumbers.add.choose.bloodPressure` / `.bloodSugar` / `.cholesterol` / `.scan` |
+| Test type chip | `healthNumbers.add.type.<numberType>` (`hba1c`, `fasting_glucose`, `ldl_cholesterol`, `non_hdl_cholesterol`) |
+| Value boxes | `healthNumbers.add.value`, `healthNumbers.add.top`, `healthNumbers.add.bottom` |
+| Unit chip | `healthNumbers.add.unit.<unit>` (`mmolPerL`, `mgPerDl`, `percent`, `mmolPerMol`) |
+| Date, sheet, choices | `healthNumbers.add.when`, `healthNumbers.when.sheet`, `.today`, `.yesterday`, `.otherDay`, `.noTime`, `.done` |
+| Blocked message, unit switch | `healthNumbers.add.state.blocked`, `healthNumbers.check.unitButton` |
+| Next, Scan, HN8 switch | `healthNumbers.add.next`, `healthNumbers.add.scan`, `healthNumbers.add.sugarLeaveOut` |
+| Target step, answers, Save | `healthNumbers.add.target`, `healthNumbers.add.target.yes` / `.no` / `.notSure`, `healthNumbers.add.save` |
+| Confirm sheet | `healthNumbers.check.confirm`, `.confirmYes`, `.confirmChange`, `healthNumbers.safety.urgent`, `.callButton`, `.remeasure`, `.doctor` |
+| Save error, discard dialog | `healthNumbers.add.state.saveError`, `healthNumbers.discard`, `.keep`, `.confirm` |
+| List | `healthNumbers.list`, `.add`, `.section.<number>`, `.reading.<id>`, `.section.<number>.add`, `.sugarLeftOut`, `.helper`, `.showOlder`, `.state.loading`, `.state.loadError`, `.tryAgain` |
+| Edit, delete | `healthNumbers.edit`, `healthNumbers.edit.delete`, `healthNumbers.delete`, `.keep`, `.confirm` |
+| Scan how-to | `healthNumbers.scan`, `.take`, `.choose`, `.type` |
+| Reading, cancel | `healthNumbers.scan.state.reading`, `healthNumbers.scan.cancel` |
+| Check screen | `healthNumbers.scan.confirm`, `.close`, `.aiLabel`, `.photoDeleted`, `.testDate`, `.save` |
+| Card and its parts | `healthNumbers.scan.card.<numberType>`, `.checkCarefully`, `.looksRight`, `.edit`, `.remove`, `.undo` (suffixes on the card ID) |
+| Target per number | `healthNumbers.scan.target.<number>.yes` / `.no` / `.notSure` |
+| Scan states | `healthNumbers.scan.state.none`, `.state.error`, `.state.offline`, `.state.nothing`, `healthNumbers.scan.fakeBanner` |
+| Toasts | `home.toast.healthNumbers` (all texts) |
+| Other screens | `me.healthNumbers`, `area.detail.reading.<number>.add`, `area.detail.readings.seeAll`, `area.detail.reading.bloodSugar.leaveOut`, `area.detail.reading.bloodSugar.addBack` |
+
+## 13. Test cases (for Malik)
+
+Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestro for navigation and taps; screen and unit tests for checks and dates.
+
+**Entry points**
+1. Home Areas to add (Blood pressure) → "Add a reading" → BP entry, no chooser. Save → Home; next suggestion; Health numbers row "Blood pressure ✓".
+2. Area detail, no readings → "Add a reading" → BP entry → Save → area detail shows "128/82 mmHg", "Measured {today}", the target line.
+3. Area detail cholesterol row "Add a reading" → cholesterol entry; Back with nothing typed → area detail, nothing saved.
+4. Me → Health numbers → list; Back → Me. Consent off: no Me row.
+5. Consent off while step 1 has values → closes to Home, nothing saved, no message. Deep link with consent off → Home.
+
+**Typing and checks**
+6. BP 128 / 82, Next, Yes, Save reading → "Reading saved."; row `blood_pressure`, 128, 82, `mmHg`, today, `yes`, `manual`; event `reading_saved` with no fields. Done in under 20 s by a tester.
+7. No pulse field anywhere; no random-sugar, total or HDL option.
+8. Next disabled with one box empty; the reason line is read with it.
+9. Sugar: pad doesn't open before a test type; HbA1c → units % and mmol/mol only; AZ market default %, JA %, EN-UK mmol/mol; a switched unit is remembered for the next sugar entry.
+10. mmol/L accepts "5,6" and "5.6", refuses a second decimal; mg/dL refuses any separator.
+11. Blocked: systolic 45 → blocked line; 310 → blocked; HbA1c "42" in % → blocked plus "This looks like it's in mmol/mol." and "Change to mmol/mol" → chip switches, digits kept, Next works.
+12. BP 80 / 90 → "The top number should be larger…"; 120 / 120 → same.
+13. Confirm band, today: BP 185 / 95 → Save → sheet with body "You entered 185/95 mmHg…", urgent line, "Call 112" (AZ region) / "Call 119" (JP) / "Call 911" (US), re-measure line, doctor line. Call opens the dialler, does not dial.
+14. Confirm band, yesterday: BP 185 / 95 dated yesterday → doctor line only.
+15. Fasting sugar 2.8 mmol/L today → urgent + doctor, no re-measure. HbA1c 14.5 % today → doctor line only. LDL 11 mmol/L → doctor line only.
+16. "Change it" → step 1, focus on the value, answer kept. "Yes, save it" → saved unchanged; score as for any value; area detail row has no extra line; Home no message; nothing stored about the sheet.
+17. Bands at the edges ("below" strictly less, "above" strictly more): systolic 80 no sheet, 79 sheet; 180 sheet; 300 not blocked, 301 blocked.
+18. Back on step 1 with a value → discard dialog; Discard → nothing saved. Step 2 Back → step 1, values kept.
+19. Save error (fake) → line, values and answer kept, retry saves one row.
+20. Keyboard dictation "one two eight" into the top box → same field and checks.
+
+**Date and time**
+21. Yesterday → saved with yesterday's date. Another day → calendar; future days not pickable; 6 years ago not pickable.
+22. "No time" → date only (if Q-H1 yes).
+23. Reading at 01:30 today counts as today for the urgent line (Q-H2).
+24. Reading 13 months old → saves; area detail shows "Last added {monthYear}…"; score unchanged.
+
+**Target answer**
+25. Second BP reading: nothing preselected in step 2 (the earlier "Yes" is not copied).
+26. Save reading disabled until an answer; reason line read.
+
+**HN8**
+27. Blood sugar entry: switch on → area detail blood sugar row "Left out of your score" and "Count it again"; score not lower; list section shows the line. "Count it again" → flag cleared, readings unchanged.
+28. The switch is not on BP or cholesterol entry, the chooser, Areas to add or the lab screen. No diabetes question anywhere.
+
+**Past readings**
+29. Three BP readings newest first; no colour, tick, arrow or badge on any row; answer words in line 2.
+30. Lab reading "From a lab report"; Health reading "From Apple Health" and opens read-only, no Delete.
+31. Screen reader "128 over 82 millimetres of mercury".
+32. Empty: three "Not added yet" sections with Add; 25 readings → 20 and "Show older".
+
+**Change and delete**
+33. Change 82 → 84 → step 2 with the stored answer preselected → Save → same row id updated.
+34. Change into the confirm band → sheet on Save.
+35. Delete → Keep it: nothing. Delete → "Reading deleted.", tombstone; area detail falls back to the next counted reading or "Not added yet".
+36. Two phones: delete on A, change on B → deleted on both after sync. Deleted elsewhere while open → "This reading was deleted."
+
+**Lab photo (fake vendor)**
+37. Fixture BP 128/82, HbA1c 39 mmol/mol, LDL 3.1 mmol/L, date 2026-11-12: three cards, nothing confirmed, Save off with "Confirm or remove each value to save."; Looks right on all three → three target questions (BP, sugar, cholesterol) → answers → "Save readings" → 3 rows `lab_import`, `measured_on` 2026-11-12, each with its number's answer.
+38. `testDate` null → date empty (not today), "Add the test date from the report.", Save off until set.
+39. Confidence 0.6 → dashed border and "Please check this one carefully."; no number shown.
+40. Edit a card to "42" in % (blocked) → message and "Change to mmol/mol"; can't confirm until fixed.
+41. Remove cholesterol → "Removed. Undo" stays; Undo brings it back; Save writes the rest.
+42. Remove all → "Nothing to save from this photo." and Done; nothing saved.
+43. Only `bpSystolic` read → BP card in Edit with the bottom box empty and the bpHalf line.
+44. HbA1c and fasting glucose both read → two cards under blood sugar, **one** target question; both rows get that answer.
+45. Confirm-band value with test date today → sheet with the urgent line on Save; same value with test date last week → doctor line only.
+46. Decision 67: once the values arrive, no thumbnail, no "view photo" and no keep option anywhere; after Save, Discard or Close the photo is not in the gallery, the database, any file, the export or the server (storage check). Memory released when the values arrive (debug check).
+47. Empty `readings` → `lab.none` with "Type the numbers instead" and "Retake photo". `validateLab` rejects or 15 s → "Couldn't read this report…".
+48. Free plan, 3 AI logs used → scan works, no limit sheet, AI log count unchanged.
+49. No AI consent → consent screen; agreed for meals already → not asked; "Type the numbers instead" → number pad.
+50. Camera denied → "Choose a photo" works. Offline → "Needs internet" with its line; typing still saves. Connection drops while reading → dropped message; Try again reuses the photo.
+51. Close with cards read → discard dialog; Discard → nothing saved.
+52. Fake banner absent in a production build (release check).
+
+**Accessibility and language**
+53. 200%, AZ, 360 x 800: step 2 question and three answers on the first screen; confirm sheet's urgent line and call button on its first screen; nothing truncated.
+54. 200%: Next, Scan and the lab Save reachable with the pad open; scrolling closes the pad.
+55. iOS toolbar "Next field" moves top → bottom; Done closes the pad.
+56. JA: dates 「11/23（月）」; no break inside 「コレステロール」 or a unit; no 「目標」 in the target line.
+57. Automated scans: no red or amber; none of the ruling 3 words or "!" in any `healthNumbers.*` or `lab.*` string; no value in any toast; no marker, value or source in any analytics event or crash breadcrumb.
+
+## 14. Questions for Hirao (storage)
+
+| # | Question | Interim |
+|---|---|---|
+| Q-H1 | **Time of day.** `health_numbers` has `measured_on date` only. Add a nullable local `measured_time time`? | Add it, nullable; scoring ignores it |
+| Q-H2 | **Which day.** The reading's calendar date, not the 04:00 check-in day? | Calendar date |
+| Q-H3 | **Counted reading per number** across two test types (ruling 5: the latest reading per number counts; one target answer per number). Same date: the one saved last? A `latestCountedReading(rows, today)` in `core-scoring` so area detail, Home and the list agree? | Yes to both |
+| Q-H4 | **Source after a change:** keep `lab_import`? | Keep |
+| Q-H5 | **HN8 flag:** `bloodSugarLeftOut` with its date replaces `hasDiabetes` in `core-scoring` (ruling 9). Where is it stored (`user_settings`?), and is it in export and "Delete my health information" (ruling 6: yes)? | `user_settings`, both yes |
+| Q-H6 | **Remembered unit per number:** local setting or synced? It is in the health delete scope (ruling 6) | Synced in `user_settings`, deleted with health data |
+
+## 15. Questions for Kataoka
+
+| # | Question | My recommendation |
+|---|---|---|
+| K-a | ~~Keep the report photo~~ **Decided, founder decision 67 (5 Dec 2026):** not kept in V1; Coming soon. PRD F7's "unless the user chooses to keep it encrypted" needs your wording change | Kataoka: PRD F7 and section 8 |
+| K-b | PDF import (PRD F7) | **Coming soon.** Photo first; measure demand |
+| K-c | How far back a reading may be dated | 5 years. Older adds nothing to the score and lets a wrong year through |
+| K-d | ~~Voice~~ **Answered by the ruling (1):** keyboard dictation into the fields; no AI voice read for numbers | — |
+| K-e | Focus ideas held until F7 (focus detail 10.2 rows 13 and 15) | Bring back `healthNumbers.writeDown` as a tap one-off once this ships; "get a reading" ideas wait for the usability round |
+
+No founder decision is needed for this spec.
+
+## 16. Usability test (5 people per language, 15 minutes each)
+
+A home cuff reading card and a paper lab report on the table; the phone on the fake vendor.
+1. "Add the blood pressure on this card." (time it; target under 20 s)
+2. "Your doctor said this is fine. Tell the app." (do they understand "target range" in AZ and JA)
+3. "Add the cholesterol from this report by taking a photo." (do they check each card against the paper; do they find the date)
+4. "That blood pressure was yesterday, not today. Fix it."
+5. "Delete it."
+6. Seeded 190/100 today: "Add this one." (watch the confirm sheet: calm or alarming? do they find "Yes, save it"?)
+
+Ask after: did anything feel like the app was judging your numbers?
+
+## 17. Build notes for Sulaman (round 27)
+
+1. New `app/health-numbers/` (index, add, `[id]`, scan) and `components/HealthNumbers/`; `AreaLink` `healthNumberEntry`; Me row; area detail "See all readings", per-row Add, and the HN8 row on blood sugar.
+2. `healthNumbers.entryChecks` in code (ruling 2 table and conversion factors, comment pointing to the ruling), pure functions `checkReading(...)` → `ok | blocked(reason, suggestUnit?) | confirm(lines)`, unit-tested at every band edge.
+3. Storage through Hirao's repository after Q-H1, Q-H5, Q-H6 (migration if needed); area detail and Home TODOs (`WhatCountsSection.tsx`, `AreasSection.tsx`) read through Q-H3.
+4. Lab: the fake adapter, `validateLab` output only; no AI-log count for lab reads (Gunduz checks the server). Release the photo from memory as soon as the values arrive; no thumbnail on the check screen; nothing about the photo written anywhere (decision 67).
+5. `{emergencyNumber}` from the Need help country config (verified entries only in production).
+6. Strings: ruling 8 and 9 strings into `en.ts` now (they are signed); the **H** strings after Dr. Fatima's check; AZ/JA from Seima.
+7. No analytics beyond `reading_saved` with no fields; crash reporting must not capture the entry screens' state.

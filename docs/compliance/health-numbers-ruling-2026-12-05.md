@@ -1,0 +1,239 @@
+# Health numbers (F7): ruling of 5 Dec 2026 (Dr. Fatima)
+
+| | |
+|---|---|
+| For | Round 27, F7 health numbers entry (number pad) and lab photo import |
+| Asked by | Kataoka (PM) |
+| Builds on | [PRD F7](../product/prd.md), [scoring spec 6.5](../scoring/scoring-spec.md), [area detail 10](../design/pillar-detail.md#10-health-numbers), [Home: Areas to add flows](../design/home-and-pillars.md#areas-to-add-flows), [compliance 2.2, 2.3, 3, 5](compliance.md), [intended purpose](intended-purpose.md), [advisor brief item 8](advisor-brief.md), `packages/core-ai-extraction/src/lab.ts` and `taxonomy.ts`, `packages/core-scoring` (`scoreHealthNumbers`) |
+| Status | Ruling for the build. Items marked **(physician)** need the clinical advisor; **(counsel)** need a qualified lawyer; **(verify)** needs a source check |
+
+This is guidance, not legal or medical advice. The entry bands in section 2 are data-quality and safety bands, not clinical ranges, and a licensed physician must sign them off before an external beta.
+
+## 1. What is in Version 1, and in which units
+
+| Number | Accepted in V1 | Not accepted in V1 | Units |
+|---|---|---|---|
+| Blood pressure | Top and bottom numbers (systolic and diastolic), whole numbers | Pulse, averages, home-monitor series | mmHg in every market |
+| Blood sugar | **HbA1c** or **fasting** blood sugar (scoring 6.5) | Random or after-meal blood sugar, continuous-monitor readings | Fasting: mg/dL or mmol/L. HbA1c: % (NGSP) or mmol/mol (IFCC) |
+| Cholesterol | **LDL** or **non-HDL** cholesterol (scoring 6.5) | Total cholesterol, HDL, triglycerides (not stored, not read from lab reports) | mg/dL or mmol/L |
+
+**Why random glucose is out.** A doctor's target refers to a fasting value or HbA1c, so "in the target range your doctor gave you" has no meaning for a random reading. Repeated home-meter readings are also disease self-management (monitoring), which is outside our intended purpose ([intended purpose](intended-purpose.md): "not intended for ... monitoring"; MDCG 2019-11 Rev.1).
+
+**Why total and HDL are out.** Scoring 6.5 uses LDL or non-HDL (as in Life's Essential 8, Lloyd-Jones, Circulation 2022, which uses non-HDL). Keeping values we don't use breaks data minimisation (GDPR Art. 5(1)(c)). The app **does not calculate** non-HDL from total minus HDL in V1: the result would be a number the user never saw on the report and may have no target for **(physician: confirm, or allow the derivation later with the user confirming it)**. `labMarkers` already matches this.
+
+**Default units (by the app's market, not by language). The user can always switch, and the choice is remembered per number.**
+
+| Market | Fasting blood sugar | Cholesterol | HbA1c |
+|---|---|---|---|
+| Azerbaijan | mmol/L | mmol/L | % |
+| Japan | mg/dL | mg/dL | % (NGSP, used in Japan since 2012) |
+| English, phone region US | mg/dL | mg/dL | % |
+| English, phone region UK | mmol/L | mmol/L | mmol/mol |
+| English, any other region | mmol/L | mmol/L | % |
+
+**(verify)** the Azerbaijani default with the native reviewer (post-Soviet labs usually print mmol/L) and the UK HbA1c default (IFCC mmol/mol since 2011, often with %).
+
+**Rules for units:**
+- Store the value **and the unit as entered** (or as printed). Never convert silently. Display as entered ([area detail 10](../design/pillar-detail.md#10-health-numbers): "as entered, with its unit").
+- Conversion happens in code only, to run the checks in section 2: glucose mg/dL = mmol/L × 18.0; cholesterol mg/dL = mmol/L × 38.67; HbA1c mmol/mol = (% − 2.15) × 10.929.
+- Decimals: mmol/L to one decimal place, mg/dL and mmHg whole numbers, HbA1c % to one decimal place, mmol/mol whole numbers.
+- **Voice** in V1 means the keyboard's dictation into the same fields, with the same checks. No AI voice read for numbers.
+- Every reading needs a **measurement date** (no future dates). A date older than 12 months is saved but not counted (existing `pillar.healthNumbers.gapExpired`).
+
+## 2. Entry checks: block vs ask to confirm
+
+Two kinds of check, in this order:
+1. **Blocked** (impossible, or almost always a typing or unit mistake): the reading can't be saved. If the value fits the **other** unit's accepted range, the app offers the unit switch instead of the plain error (for example, HbA1c "42 %" offers "Change to mmol/mol").
+2. **Ask to confirm** (possible but unusual): a sheet asks the user to check the number. "Yes, save it" saves it unchanged. The score is the same as for any other value.
+
+| Number | Unit | Block below | Block above | Confirm below | Confirm at or above |
+|---|---|---|---|---|---|
+| Systolic (top) | mmHg | 50 | 300 | 80 | 180 |
+| Diastolic (bottom) | mmHg | 20 | 200 | 45 | 120 |
+| Fasting blood sugar | mmol/L | 1.0 | 55.5 | 3.0 | 16.7 |
+| Fasting blood sugar | mg/dL | 18 | 1000 | 54 | 300 |
+| HbA1c | % | 3.0 | 20.0 | 4.0 | 14.0 |
+| HbA1c | mmol/mol | 9 | 195 | 20 | 130 |
+| LDL or non-HDL | mmol/L | 0.1 | 25.0 | 0.5 | 10.0 |
+| LDL or non-HDL | mg/dL | 4 | 965 | 20 | 385 |
+
+"Block below" and "Confirm below" mean strictly less than. "Block above" means strictly more than. Also blocked: a diastolic equal to or above the systolic; zero, negative or empty values; a future date. The 1000 mg/dL ceiling matches `maxLabValue` in `lab.ts`.
+
+**Where the bands come from (physician to confirm all of them):**
+- Systolic 180 or diastolic 120: the level at which ACC/AHA public guidance says to re-measure and seek care (Whelton et al., Hypertension 2018; the AHA "hypertensive crisis" page) **(verify that the 2025 AHA/ACC guideline keeps it)**.
+- Glucose under 3.0 mmol/L (54 mg/dL): ADA "level 2" hypoglycaemia (ADA Standards of Care, section 6) **(verify current year)**. Above 16.7 mmol/L (300 mg/dL): a common "contact your care team" level in patient materials **(physician)**.
+- HbA1c and cholesterol bands: outside the range almost all lab reports show, chosen to catch typing and unit mistakes. These numbers are not acute, so they never trigger the urgent line (section 4).
+
+**The bands are never shown to the user,** never named, and never used for anything except these two checks and the safety lines in section 4. They live in code as `healthNumbers.entryChecks` with a comment pointing here, not in `scoringConfig` (they are not scoring values).
+
+## 3. What the app may say about a reading
+
+**Allowed:** the value with its unit as entered, the measurement date, where it came from ("readings you added", "lab reports you added"), the user's own target answer, "Ask your doctor what your target is.", "Not counted in your score", and the points lines.
+
+**Not allowed, anywhere (app, notifications, export, store listing):** "high", "low", "normal", "abnormal", "elevated", "borderline", "optimal", "healthy range", "at risk", "good/bad reading"; any reference range, including the one printed on the lab report and its H/L flags; colours, icons or arrows tied to the value; comparison with a previous reading ("lower than last time"); disease names (glossary G59); any advice about medication.
+
+**Category labels like "high": no.** The legal reasons:
+- **EU and UK:** interpreting an individual's clinical values to label them is medical device software under MDR Art. 2(1) and MDCG 2019-11 Rev.1, Rule 11 (class IIa or higher). [compliance 2.1](compliance.md).
+- **Japan:** the PMD Act treats a program that assesses an individual's disease state or risk as SaMD **(counsel: Japan Q list)**.
+- **US:** FDA's revised General Wellness guidance (6 Jan 2026) is more permissive. Wellness products may display values and suggest that a professional's evaluation "may be helpful" when outputs fall outside normal ranges, as long as they name no disease. We follow the stricter EU and Japan line in every market, so one build fits all markets.
+
+**The wording we use:** "In the target range your doctor gave you: {Yes / No / Not sure}" (existing G60). The number is shown as it is, with nothing next to it.
+
+## 4. Very high or very low readings
+
+**Ruling:** at the "confirm" band the app shows a short safety line inside the confirm sheet. It is the **same sheet at both ends of the band**, it names no category or condition, and it does not change the score or the user's target answer. This is the only place where the number changes what the app shows. It is a safety net, not an interpretation. **(counsel: confirm this stays outside MDR Rule 11 and the PMD Act; the intended-purpose memo must list it, change control rule 2)**. **(physician: confirm the wording and bands.)**
+
+Which lines appear:
+
+| Reading | Measured today | Measured on an earlier day |
+|---|---|---|
+| Blood pressure or fasting blood sugar, in the confirm band | Urgent line + doctor line (BP also gets the re-measure line) | Doctor line only |
+| HbA1c or cholesterol, in the confirm band | Doctor line only | Doctor line only |
+
+- The urgent line shows only for **today's** readings. A three-week-old lab value isn't an emergency now, and "call 112" for it would cause alarm without helping.
+- `{emergencyNumber}` comes from the same per-country source as Need help ([need help 5](../design/need-help.md)): 112 in Azerbaijan and the EU, 119 in Japan (ambulance), 911 in the US, 999 in the UK. The call button opens the phone dialler; it never dials by itself.
+- The sheet never opens the crisis screen, and it is never repeated on Home, in notifications or on area detail. After saving, the reading row looks like any other.
+- The user's "Yes, it's in my doctor's target range" answer is not overridden. The app can't judge the range (compliance 2.2 rule 1); the safety line covers the risk.
+
+Exact English strings: section 8, keys `healthNumbers.check.*` and `healthNumbers.safety.*`.
+
+## 5. How readings affect the score
+
+**There is no change to the scoring rules.** Scoring spec 6.5 stands as written and `scoreHealthNumbers` already does this.
+- 1 point for a value measured in the last 12 months. The remaining points come from the target answer: Yes = full; No or Not sure = 0. The **value itself is never read by the engine** (spec principle 4).
+- Typed, lab-photo and Health-imported (F6) readings score the same. The latest reading per number counts. For blood sugar, HbA1c and fasting glucose share one component and one target answer, and so do LDL and non-HDL.
+- The target question is asked with **every new reading**, with no answer pre-selected. One of Yes, No or Not sure is needed to save; "Not sure" is always available. Copying an old answer onto a new reading could turn a stale answer into points.
+- A confirm-band reading saved with "Yes, save it" scores exactly like any other reading. Safety lines never add or remove points.
+- Diabetes: F7 must not add a diabetes question. Instead, everyone gets a "Leave blood sugar out of my score" choice (section 9, HN8).
+
+**Evidence for scoring "measured recently" plus the doctor's target, not the value:**
+- Life's Essential 8 includes blood pressure, blood glucose or HbA1c, and non-HDL cholesterol as health factors (Lloyd-Jones et al., Circulation 2022). That is why the pillar exists. Its cut-offs are clinical, so we don't use them ([clinical-regulatory review](../research/expert-reviews/clinical-regulatory.md)).
+- Knowing your numbers through regular checks: USPSTF recommends blood pressure screening for all adults, yearly from age 40 or at higher risk (grade A, JAMA 2021). It also recommends screening for prediabetes and type 2 diabetes at 35-70 with overweight (grade B, JAMA 2021). Japan's specific health check-ups (特定健診) are yearly at 40-74 (MHLW). These support the 12-month window.
+- Treated users aren't penalised (scoring 6.5; clinical review: "never penalise treatment").
+
+## 6. Privacy
+
+- **Category:** special-category health data (GDPR Art. 9; UK GDPR). In Japan it is special care-required personal information (要配慮個人情報): health check-up results are listed in the APPI Cabinet Order, Art. 2 **(verify the item number)**. In Azerbaijan it is special-category data **(counsel, Q17)**. In some US states it is consumer health data, for example Washington's My Health My Data Act **(counsel)**.
+- **Consent:** typed readings fall under the existing health-data consent (onboarding screen 3); no new consent is needed. Lab photos also need the existing AI-reading consent, which already names lab reports (compliance 3). It is asked on the first tap of "Scan a lab report", and "No" opens "Type the numbers instead".
+- **Storage and sync:** as in compliance 3.5 ("Health numbers and lab values": phone + EU backend, kept until the user deletes them). The photo goes to the AI vendor only for extraction and is deleted right after (target under 1 minute). The vendor gets the image and the app language only.
+- **No third parties:** no reading, marker name, unit or "lab import" fact goes to analytics, crash reporting or any SDK. Events use neutral names only (`reading_saved`, with no marker, value or source). Crash logs must not capture the entry screen's state.
+- **Apple Health / Health Connect:** V1 never writes readings to them. That keeps "Delete my health information" accurate (compliance 3, rule 4). Imported blood pressure is never used for advertising (Apple 5.1.3).
+- **Export:** include every reading with marker, value, unit as entered, measurement date, source (typed, lab report, Apple Health, Health Connect), target answer and date saved. No lab photo or file is in the export, because none is kept (decision 67). Nothing is added that the user can't see in the app: no bands, no check results, no AI confidence values. The same file protections apply as in the [export check of 2 Dec](export-privacy-check-2026-12-02.md).
+- **Delete my health information (and delete account):** all readings, target answers, the "leave blood sugar out" flag (section 9), any temporary photo or file from an unfinished lab read (deleted after commit with the retry flag), unfinished lab extractions and their in-memory results, the remembered unit choices, and scheduled reading reminders. This is already covered by `deleted.numbers` "including lab reports" (compliance 3, rule 4). Hirao adds the new tables to the delete transaction, and Malik adds a test.
+- **Lock screen and notifications:** yearly reading reminders never contain a value, marker result or date of a past reading ("Time to add a blood pressure reading" is the most allowed).
+
+## 7. Lab photo: what each value needs before it is saved
+
+1. **Consent first:** the AI-reading consent screen comes before the camera opens (existing rule).
+2. **Optional cover:** before the photo, a reminder that the user may cover their name (as `aiConsent.lab` already says). Recommended for minimisation; not required.
+3. **The AI returns only** `bpSystolic`, `bpDiastolic`, `hba1c`, `fastingGlucose`, `ldl`, `nonHdl`, each with value, printed unit and confidence, plus the test date (`lab.ts`). No reference ranges, no flags, no names, no other markers, no text. Anything else is rejected (compliance 5).
+4. **One card per value.** Each card shows the number name, the value and the unit **as printed**, the AI label "AI read this. Check it looks right." (glossary G48; EU AI Act Art. 50) and three actions: "Looks right", "Edit" and "Remove". Nothing is pre-confirmed. AI confidence is never shown as a number; values under 0.8 get the line "Please check this one carefully." (no colour).
+5. **A unit is always set.** If the printed unit isn't one we accept, the value isn't extracted and the user types it.
+6. **A test date is always set.** If the report's date wasn't found, the field is empty (never today by default) and Save stays off until it's filled. One date applies to all values from the report, and the user can edit it.
+7. **The same checks as typing (section 2).** Blocked values can't be confirmed until edited. Confirm-band values open the confirm sheet when "Looks right" is tapped, and the urgent line only shows if the test date is today.
+8. **Save is off until every card is "Looks right" or removed.** Then comes the target question, once per number (blood pressure, blood sugar, cholesterol).
+9. **Nothing found:** offer "Type the numbers instead". The photo is deleted either way.
+10. **The photo is never kept (decision 67, 5 Dec 2026).** It is used only to read the values, then deleted from the phone, our servers and the vendor, whether the user saves, edits, removes or closes. There is no "keep a copy" choice in V1. Keeping a copy is Coming soon and needs its own review: storage, export, delete and the consent text. **The consent's "How long" text and the PRD F7 acceptance line still say a file can be kept. They must drop that sentence before an external build (Halimat and Kataoka; wording only, minor version).**
+11. A lab read never counts toward the 3 free AI logs (PRD F7).
+
+**`aiConsent.more.howLong.body`, reviewed 5 Dec 2026 (Dr. Fatima; Halimat's PR #208 draft): approved with one change.** Lab import also takes PDFs, and a photo picked from the gallery stays in the gallery, so the sentence must cover files and say "copy". Use: "A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account." The rest of the paragraph is unchanged. **Version: minor.** Retention gets shorter and nothing new is processed, and no production grants exist yet (all are `0.1`). Seima may then change AZ and JA.
+
+## 8. Final English strings (for Halimat; Seima after this sign-off)
+
+Fixed English unless Halimat proposes a change; any change comes back to me. All are **N** (new) keys.
+
+**Entry**
+
+| Key | English |
+|---|---|
+| `healthNumbers.entry.bp.title` | Blood pressure |
+| `healthNumbers.entry.bp.top` | Top number (systolic) |
+| `healthNumbers.entry.bp.bottom` | Bottom number (diastolic) |
+| `healthNumbers.entry.sugar.title` | Blood sugar |
+| `healthNumbers.entry.sugar.which` | Which test is it? |
+| `healthNumbers.entry.sugar.hba1c` | HbA1c |
+| `healthNumbers.entry.sugar.fasting` | Fasting blood sugar |
+| `healthNumbers.entry.sugar.helper` | Only HbA1c or a fasting test counts here. Readings after eating aren't used. |
+| `healthNumbers.entry.chol.title` | Cholesterol |
+| `healthNumbers.entry.chol.which` | Which value is it? |
+| `healthNumbers.entry.chol.ldl` | LDL cholesterol |
+| `healthNumbers.entry.chol.nonHdl` | Non-HDL cholesterol |
+| `healthNumbers.entry.chol.helper` | Use the LDL or non-HDL value from your report. Total and HDL cholesterol aren't used. |
+| `healthNumbers.entry.unit` | Unit |
+| `healthNumbers.entry.date` | Date measured |
+| `healthNumbers.entry.save` | Save reading |
+| `healthNumbers.entry.saved` | Reading saved. |
+| Target question | Existing `pillar.healthNumbers.targetRange` "Is it in the target range your doctor gave you?" with Yes · No · Not sure |
+
+**Checks (section 2)**
+
+| Key | English |
+|---|---|
+| `healthNumbers.check.blocked` | This doesn't look like a {number} reading. Check the number and the unit. |
+| `healthNumbers.check.unit` | This looks like it's in {unit}. |
+| `healthNumbers.check.unitButton` | Change to {unit} |
+| `healthNumbers.check.bpOrder` | The top number should be larger than the bottom number. Check both. |
+| `healthNumbers.check.futureDate` | The date can't be in the future. |
+| `healthNumbers.check.confirmTitle` | Please check this reading |
+| `healthNumbers.check.confirmBody` | You entered {value} {unit}. Is that right? |
+| `healthNumbers.check.confirmYes` | Yes, save it |
+| `healthNumbers.check.confirmChange` | Change it |
+
+**Safety lines (section 4, inside the confirm sheet only)**
+
+| Key | English | When |
+|---|---|---|
+| `healthNumbers.safety.urgent` | If you feel unwell now, call {emergencyNumber}. | BP or fasting sugar, measured today |
+| `healthNumbers.safety.callButton` | Call {emergencyNumber} | With the urgent line |
+| `healthNumbers.safety.remeasure` | If you measured it just now, rest for 5 minutes and measure again. | BP, measured today |
+| `healthNumbers.safety.doctor` | If you have questions about this reading, talk to your doctor. | Every confirm sheet |
+
+**Lab photo (section 7)**
+
+| Key | English |
+|---|---|
+| `lab.coverName` | You can cover your name before you take the photo. |
+| `lab.confirm.title` | Check what AI read |
+| AI label | Existing G48 "AI read this. Check it looks right." (no new key) |
+| `lab.confirm.looksRight` | Looks right |
+| `lab.confirm.edit` | Edit |
+| `lab.confirm.remove` | Remove |
+| `lab.confirm.checkCarefully` | Please check this one carefully. |
+| `lab.confirm.date` | Test date |
+| `lab.confirm.dateMissing` | Add the test date from the report. |
+| `lab.confirm.saveHelper` | Confirm or remove each value to save. |
+| `lab.confirm.save` | Save readings |
+| `lab.confirm.otherValues` | Other values on the report aren't read or kept. |
+| `lab.none` | We couldn't find blood pressure, blood sugar or cholesterol on this report. You can type the numbers instead. |
+| `lab.none.button` | Type the numbers instead |
+| `lab.notKept` | The photo is deleted once the numbers are read. |
+
+**For Seima:** "high", "low", "normal" and their AZ and JA forms (glossary forbidden list, line 276) must not appear in any of these, including the unit and test names. Keep 「目標」 out of the target line (area detail 14). `{emergencyNumber}` is a plain number and takes no suffix in Azerbaijani.
+
+## 9. Answers to Kataoka's story questions (stories/health-numbers.md, PR #206)
+
+**HN8: "Leave blood sugar out of my score": yes, offered to everyone, with no reason asked.**
+- This is advisor item 8's proposal, minus the optional reason. A reason such as "My doctor manages this" would come close to recording a diagnosis, so we don't ask it (GDPR Art. 5(1)(c); compliance 2.2 rule 7). Store only a flag, `bloodSugarLeftOut = true`, with its date.
+- Anyone may use it, for any reason. The app never asks "Do you have diabetes?" and never suggests the choice from a reading.
+- Effect: the blood sugar component is **unmeasured**, not zero (spec principle 2), so leaving it out never lowers the score. Turning it back on is one tap; saved readings stay.
+- Where: on the blood sugar row in area detail and at the bottom of the blood sugar entry screen. It is not offered in Areas to add.
+- Engine: `hasDiabetes` in `packages/core-scoring` (`types.ts`, `pillars.ts`) should become this flag (Hirao). The behaviour is the same, but no diagnosis field exists anywhere. Scoring spec 6.5's "users who say they have diabetes" line changes with advisor item 8. Until the advisors sign off, this is acceptable for internal builds.
+- The flag is health data: it is covered by export and by "Delete my health information".
+- Strings: `healthNumbers.sugar.leaveOut` "Leave blood sugar out of my score"; `healthNumbers.sugar.leaveOutHelper` "Your score is then worked out without it. It won't go down."; `healthNumbers.sugar.leftOut` (row state) "Left out of your score"; `healthNumbers.sugar.addBack` "Count it again".
+
+**Lab photo and the AI reading consent: yes, it needs it, and the existing consent already covers it.** The `ai_logging` consent names lab reports in its intro, the `aiConsent.lab` paragraph and the statement ("lab reports, which can show health information", [snap-confirm 15](../design/snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026)). The lab flow uses the same vendor, region and zero retention. So:
+- A user who has already agreed to meal reading is **not asked again** for lab photos. A user who hasn't is shown the same consent on the first tap of "Scan a lab report". Its secondary button is "Type the numbers instead" (`aiConsent.decline.lab`), and it opens the number pad.
+- The health-data consent comes first (decision 44). Turning AI reading off stops lab photos too (`me.privacy.aiOff.body` already says so).
+- A separate lab consent is needed only if the lab route uses a different vendor, region, retention or purpose. That would be a major version of `ai_logging` (compliance 3). Snap-confirm open question 9 ("one AI consent or two") is answered as one, **subject to counsel** (verify).
+
+## 10. Open items
+
+| # | Item | Owner |
+|---|---|---|
+| 1 | Entry and confirm bands (section 2), the 16.7 mmol/L glucose level, and the safety wording (section 4) | **Physician** (clinical advisor) |
+| 2 | Is the confirm-band safety line outside MDR Rule 11 and the PMD Act? Add it to the intended-purpose memo | **Counsel** (EU Q list, Japan Q list); Dr. Fatima updates `intended-purpose.md` after the answer |
+| 3 | Allow a derived non-HDL (total minus HDL, confirmed by the user) later? | **Physician** |
+| 4 | Default units for Azerbaijan and the UK | Seima / native reviewer (verify) |
+| 5 | APPI Cabinet Order item for check-up results; Washington MHMDA applicability | **Counsel** |
+| 6 | "Leave blood sugar out of my score" (section 9) replaces the diabetes rule once advisor item 8 is signed off | Advisors; Kataoka updates scoring spec 6.5 |
+| 7 | One AI consent for meals and lab reports (section 9) | **Counsel** |
