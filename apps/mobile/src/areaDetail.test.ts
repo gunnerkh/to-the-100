@@ -43,6 +43,8 @@ const context = (overrides: Partial<NextStepContext>): NextStepContext => {
     ageYears: 55,
     wheelchair: false,
     typicalDay: null,
+    hasRecentSteps: false,
+    alcoholCaution: false,
     focus: null,
     ...overrides,
   }
@@ -140,6 +142,18 @@ describe('nextStepFor (section 5)', () => {
     expect(nextStepFor(context({ pillar: full }))).toEqual({ kind: 'allPoints', points: 15, addPart: null })
     expect(nextStepFor(context({}))).toMatchObject({ kind: 'idea', idea: { id: 'activity.walkAfterDinner' } })
     expect(nextStepFor(context({ wheelchair: true }))).toMatchObject({ kind: 'idea', idea: { id: 'activity.moveEveryHour' } })
+  })
+
+  it('Dr. Fatima 5.4: for the daily-drinking group the Alcohol next step is the smaller glass, never the alcohol-free day', () => {
+    const alcohol = pillarResult({ id: 'alcohol', weight: 6, earned: 2, available: 6, components: [part('drinksPerWeek', 6, 2)] })
+    expect(nextStepFor(context({ pillar: alcohol }))).toMatchObject({ kind: 'idea', idea: { id: 'alcohol.oneMoreFreeDay' } })
+    expect(nextStepFor(context({ pillar: alcohol, alcoholCaution: true }))).toMatchObject({ kind: 'idea', idea: { id: 'alcohol.smallerGlass' } })
+  })
+
+  it('focus-detail 10.3: the steps idea only with a recent step total', () => {
+    const lowSteps = pillarResult({ components: [part('steps', 8, 2), part('activeMinutes', 5, 3), part('sitting', 1, 0.5), part('tv', 1, 0.5)] })
+    const ideas = (hasRecentSteps: boolean) => nextStepFor(context({ pillar: lowSteps, hasRecentSteps, focus: { pillar: 'activity', action: 'activity.walkAfterDinner', actionKey: null, daysDone: 0, target: 5 } }))
+    expect(ideas(false)).not.toMatchObject({ idea: { id: 'activity.steps' } })
   })
 
   it('offers no Body idea in a low BMI band (F3)', () => {

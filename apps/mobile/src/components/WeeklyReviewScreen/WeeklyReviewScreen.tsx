@@ -8,6 +8,7 @@ import { AccessibilityInfo, ActivityIndicator, BackHandler, findNodeHandle, Styl
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
   useCheckIn,
+  useFocusOffer,
   useIsOffline,
   useMealLogs,
   useOnboarding,
@@ -276,6 +277,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
+  const focusOffer = useFocusOffer()
   const pickerInput: FocusPickerInput | null = result
     ? {
         result,
@@ -284,7 +286,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         dismissed: dismissedPillarsFor(weekly.data.focus, week.focusWeekStart),
         fallbackPillar: fallbackFocusPillar(answers),
         typicalDay: weekly.data.typicalDay,
-        wheelchair: answers.profile.wheelchair === true,
+        offer: focusOffer,
         hasActiveQuitPlan: quitMode,
       }
     : null

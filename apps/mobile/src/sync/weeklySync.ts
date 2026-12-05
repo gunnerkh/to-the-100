@@ -85,6 +85,8 @@ export type FocusSyncRecord = SyncMetadataFields & {
   action: string | null
   progressDays: number
   dismissedPillars: FocusPillar[]
+  /** The first day that counts after a change of focus, "YYYY-MM-DD"; null: the whole week counts. */
+  countsFrom: string | null
 }
 
 /** The repositories sync writes through. The stored shapes are wider (any pillar text); pulls are checked here. */
@@ -157,7 +159,7 @@ export const toFocusSyncRecord = (record: SyncRecord): FocusSyncRecord | null =>
   const fields: Record<string, unknown> = record
   const weekStart = dayOrNull(fields.weekStart)
   if (!weekStart) return null
-  if (record.deleted) return { ...metadata(record), weekStart, pillar: null, action: null, progressDays: 0, dismissedPillars: [] }
+  if (record.deleted) return { ...metadata(record), weekStart, pillar: null, action: null, progressDays: 0, dismissedPillars: [], countsFrom: null }
   const action = stringOrNull(fields.action)
   if (!action || !isOneOf(focusPillars, fields.pillar)) return null
   const dismissed = Array.isArray(fields.dismissedPillars)
@@ -170,5 +172,7 @@ export const toFocusSyncRecord = (record: SyncRecord): FocusSyncRecord | null =>
     action,
     progressDays: Math.min(focusWeekMaxDays, Math.max(0, Math.round(finiteOrNull(fields.progressDays) ?? 0))),
     dismissedPillars: dismissed,
+    // The first day that counts after a change of focus (architecture 5.3.6); a server without the column sends nothing.
+    countsFrom: dayOrNull(fields.countsFrom),
   }
 }

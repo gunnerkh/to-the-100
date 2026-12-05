@@ -1,5 +1,6 @@
 // Test helper only: nothing in the app imports this file.
 import {
+  createFocusDaysRepository,
   createFocusRepository,
   createPeriodicAnswersRepository,
   createWeeklyAnswersRepository,
@@ -9,8 +10,9 @@ import {
 } from '@tothe100/platform-storage'
 import type { ReactNode } from 'react'
 import { createMemoryCheckInStore } from './checkInTestHarness'
-import { CheckInProvider, WeeklyReviewProvider } from './components'
+import { CheckInProvider, FocusDaysProvider, WeeklyReviewProvider } from './components'
 import { healthConsentPurpose } from './consts'
+import { createFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import type { OnboardingServices } from './hooks'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
@@ -27,6 +29,8 @@ export type WeeklyReviewSetup = {
   services?: Partial<OnboardingServices>
   // Runs on the database before the providers open it (seed weekly rows, focus, state).
   seed?: (db: SqlDatabase) => Promise<void>
+  // Replaces the real focus_days repository (a store that fails, for the error states).
+  focusDaysStore?: FocusDaysStore
 }
 
 // Sunday 29 November 2026, 15:00 (a review day for the default review day, Sunday). Onboarding on 20 November.
@@ -42,6 +46,7 @@ export const setUpWeeklyReview = async ({
   language = 'en',
   services: serviceOverrides = {},
   seed,
+  focusDaysStore,
 }: WeeklyReviewSetup = {}) => {
   const db = await openTestDatabase()
   if (seed) await seed(db)
@@ -71,12 +76,16 @@ export const setUpWeeklyReview = async ({
   }
   const pullFromOtherPhone = () => listeners.forEach((listener) => listener())
   const store = createWeeklyReviewStore(repositories, { now: () => now, newId: () => `w-${(ids += 1)}`, onExternalChange })
+  const focusDaysRepository = createFocusDaysRepository(db)
+  const focusDays = focusDaysStore ?? createFocusDaysStore(focusDaysRepository, { now: () => now, newId: () => `d-${(ids += 1)}`, onExternalChange })
   const Providers = ({ children }: { children: ReactNode }) => (
     <OnboardingTestProviders repository={repository} services={services} language={language}>
       <WeeklyReviewProvider openStore={async () => store}>
-        <CheckInProvider openStore={async () => checkInStore}>{children}</CheckInProvider>
+        <CheckInProvider openStore={async () => checkInStore}>
+          <FocusDaysProvider openStore={async () => focusDays}>{children}</FocusDaysProvider>
+        </CheckInProvider>
       </WeeklyReviewProvider>
     </OnboardingTestProviders>
   )
-  return { db, repositories, checkInStore, onboardingRepository: repository, Providers, pullFromOtherPhone }
+  return { db, repositories, focusDaysRepository, checkInStore, onboardingRepository: repository, Providers, pullFromOtherPhone }
 }
