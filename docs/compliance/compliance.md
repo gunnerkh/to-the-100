@@ -39,6 +39,8 @@ The app must stay outside medical-device rules in every market. That depends on 
 6. **No treatment claims.** The quit plan is "quit plan" and "smoke-free days", never "treatment", "therapy" or "cure".
 7. **No diagnosis-based personalisation** in Version 1 (for example, users who report diabetes are not scored on blood sugar).
 
+**Health numbers (F7), ruling of 5 Dec 2026 ([full text](health-numbers-ruling-2026-12-05.md)):** V1 takes blood pressure (mmHg), HbA1c or fasting blood sugar, and LDL or non-HDL cholesterol, stored as entered with their unit. Entry bands block impossible values and ask the user to confirm unusual ones; the bands are never shown. A confirm sheet carries a neutral safety line (urgent only for blood pressure or sugar measured today), never a category. The value never affects the score. Everyone may leave blood sugar out of the score, with no reason or diagnosis stored. Lab photos use the existing AI-reading consent. **(Physician: bands and safety wording. Counsel: the safety line under MDR Rule 11 and the PMD Act, which must be added to the intended-purpose memo.)**
+
 ### 2.3 Wording rules (apply to app, store listing, website, ads)
 
 | Allowed | Not allowed |
