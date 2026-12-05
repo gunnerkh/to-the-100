@@ -27,7 +27,7 @@ Every item is a **must** unless it says "should". IDs are stable so Malik can ma
 | H2 | Their `sync_outbox` entries, parked ones included, and their pull cursors | Phone |
 | H3 | `profile.wheelchair` set to **unanswered (`NULL`)**, never "No"; Activity asks again before it scores steps | Phone and server |
 | H4 | Onboarding `mainFocus`, `reasons`, `reasonOther` (and any later voice transcript of them) | Phone (`onboarding_state.answers`) |
-| H5 | Lab report files kept outside SQLite (when F7 adds them), deleted after commit with a retry flag | Phone |
+| H5 | Lab report files kept outside SQLite: **none in Version 1** (founder decision 67, 5 Dec 2026: the lab photo is read, then discarded; keeping it is Coming soon). When it ships: deleted after commit with a retry flag. V1 still deletes unfinished lab extractions and their in-memory results | Phone |
 | H6 | Deleted pages: `wal_checkpoint(TRUNCATE)` and `VACUUM` after commit, `vacuumPending` if killed | Phone |
 | H7 | In-memory stores, caches and scheduled notifications that hold health content (check-in, meal log, weekly review, Home, focus nudges) | Phone |
 | H8 | Any product event whose name reveals a health fact (there should be none; the name test keeps it so) | Phone and server |
