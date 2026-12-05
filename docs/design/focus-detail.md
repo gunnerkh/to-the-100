@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build (round 26)**, 4 Dec 2026, round 25 (Halimat). **English copy waits for Dr. Fatima's written sign-off** (section 9, every row); Seima starts AZ/JA after that sign-off. The counting rule is Hirao's (round 25, H9); questions for him are in section 13 and the spec uses the interim answers written there until he confirms |
+| Status | **1.1**, 4 Dec 2026, round 26 (Halimat): section 10 settled with Kataoka (WR12): Hirao's `check` field, the targets table, the step idea; the alcohol idea reworded; both wait for Dr. Fatima's check. **1.0 for build (round 26)**, 4 Dec 2026, round 25 (Halimat). **English copy waits for Dr. Fatima's written sign-off** (section 9, every row); Seima starts AZ/JA after that sign-off. The counting rule is Hirao's (round 25, H9); questions for him are in section 13 and the spec uses the interim answers written there until he confirms |
 | Goal | Let someone mark this week's focus as done in one tap, see which days counted, fix a wrong tap, and change the focus, without ever feeling behind |
 | Entry points | Home focus card (`home.focus`); area detail "See your focus" (`area.detail.nextStep.seeFocus`); deep link `tothe100://focus` |
 | Related | [PRD F5](../product/prd.md), [story WR11](../product/stories/weekly-review.md#wr11-count-my-focus-days), [weekly review team decision K6](weekly-review.md#team-decisions), [weekly review 8 and 8.1](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker) (focus picker, one-off ideas), [Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e), [area detail 5.3 and 13](pillar-detail.md#13-make-it-my-focus), [daily check-in 4.3](daily-check-in.md) (04:00 day start, 12:00 morning window), [architecture 5 H8](../architecture/architecture.md) (latest live focus row) |
@@ -27,8 +27,8 @@
 | Morning window | 04:00 to 11:59 (`checkIn.morningUntil`, default 12:00). The only time "yesterday" can be marked or undone |
 | Focus | The latest live `focus` row with `week_start` on or before today (architecture H8). The exception is review day after "Save my week": see state S7 |
 | Focus range | From the row's `week_start` (its start day) to the day before the next live row's `week_start`; with no next row, to the next review day. Interim reading; Hirao confirms (Q-H5) |
-| Target | The idea's `targetDays` from the library (1 to 7). One-off idea = target 1 and check type `tap` (weekly review 8.1) |
-| Check type | `tap`: counts only by "Done today". `automatic`: also counts by itself when the day's steps reach the idea's step number (K6; in v1 only steps, section 10) |
+| Target | The idea's `targetDays` from the library (1 to 7). One-off idea = target 1 and check `tap`, from the list in section 10.2 (weekly review 8.1) |
+| Check type | The idea's `check` (Hirao's `FocusCheck`, section 10.1). `tap`: counts only by "Done today". `automatic`: also counts by itself when the day's steps reach `measure.atLeast` (K6; in v1 only the steps idea, section 10) |
 | Counted day | A check-in day in the focus range stored as counted, with its source: `tap` or `steps` (Q-H1) |
 
 ## 3. Route and navigation
@@ -209,21 +209,68 @@ All strings are new unless marked "exists". None makes a health claim; please ch
 | `weeklyReview.focus.changeTitleNext` | Change next week's focus | Picker, change mode in S7 |
 | `weeklyReview.focus.changeHelper` | Your new focus starts today. Days already counted stay counted. | Same message as `pillar.changeFocus.body` without the action name |
 | `weeklyReview.focus.changeHelperTomorrow` | Your new focus starts tomorrow. | Same as `pillar.changeFocus.bodyTomorrow` |
-| `focusIdea.activity.steps` | {steps} steps or more in a day | **Proposal** (section 10, K-a); `automatic`, target 5. Needs Kataoka and your wording check |
+| `focusIdea.activity.steps` | 7,000 steps or more in a day | **New** (section 10.2 row 2; WR12). Automatic, target 5. Please check the wording and the 7,000 number. Plain string, number written per language (10.4) |
+| `focusIdea.alcohol.oneMoreFreeDay` | An alcohol-free day | **Changed** from "One more alcohol-free day this week" (10.2 row 9), target 2. Please check: is "An alcohol-free day" on 2 days a week safe wording for someone who drinks heavily every day (any advice to add elsewhere, e.g. area detail), or should this idea not be offered to them? |
 
 Reused, unchanged (exist): `home.focus.title`, `.titleNone`, `.days`, `.startsToday`, `.reached`, `.startsTomorrow`, `.pick`, `.choose`, `pillar.detail.focusSavedToast`, `weeklyReview.focus.otherArea`, `.saveFocus`, `common.back`, `common.loading`, `common.tryAgain`.
 
 **Never used here:** "missed", "only", "left", "streak", "goal", "great job", "well done", any exclamation mark.
 
-## 10. Focus library changes this screen needs
+## 10. Focus library: check field and targets (settled 4 Dec 2026, round 26)
 
-The library entry (`FocusIdea` in `apps/mobile/src/consts/weeklyReview.ts`) needs two fields Hirao's rule reads:
-- `checkType: 'tap' | 'automatic'` (weekly review 8.1). Content test: `targetDays: 1` requires `tap`.
-- `minSteps?: number`, required when `checkType` is `automatic` (v1 automatic = steps only, Hirao's rule).
+**Status:** agreed by Halimat and Kataoka (story [WR12](../product/stories/weekly-review.md)). **Waits for Dr. Fatima's check** of the new and changed wording, the 7,000 number and the alcohol row (rows 2 and 9 below). Sulaman applies the table to `apps/mobile/src/consts/weeklyReview.ts` in round 26 with focus detail; strings go into `en.ts` only after the sign-off.
 
-**Today no idea in the library is automatic.** The walk ideas ("A 10-minute walk after dinner", "Walk 20 minutes after lunch", "A short walk after your main meal") name a time of day, and a daily step total can't show when the walk happened, so they stay `tap` (weekly review test 33 already treats "walk after dinner" as tap). Without one automatic idea, S4 and the steps line never appear for real users. **Proposal (K-a):** one Activity idea `activity.steps`, "{steps} steps or more in a day", `automatic`, target 5, `minSteps` 7000, `usesSteps: true` (so never offered to wheelchair users). 7,000 is under the full-points value (8,000 for 60+, scoring 6.1) on purpose: a step towards it, not the whole thing. Kataoka owns the library; Dr. Fatima checks the wording and the number.
+### 10.1 The check field
 
-**Library drift to fix (K-b):** weekly review 8.1 says the v1 library has exactly one one-off idea (`smokeFree.smokeFreeHome`), and every 1-day idea needs Dr. Fatima's check. The draft in code has ten 1-day ideas (`familyFriends.meetSomeone`, `.trySomething`, `alcohol.oneMoreFreeDay`, `purpose.lookForward`, the three `healthNumbers` ideas, `smokeFree.cravingPlan`, `.smokeFreeHome`, `.tellSomeone`). Focus detail treats every target-1 idea as a one-off (no "Done today" after the day is counted), so these targets decide what users see. Some are fine as one-offs (book a check, tell someone), but `alcohol.oneMoreFreeDay` at 1 and `familyFriends.meetSomeone` at 1 read as habits. Kataoka and Dr. Fatima to settle before round 26.
+Each library entry (`FocusIdea`) gets one field `check`, in Hirao's `FocusCheck` shape from `core-scoring` (`focusDays.ts`, #187), instead of the `checkType` / `minSteps` pair this spec first proposed:
+- Tap ideas: `check: { type: 'tap' }`.
+- The step idea: `check: { type: 'automatic', measure: { kind: 'steps', atLeast: 7000 } }`.
+- Content test (fails the build): `targetDays: 1` only with `{ type: 'tap' }`, and only for the ids in the one-off list in 10.2; every `automatic` entry has a `measure`; `targetDays` is 1 to 7.
+- Every idea, automatic ones too, also has "Done today" (K6; `FocusCheck` comment). An automatic idea counts by itself **and** by a tap.
+- The `howSteps` line (slot I) formats `{steps}` from `measure.atLeast`, so the line and the rule can never disagree.
+
+### 10.2 Targets, idea by idea
+
+Only the rows marked changed or new differ from today's draft in code. Order inside an area is the order in the file (the picker and area detail take the first three that fit the person).
+
+| # | Id | English | Target now | Target new | Check | What changes and why |
+|---|---|---|---|---|---|---|
+| 1 | `activity.walkAfterDinner` | A 10-minute walk after dinner | 5 | 5 | tap | Unchanged. Names a time of day; a day's step total can't show it |
+| 2 | `activity.steps` **new** | 7,000 steps or more in a day | — | **5** | automatic, steps ≥ 7000 | **New.** The one automatic idea, so S4 and the steps line are real in v1. 7,000 sits under the full-points value (8,000 for 60+, scoring 6.1) on purpose: a step towards it. Second in Activity, so most people see it among the three. `usesSteps: true` |
+| 3 | `activity.walkAfterLunch` | Walk 20 minutes after lunch | 5 | 5 | tap | Unchanged |
+| 4 | `activity.moveEveryHour` | Get up and move for a few minutes every hour | 5 | 5 | tap | Unchanged |
+| 5 | food, fitness, sleep, body, mood ideas (15) | as in `en.ts` | 2-5 | same | tap | Unchanged |
+| 6 | `familyFriends.callSomeone` | Call someone you care about | 2 | 2 | tap | Unchanged |
+| 7 | `familyFriends.meetSomeone` | Meet a friend or relative in person | 1 | **2** | tap | **Habit.** Doing it twice adds something; as a one-off it would also vanish for 4 weeks after one use (8.1) |
+| 8 | `familyFriends.trySomething` | Try a club, class or group | 1 | 1 | tap | **One-off** (trying is done once) |
+| 9 | `alcohol.oneMoreFreeDay` | **An alcohol-free day** (was "One more alcohol-free day this week") | 1 | **2** | tap | **Habit, new wording.** The old text named one day, which can't take a count of days. "An alcohol-free day" reads right with "Done today" and "0 of 2 days". 2, not more, on purpose: a small step for someone who drinks most days. Id kept (internal, avoids churn) |
+| 10 | `alcohol.smallerGlass`, `.waterBetween` | as in `en.ts` | 3 | 3 | tap | Unchanged |
+| 11 | `purpose.enjoyTime`, `.helpSomeone` | as in `en.ts` | 3, 2 | same | tap | Unchanged |
+| 12 | `purpose.lookForward` | Plan one thing to look forward to | 1 | 1 | tap | **One-off** (one plan) |
+| 13 | `healthNumbers.bloodPressure` | Check your blood pressure once this week | 1 | — | — | **Held until F7 is built** (not in the library file until then). Needs health-numbers entry; "get a reading" ideas wait for the usability round (8.1, K4) |
+| 14 | `healthNumbers.bookCheck` | Book a check with your doctor or nurse | 1 | 1 | tap | **One-off.** Health numbers is not a measured area until F7, so K4 keeps it out of the picker until then anyway |
+| 15 | `healthNumbers.writeDown` | Write down your latest test results | 1 | — | — | **Held until F7 is built**, as row 13 |
+| 16 | `smokeFree.cravingPlan` | Plan what to do when a craving comes | 1 | 1 | tap | **One-off** (one plan) |
+| 17 | `smokeFree.smokeFreeHome` | Talk with the people you live with about smoking outside | 1 | 1 | tap | **One-off**, unchanged (Dr. Fatima F8). Offered only when the home answer is "someone" |
+| 18 | `smokeFree.tellSomeone` | Tell someone you're staying smoke-free | 1 | 1 | tap | **One-off** |
+
+**One-offs in v1 (the list 8.1 and the content test use):** `smokeFree.smokeFreeHome`, `smokeFree.tellSomeone`, `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. Weekly review 8.1 is changed to match.
+
+### 10.3 Who is offered the step idea
+
+`activity.steps` is offered (picker, "Keep", area detail next step) only when **all** of these are true:
+- Not a wheelchair user (`usesSteps: true`, as the walk ideas).
+- Health information is on (decision 51).
+- **The phone has a step total from Health for at least one of the last 7 check-in days.** Kataoka's story says "never while health information is off"; this widens it a little on purpose: with health information on but step permission denied, Health Connect missing or no data, the idea could only count by tap, and "7,000 steps" with no step count to look at is guesswork. A new filter input for `ideasFor` (e.g. `hasRecentSteps`), Sulaman.
+
+A focus already chosen keeps working if steps stop later: it counts by tap, no warning (section 6, "Steps not available").
+
+### 10.4 Notes for Sulaman (round 26)
+
+1. **The step idea's text is a plain string with the number in it** (`focusIdea.activity.steps`: EN "7,000 steps or more in a day"), not a `{steps}` placeholder. Every screen renders idea labels with `t(idea.labelKey)` and no values (Home, picker, area detail, review step 1). Seima writes the number in each language's format (AZ "7 000", JA "7,000歩"). A content test checks that the number in the EN string equals `measure.atLeast`.
+2. **`smokeFreeHome` gate:** `ideasFor` in `apps/mobile/src/weeklyReview.ts` today doesn't filter `smokeFree.smokeFreeHome` by the home answer (only `areaDetail.ts` does). With the order above it is second in Smoke-free, so the picker would offer it to someone nobody smokes near. Filter it in `ideasFor` too.
+3. **Rows 13 and 15** come out of `focusLibrary`; their `en.ts` / `az.ts` / `ja.ts` strings can stay (unused) until F7. No real user has them stored (no release yet); `focusIdeaById` returning `undefined` for an old dev row must not crash (Home shows "Pick one small step for this week.").
+4. Weekly review tests that use `smokeFree.cravingPlan` keep working (id unchanged).
 
 ## 11. Test IDs
 
@@ -323,14 +370,14 @@ Interim answers are what this spec assumes until he confirms.
 | Q-H6 | **Health off, then on again.** No Health reads while off, so no automatic days. When it's turned back on and steps for earlier days of the same focus range are imported, do those days count? | Yes, inside the current focus range only; never for a finished focus |
 | Q-H7 | **Count cap.** K6 says never above 7; architecture H8 widened `progress_days` to 0-10 for 10-day focus weeks. The screen caps the shown count at the target anyway. Is 10 the cap? | 10 |
 | Q-H8 | **"Delete my health information".** Are counted focus days (some come from steps) inside its scope? Dr. Fatima may need to say | Ask Dr. Fatima; the screen needs nothing either way |
-| Q-H9 | **Library fields.** `checkType` and `minSteps` (section 10) in the content entry; the content test for `targetDays: 1` with `automatic` | As section 10 |
+| Q-H9 | **Library fields.** ~~`checkType` and `minSteps`~~ Answered by #187: one `check` field in the `FocusCheck` shape (section 10.1) | Closed |
 
 ## 14. Questions for Kataoka (not the founder)
 
 | # | Question | My recommendation |
 |---|---|---|
-| K-a | Add one automatic idea so the automatic path is real in v1: `activity.steps` "{steps} steps or more in a day", target 5, 7,000 steps | Yes, with Dr. Fatima's check |
-| K-b | Library drift: ten 1-day ideas in code vs one allowed by weekly review 8.1 | Keep `smokeFreeHome`, `bookCheck`, `tellSomeone` as one-offs after Dr. Fatima's check; set `oneMoreFreeDay` and `meetSomeone` to habit targets (2 or 3) |
+| K-a | Add one automatic idea so the automatic path is real in v1: `activity.steps`, target 5, 7,000 steps | **Settled 4 Dec (WR12):** yes, section 10.2 row 2; Dr. Fatima checks |
+| K-b | Library drift: ten 1-day ideas in code vs one allowed by weekly review 8.1 | **Settled 4 Dec (WR12):** six one-offs, two habits at 2, two held until F7 (section 10.2); 8.1 changed to the list |
 | K-c | Review day after "Save my week": no hand mark for the old focus's last day (S7) | Accept; the review has shown the week as final |
 | K-d | North-star metric: an event `focus_day_counted` with only `source` (`tap`/`steps`) and `which` (`today`/`yesterday`), never the area or action (Smoke-free is never in analytics) | Yes; Hirao names it with the rule |
 

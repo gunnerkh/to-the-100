@@ -14,3 +14,6 @@ jest.mock('expo-screen-capture', () => ({}))
 // Export my data's file and share sheet. Tests pass a fake ExportMyData, so these only stop the modules loading.
 jest.mock('expo-file-system', () => ({}))
 jest.mock('expo-sharing', () => ({}))
+// Local reminders' native module. Tests pass a fake ExpoNotificationsApi or a memory notifier; the enums are the
+// adapter's only direct use of the module.
+jest.mock('expo-notifications', () => ({ AndroidImportance: { DEFAULT: 3 }, SchedulableTriggerInputTypes: { DATE: 'date' } }))
