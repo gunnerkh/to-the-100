@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 0.1, 5 Dec 2026 (Kataoka): first version for round 27 (decision 64: F7 after F5, F13 and F16) |
+| Status | 0.2, 5 Dec 2026 (Kataoka): decision 67 (lab photo discarded after reading; keeping it is Coming soon). 0.1: first version for round 27 (decision 64: F7 after F5, F13 and F16) |
 | Based on | [PRD F7](../prd.md#f7-health-numbers-and-lab-report-import-p0), [scoring spec 6.5](../../scoring/scoring-spec.md#65-health-numbers-10), [area detail 10](../../design/pillar-detail.md#10-health-numbers), [Home "Areas to add" card and flows](../../design/home-and-pillars.md#areas-to-add-flows), [compliance 2.2 rules 1-2 and 7](../../compliance/compliance.md), [architecture 7.3](../../architecture/architecture.md#73-lab-reports), [F15 plan H5](../../architecture/f15-privacy-and-account-plan.md), [gap check F7 row](../v1-gap-check-2026-12-04.md) |
 | Build spec | These stories describe **behaviour only**. There is no build spec with states and test IDs for the entry screens yet; Halimat writes it (round 27). Her spec wins on layout, wording and test IDs; Dr. Fatima's ruling wins on which numbers, units, input limits and every health word; Hirao's review wins on how it is built. Tell Kataoka if any of them changes a behaviour below |
 | Owners | Dr. Fatima (numbers, limits, wording), Halimat (build spec), Hirao (storage and the counting rule), Sulaman (screens, after the round 26 merges), Gunduz (lab path in `ai-extract` on the fake vendor, with Hirao), Seima (AZ, JA), Malik (tests) |
@@ -15,7 +15,7 @@
 
 **Later in Version 1, not in these stories:** blood pressure read from Apple Health and Health Connect (F6, source `health`); lab reports as PDF files; voice entry of numbers (Open 6); the real AI vendor for lab photos and its accuracy check (decision 46). Each gets its own story when it is next.
 
-**Proposed for Coming soon (founder question, Open 8):** keeping the lab report photo, encrypted, on the phone.
+**Coming soon (decision 67, 5 Dec 2026):** keeping the lab report photo, encrypted, on the phone. In Version 1 the photo is used only to read the values, then discarded.
 
 ---
 
@@ -86,7 +86,8 @@ Acceptance criteria:
 - Values are stored with source `lab_import`. Unit handling is done in code, never by the model (architecture 7.3; Open 3).
 - A lab read **never counts toward the 3 free AI logs a day** or the Plus cap (PRD F4, F7).
 - Nothing found, unreadable photo, lost connection, vendor error: a neutral message and "Type it in instead", which opens the number pad (HN1, HN2). Nothing is saved.
-- The photo is dropped from memory when the flow closes. The OCR text is not kept on the phone or the server.
+- **The photo is used only to read the values, then discarded** (decision 67): never written to a file, the gallery or the database, never synced, and dropped from memory when the flow closes, whether the read succeeds, fails or is closed. There is no "keep the photo" choice. The OCR text is not kept on the phone or the server.
+- **Only confirmed values are kept** (Dr. Fatima's ruling, PR #207): a value the user removes, or any value when the user closes before saving, is never stored.
 - Labelled as AI-powered (EU AI Act Art. 50), as on Snap or say.
 - Needs the AI reading consent as well as the health consent (Open 5).
 
@@ -96,7 +97,7 @@ As a user, I want my health numbers handled like the rest of my health data.
 
 Acceptance criteria:
 - Stored in the phone's encrypted database; synced to the account like other health tables (the server table `health_numbers` already exists); in "Export my data" (PD4) as stored.
-- "Delete my health information" (PD1) and "Delete my account" (PD3) remove every reading, live rows and tombstones (H1-H4). No lab files exist in Version 1 if the founder agrees to Open 8; otherwise H5 applies.
+- "Delete my health information" (PD1) and "Delete my account" (PD3) remove every reading, live rows and tombstones (H1-H4). No lab files exist in Version 1 (decision 67), so H5 has nothing to delete.
 - Never in a notification, a widget, an analytics event or a buddy view in Version 1.
 - No interpretation text anywhere: Malik's string check covers every new F7 string in EN, AZ and JA.
 
@@ -139,4 +140,4 @@ Metric to watch after launch: the share of weekly active users with at least one
 5. **Dr. Fatima:** lab text may hold the person's name, date of birth or clinic. Does the lab read need the AI reading consent, and should the phone drop lines that are not values before sending? My recommendation: yes to both.
 6. **Halimat, Hirao:** voice entry of numbers (PRD F7 says "manual or voice"). The keyboard microphone works on text fields, not on a number pad. Later in Version 1; propose how in the build spec or tell me if it needs a scope change.
 7. **Seima:** glossary G92, the AZ word for the printed lab report ("analiz cavabı" or another).
-8. **Founder:** move "keep the lab report photo, encrypted, on the phone" (PRD F7) to Coming soon? My recommendation: yes. It adds a file outside the database, a delete retry (H5) and export questions, and nobody needs it to get points. Until answered, the round 27 work builds no lab file storage.
+8. **Closed (decision 67, 5 Dec 2026):** the founder said "Yes, move it". Keeping the lab report photo, encrypted, on the phone is in Coming soon; in Version 1 the photo is discarded after the values are read (HN6, HN7).
