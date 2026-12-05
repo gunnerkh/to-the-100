@@ -9,7 +9,7 @@ extensions so Deno and Node both load it.
 |---|---|
 | `src/taxonomy.ts` | Food groups (scoring spec 6.2), drink kinds and strengths, activity and people chips, lab markers and units |
 | `src/config.ts` | Thresholds ("Not sure" under 0.6, hidden under 0.3; snap-confirm 4.3, provisional) and size limits |
-| `src/input.ts` | Strict parser for the phone's request: only a photo, audio, a transcript or lab text; any other key is refused |
+| `src/input.ts` | Strict parser for the phone's request: only a photo, a transcript or lab text; any other key, `audio` included, is refused |
 | `src/items.ts` | Item-level output schema for photos and voice (snap-confirm 9) and its validator |
 | `src/lab.ts` | Lab output schema: values and units as printed, never converted, no interpretation |
 | `src/prompts.ts` | Versioned fixed prompts; builds the one `VendorCall` an adapter may send |

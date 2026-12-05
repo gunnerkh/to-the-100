@@ -10,7 +10,6 @@ export type VendorUsage = {
   inputTokens: number
   outputTokens: number
   images: number
-  audioClips: number
 }
 
 export type VendorReply = {

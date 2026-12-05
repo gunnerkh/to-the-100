@@ -208,7 +208,7 @@ Deno.test('nothing about the input is logged or echoed back', async () => {
   assertFalse(logged.includes('Lentil'))
 })
 
-Deno.test('voice: transcript or audio, with activity and people items; text is fenced', async () => {
+Deno.test('voice: transcript only, with activity and people items; text is fenced', async () => {
   const said = JSON.stringify({
     imageKind: 'drinkOnly',
     items: [
@@ -222,9 +222,24 @@ Deno.test('voice: transcript or audio, with activity and people items; text is f
   assertEquals(spoken.body.status, 'ok')
   assertEquals((spoken.body.result as { items: unknown[] }).items.length, 3)
   assert(env.adapter.calls[0]?.userText.startsWith('<<<TRANSCRIPT'))
-  const audio = await send(env, { kind: 'voice', timeZone: 'Asia/Tokyo', locale: 'ja', audio: { mimeType: 'audio/mp4', data: 'QVVESU8=' } })
-  assertEquals(audio.body.status, 'ok')
-  assertEquals(env.adapter.calls[1]?.media?.mimeType, 'audio/mp4')
+  assertEquals(env.adapter.calls[0]?.media, null)
+})
+
+Deno.test('raw audio never reaches the vendor: an audio body is refused before anything is reserved (SF1 rule 6)', async () => {
+  const env = setup()
+  const audio = { mimeType: 'audio/mp4', data: 'QVVESU8=' }
+  for (const body of [
+    { kind: 'voice', timeZone: 'Asia/Tokyo', locale: 'ja', audio },
+    { kind: 'voice', timeZone: 'Asia/Tokyo', locale: 'ja', transcript: 'tea', audio },
+    { kind: 'meal_photo', timeZone: 'Asia/Tokyo', locale: 'ja', audio },
+    { kind: 'meal_photo', timeZone: 'Asia/Tokyo', locale: 'ja', image: audio },
+  ]) {
+    const { status, body: reply } = await send(env, body)
+    assertEquals(status, 400)
+    assertEquals(reply.status, 'bad_request')
+  }
+  assertEquals(env.adapter.calls.length, 0)
+  assertEquals(env.store.attempts.length, 0, 'a refused request reserves nothing')
 })
 
 Deno.test('a photo answer that says who someone was with is rejected and refunded', async () => {

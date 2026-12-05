@@ -11,11 +11,11 @@ import type { MissingAiConsent } from '../_shared/aiConsent.ts'
 import { InvalidQuotaInputError, type FailureReason, type QuotaStore } from '../_shared/quotaStore.ts'
 
 /**
- * POST /ai-extract: one AI read of a meal photo, a voice log (transcript or audio) or lab report
+ * POST /ai-extract: one AI read of a meal photo, a voice log (transcript only) or lab report
  * text (architecture 7, snap-confirm 2 and 6, README "Free AI log limit").
  *
  * Order, which the counting rules depend on:
- *   1. parse the body strictly (only photo, audio or text; nothing from Health)
+ *   1. parse the body strictly (only photo or text; no audio, nothing from Health)
  *   2. verify the session; the user id comes from the token, never from the body
  *   3. check the health-data and AI consents (403 `consent_required` with the missing `purpose`)
  *   4. reserve a slot (ai_log_reserve); refused -> "limit_reached" or "fair_use_limit", no vendor call
@@ -23,7 +23,7 @@ import { InvalidQuotaInputError, type FailureReason, type QuotaStore } from '../
  *   6. validate the answer against the strict schema
  *   7. finish the attempt (ai_log_finish) BEFORE returning: a result counts, everything else is refunded
  *
- * The photo, audio and text live only in this request's memory: they are not stored, not
+ * The photo and text live only in this request's memory: they are not stored, not
  * logged and not put in any error, and the response carries only the validated item list.
  */
 
@@ -40,9 +40,8 @@ export type AiExtractDeps = {
   now?: () => number
 }
 
-/** Base64 grows data by 4/3; allow the largest media plus the JSON around it. */
-const maxBodyBytes = (limits: ExtractionLimits): number =>
-  Math.ceil((Math.max(limits.maxImageBytes, limits.maxAudioBytes) * 4) / 3) + 64 * 1024
+/** Base64 grows data by 4/3; allow the largest photo plus the JSON around it. There is no audio input. */
+const maxBodyBytes = (limits: ExtractionLimits): number => Math.ceil((limits.maxImageBytes * 4) / 3) + 64 * 1024
 
 /** Message keys the phone maps to its own strings (core-i18n); the server sends no copy. */
 export const messageKeys = {
