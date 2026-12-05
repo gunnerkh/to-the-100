@@ -118,8 +118,8 @@ Exact English strings: section 8, keys `healthNumbers.check.*` and `healthNumber
 - **Storage and sync:** as in compliance 3.5 ("Health numbers and lab values": phone + EU backend, kept until the user deletes them). The photo goes to the AI vendor only for extraction and is deleted right after (target under 1 minute). The vendor gets the image and the app language only.
 - **No third parties:** no reading, marker name, unit or "lab import" fact goes to analytics, crash reporting or any SDK. Events use neutral names only (`reading_saved`, with no marker, value or source). Crash logs must not capture the entry screen's state.
 - **Apple Health / Health Connect:** V1 never writes readings to them. That keeps "Delete my health information" accurate (compliance 3, rule 4). Imported blood pressure is never used for advertising (Apple 5.1.3).
-- **Export:** include every reading with marker, value, unit as entered, measurement date, source (typed, lab report, Apple Health, Health Connect), target answer and date saved. Kept encrypted lab files are included as files. Nothing is added that the user can't see in the app: no bands, no check results, no AI confidence values. The same file protections apply as in the [export check of 2 Dec](export-privacy-check-2026-12-02.md).
-- **Delete my health information (and delete account):** all readings, target answers, the "leave blood sugar out" flag (section 9), kept lab files (deleted after commit with the retry flag), unfinished lab extractions and their in-memory results, the remembered unit choices, and scheduled reading reminders. This is already covered by `deleted.numbers` "including lab reports" (compliance 3, rule 4). Hirao adds the new tables to the delete transaction, and Malik adds a test.
+- **Export:** include every reading with marker, value, unit as entered, measurement date, source (typed, lab report, Apple Health, Health Connect), target answer and date saved. No lab photo or file is in the export, because none is kept (decision 67). Nothing is added that the user can't see in the app: no bands, no check results, no AI confidence values. The same file protections apply as in the [export check of 2 Dec](export-privacy-check-2026-12-02.md).
+- **Delete my health information (and delete account):** all readings, target answers, the "leave blood sugar out" flag (section 9), any temporary photo or file from an unfinished lab read (deleted after commit with the retry flag), unfinished lab extractions and their in-memory results, the remembered unit choices, and scheduled reading reminders. This is already covered by `deleted.numbers` "including lab reports" (compliance 3, rule 4). Hirao adds the new tables to the delete transaction, and Malik adds a test.
 - **Lock screen and notifications:** yearly reading reminders never contain a value, marker result or date of a past reading ("Time to add a blood pressure reading" is the most allowed).
 
 ## 7. Lab photo: what each value needs before it is saved
@@ -133,7 +133,7 @@ Exact English strings: section 8, keys `healthNumbers.check.*` and `healthNumber
 7. **The same checks as typing (section 2).** Blocked values can't be confirmed until edited. Confirm-band values open the confirm sheet when "Looks right" is tapped, and the urgent line only shows if the test date is today.
 8. **Save is off until every card is "Looks right" or removed.** Then comes the target question, once per number (blood pressure, blood sugar, cholesterol).
 9. **Nothing found:** offer "Type the numbers instead". The photo is deleted either way.
-10. **Keep the report:** off by default; if on, the file is stored encrypted in the user's account (as the AI consent's "How long" text promises) and is covered by export and delete (section 6).
+10. **The photo is never kept (decision 67, 5 Dec 2026).** It is used only to read the values, then deleted from the phone, our servers and the vendor, whether the user saves, edits, removes or closes. There is no "keep a copy" choice in V1. Keeping a copy is Coming soon and needs its own review: storage, export, delete and the consent text. **The consent's "How long" text and the PRD F7 acceptance line still say a file can be kept. They must drop that sentence before an external build (Halimat and Kataoka; wording only, minor version).**
 11. A lab read never counts toward the 3 free AI logs (PRD F7).
 
 ## 8. Final English strings (for Halimat; Seima after this sign-off)
@@ -204,7 +204,7 @@ Fixed English unless Halimat proposes a change; any change comes back to me. All
 | `lab.confirm.otherValues` | Other values on the report aren't read or kept. |
 | `lab.none` | We couldn't find blood pressure, blood sugar or cholesterol on this report. You can type the numbers instead. |
 | `lab.none.button` | Type the numbers instead |
-| `lab.keep` | Keep a copy of the report in my account (encrypted) |
+| `lab.notKept` | The photo is deleted once the numbers are read. |
 
 **For Seima:** "high", "low", "normal" and their AZ and JA forms (glossary forbidden list, line 276) must not appear in any of these, including the unit and test names. Keep 「目標」 out of the target line (area detail 14). `{emergencyNumber}` is a plain number and takes no suffix in Azerbaijani.
 
