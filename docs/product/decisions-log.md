@@ -226,6 +226,14 @@ The founder answered round 26 question (a) in the [status](../process/status.md)
 | 65 | "Show details in notifications" (notifications rule 3) | **The setting stays in Version 1. It does not move to "Coming soon".** The proposal to move it was declined. | **What follows:** the toggle stays in Me → Notifications as in the [notifications design](../design/notifications.md) rule 3 (neutral text by default, users can turn details on); string 357 `settings.notifications.showDetails` stays in Version 1 and keeps its AZ/JA translation (Seima); PRD F16 and section 8 are unchanged. **What it does in Version 1 is not defined yet.** The Version 1 reminders (check-in, weekly review) are neutral by design and carry no details, and no document says what "details" means. Until that is settled, the reminder text stays neutral whatever the setting is (stories NT4). **Open question** ([notifications stories, Open 3](stories/notifications.md#open)): what the setting changes, if anything, for Version 1 notifications. Owners: Halimat (design: what the toggle shows and does), Dr. Fatima (what may appear on the lock screen when it is on), Hirao (how it is built and stored). Kataoka brings their answer back to the founder if it changes scope. |
 | 66 | Russian phrases for the automatic self-harm sheet (round 26 question (b), Seima's AQ1) | **A short Russian list of explicit self-harm phrases is added to the on-phone check, for users who write in Russian.** Founder, 5 Dec 2026: "Yes, add it". **The app's interface language stays EN, AZ and JA**; Russian is only recognised in the check, never shown. | **Why:** many people aged 40-70 in Azerbaijan type in Russian, and the automatic sheet would miss them; a missed sheet is the worst failure of this feature (need-help 4.2). **Release gate:** the same as the AZ and JA lists. The list is a draft until a native Russian reviewer and the mental-health advisor have checked it; the release check keeps failing while it is a draft; the labelled test set and thresholds of [need-help 4.4](../design/need-help.md#44-what-is-stored) (H2) apply. **Owners:** Dr. Fatima drafts the phrases (`docs/compliance/self-harm-phrases-ru-draft-2026-12-05.md`); a native Russian reviewer checks them before release; Hirao adds `ru` to the matcher design (architecture 7.5, PR #193); Sulaman wires it into the matcher; Malik tests it. |
 
+## Round 27: keeping the lab report photo (5 Dec 2026)
+
+The founder answered round 27 question (a) in the [status](../process/status.md) (health numbers stories, Open 8): "Yes, move it".
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 67 | Keeping the lab report photo (PRD F7) | **Keeping the lab report photo, encrypted, on the phone moves to Coming soon.** **In Version 1 the photo is used only to read the values, then discarded: never stored or synced.** The extracted values are kept only after the user confirms them, as in Dr. Fatima's ruling (PR #207). | **Why:** a kept photo adds a file outside the encrypted database, a delete retry after "Delete my health information" (H5) and export questions, and nobody needs it to get points. **What follows:** PRD F7 and section 8 updated (PRD 0.11); [health numbers stories](stories/health-numbers.md) HN6, HN7 and Open 8 updated; no lab file storage is built, so H5 in the [F15 checklist](../compliance/f15-consent-checklist.md) and the lab-file lines in the [F15 plan](../architecture/f15-privacy-and-account-plan.md) do not apply in Version 1 (Dr. Fatima and Hirao note this in their docs). Halimat's F7 build spec has no "keep the photo" choice; Malik tests that no photo file exists after a lab read, whether it succeeds, fails or is closed. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
@@ -235,7 +243,7 @@ The founder answered round 26 question (a) in the [status](../process/status.md)
 - Daily check-in: mood, drinks (drinkers only), food groups (yes/no per group, no portion sizes; team decision); AI photo and voice logging (3 a day free; paid: up to 30 a day, decisions 36, 37 and 39)
 - Weekly review with one action; monthly WHO-5 and quarterly purpose questions inside it
 - Health import: steps, workouts, sleep, weight, blood pressure (where available)
-- Health numbers: manual or voice entry, plus lab report photo import (import and confirm only)
+- Health numbers: manual or voice entry, plus lab report photo import (import and confirm only; the photo is discarded after reading, decision 67)
 - Quit-smoking mode
 - Simple buddy: invite 1-5 family or friends, see progress, preset cheers
 - Extras as badges and ticks
@@ -256,6 +264,7 @@ The founder answered round 26 question (a) in the [status](../process/status.md)
 - Huawei support (an adapter for phones without Health Connect; decision 28)
 - Portion sizes for food (v1 records only yes/no per food group; team decision, 29 Nov 2026)
 - Public method page on the web (`apps/web`); the "Full method and sources" link is hidden until it exists. Hirao builds it after the P0s (decision 47)
+- Keeping a lab report photo, encrypted, on the phone (decision 67)
 
 **Still to decide in design:** how the one score, daily progress and pillar groups look on screen (decision 3).
 

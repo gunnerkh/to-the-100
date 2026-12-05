@@ -67,8 +67,11 @@ export type { AreaGroup, AreaGroupId } from './home'
 export {
   areaPickerOrder,
   callShareOptions,
+  alcoholCaution,
   focusIdeaById,
   focusLibrary,
+  focusStepsAtLeast,
+  oneOffFocusIdeaIds,
   purposeAnswerOptions,
   purposeStatementKeys,
   reviewClosePeopleOptions,

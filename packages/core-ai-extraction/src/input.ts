@@ -4,25 +4,26 @@ import { aiLogKinds, appLocales, isOneOf, type AiLogKind, type AppLocale } from 
 /**
  * The request the phone sends to `ai-extract`, and its strict parser. Only these keys are
  * accepted; anything else (Health samples, steps, sleep, user notes, ids) is refused with a
- * 400 before any vendor call, so nothing but the photo, the audio or the text can ever reach a
- * vendor (compliance 3.4, architecture 7).
+ * 400 before any vendor call, so nothing but the photo or the text can ever reach a vendor
+ * (compliance 3.4, architecture 7).
  *
  *   meal_photo  exactly one `image`
- *   voice       exactly one of `transcript` (spoken on the phone) or `audio` (architecture 7.2 fallback)
+ *   voice       exactly `transcript` (turned into text by the phone's keyboard, architecture 7.2)
  *   lab_report  exactly `labText` (OCR on the phone; the image never leaves it, architecture 7.3)
+ *
+ * There is no audio input. An `audio` key is refused like any other unknown key, so raw audio
+ * can never reach the vendor: the on-phone self-harm check must see the words before they leave
+ * the phone (self-harm sheet rulings, SF1 rule 6). Bringing audio back needs Dr. Fatima's and the
+ * advisor's review first.
  */
 
 export const imageMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const
 export type ImageMimeType = (typeof imageMimeTypes)[number]
 
-export const audioMimeTypes = ['audio/mp4', 'audio/m4a', 'audio/aac', 'audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/flac'] as const
-export type AudioMimeType = (typeof audioMimeTypes)[number]
-
 export type MediaPayload<M extends string> = { mimeType: M; base64: string; bytes: number }
 
 export type ExtractionInput =
   | { type: 'image'; image: MediaPayload<ImageMimeType> }
-  | { type: 'audio'; audio: MediaPayload<AudioMimeType> }
   | { type: 'transcript'; text: string }
   | { type: 'labText'; text: string }
 
@@ -38,7 +39,7 @@ export type ExtractRequest = {
 export type RequestProblem = { ok: false; field: string; problem: string }
 export type RequestParseResult = { ok: true; value: ExtractRequest } | RequestProblem
 
-const topLevelKeys = ['kind', 'timeZone', 'locale', 'image', 'audio', 'transcript', 'labText'] as const
+const topLevelKeys = ['kind', 'timeZone', 'locale', 'image', 'transcript', 'labText'] as const
 const mediaKeys = ['mimeType', 'data'] as const
 
 const problem = (field: string, text: string): RequestProblem => ({ ok: false, field, problem: text })
@@ -90,10 +91,10 @@ const parseText = (value: unknown, field: string, maxChars: number): { ok: true;
 const presentKeys = (body: Record<string, unknown>, keys: readonly string[]): string[] => keys.filter((key) => body[key] !== undefined)
 
 const parseInput = (body: Record<string, unknown>, kind: AiLogKind, limits: ExtractionLimits): { ok: true; value: ExtractionInput } | RequestProblem => {
-  const given = presentKeys(body, ['image', 'audio', 'transcript', 'labText'])
+  const given = presentKeys(body, ['image', 'transcript', 'labText'])
   const allowed: Record<AiLogKind, readonly string[]> = {
     meal_photo: ['image'],
-    voice: ['transcript', 'audio'],
+    voice: ['transcript'],
     lab_report: ['labText'],
   }
   const stray = given.find((key) => !allowed[kind].includes(key))
@@ -104,10 +105,6 @@ const parseInput = (body: Record<string, unknown>, kind: AiLogKind, limits: Extr
   if (key === 'image') {
     const image = parseMedia(body.image, 'image', imageMimeTypes, limits.maxImageBytes)
     return image.ok ? { ok: true, value: { type: 'image', image: image.value } } : image
-  }
-  if (key === 'audio') {
-    const audio = parseMedia(body.audio, 'audio', audioMimeTypes, limits.maxAudioBytes)
-    return audio.ok ? { ok: true, value: { type: 'audio', audio: audio.value } } : audio
   }
   if (key === 'transcript') {
     const text = parseText(body.transcript, 'transcript', limits.maxTranscriptChars)

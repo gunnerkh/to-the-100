@@ -1,6 +1,5 @@
 export {
   appPullTables,
-  bindAccount,
   boundInvoke,
   boundRpc,
   createAppSync,

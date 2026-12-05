@@ -53,7 +53,6 @@ export const createFakeAdapter = (script: FakeScript): FakeAdapter => {
           inputTokens: Math.ceil((call.systemPrompt.length + call.userText.length) / 4),
           outputTokens: Math.ceil(answer.raw.length / 4),
           images: call.media?.mimeType.startsWith('image/') ? 1 : 0,
-          audioClips: call.media?.mimeType.startsWith('audio/') ? 1 : 0,
         },
       }
     },

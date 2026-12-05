@@ -1,5 +1,5 @@
 import { defaultLimits, type ExtractionLimits } from './config.ts'
-import type { ExtractRequest } from './input.ts'
+import type { ExtractRequest, ImageMimeType } from './input.ts'
 import { itemsJsonSchema } from './items.ts'
 import { labJsonSchema } from './lab.ts'
 import {
@@ -16,8 +16,8 @@ import {
 
 /**
  * Fixed prompts, one per kind of read. They are versioned: any wording change is an AI change
- * and needs a fresh evaluation run (rules in docs/ai/labelling-guide.md). The photo, the audio
- * or the text is the only variable input; the prompt tells the model to treat anything inside it
+ * and needs a fresh evaluation run (rules in docs/ai/labelling-guide.md). The photo or the text
+ * is the only variable input; the prompt tells the model to treat anything inside it
  * as data, and text inputs are fenced so they cannot close the instructions.
  */
 
@@ -71,7 +71,8 @@ const labPrompt = (): string =>
     'testDate: the date of the test as YYYY-MM-DD if printed, else null. confidence: 0 to 1.',
   ].join('\n')
 
-export type VendorMedia = { mimeType: string; base64: string }
+/** Only a photo is ever sent as media; there is no audio path (input.ts). */
+export type VendorMedia = { mimeType: ImageMimeType; base64: string }
 
 /** Everything an adapter sends to a vendor. Nothing else about the user is ever included. */
 export type VendorCall = {
@@ -108,23 +109,13 @@ export const buildVendorCall = (request: ExtractRequest, limits: ExtractionLimit
       responseSchema: itemsJsonSchema('photo', limits),
     }
   }
-  if (input.type === 'transcript') {
-    return {
-      kind,
-      promptVersion,
-      systemPrompt: voicePrompt(locale),
-      userText: fence('TRANSCRIPT', input.text),
-      media: null,
-      responseSchema: itemsJsonSchema('voice', limits),
-    }
-  }
-  if (input.type !== 'audio') throw new Error('voice takes a transcript or audio only')
+  if (input.type !== 'transcript') throw new Error('voice takes a transcript only')
   return {
     kind,
     promptVersion,
     systemPrompt: voicePrompt(locale),
-    userText: 'Classify what is said in the attached audio.',
-    media: { mimeType: input.audio.mimeType, base64: input.audio.base64 },
+    userText: fence('TRANSCRIPT', input.text),
+    media: null,
     responseSchema: itemsJsonSchema('voice', limits),
   }
 }
