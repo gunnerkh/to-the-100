@@ -25,13 +25,18 @@ Last updated: 4 December 2026, round 26 start (founder: "Start round 26", after 
 | **Hirao** | AZ/JA matcher design | How the on-phone matcher handles AZ and JA (letter folding, word endings, no spaces in JA) from #188; reviews |
 | **Malik** | Two-phone Undo test; notification tests | The two-phone Undo pgTAP test for focus days; extra notification tests (quiet-hours boundaries, time-zone and daylight-saving change, empty pending list after sign-out) |
 | **Seima** | Reminder copy AZ/JA | AZ/JA for the reminder copy after Dr. Fatima's sign-off; string checks pass |
-| **Kataoka** | Status, stories, founder questions | This status; stories WR11 and WR12 (focus library view, below); decision 65 recorded (5 Dec); decision 66 when the founder answers (b); F7 health numbers stories ready for after round 26 |
+| **Kataoka** | Status, stories, founder questions | This status; stories WR11 and WR12 (focus library view, below); decisions 65 and 66 recorded (5 Dec); F7 health numbers stories ready for after round 26 |
 
 **After round 26:** F7 health numbers entry (decision 64).
 
 **Founder decisions, round 26:**
 - **(a) Answered (decision 65, 5 Dec): "No, keep it".** "Show details in notifications" stays in Version 1; PRD, design rule 3 and string 357 unchanged. Open: what the setting changes in Version 1, since the reminders carry no details (notifications stories, Open 3; owners Halimat, Dr. Fatima, Hirao).
-- **(b) A Russian phrase list before the Azerbaijan launch** (still open, proposed, not decided; Seima's AQ1, `docs/localisation/self-harm-phrases-azja-draft-2026-12-04.md`; decision 66 if agreed). **Recommendation: yes, a short one, and it only blocks the release in Azerbaijan.** Many people aged 40-70 in Azerbaijan type in Russian, or Azerbaijani in Cyrillic letters, and the automatic sheet would miss them; a missed sheet is the worst failure of this feature. Keep it narrow: a short Russian list of explicit phrases in the on-phone matcher only (no Russian app language), and Cyrillic Azerbaijani folded to Latin in Hirao's matcher design. Seima drafts; the mental-health advisor reviews (need-help 5.2 already asks for someone who speaks Azerbaijani and Russian). Advisor input: Dr. Fatima confirms in her round 26 rulings that the same review and release rule as the AZ/JA lists apply; the mental-health advisor (founder item 8, hire by 18 Dec) has the final word on the phrases.
+- **(b) Answered (decision 66, 5 Dec): "Yes, add it".** A short Russian list of explicit self-harm phrases goes into the on-phone check only; the app's interface language stays EN, AZ and JA. Same release gate as the AZ/JA lists: a draft until a native Russian reviewer and the mental-health advisor check it, and the release check keeps failing until then. Owners:
+  - **Dr. Fatima:** drafts the phrases in `docs/compliance/self-harm-phrases-ru-draft-2026-12-05.md`, marked draft.
+  - **Native Russian reviewer:** checks them before release. Not named yet; Kataoka proposes the founder finds one, as for the AZ/JA reviewers (decision 33). The mental-health advisor has the final word.
+  - **Hirao:** adds `ru` to the matcher design (architecture 7.5, PR #193).
+  - **Sulaman:** wires the Russian list into the matcher after Hirao's design.
+  - **Malik:** adds Russian cases to the self-harm sheet test plan and tests it.
 
 **Focus targets and the step idea (Kataoka with Halimat, focus detail 14 K-a to K-d):** agreed with Halimat's direction; written as story WR12 in `docs/product/stories/weekly-review.md`. Short version: add the automatic step idea (7,000 steps, 5 days, never for wheelchair users or with health information off); one-offs only where the action is done once (book a check, tell someone, a craving plan, try a club, plan something to look forward to, talk about smoking outside); "Meet a friend or relative" and the alcohol-free day become 2-day habits; the two blood pressure and test-result ideas wait for F7. Dr. Fatima checks the wording and numbers. No founder decision needed.
 
@@ -39,7 +44,7 @@ Last updated: 4 December 2026, round 26 start (founder: "Start round 26", after 
 
 **Open items carried:**
 - Verify the 112 number from official sources before release (owner: mental-health advisor).
-- The self-harm phrase lists (EN, AZ, JA) stay drafts until the mental-health advisor signs them; release builds are blocked until then.
+- The self-harm phrase lists (EN, AZ, JA, and RU from decision 66) stay drafts until the mental-health advisor signs them; release builds are blocked until then.
 - SIM-country fallback is in the spec but not built (no Expo API for it).
 - The Maestro flows have not yet run on an emulator.
 - Hirao's saved-country timing measurement runs when a real phone or the first internal build exists.
@@ -57,7 +62,7 @@ Last updated: 4 December 2026, round 26 start (founder: "Start round 26", after 
 6. **Decide whether to make CI checks required on `main` again.**
 7. **Approve the "we'll delete your account for you" support process** (draft in #155).
 8. **Hire the mental-health advisor by 18 Dec** (decision 38). Now also needed to sign the self-harm phrase lists, which unblock release builds.
-9. **Answer (a) and (b) above.**
+9. **Proposed: find a native Russian reviewer** for the Russian self-harm phrases (decision 66); please confirm. (a) and (b) are answered (decisions 65 and 66).
 
 ### Round 25 (4 Dec, kept for reference)
 
