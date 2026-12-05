@@ -100,6 +100,22 @@ describe('Area detail: measured', () => {
     expect(screen.getByTestId('area.detail.data')).toBeOnTheScreen()
   })
 
+  it('Dr. Fatima 5.4: drinks on 6 of the last 7 days show the doctor or pharmacist line in Alcohol, as plain text', async () => {
+    const records = [-5, -4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), { drinks: 3 }))
+    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    expect(await screen.findByTestId('area.detail.alcoholCaution')).toHaveTextContent(
+      'If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely.',
+    )
+    expect(screen.queryByText('An alcohol-free day')).toBeNull()
+  })
+
+  it('no caution line with drinks on 5 of 7 days', async () => {
+    const records = [-4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), { drinks: 3 }))
+    await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
+    await screen.findByTestId('area.detail.title')
+    expect(screen.queryByTestId('area.detail.alcoholCaution')).toBeNull()
+  })
+
   it('Alcohol for a non-drinker: the answer, no list and no alcohol-free count (test 23)', async () => {
     await renderArea('alcohol')
     await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)

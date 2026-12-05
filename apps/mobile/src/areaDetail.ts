@@ -13,7 +13,7 @@ import {
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { FocusIdea, TypicalDay } from './consts'
 import type { QuitPhase, QuitProduct } from './quitPlan'
-import { ideasFor } from './weeklyReview'
+import { ideasFor, type IdeaOffer } from './weeklyReview'
 
 // Area detail (docs/design/pillar-detail.md): which state, next step, parts and points an area shows.
 // Display rules only: levels, points and progress all come from the stored ScoreResult (build note 20.2).
@@ -103,6 +103,10 @@ export type NextStepContext = {
   ageYears: number | null
   wheelchair: boolean
   typicalDay: TypicalDay | null
+  // focus-detail 10.3: a Health step total in the last 7 check-in days (the steps idea needs one).
+  hasRecentSteps: boolean
+  // Dr. Fatima 5.4: drinks on 6 or 7 of the last 7 days. "An alcohol-free day" is not offered.
+  alcoholCaution: boolean
   focus: CurrentFocus | null
   // An active quit plan (quit-plan 4): its phase from the quit date and today's check-in day, never from the points.
   quitPlan?: AreaQuitPlan | null
@@ -181,14 +185,21 @@ const smokeFreeStepFor = (context: NextStepContext): NextStep | null => {
   return null
 }
 
+const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, alcoholCaution }: NextStepContext): IdeaOffer => ({
+  wheelchair,
+  smokeAtHome,
+  hasRecentSteps,
+  alcoholCaution,
+})
+
 const firstIdeaFor = (context: NextStepContext): FocusIdea | null => {
   const { pillar } = context
   if (pillar.id === 'body' && isLowBmiForIdeas(context.input?.body?.bmi, context.ageYears)) return null
   if (pillar.id === 'smokeFree') {
     if (context.smokeAtHome !== true) return null
-    return ideasFor('smokeFree', { typicalDay: null, wheelchair: false, excludeAction: context.focus?.action ?? null }).find((idea) => idea.id === 'smokeFree.smokeFreeHome') ?? null
+    return ideasFor('smokeFree', { ...offerOf(context), typicalDay: null, excludeAction: context.focus?.action ?? null }).find((idea) => idea.id === 'smokeFree.smokeFreeHome') ?? null
   }
-  return ideasFor(pillar.id, { typicalDay: context.typicalDay, wheelchair: context.wheelchair, excludeAction: context.focus?.action ?? null })[0] ?? null
+  return ideasFor(pillar.id, { ...offerOf(context), typicalDay: context.typicalDay, excludeAction: context.focus?.action ?? null })[0] ?? null
 }
 
 // Health numbers (section 10): the first missing number, in order.

@@ -18,6 +18,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   weekly_answers: 'health',
   periodic_answers: 'health',
   focus: 'health',
+  // The counted focus days (architecture 5.3.6, migration 13): erased with focus, exported live only.
+  focus_days: 'health',
   weekly_review_state: 'health',
   // The tobacco answer and the quit plan (architecture 6.3, migration 11). Erased in the same transaction that resets
   // onboarding_state.$.tobacco below.

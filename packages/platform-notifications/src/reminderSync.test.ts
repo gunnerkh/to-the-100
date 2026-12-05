@@ -73,7 +73,45 @@ describe('syncReminders', () => {
       },
     }
     await syncReminders(notifier, { checkIn: { time: '19:00' }, weeklyReview: null }, state(), { horizonDays: 1 })
-    expect(calls).toEqual(['cancel weeklyReview:2026-12-04', 'schedule checkIn:2026-12-04'])
+    expect(calls).toEqual([
+      'cancel checkIn:2026-12-02',
+      'cancel weeklyReview:2026-12-02',
+      'cancel checkIn:2026-12-03',
+      'cancel weeklyReview:2026-12-03',
+      'cancel weeklyReview:2026-12-04',
+      'cancel checkIn:2026-12-05',
+      'cancel weeklyReview:2026-12-05',
+      'schedule checkIn:2026-12-04',
+    ])
+  })
+
+  it('after the local day goes back (time-zone change west), a reminder turned off leaves nothing waiting', async () => {
+    const notifier = createMemoryNotifier()
+    await syncReminders(notifier, both, state({ today: '2026-12-05' }), options)
+    await syncReminders(notifier, { checkIn: null, weeklyReview: null }, state({ today: '2026-12-04', now: '20:00' }), options)
+    expect(notifier.waiting()).toEqual([])
+  })
+
+  it('after the clock is set back a whole horizon, the old plan is still cancelled', async () => {
+    const notifier = createMemoryNotifier()
+    await syncReminders(notifier, both, state({ today: '2026-12-11' }), options)
+    const plan = await syncReminders(notifier, both, state({ today: '2026-12-04' }), options)
+    expect(notifier.waiting()).toEqual(plan)
+  })
+
+  it('after the day goes forward (flying east), yesterday\'s reminder is cancelled, so the new day has one', async () => {
+    const notifier = createMemoryNotifier()
+    await syncReminders(notifier, both, state({ now: '10:00' }), options)
+    const plan = await syncReminders(notifier, both, state({ today: '2026-12-05', now: '01:00' }), options)
+    expect(notifier.waiting()).toEqual(plan)
+    expect(notifier.waiting().some((reminder) => reminder.day === '2026-12-04')).toBe(false)
+  })
+
+  it('schedules no check-in before onboarding is done, and cancels one scheduled earlier (NT1)', async () => {
+    const notifier = createMemoryNotifier()
+    await syncReminders(notifier, both, state(), options)
+    expect(await syncReminders(notifier, both, state({ onboardingDay: null }), options)).toEqual([])
+    expect(notifier.waiting()).toEqual([])
   })
 })
 

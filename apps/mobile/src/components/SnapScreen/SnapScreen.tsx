@@ -74,8 +74,9 @@ const SnapScreenContent = (props: SnapScreenProps) => {
 }
 
 type SnapFlowViewProps = SnapScreenProps & {
-  // need-help.md 4.1: the final voice transcript and "Type it" text, checked before the confirm sheet.
-  checkText: (text: string) => unknown
+  // need-help.md 4.1: the final voice transcript and "Type it" text, checked before the confirm sheet. True when it
+  // opened the sheet now.
+  checkText: (text: string) => boolean
 }
 
 const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, onSeePlus, onSaved, checkText }: SnapFlowViewProps) => {
@@ -176,9 +177,11 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
       return (
         <VoiceInputView
           initialText={phase.text}
+          // SF1 (self-harm sheet rulings, 4 Dec 2026): on a match nothing is sent, counted or queued, offline too. The
+          // voice screen stays underneath with the text as it was; a later Continue is a normal read (the sheet has
+          // already opened for this log, so the check lets it through).
           onRead={(text) => {
-            checkText(text)
-            flow.readTranscript(text)
+            if (!checkText(text)) flow.readTranscript(text)
           }}
           onBack={flow.backToChoose}
           onClose={onClose}
