@@ -117,13 +117,62 @@ describe('createAuthService', () => {
     const service = createAuthService(auth)
     const seen: (string | null)[] = []
 
-    expect(await service.current()).toEqual({ userId: 'user-1' })
+    expect(await service.current()).toEqual({ userId: 'user-1', signInMethod: null })
     const stop = service.onChange(({ userId }) => seen.push(userId))
     callback?.('SIGNED_OUT', null)
     stop()
 
     expect(seen).toEqual([null])
     expect(unsubscribe).toHaveBeenCalled()
+  })
+
+  describe('signInMethod (the mismatch screen hint, other-screens 3)', () => {
+    const withProvider = (provider: unknown) => ({
+      user: {
+        id: 'user-1',
+        email: 'someone@example.com',
+        user_metadata: { full_name: 'Someone' },
+        app_metadata: { provider, providers: ['email', 'apple'] },
+      },
+    })
+    const currentFor = async (provider: unknown) =>
+      createAuthService(createFakeAuth({ getSession: vi.fn(async () => ({ data: { session: withProvider(provider) } })) })).current()
+
+    it.each(['apple', 'google', 'email'] as const)('reports %s', async (provider) => {
+      expect(await currentFor(provider)).toEqual({ userId: 'user-1', signInMethod: provider })
+    })
+
+    it('reports null for any other provider, a missing one, or a value that is not one of the three', async () => {
+      for (const provider of ['github', undefined, null, 'someone@example.com', ['apple'], 'Apple']) {
+        expect(await currentFor(provider)).toEqual({ userId: 'user-1', signInMethod: null })
+      }
+    })
+
+    it('reports null when signed out', async () => {
+      expect(await createAuthService(createFakeAuth()).current()).toEqual({ userId: null, signInMethod: null })
+    })
+
+    it('never carries the email address or the name', async () => {
+      const snapshot = JSON.stringify(await currentFor('email'))
+      expect(snapshot).not.toContain('someone@example.com')
+      expect(snapshot).not.toContain('Someone')
+    })
+
+    it('passes the method to onChange listeners too', async () => {
+      let callback: ((event: string, value: ReturnType<typeof withProvider> | null) => void) | undefined
+      const service = createAuthService(
+        createFakeAuth({
+          onAuthStateChange: vi.fn((listener) => {
+            callback = listener
+            return { data: { subscription: { unsubscribe: vi.fn() } } }
+          }),
+        }),
+      )
+      const seen: unknown[] = []
+      service.onChange((snapshot) => seen.push(snapshot))
+      callback?.('SIGNED_IN', withProvider('google'))
+      expect(seen).toEqual([{ userId: 'user-1', signInMethod: 'google' }])
+    })
   })
 
   describe('signOut', () => {

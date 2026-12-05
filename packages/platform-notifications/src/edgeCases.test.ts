@@ -176,11 +176,10 @@ describe('time-zone change (NT1; the app calls syncReminders with the new local 
     expect(new Set(waiting.map((reminder) => reminder.id)).size).toBe(waiting.length)
   })
 
-  // Known bug (Malik, 4 Dec 2026; for Gunduz): syncReminders only cancels ids from the new "today" on. After the
-  // local day goes back (flying west, or the clock set back), the old plan's last day (checkIn:2026-12-18 here) is
-  // outside the new horizon, so turning the reminder off leaves it waiting: it fires on 18 Dec unless the app syncs
-  // again on a later day. Expected: nothing waiting once the reminder is off (NT1 "can be turned off").
-  it.fails('flying west, then turning the check-in reminder off, leaves nothing waiting', async () => {
+  // Was a known bug (Malik, 4 Dec 2026): syncReminders cancelled ids only from the new "today" on, so after the local
+  // day went back the old plan's last day (checkIn:2026-12-18 here) stayed waiting. Fixed: it also cancels as many
+  // days before today as the horizon (reminderIdsToCancel).
+  it('flying west, then turning the check-in reminder off, leaves nothing waiting', async () => {
     const notifier = createMemoryNotifier()
     await syncReminders(notifier, checkIn, state({ today: '2026-12-05', now: '10:00' }))
     await syncReminders(notifier, { checkIn: null, weeklyReview: null }, state({ today: '2026-12-04', now: '20:00' }))
@@ -272,12 +271,9 @@ describe('onboarding day 1 and 2 (NT2: no review reminder when the review day is
     expect(days(checkInOnly('20:00'), onboarded).slice(0, 2)).toEqual(['2026-12-04', '2026-12-05'])
   })
 
-  // Open (Malik, 4 Dec 2026; for Gunduz and Hirao): NT1 says "Nothing is sent on days before onboarding is finished",
-  // but planReminders checks onboardingDay only for the weekly review. A check-in time is set on onboarding screen 9,
-  // before onboarding is done, so a sync at that point schedules check-in reminders. Either the package holds them
-  // back (this test becomes `it`), or the app must pass `checkIn: null` until onboarding is done (then this test goes
-  // and the README says so).
-  it.fails('sends no check-in reminder before onboarding is done', () => {
+  // Was open (Malik, 4 Dec 2026): NT1 says "Nothing is sent on days before onboarding is finished". The package now
+  // holds check-in reminders back while onboardingDay is null, so the app can't get it wrong.
+  it('sends no check-in reminder before onboarding is done', () => {
     expect(planReminders(checkInOnly('20:00'), state({ onboardingDay: null }))).toEqual([])
   })
 })

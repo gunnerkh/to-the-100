@@ -1,0 +1,92 @@
+import type { TranslationKey } from '@tothe100/core-i18n'
+import { reminderDate, type LocalNotifier, type ReminderRequest } from '@tothe100/platform-notifications'
+import * as Notifications from 'expo-notifications'
+import { Platform } from 'react-native'
+import { i18n } from './i18n'
+
+// The parts of expo-notifications the reminders use, so tests can pass a fake.
+export type ExpoNotificationsApi = Pick<
+  typeof Notifications,
+  | 'scheduleNotificationAsync'
+  | 'cancelScheduledNotificationAsync'
+  | 'cancelAllScheduledNotificationsAsync'
+  | 'setNotificationChannelAsync'
+  | 'getPermissionsAsync'
+  | 'requestPermissionsAsync'
+>
+
+export type ReminderPlatform = {
+  api: ExpoNotificationsApi
+  isAndroid: boolean
+  translate: (key: TranslationKey) => string
+}
+
+// One Android channel for the user-set reminders (Halimat, notifications.md "Reminder copy (round 26)").
+export const reminderChannelId = 'reminders'
+
+const appPlatform: ReminderPlatform = {
+  api: Notifications,
+  isAndroid: Platform.OS === 'android',
+  translate: (key) => i18n.t(key),
+}
+
+// Android 8 and later need a channel before anything shows, and Android 13 shows the permission prompt only once one
+// exists. Set again on every schedule, so its name follows the app language.
+const ensureReminderChannel = async ({ api, isAndroid, translate }: ReminderPlatform): Promise<void> => {
+  if (!isAndroid) return
+  await api.setNotificationChannelAsync(reminderChannelId, {
+    name: translate('notifications.channel.reminders'),
+    importance: Notifications.AndroidImportance.DEFAULT,
+    showBadge: false,
+  })
+}
+
+/**
+ * platform-notifications' `LocalNotifier` on expo-notifications. Local only: no push token, nothing through a server.
+ * The body is the neutral text in the app's language (NT4) and the data holds the kind only, never health data. On
+ * Android, `bestEffort` with the exact-alarm permission blocked (app.config.ts) is inexact scheduling (permissions 6.1).
+ */
+export const createExpoNotifier = (platform: ReminderPlatform = appPlatform): LocalNotifier => ({
+  schedule: async (request: ReminderRequest) => {
+    await ensureReminderChannel(platform)
+    await platform.api.scheduleNotificationAsync({
+      identifier: request.id,
+      content: { body: platform.translate(request.bodyKey), data: { kind: request.kind } },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: reminderDate(request),
+        channelId: reminderChannelId,
+        delivery: 'bestEffort',
+      },
+    })
+  },
+  cancel: async (id) => {
+    await platform.api.cancelScheduledNotificationAsync(id)
+  },
+  cancelAll: async () => {
+    await platform.api.cancelAllScheduledNotificationsAsync()
+  },
+})
+
+/**
+ * Onboarding screen 9's "Continue" (NT6, permissions 6.1): the system prompt once, if the phone can still ask. Android
+ * 12 and lower answer "granted" with no prompt. No provisional permission, no badge. A failure never blocks onboarding.
+ */
+export const requestReminderPermission = async (platform: ReminderPlatform = appPlatform): Promise<void> => {
+  try {
+    const current = await platform.api.getPermissionsAsync()
+    if (current.granted || !current.canAskAgain) return
+    await ensureReminderChannel(platform)
+    await platform.api.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false, allowProvisional: false } })
+  } catch {
+    // The app works fully without reminders (6.2).
+  }
+}
+
+let notifier: LocalNotifier | null = null
+
+/** The app's notifier, for the reminder sync and the wipe. */
+export const appNotifier = (): LocalNotifier => {
+  notifier ??= createExpoNotifier()
+  return notifier
+}
