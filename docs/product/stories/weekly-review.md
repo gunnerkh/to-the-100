@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 0.2, 30 Nov 2026 (Kataoka): aligned with Halimat's build spec 1.0 and the K1-K7 team decisions; WR11 (focus days) added |
+| Status | 0.3, 4 Dec 2026 (Kataoka): WR11 linked to the focus detail spec (#184) and the counting rule (#187); WR12 (focus targets and the step idea) added. 0.2, 30 Nov 2026: aligned with Halimat's build spec 1.0 and the K1-K7 team decisions; WR11 (focus days) added |
 | Based on | [PRD F5](../prd.md#f5-weekly-review-and-focus-p0), [weekly review design](../../design/weekly-review.md), [paywall 1 and 3.6](../../design/paywall.md#1-what-is-paid-and-what-is-free), [notifications](../../design/notifications.md), [scoring spec 5, 6, 9](../../scoring/scoring-spec.md) |
 | Build spec | Halimat is finishing the weekly review build spec 1.0 in parallel. These stories describe **behaviour only**. Where they say **(align with Halimat's 1.0)**, her spec wins on layout, wording, order and component details; tell Kataoka if it changes a behaviour below |
 | Owners | Sulaman (screens), Gunduz (sync of review answers), Malik (tests), Dr. Fatima (WHO-5 and insight wording), Seima (strings) |
@@ -141,6 +141,24 @@ Acceptance criteria (team decision K6, [weekly review](../../design/weekly-revie
 - "Done today" can mark yesterday until 12:00 and can be undone the same day; no other past days.
 - A counted day stays counted; focus progress never changes the score.
 - Halimat specs focus detail; Hirao decides storage (weekly review H9). Sulaman builds it after the review screens.
+- **Update 4 Dec 2026 (round 26):** the build spec is [focus detail](../../design/focus-detail.md) (#184); storage and the counting rule are in `core-scoring` (#187). Sulaman builds the screen and the Home focus card in round 26; Gunduz adds phone storage and sync. A one-off idea (target 1) shows no "Done today" once its day is counted (weekly review 8.1).
+- Review day after "Save my week": no hand mark for the old focus's last day; steps still count automatically (focus detail K-c, accepted).
+- Event `focus_day_counted` with only `source` (`tap` or `steps`) and `which` (`today` or `yesterday`), never the area or the action, for the weekly-acted-users metric (focus detail K-d, accepted; Hirao names it).
+
+## WR12. Focus ideas that fit the week
+
+As a user, I want focus ideas whose target makes sense, so that "1 of 1 day" means I did a one-time thing and "0 of 2 days" means a habit.
+
+Acceptance criteria (Kataoka with Halimat, 4 Dec 2026, answering focus detail 14 K-a and K-b):
+- **New automatic idea:** `activity.steps` "{steps} steps or more in a day", `checkType: automatic`, target 5, `minSteps` 7,000, `usesSteps: true`. Counted from steps only; never offered to wheelchair users or while health information is off (no step data). 7,000 sits below the full-points value on purpose (scoring 6.1).
+- **One-off ideas (`tap`, target 1):** `smokeFree.smokeFreeHome`, `smokeFree.tellSomeone`, `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. Each is something done once. Weekly review 8.1 changes from "exactly one one-off" to "the one-offs in this list", and the content test checks this list.
+- **Habits, target 2 (`tap`):** `familyFriends.meetSomeone` and `alcohol.oneMoreFreeDay`. As one-offs they would vanish for 4 weeks after one use, which is wrong for a habit. Halimat rewords the alcohol idea to fit a count of days (for example "An alcohol-free day"); Dr. Fatima checks.
+- **Not offered until F7 is built:** `healthNumbers.bloodPressure` and `healthNumbers.writeDown`. They need health-numbers entry, and 8.1 already holds back "get a reading" ideas for the usability round.
+- No idea has `targetDays: 1` with `automatic` (the content test fails the build).
+- Dr. Fatima signs off the new and changed wording and the 7,000 number before the strings go into `en.ts`; Seima then translates.
+- Owners: Halimat (spec and 8.1 update), Dr. Fatima (check), Sulaman (library file, round 26 with focus detail), Malik (FD7 closed by the content test).
+
+No founder decision is needed: the targets are content, inside decision 64's F5 scope.
 
 ---
 
