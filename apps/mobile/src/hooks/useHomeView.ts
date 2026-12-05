@@ -9,6 +9,7 @@ import { canCalculateScore } from '../onboardingFlow'
 import { sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
 import { currentFocusFor } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
+import { useOptionalFocusDays } from './useFocusDays'
 import { useIsOffline } from './useIsOffline'
 import { useOnboarding } from './useOnboarding'
 import { useReviewToday } from './useReviewToday'
@@ -30,20 +31,28 @@ export type FocusView =
     }
 
 // H8: the latest live focus row that started on or before today (at most 10 days back); a row saved today for
-// tomorrow wins (K5). Without a row, the onboarding focus area. Progress days are counted by focus detail (K6),
-// not built yet, so they stay as stored (0).
-export const focusViewFor = (rows: readonly FocusRecord[], today: string, onboardingFocus: PillarId | null, onboardedToday: boolean): FocusView => {
+// tomorrow wins (K5). Without a row, the onboarding focus area. `daysDone` is the counted days of this week's focus
+// (focus_days through Hirao's rule, the same number focus detail shows); `progress_days` is no longer read. A row whose
+// idea is no longer in the library is treated as no row (focus-detail 10.4 item 3).
+export const focusViewFor = (
+  rows: readonly FocusRecord[],
+  today: string,
+  onboardingFocus: PillarId | null,
+  onboardedToday: boolean,
+  daysDone = 0,
+): FocusView => {
   const tomorrow = rows.find((row) => row.weekStart === addDays(today, 1))
   const row = tomorrow ?? currentFocusFor(rows, today)
-  if (row) {
-    const idea = focusIdeaById(row.action)
+  const idea = row ? focusIdeaById(row.action) : undefined
+  if (row && idea) {
     return {
       kind: 'active',
       pillar: row.pillar as PillarId,
-      actionKey: idea?.labelKey ?? null,
-      daysDone: row.progressDays,
-      target: idea?.targetDays ?? focusTargetDays,
-      startsToday: row.weekStart === today,
+      actionKey: idea.labelKey,
+      daysDone: row === tomorrow ? 0 : daysDone,
+      target: idea.targetDays,
+      // A change of focus mid-week starts counting today (countsFrom).
+      startsToday: (row.countsFrom ?? row.weekStart) === today,
       startsTomorrow: row === tomorrow,
     }
   }
@@ -85,6 +94,7 @@ export const useHomeView = (): HomeData => {
   const isOffline = useIsOffline()
   const weekly = useOptionalWeeklyReview()
   const reviewToday = useReviewToday()
+  const focusDays = useOptionalFocusDays()
 
   const hasHealthConsent = canCalculateScore(healthConsent)
   const now = services.now()
@@ -116,7 +126,13 @@ export const useHomeView = (): HomeData => {
   return {
     ...view,
     reviewStarted: reviewToday.review?.started ?? false,
-    focus: focusViewFor(weekly?.status === 'ready' ? weekly.data.focus : [], checkInDayFor(now), answers.focusPillar, onboardingDay === today),
+    focus: focusViewFor(
+      weekly?.status === 'ready' ? weekly.data.focus : [],
+      checkInDayFor(now),
+      answers.focusPillar,
+      onboardingDay === today,
+      focusDays?.view?.done ?? 0,
+    ),
     now,
     sleep: hasHealthConsent ? sleepRowFor(checkIn.checkInDay, checkIn.answersFor(checkIn.checkInDay), checkIn.health) : null,
     steps: hasHealthConsent ? stepsRowFor(today, checkIn.health, stepGoalFor(ageYears)) : null,

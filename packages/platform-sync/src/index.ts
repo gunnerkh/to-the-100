@@ -85,6 +85,8 @@ export type {
 export { exportMyData, serverExportSection } from './exportData'
 export type { ServerDataExport, ServerExportSection } from './exportData'
 export { createSyncClient } from './syncClient'
+export { focusActionMaxLength, focusDaySources, focusDaysSyncTable, focusWeekMaxDays, toFocusDaySyncRecord } from './focusDays'
+export type { FocusDaySource, FocusDaySyncRecord } from './focusDays'
 export { toTobaccoSyncRecord, tobaccoMaxProducts, tobaccoStatuses, tobaccoStoppedAgoAnswers, tobaccoSyncTable } from './tobacco'
 export type { TobaccoStatus, TobaccoStoppedAgo, TobaccoSyncRecord } from './tobacco'
 export { SyncError } from './SyncError'

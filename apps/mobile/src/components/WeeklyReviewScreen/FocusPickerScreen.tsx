@@ -3,21 +3,26 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { checkInDayFor } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { useCheckIn, useOnboarding, useOptionalQuitPlan, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
-import { currentFocusFor, dismissedPillarsFor } from '../../weeklyReview'
+import { focusSlotFor, focusTodayFor } from '../../focusDays'
+import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
+import { dismissedPillarsFor } from '../../weeklyReview'
 import { AppText } from '../OnboardingParts'
 import { FocusScreen, type FocusPicker } from './FocusStep'
 import { ReviewFrame } from './ReviewFrame'
 import { fallbackFocusPillar } from './reviewSession'
 
 export type FocusPickerScreenProps = {
-  // true when a focus was saved (Home shows it straight away).
+  // true when a focus was saved (Home or focus detail shows it straight away).
   onClose: (saved: boolean) => void
+  // `choose`: Home's "Choose a focus", titled "This week's focus" (focus-detail 7). `change`: focus detail's "Change
+  // focus": this week's focus, or next week's on review day after "Save my week" (S7).
+  mode?: 'choose' | 'change'
 }
 
-// The focus picker on its own, from Home's "Choose a focus" (section 8): no step line, Back closes, Save closes to
-// Home. The focus starts today: Home shows the latest focus that started on or before today (H8).
-export const FocusPickerScreen = ({ onClose }: FocusPickerScreenProps) => {
+// The focus picker on its own (section 8): no step line, Back closes, Save closes. The focus starts today: Home shows
+// the latest focus that started on or before today (H8). A change inside a running week replaces its row and counts
+// from today (architecture 5.3.6).
+export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: FocusPickerScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const weekly = useWeeklyReview()
@@ -25,12 +30,17 @@ export const FocusPickerScreen = ({ onClose }: FocusPickerScreenProps) => {
   const reviewToday = useReviewToday()
   const { answers, services } = useOnboarding()
   const hasActiveQuitPlan = (useOptionalQuitPlan()?.activeQuitDate ?? null) !== null
+  const offer = useFocusOffer()
+  const focusDays = useOptionalFocusDays()
   const { fontScale } = useWindowDimensions()
   const handle = useRef<FocusPicker | null>(null)
   const [mode, setMode] = useState<FocusPicker['mode']>('ideas')
   const today = checkInDayFor(services.now())
   const result = checkIn.score.status === 'ready' ? checkIn.score.result : null
   const isReady = weekly.status === 'ready' && result !== null
+  const rows = weekly.data.focus
+  const variant = pickerMode === 'choose' ? 'choose' : focusTodayFor(rows, today).kind === 'startsTomorrow' ? 'changeNext' : 'change'
+  const slot = focusSlotFor(rows, today, variant === 'changeNext')
 
   useEffect(() => {
     if (checkIn.score.status === 'noConsent' || !reviewToday.hasConsent) onClose(false)
@@ -53,6 +63,7 @@ export const FocusPickerScreen = ({ onClose }: FocusPickerScreenProps) => {
     }
     try {
       await weekly.saveFocus(focus)
+      if (pickerMode === 'change') focusDays?.showToast({ action: focus.action, next: variant === 'changeNext' })
       onClose(true)
     } catch {
       // weekly.saveError shows the line; the screen stays open.
@@ -85,13 +96,15 @@ export const FocusPickerScreen = ({ onClose }: FocusPickerScreenProps) => {
         <FocusScreen
           input={{
             result,
-            current: currentFocusFor(weekly.data.focus, today),
-            focusWeekStart: today,
-            dismissed: dismissedPillarsFor(weekly.data.focus, today),
+            current: slot.current,
+            focusWeekStart: slot.weekStart,
+            countsFrom: slot.countsFrom,
+            dismissed: dismissedPillarsFor(rows, slot.weekStart),
             fallbackPillar: fallbackFocusPillar(answers),
             typicalDay: weekly.data.typicalDay,
-            wheelchair: answers.profile.wheelchair === true,
+            offer,
             hasActiveQuitPlan,
+            variant,
           }}
           handle={handle}
           onModeChange={setMode}
