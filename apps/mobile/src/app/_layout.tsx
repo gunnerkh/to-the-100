@@ -13,6 +13,7 @@ import {
   QuitPlanProvider,
   QuitPlanToastHost,
   ReminderSync,
+  ReminderTapRouter,
   SyncProvider,
   WeeklyReviewProvider,
 } from '../components'
@@ -22,7 +23,7 @@ import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
 import { i18n } from '../i18n'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
-import { appNotifier } from '../notificationServices'
+import { appNotifier, appReminderTaps, type ReminderKind } from '../notificationServices'
 import {
   appLifecycle,
   createAppOnboardingServices,
@@ -81,6 +82,7 @@ const RootLayout = () => {
       })
   }, [router])
   const openDeleteReminder = useCallback(() => router.push('/delete-account?from=reminder'), [router])
+  const openReminder = useCallback((kind: ReminderKind) => router.push(kind === 'checkIn' ? '/check-in' : '/weekly-review'), [router])
 
   return (
     <I18nextProvider i18n={i18n}>
@@ -111,6 +113,8 @@ const RootLayout = () => {
                     <StatusBar style="auto" />
                     {/* Local check-in and weekly review reminders (F16): rescheduled whenever what decides them changes. */}
                     <ReminderSync notifier={notifier} />
+                    {/* A tap on a reminder opens the check-in or the weekly review (NT1, NT2). */}
+                    <ReminderTapRouter taps={appReminderTaps} onOpen={openReminder} />
                     <Stack screenOptions={{ headerShown: false }}>
                       <Stack.Screen name="check-in" options={{ presentation: 'fullScreenModal' }} />
                       {/* Modals too, so they open above the check-in sheet. */}
