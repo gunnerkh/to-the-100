@@ -336,9 +336,9 @@ describe('6.5 Health numbers', () => {
     expect(pillar(result, 'healthNumbers').available).toBe(10)
   })
 
-  it('people with diabetes are still scored on blood pressure and cholesterol', () => {
+  it('blood sugar left out (HN8): still scored on blood pressure and cholesterol', () => {
     const fresh = { measuredDaysAgo: 30, inTargetRange: 'yes' } as const
-    const result = score({ healthNumbers: { bloodPressure: fresh, bloodSugar: fresh, cholesterol: fresh, hasDiabetes: true } })
+    const result = score({ healthNumbers: { bloodPressure: fresh, bloodSugar: fresh, cholesterol: fresh, bloodSugarLeftOut: true } })
     expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBeNull()
     expect(pillar(result, 'healthNumbers').available).toBe(7)
   })

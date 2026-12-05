@@ -53,7 +53,8 @@ insert into public.buddies (user_id, buddy_user_id, share_score) values
 -- Schema ----------------------------------------------------------------------------------------------------------------
 
 -- Every registry row has a deliberate value: a new table fails here until someone decides whether it is health data.
-select results_eq(
+-- set_eq, not results_eq: 'health_number_settings' and 'health_numbers' sort differently under C and en_US collations.
+select set_eq(
   $$ select table_schema::text, table_name::text, user_column::text, erase_with_health
      from private.user_data_tables order by 1, 2, 3 $$,
   $$ values
@@ -72,6 +73,7 @@ select results_eq(
        ('public', 'focus_days', 'user_id', true),
        ('public', 'food_days', 'user_id', true),
        ('public', 'health_daily', 'user_id', true),
+       ('public', 'health_number_settings', 'user_id', true),
        ('public', 'health_numbers', 'user_id', true),
        ('public', 'periodic_answers', 'user_id', true),
        ('public', 'profile', 'user_id', false),

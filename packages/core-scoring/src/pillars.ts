@@ -164,7 +164,7 @@ export const scoreHealthNumbers = (input: ScoringInput, config: ScoringConfig): 
     const rangePoints = value.inTargetRange === 'yes' ? maxPoints - rules.measuredPoints : 0
     return rules.measuredPoints + rangePoints
   }
-  const bloodSugar = numbers?.hasDiabetes ? null : scoreNumber(numbers?.bloodSugar, maxima.bloodSugar)
+  const bloodSugar = numbers?.bloodSugarLeftOut ? null : scoreNumber(numbers?.bloodSugar, maxima.bloodSugar)
 
   return [
     points('bloodPressure', scoreNumber(numbers?.bloodPressure, maxima.bloodPressure)),

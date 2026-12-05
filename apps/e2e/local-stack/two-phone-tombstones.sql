@@ -224,8 +224,8 @@ insert into t_push values ('b_late_activity', public.sync_push('activities', $$[
    "device_id": "phone-b"}}]$$::jsonb, 0));
 insert into t_push values ('b_replay_number', public.sync_push('health_numbers', $$[
   {"op": "insert", "record": {"id": "e7000000-0000-0000-0000-0000000000e1", "number_type": "blood_pressure",
-   "value": 138, "value_secondary": 88, "unit": "mmHg", "measured_on": "2026-12-01", "source": "manual",
-   "device_id": "phone-b"}}]$$::jsonb, 0));
+   "value": 138, "value_secondary": 88, "unit": "mmHg", "measured_on": "2026-12-01", "in_target_range": "no",
+   "source": "manual", "device_id": "phone-b"}}]$$::jsonb, 0));
 reset role;
 select results_eq(
   $$ select (pg_temp.server_row('checkins', 'e7000000-0000-0000-0000-0000000000c1') ->> 'deleted')::boolean,

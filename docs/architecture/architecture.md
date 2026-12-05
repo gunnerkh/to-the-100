@@ -48,7 +48,7 @@ flowchart LR
 
 A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `apps → feature → platform → core`. Every package is reached through its `index.ts`; named exports only.
 
-Built so far: `apps/mobile`, `apps/backend`, `apps/e2e` (first Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge and outbox only) and `tools/ai-eval`. Everything else in the tree below is planned.
+Built so far: `apps/mobile`, `apps/backend`, `apps/e2e` (first Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/core-health-numbers`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge and outbox only) and `tools/ai-eval`. Everything else in the tree below is planned.
 
 ```
 apps/
@@ -63,6 +63,7 @@ packages/
   core-types/              Shared domain types (pillars, inputs, records)
   core-content/            Actions, crisis lines, food and drink catalogues per language
   core-i18n/               Translations and formatting helpers
+  core-health-numbers/     Health number units, conversions, entry checks and default units (5.3.7)
   core-self-harm-check/    On-phone self-harm phrase check and its per-language lists (7.5)
   platform-health/         HealthKit and Health Connect adapters
   platform-storage/        Encrypted SQLite, migrations, repositories
@@ -141,7 +142,8 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 | `checkins` | Per day: the user's own answers: mood, mood tags, drinks, smoke-free answer, rested face, and the food answers (`good_groups`, `limit_answer`, `limit_groups`); the done time (synced, 5.3.4 decision 9) |
 | `food_days` | Per day: food groups from confirmed AI meal logs (photo, voice). When the day also has a check-in food answer, scoring uses the check-in answer (team decision, Kataoka, 29 Nov 2026; [snap-confirm 14](../design/snap-confirm.md#14-team-decisions)) |
 | `activities` | Logged activities with MET and minutes |
-| `health_numbers` | Type, value, unit, measured date, target-range answer, source |
+| `health_numbers` | Type, value and second value (diastolic) as entered, unit, measured date, target-range answer, source (`manual` or `lab_photo`), saved at (5.3.7) |
+| `health_number_settings` | One row: "Leave blood sugar out of my score" with its date (no reason), remembered unit per number (5.3.7) |
 | `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes, completed at (5.3.4) |
 | `periodic_answers` | WHO-5, purpose, close people, groups, waist, typed weight (5.3.4 decision 4), with dates |
 | `tobacco` | The current tobacco answer and the quit plan: status (`never`, `former`, `current`, `quitting`), quit date, products, smoking at home, answered on (6.3). Not built yet; until it is, the answer lives in `onboarding_state` |
@@ -517,6 +519,49 @@ Closes weekly review H9 and the F5 gap "focus days are never counted" (gap check
 - Sulaman, about 2.5 days: focus detail from Halimat's spec, wired with the API above; the Home card reads `focusDayView` instead of `progressDays`; `counts_from` written by "Make it my focus"; `automaticFocusDays` after each Health import.
 - Halimat and Dr. Fatima: `check` for each library idea; fix the 1-day targets.
 - Malik: the FD cases against `focusDays.test.ts` and pgTAP 21; a two-phone Undo check on the local stack.
+
+### 5.3.7 Health numbers: storage, checks and sync (F7; 5 Dec 2026, round 27, Hirao)
+
+Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) and founder decision 67 (the lab photo is never stored or synced).
+
+**Decision: keep the server's existing `health_numbers` table and fit it to the ruling; add one small table, `health_number_settings`.** `health_numbers` has existed since the first migration with RLS, sync, tombstones, export and both deletes, and no phone ever wrote it, so it holds no rows. Renaming it to "readings" would touch every registry function and guard test for no gain. Trade-off: the table keeps the older name; the code and docs call a row "a reading".
+
+**`health_numbers`** (server migration `20261217100000_health_numbers_entry.sql`, phone migration `create_health_numbers`):
+- Columns: `number_type` (`blood_pressure`, `hba1c`, `fasting_glucose`, `ldl_cholesterol`, `non_hdl_cholesterol`), `value`, `value_secondary` (diastolic, blood pressure only), `unit`, `measured_on`, `in_target_range` (`yes`, `no`, `not_sure`), `source` (`manual` or `lab_photo`), `saved_at`, plus the sync columns. **No photo, file, extraction or confidence column** (decision 67, ruling 6).
+- **Stored as entered, in the person's unit.** Never converted on save; display as entered (ruling 1). Keyboard dictation is `manual`.
+- Server and phone refuse the structural mistakes: a unit that doesn't belong to the type, a diastolic not below the systolic, a future date (server: `measured_on <= current_date + 1`, for phones ahead of UTC), a live reading without the target answer (ruling 5: asked with every reading).
+- `saved_at`: the phone's save time, for the export's "date saved" (ruling 6). `updated_at` can't serve, it moves on every edit.
+- No natural key: several readings a day are fine; the latest per number scores (scoring spec 6.5, unchanged).
+
+**`health_number_settings`**: one live row per user (natural key `{}`, like `tobacco`; a second phone's first row is rekeyed onto it). `blood_sugar_left_out` with `blood_sugar_left_out_on` (HN8, ruling 9: **no reason column**, by design), and `glucose_unit`, `hba1c_unit`, `cholesterol_unit` (the remembered unit per number; null means the market default). In `core-scoring` the old `hasDiabetes` input is now `bloodSugarLeftOut` (same behaviour: the component is unmeasured, never zero).
+
+**The entry checks live in one file:** `packages/core-health-numbers/src/consts/healthNumberRules.ts` (units per type, conversion factors, decimals, the block and confirm bands of ruling 2, the urgent-line types of ruling 4, default units per market). A physician's change touches that file only. The server enforces structure, not bands. `validateHealthReading(input)` is pure: it parses the number pad text ("5,4" too), rounds to the unit's decimals, returns every problem by field (`blocked` carries `suggestedUnit` for "Change to {unit}"), and for an unusual but possible value returns `confirm.lines` (`urgent`, `remeasure`, `doctor`). The bands are never shown, scored or used to label a value. Why a new package and not `core-scoring`: these are not scoring values (ruling 2), and the lab flow and the entry screen both need them. Trade-off: one more package.
+
+**Sync rules** (both tables, the same machinery as every edit table):
+- **Last write wins** per record, by server time; a local unpushed change wins over a pulled copy unless the pulled copy is a delete (5.3, 5.3.1).
+- **Tombstones:** a delete is `deleted = true`, final, and keeps no content: the triggers empty every column except `id` and the sync fields, on both sides (5.3.5). A late edit from another phone can't bring it back.
+- **Export:** both tables, live rows only, on the phone (`exportLocalData`) and the server (`export_user_data`). The reading's value, unit as entered, date, source, target answer and date saved; nothing the person can't see in the app (no bands, no check results).
+- **Delete my health information:** both tables are `health` on the phone (`localTableClasses`) and `erase_with_health` on the server; the flag and the remembered units go too (ruling 6).
+- **Erase lists:** account deletion removes both through the registry; the sign-out wipe deletes the database. Both tables are behind the health consent and the health epoch, like every health table.
+
+**Tasks (round 27):**
+- Gunduz, about 1.5 days: `healthNumbersRepository` and `healthNumberSettingsRepository` in `platform-storage` (each write queued in the outbox in the same transaction), the wire records in `platform-sync`, the pulls in `createAppSync`. Renumber the phone migration to 14 if `create_focus_days` merges first.
+- Sulaman, about 3 days: the entry screens and the lab confirm cards on `validateHealthReading`, the confirm sheet with `confirm.lines`, the leave-out switch, default units from `defaultUnitsByMarket`.
+- Malik, about 0.5 day: pgTAP `22_health_numbers_entry` in CI; the export and delete check of ruling 6 on two phones.
+
+### 5.3.8 Answers: rolling back phone migration 13, and reminder cancels per sync (5 Dec 2026, Hirao)
+
+**(1) Rollback for phone migration 13 (`create_focus_days`). Decision: forward-only. If we must undo it, we ship a new migration that removes it; we never ship an older app.** `runMigrations` refuses a database newer than the app (`databaseNewerThanApp`), and the stores don't downgrade an installed app, so a down migration on the phone could never run.
+- The undo migration, written only if needed: drop `focus_days` and its two triggers, delete its outbox entries and its `cursor.focus_days` and `fullPull.focus_days` keys. Leave `focus.counts_from` in place: it is nullable and nothing reads it after the undo, and dropping a column with a CHECK means a table rebuild for no gain.
+- Order: the phone undo ships first, then the server rollback (`20261216100000_focus_days.down.sql`). The other way round, phones keep pushing `focus_days` to a table with no sync mode and the outbox sticks.
+- Trade-off: the counted days on the phone are lost; the server's copies go with its rollback. Before launch that is dev data only.
+- Owner: Gunduz, about 0.25 day if it is ever needed, with a test that 13 plus the undo leaves the schema of 12 (plus `counts_from`).
+
+**(2) About 60 reminder cancel calls per sync. Decision: `syncReminders` diffs against what is actually scheduled, and the app calls it only when its inputs change. Gunduz builds the package change; Sulaman the call site.**
+- Today `syncReminders` cancels every id the plan could use over the 14-day horizon that isn't planned (14 days × the reminder kinds, about 60 native calls), then re-schedules every planned one, on every call. Each is a bridge call into expo-notifications.
+- Fix in `platform-notifications` (Gunduz, about 0.5 day): `LocalNotifier` gains `listScheduled(): Promise<ScheduledReminder[]>` (`getAllScheduledNotificationsAsync`, one call). Cancel only scheduled ids that are not planned; schedule only planned ids that are missing or whose day, time or text changed (compare a fingerprint stored in the notification's `data`). A normal pass makes 1 call; a change makes a handful. `memoryNotifier` and the tests follow.
+- Call site (Sulaman, about 0.25 day, `apps/mobile`): call `syncReminders` on the triggers listed in its comment, not after every sync pass; after a sync pass only when a pulled check-in or weekly review changes today's or this week's state.
+- Trade-off: we trust the OS list of scheduled notifications. If the OS drops one, the next pass schedules it again, which is the behaviour we want.
 
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
@@ -949,7 +994,8 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 ### 7.3 Lab reports
 1. Text is extracted on the phone (Vision / ML Kit OCR). The image never leaves the phone.
 2. Text goes to `ai-extract` with a schema for blood pressure, HbA1c, fasting glucose, LDL and non-HDL cholesterol, units and test date.
-3. The phone converts units deterministically (not the model) and asks the user to confirm each value.
+3. The phone checks each value with `@tothe100/core-health-numbers` (same checks as typing; conversion in code, never by the model) and asks the user to confirm each value. Values are stored as printed, in their unit (5.3.7).
+4. The photo is never kept: not on the phone, not on the server, not with the vendor (founder decision 67). No photo or file column exists.
 
 ### 7.4 Safety and quality
 - Inputs are treated as data, never as instructions; the model has no tools.
@@ -1105,6 +1151,21 @@ One small unit test with a 20-word fixture runs in CI so the tool doesn't silent
 | Malik | AZ/JA cases in the self-harm test plan; SH-N5 (each UI language with another language's phrase); the remount edge case in 8 | 0.5 day |
 
 One PR per row in this table. Nothing here makes a release possible: every list stays `draft` until the mental-health advisor (status item 8, hire by 18 Dec) signs it.
+
+#### 10. Rulings on Gunduz's package questions (5 Dec 2026, Hirao; branch `gunduz-self-harm-check`)
+
+**(1) The 18 held AZ rows (`qoy*`, `ver*`, `gəl*`, `yox*`, `kəs*`, `at*`, `qıy*`). Decision: change rule 3, don't write the forms out.** Every held row ends in a short `*` token that comes after whole words (`damarımı kəs*`, `özümü binadan at*`, `həyatıma son qoy*`). Rule 3 was there to stop a short prefix standing alone (`öl*`), not a short ending anchored by a full phrase; the Latin path matches the row's tokens in order and next to each other, so `at*` can only match right after `özümü binadan`. Writing the forms out would be 6-10 rows each (`kəsdim`, `kəsəcəm`, `kəsəcəyəm`, `kəsərəm`, `kəsirəm` ...) and would still miss spoken variants.
+- **New rule 3:** a `*` token needs at least 4 letters after the fold **when it is the first token of its row**; a `*` token that is not first needs at least 2 letters, and every token before it must be a whole word (no `*`). A one-token row with a short prefix stays impossible.
+- The unit test changes to this rule; `selfHarmRowsHeldAz` empties into `selfHarmPhrasesAz`; AS12, AS13 and AS27 must open the sheet. Every newly allowed row goes through the collision check (6) before the advisor sees the list, as rule 4 already says.
+- Trade-off: a short ending can catch an innocent next word (`özümü binadan atlayıb keçdim` style). The anchor phrase makes that rare, and the collision report is where Seima and the reviewer catch it. Owner: Gunduz, about 0.25 day.
+
+**(2) JM97-JM99 (`odしたい`, `odする`, `odした`). Decision: the derived copy (B) is right; Seima's column is corrected to B.** The rows hold no katakana, so by section 4 they run on copy B. B is the broader copy for them: it also catches `ODシタイ` written in katakana, and for the Latin letters the two copies are the same. **But the review found a real collision, and that is the bigger fix:** Latin letters count as part of a Japanese stretch, so `downloadした`, `uploadする` and `methodしたい` contain `odした`/`odする`/`odしたい` and would open the sheet.
+- **New rule for the Japanese path (Latin edge):** when a row starts with `a-z`, the match counts only if the character before it in the stretch is not `a-z` (or it is at the stretch start); the same at the end when a row ends with `a-z`. Rows of kana and kanji are unchanged.
+- Tests: JI cases `downloadした`, `uploadする`, `methodしたい`, `periodした` don't match; `ODしたい`, `昨日odした`, `ＯＤする` do. Owner: Gunduz, about 0.25 day. Seima updates her column to B when she next edits the draft.
+
+**(3) `suicid*` (AM03) also matches English `suicides`, `suicidality`, `suicidally`. Decision: acceptable, keep it.** The English list already opens the sheet on the bare word `suicide` (M01), `suicidal` (M02) and `suicid` (M06), so the only new matches are inflections of a word we already treat as a trigger; the English masks (`career suicide`, `suicide wings` ...) still run first and still protect their phrases. The sheet is gentle, closable and once per log (need-help 4.3), so a news-style "suicides are rising" opening it is the same trade-off the English list already makes.
+- Add EN-side cases to the AZ tests so this is deliberate: `suicides` and `suicidality` match; `career suicide` and `suicide wings` don't.
+- If the AZ reviewer says `suicid*` isn't how people write in Azerbaijani, drop AM03 rather than narrow it: M01, M02 and M06 already cover the English spellings. Seima and the advisor have the final word on the row; this ruling is only that the overlap is not a code problem.
 
 ## 8. Backend (Supabase, EU region)
 

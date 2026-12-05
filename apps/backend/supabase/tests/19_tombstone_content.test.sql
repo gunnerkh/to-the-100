@@ -92,7 +92,7 @@ select set_eq(
      join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and t.tgname = 'tombstone_clear' and not t.tgisinternal $$,
   $$ values ('activities'), ('checkins'), ('extras'), ('focus'), ('focus_days'), ('food_days'), ('health_daily'), ('health_numbers'),
-            ('periodic_answers'), ('score_snapshots'), ('tobacco'), ('weekly_answers') $$,
+            ('health_number_settings'), ('periodic_answers'), ('score_snapshots'), ('tobacco'), ('weekly_answers') $$,
   'every public synced table with content has the tombstone_clear trigger (not profile, user_settings, consents, events, buddies)');
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -114,7 +114,10 @@ select set_eq(
             ('focus_days.focus_days_action_live_check'), ('focus_days.focus_days_day_live_check'),
             ('focus_days.focus_days_marked_on_live_check'), ('focus_days.focus_days_source_live_check'),
             ('focus_days.focus_days_week_start_live_check'),
-            ('food_days.food_days_source_live_check'), ('health_numbers.health_numbers_measured_on_live_check'),
+            ('food_days.food_days_source_live_check'),
+            ('health_number_settings.health_number_settings_blood_sugar_left_out_live_check'),
+            ('health_numbers.health_numbers_in_target_range_live_check'),
+            ('health_numbers.health_numbers_measured_on_live_check'),
             ('health_numbers.health_numbers_number_type_live_check'), ('health_numbers.health_numbers_source_live_check'),
             ('health_numbers.health_numbers_unit_live_check'), ('health_numbers.health_numbers_value_live_check'),
             ('periodic_answers.periodic_answers_answer_type_live_check'),
@@ -230,9 +233,10 @@ select results_eq(
      where user_id = '11111111-1111-1111-1111-111111111111' $$,
   $$ values (null::text, null::date, '{}'::text[], null::boolean, null::date, null::text) $$,
   'a tobacco tombstone keeps nothing (no quit date, answer date or "when did you stop")');
-insert into public.health_numbers (id, user_id, number_type, value, value_secondary, unit, measured_on, source) values
+insert into public.health_numbers (id, user_id, number_type, value, value_secondary, unit, measured_on, in_target_range,
+                                   source) values
   ('d1900000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'blood_pressure', 128, 82, 'mmHg',
-   '2026-11-29', 'manual');
+   '2026-11-29', 'yes', 'manual');
 update public.health_numbers set deleted = true where id = 'd1900000-0000-0000-0000-000000000006';
 select results_eq(
   $$ select number_type, value, value_secondary, unit, measured_on, source from public.health_numbers

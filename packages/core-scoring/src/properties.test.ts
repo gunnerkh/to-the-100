@@ -63,7 +63,7 @@ const pillarInputs = {
     bloodPressure: maybe(healthNumber),
     bloodSugar: maybe(healthNumber),
     cholesterol: maybe(healthNumber),
-    hasDiabetes: fc.boolean(),
+    bloodSugarLeftOut: fc.boolean(),
   }),
   sleep: fc.record({
     nights: count(7),
@@ -130,9 +130,9 @@ const unmeasuredInputs: { [K in UnmeasurableKey]: fc.Arbitrary<NonNullable<Scori
   }),
   healthNumbers: fc.record({
     bloodPressure: maybe(fc.record({ measuredDaysAgo: within(366, 800), inTargetRange: fc.constant('yes' as const) })),
-    bloodSugar: maybe(healthNumber), // never scored for people with diabetes
+    bloodSugar: maybe(healthNumber), // never scored when left out (HN8)
     cholesterol: fc.constant(null),
-    hasDiabetes: fc.constant(true),
+    bloodSugarLeftOut: fc.constant(true),
   }),
   sleep: fc.record({
     nights: count(3),
