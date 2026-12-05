@@ -5,6 +5,8 @@ export type { CheckInRepository, SaveCheckInOptions } from './checkInRepository'
 export { createSyncOutboxRepository } from './syncOutboxRepository'
 export type { SyncOutboxRepository } from './syncOutboxRepository'
 export { createSyncStateRepository } from './syncStateRepository'
+export { bindAccount, readSyncedProvider, readSyncedUserId, signInMethods, syncedProviderKey, syncedUserIdKey } from './accountBinding'
+export type { AccountBindingResult, SyncedSignInMethod } from './accountBinding'
 export type { SyncStateRepository } from './syncStateRepository'
 export { createExpoSqlDatabase } from './expoSqlDatabase'
 export { createFoodDayRepository, foodDaySyncTable } from './foodDayRepository'
@@ -41,6 +43,8 @@ export { createPeriodicAnswersRepository, periodicAnswersSyncTable, toPeriodicAn
 export type { PeriodicAnswersRepository } from './periodicAnswersRepository'
 export { createFocusRepository, focusSyncTable, toFocusSyncRecord } from './focusRepository'
 export type { FocusRepository } from './focusRepository'
+export { createFocusDaysRepository, focusDaysSyncTable, toFocusDayRowSyncRecord } from './focusDaysRepository'
+export type { FocusDaysRepository } from './focusDaysRepository'
 export {
   consentMarketSettings,
   createUserSettingsRepository,
@@ -55,6 +59,10 @@ export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository
 export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { SyncedTable } from './syncedTable'
 export type {
+  FocusDayInput,
+  FocusDayRecord,
+  FocusDayRowSyncRecord,
+  FocusDaySource,
   FocusInput,
   FocusRecord,
   FocusSyncRecord,

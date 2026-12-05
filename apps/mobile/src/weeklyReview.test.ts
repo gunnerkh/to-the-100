@@ -280,9 +280,9 @@ describe('focus (section 8, H8)', () => {
   })
 
   it('filters ideas for shift work and wheelchair users, and leaves out this week\'s action', () => {
-    expect(ideasFor('activity', { typicalDay: 'shiftWork', wheelchair: false, excludeAction: null }).map((idea) => idea.id)).not.toContain('activity.walkAfterLunch')
-    expect(ideasFor('activity', { typicalDay: null, wheelchair: true, excludeAction: null }).map((idea) => idea.id)).toEqual(['activity.moveEveryHour'])
-    expect(ideasFor('sleep', { typicalDay: null, wheelchair: false, excludeAction: 'sleep.sameBedtime' })).toHaveLength(2)
+    expect(ideasFor('activity', { typicalDay: 'shiftWork', wheelchair: false, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, excludeAction: null }).map((idea) => idea.id)).not.toContain('activity.walkAfterLunch')
+    expect(ideasFor('activity', { typicalDay: null, wheelchair: true, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, excludeAction: null }).map((idea) => idea.id)).toEqual(['activity.moveEveryHour'])
+    expect(ideasFor('sleep', { typicalDay: null, wheelchair: false, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, excludeAction: 'sleep.sameBedtime' })).toHaveLength(2)
   })
 })
 

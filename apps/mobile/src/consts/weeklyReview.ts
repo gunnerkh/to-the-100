@@ -1,5 +1,5 @@
 import type { SupportedLanguage, TranslationKey } from '@tothe100/core-i18n'
-import type { PillarId } from '@tothe100/core-scoring'
+import type { FocusCheck, PillarId } from '@tothe100/core-scoring'
 
 // Weekly review config (docs/design/weekly-review.md, Build notes "Config"). Scoring windows and validity live in
 // core-scoring (scoringConfigV1.freshness, fitness.automaticWindowDays); these are the review's own display rules.
@@ -101,24 +101,54 @@ export type FocusIdea = {
   id: string
   pillar: PillarId
   labelKey: TranslationKey
+  // 1 to 7. A 1-day target is a one-off idea (weekly review 8.1, focus-detail 10.2): only the ids in `oneOffFocusIdeaIds`.
   targetDays: number
+  // How a day counts (Hirao's FocusCheck, focus-detail 10.1). Every idea also has "Done today".
+  check: FocusCheck
   // Filtered out for wheelchair users (step ideas) and for shift or night work (after-lunch ideas), section 8.
   usesSteps?: boolean
   afterLunch?: boolean
 }
 
-const idea = (pillar: PillarId, name: string, targetDays: number, flags: Pick<FocusIdea, 'usesSteps' | 'afterLunch'> = {}): FocusIdea => ({
+type IdeaOptions = Pick<FocusIdea, 'usesSteps' | 'afterLunch'> & { check?: FocusCheck }
+
+const tapCheck: FocusCheck = { type: 'tap' }
+
+const idea = (pillar: PillarId, name: string, targetDays: number, { check = tapCheck, ...flags }: IdeaOptions = {}): FocusIdea => ({
   id: `${pillar}.${name}`,
   pillar,
   labelKey: `focusIdea.${pillar}.${name}` as TranslationKey,
   targetDays,
+  check,
   ...flags,
 })
 
-// TODO(Halimat, Dr. Fatima): draft focus library until core-content exists (scoring spec 9, "content file").
-// Target days are drafts too; K6 counting (focus detail, "Done today") is not built yet.
+// The one automatic idea in Version 1 (focus-detail 10.2 row 2; Dr. Fatima 5.3). The English label carries the same
+// number as plain text, checked by a content test.
+export const focusStepsAtLeast = 7000
+
+// Dr. Fatima's alcohol guard (self-harm sheet rulings 5.4, compliance 6.4; draft until the advisor confirms, D4): drinks
+// logged on 6 or 7 of the last 7 check-in days. "An alcohol-free day" is then not offered, and a focus already on it
+// shows the doctor or pharmacist line. TODO(Sulaman): the heavy-day onboarding answer joins this once AUDIT-C is built.
+export const alcoholCaution = { windowDays: 7, minDrinkDays: 6, freeDayIdeaId: 'alcohol.oneMoreFreeDay' } as const
+
+// The one-off ideas (target 1, tap): weekly review 8.1 as changed by focus-detail 10.2. The content test fails the build
+// on any other 1-day target.
+export const oneOffFocusIdeaIds = [
+  'smokeFree.smokeFreeHome',
+  'smokeFree.tellSomeone',
+  'smokeFree.cravingPlan',
+  'healthNumbers.bookCheck',
+  'familyFriends.trySomething',
+  'purpose.lookForward',
+] as const
+
+// Draft focus library until core-content exists (scoring spec 9, "content file"); targets and checks from focus-detail
+// 10.2 (Halimat and Kataoka, WR12; Dr. Fatima's sign-off 5.3-5.4). Order inside an area is the offer order.
+// `healthNumbers.bloodPressure` and `.writeDown` are held until F7 (10.2 rows 13 and 15); their strings stay.
 export const focusLibrary: readonly FocusIdea[] = [
   idea('activity', 'walkAfterDinner', 5, { usesSteps: true }),
+  idea('activity', 'steps', 5, { usesSteps: true, check: { type: 'automatic', measure: { kind: 'steps', atLeast: focusStepsAtLeast } } }),
   idea('activity', 'walkAfterLunch', 5, { usesSteps: true, afterLunch: true }),
   idea('activity', 'moveEveryHour', 5),
   idea('food', 'vegetablesTwice', 5),
@@ -131,9 +161,10 @@ export const focusLibrary: readonly FocusIdea[] = [
   idea('sleep', 'screensOff', 5),
   idea('sleep', 'morningLight', 5),
   idea('familyFriends', 'callSomeone', 2),
-  idea('familyFriends', 'meetSomeone', 1),
+  idea('familyFriends', 'meetSomeone', 2),
   idea('familyFriends', 'trySomething', 1),
-  idea('alcohol', 'oneMoreFreeDay', 1),
+  // "An alcohol-free day", target 2 (10.2 row 9). Never offered to the daily-drinking group (Dr. Fatima 5.4): `ideasFor`.
+  idea('alcohol', 'oneMoreFreeDay', 2),
   idea('alcohol', 'smallerGlass', 3),
   idea('alcohol', 'waterBetween', 3),
   idea('body', 'halfPlateVegetables', 5),
@@ -145,11 +176,9 @@ export const focusLibrary: readonly FocusIdea[] = [
   idea('purpose', 'enjoyTime', 3),
   idea('purpose', 'helpSomeone', 2),
   idea('purpose', 'lookForward', 1),
-  idea('healthNumbers', 'bloodPressure', 1),
   idea('healthNumbers', 'bookCheck', 1),
-  idea('healthNumbers', 'writeDown', 1),
   idea('smokeFree', 'cravingPlan', 1),
-  // F8: a one-off idea with a 1-day target, offered only when someone smokes at home (pillar-detail 11)
+  // F8: offered only when someone smokes at home (pillar-detail 11; `ideasFor`, focus-detail 10.4 item 2).
   idea('smokeFree', 'smokeFreeHome', 1),
   idea('smokeFree', 'tellSomeone', 1),
 ]
