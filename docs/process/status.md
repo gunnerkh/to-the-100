@@ -1,8 +1,56 @@
 # Project status and handoff
 
-Last updated: 4 December 2026, round 26 start (founder: "Start round 26", after merging #181-#190, the round 25 work). Before that, earlier on 4 Dec: round 25 start (founder: "Start round 25", after merging #178, #179 and #180; PRs #173-#180 merged since the round 24 start; founder decision 64 and the Version 1 gap check). Before that, earlier on 4 Dec: round 24 start (round 23 merged, PRs #152-#172; founder decision 63 on 3 Dec; the round 24 team plan agreed by the founder, "Agree, start team"). Before that, 3 Dec: round 23 start (PRs up to #153 merged; the round 23 team plan agreed by the founder, "Agree, start team"; the team added two sequencing refinements: Sulaman's three mobile PRs in order, and Seima drafts AZ/JA but edits translation files only after Dr. Fatima's English sign-off). Before that, 2 Dec: round 22 merged (PRs #141-#151; round 23 proposed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 5 December 2026, round 27 start (founder: "Start round 27"; focus: health numbers, F7). Before that, 4 Dec: round 26 start (founder: "Start round 26", after merging #181-#190, the round 25 work). Before that, earlier on 4 Dec: round 25 start (founder: "Start round 25", after merging #178, #179 and #180; PRs #173-#180 merged since the round 24 start; founder decision 64 and the Version 1 gap check). Before that, earlier on 4 Dec: round 24 start (round 23 merged, PRs #152-#172; founder decision 63 on 3 Dec; the round 24 team plan agreed by the founder, "Agree, start team"). Before that, 3 Dec: round 23 start (PRs up to #153 merged; the round 23 team plan agreed by the founder, "Agree, start team"; the team added two sequencing refinements: Sulaman's three mobile PRs in order, and Seima drafts AZ/JA but edits translation files only after Dr. Fatima's English sign-off). Before that, 2 Dec: round 22 merged (PRs #141-#151; round 23 proposed). Before that, round 22 start (PRs up to #140 merged; founder decisions 61-62 and the round 22 team plan agreed, "Agree, start team"; PRD 0.10). Before that, earlier on 2 Dec: PRs up to #131, decisions 59-60, round 21, PRD 0.9, F15 stories 0.3. Before that, 1 Dec late evening: PRs up to #121, decisions 56-58, round 20. Before that, 1 Dec evening: PRs #106-#113, round 19, F15 stories. Before that, later on 1 Dec: PRs #100-#105, founder decisions 52-55, round 18. Before that, same day: PRs #91-#99, decisions 48-51. Earlier: 30 Nov, PRs #60-#66, decisions 37-40, weekly review K1-K7. **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (4 Dec 2026, round 26)
+## Now (5 Dec 2026, round 27: health numbers)
+
+**Focus: F7 health numbers (P0, decision 64).** Entering blood pressure, blood sugar and cholesterol with a number pad, storing the readings, and the lab photo flow on the **fake AI vendor** (the real one waits for the Vertex AI signup, decision 46). Stories HN1-HN8: `docs/product/stories/health-numbers.md`.
+
+**Merged from round 26 so far** (see `git log`): #191 round 26 status, WR11 and WR12 (Kataoka); #192 SF1 and SF3 rulings (Dr. Fatima); #193 the AZ/JA self-harm check design, architecture 7.5 (Hirao); #194 reminder copy, focus targets and the step idea, SF2 (Halimat); #201 native-review batch 8 (Seima). The rest of the round 26 work (Sulaman, Gunduz, Malik, and the Russian reviewer brief, #205) is still in review.
+
+**Round 27 team plan:**
+
+| Who | Task | Done means |
+|---|---|---|
+| **Kataoka** | F7 stories | Stories HN1-HN8 with acceptance criteria, Version 1 vs Coming soon, analytics events and open questions with owners (this change); this status |
+| **Dr. Fatima** | Which numbers, their limits, their wording | Written ruling on stories Open 1, 2 and 5: which blood sugar and cholesterol tests we offer, units per language, input limits that only catch typing mistakes (never shown as a range), the neutral "check this number" line, "Leave blood sugar out of my score", whether the lab read needs the AI reading consent and drops non-value lines; sign-off of the F7 health words |
+| **Halimat** | F7 build spec | `docs/design/health-numbers.md`: number-pad entry for the three numbers, date, target question, change and delete, lab photo and confirm, every error state, test IDs and test cases; rules W1-W10; follows Dr. Fatima's ruling; answers Open 6 (voice) |
+| **Hirao** | Health readings storage and rule | Written design (architecture) and the phone migration for a local `health_numbers` table; the pure rule that picks the latest reading per number and counts it for 12 months from the check-in day; sync, export, erase and tombstones; units (Open 3) and on-phone text recognition (Open 4, with Gunduz); event names. Reviews |
+| **Gunduz** | Self-harm check package; block the audio path | Builds `packages/core-self-harm-check` from architecture 7.5 with the AZ, JA and RU lists (decision 66), every list still marked draft, the release check failing until the advisor signs. Then blocks the unused `audio` path in `ai-extract` (SF1 item 2). No `apps/mobile` edits; Hirao reviews; local checks pass |
+| **Seima** | Translation batch 8 into the files | After the round 26 merges: applies batch 8 (#201) to `az.ts` and `ja.ts`; string checks pass |
+| **Sulaman** | Phrase checker, then F7 screens | After the round 26 merges: wires `core-self-harm-check` into the app (when Gunduz's package lands), then the F7 screens from Halimat's spec and Hirao's storage. Sole editor of `apps/mobile`; Hirao reviews; local checks pass |
+| **Malik** | F7 and phrase-checker test plans | After the round 26 merges: F7 test plan (HN1-HN8, the 12-month edge at 03:59 and 04:00, no-interpretation string check, lab reads not counted, two phones after a delete) and the phrase-checker test plan (AZ, JA, RU cases from 7.5) |
+
+**Open items (owners):**
+- **Halimat and Hirao:** next-morning Undo on focus detail.
+- **Halimat and Dr. Fatima:** what "Show details in notifications" shows (decision 65; notifications stories Open 3). Hirao joins on how it is built.
+- **Gunduz and Hirao:** about 60 reminder cancels per sync, and a rollback for phone migration 13.
+- **Halimat:** add RU to need-help 4.2 (decision 66).
+- **Russian reviewer (decision 66):** Seima owns finding one and writes the message (#205); the founder sends it.
+- Carried: verify 112 from official sources (mental-health advisor); the self-harm lists (EN, AZ, JA, RU) stay drafts until the advisor signs, and release builds are blocked until then; SIM-country fallback not built; Maestro flows not yet run on an emulator; Hirao's saved-country timing on a real phone.
+
+**Not in round 27:** RevenueCat (decision 60); Buddy (F10) and Progress (F12) build work; F6 health import of blood pressure; lab PDFs and voice entry of numbers (later in Version 1); the real AI vendor for lab photos (Vertex signup).
+
+**CI:** GitHub Actions runs real jobs. Required checks on `main` are not restored yet; that is the founder's call (item 6 below).
+
+**Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). Malik's written gate result still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
+
+**Founder, question for round 27:**
+- **(a) Keep the lab report photo?** PRD F7 lets the user keep the lab file encrypted on the phone. I recommend moving that to Coming soon: it adds a file outside the database, a delete retry (H5) and export questions, and nobody needs it to get points. Until you answer, round 27 builds no lab file storage. (Stories Open 8.)
+
+**Founder, open (actions only you can take):**
+1. **Apple and Google developer accounts** — the main blocker (the first test build and RevenueCat). Also **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46; real AI for meal and lab photos).
+2. **Restart Docker, free disk to over 20 GB, then a quiet evening "go" for Malik's G1 gate run** (decision 50).
+3. **Hire the Azerbaijani lawyer by 12 Dec** (decision 30; 7 days left) and **send the lawyer pack** (decision 49).
+4. **Send native-review batches 1-8 to the native reviewers** (decision 33), and the AZ/JA self-harm drafts (#188) once the mental-health advisor is hired.
+5. **A real support email address** (needed before the hosted version).
+6. **Decide whether to make CI checks required on `main` again.**
+7. **Approve the "we'll delete your account for you" support process** (draft in #155).
+8. **Hire the mental-health advisor by 18 Dec** (decision 38). Needed to sign the self-harm lists (EN, AZ, JA, RU), which unblock release builds, and to verify the crisis lines and 112.
+9. **Russian reviewer (decision 66):** send Seima's prepared message (#205) to a candidate or agency.
+10. **Sign the WHO-5 and AUDIT-C licence emails** (`docs/compliance/licence-requests.md`; AUDIT-C in onboarding waits for it, gap check section 2).
+
+### Round 26 (4-5 Dec, kept for reference)
 
 **Round 25 merged (#181-#190), by person:**
 - **Kataoka:** #181 round 25 status and the F16 notifications stories NT1-NT7.
@@ -53,7 +101,7 @@ Last updated: 4 December 2026, round 26 start (founder: "Start round 26", after 
 
 **Build gate (G1):** the gate items are merged; Malik's gate script is ready (#139). Malik's written gate result still needs the quiet evening (founder "go"). The build itself is blocked on the Apple and Google developer accounts (founder).
 
-**Founder, open:**
+**Founder, open (round 26 list; current list under "Now" above):**
 1. **Apple and Google developer accounts** — the main blocker (the first test build and RevenueCat). Also **the company domain** (bundle ID, decision 43) **and the Vertex AI signup** (decision 46).
 2. **Restart Docker, free disk to over 20 GB, then a quiet evening "go" for Malik's G1 gate run** (decision 50).
 3. **Hire the Azerbaijani lawyer by 12 Dec** (decision 30; 8 days left) and **send the lawyer pack** (decision 49).
@@ -515,7 +563,9 @@ Delivered last week: #43–#59 (check-in, Home with a score, Need help, AI edge 
 - Weekly review H1-H9 (Hirao, this week) and F1-F8 (Dr. Fatima, this week).
 - Need help: the automatic sheet for explicit self-harm language is not built yet; it is a launch blocker, including for the onboarding "Something else" text field (Sulaman, TODO in `NeedHelpScreen.tsx`).
 
-## Waiting on the founder
+## Waiting on the founder (28 Nov list, kept for reference)
+**The current founder list is under "Now" at the top.** Items 1-4 and the set-up tasks below have not been re-checked since 28 Nov; Kataoka confirms with the founder at the next weekly review which are still open before adding them back.
+
 **Decisions** (recommendations in the 28 Nov minutes):
 1. Clinical advisors: the mental-health advisor is approved (decision 38); still to decide the physician advisor's budget, then contract both.
 2. Sign the WHO-5 and AUDIT-C licence emails (`docs/compliance/licence-requests.md`).
