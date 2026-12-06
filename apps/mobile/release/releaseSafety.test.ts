@@ -4,7 +4,7 @@ import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
 import { supportedLanguages } from '@tothe100/core-i18n'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
-import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
+import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl, supportEmailFrom, supportEmailPlaceholder } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
@@ -399,5 +399,16 @@ describe('support email (RF-31)', () => {
     ['production', ' support@tothe100.app ', false],
   ] as const)('%s build, address %j: refused %s', (variant, address, isRefused) => {
     expect(supportEmailReleaseProblem(variant, address) !== null).toBe(isRefused)
+  })
+
+  // The gate trims the address, so the app must too: otherwise ' help@x.app ' passes the gate and ships with spaces.
+  it.each([
+    [' support@tothe100.app ', 'support@tothe100.app'],
+    ['support@tothe100.app\n', 'support@tothe100.app'],
+    ['   ', supportEmailPlaceholder],
+    ['', supportEmailPlaceholder],
+    [undefined, supportEmailPlaceholder],
+  ] as const)('the app offers address %j as %j', (configured, offered) => {
+    expect(supportEmailFrom(configured)).toBe(offered)
   })
 })
