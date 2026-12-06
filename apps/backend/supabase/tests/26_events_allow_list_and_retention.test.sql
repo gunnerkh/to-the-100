@@ -4,7 +4,7 @@
 -- A = 1111..., B = 2222.... Setup runs as postgres; app calls run as the authenticated role with the JWT claims set.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -38,6 +38,11 @@ select ok((select reveals_health from private.event_names where name = 'reading_
 select ok(not (select reveals_health from private.event_names where name = 'sync_change_parked'),
   'sync_change_parked does not');
 select col_is_fk('public', 'events', 'name', 'events.name references the allow-list');
+-- Dr. Fatima's condition for leaving sync_change_parked unmarked: an event row has nowhere to carry a table name,
+-- reason or other detail. Adding any column to public.events fails this test and needs her review.
+select columns_are('public', 'events',
+  array['id', 'user_id', 'name', 'occurred_at', 'app_version', 'updated_at', 'deleted', 'device_id'],
+  'events has no column that could carry a table, reason or value');
 
 select set_config('request.jwt.claims',
   '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
@@ -45,13 +50,17 @@ set local role authenticated;
 
 insert into pushes values ('a_events', public.sync_push('events', $$[
   {"op": "insert", "record": {"id": "e2600000-0000-0000-0000-000000000001", "name": "sync_change_parked",
-    "occurred_at": "2026-12-01T10:00:00Z"}},
+    "occurred_at": "2026-12-01T10:00:00Z", "table": "checkins", "reason": "invalid", "mood": 1}},
   {"op": "insert", "record": {"id": "e2600000-0000-0000-0000-000000000002", "name": "reading_saved",
     "occurred_at": "2026-12-01T10:01:00Z"}},
   {"op": "insert", "record": {"id": "e2600000-0000-0000-0000-000000000003", "name": "drinks_logged",
     "occurred_at": "2026-12-01T10:02:00Z"}}]$$));
 select is(jsonb_array_length((select result -> 'accepted' from pushes where name = 'a_events')), 2,
   'allowed names are accepted');
+select ok(
+  (select to_jsonb(e)::text from public.events as e where e.id = 'e2600000-0000-0000-0000-000000000001')
+    !~ '(checkins|"reason"|"mood")',
+  'extra fields pushed with sync_change_parked (table, reason, a value) are not stored');
 select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'a_events'), 'invalid',
   'a name that is not on the allow-list is refused as invalid');
 select is((select result -> 'rejected' -> 0 ->> 'id' from pushes where name = 'a_events'),
