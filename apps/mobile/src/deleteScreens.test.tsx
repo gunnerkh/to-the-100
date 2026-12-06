@@ -149,6 +149,38 @@ describe('Delete my health information', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  // RF-35 (Halimat H-08): the live region is Android-only, so on iOS the done and failed titles are announced too.
+  it('done: the title is announced', async () => {
+    // React Native's Jest setup already mocks it, so earlier tests' calls are cleared first.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear()
+    await renderScreen()
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    await screen.findByTestId('me.deleteHealth.state.done')
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('Your health information is deleted'))
+    expect(announce).toHaveBeenCalledTimes(1)
+    announce.mockRestore()
+  })
+
+  it('failed: the title is announced, and again when "Try again" fails the same way', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear()
+    await renderScreen({ outcomes: ['fails', 'fails', 'ok'] })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    await screen.findByTestId('me.deleteHealth.state.failed')
+    await waitFor(() => expect(announce).toHaveBeenCalledWith("Your health information wasn't deleted"))
+    expect(announce).toHaveBeenCalledTimes(1)
+
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.failed.retry'))
+    expect(await screen.findByTestId('me.deleteHealth.state.failed')).toBeTruthy()
+    await waitFor(() => expect(announce).toHaveBeenCalledTimes(2))
+
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.failed.retry'))
+    await screen.findByTestId('me.deleteHealth.state.done')
+    await waitFor(() => expect(announce).toHaveBeenLastCalledWith('Your health information is deleted'))
+    announce.mockRestore()
+  })
+
   it('health off: done says the score stays off', async () => {
     await renderScreen({ isHealthOn: false })
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))

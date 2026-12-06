@@ -323,7 +323,9 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
   // answer never changes this open. The screen and its Call button are drawn at once; only screen-reader focus waits
   // for the read, up to 300 ms, so the first thing read out is what stays on screen (3.1; T14 (e)).
   const titleRef = useRef<ViewInstance | null>(null)
-  const isFocusHeld = useHeldFocus(titleRef, services.savedCountryNow() === undefined ? services.readSavedCountry : null, needHelpFocusHoldMs)
+  // The automatic sheet is read from its line above the title (need-help.md 4.3 and 4.3.1), so focus starts there.
+  const autoLineRef = useRef<ViewInstance | null>(null)
+  const isFocusHeld = useHeldFocus(onBackToLog ? autoLineRef : titleRef, services.savedCountryNow() === undefined ? services.readSavedCountry : null, needHelpFocusHoldMs)
 
   useEffect(() => {
     let isActive = true
@@ -386,7 +388,11 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         {showUnverified ? <StatusMessage text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
-        {onBackToLog ? <AppText testID="needHelp.auto.line">{autoText(t, i18n.language, autoKind, 'line')}</AppText> : null}
+        {onBackToLog ? (
+          <View ref={autoLineRef} accessible testID="needHelp.auto.lineGroup">
+            <AppText testID="needHelp.auto.line">{autoText(t, i18n.language, autoKind, 'line')}</AppText>
+          </View>
+        ) : null}
         <View ref={titleRef} accessible accessibilityRole="header">
           <AppText variant="title" testID="needHelp.title">
             {t('help.title')}
