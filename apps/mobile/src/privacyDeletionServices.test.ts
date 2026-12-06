@@ -61,6 +61,8 @@ type FakeServer = {
   rpc: RpcCaller
   calls: string[]
   pushEpochs: unknown[]
+  // Every row the server took, as `table:id`: a row here reached the server.
+  accepted: string[]
   setOffline: (offline: boolean) => void
   epoch: () => number
 }
@@ -73,6 +75,7 @@ const fakeServer = ({ epoch = 0, erasedAt = null as string | null } = {}): FakeS
   let offline = false
   const calls: string[] = []
   const pushEpochs: unknown[] = []
+  const accepted: string[] = []
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     calls.push(fn)
     if (offline) throw new Error('network')
@@ -89,11 +92,12 @@ const fakeServer = ({ epoch = 0, erasedAt = null as string | null } = {}): FakeS
     }
     if (fn === 'sync_push') {
       const records = (args.p_records as { record: Record<string, unknown> }[]).map(({ record }) => ({ ...record, updated_at: '2026-11-30T10:00:01.000000+00:00' }))
+      accepted.push(...(args.p_records as { record: { id?: unknown } }[]).map(({ record }) => `${String(args.p_table)}:${String(record.id)}`))
       return { data: { accepted: records }, error: null }
     }
     return { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false }, error: null }
   })
-  return { rpc, calls, pushEpochs, setOffline: (value) => (offline = value), epoch: () => serverEpoch }
+  return { rpc, calls, pushEpochs, accepted, setOffline: (value) => (offline = value), epoch: () => serverEpoch }
 }
 
 let db: SqlDatabase
@@ -240,6 +244,31 @@ describe('Delete my health information', () => {
     expect(await sync.checkIns.loadDay(day)).toBeNull()
     expect(healthErased).toHaveBeenCalled()
     expect(await healthState()).toMatchObject({ epoch: '2', pending: null })
+  })
+
+  // H-S3 (Dr. Fatima's condition on #233): another signed-in phone erased. Through followHealthErase this phone erases
+  // its copy and drops the health rows it had not uploaded yet, so they never reach the server and nothing comes back.
+  it('H-S3: another phone erased: this phone erases, drops its not-yet-uploaded health rows, and nothing comes back', async () => {
+    const server = fakeServer({ epoch: 2, erasedAt: '2026-11-29T08:00:00.000Z' })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await saveMood(sync, 4)
+    expect(await sync.outbox.size()).toBeGreaterThan(0)
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+
+    // Erased here, the queued rows dropped (not uploaded once the epoch caught up), the epoch stored.
+    const healthRowsOnServer = () => server.accepted.filter((row) => !row.startsWith('consents:'))
+    expect(await sync.checkIns.loadDay(day)).toBeNull()
+    expect(await sync.outbox.size()).toBe(0)
+    expect(healthRowsOnServer()).toEqual([])
+    expect(await healthState()).toMatchObject({ epoch: '2', pending: null })
+
+    // Nothing comes back: a later sync and an app restart send no health row, and the day stays empty.
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    const afterRestart = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    expect(await afterRestart.syncNow()).toMatchObject({ status: 'complete' })
+    expect(await afterRestart.checkIns.loadDay(day)).toBeNull()
+    expect(healthRowsOnServer()).toEqual([])
   })
 
   it('a failed phone erase rejects, so the screen can say nothing was changed', async () => {
