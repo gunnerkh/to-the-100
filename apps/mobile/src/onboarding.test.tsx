@@ -776,6 +776,27 @@ describe('onboarding screen 1: the automatic Need help sheet', () => {
     expect(screen.queryByText('Back to my log')).toBeNull()
   })
 
+  // RF-07 follow-up (Dr. Fatima on #231; need-help.md 4.3.1, SF3): "Back to my answer" returns to screen 1 as it was.
+  it('after "Back to my answer": the chip stays selected, the text is unchanged, Continue goes on with no second sheet, and the text saves as typed', async () => {
+    const typed = "  I don't want to live anymore... Really.  "
+    const { repository } = await start({ services: { needHelp: fakeNeedHelpServices() } })
+    await typeOther(typed)
+    await press('onboarding.welcome.continue')
+    await screen.findByTestId('needHelp.auto.back')
+    await press('needHelp.auto.back')
+
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+    expect(screen.getByTestId('onboarding.welcome.why.other')).toBeChecked()
+    expect(screen.getByTestId('onboarding.welcome.why.otherText').props.value).toBe(typed)
+
+    await press('onboarding.welcome.continue')
+    expect(await screen.findByTestId('onboarding.focus')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+    expect(screen.queryByTestId('needHelp.auto.line')).toBeNull()
+    await waitFor(() => expect(storedAnswers(repository).reasonOther).toBe(typed))
+    expect(storedAnswers(repository).reasons).toContain('other')
+  })
+
   it('a longevity "why" does not open it', async () => {
     await start({ services: { needHelp: fakeNeedHelpServices() } })
     await typeOther('I want to live to 100 and not die young like my dad')
