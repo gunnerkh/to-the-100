@@ -1,8 +1,8 @@
 import type { AiLogKind } from '@tothe100/core-ai-extraction'
 
 /**
- * The AI read counter. In production it is the SQL in migrations 20261130100100 and
- * 20261201100000, reached through PostgREST with the service role (supabaseRest.ts); tests use
+ * The AI read counter. In production it is the SQL in migrations 20261130100100,
+ * 20261201100000 and 20261221100000, reached through PostgREST with the service role (supabaseRest.ts); tests use
  * memoryQuotaStore.ts. Users never call these functions themselves.
  */
 
@@ -10,8 +10,11 @@ export type FailureReason = 'vendor_error' | 'timeout' | 'invalid_response' | 'n
 
 export type Plan = 'free' | 'plus' | 'family'
 
-/** 'daily_limit' = Free 3 a day; 'fair_use' = Plus and family 30 a day (founder decision 36). */
-export type RefusalReason = 'daily_limit' | 'fair_use'
+/**
+ * 'daily_limit' = Free 3 a day; 'fair_use' = Plus and family 30 a day (founder decision 36); 'hard_ceiling' = the
+ * hidden ceiling of 20 attempts an hour and 60 in 24 hours, every kind and outcome (RF-16, migration 20261221100000).
+ */
+export type RefusalReason = 'daily_limit' | 'fair_use' | 'hard_ceiling'
 
 export type Reservation =
   | { allowed: true; attemptId: string; plan: Plan; counts: boolean; localDay: string }
