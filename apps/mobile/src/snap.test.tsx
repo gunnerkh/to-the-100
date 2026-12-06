@@ -977,13 +977,29 @@ describe('the automatic Need help sheet', () => {
     expect(screen.queryByTestId('needHelp.screen')).toBeNull()
   })
 
-  it('RF-11: "Done" without changing the name does not run the check', async () => {
-    await renderSnap()
+  // Malik on #226: the item's name comes from the AI and is itself an explicit phrase, so only the "name changed"
+  // guard keeps the check from running on text the person never typed.
+  it('RF-11: "Done" without changing the name does not run the check, even when the AI\'s name is a phrase', async () => {
+    const phraseName = 'soup, I want to hurt myself'
+    const fake = createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) })
+    const client: AiExtractClient = {
+      ...fake,
+      extract: async (request, signal) => {
+        const response = await fake.extract(request, signal)
+        if (response.status !== 'ok') return response
+        // Every item, so the first one on screen is a phrase whatever order the screen shows them in.
+        return { ...response, result: { ...response.result, items: response.result.items.map((item) => ({ ...item, name: phraseName })) } }
+      },
+    }
+    await renderSnap({ client })
     await takePhoto()
     await screen.findByTestId('snap.confirm')
+    expect(screen.getByTestId('snap.confirm.item.0')).toHaveTextContent(phraseName, { exact: false })
     await fireEvent.press(screen.getByTestId('snap.confirm.item.0.change'))
     await fireEvent.press(screen.getByTestId('snap.edit.done'))
     expect(screen.getByTestId('snap.confirm')).toBeTruthy()
+    // The sheet draws its line after its services load, so wait for it the way the phrase tests do: it never comes.
+    await expect(screen.findByTestId('needHelp.auto.line', {}, { timeout: 300 })).rejects.toThrow()
     expect(screen.queryByTestId('needHelp.screen')).toBeNull()
   })
 })
