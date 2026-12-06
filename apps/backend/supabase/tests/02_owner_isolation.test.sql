@@ -39,7 +39,7 @@ insert into public.focus (user_id, week_start, pillar, action)
   select id, '2026-11-23', 'activity', 'walk_after_lunch' from u;
 insert into public.score_snapshots (user_id, day, score, measured_count, config_version)
   select id, '2026-11-27', 64, 7, 'v1' from u;
-insert into public.events (user_id, name, occurred_at) select id, 'app_opened', now() from u;
+insert into public.events (user_id, name, occurred_at) select id, 'sync_change_parked', now() from u;
 
 -- A's check-in id, for the push that tries to change it; push results, so each push runs once.
 create temporary table a_rows on commit drop as
@@ -122,7 +122,7 @@ select is(jsonb_array_length((select result -> 'accepted' from pushes where name
 -- Events need the product_improvement consent, and stop again when it is withdrawn.
 insert into pushes values ('event_no_consent', public.sync_push('events', jsonb_build_array(jsonb_build_object(
   'op', 'insert', 'record', jsonb_build_object(
-    'id', 'c2000000-0000-0000-0000-000000000021', 'name', 'home_viewed', 'occurred_at', now())))));
+    'id', 'c2000000-0000-0000-0000-000000000021', 'name', 'sync_change_parked', 'occurred_at', now())))));
 select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'event_no_consent'), 'forbidden',
   'no events without product_improvement consent');
 insert into pushes values ('pi_grant', public.sync_push('consents', jsonb_build_array(jsonb_build_object(
@@ -131,7 +131,7 @@ insert into pushes values ('pi_grant', public.sync_push('consents', jsonb_build_
     'granted', true, 'decided_at', now() - interval '1 minute')))));
 insert into pushes values ('event_with_consent', public.sync_push('events', jsonb_build_array(jsonb_build_object(
   'op', 'insert', 'record', jsonb_build_object(
-    'id', 'c2000000-0000-0000-0000-000000000022', 'name', 'home_viewed', 'occurred_at', now())))));
+    'id', 'c2000000-0000-0000-0000-000000000022', 'name', 'sync_change_parked', 'occurred_at', now())))));
 select is(jsonb_array_length((select result -> 'accepted' from pushes where name = 'event_with_consent')), 1,
   'events accepted after consent');
 -- Even with consent, a name that is not a lower-case code is rejected by the check constraint.
@@ -146,7 +146,7 @@ insert into pushes values ('pi_withdraw', public.sync_push('consents', jsonb_bui
     'granted', false, 'decided_at', now())))));
 insert into pushes values ('event_after_withdrawal', public.sync_push('events', jsonb_build_array(jsonb_build_object(
   'op', 'insert', 'record', jsonb_build_object(
-    'id', 'c2000000-0000-0000-0000-000000000024', 'name', 'home_viewed', 'occurred_at', now())))));
+    'id', 'c2000000-0000-0000-0000-000000000024', 'name', 'sync_change_parked', 'occurred_at', now())))));
 select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'event_after_withdrawal'),
   'forbidden', 'events refused again after withdrawal');
 

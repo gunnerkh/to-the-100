@@ -298,7 +298,7 @@ select results_eq(
 
 -- Events still need the product_improvement consent.
 insert into pushes values ('event', public.sync_push('events', $$[{"op": "insert", "record": {
-  "id": "e0000000-0000-0000-0000-000000000001", "name": "app_opened",
+  "id": "e0000000-0000-0000-0000-000000000001", "name": "sync_change_parked",
   "occurred_at": "2026-11-28T10:00:00Z"}}]$$));
 select is(
   (select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'event'), 'forbidden',

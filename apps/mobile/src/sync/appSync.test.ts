@@ -21,6 +21,7 @@ import {
   mealLogSyncTables,
   onAnyTableChanged,
   parkedEventName,
+  parkedEvents,
   readSyncedProvider,
   weeklyReviewSyncTables,
   type AppSyncDependencies,
@@ -404,6 +405,41 @@ describe('createAppSync', () => {
     // Name, time, app version and device only: no table, reason, ids or values.
     expect(Object.keys(events[0]?.record ?? {}).sort()).toEqual(['appVersion', 'deleted', 'deviceId', 'id', 'name', 'occurredAt', 'updatedAt'])
     expect(events[0]?.record).toMatchObject({ name: parkedEventName, appVersion: '1.0.0' })
+  })
+
+  it('RF-18 (Dr. Fatima 2026-12-06): sync_change_parked carries no table name, reason, id or health detail', () => {
+    const parked = [
+      { table: 'checkins', id: 'rec-checkin-1', reason: 'invalid' },
+      { table: 'tobacco', id: 'rec-tobacco-1', reason: 'unanswered' },
+      { table: 'food_days', id: 'rec-food-1', reason: 'conflict' },
+      { table: 'weekly_answers', id: 'rec-weekly-1', reason: 'forbidden' },
+    ] as const
+    const ids = ['ev-1', 'ev-2', 'ev-3', 'ev-4']
+    const events = parkedEvents(parked, {
+      newId: () => ids.shift() ?? 'ev-x',
+      now: () => new Date('2026-12-06T10:00:00Z'),
+      appVersion: '1.2.3',
+      deviceId: 'device-1',
+    })
+
+    expect(events).toHaveLength(parked.length)
+    for (const event of events) {
+      expect(event).toStrictEqual({
+        id: expect.stringMatching(/^ev-/),
+        updatedAt: '2026-12-06T10:00:00.000Z',
+        deleted: false,
+        deviceId: 'device-1',
+        name: 'sync_change_parked',
+        occurredAt: '2026-12-06T10:00:00.000Z',
+        appVersion: '1.2.3',
+      })
+    }
+    const wire = JSON.stringify(events)
+    for (const { table, id, reason } of parked) {
+      expect(wire).not.toContain(table)
+      expect(wire).not.toContain(id)
+      expect(wire).not.toContain(`"${reason}"`)
+    }
   })
 
   it('queues no event without product-improvement consent', async () => {
