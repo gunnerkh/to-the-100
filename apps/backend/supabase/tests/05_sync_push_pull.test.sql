@@ -5,7 +5,7 @@
 -- with the JWT claims set, like a request through the Data API.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(63);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -54,14 +54,14 @@ select is_empty(
        select c.relname::text as t from pg_class c join pg_namespace n on n.oid = c.relnamespace
        where n.nspname = 'public' and c.relkind = 'r') as x
      where case public.sync_table_mode(t)
-       when 'edit' then not (has_table_privilege('authenticated', 'public.' || t, 'insert')
-                             and has_table_privilege('authenticated', 'public.' || t, 'update'))
-       when 'append' then not has_table_privilege('authenticated', 'public.' || t, 'insert')
-                          or has_table_privilege('authenticated', 'public.' || t, 'update')
-       when 'update' then has_table_privilege('authenticated', 'public.' || t, 'insert')
-                          or not has_table_privilege('authenticated', 'public.' || t, 'update')
+       when 'edit' then not (has_table_privilege('sync_writer', 'public.' || t, 'insert')
+                             and has_table_privilege('sync_writer', 'public.' || t, 'update'))
+       when 'append' then not has_table_privilege('sync_writer', 'public.' || t, 'insert')
+                          or has_table_privilege('sync_writer', 'public.' || t, 'update')
+       when 'update' then has_table_privilege('sync_writer', 'public.' || t, 'insert')
+                          or not has_table_privilege('sync_writer', 'public.' || t, 'update')
      end $$,
-  'each sync mode matches the table grants (edit: insert and update; append: insert only; update: update only)');
+  'each sync mode matches sync_writer''s grants (edit: insert and update; append: insert only; update: update only)');
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public' and c.relkind = 'r'
@@ -70,9 +70,13 @@ select is_empty(
   'every public table has the tombstone_wins trigger (delete wins)');
 select is_empty(
   $$ select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.proname in ('sync_push', 'sync_pull', 'sync_table_mode')
+     where n.nspname = 'public' and p.proname in ('sync_pull', 'sync_table_mode')
        and p.prosecdef $$,
-  'sync functions run as the caller (security invoker)');
+  'sync_pull and sync_table_mode run as the caller (security invoker)');
+select ok(
+  (select p.prosecdef and pg_get_userbyid(p.proowner) = 'sync_writer'
+   from pg_proc p where p.oid = 'public.sync_push(text, jsonb, integer)'::regprocedure),
+  'RF-15: sync_push is security definer, owned by sync_writer');
 select ok(
   not has_function_privilege('anon', 'public.sync_push(text, jsonb, integer)', 'execute')
   and not has_function_privilege('anon', 'public.sync_pull(text, text, integer, integer)', 'execute')
@@ -195,6 +199,8 @@ select is(
   (select (result -> 'accepted' -> 0 ->> 'updated_at')::timestamptz from pushes where name = 'undelete'),
   now() - interval '2 hours',
   'delete wins: the tombstone keeps its updated_at, so it is not pulled again');
+-- As postgres: only sync_push writes (RF-15), and it never sends this update; the trigger guards any writer.
+reset role;
 select results_eq(
   $$ with upd as (
        update public.checkins set deleted = false, mood = 2
@@ -202,6 +208,7 @@ select results_eq(
      select deleted, mood from upd $$,
   $$ values (true, null::smallint) $$,
   'delete wins: a direct update of a tombstone is ignored by the trigger');
+set local role authenticated;
 
 -- A day whose record was deleted can get a new record (unique only among live rows).
 insert into pushes values ('same_day_after_delete', public.sync_push('checkins', $$[{"op": "insert", "record": {
