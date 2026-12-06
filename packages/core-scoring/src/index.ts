@@ -1,4 +1,5 @@
 export { calculateScore, combinePillars, levelFor, pickFocus } from './calculateScore'
+export { checkInDayFor, isMorningWindow } from './checkInDay'
 export {
   alcoholFromCheckIns,
   foodFromCheckIns,
@@ -71,7 +72,7 @@ export type {
   WeeklyReviewSources,
 } from './weeklyInputs'
 export { scoringConfigV1 } from './consts/scoringConfig'
-export type { ScoringConfig } from './consts/scoringConfig'
+export type { ClockTime, ScoringConfig } from './consts/scoringConfig'
 export type {
   ClosePeopleAnswer,
   ComponentId,
