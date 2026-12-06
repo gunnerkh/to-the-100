@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { findGluedSuffixes } from './azSuffixes'
 import { findBannedHealthTerms } from './healthWords'
 import { emptyBranches, messageArguments, visibleText } from './messageParts'
+import { findNotificationProblems, topicTermsFor } from './notificationText'
 
 // Tests for the checkers themselves, so a broken pattern can't make strings.test.ts pass by finding nothing.
 
@@ -150,5 +151,59 @@ describe('findGluedSuffixes', () => {
     'Platforma: iOS (Apple Health)',
   ])('accepts "%s"', (message) => {
     expect(findGluedSuffixes(message)).toEqual([])
+  })
+})
+
+describe('findNotificationProblems (RF-43)', () => {
+  const rulesOf = (...args: Parameters<typeof findNotificationProblems>) => findNotificationProblems(...args).map((problem) => problem.rule)
+
+  it.each([
+    ['en', 'Your check-in is ready when you are.'],
+    ['en', 'Your week is ready to look back on.'],
+    ['az', 'Hazır olduğunuz zaman gündəlik qeydiniz sizi gözləyir.'],
+    ['ja', '準備ができたら、今日のチェックをどうぞ。'],
+  ] as const)('accepts the neutral %s text "%s"', (language, message) => {
+    expect(findNotificationProblems(language, message, topicTermsFor(language, []), true)).toEqual([])
+  })
+
+  it.each([
+    ['en', 'Time to log your drinks.', 'drink*'],
+    ['en', 'How did you sleep?', 'sleep*'],
+    ['en', 'Keep your smoke-free streak going.', 'smok*'],
+    ['en', 'You missed yesterday.', 'missed'],
+    ['en', 'Your score is waiting.', 'score*'],
+    ['en', 'Check your Health numbers.', 'health*'],
+  ] as const)('finds the topic word in %s "%s"', (language, message, term) => {
+    expect(findNotificationProblems(language, message, topicTermsFor(language, []), true)).toContainEqual({ rule: 'topicWord', match: term })
+  })
+
+  it('finds an area name in the language given, with an Azerbaijani ending and inside Japanese text', () => {
+    expect(rulesOf('az', 'Əhvalınızı qeyd edin.', topicTermsFor('az', ['Əhval']), true)).toContain('topicWord')
+    expect(rulesOf('ja', '今日の気分を記録しましょう。', topicTermsFor('ja', ['気分']), true)).toContain('topicWord')
+    expect(rulesOf('az', 'Əhvalınızı qeyd edin.', topicTermsFor('az', []), true)).not.toContain('topicWord')
+  })
+
+  it('matches an English area name as a whole word only', () => {
+    expect(rulesOf('en', 'Somebody is ready.', topicTermsFor('en', ['Body']), true)).not.toContain('topicWord')
+    expect(rulesOf('en', 'Your body is ready.', topicTermsFor('en', ['Body']), true)).toContain('topicWord')
+  })
+
+  it.each([
+    ['en', 'Your 20-second check-in is ready.', 'number'],
+    ['ja', '準備ができました！', 'exclamation'],
+    ['ja', '３日目の準備ができました。', 'number'],
+    ['en', 'Your check-in is ready!', 'exclamation'],
+    ['en', 'Your check-in is ready \u{1F44B}.', 'emoji'],
+    ['en', 'Your check-in is ready when you are', 'noFullStop'],
+    ['ja', '準備ができたら、今日のチェックをどうぞ.', 'noFullStop'],
+    ['en', 'Your check-in is ready whenever you have a moment.', 'tooLong'],
+    ['ja', '準備ができたら、今日のチェックをどうぞ。いつでも大丈夫です、ゆっくりどうぞ。', 'tooLong'],
+  ] as const)('%s "%s": %s', (language, message, rule) => {
+    expect(rulesOf(language, message, topicTermsFor(language, []), true)).toContain(rule)
+  })
+
+  it('checks a channel name for words, numbers and marks, not for length or a full stop', () => {
+    expect(rulesOf('en', 'Reminders', topicTermsFor('en', []), false)).toEqual([])
+    expect(rulesOf('en', 'Sleep reminders', topicTermsFor('en', []), false)).toEqual(['topicWord'])
   })
 })
