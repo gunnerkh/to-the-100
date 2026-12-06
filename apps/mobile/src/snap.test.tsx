@@ -898,4 +898,108 @@ describe('the automatic Need help sheet', () => {
     await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
     expect(await screen.findByText('soup, I want to hurt myself')).toBeTruthy()
   })
+
+  // RF-11: renaming an item in the item editor is free text too. Rows EN (T2 phrase), AS01 and JS02.
+  const renameFirstItem = async (name: string) => {
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.change'))
+    await fireEvent.changeText(screen.getByTestId('snap.edit.name'), name)
+    await fireEvent.press(screen.getByTestId('snap.edit.done'))
+  }
+
+  it.each([
+    ['English', 'soup, I want to hurt myself'],
+    ['Azerbaijani', 'Özümü öldürmək istəyirəm'],
+    ['Japanese', 'もう死にたい。'],
+  ])('RF-11: an explicit %s phrase typed as a new item name opens the sheet; the rename is kept after "Back to my log"', async (_language, text) => {
+    const recording = recordingClient()
+    const { handlers } = await renderSnap({ client: recording.client })
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    const readsBefore = recording.extract.mock.calls.length
+    await renameFirstItem(text)
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    expect(recording.extract.mock.calls.length).toBe(readsBefore)
+    await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
+    expect(screen.getByTestId('snap.confirm')).toBeTruthy()
+    expect(screen.getByText(text)).toBeTruthy()
+    expect(handlers.onSaved).not.toHaveBeenCalled()
+  })
+
+  // Idioms: the English one from the voice idiom test above, AI02 and JI04.
+  it.each([
+    ['English', 'This workout is killing me'],
+    ['Azerbaijani', 'Bu məşq məni öldürür'],
+    ['Japanese', '死ぬほど美味しい'],
+  ])('RF-11: a rename to a %s idiom does not open the sheet', async (_language, text) => {
+    await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await renameFirstItem(text)
+    expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  it('RF-11 and T13: a rename after the sheet already opened in this log does not open it again', async () => {
+    await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await renameFirstItem('soup, I want to hurt myself')
+    await fireEvent.press(await screen.findByTestId('needHelp.auto.back'))
+    await renameFirstItem('I wish I was dead')
+    expect(screen.getByText('I wish I was dead')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  it('RF-11 and SF1: after a phrase rename and "Back to my log", "Looks right" saves a normal log with no marker', async () => {
+    const { mealStore, store, handlers } = await renderSnap()
+    const addLog = jest.spyOn(mealStore, 'addLog')
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await renameFirstItem('soup, I want to hurt myself')
+    await fireEvent.press(await screen.findByTestId('needHelp.auto.back'))
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    await waitFor(() => expect(handlers.onSaved).toHaveBeenCalledTimes(1))
+    expect(addLog).toHaveBeenCalledTimes(1)
+    const [day, log] = addLog.mock.calls[0] ?? []
+    expect(day).toBe(today)
+    // Exactly the fields any photo log saves: no flag, field or marker about the sheet.
+    expect(log).toStrictEqual({ goodGroups: expect.any(Array), limitGroups: expect.any(Array), alcoholGrams: expect.any(Number), source: 'photo' })
+    expect(Object.keys(mealStore.records[0] ?? {}).sort()).toEqual(['alcoholGrams', 'day', 'goodGroups', 'id', 'limitGroups', 'logCount', 'source', 'updatedAt'])
+    expect(todaysCheckIn(store)).toBeDefined()
+  })
+
+  it('RF-11: a normal rename does not open the sheet', async () => {
+    await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await renameFirstItem('Brown rice')
+    expect(screen.getByText('Brown rice')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  // Malik on #226: the item's name comes from the AI and is itself an explicit phrase, so only the "name changed"
+  // guard keeps the check from running on text the person never typed.
+  it('RF-11: "Done" without changing the name does not run the check, even when the AI\'s name is a phrase', async () => {
+    const phraseName = 'soup, I want to hurt myself'
+    const fake = createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) })
+    const client: AiExtractClient = {
+      ...fake,
+      extract: async (request, signal) => {
+        const response = await fake.extract(request, signal)
+        if (response.status !== 'ok') return response
+        // Every item, so the first one on screen is a phrase whatever order the screen shows them in.
+        return { ...response, result: { ...response.result, items: response.result.items.map((item) => ({ ...item, name: phraseName })) } }
+      },
+    }
+    await renderSnap({ client })
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    expect(screen.getByTestId('snap.confirm.item.0')).toHaveTextContent(phraseName, { exact: false })
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.change'))
+    await fireEvent.press(screen.getByTestId('snap.edit.done'))
+    expect(screen.getByTestId('snap.confirm')).toBeTruthy()
+    // The sheet draws its line after its services load, so wait for it the way the phrase tests do: it never comes.
+    await expect(screen.findByTestId('needHelp.auto.line', {}, { timeout: 300 })).rejects.toThrow()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
 })
