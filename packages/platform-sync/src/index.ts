@@ -87,6 +87,25 @@ export type { ServerDataExport, ServerExportSection } from './exportData'
 export { createSyncClient } from './syncClient'
 export { focusActionMaxLength, focusDaySources, focusDaysSyncTable, focusWeekMaxDays, toFocusDaySyncRecord } from './focusDays'
 export type { FocusDaySource, FocusDaySyncRecord } from './focusDays'
+export {
+  healthNumberSettingsSyncTable,
+  healthNumbersSyncTable,
+  healthNumberWireSources,
+  healthNumberWireTypes,
+  healthNumberWireUnits,
+  targetRangeWireAnswers,
+  toHealthNumberSettingsSyncRecord,
+  toHealthNumberSyncRecord,
+  unitsForType,
+} from './healthNumbers'
+export type {
+  HealthNumberSettingsSyncRecord,
+  HealthNumberSyncRecord,
+  HealthNumberWireSource,
+  HealthNumberWireType,
+  HealthNumberWireUnit,
+  TargetRangeWireAnswer,
+} from './healthNumbers'
 export { toTobaccoSyncRecord, tobaccoMaxProducts, tobaccoStatuses, tobaccoStoppedAgoAnswers, tobaccoSyncTable } from './tobacco'
 export type { TobaccoStatus, TobaccoStoppedAgo, TobaccoSyncRecord } from './tobacco'
 export { SyncError } from './SyncError'

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { en, flattenKeys } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
 import { appHasTestId, readAppTestIds } from './appTestIds'
-import { extractTestIds, flowMatchesText, isRunnableByDefault, listFlows, tapSequence, textWithSubflows } from './flows'
+import { extractTestIds, flowMatchesText, isRunnableByDefault, listFlows, stillPendingFlows, tapSequence, textWithSubflows } from './flows'
 import type { FlowFile } from './flows'
 import {
   accountDeleteFakeScenarios,
@@ -31,8 +31,9 @@ import {
 } from './privacyTestIds'
 import { isValidTestId } from './testIds'
 
-// F15 flows (Me → Privacy and data: delete my health information, delete my account), written before the screens and
-// still `pending` until the delete functions are wired (the screens are on main since PR #112). These checks keep them
+// F15 flows (Me → Privacy and data: delete my health information, delete my account), written before the screens. The
+// screens and the wiring are on main, so a flow is `pending` only while it needs a debug link the app doesn't have
+// yet (team decision T-RS4, RF-41). These checks keep them
 // on one list of IDs, keep every ID they select in the app (except the named ones waiting for Export), keep the
 // delete-health IDs in Halimat's design table, keep the asserted copy equal to the design, and hold the two-step rule:
 // no flow reaches a Delete button without going through step 1's Continue. Plan: docs/qa/f15-test-plan.md.
@@ -118,9 +119,13 @@ describe('Privacy flows (F15)', () => {
     ])
   })
 
-  it.each(privacyFlows.map((flow) => [flow.name, flow] as const))('%s is pending until F15 lands', (_name, flow) => {
-    expect(flow.tags).toContain('pending')
-    expect(isRunnableByDefault(flow)).toBe(false)
+  // A flow is pending exactly while it opens a debug link named as waiting; when the link lands (and leaves
+  // privacyDebugLinksAwaitingApp) this fails until the flow loses `pending` and leaves stillPendingFlows.
+  it.each(privacyFlows.map((flow) => [flow.name, flow] as const))('%s is pending only while it needs a link the app lacks', (_name, flow) => {
+    const waitsForLink = debugLinks(fullText(flow)).some(({ route }) => route in privacyDebugLinksAwaitingApp)
+    expect(flow.tags.includes('pending'), flow.name).toBe(waitsForLink)
+    expect(isRunnableByDefault(flow)).toBe(!waitsForLink)
+    expect(flow.name in stillPendingFlows).toBe(waitsForLink)
   })
 
   it.each(privacyFlows.map((flow) => [flow.name, flow] as const))('%s uses only the proposed F15 IDs', (_name, flow) => {

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for founder and clinical-advisor review |
+| Status | Approved by the founder (decision 73, 6 Dec 2026). Every value marked **(provisional)** stays provisional until the clinical advisors sign it (section 13) |
 | Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13 |
 | Last updated | 6 December 2026 |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
@@ -91,7 +91,7 @@ Within a pillar, unmeasured components are left out of both earned and available
 
 When a value expires, its component becomes unmeasured (it never turns into zero), and the related item appears in "Areas to add".
 
-**Days are check-in days.** Every day in this spec is a check-in day: it starts at 04:00 local time and runs to 03:59 the next morning, so an answer at 00:30 counts for the evening before. From 04:00 until 12:00 (the morning window) the check-in may still ask about yesterday. Both times are in the config (`checkIn.dayStartsAt`, `checkIn.morningUntil`), and `core-scoring` exports `checkInDayFor` and `isMorningWindow`. The app and the reminders must read the day from these and must not keep their own copy (RF-26). Until Sulaman switches the call sites, the app's copies (`apps/mobile/src/checkInAnswers.ts`, `defaultDayStartsAt` in `platform-notifications`) use the same values: 04:00 and 12:00.
+**Days are check-in days.** Every day in this spec is a check-in day: it starts at 04:00 local time and runs to 03:59 the next morning, so an answer at 00:30 counts for the evening before. From 04:00 until 12:00 (the morning window) the check-in may still ask about yesterday. Both times are in the config (`checkIn.dayStartsAt`, `checkIn.morningUntil`), and `core-scoring` exports `checkInDayFor` and `isMorningWindow`. The app and the reminders read the day from these and keep no copy of their own (RF-26): the app imports `checkInDayFor`, `isMorningWindow` and `scoringConfigV1.checkIn`, and `platform-notifications` derives `defaultDayStartsAt` from `checkIn.dayStartsAt`.
 
 ## 6. Component rules
 
@@ -219,7 +219,7 @@ Shift workers: the same table, using their main sleep period, wherever it falls 
 - 5 or more days: 4 · 3-4 days: 3 · 1-2 days: 1.5 · 0 days: 0
 - Buddy activity in the app does not add points on its own.
 
-**Close people (2).** Onboarding question "How many people could you call in a crisis?" (re-asked every 6 months): 0 → 0 · 1-2 → 1 · 3-5 → 1.5 · 6 or more → 2.
+**Close people (2).** Onboarding question "How many people could you count on if you had a problem?" (Dr. Fatima F4; re-asked every 6 months): 0 → 0 · 1-2 → 1 · 3-5 → 1.5 · 6 or more → 2.
 
 **Group belonging (2).** "Are you part of a club, team, volunteer group, class or community that meets regularly?" Yes → 2, No → 0.
 

@@ -6,7 +6,8 @@
 #     no file is left; no "error" (W9). The words that say so wait for Halimat's copy (finding EF1).
 #   - Try again after failOnce: Preparing, then the share sheet.
 #   - With `fail`: Try again fails again calmly; leaving goes back to Home with its number (nothing changed).
-# PENDING until the Export button and the link exist. Tag `seed`: --dev-server.
+# PENDING (T-RS4 still-pending list, flows.ts): the Export row is on main, but the development-only `export-fake`
+# link (EF6) is not, so the failed state cannot be forced. Tag `seed`: --dev-server.
 appId: com.tothe100.app
 name: Export my data - the file can't be made, Try again
 tags:

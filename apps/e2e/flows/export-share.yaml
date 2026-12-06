@@ -7,13 +7,12 @@
 #   - Twice in a row works the same (the first file was removed when the sheet closed, F15 plan 4 "File handling").
 # File contents: not visible to Maestro; checked with `pnpm --filter @tothe100/e2e export:check` on a pulled copy
 # (export test plan 5). Health off and below the consent floor (E13): RNTL and by hand (EX9).
-# PENDING until Sulaman wires the Export button (decision 60). Tag `seed`: --dev-server.
+# Not pending (T-RS4): the Export row is on main. Tag `seed`: --dev-server.
 appId: com.tothe100.app
 name: Export my data - Preparing, share sheet, cancel, again
 tags:
   - export
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

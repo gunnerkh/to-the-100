@@ -68,6 +68,9 @@ importers:
       '@tothe100/core-ai-extraction':
         specifier: workspace:*
         version: link:../../packages/core-ai-extraction
+      '@tothe100/core-health-numbers':
+        specifier: workspace:*
+        version: link:../../packages/core-health-numbers
       '@tothe100/core-i18n':
         specifier: workspace:*
         version: link:../../packages/core-i18n
@@ -343,6 +346,10 @@ importers:
         version: 3.2.7(@types/node@22.20.7)(jsdom@26.1.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)
 
   packages/platform-notifications:
+    dependencies:
+      '@tothe100/core-scoring':
+        specifier: workspace:*
+        version: link:../core-scoring
     devDependencies:
       typescript:
         specifier: ^5.8.0
