@@ -11,6 +11,7 @@ import { helpContentFor } from '../src/needHelp'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
 import { appVariantFrom } from './appIdentity'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
+import { supportEmailReleaseProblem } from './supportEmailGate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
 // Runs in `pnpm test`, alone with `pnpm --filter @tothe100/mobile release:check`, and on EAS after install.
@@ -374,5 +375,29 @@ describe('self-harm check boundary (architecture 7.5)', () => {
 
   it('the automatic sheet uses the package matcher', () => {
     expect(read(join(srcRoot, 'hooks', 'useAutoHelpSheet.ts'))).toContain("import { hasSelfHarmLanguage } from '@tothe100/core-self-harm-check'")
+  })
+})
+
+// RF-31 (Sulaman S-05): "We'll delete it for you" and "Email us" offer the support address, so a build for anyone
+// outside the team needs a real one. EAS runs this file with the profile's APP_VARIANT and environment.
+describe('support email (RF-31)', () => {
+  it('a preview or production build refuses while the support address is empty or the placeholder', () => {
+    expect(supportEmailReleaseProblem(appVariantFrom(process.env.APP_VARIANT), process.env.EXPO_PUBLIC_SUPPORT_EMAIL)).toBeNull()
+  })
+
+  it.each([
+    ['local', undefined, false],
+    ['development', '', false],
+    ['preview', undefined, true],
+    ['preview', '   ', true],
+    ['production', '', true],
+    ['production', 'support@tothe100.invalid', true],
+    ['production', 'help@anything.invalid', true],
+    ['production', 'not an address', true],
+    ['production', 'support@', true],
+    ['preview', 'support@tothe100.app', false],
+    ['production', ' support@tothe100.app ', false],
+  ] as const)('%s build, address %j: refused %s', (variant, address, isRefused) => {
+    expect(supportEmailReleaseProblem(variant, address) !== null).toBe(isRefused)
   })
 })
