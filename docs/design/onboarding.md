@@ -94,6 +94,7 @@
 ## Screen 9: Your rhythm and save your score
 - "When should we check in?" Morning (8:00) · Evening (20:00) · Pick a time.
 - "Weekly review day" Sat · Sun · Mon (default from local weekend).
+  - Under the day buttons, secondary text: "We'll remind you at {time} that day. You can change this in Me." (`onboarding.rhythm.reviewDayHelper`, **new**; `{time}` is the default 18:00 in the locale's time format). It tells people about the second reminder before the permission line below. Dr. Fatima asked for it (PR #245 review); Seima does AZ and JA.
 - "Lock the app?" toggle (Face ID / fingerprint / PIN).
 - Then the system notification permission, with the line above it: "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (`onboarding.rhythm.notificationsPrimer`; Dr. Fatima's approved line, team decision T-RS7, RF-10, 6 Dec 2026. It replaces "At most 1 gentle reminder a day…", which wasn't true: on review day the check-in and the weekly review reminders can both come. The scheduling doesn't change.)
 - **Save your score:** Continue with Apple · Continue with Google · Use email. Small text under the buttons: the storage line **for the user's market** (team decision T-RS8, RF-09, 6 Dec 2026; Dr. Fatima's [ruling 2.2](../compliance/review-sprint-rulings-2026-12-06.md#22-rf-09-storage-line-for-the-azerbaijan-market)):

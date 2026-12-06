@@ -7,7 +7,7 @@
 
 ## Rules
 - **Version 1 sends only reminders the user chose** (decision 71): the daily check-in and the weekly review, each at a time the user set and can turn off. The app never picks a nudge by itself.
-- **Neutral lock-screen text.** No words about alcohol, smoking, weight, mood or health numbers in any notification. The "Show details in notifications" setting in Me doesn't change this in Version 1 (see [NT7](#me--notifications-nt7-build-spec), open question 1).
+- **Neutral lock-screen text.** No words about alcohol, smoking, weight, mood or health numbers in any notification. The "Show details in notifications" setting in Me stays in Version 1 (decision 65) but doesn't change this: Version 1 notifications have no details to show ([NT7](#me--notifications-nt7-build-spec)).
 - Quiet hours: nothing between 21:30 and 08:00 local time, except a check-in reminder the user set in that window.
 - All scheduling happens on the phone; the server never sends health-based pushes.
 - No streak-loss or guilt messages ("You missed…", "Don't break your streak").
@@ -27,10 +27,10 @@
 |---|---|---|
 | Quit plan check-in | User-set time in quit mode | "Your daily check-in for your plan" |
 | Sleep wind-down | User-set, optional, off by default | "Time to start winding down" |
-| Buddy cheer | When a buddy cheers | "Murad sent you a cheer" (max 2 a day, bundled after that) |
-| Plan | 3 days before the free month ends | "Your free month ends on 28 Dec" |
+| Buddy cheer | When a buddy cheers, **only if the user turned on "Buddy cheers" in Me → Notifications**. Off until the user turns it on. Max 2 a day, bundled after that | "You have a new cheer." (no name) |
+| Free-month notice | 3 days before the free month ends, **only if the user chose it**: a visible option, ticked, at trial start ("Remind me before my free month ends"), plus a switch in Me → Notifications | "Your free month ends soon." (no date on the lock screen) |
 
-Buddy cheer and Plan are not reminders the user set. Before either is built, see [NT7 open question 2](#open-questions-nt7): the onboarding line now says "Only the reminders you choose".
+Both are choices the user makes, so the onboarding line "Only the reminders you choose" holds (Dr. Fatima, PR #245 review, 6 Dec 2026). Their switches are added to [NT7](#me--notifications-nt7-build-spec) when each is built; they are not in the NT7 build now.
 
 **Coming soon (decision 71, 6 Dec 2026):** the app's own nudge (focus, move, area to add), chosen by expected impact, with back-off after ignored nudges. Not in Version 1, and no strings are written for it.
 
@@ -84,7 +84,7 @@ Asked at the end of onboarding, after the user has seen their first score, with 
 | Status | **1.0 for build**, 6 Dec 2026 (Halimat), RF-36. Sulaman builds it after the F7 screens (review fix plan, step 3) |
 | Story | [NT7](../product/stories/notifications.md#nt7-me--notifications), with NT1-NT3 and NT6 |
 | Goal | One calm place to see and change the two reminders, and to see if the phone lets them show |
-| Sign-off | Dr. Fatima (strings marked **new**, open question 1), Seima (AZ, JA), Hirao (build notes), Malik (test cases) |
+| Sign-off | Dr. Fatima (strings marked **new**), Seima (AZ, JA), Hirao (build notes), Malik (test cases) |
 
 ### 1. Entry and route
 
@@ -106,7 +106,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
    - Switch row: "Weekly review reminder" (`notifications.settings.review.switch`, **new**). On by default.
    - Time row: "Time", value "18:00" by default. Limited to 08:00-21:29, with the helper line "Any time between 08:00 and 21:30" (`notifications.weeklyReview.timeHelper`) and the Android rule in [Weekly review time](#weekly-review-time-limited-to-0800-2130-answers-nt3--open-1) above.
 5. **Quiet hours note**, secondary text: "No reminders between 21:30 and 08:00, unless you chose a check-in time then." (`notifications.settings.quietHours`, **new**; times formatted for the locale).
-6. **Switch row "Show details in notifications"** (`notifications.settings.details`, **new**), off by default, with the helper "Your reminders stay neutral either way. Nothing personal shows on your lock screen." (`notifications.settings.detailsHelper`, **new**). It is kept because of decision 65; what it changes waits for open question 1. Until then it changes nothing a user can see, and the helper says so honestly.
+6. **Switch row "Show details in notifications"** (`settings.notifications.showDetails`, exists: decision 65, string 357), off by default, with the helper "Your reminders stay neutral either way. Nothing personal shows on your lock screen." (`notifications.settings.detailsHelper`, **new**). It stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). The Version 1 reminders have no details, so it changes nothing a user can see, and the helper says so honestly.
 
 **Off keeps the time.** Turning a switch off keeps its time (and the review day) on screen and in storage. The time row stays visible and can still be changed while off; changing it doesn't turn the switch on. Turning the switch on again uses the kept time (NT1, NT2).
 
@@ -158,8 +158,8 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | `notifications.settings.review.nextOn` | Your next review is on {date}. | After a day change that waits for the 4-day rule |
 | `notifications.settings.review.scoreOff` | The weekly review is off while your score is off. | Score off (H1) |
 | `notifications.settings.quietHours` | No reminders between {from} and {to}, unless you chose a check-in time then. | Secondary note |
-| `notifications.settings.details` | Show details in notifications | Switch label (decision 65) |
-| `notifications.settings.detailsHelper` | Your reminders stay neutral either way. Nothing personal shows on your lock screen. | Until open question 1 is answered |
+| `settings.notifications.showDetails` | Show details in notifications | **Exists** (decision 65, string 357). Reused, not a new key |
+| `notifications.settings.detailsHelper` | Your reminders stay neutral either way. Nothing personal shows on your lock screen. | Helper under the switch |
 | `notifications.settings.askBody` | Reminders need your OK to show on this phone. | Card body when the phone can still ask |
 | `notifications.settings.turnOn` | Turn on | Primary in that card |
 | Reused | "Reminders are off in your phone's settings", "Open settings", day names, `notifications.weeklyReview.timeHelper`, `notifications.weeklyReview.timeOutside` | From permissions 6.2 and this page |
@@ -193,12 +193,10 @@ Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.no
 9. Offline: every change saves and reschedules.
 10. No banned words or numbers about health on the screen; no red; no badge.
 
-### Open questions (NT7)
+### Answered (PR #245 review, 6 Dec 2026)
 
-| # | Question | For |
-|---|---|---|
-| 1 | **What does "Show details in notifications" change in Version 1?** (stories Open 3, decision 65). The Version 1 reminders carry no details, so today the switch changes nothing and its helper says so. If nothing will use it in Version 1, I recommend asking the founder to move it to Coming soon with the notifications that need it, so we don't ship a switch that does nothing. Until then, build it as above | Dr. Fatima (what may show on the lock screen), Hirao (storage), founder (only if moving it) |
-| 2 | **"Only the reminders you choose" vs. buddy cheers and the free-month notice.** Both are later in Version 1 and neither is a reminder the user set. Before either is built, they need their own switch on this screen (so the user chooses them) or a wording change, and Dr. Fatima confirms the onboarding line still holds | Kataoka, Dr. Fatima |
+- **"Show details in notifications"** stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). It reuses `settings.notifications.showDetails` and keeps its honest helper.
+- **Buddy cheers and the free-month notice** are chosen by the user (their own switches; the free-month option is ticked and visible at trial start), so "Only the reminders you choose" holds. Rules and texts are in the [Types](#types) table.
 
 ## Localisation
 All texts translated per language; Japanese uses polite form; Azerbaijani uses the formal "Siz".

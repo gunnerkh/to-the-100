@@ -28,7 +28,7 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 ### Below the fold
 6. **Your areas:** heading, then three group cards: Physical (Activity, Fitness and strength, Sleep, Body) · Daily habits (Food, Smoke-free, Alcohol) · Mind and people (Mood, Family and friends, Purpose). Each pillar row: name + level label (Getting started / Good / Great) or "—". Current smokers: "Quit plan →" on Smoke-free. Rows open pillar detail.
 7. **Health numbers row card:** "Blood pressure ✓ · Sugar — · Cholesterol —". Opens the Health numbers detail.
-8. **Areas to add card:** "Areas to add · 3 left", one suggestion at a time ("Blood pressure · A pharmacy reading takes 2 minutes"), "Areas you haven't added don't lower your score.", buttons "Add a reading" and "Not now" (shows the next suggestion; dismissed items return after 14 days). Hidden when nothing is missing. Build spec: [Areas to add](#areas-to-add-build-spec).
+8. **Areas to add card:** "Areas to add · 3 left", one suggestion at a time ("Blood pressure · Measured at a pharmacy, a clinic or at home."), "Areas you haven't added don't lower your score.", buttons "Add a reading" and "Not now" (shows the next suggestion; dismissed items return after 14 days). Hidden when nothing is missing. Build spec: [Areas to add](#areas-to-add-build-spec).
 9. **Family card:** up to two updates ("Mum reached her step goal" + Cheer). No buddy: "Health habits stick better with someone you know." + "Invite a buddy" (from day 3). A buddy's score, if they share it, is **the number only** ("Score 68", or "Building a score"): never a trend, baseline line, area count or level (team decision, Kataoka, 29 Nov 2026; [score display rules H15](score-display-rules.md#priority-table)).
 10. **Extras this week:** icons with counts. Hidden when none.
 
@@ -249,7 +249,7 @@ Each missing item opens the shortest possible input. The build spec is below.
 | Status | **1.0 for build**, 6 Dec 2026 (Halimat), RF-40. It gives a real target to every "Add now", to Home's building-state score card and to the Home card, so RF-30 can remove those dead ends |
 | Goal | Add one missing area in one short step, then go back to where you were. Missing is never bad |
 | Reuses | Questions and storage from the [weekly review](weekly-review.md) (5.3, 6.2, 7) and [onboarding](onboarding.md) (screens 4, 5); health numbers from [health-numbers 3-4](health-numbers.md#3-routes-and-navigation); next-step lines from [area detail 5.1](pillar-detail.md#51-not-added-s3-how-to-add-it) |
-| Sign-off | Dr. Fatima (the two health number lines in A6), Seima (AZ, JA, all **new** strings in A6), Hirao (A8), Malik (A9) |
+| Sign-off | Dr. Fatima (the blood sugar and cholesterol line in A6; the blood pressure line is her wording), Seima (AZ, JA, all **new** strings in A6), Hirao (A8), Malik (A9) |
 
 ### A1. What counts as an item
 
@@ -257,7 +257,7 @@ An **item** is something the user can add now with one short answer. It is liste
 
 | Item id | Area | Shown when | Line (exists unless marked) | Button | Opens |
 |---|---|---|---|---|---|
-| `bloodPressure` | Health numbers | No counted reading | "A pharmacy reading takes 2 minutes." (**new**, `areasToAdd.line.bloodPressure`) | "Add a reading" | `/health-numbers/add?number=bloodPressure` |
+| `bloodPressure` | Health numbers | No counted reading | "Measured at a pharmacy, a clinic or at home." (**new**, `areasToAdd.line.bloodPressure`) | "Add a reading" | `/health-numbers/add?number=bloodPressure` |
 | `bloodSugar` | Health numbers | No counted reading, and not "Leave blood sugar out" | "From a recent blood test, if you have one." (**new**, `areasToAdd.line.labTest`) | "Add a reading" | `/health-numbers/add?number=bloodSugar` |
 | `cholesterol` | Health numbers | No counted reading | Same as blood sugar | "Add a reading" | `/health-numbers/add?number=cholesterol` |
 | `body` | Body | No weight, or no height | `pillar.body.add` / `pillar.body.addWithHeight` | "Add now" | `/add/weight` (height first if missing) |
@@ -285,7 +285,7 @@ An **item** is something the user can add now with one short answer. It is liste
 - **Not now:** that item is put off for 14 days (config `areasToAdd.notNowDays` = 14) and the card shows the next item at once. When every item is put off, the card hides. A put-off item still shows on the list screen.
 - **Hidden** when there are no items, and when the score is off (H1).
 - **Large text:** button and "Not now" stack, full width. Nothing truncates.
-- **Screen reader:** the heading, then "Blood pressure. A pharmacy reading takes 2 minutes." as one element, then the two buttons.
+- **Screen reader:** the heading, then "Blood pressure. Measured at a pharmacy, a clinic or at home." as one element, then the two buttons.
 
 ### A3. Areas to add screen (list)
 
@@ -333,7 +333,7 @@ One question per screen, pushed, with Back. **One primary button at most.** Noth
 |---|---|---|
 | `home.areasToAdd.title` | Areas to add · {count} left | `{count}` formatted for the locale. An ICU plural if AZ or JA needs one (Seima) |
 | `areasToAdd.title` | Areas to add | List screen title |
-| `areasToAdd.line.bloodPressure` | A pharmacy reading takes 2 minutes. | Dr. Fatima checks |
+| `areasToAdd.line.bloodPressure` | Measured at a pharmacy, a clinic or at home. | Dr. Fatima's wording (PR #245 review) |
 | `areasToAdd.line.labTest` | From a recent blood test, if you have one. | Blood sugar and cholesterol. Dr. Fatima checks |
 | `areasToAdd.fillingIn` | Filling in from your check-ins | List heading |
 | `areasToAdd.empty` | Nothing to add right now. | |

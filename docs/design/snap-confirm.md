@@ -15,7 +15,7 @@
 4. **No red, no amber, no warnings.** An item the AI isn't sure about is marked with a dashed border and the words "Not sure", never with colour alone.
 5. **No calories, no portion sizes, no nutrition advice, no praise or blame** for what was eaten. Food items show only which food groups they count as. Drinks show their size and drink count, because the Alcohol area needs it ([scoring spec 6.8](../scoring/scoring-spec.md#68-alcohol-6)).
 6. **Never a mood from the voice**, and nothing about the person in the photo.
-7. **The photo is never kept, and no audio is ever recorded** ("Say it" uses the phone's keyboard dictation; only the text is sent). The photo is deleted on the server right after reading. The phone keeps the photo in memory only for the thumbnail, never in the gallery or the database, and drops it when the screen closes.
+7. **The photo or audio is never kept.** (Pending Hirao: does "Say it" record audio or use keyboard dictation? This rule's wording waits for his answer.) It is deleted on the server right after reading. The phone keeps the photo in memory only for the thumbnail, never in the gallery or the database, and drops it when the screen closes.
 
 ## 2. Flow
 
@@ -56,7 +56,7 @@ Top to bottom:
 1. **Handle, title and close.** Title: "Your meal" (photo), "Your drink" (photo with drinks only), "What you told us" (voice). Close (✕, 48 x 48 pt, label "Close").
 2. **AI label box:** "AI" tag + "AI read this. Check it looks right." Bordered, never truncated, wraps to 2-3 lines in Azerbaijani, breaks after 「。」 in Japanese.
 3. **Check line** (only when at least one item is "Not sure"): "1 item to check" / "2 items to check". Plain text under the label. Separate singular and plural keys.
-4. **Source:** photo thumbnail (72 pt) with "Photo deleted after reading.", or the transcript in quotes with no line under it. (The line "Audio deleted after reading." is removed, RF-06, 6 Dec 2026: the app never records audio, the phone's keyboard turns speech into text. If a note is ever wanted here, the only approved line is Dr. Fatima's "Only the text was sent. No recording was made." Not in this build.) At large text the thumbnail moves to the end of the list at 56 pt; the transcript stays here (the user needs it to check the result).
+4. **Source:** photo thumbnail (72 pt) with "Photo deleted after reading.", or the transcript in quotes with no line under it. (The line "Audio deleted after reading." is removed, RF-06, 6 Dec 2026. Any replacement note waits for Hirao to confirm whether "Say it" records audio or uses keyboard dictation.) At large text the thumbnail moves to the end of the list at 56 pt; the transcript stays here (the user needs it to check the result).
 5. **Sections**, only those with items, in this order: **Food · Drinks · Activity · Time with people**. Each has a heading and a list of **item chips** (section 4).
 6. **"Add an item"** (secondary button, full width) after the last section.
 7. **Footer** (sticky): primary "Looks right"; secondary "Retake photo" (photo) or "Say it again" (voice). At 200% the two buttons stay stacked, full width, never side by side.
