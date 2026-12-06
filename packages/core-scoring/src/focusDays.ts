@@ -1,5 +1,5 @@
 // Focus days (PRD F5, team decision K6, story WR11; storage H9, architecture 5.3.6). A focus day is a check-in day
-// ("YYYY-MM-DD", 04:00 to 03:59, the app's `checkInDayFor`) inside the focus week on which the action was done. Each
+// ("YYYY-MM-DD", 04:00 to 03:59, `checkInDayFor`) inside the focus week on which the action was done. Each
 // day counts once, whatever the source and however many phones marked it.
 //
 // The phone stores one `focus_days` row per counted day (never just a count), so two phones merge by keeping both rows
