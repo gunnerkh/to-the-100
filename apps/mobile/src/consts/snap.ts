@@ -181,8 +181,10 @@ export const dishList: Record<SnapLanguage, readonly DishEntry[]> = {
     food('Meyvə', ['fruit']),
     food('Alma', ['fruit']),
     food('Kolbasa', [], ['processedMeat']),
-    food('Paxlava', ['nutsSeeds'], ['sweetsPastries']),
-    food('Şəkərbura', ['nutsSeeds'], ['sweetsPastries']),
+    // A sweet is sweetsPastries only: the nuts inside don't count as nutsSeeds (labelling guide line 141; Dr. Fatima's
+    // review-sprint ruling 4.1, RF-47).
+    food('Paxlava', [], ['sweetsPastries']),
+    food('Şəkərbura', [], ['sweetsPastries']),
     food('Kartof qızartması', [], ['friedOrFastFood']),
     drink('Çay', 'tea'),
     drink('Ayran', 'milkOrAyran'),

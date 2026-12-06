@@ -126,7 +126,7 @@ Onboarding screen 1 "Something else" is the person's answer to "What do you want
 | Line above the title | If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready. | `help.auto.lineAnswer` **new** | `help.auto.line` |
 | Secondary button at the bottom | Back to my answer | `help.auto.backAnswer` **new** | `help.auto.back` |
 
-- **Status:** English from design, 4 Dec 2026. **Waits for Dr. Fatima's sign-off** (same check as `help.auto.line`, HW and NR); then Seima's AZ/JA drafts for the native reviewers. AZ hint for Seima: "Qeydiniz" becomes "Cavabınız"; JA 「記録」 becomes 「回答」 (her call).
+- **Status:** English from design, 4 Dec 2026. **Signed off by Dr. Fatima on 6 Dec 2026, unchanged** ([review sprint rulings 1](../compliance/review-sprint-rulings-2026-12-06.md#1-rf-07-the-onboarding-answer-sheet-english-signed), RF-07; HW and NR, pending the mental-health advisor like the rest of 7.1). Seima's AZ/JA drafts are batch 8 rows 6-7; Dr. Fatima checks them before the native reviewers. AZ hint for Seima: "Qeydiniz" becomes "Cavabınız"; JA 「記録」 becomes 「回答」 (her call).
 - **Named "answer", not "onboarding",** so any future free-text field that is an answer rather than a log (4.1, "Any future free-text field") can reuse the pair.
 - **Where it goes:** "Back to my answer", ✕ and Android Back close the sheet and show screen 1 with the "Something else" chip still selected and the text exactly as typed, editable. Screen-reader focus goes to the text field (checklist C6). The first thing read when the sheet opens is `help.auto.lineAnswer`.
 - **Continue after that** goes to screen 2 with no sheet, even if the text was edited (item 4: the sheet doesn't come back for the same answer). The text is saved as typed (Dr. Fatima SF3).
@@ -266,8 +266,8 @@ English is approved by Dr. Fatima (29 Nov 2026), pending the mental-health advis
 | `help.trust.message` (editable share text) | Can you call me when you have a moment? | Vaxtınız olanda mənə zəng edə bilərsiniz? | 時間があるときに、電話してもらえますか？ |
 | `help.footer` (368) | To-the-100 is not a medical or emergency service. | To-the-100 tibbi və ya təcili yardım xidməti deyil. | To-the-100は、医療サービスや緊急通報サービスではありません。 |
 | `help.auto.back` | Back to my log | Qeydə qayıdın | 記録に戻る |
-| `help.auto.lineAnswer` (new 4 Dec, onboarding sheet, 4.3.1; EN waits for Dr. Fatima) | If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready. | (Seima) | (Seima) |
-| `help.auto.backAnswer` (new 4 Dec, 4.3.1; EN waits for Dr. Fatima) | Back to my answer | (Seima) | (Seima) |
+| `help.auto.lineAnswer` (new 4 Dec, onboarding sheet, 4.3.1; EN signed by Dr. Fatima 6 Dec, RF-07) | If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready. | Batch 8 row 6 (Seima) | Batch 8 row 6 (Seima) |
+| `help.auto.backAnswer` (new 4 Dec, 4.3.1; EN signed by Dr. Fatima 6 Dec, RF-07) | Back to my answer | Batch 8 row 7 (Seima) | Batch 8 row 7 (Seima) |
 | `help.fallback.text` | Call your local emergency number. | Yerli təcili yardım nömrəsinə zəng edin. | お住まいの地域の緊急番号に電話してください。 |
 | `help.fallback.112` | In many countries this is 112. | Bir çox ölkədə bu nömrə 112-dir. | 多くの国では112です。 |
 | `help.fallback.directory` | Find a helpline in your country | Ölkənizdə dəstək xətti tapın | お住まいの国の相談窓口を探す |
