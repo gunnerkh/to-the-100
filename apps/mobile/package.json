@@ -23,6 +23,7 @@
     "@kingstinct/react-native-healthkit": "^16.2.0",
     "@supabase/supabase-js": "^2.50.0",
     "@tothe100/core-ai-extraction": "workspace:*",
+    "@tothe100/core-health-numbers": "workspace:*",
     "@tothe100/core-i18n": "workspace:*",
     "@tothe100/core-scoring": "workspace:*",
     "@tothe100/core-self-harm-check": "workspace:*",
