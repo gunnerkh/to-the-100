@@ -390,8 +390,20 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   answer. One JSON file, `content-disposition: attachment; filename="tothe100-server-export-YYYY-MM-DD.json"`,
   `cache-control: no-store`. Erased health rows are not in it: the erase hard-deletes them (pgTAP 15). 401 without a
   session (or for a deleted account), 503 when the database fails. Logs: outcome, table count and size only.
-- **Not scheduled yet:** the hourly call of `delete-account` with `{"retryPending": true}` (needs a hosted project and
-  `pg_net` or an external scheduler).
+- **Account deletion retry (RF-19, T-RS10):** migration `20261222100000_account_deletion_retry_schedule.sql`, pgTAP 28.
+  pg_cron job `retry-account-deletions` (minute 7 of every hour) runs `private.call_account_deletion_retry()`, which
+  POSTs `{"retryPending": true}` to this project's own `delete-account` through pg_net with the service-role key.
+  Each regional project calls only itself. Job `check-overdue-account-deletions` (minute 37) fails with
+  `account_deletions_overdue: N unfinished after 24 hours` (a count, no ids) when any deletion requested more than
+  24 hours ago is unfinished, including an Apple revoke left for a person; set a log or cron-failure alert on that
+  text. **Per project, once (launch checklist 19):** store the project URL (no path) and the service-role key in
+  Vault, from the SQL editor, never in a migration or a file:
+  `select vault.create_secret('<project URL>', 'account_deletion_retry_url');` and
+  `select vault.create_secret('<service-role key>', 'account_deletion_retry_key');` (after a key rotation, update
+  the secret with `vault.update_secret`). Until both exist, each run logs the warning
+  `account_deletion_retry_not_configured` and sends nothing. Check with
+  `select * from cron.job_run_details order by start_time desc limit 5;` and `select * from net._http_response
+  order by created desc limit 5;` (status codes only; the body is `{"status":"ok","due":N,"finished":M}`).
 
 ### Restoring a backup (runbook step, Dr. Fatima's condition for hard delete)
 
