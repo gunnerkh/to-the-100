@@ -28,7 +28,14 @@ export type MemoryQuotaStore = QuotaStore & {
   finishCalls: { attemptId: string; succeeded: boolean; failureReason: FailureReason | null }[]
 }
 
-export const memoryLimits = { freeDaily: 3, freeRolling24h: 6, paidDaily: 30, paidRolling24h: 60, ceilingHourly: 20, ceilingRolling24h: 60 }
+export const memoryLimits = {
+  freeDaily: 3,
+  freeRolling24h: 6,
+  paidDaily: 30,
+  paidRolling24h: 60,
+  ceilingHourly: 20,
+  ceilingRolling24h: 60,
+}
 const hourMs = 60 * 60_000
 const inFlightMs = 2 * 60_000
 const dayMs = 24 * 60 * 60_000
