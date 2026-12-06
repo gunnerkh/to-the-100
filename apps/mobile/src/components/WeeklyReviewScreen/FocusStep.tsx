@@ -65,9 +65,17 @@ export const useFocusPicker = ({
   variant,
   countsFrom,
 }: FocusPickerInput): FocusPicker => {
-  const [suggested] = useState(() => suggestedAreaFor(result, dismissed, fallbackPillar, hasActiveQuitPlan, offer.lowBmi))
+  // The score and dismissed areas as they were when the step opened (section 8), but the low-BMI guard follows the
+  // offer: if the BMI turns low while the step is open, Body stops being suggested at once (Malik S1, RF-02).
+  const [opened] = useState(() => ({ result, dismissed, fallbackPillar, hasActiveQuitPlan }))
+  const suggested = useMemo(
+    () => suggestedAreaFor(opened.result, opened.dismissed, opened.fallbackPillar, opened.hasActiveQuitPlan, offer.lowBmi),
+    [opened, offer.lowBmi],
+  )
   const [mode, setMode] = useState<'ideas' | 'areas'>('ideas')
-  const [area, setArea] = useState<PillarId | null>(suggested)
+  // The area picked in "Choose another area", else the suggestion. A picked Body area falls back with a low BMI.
+  const [pickedArea, setPickedArea] = useState<PillarId | null>(null)
+  const area = pickedArea !== null && !(offer.lowBmi && pickedArea === 'body') ? pickedArea : suggested
   const [choice, setChoice] = useState<FocusChoice>({ kind: 'none' })
   const areas = useMemo(() => focusAreasFor(result, areaPickerOrder, hasActiveQuitPlan, offer.lowBmi), [result, hasActiveQuitPlan, offer.lowBmi])
   return {
@@ -79,7 +87,7 @@ export const useFocusPicker = ({
     openAreas: () => setMode('areas'),
     closeAreas: () => setMode('ideas'),
     pickArea: (next) => {
-      setArea(next)
+      setPickedArea(next)
       // Any tick is cleared when the area changes.
       setChoice({ kind: 'none' })
       setMode('ideas')

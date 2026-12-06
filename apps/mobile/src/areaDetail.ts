@@ -1,17 +1,16 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
 import {
   isBuilding,
-  scoringConfigV1,
   type ComponentId,
   type ComponentResult,
   type PillarId,
   type PillarProgress,
   type PillarResult,
-  type ScoringConfig,
   type ScoringInput,
 } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { FocusIdea, TypicalDay } from './consts'
+import { isLowBmiForIdeas } from './firstScore'
 import type { QuitPhase, QuitProduct } from './quitPlan'
 import { ideasFor, type IdeaOffer } from './weeklyReview'
 
@@ -57,17 +56,6 @@ export const partPointsFor = (parts: readonly ComponentResult[]): Map<string, nu
     left -= 1
   }
   return new Map(floors.map((part) => [part.id, part.points]))
-}
-
-// F3 (Dr. Fatima, 1 Dec 2026): no Body idea in a BMI band the config scores lower for being low. Read from the
-// config's bands: below the lowest band with full points for the age group. No birth year: the under-65 rule.
-export const isLowBmiForIdeas = (bmi: number | null | undefined, ageYears: number | null, config: ScoringConfig = scoringConfigV1): boolean => {
-  if (bmi === null || bmi === undefined) return false
-  const older = ageYears !== null && ageYears >= config.body.bmiOlderFromAge
-  const pointsOf = (band: ScoringConfig['body']['bmiBands'][number]) => (older ? band.older : band.younger)
-  const best = Math.max(...config.body.bmiBands.map(pointsOf))
-  const fullFrom = Math.min(...config.body.bmiBands.filter((band) => pointsOf(band) === best).map((band) => band.from))
-  return bmi < fullFrom
 }
 
 // ---- Your next step (section 5) ----------------------------------------------------------------------------

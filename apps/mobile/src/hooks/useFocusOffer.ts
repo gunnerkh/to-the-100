@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { isLowBmiForIdeas } from '../areaDetail'
-import { bodyMassIndex } from '../firstScore'
+import { bodyMassIndex, isLowBmiForIdeas } from '../firstScore'
 import { hasRecentStepsFor, needsAlcoholCautionFor } from '../focusDays'
 import type { IdeaOffer } from '../weeklyReview'
 import { useCheckIn } from './useCheckIn'

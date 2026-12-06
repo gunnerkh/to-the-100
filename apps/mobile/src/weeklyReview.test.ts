@@ -432,6 +432,20 @@ describe('low BMI: no Body focus on any path (compliance 6.3, F3; review finding
     expect(canCarryFocusForward(focusRow('2026-11-23'), false, low)).toBe(true)
   })
 
+  it('Dr. Fatima (b): a Body focus running this week still shows as current, but "Keep" saves nothing', () => {
+    const running = focusRow('2026-11-30', { pillar: 'body', action: 'body.eatSlowly', progressDays: 2 })
+    expect(currentFocusFor([running], '2026-12-03')).toEqual(running)
+    expect(focusToSave({ kind: 'keep' }, { focusWeekStart: '2026-12-07', current: running, suggested: 'sleep', offer: low })).toBeNull()
+  })
+
+  it('a Body idea ticked before the BMI turned low is not saved (the offer changed while the picker was open)', () => {
+    const idea = focusIdeaById('body.eatSlowly')
+    if (!idea) throw new Error('missing idea')
+    const options = { focusWeekStart: '2026-11-30', current: null, suggested: 'sleep' as const }
+    expect(focusToSave({ kind: 'idea', idea }, { ...options, offer })).toMatchObject({ pillar: 'body', action: 'body.eatSlowly' })
+    expect(focusToSave({ kind: 'idea', idea }, { ...options, offer: low })).toBeNull()
+  })
+
   it('a normal BMI is unchanged: Body ideas, suggestion, area list and carry forward as before', () => {
     expect(ideasFor('body', { ...offer, ...filter }).map((idea) => idea.id)).toEqual(['body.halfPlateVegetables', 'body.eatSlowly', 'body.walkAfterMeal'])
     expect(suggestedAreaFor(result, [], null, false, false)).toBe('body')

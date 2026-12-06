@@ -512,7 +512,9 @@ export const focusToSave = (
   },
 ): FocusInput | null => {
   const carried = canKeep && canCarryFocusForward(current, hasActiveQuitPlan, offer) ? { pillar: current.pillar, action: current.action } : null
-  const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : carried
+  // A ticked idea no longer offered (the offer changed while the picker was open) is not saved.
+  const ticked = choice.kind === 'idea' && (!offer || isOfferedIdea(choice.idea, offer)) ? choice.idea : null
+  const chosen = ticked ? { pillar: ticked.pillar, action: ticked.id } : carried
   if (!chosen) return null
   const dismissed = suggested !== null && suggested !== chosen.pillar ? [suggested] : []
   const focus = { weekStart: focusWeekStart, pillar: chosen.pillar, action: chosen.action, progressDays: 0, dismissedPillars: dismissed }
