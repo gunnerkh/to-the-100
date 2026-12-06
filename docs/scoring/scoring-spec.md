@@ -91,6 +91,8 @@ Within a pillar, unmeasured components are left out of both earned and available
 
 When a value expires, its component becomes unmeasured (it never turns into zero), and the related item appears in "Areas to add".
 
+**Days are check-in days.** Every day in this spec is a check-in day: it starts at 04:00 local time and runs to 03:59 the next morning, so an answer at 00:30 counts for the evening before. From 04:00 until 12:00 (the morning window) the check-in may still ask about yesterday. Both times are in the config (`checkIn.dayStartsAt`, `checkIn.morningUntil`), and `core-scoring` exports `checkInDayFor` and `isMorningWindow`. The app and the reminders must read the day from these and must not keep their own copy (RF-26). Until Sulaman switches the call sites, the app's copies (`apps/mobile/src/checkInAnswers.ts`, `defaultDayStartsAt` in `platform-notifications`) use the same values: 04:00 and 12:00.
+
 ## 6. Component rules
 
 Linear interpolation is written as `lerp(x, a, b)`: 0 at or below *a*, 1 at or above *b*, straight line in between. "×N" means multiply by the component's maximum points.
@@ -317,6 +319,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
   "version": "v1",
   "releasedOn": "2026-12-02",
   "minPillarsForScore": 6,
+  "checkIn": { "dayStartsAt": { "hour": 4, "minute": 0 }, "morningUntil": { "hour": 12, "minute": 0 } },
   "levels": { "good": 0.45, "great": 0.80 },
   "weights": {
     "activity": 15, "food": 15, "smokeFree": 13, "fitness": 10, "healthNumbers": 10, "sleep": 8,
@@ -351,6 +354,7 @@ The full config also holds every rule and table in section 6, under these keys:
 |---|---|
 | The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 2 Dec 2026, the last change to how scores are calculated: the quit-mode rules of decisions 54 and 59; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
 | What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3) | `releaseNotes` |
+| The check-in day starts at 04:00; the morning window ends at 12:00 (5). Read through `checkInDayFor` and `isMorningWindow`. Moving it into the config changed no score | `checkIn.dayStartsAt`, `checkIn.morningUntil` |
 | Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
 | Valid input ranges (6) | `inputRanges` |
 | Steps: 4,000 to 10,000, or 8,000 from age 60 (6.1) | `activity.steps` (`zeroAt`, `fullAtYounger`, `fullAtOlder`, `olderFromAge`) |
