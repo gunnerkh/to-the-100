@@ -1,7 +1,7 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { TobaccoRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { checkInDayFor } from '../checkInAnswers'
 import { canCalculateScore } from '../onboardingFlow'
 import {
   activeQuitDateFor,

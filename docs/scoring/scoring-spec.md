@@ -91,6 +91,8 @@ Within a pillar, unmeasured components are left out of both earned and available
 
 When a value expires, its component becomes unmeasured (it never turns into zero), and the related item appears in "Areas to add".
 
+**Days are check-in days.** Every day in this spec is a check-in day: it starts at 04:00 local time and runs to 03:59 the next morning, so an answer at 00:30 counts for the evening before. From 04:00 until 12:00 (the morning window) the check-in may still ask about yesterday. Both times are in the config (`checkIn.dayStartsAt`, `checkIn.morningUntil`), and `core-scoring` exports `checkInDayFor` and `isMorningWindow`. The app and the reminders read the day from these and keep no copy of their own (RF-26): the app imports `checkInDayFor`, `isMorningWindow` and `scoringConfigV1.checkIn`, and `platform-notifications` derives `defaultDayStartsAt` from `checkIn.dayStartsAt`.
+
 ## 6. Component rules
 
 Linear interpolation is written as `lerp(x, a, b)`: 0 at or below *a*, 1 at or above *b*, straight line in between. "×N" means multiply by the component's maximum points.
@@ -180,6 +182,15 @@ For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and ch
   - Only the flag and its date are stored, never a reason or a diagnosis. The flag is health data, covered by export and by "Delete my health information".
   - The input builder passes it as `healthNumbers.bloodSugarLeftOut`. Test case 19.
   - Source: Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) sections 5 and 9 (HN8). It is the rule for internal builds now and becomes final when the advisors sign off open item 8.
+
+**Which reading counts.** From Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) (6 Dec 2026). Only dates and the person's own target answer decide which reading counts; the value is never read (principle 4). **(provisional: open item 11)**
+- **"One component, one reading."** HbA1c and fasting glucose share blood sugar; LDL and non-HDL share cholesterol. Each component uses the single latest reading "across both markers". "Neither marker outranks the other."
+- **Latest** is the latest `measured_on` (the date on the report or the date entered). On a tie, the latest `saved_at` wins (several readings on one day, or HbA1c and fasting glucose from one report). If both tie (for example, two markers from one report saved together), a fixed order by record ID decides.
+- **"No averaging and no 'best of'."** Same-day blood pressure readings are not averaged. Only the target answer saved with the chosen reading is used, even if an older reading had "Yes".
+- **Window:** a reading counts from its `measured_on` until 365 days later, judged against the check-in day (section 5). After that the component is unmeasured; older readings are older still, so none of them counts.
+- **Never counted:** deleted readings, a reading with an impossible date (such as 30 February), and a reading dated after the check-in day (possible only at a time-zone edge; it counts from its own day). With "Leave blood sugar out of my score" on, blood sugar is unmeasured whatever readings exist.
+- Typed, lab-photo and Health readings, and confirm-band readings saved with "Yes, save it", all count the same way.
+- `core-scoring` builds the input with `latestHealthNumbers(readings, today, { bloodSugarLeftOut })`, where `today` is `checkInDayFor(now)`. Test cases 20-22.
 
 ### 6.6 Sleep (8)
 
@@ -317,6 +328,7 @@ All weights, thresholds, tables and windows live in one versioned file read by b
   "version": "v1",
   "releasedOn": "2026-12-02",
   "minPillarsForScore": 6,
+  "checkIn": { "dayStartsAt": { "hour": 4, "minute": 0 }, "morningUntil": { "hour": 12, "minute": 0 } },
   "levels": { "good": 0.45, "great": 0.80 },
   "weights": {
     "activity": 15, "food": 15, "smokeFree": 13, "fitness": 10, "healthNumbers": 10, "sleep": 8,
@@ -351,6 +363,7 @@ The full config also holds every rule and table in section 6, under these keys:
 |---|---|
 | The day the config version was locked, shown as "Method version {version} · {date}" (`v1`: 2 Dec 2026, the last change to how scores are calculated: the quit-mode rules of decisions 54 and 59; it moves only if `v1` changes again before launch, and never after) | `releasedOn` |
 | What changed in this config version, in plain words (`v1`: quit mode, decision 54; vape-only quit mode, decision 59; 6.3) | `releaseNotes` |
+| The check-in day starts at 04:00; the morning window ends at 12:00 (5). Read through `checkInDayFor` and `isMorningWindow`. Moving it into the config changed no score | `checkIn.dayStartsAt`, `checkIn.morningUntil` |
 | Minimum data (5): step days, food days, drink days, nights, rested answers, mood taps, social and strength weeks | `minimumData` |
 | Valid input ranges (6) | `inputRanges` |
 | Steps: 4,000 to 10,000, or 8,000 from age 60 (6.1) | `activity.steps` (`zeroAt`, `fullAtYounger`, `fullAtOlder`, `olderFromAge`) |
@@ -398,10 +411,15 @@ The engine must pass these before release (more to add with the advisors).
 | 17 | Vape and cigarettes, quit date tomorrow | Smoke-free = 0 (smoker rules) |
 | 18 | Vape only, slip on the quit date and 2 more in the window | Smoke-free = 6 (the quit-date slip doesn't count) |
 | 19 | Blood sugar left out; blood pressure, blood sugar and cholesterol all measured 30 days ago, answer "Yes" | Blood sugar unmeasured, not 0; Health numbers = 7 of 7. If blood sugar is the only number entered, Health numbers is unmeasured |
+| 20 | HbA1c measured 30 days ago, "Yes"; fasting glucose measured 10 days ago, "No" | Blood sugar = 1 of 3 (the latest reading across both markers) |
+| 21 | Two blood pressure readings on the same day: saved 08:00 "Yes", saved 08:10 "Not sure" | Blood pressure = 1 of 4 (the later `saved_at`) |
+| 22 | Only cholesterol reading measured 366 days before the check-in day | Cholesterol unmeasured |
 
 Tests 13-18 come from Dr. Fatima's [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) section 3 (decision 59). Hirao adds them to `core-scoring` with the vaper baseline in `tobaccoInputForQuitPlan`; Malik covers them in the quit-plan test cases. The vape-only value (3) is provisional (open item 5): if the advisors change it, the expected values in tests 13 and 15 change with it.
 
 Test 19 comes from Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) section 9 (HN8, RF-13). The `core-scoring` tests for it are tagged "19" in `specRules.test.ts` and `calculateScore.test.ts`.
+
+Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11).
 
 ## 13. Open items for advisor sign-off
 
@@ -417,3 +435,4 @@ Proposed answers, evidence and an accept/change box for each item are in the [ad
 8. "Leave blood sugar out of my score" for everyone, with no reason asked, instead of a diabetes question (6.5; [health numbers ruling section 9, HN8](../compliance/health-numbers-ruling-2026-12-05.md#9-answers-to-kataokas-story-questions-storieshealth-numbersmd-pr-206)). It differs from the advisor brief's proposal only in dropping the optional reason. Advisors confirm; until then it is acceptable for internal builds.
 9. Sleep regularity for phone-only users.
 10. Level thresholds (0.45 and 0.80) after testing with real users.
+11. Health numbers, which reading counts (Dr. Fatima, 6 Dec 2026, [RF-27](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses)): the single latest reading per component across both markers (HbA1c or fasting glucose; LDL or non-HDL), by `measured_on`, then `saved_at`; no averaging and no "best of"; valid 365 days from the check-in day. The physician confirms that neither marker should outrank the other. Hirao writes it into 6.5.

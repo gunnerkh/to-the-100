@@ -2,6 +2,7 @@ import {
   activityFromDailySteps,
   alcoholFromCheckIns,
   calculateScore,
+  checkInDayFor,
   foodFromCheckIns,
   moodFromCheckIns,
   restedFromCheckIns,
@@ -18,7 +19,7 @@ import {
 } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInRecord } from '@tothe100/platform-storage'
-import { checkInDayFor, isLimitAnswered } from './checkInAnswers'
+import { isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'

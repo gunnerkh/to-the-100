@@ -1,3 +1,4 @@
+import { checkInDayFor, isMorningWindow, scoringConfigV1, type ClockTime, type ScoringConfig } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 
 // The daily check-in (docs/design/daily-check-in.md, 1.0 for build). Answers are saved on every tap, each
@@ -95,20 +96,9 @@ export const toggleLimitGroup = (answers: CheckInAnswers, chip: LimitGroup): Ans
 
 // ---- Days ----------------------------------------------------------------------------------------------
 
-export type CheckInDayRules = {
-  // The check-in day runs from 04:00 to 03:59 (config `checkIn.dayStartsAt`).
-  dayStartsAtMinutes: number
-  // The morning window ends at 12:00 (config `checkIn.morningUntil`).
-  morningUntilMinutes: number
-}
-
-export const defaultDayRules: CheckInDayRules = { dayStartsAtMinutes: 4 * 60, morningUntilMinutes: 12 * 60 }
-
 const pad = (value: number) => String(value).padStart(2, '0')
 
 export const dateKey = (date: Date): string => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-
-const minutesOf = (date: Date) => date.getHours() * 60 + date.getMinutes()
 
 const dayParts = (day: string) => {
   const [year = 1970, month = 1, date = 1] = day.split('-').map(Number)
@@ -126,25 +116,18 @@ export const addDays = (day: string, days: number): string => {
   return dateKey(date)
 }
 
-// At 00:30 the check-in is still the evening before.
-export const checkInDayFor = (now: Date, rules: CheckInDayRules = defaultDayRules): string =>
-  minutesOf(now) < rules.dayStartsAtMinutes ? addDays(dateKey(now), -1) : dateKey(now)
-
 // The quit plan's "Today" (scoring spec 6.3, decision 54): the current check-in day, not the calendar date, so "Today"
 // at 02:00 is the day before. Day 1 then scores 0 and points start at 04:00 the next morning.
-export const quitDateForToday = (now: Date, rules: CheckInDayRules = defaultDayRules): string => checkInDayFor(now, rules)
+export const quitDateForToday = (now: Date, config: ScoringConfig = scoringConfigV1): string => checkInDayFor(now, config)
 
 // The start of the check-in day as a clock time in the app language ("04:00", "4:00 AM", 「4:00」), for the
-// day-1 quit-plan lines' {time} (Dr. Fatima, 2 Dec 2026): it comes from the day rules, never typed into a string.
-export const dayStartTimeLabel = (locale: string, rules: CheckInDayRules = defaultDayRules): string =>
-  new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(
-    new Date(2000, 0, 1, Math.floor(rules.dayStartsAtMinutes / 60), rules.dayStartsAtMinutes % 60),
-  )
+// day-1 quit-plan lines' {time} (Dr. Fatima, 2 Dec 2026): it comes from the scoring config, never typed into a string.
+export const dayStartTimeLabel = (locale: string, config: ScoringConfig = scoringConfigV1): string =>
+  clockTimeLabel(locale, config.checkIn.dayStartsAt)
 
-export const isMorningWindow = (now: Date, rules: CheckInDayRules = defaultDayRules): boolean => {
-  const minutes = minutesOf(now)
-  return minutes >= rules.dayStartsAtMinutes && minutes < rules.morningUntilMinutes
-}
+// A config clock time (`checkIn.dayStartsAt`, `checkIn.morningUntil`) in the app language.
+export const clockTimeLabel = (locale: string, { hour, minute }: ClockTime): string =>
+  new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, hour, minute))
 
 // ---- Which cards, for which day ---------------------------------------------------------------------------
 
@@ -170,7 +153,8 @@ export type CheckInPlanInput = {
   // Quit mode's quit date, "YYYY-MM-DD", or null when quit mode is off.
   quitDate: string | null
   extrasTurnedOn: boolean
-  rules?: CheckInDayRules
+  // The check-in day start and morning window (scoring spec 5, RF-26). Default: scoringConfigV1.
+  config?: ScoringConfig
 }
 
 // Daily check-in 4.3. Now cards (sleep, mood) always record today. Day cards (food, alcohol, smoke-free) record
@@ -184,11 +168,11 @@ export const planCheckIn = ({
   hasScoreConsent,
   quitDate,
   extrasTurnedOn,
-  rules = defaultDayRules,
+  config = scoringConfigV1,
 }: CheckInPlanInput): CheckInPlan => {
-  const checkInDay = checkInDayFor(now, rules)
+  const checkInDay = checkInDayFor(now, config)
   const yesterday = addDays(checkInDay, -1)
-  const isMorning = isMorningWindow(now, rules)
+  const isMorning = isMorningWindow(now, config)
 
   const dayCard = (card: CheckInCardId, appliesOn: (day: string) => boolean): PlannedCard[] => {
     if (!isMorning) return appliesOn(checkInDay) ? [{ card, day: checkInDay, isYesterday: false }] : []
@@ -232,6 +216,8 @@ export const sleepWindowFor = (day: string, { fellAsleep, wokeUp }: SleepTimes):
   const start = new Date(year, month - 1, fellAsleep > wokeUp ? date - 1 : date, Math.floor(fellAsleep / 60), fellAsleep % 60)
   return { sleepStart: start.toISOString(), sleepEnd: end.toISOString() }
 }
+
+const minutesOf = (date: Date) => date.getHours() * 60 + date.getMinutes()
 
 export const sleepTimesOf = ({ sleepStart, sleepEnd }: CheckInAnswers): SleepTimes | null =>
   sleepStart && sleepEnd ? { fellAsleep: minutesOf(new Date(sleepStart)), wokeUp: minutesOf(new Date(sleepEnd)) } : null
