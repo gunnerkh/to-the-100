@@ -8,8 +8,10 @@ import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, hel
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
+import { notBuiltTargets } from '../src/notBuiltTarget'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
 import { appVariantFrom } from './appIdentity'
+import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
@@ -374,5 +376,46 @@ describe('self-harm check boundary (architecture 7.5)', () => {
 
   it('the automatic sheet uses the package matcher', () => {
     expect(read(join(srcRoot, 'hooks', 'useAutoHelpSheet.ts'))).toContain("import { hasSelfHarmLanguage } from '@tothe100/core-self-harm-check'")
+  })
+})
+
+// RF-30 (Sulaman S-04, Halimat H-07): links that still open the "not built yet" stub. Every route to it goes through
+// `notBuiltHref`, so `notBuiltTargets` is the whole list; EAS runs this file with the profile's APP_VARIANT, so a preview
+// or production build fails while one is live and not on Kataoka's allowed list.
+describe('"not built yet" links (RF-30)', () => {
+  it('every route to the stub goes through notBuiltHref, so the list of live links is complete', () => {
+    const direct = shippedSources
+      .filter((path) => !path.endsWith('notBuiltTarget.ts'))
+      .filter((path) => /['"`]\/not-built['"`]/.test(read(path)))
+      .map(shortPath)
+    expect(direct).toEqual([])
+  })
+
+  it('a preview or production build refuses while a stub link is live and not allowed', () => {
+    expect(notBuiltReleaseProblem(appVariantFrom(process.env.APP_VARIANT), notBuiltTargets)).toBeNull()
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('a live stub link, %s build: refused %s', (variant, isRefused) => {
+    expect(notBuiltReleaseProblem(variant, ['areasToAdd'], []) !== null).toBe(isRefused)
+  })
+
+  it('the refusal names the links that are not allowed, and only those', () => {
+    const refusal = notBuiltReleaseProblem('production', ['areasToAdd', 'paywall'], ['paywall'])
+    expect(refusal).toMatch(/: areasToAdd\./)
+    expect(refusal).not.toMatch(/paywall,/)
+  })
+
+  it('no live link, or every live link allowed: a release build may go', () => {
+    expect(notBuiltReleaseProblem('production', [], [])).toBeNull()
+    expect(notBuiltReleaseProblem('preview', ['paywall'], ['paywall'])).toBeNull()
+  })
+
+  it('the allowed list names only real stub links', () => {
+    expect(notBuiltAllowedInReleaseBuilds.filter((target) => !(notBuiltTargets as readonly string[]).includes(target))).toEqual([])
   })
 })
