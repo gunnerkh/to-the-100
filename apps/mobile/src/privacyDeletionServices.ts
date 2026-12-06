@@ -15,14 +15,25 @@ type DeletionSync = Pick<
  * "Delete my health information": the phone in one transaction, then the server when the phone belongs to an account
  * (`server: null` without one: the phone-only beta). Resolves once the phone's data is gone; offline, the server part
  * stays pending and every sync pass tries it first, syncing nothing else until it succeeds (E2). Rejects only when
- * nothing was deleted, so the failed state's "nothing was changed" is true.
+ * nothing was deleted, so the failed state's "nothing was changed" is true. Resolves with the server copy's state,
+ * so the done state can say when the server part is still to come (RF-08).
  */
 export const createAppDeleteHealthData =
   (openSync: () => Promise<DeletionSync>): DeleteHealthData =>
   async () => {
     // Built for each call: whether there is an account (and so a server copy) can change between two taps.
-    await deleteHealthData(await (await openSync()).healthEraseDeps())
+    const result = await deleteHealthData(await (await openSync()).healthEraseDeps())
+    return result.server
   }
+
+/**
+ * Whether "Delete my health information" also erases a server copy: this phone's data belongs to an account (the
+ * same test the delete itself uses). Picks the signed-in words on step 1 and in the dialog (RF-08).
+ */
+export const createAppHasHealthServerCopy =
+  (openSync: () => Promise<DeletionSync>) =>
+  async (): Promise<boolean> =>
+    (await (await openSync()).healthEraseDeps()).server !== null
 
 /**
  * "Delete my account", server part (plan 6, steps 1-3; architecture 5.4.2). Hosted: the receipt is saved, registered

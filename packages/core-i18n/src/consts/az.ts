@@ -240,7 +240,6 @@ export const az: TranslationResource = {
     aiLabel: "Bunu süni intellekt oxuyub. Düzgün olub-olmadığını yoxlayın.",
     checkLine: "Yoxlanmalı: {count, plural, other {#}}",
     photoDeleted: "Şəkil oxunduqdan sonra silindi.",
-    audioDeleted: "Səs yazısı oxunduqdan sonra silindi.",
     photoA11yLabel: "Şəkliniz",
     transcript: "«{text}»",
     section: {
@@ -1049,6 +1048,11 @@ export const az: TranslationResource = {
     auto: {
       line: 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Qeydiniz yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.',
       back: 'Qeydə qayıdın',
+      // TODO(Seima): English left for translation (RF-07). Dr. Fatima signed the EN 6 Dec; Seima drafts AZ from batch 8
+      // rows 6-7 ("Qeydiniz" becomes "Cavabınız", need-help.md 4.3.1), then Dr. Fatima's HW check and native review.
+      // While these equal the English, the sheet shows line and back above instead (NeedHelpScreen autoText, RF-07).
+      lineAnswer: "If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready.",
+      backAnswer: 'Back to my answer',
     },
     emergency: {
       text: 'Təhlükə altındasınızsa, {number} nömrəsinə zəng edin.',
@@ -1518,6 +1522,8 @@ export const az: TranslationResource = {
         rowHelper: 'Hesabınız və ayarlarınız qalır.',
         title: 'Sağlamlıq məlumatlarınız silinsin?',
         intro: 'Bu, sağlamlıq məlumatlarınızı bu telefondan silir. Hesabınız qalır, ona görə tətbiqdən istifadəyə davam edə bilərsiniz.',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        introSignedIn: "This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app.",
         deletedTitle: 'Nələr silinir',
         deleted: {
           answers: 'Gündəlik qeydlərdə, həftəlik icmallarda və digər suallarda verdiyiniz cavablar',
@@ -1547,11 +1553,15 @@ export const az: TranslationResource = {
         cancel: 'Ləğv edin',
         confirmTitle: 'Sağlamlıq məlumatlarınız indi silinsin?',
         confirmBody: 'Məlumatlar bu telefondan dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
         confirm: 'Silin',
         keep: 'Silməyin',
         working: 'Sağlamlıq məlumatlarınız silinir…',
         doneTitle: 'Sağlamlıq məlumatlarınız silindi',
         doneBody: 'Hesabınız və ayarlarınız yerindədir. İstədiyiniz vaxt yenidən məlumat əlavə etməyə başlaya bilərsiniz.',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that.",
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',
