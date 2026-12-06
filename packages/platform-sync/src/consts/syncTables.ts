@@ -11,6 +11,7 @@ export const syncTables = [
   'extras',
   'buddies',
   'health_numbers',
+  'health_number_settings',
   'weekly_answers',
   'periodic_answers',
   'tobacco',
