@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,7 +20,7 @@ import {
 } from '../../needHelp'
 import { AppText, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CrisisLineCard } from './CrisisLineCard'
-import type { NeedHelpServices } from './types'
+import type { AutoHelpKind, NeedHelpServices } from './types'
 
 export type NeedHelpScreenProps = {
   services: NeedHelpServices
@@ -29,6 +30,23 @@ export type NeedHelpScreenProps = {
   // The automatic sheet (need-help.md 4.3): `help.auto.line` above the title and "Back to my log" always visible at
   // the bottom. Left out: the screen opened by a tap.
   onBackToLog?: () => void
+  // The automatic sheet over an answer, not a log, says "Your answer…" and "Back to my answer" (4.3.1). Default 'log'.
+  autoKind?: AutoHelpKind
+}
+
+const autoTextKeys = {
+  log: { line: 'help.auto.line', back: 'help.auto.back' },
+  answer: { line: 'help.auto.lineAnswer', back: 'help.auto.backAnswer' },
+} as const
+
+// Until Seima's AZ and JA answer lines land, those languages hold the English text as a placeholder. A person
+// reading Azerbaijani or Japanese then gets their own language's log lines rather than English on the crisis sheet
+// (Malik on #231, RF-07). Once the translation differs from English, it is used.
+const autoText = (t: TFunction, language: string, kind: AutoHelpKind, part: 'line' | 'back') => {
+  const key = autoTextKeys[kind][part]
+  if (kind === 'log' || language.startsWith('en')) return t(key)
+  const text = t(key)
+  return text === t(key, { lng: 'en' }) ? t(autoTextKeys.log[part]) : text
 }
 
 // What the blocks of the screen can do. `dial` opens tel: and sms: links and switches the screen to the
@@ -288,8 +306,8 @@ const OtherCountryLinks = ({ region, onUseRegion, onChange }: OtherCountryLinksP
 // Need help? (docs/design/need-help.md 0.4). One job: connect the person with another human. No mood question,
 // no score, no tips. Works offline; nothing is sent anywhere and nothing is recorded about opening it.
 // Opened by a tap, or as the automatic sheet on explicit self-harm language (section 4, `AutoHelpSheet`).
-export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog }: NeedHelpScreenProps) => {
-  const { t } = useTranslation()
+export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog, autoKind = 'log' }: NeedHelpScreenProps) => {
+  const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
   const isOffline = useIsOffline()
@@ -368,7 +386,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog 
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         {showUnverified ? <StatusMessage text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
-        {onBackToLog ? <AppText testID="needHelp.auto.line">{t('help.auto.line')}</AppText> : null}
+        {onBackToLog ? <AppText testID="needHelp.auto.line">{autoText(t, i18n.language, autoKind, 'line')}</AppText> : null}
         <View ref={titleRef} accessible accessibilityRole="header">
           <AppText variant="title" testID="needHelp.title">
             {t('help.title')}
@@ -399,7 +417,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog 
       </ScrollView>
       {onBackToLog ? (
         <View style={[styles.autoFooter, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>
-          <SecondaryButton label={t('help.auto.back')} onPress={onBackToLog} testID="needHelp.auto.back" />
+          <SecondaryButton label={autoText(t, i18n.language, autoKind, 'back')} onPress={onBackToLog} testID="needHelp.auto.back" />
         </View>
       ) : null}
     </View>

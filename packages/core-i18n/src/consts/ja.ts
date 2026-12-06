@@ -240,7 +240,6 @@ export const ja: TranslationResource = {
     aiLabel: "AIが読み取りました。内容が正しいかご確認ください。",
     checkLine: "確認が必要な項目：{count, plural, other {#件}}",
     photoDeleted: "写真は読み取り後に削除されました。",
-    audioDeleted: "音声は読み取り後に削除されました。",
     photoA11yLabel: "読み取った写真",
     transcript: "「{text}」",
     section: {
@@ -1050,6 +1049,11 @@ export const ja: TranslationResource = {
     auto: {
       line: 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。',
       back: '記録に戻る',
+      // TODO(Seima): English left for translation (RF-07). Dr. Fatima signed the EN 6 Dec; Seima drafts JA from batch 8
+      // rows 6-7 (「記録」 becomes 「回答」, her call; need-help.md 4.3.1), then Dr. Fatima's HW check and native review.
+      // While these equal the English, the sheet shows line and back above instead (NeedHelpScreen autoText, RF-07).
+      lineAnswer: "If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready.",
+      backAnswer: 'Back to my answer',
     },
     emergency: {
       text: '身の危険が迫っているときは、{number}に電話してください。',
