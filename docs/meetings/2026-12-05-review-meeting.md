@@ -51,8 +51,10 @@ Total: 47 P1 (12 + 11 + 5 + 5 + 6 + 4 + 4).
 
 1. **Approve the fix plan in section 8?** P0s first, then the safety and consent P1s, before any held round 27 work restarts. The other P1s come before the first build for anyone outside the team.
    **Recommendation: yes.** Two of the P0s are live safety holes, and building F7 screens before sync is wired (RF-20) would lose readings.
+   **Answered: yes (founder decision 68).** The fix plan is approved as written.
 2. **Make "Typecheck and test" and "Database tests" required checks on `main` again?**
    **Recommendation: yes, today.** The consent fix (RF-15) and the sync fixes are SQL that only pgTAP proves, and local runs skip pgTAP silently when Docker is down. A red database job can merge unnoticed today.
+   **Answered: yes (founder decision 69, 6 Dec, "Yes, require them").** Both checks are required on `main`, and a branch must be up to date with `main` before it merges. Set in branch protection on 6 Dec (RF-45 done).
 3. **Approve a budget for the physician (clinical) advisor and hire by 18 Dec, with the mental-health advisor?**
    **Recommendation: yes.** F7 bands, 10 scoring values and the F7 ruling items can't ship to any outside tester without a physician's signature. Dr. Fatima and I will send a shortlist of 2-3 names from the existing advisor brief.
 4. **Version 1 cut: set two target dates (first internal build, public launch), and move lab PDF import, the "one nudge a day" engine and the extra Health data types (mindful minutes, State of Mind, VO2 max) to Coming soon?**

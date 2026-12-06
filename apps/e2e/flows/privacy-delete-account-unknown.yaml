@@ -15,16 +15,14 @@
 # Setup: fresh install, `sixAreas` seed, then the fake link: scenario noAnswer for part 1, noAnswerThenDeleted for
 # part 2.
 # Built in #131 (Sulaman): the account-delete-fake link, the done state and the unknown state's title and body; the
-# three awaiting lists in privacyTestIds.ts are empty. PENDING only until it passes once on a device (gate run,
-# docs/qa/device-run-2026-12-gate.md); then remove `pending` here and add it to the "still pending" list in
-# privacyFlows.test.ts (F15 test plan 8, step 8).
+# three awaiting lists in privacyTestIds.ts are empty. Not pending (T-RS4): the screens are on main;
+# the gate device run (docs/qa/device-run-2026-12-gate.md) is the first run on a device.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account with no answer from the server, Not now, then Try again
 tags:
   - privacy
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

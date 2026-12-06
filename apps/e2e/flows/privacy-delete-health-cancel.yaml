@@ -9,14 +9,13 @@
 # Not covered here: Android system Back and the iOS edge swipe on step 1, and closing the dialog by tapping outside
 # it (F15 test plan DH12, DH13: by hand).
 # Setup: fresh install, then the `sixAreas` seed. The screens are on main (PR #112) and this flow never deletes, so it
-# can pass before the wiring; PENDING until its first device run (docs/qa/f15-test-plan.md section 8; IDs:
+# can pass before the wiring; not pending (T-RS4; docs/qa/f15-test-plan.md section 8; IDs:
 # apps/e2e/src/privacyTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my health information, Cancel, Back and Keep it change nothing
 tags:
   - privacy
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

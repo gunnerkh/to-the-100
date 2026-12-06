@@ -1,4 +1,5 @@
 export { calculateScore, combinePillars, levelFor, pickFocus } from './calculateScore'
+export { checkInDayFor, isMorningWindow } from './checkInDay'
 export {
   alcoholFromCheckIns,
   foodFromCheckIns,
@@ -9,6 +10,8 @@ export {
 export type { AlcoholFromCheckInsOptions, CheckInDay, RestedInput } from './checkInInputs'
 export { activityFromDailySteps, sleepFromNightlyHours, tobaccoStatusFor, yearsSinceQuitFor } from './inputs'
 export type { DailyStepsOptions, QuitAgoAnswer, TobaccoProduct, TobaccoUse } from './inputs'
+export { latestHealthNumbers } from './latestHealthNumbers'
+export type { HealthNumberMarker, LatestHealthNumbersOptions, StoredHealthReading } from './latestHealthNumbers'
 export { stepGoalFor } from './pillars'
 export {
   quitPlanBaselineFor,
@@ -71,7 +74,7 @@ export type {
   WeeklyReviewSources,
 } from './weeklyInputs'
 export { scoringConfigV1 } from './consts/scoringConfig'
-export type { ScoringConfig } from './consts/scoringConfig'
+export type { ClockTime, ScoringConfig } from './consts/scoringConfig'
 export type {
   ClosePeopleAnswer,
   ComponentId,

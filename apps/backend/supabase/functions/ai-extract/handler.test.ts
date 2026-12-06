@@ -31,9 +31,9 @@ type Setup = {
 
 const setup = (
   script: FakeScript = () => ({ raw: meal }),
-  options: { user?: string | null; consent?: boolean; adapter?: VendorAdapter | null; timeoutMs?: number } = {},
+  options: { user?: string | null; consent?: boolean; adapter?: VendorAdapter | null; timeoutMs?: number; now?: () => number } = {},
 ): Setup => {
-  const store = createMemoryQuotaStore()
+  const store = createMemoryQuotaStore(options.now)
   const adapter = createFakeAdapter(script)
   const logs: LogEvent[] = []
   const handle = createAiExtractHandler({
@@ -71,6 +71,20 @@ const send = async (env: Setup, body: unknown = photo()): Promise<{ status: numb
 
 const counted = (store: MemoryQuotaStore): number =>
   store.attempts.filter((attempt) => attempt.status === 'succeeded' && attempt.plan === 'free' && attempt.kind !== 'lab_report').length
+
+/**
+ * A clock that starts at 09:00 Berlin time and moves on by `stepMinutes` on every reading, so many reads spread over
+ * the day like real use (and under the hidden 20-an-hour ceiling, RF-16) without crossing local midnight.
+ */
+const steppingClock = (stepMinutes: number) => {
+  let at = Date.UTC(2026, 11, 7, 8, 0)
+  return {
+    now: () => at,
+    step: () => {
+      at += stepMinutes * 60_000
+    },
+  }
+}
 
 /** A script that plays the given answers in order, then meals. */
 const sequence = (...answers: FakeAnswer[]): FakeScript => (_call, callNumber) => answers[callNumber - 1] ?? { raw: meal }
@@ -150,9 +164,13 @@ Deno.test('a result whose items are all below the drop threshold is "nothing fou
 })
 
 Deno.test('fair use: Plus gets 30 a day, then the kind fair-use answer (not the Free limit)', async () => {
-  const env = setup((call) => ({ raw: call.kind === 'lab_report' ? lab : meal }))
+  const clock = steppingClock(4)
+  const env = setup((call) => ({ raw: call.kind === 'lab_report' ? lab : meal }), { now: clock.now })
   env.store.setPlan(userId, 'plus')
-  for (let read = 1; read <= 30; read += 1) assertEquals((await send(env)).body.status, 'ok', `read ${read}`)
+  for (let read = 1; read <= 30; read += 1) {
+    assertEquals((await send(env)).body.status, 'ok', `read ${read}`)
+    clock.step()
+  }
   const refused = await send(env)
   assertEquals(refused.body, { status: 'fair_use_limit', limitKind: 'fair_use', plan: 'plus', messageKey: 'ai.limit.fairUseReached' })
   assertEquals(env.adapter.calls.length, 30)
@@ -161,12 +179,59 @@ Deno.test('fair use: Plus gets 30 a day, then the kind fair-use answer (not the 
 })
 
 Deno.test('fair use: family members are covered; Cancel and errors do not count toward 30', async () => {
-  const env = setup(sequence({ error: 'vendor' }, { raw: notFood }))
+  const clock = steppingClock(4)
+  const env = setup(sequence({ error: 'vendor' }, { raw: notFood }), { now: clock.now })
   env.store.setPlan(userId, 'family')
   await send(env)
   await send(env)
-  for (let read = 1; read <= 30; read += 1) assertEquals((await send(env)).body.status, 'ok', `read ${read}`)
+  for (let read = 1; read <= 30; read += 1) {
+    assertEquals((await send(env)).body.status, 'ok', `read ${read}`)
+    clock.step()
+  }
   assertEquals((await send(env)).body.status, 'fair_use_limit')
+})
+
+const labRequest = { kind: 'lab_report', timeZone: 'Europe/Berlin', locale: 'en', labText: 'LDL-C 3.1 mmol/L' }
+
+Deno.test('hidden ceiling (RF-16): 20 attempts an hour of any kind, then "try_later" with no vendor call', async () => {
+  const clock = steppingClock(1)
+  const env = setup((call) => ({ raw: call.kind === 'lab_report' ? lab : meal }), { now: clock.now })
+  env.store.setPlan(userId, 'plus')
+  for (let read = 1; read <= 20; read += 1) {
+    assertEquals((await send(env, labRequest)).body.status, 'ok', `lab report ${read}`)
+    clock.step()
+  }
+  const refused = await send(env)
+  assertEquals(refused.body, { status: 'try_later', messageKey: 'ai.read.couldNotRead' })
+  assertEquals(env.adapter.calls.length, 20, 'no vendor call at the ceiling')
+  assertEquals(env.store.attempts.length, 20, 'a refusal stores nothing')
+  assert(env.logs.some((event) => event.event === 'ai_extract_ceiling' && event.plan === 'plus'))
+  assertFalse(env.logs.some((event) => event.event === 'ai_extract_refused'), 'its own log event, not the plan refusal')
+  // The clock is at minute 20. At minute 63 the attempts of minutes 0 to 3 have left the hour.
+  for (let minute = 20; minute < 63; minute += 1) clock.step()
+  assertEquals((await send(env)).body.status, 'ok', 'an hour after the first attempts, reads work again')
+})
+
+Deno.test('hidden ceiling (RF-16): failed and cancelled reads count too, unlike the Free limit', async () => {
+  const clock = steppingClock(1)
+  const env = setup(() => ({ error: 'vendor' }), { now: clock.now })
+  for (let read = 1; read <= 20; read += 1) {
+    assertEquals((await send(env)).body.status, 'could_not_read', `failed read ${read}`)
+    clock.step()
+  }
+  assertEquals(counted(env.store), 0, 'none of them counts toward the Free limit')
+  assertEquals((await send(env)).body.status, 'try_later')
+})
+
+Deno.test('hidden ceiling (RF-16): 60 attempts in 24 hours, spread out, also reach it', async () => {
+  const clock = steppingClock(10)
+  const env = setup(() => ({ error: 'vendor' }), { now: clock.now })
+  env.store.setPlan(userId, 'plus')
+  for (let read = 1; read <= 60; read += 1) {
+    assertEquals((await send(env)).body.status, 'could_not_read', `failed read ${read}`)
+    clock.step()
+  }
+  assertEquals((await send(env)).body.status, 'try_later')
 })
 
 Deno.test('the attempt is finished before the response is returned', async () => {

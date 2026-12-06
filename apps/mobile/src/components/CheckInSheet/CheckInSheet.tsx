@@ -2,7 +2,8 @@ import { createRef, useMemo, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, findNodeHandle, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { answeredCount, dateOf, defaultDayRules, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
+import { scoringConfigV1 } from '@tothe100/core-scoring'
+import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
 import { useCheckIn, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
@@ -20,9 +21,6 @@ export type CheckInSheetProps = {
 
 const formatDay = (language: string, day: string) =>
   new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
-
-const formatClock = (language: string, minutes: number) =>
-  new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60))
 
 const focusOn = (ref: RefObject<ViewInstance | null>) => {
   const node = ref.current ? findNodeHandle(ref.current) : null
@@ -137,7 +135,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
   const editHint = !wasDoneAtOpen
     ? null
     : plan.isMorning
-      ? t('checkIn.editHintMorning', { time: formatClock(i18n.language, defaultDayRules.morningUntilMinutes) })
+      ? t('checkIn.editHintMorning', { time: clockTimeLabel(i18n.language, scoringConfigV1.checkIn.morningUntil) })
       : t('checkIn.editHint')
 
   return (

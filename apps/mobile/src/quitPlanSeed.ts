@@ -1,5 +1,6 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
-import { addDays, checkInDayFor, dateOf } from './checkInAnswers'
+import { addDays, dateOf } from './checkInAnswers'
 import { emptyTobacco, type TobaccoAnswers, type TobaccoProduct } from './onboardingAnswers'
 
 // Development-only test data for the quit-plan Maestro flows (Malik's quit-plan test plan, finding QF1;

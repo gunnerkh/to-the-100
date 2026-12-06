@@ -1,7 +1,7 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { checkInDayFor } from '../../checkInAnswers'
 import type { CheckInStore } from '../../checkInStore'
 import { spacing } from '../../consts'
 import { isSeedScenarioName, seedClockOffsetMs, seedOnboardingFinishFor, seedRecordsFor, seedScenarioOf } from '../../debugSeed'

@@ -14,14 +14,13 @@
 # only part 1 changes.
 # The phone's own prompt is the development-only app-lock-fake (`cancel`, then `succeed`; appLockTestIds.ts,
 # finding L1). Real Face ID and fingerprint at the same points: by hand (AL19-AL22 "H").
-# Setup: fresh install, `sixAreas` seed, app lock on. PENDING until app lock and the fake link exist; then a device
-# run. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+# Setup: fresh install, `sixAreas` seed, app lock on. Not pending (T-RS4): app lock and app-lock-fake are on
+# main. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: App lock - both deletes ask for the phone's authentication; cancel deletes nothing
 tags:
   - lock
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB
