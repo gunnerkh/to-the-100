@@ -7,7 +7,8 @@ import { InvalidQuotaInputError } from './quotaStore.ts'
  * rules as migrations 20261130100100 and 20261201100000 (the pgTAP tests check the SQL itself):
  * Free 3 per local day and 6 in 24 hours; Plus and family 30 per local day and 60 in 24 hours;
  * a slot is held while reserved (in flight) or succeeded; failures are refunds; lab reports
- * never count; finishing is final.
+ * never count; finishing is final. After those, the hidden ceiling (RF-16, 20261221100000): 20
+ * attempts in the last hour or 60 in 24 hours, of every kind and outcome, refuse with 'hard_ceiling'.
  */
 
 export type MemoryAttempt = {
@@ -27,7 +28,8 @@ export type MemoryQuotaStore = QuotaStore & {
   finishCalls: { attemptId: string; succeeded: boolean; failureReason: FailureReason | null }[]
 }
 
-export const memoryLimits = { freeDaily: 3, freeRolling24h: 6, paidDaily: 30, paidRolling24h: 60 }
+export const memoryLimits = { freeDaily: 3, freeRolling24h: 6, paidDaily: 30, paidRolling24h: 60, ceilingHourly: 20, ceilingRolling24h: 60 }
+const hourMs = 60 * 60_000
 const inFlightMs = 2 * 60_000
 const dayMs = 24 * 60 * 60_000
 
@@ -83,6 +85,12 @@ export const createMemoryQuotaStore = (now: () => number = Date.now): MemoryQuot
       const state = stateFor(userId, localDay)
       if (kind !== 'lab_report' && state.remaining === 0) {
         return { allowed: false, plan: state.plan, localDay, reason: state.plan === 'free' ? 'daily_limit' : 'fair_use' }
+      }
+      const own = attempts.filter((attempt) => attempt.userId === userId)
+      const lastHour = own.filter((attempt) => now() - attempt.createdAt < hourMs).length
+      const last24h = own.filter((attempt) => now() - attempt.createdAt < dayMs).length
+      if (lastHour >= memoryLimits.ceilingHourly || last24h >= memoryLimits.ceilingRolling24h) {
+        return { allowed: false, plan: state.plan, localDay, reason: 'hard_ceiling' }
       }
       const attempt: MemoryAttempt = {
         id: `attempt-${nextId++}`,
