@@ -236,11 +236,12 @@ The founder answered round 27 question (a) in the [status](../process/status.md)
 
 ## Review sprint: founder decisions (6 Dec 2026)
 
-The founder answered review sprint question 1 ([minutes](../meetings/2026-12-05-review-meeting.md) section 6): "Yes, approve".
+The founder answered review sprint questions 1 and 2 ([minutes](../meetings/2026-12-05-review-meeting.md) section 6): "Yes, approve" and "Yes, require them".
 
 | # | Topic | Decision | Notes |
 |---|---|---|---|
 | 68 | Review sprint fix plan | **The fix plan is approved.** The four P0s (RF-01 to RF-04) are fixed first, then the safety and consent P1s. Held round 27 work, including the F7 screens, restarts only after those, as in minutes section 7. The other P1s are fixed before any build goes to people outside the team. | **Sprint rule:** every fix PR names its RF ID in the title; Malik verifies each fix against its RF row; Dr. Fatima checks every fix that touches health wording, consent or the self-harm path; nothing merges without the founder's say. The register ([review findings](../process/review-findings-2026-12-05.md)) is updated with the PR number and status as fixes land. |
+| 69 | Required checks on main (review sprint question 2, RF-45) | **"Typecheck and test" and "Database tests" are required to pass before any PR merges to main.** Founder, 6 Dec 2026: "Yes, require them". A branch must also be up to date with main before it merges. | **Why:** the consent and sync fixes are SQL that only pgTAP proves, and pgTAP runs only in CI; local runs skip it silently. **Done 6 Dec:** set in GitHub branch protection for main (admins included). Malik updates the test strategy and the PR template (RF-80). |
 
 ## Review sprint: team decisions (5 Dec 2026)
 
