@@ -16,7 +16,23 @@ const shippedFiles = (directory: string): string[] =>
     return entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts') ? [path] : []
   })
 
-const forbidden = [/console\./, /fetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /localStorage/, /AsyncStorage/, /SecureStore/, /analytics/i, /Sentry/, /import\s*\(/, /require\s*\(/]
+// Also every pattern of the app's old string check (apps/mobile release test, moved here in RF-01): any `Storage`,
+// `setItem`, `track(` and `logEvent`.
+const forbidden = [
+  /console\./,
+  /fetch\s*\(/,
+  /XMLHttpRequest/,
+  /WebSocket/,
+  /Storage/,
+  /setItem/,
+  /SecureStore/,
+  /analytics/i,
+  /track\s*\(/,
+  /logEvent/,
+  /Sentry/,
+  /import\s*\(/,
+  /require\s*\(/,
+]
 
 describe('the shipped files', () => {
   const files = shippedFiles(sourceDirectory)

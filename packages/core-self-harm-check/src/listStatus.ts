@@ -29,8 +29,8 @@ export const selfHarmListsNeedingNativeReview: Readonly<Record<SelfHarmListLangu
 
 /**
  * The package's half of the release gate: null when every list is approved and natively reviewed, otherwise a message
- * that names the languages. The app decides which build variants may still use drafts (`selfHarmListReleaseProblem`
- * in apps/mobile/release); a preview or production build must refuse any non-null answer.
+ * that names the languages. The app decides which build variants may still use drafts or unreviewed lists
+ * (`selfHarmListReleaseProblem` in apps/mobile/release); a preview or production build must refuse any non-null answer.
  */
 export const selfHarmListsReleaseProblem = (
   statuses: Readonly<Record<SelfHarmListLanguage, SelfHarmListStatus>> = selfHarmListStatuses,

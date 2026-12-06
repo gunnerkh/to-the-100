@@ -25,6 +25,7 @@
     "@tothe100/core-ai-extraction": "workspace:*",
     "@tothe100/core-i18n": "workspace:*",
     "@tothe100/core-scoring": "workspace:*",
+    "@tothe100/core-self-harm-check": "workspace:*",
     "@tothe100/platform-auth": "workspace:*",
     "@tothe100/platform-health": "workspace:*",
     "@tothe100/platform-notifications": "workspace:*",
