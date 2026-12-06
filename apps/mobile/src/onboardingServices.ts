@@ -304,6 +304,9 @@ export const signOutKeepingData = async (): Promise<void> => {
 
 export const isSignedIn = async (): Promise<boolean> => ((await appBackend()?.auth.current())?.userId ?? null) !== null
 
+/** A build with a backend can sign in (RF-29); the phone-only build has nothing to sign in to. */
+export const canSignIn = (): boolean => appBackend() !== null
+
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const sync = await openAppSync()
   return createCheckInStore(sync.checkIns, {

@@ -1652,6 +1652,12 @@ export const ja: TranslationResource = {
   // No plural forms in JA: one `other` branch; 「その変更」 covers one and many.
   account: {
     signOutRow: 'ログアウト',
+    // TODO(Seima): English left for translation (RF-29, sign-in outside onboarding); Halimat confirms the English first.
+    signInRow: 'Sign in',
+    signIn: {
+      body: 'Sign in to back up your information and keep it the same on your phones.',
+      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+    },
     signOut: {
       title: 'このスマートフォンでログアウトしますか？',
       body: 'アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。',

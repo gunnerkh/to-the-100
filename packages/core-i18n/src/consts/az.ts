@@ -1652,6 +1652,12 @@ export const az: TranslationResource = {
   // {healthApp} bare (G86): "{healthApp} tətbiqində". No suffix on `#` or on a closing "}}".
   account: {
     signOutRow: 'Hesabdan çıxın',
+    // TODO(Seima): English left for translation (RF-29, sign-in outside onboarding); Halimat confirms the English first.
+    signInRow: 'Sign in',
+    signIn: {
+      body: 'Sign in to back up your information and keep it the same on your phones.',
+      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+    },
     signOut: {
       title: 'Bu telefonda hesabdan çıxmaq istəyirsiniz?',
       body: 'Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Tətbiq isə məlumatlarınızı bu telefondan çıxarır və ilk dəfə açdığınız kimi yenidən başlayır.',
