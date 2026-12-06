@@ -74,6 +74,9 @@ importers:
       '@tothe100/core-scoring':
         specifier: workspace:*
         version: link:../../packages/core-scoring
+      '@tothe100/core-self-harm-check':
+        specifier: workspace:*
+        version: link:../../packages/core-self-harm-check
       '@tothe100/platform-auth':
         specifier: workspace:*
         version: link:../../packages/platform-auth

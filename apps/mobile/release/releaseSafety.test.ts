@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
-import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl, selfHarmListStatus } from '../src/consts'
+import { supportedLanguages } from '@tothe100/core-i18n'
+import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
+import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
@@ -319,32 +321,58 @@ describe('crisis lines (decision 42)', () => {
   })
 })
 
-// The automatic Need help sheet (need-help.md 4): the phrase list is Dr. Fatima's draft until the mental-health advisor
-// signs it off (docs/compliance/self-harm-phrases-draft-2026-12-04.md, section 6). EAS runs this file after install
-// with the profile's APP_VARIANT, so a preview or production build fails here while the list is a draft.
-describe('self-harm phrase list (need-help 4.2)', () => {
-  it('a preview or production build refuses a draft list', () => {
-    expect(selfHarmListReleaseProblem(selfHarmListStatus, appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+// The automatic Need help sheet (need-help.md 4; architecture 7.5). The phrase lists (EN, AZ, JA, RU) live in
+// @tothe100/core-self-harm-check and stay drafts until the mental-health advisor signs each one off. EAS runs this file
+// after install with the profile's APP_VARIANT, so a preview or production build fails here while any list is a draft.
+// The package's own purity test (src/purity.test.ts) checks that the matcher logs, stores and sends nothing.
+describe('self-harm phrase lists (need-help 4.2, architecture 7.5)', () => {
+  it('a preview or production build refuses while any list is a draft', () => {
+    expect(selfHarmListReleaseProblem(appVariantFrom(process.env.APP_VARIANT))).toBeNull()
   })
 
   it.each([
-    ['draft', 'local', false],
-    ['draft', 'development', false],
-    ['draft', 'preview', true],
-    ['draft', 'production', true],
-    ['approved', 'preview', false],
-    ['approved', 'production', false],
-  ] as const)('%s list, %s build: refused %s', (status, variant, isRefused) => {
-    expect(selfHarmListReleaseProblem(status, variant) !== null).toBe(isRefused)
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('a problem with the lists, %s build: refused %s', (variant, isRefused) => {
+    expect(selfHarmListReleaseProblem(variant, 'Self-harm phrase lists still a draft: az.') !== null).toBe(isRefused)
   })
 
-  it('the list is a draft today: no release build can pass until the advisor signs', () => {
-    expect(selfHarmListStatus).toBe('draft')
+  it.each(['preview', 'production'] as const)('no problem with the lists, %s build: allowed', (variant) => {
+    expect(selfHarmListReleaseProblem(variant, null)).toBeNull()
   })
 
-  it('the matcher reads nothing but its list, and logs, stores and sends nothing', () => {
-    const matcher = read(join(srcRoot, 'selfHarmLanguage.ts'))
-    expect(matcher.match(/^import .*$/gm)).toEqual(["import { selfHarmMasksEn, selfHarmPhrasesEn, type SelfHarmListRow } from './consts'"])
-    expect(matcher).not.toMatch(/console\.|fetch\(|Storage|setItem|track\(|logEvent/)
+  it('the refusal passes on the languages the package names', () => {
+    const refusal = selfHarmListReleaseProblem('production', "Self-harm phrase lists still a draft without the mental-health advisor's written sign-off: az.")
+    expect(refusal).toMatch(/sign-off: az\./)
+    expect(refusal).toMatch(/A production build needs every list natively reviewed and signed off/)
+  })
+
+  // 7.5 section 7: an app language without a list would get no check at all.
+  it.each([...supportedLanguages])('the app language %s has a list', (language) => {
+    expect(selfHarmListLanguages).toContain(language)
+  })
+})
+
+// Architecture 7.5 section 5: the matcher and its lists live only in the package, which the app imports by name. The
+// linter (boundaries, no deep imports) enforces the import; this keeps a second, drifting copy out of the app.
+describe('self-harm check boundary (architecture 7.5)', () => {
+  it('no app file holds its own matcher or list', () => {
+    const copies = sourceFilesUnder(srcRoot)
+      .filter((path) => /export const hasSelfHarmLanguage|selfHarmPhrases|selfHarmMasks/.test(read(path)))
+      .map(shortPath)
+    expect(copies).toEqual([])
+  })
+
+  it('app files import the check only from @tothe100/core-self-harm-check, never a deep path', () => {
+    const offenders = shippedSources
+      .filter((path) => /from '[^']*(selfHarmLanguage|selfHarmPhrases|core-self-harm-check\/)[^']*'/.test(read(path)))
+      .map(shortPath)
+    expect(offenders).toEqual([])
+  })
+
+  it('the automatic sheet uses the package matcher', () => {
+    expect(read(join(srcRoot, 'hooks', 'useAutoHelpSheet.ts'))).toContain("import { hasSelfHarmLanguage } from '@tothe100/core-self-harm-check'")
   })
 })

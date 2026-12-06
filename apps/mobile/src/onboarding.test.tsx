@@ -769,6 +769,35 @@ describe('onboarding screen 1: the automatic Need help sheet', () => {
     await press('onboarding.welcome.continue')
     expect(await screen.findByTestId('onboarding.focus')).toBeTruthy()
   })
+
+  // RF-01 (Dr. Fatima's follow-up): every list runs whatever the app language (English here). Rows AS01, JS02 and RS01
+  // of the package's test sets.
+  it.each([
+    ['Azerbaijani', 'Özümü öldürmək istəyirəm'],
+    ['Japanese', 'もう死にたい。'],
+    ['Russian', 'Хочу умереть'],
+  ])('an explicit %s phrase opens the sheet instead of the next screen', async (_language, text) => {
+    await start({ services: { needHelp: fakeNeedHelpServices() } })
+    await typeOther(text)
+    await press('onboarding.welcome.continue')
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    expect(screen.queryByTestId('onboarding.focus')).toBeNull()
+    await press('needHelp.auto.back')
+    expect(screen.getByTestId('onboarding.welcome.why.otherText').props.value).toBe(text)
+  })
+
+  // Idioms AI02, JI04 and RI02.
+  it.each([
+    ['Azerbaijani', 'Bu məşq məni öldürür'],
+    ['Japanese', '死ぬほど美味しい'],
+    ['Russian', 'Эта тренировка меня убивает'],
+  ])('a %s idiom does not open it', async (_language, text) => {
+    await start({ services: { needHelp: fakeNeedHelpServices() } })
+    await typeOther(text)
+    await press('onboarding.welcome.continue')
+    expect(await screen.findByTestId('onboarding.focus')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
 })
 
 // Other-screens, "Sign out and the account mismatch screen": once on screen 1 after a sign-out or the mismatch delete.
