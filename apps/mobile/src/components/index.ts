@@ -21,7 +21,7 @@ export type { HealthDebugScreenProps, HealthSummaryMeta } from './HealthDebugScr
 export { HomeScreen, Toast } from './HomeScreen'
 export type { HomeLink, HomeScreenProps, OpenHomeLink, ToastProps } from './HomeScreen'
 export { AutoHelpSheet, CrisisLineCard, NeedHelpScreen } from './NeedHelpScreen'
-export type { AutoHelpSheetProps, CrisisLineCardProps, NeedHelpScreenProps, NeedHelpServices } from './NeedHelpScreen'
+export type { AutoHelpKind, AutoHelpSheetProps, CrisisLineCardProps, NeedHelpScreenProps, NeedHelpServices } from './NeedHelpScreen'
 export { OnboardingLoadingView, OnboardingProvider, OnboardingStorageErrorView } from './OnboardingProvider'
 export type { OnboardingProviderProps } from './OnboardingProvider'
 export {

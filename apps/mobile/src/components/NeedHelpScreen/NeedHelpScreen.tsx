@@ -19,7 +19,7 @@ import {
 } from '../../needHelp'
 import { AppText, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CrisisLineCard } from './CrisisLineCard'
-import type { NeedHelpServices } from './types'
+import type { AutoHelpKind, NeedHelpServices } from './types'
 
 export type NeedHelpScreenProps = {
   services: NeedHelpServices
@@ -29,7 +29,14 @@ export type NeedHelpScreenProps = {
   // The automatic sheet (need-help.md 4.3): `help.auto.line` above the title and "Back to my log" always visible at
   // the bottom. Left out: the screen opened by a tap.
   onBackToLog?: () => void
+  // The automatic sheet over an answer, not a log, says "Your answer…" and "Back to my answer" (4.3.1). Default 'log'.
+  autoKind?: AutoHelpKind
 }
+
+const autoTextKeys = {
+  log: { line: 'help.auto.line', back: 'help.auto.back' },
+  answer: { line: 'help.auto.lineAnswer', back: 'help.auto.backAnswer' },
+} as const
 
 // What the blocks of the screen can do. `dial` opens tel: and sms: links and switches the screen to the
 // no-calls state when the phone can't open them.
@@ -288,7 +295,7 @@ const OtherCountryLinks = ({ region, onUseRegion, onChange }: OtherCountryLinksP
 // Need help? (docs/design/need-help.md 0.4). One job: connect the person with another human. No mood question,
 // no score, no tips. Works offline; nothing is sent anywhere and nothing is recorded about opening it.
 // Opened by a tap, or as the automatic sheet on explicit self-harm language (section 4, `AutoHelpSheet`).
-export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog }: NeedHelpScreenProps) => {
+export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog, autoKind = 'log' }: NeedHelpScreenProps) => {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
@@ -368,7 +375,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog 
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>
         {showUnverified ? <StatusMessage text={t('help.debug.notVerified')} testID="needHelp.debugBanner" /> : null}
-        {onBackToLog ? <AppText testID="needHelp.auto.line">{t('help.auto.line')}</AppText> : null}
+        {onBackToLog ? <AppText testID="needHelp.auto.line">{t(autoTextKeys[autoKind].line)}</AppText> : null}
         <View ref={titleRef} accessible accessibilityRole="header">
           <AppText variant="title" testID="needHelp.title">
             {t('help.title')}
@@ -399,7 +406,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog 
       </ScrollView>
       {onBackToLog ? (
         <View style={[styles.autoFooter, { borderColor: themeColors.border, paddingBottom: Math.max(insets.bottom, spacing.card) }]}>
-          <SecondaryButton label={t('help.auto.back')} onPress={onBackToLog} testID="needHelp.auto.back" />
+          <SecondaryButton label={t(autoTextKeys[autoKind].back)} onPress={onBackToLog} testID="needHelp.auto.back" />
         </View>
       ) : null}
     </View>

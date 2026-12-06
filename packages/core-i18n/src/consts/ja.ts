@@ -1050,6 +1050,10 @@ export const ja: TranslationResource = {
     auto: {
       line: 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。',
       back: '記録に戻る',
+      // TODO(Seima): English left for translation (RF-07). Dr. Fatima signed the EN 6 Dec; Seima drafts JA from batch 8
+      // rows 6-7 (「記録」 becomes 「回答」, her call; need-help.md 4.3.1), then Dr. Fatima's HW check and native review.
+      lineAnswer: "If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready.",
+      backAnswer: 'Back to my answer',
     },
     emergency: {
       text: '身の危険が迫っているときは、{number}に電話してください。',
