@@ -292,8 +292,10 @@ describe('Sign out with a health delete not yet on the server (F15 E2)', () => {
 
     expect(screen.getByTestId('me.signOut.title')).toHaveTextContent('Your health information is still in your account')
     const body = screen.getByTestId('me.signOut.erasePending.body')
-    expect(body).toHaveTextContent('our servers still have a copy', { exact: false })
-    expect(body).toHaveTextContent('until you sign in on this phone again with this account', { exact: false })
+    expect(body).toHaveTextContent("the delete hasn't reached our servers yet, so they still have a copy", { exact: false })
+    expect(body).toHaveTextContent('until you sign in with this account on this phone again', { exact: false })
+    // Honest about other phones and reinstalls (Dr. Fatima, #261).
+    expect(body).toHaveTextContent('If you sign in on another phone, or after reinstalling the app, the copy may come back there.', { exact: false })
     expect(screen.getByTestId('me.signOut.erasePending.retry')).toHaveTextContent('Try again')
     expect(sync.wipe).not.toHaveBeenCalled()
 

@@ -8,9 +8,13 @@ import type { WipeMarkerStore } from './localDataWipe'
  * deleted comes back down and the server copy is deleted first.
  *
  * One entry per account: the account's id and the erase time (the Health import floor). No health data. The wipe's
- * `removeDeviceSettings` leaves it; "Delete my account" removes the entry for its own account.
+ * `removeDeviceSettings` leaves it; "Delete my account" removes the entry for its own account. An entry expires 1 year
+ * after the erase, as the deletion receipts do (Dr. Fatima, #261): an expired one is ignored and removed.
  */
 export const carriedHealthEraseKey = 'tothe100.carried-health-erase.v1'
+
+/** 1 year, the deletion receipts' lifetime. */
+export const carriedHealthEraseMaxAgeMs = 365 * 24 * 60 * 60 * 1000
 
 export type CarriedHealthErase = { owner: string; at: string }
 
@@ -23,12 +27,14 @@ const isCarried = (value: unknown): value is CarriedHealthErase =>
   typeof (value as CarriedHealthErase).at === 'string' &&
   !Number.isNaN(Date.parse((value as CarriedHealthErase).at))
 
-const readAll = async (store: CarriedStore): Promise<CarriedHealthErase[]> => {
+const isLive = (entry: CarriedHealthErase, now: Date): boolean => now.getTime() - Date.parse(entry.at) <= carriedHealthEraseMaxAgeMs
+
+const readAll = async (store: CarriedStore, now: Date): Promise<CarriedHealthErase[]> => {
   const stored = await store.getItem(carriedHealthEraseKey)
   if (stored === null) return []
   try {
     const parsed: unknown = JSON.parse(stored)
-    return Array.isArray(parsed) ? parsed.filter(isCarried) : []
+    return Array.isArray(parsed) ? parsed.filter(isCarried).filter((entry) => isLive(entry, now)) : []
   } catch {
     return []
   }
@@ -40,21 +46,24 @@ const writeAll = async (store: CarriedStore, entries: readonly CarriedHealthEras
 }
 
 /** Keeps the pending erase of `owner` across the wipe. A second one for the same account keeps the later time. */
-export const carryHealthErase = async (store: CarriedStore, erase: CarriedHealthErase): Promise<void> => {
-  const entries = await readAll(store)
+export const carryHealthErase = async (store: CarriedStore, erase: CarriedHealthErase, now: Date): Promise<void> => {
+  const entries = await readAll(store, now)
   const earlier = entries.find((entry) => entry.owner === erase.owner)
   const at = earlier && Date.parse(earlier.at) > Date.parse(erase.at) ? earlier.at : erase.at
   await writeAll(store, [...entries.filter((entry) => entry.owner !== erase.owner), { owner: erase.owner, at }])
 }
 
-/** The carried erase of `owner`, or null. */
-export const readCarriedHealthErase = async (store: CarriedStore, owner: string): Promise<CarriedHealthErase | null> =>
-  (await readAll(store)).find((entry) => entry.owner === owner) ?? null
+/** The carried erase of `owner`, or null (none, or expired: then the stored list is written again without it). */
+export const readCarriedHealthErase = async (store: CarriedStore, owner: string, now: Date): Promise<CarriedHealthErase | null> => {
+  const stored = await store.getItem(carriedHealthEraseKey)
+  const entries = await readAll(store, now)
+  if (stored !== null && JSON.stringify(entries) !== stored) await writeAll(store, entries)
+  return entries.find((entry) => entry.owner === owner) ?? null
+}
 
 /** Drops the carried erase of `owner`: it is back on the database as pending, or the account is deleted. */
-export const dropCarriedHealthErase = async (store: CarriedStore, owner: string): Promise<void> => {
-  const entries = await readAll(store)
-  if (!entries.some((entry) => entry.owner === owner)) return
+export const dropCarriedHealthErase = async (store: CarriedStore, owner: string, now: Date): Promise<void> => {
+  const entries = await readAll(store, now)
   await writeAll(
     store,
     entries.filter((entry) => entry.owner !== owner),

@@ -511,10 +511,10 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (!marker) return Promise.resolve()
     if (carriedCheck?.userId !== userId) {
       const done = (async () => {
-        const carried = await readCarriedHealthErase(marker, userId)
+        const carried = await readCarriedHealthErase(marker, userId, now())
         if (!carried) return
         await eraseLocal.erase({ at: carried.at, serverErasePending: true })
-        await dropCarriedHealthErase(marker, userId)
+        await dropCarriedHealthErase(marker, userId, now())
       })()
       // A failed read or erase is tried again by the next call.
       done.catch(() => {
@@ -679,8 +679,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       return
     }
     if (owner === null) return
-    if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner)
-    else if (erase.serverErasePending) await carryHealthErase(marker, { owner, at: erase.healthImportSince ?? now().toISOString() })
+    if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner, now())
+    else if (erase.serverErasePending) await carryHealthErase(marker, { owner, at: erase.healthImportSince ?? now().toISOString() }, now())
   }
 
   const wipe = async (mode: WipeMode = 'signOut') => {
