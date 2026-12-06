@@ -196,7 +196,8 @@ export const supabaseQuotaStore = (env: SupabaseEnv, fetchImpl: typeof fetch = f
     if (result.allowed === true && typeof result.attempt_id === 'string') {
       return { allowed: true, attemptId: result.attempt_id, plan, counts: result.counts === true, localDay }
     }
-    return { allowed: false, plan, localDay, reason: result.reason === 'fair_use' ? 'fair_use' : 'daily_limit' }
+    const reason = result.reason === 'fair_use' || result.reason === 'hard_ceiling' ? result.reason : 'daily_limit'
+    return { allowed: false, plan, localDay, reason }
   },
   finish: async (userId: string, attemptId: string, succeeded: boolean, failureReason: FailureReason | null): Promise<void> => {
     await callRpc(env, fetchImpl, 'ai_log_finish', {

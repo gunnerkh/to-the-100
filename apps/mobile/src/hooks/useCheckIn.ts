@@ -1,17 +1,8 @@
-import { calculateScore, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
+import { calculateScore, checkInDayFor, type ScoreResult, type ScoringInput } from '@tothe100/core-scoring'
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  addDays,
-  answeredCount,
-  checkInDayFor,
-  emptyAnswers,
-  isCheckInDone,
-  planCheckIn,
-  type AnswersPatch,
-  type CheckInPlan,
-} from '../checkInAnswers'
+import { addDays, answeredCount, emptyAnswers, isCheckInDone, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
