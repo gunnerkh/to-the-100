@@ -14,8 +14,8 @@ export type DeleteHealthScreenProps = {
   confirmIdentity: (reason: string) => Promise<boolean>
   // The health-data consent right now: on shows `restartLine` on step 1, off shows `doneOffLine` when done.
   isHealthOn: boolean
-  // This phone's data belongs to an account, so the delete also erases the server copy: step 1 and the dialog name
-  // "our server" and the 30-day backups (compliance 3.3 item 8; RF-08). Never "your other phones" until A13.
+  // This phone's data belongs to an account, so the delete also erases the server copy: step 1 names the other phones
+  // and our servers, the dialog the 30-day backups (compliance 3.3 item 8; Dr. Fatima on #233, RF-08).
   isSignedIn: boolean
   // Back, Cancel, Done and Not now: back to Me → Privacy and data.
   onClose: () => void

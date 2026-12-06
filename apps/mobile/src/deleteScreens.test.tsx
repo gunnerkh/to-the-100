@@ -1,11 +1,11 @@
-import { fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render as renderView, screen, waitFor } from '@testing-library/react-native'
 import { AccessibilityInfo, Linking } from 'react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import type { ReactElement, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
-import { DeleteAccountScreen, DeleteHealthScreen, PrivacySection } from './components'
+import { DeleteAccountScreen, DeleteHealthScreen, DeleteHealthScreenLoader, PrivacySection } from './components'
 import { colors } from './consts'
 import type { DeleteHealthServer } from './deleteHealthFlow'
 import {
@@ -167,29 +167,32 @@ describe('Delete my health information', () => {
     expect(screen.queryByText(/server|backup/i)).toBeNull()
   })
 
-  it('signed in: step 1 names our server and the dialog the 30-day backups; never "other phones" (A13)', async () => {
+  it('signed in: step 1 names the other phones and our servers, the dialog the 30-day backups', async () => {
     await renderScreen({ isSignedIn: true, server: 'erased' })
     expect(screen.getByTestId('me.deleteHealth.intro')).toHaveTextContent(
-      'This deletes your health information from this phone and our server. Your account stays, so you can keep using the app.',
+      'This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app.',
     )
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     expect(screen.getByTestId('me.deleteHealthConfirm.body')).toHaveTextContent(
       "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
     )
-    expect(screen.queryByText(/other phones/i)).toBeNull()
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(await screen.findByTestId('me.deleteHealth.done.title')).toBeTruthy()
     expect(screen.queryByTestId('me.deleteHealth.done.serverPending')).toBeNull()
   })
 
-  it('signed in and offline: done says the server copy goes the next time the phone is online', async () => {
+  it('signed in and offline: done says the server and backup copies go after the phone is next online, doneBody under it', async () => {
     await renderScreen({ isSignedIn: true, server: 'pending' })
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(await screen.findByTestId('me.deleteHealth.done.serverPending')).toHaveTextContent(
-      "It's deleted from this phone. It will be deleted from our server the next time you're online.",
+      'Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that.',
     )
     expect(screen.getByTestId('me.deleteHealth.done.title')).toHaveTextContent('Your health information is deleted')
+    // doneBody stays, under the offline line.
+    expect(screen.getByTestId('me.deleteHealth.state.done')).toHaveTextContent(
+      /Your health information is deleted.*backup copies within 30 days after that\..*Your account and settings are still here\./,
+    )
   })
 
   it('while deleting, Back is gone and "Deleting…" shows only after a moment', async () => {
@@ -229,6 +232,47 @@ describe('Delete my health information', () => {
     await fireEvent.press(await screen.findByTestId('me.deleteHealth.failed.notNow'))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(deleteHealthData).toHaveBeenCalledTimes(1)
+  })
+})
+
+// RF-08 (Malik on #233): the route reads whether there is a server copy before it draws step 1.
+describe('Delete my health information: before the server-copy read answers', () => {
+  const phoneOnlyIntro = 'This deletes your health information from this phone. Your account stays, so you can keep using the app.'
+  const signedInIntro =
+    'This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app.'
+
+  const renderLoader = async (hasServerCopy: () => Promise<boolean>) => {
+    await render(
+      <DeleteHealthScreenLoader
+        hasServerCopy={hasServerCopy}
+        onOpenExport={openExportNotUsed}
+        confirmIdentity={identityConfirmed}
+        deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')}
+        isHealthOn
+        onClose={jest.fn()}
+      />,
+    )
+  }
+
+  it('draws nothing while the read is pending, then the phone-only words when there is no server copy', async () => {
+    let answer: (value: boolean) => void = () => undefined
+    await renderLoader(() => new Promise<boolean>((resolve) => (answer = resolve)))
+    expect(screen.queryByTestId('me.deleteHealth.title')).toBeNull()
+    expect(screen.queryByTestId('me.deleteHealth.intro')).toBeNull()
+    await act(async () => answer(false))
+    expect(screen.getByTestId('me.deleteHealth.intro')).toHaveTextContent(phoneOnlyIntro)
+  })
+
+  it('signed in: the signed-in words', async () => {
+    await renderLoader(async () => true)
+    expect(await screen.findByTestId('me.deleteHealth.intro')).toHaveTextContent(signedInIntro)
+  })
+
+  it('the read fails: the signed-in words, so the servers are never left out', async () => {
+    await renderLoader(async () => {
+      throw new Error('database locked')
+    })
+    expect(await screen.findByTestId('me.deleteHealth.intro')).toHaveTextContent(signedInIntro)
   })
 })
 

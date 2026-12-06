@@ -142,6 +142,8 @@ describe('Delete my health information', () => {
     sync.onCheckInsChanged(checkInsReloaded)
     sync.onHealthErased(healthErased)
 
+    // RF-08 (Malik on #233): no server copy, so step 1 shows the phone-only words.
+    expect(await createAppHasHealthServerCopy(async () => sync)()).toBe(false)
     expect(await createAppDeleteHealthData(async () => sync)()).toBe('noAccount')
 
     expect(await sync.checkIns.loadDay(day)).toBeNull()
@@ -186,6 +188,29 @@ describe('Delete my health information', () => {
     expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
     expect(server.calls[0]).toBe('erase_my_health_data')
     expect(await healthState()).toMatchObject({ epoch: '1', pending: null })
+  })
+
+  // RF-08 (Dr. Fatima on #233): the done screen promises the server erase on the next online pass, so the pending
+  // marker must outlive the app. A restart is a new sync over the same database.
+  it('offline: the pending server erase survives an app restart, and nothing syncs until it succeeds', async () => {
+    const server = fakeServer()
+    const before = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await saveMood(before, 4)
+    server.setOffline(true)
+    expect(await createAppDeleteHealthData(async () => before)()).toBe('pending')
+
+    const afterRestart = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    expect((await healthState()).pending).toBe(eraseTime)
+    await saveMood(afterRestart, 3)
+    await expect(afterRestart.syncNow()).rejects.toBeInstanceOf(HealthErasePendingError)
+    expect(server.calls.filter((fn) => fn === 'sync_push' || fn === 'sync_pull')).toEqual([])
+
+    server.setOffline(false)
+    server.calls.length = 0
+    expect(await afterRestart.syncNow()).toMatchObject({ status: 'complete', pushed: 1 })
+    expect(server.calls[0]).toBe('erase_my_health_data')
+    expect(await healthState()).toMatchObject({ epoch: '1', pending: null })
+    expect(server.pushEpochs).toEqual([1])
   })
 
   it('a pending server erase runs even with the health consent off', async () => {
