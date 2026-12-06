@@ -1249,8 +1249,8 @@ export const en = {
     },
     tobacco: {
       title: 'Do you use tobacco or nicotine?',
-      // new, HW: "Why we ask" text
-      whyWeAskBody: 'Being smoke-free is one of the habits most strongly linked to a longer, healthier life. Your answer sets your Smoke-free area and stays private.',
+      // HW: "Why we ask" text, decision 35 (Dr. Fatima's wording)
+      whyWeAskBody: 'Not using tobacco or nicotine is one of the habits linked to a longer, healthier life. Your answer sets your Smoke-free area and is never shared with your buddies or family.',
       never: 'Never',
       usedTo: 'I used to',
       whenStopped: 'When did you stop?',
@@ -1272,8 +1272,8 @@ export const en = {
     },
     alcohol: {
       title: 'Do you drink alcohol?',
-      // new, HW: "Why we ask" text
-      whyWeAskBody: 'How much you drink is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and stays private.',
+      // HW: "Why we ask" text, decision 35 (Dr. Fatima's wording)
+      whyWeAskBody: 'Drinking little or no alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and is never shared with your buddies or family.',
       noOrRarely: 'No or rarely',
     },
     baseline: {

@@ -274,6 +274,8 @@ With Dr. Fatima. These are the texts behind the "Why we ask" link on onboarding 
 
 The founder chose Dr. Fatima's English from [compliance follow-up 6.3](../compliance/crisis-and-paywall-review.md#63-tobacco-and-alcohol-why-we-ask-with-seima-batch-2-rows-90-and-110). The AZ and JA below follow it and start from her drafts. Status: `seima-reviewed`, **NEEDS NATIVE REVIEW**. Neither text has a placeholder, so the AZ suffix rule doesn't apply.
 
+**In the app (6 Dec 2026, review fix RF-03):** the EN, AZ and JA below are now in `en.ts`, `az.ts` and `ja.ts`. **Still open: Dr. Fatima's re-check of the AZ and JA (decision 35)**, using the five points under "For Dr. Fatima to check again" below, then the native reviewers. Until she signs, the AZ and JA stay marked `NEEDS NATIVE REVIEW` in the code and here.
+
 | # | Key | EN (final) | AZ (final) | JA (final) |
 |---|---|---|---|---|
 | W1 | `onboarding.tobacco.whyWeAskBody` | Not using tobacco or nicotine is one of the habits linked to a longer, healthier life. Your answer sets your Smoke-free area and is never shared with your buddies or family. | Tütün və nikotinli məhsullardan istifadə etməmək uzun və sağlam həyatla əlaqəli vərdişlərdən biridir. Cavabınız "Tütünsüz" sahənizi müəyyən edir. Onu heç vaxt sağlamlıq yoldaşlarınızla və ya ailənizlə paylaşmırıq. | たばこやニコチン製品を使わないことは、健康で長生きにつながるとされる習慣のひとつです。回答は「たばこなし」の項目に使われ、家族や仲間に共有されることはありません。 |
@@ -299,7 +301,7 @@ The founder chose Dr. Fatima's English from [compliance follow-up 6.3](../compli
 
 The onboarding spec doesn't say what "Why we ask" opens (inline text, tooltip or bottom sheet). **Halimat and Sulaman:** it has to be a container that scrolls and never cuts text off. A fixed-height tooltip would make both rows **High**. **Malik:** screenshot both in AZ at 200%, and in JA check that 「たばこなし」 and 「お酒」 don't break inside the brackets and that no line starts with 「、」 or 「。」.
 
-**For Sulaman (paste later; I haven't edited the `.ts` files).** Replace the value only, in the existing `onboarding.tobacco` and `onboarding.alcohol` blocks. All other keys stay as they are.
+**For Sulaman (done in RF-03, 6 Dec 2026; kept for the record).** Replace the value only, in the existing `onboarding.tobacco` and `onboarding.alcohol` blocks. All other keys stay as they are.
 
 `packages/core-i18n/src/consts/en.ts`
 ```ts
