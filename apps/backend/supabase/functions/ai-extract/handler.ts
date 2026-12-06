@@ -18,7 +18,8 @@ import { InvalidQuotaInputError, type FailureReason, type QuotaStore } from '../
  *   1. parse the body strictly (only photo or text; no audio, nothing from Health)
  *   2. verify the session; the user id comes from the token, never from the body
  *   3. check the health-data and AI consents (403 `consent_required` with the missing `purpose`)
- *   4. reserve a slot (ai_log_reserve); refused -> "limit_reached" or "fair_use_limit", no vendor call
+ *   4. reserve a slot (ai_log_reserve); refused -> "limit_reached", "fair_use_limit" or (the hidden ceiling,
+ *      RF-16) "try_later", no vendor call
  *   5. call the vendor, at most 15 seconds, aborted if the phone disconnects
  *   6. validate the answer against the strict schema
  *   7. finish the attempt (ai_log_finish) BEFORE returning: a result counts, everything else is refunded
@@ -84,6 +85,11 @@ export const createAiExtractHandler = (deps: AiExtractDeps) => async (req: Reque
   } catch (error) {
     if (error instanceof InvalidQuotaInputError) return json(400, { status: 'bad_request', field: 'timeZone', problem: 'is not a known IANA time zone' })
     throw error
+  }
+  if (!reservation.allowed && reservation.reason === 'hard_ceiling') {
+    // RF-16: the hidden ceiling. Its own status and log event; the phone shows its neutral "could not read" state.
+    deps.log({ event: 'ai_extract_ceiling', kind: request.kind, plan: reservation.plan })
+    return json(200, { status: 'try_later', messageKey: messageKeys.couldNotRead })
   }
   if (!reservation.allowed) {
     const fairUse = reservation.reason === 'fair_use'
