@@ -295,7 +295,7 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 1. Large microphone button; "Tell us what you ate, drank or did" with examples: "Lentil soup, bread and a salad" · "2 beers with friends" · "Walked for 40 minutes".
 2. Live transcript shown while speaking.
 3. **Confirm screen:** sections Food · Drinks · Activity · Time with people, only those with items ([snap-confirm 3](snap-confirm.md#3-confirm-screen-layout)).
-4. Audio deleted after reading.
+4. No line about audio: the app never records it (the phone's keyboard turns speech into text). "Audio deleted after reading." was removed (RF-06, 6 Dec 2026).
 
 ### AI rules (shown or enforced)
 - Label on the sheet: "AI read this. Check it looks right." ([glossary G48](../process/glossary.md#7-logging-and-ai)), at the top under the title, wraps to 2-3 lines in Azerbaijani, never truncated.

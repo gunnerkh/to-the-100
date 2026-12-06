@@ -191,7 +191,7 @@ Grace period and account hold also show **one** sheet on the next app open (not 
 
 ### 5.5 Free month reminder
 
-Notification, already in [notifications](notifications.md): "Your free month ends on 28 Dec". Tapping it opens Me → Plan and family, not the paywall. It doesn't count toward the daily nudge limit and is sent once.
+Notification, already in [notifications](notifications.md): "Your free month ends on 28 Dec". Tapping it opens Me → Plan and family, not the paywall. It is sent once. (The daily nudge limit is gone: the app's own nudge is Coming soon, decision 71. Before this notice is built, see [notifications NT7 open question 2](notifications.md#open-questions-nt7).)
 
 ### 5.6 "Your free month has ended" (3.3)
 

@@ -66,7 +66,7 @@
 | Area detail | "How your score works" | How your score works |
 | Progress, Why my score moved (later build) | Each area change line | Area detail |
 
-Not entry points in v1: notifications (none opens an area; "Area to add" opens Areas to add), the focus card (opens focus detail), the weekly review (its score card is not a button).
+Not entry points in v1: notifications (none opens an area; the "Area to add" nudge is Coming soon, decision 71), the focus card (opens focus detail), the weekly review (its score card is not a button).
 
 ### 2.2 Screen type and Back
 

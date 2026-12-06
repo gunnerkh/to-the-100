@@ -156,7 +156,7 @@ Used for "Say it", the drinks-card microphone and voice answers anywhere.
 ## 6. Notifications
 
 ### 6.1 When it's asked
-- Onboarding screen 9a, after the user chose a check-in time. The line above the button: "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen." (string 137). "Continue" → system prompt (iOS; Android 13 and later).
+- Onboarding screen 9a, after the user chose a check-in time. The line above the button: "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (string 137, `onboarding.rhythm.notificationsPrimer`; team decision T-RS7, RF-10, 6 Dec 2026). "Continue" → system prompt (iOS; Android 13 and later).
 - **Android 12 and lower:** notifications are on by default with no prompt; the line still shows, and the screen just continues.
 - iOS provisional (quiet) notifications are not used: we ask once, clearly.
 - Sulaman: reminders are local notifications at the user's time using inexact scheduling; don't ask for the exact-alarm permission (Android 12+).
