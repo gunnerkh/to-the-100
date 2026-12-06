@@ -29,6 +29,11 @@ jest.mock('expo-secure-store', () => ({}))
 const url = process.env.SYNC_TEST_SUPABASE_URL
 const anonKey = process.env.SYNC_TEST_ANON_KEY
 const serviceRoleKey = process.env.SYNC_TEST_SERVICE_ROLE_KEY
+// Skipped in `pnpm test` (no stack). CI runs it in the `integration` job (RF-25, .github/workflows/ci.yml) with
+// REQUIRE_STACK=1, which turns a missing stack into a failure so CI never passes by skipping.
+if (!(url && anonKey && serviceRoleKey) && process.env.REQUIRE_STACK === '1') {
+  throw new Error('REQUIRE_STACK=1 but SYNC_TEST_SUPABASE_URL, SYNC_TEST_ANON_KEY or SYNC_TEST_SERVICE_ROLE_KEY is not set')
+}
 const describeIfStack = url && anonKey && serviceRoleKey ? describe : describe.skip
 
 // sync_pull holds rows back until they are older than the settle window (10 s, sync_settle_window()).
