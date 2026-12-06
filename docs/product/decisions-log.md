@@ -242,6 +242,7 @@ The founder answered review sprint questions 1 and 2 ([minutes](../meetings/2026
 |---|---|---|---|
 | 68 | Review sprint fix plan | **The fix plan is approved.** The four P0s (RF-01 to RF-04) are fixed first, then the safety and consent P1s. Held round 27 work, including the F7 screens, restarts only after those, as in minutes section 7. The other P1s are fixed before any build goes to people outside the team. | **Sprint rule:** every fix PR names its RF ID in the title; Malik verifies each fix against its RF row; Dr. Fatima checks every fix that touches health wording, consent or the self-harm path; nothing merges without the founder's say. The register ([review findings](../process/review-findings-2026-12-05.md)) is updated with the PR number and status as fixes land. |
 | 69 | Required checks on main (review sprint question 2, RF-45) | **"Typecheck and test" and "Database tests" are required to pass before any PR merges to main.** Founder, 6 Dec 2026: "Yes, require them". A branch must also be up to date with main before it merges. | **Why:** the consent and sync fixes are SQL that only pgTAP proves, and pgTAP runs only in CI; local runs skip it silently. **Done 6 Dec:** set in GitHub branch protection for main (admins included). Malik updates the test strategy and the PR template (RF-80). |
+| 71 | Version 1 cut, part A (review sprint question 4, RF-50) | **Three items move from Version 1 to Coming soon: (1) importing lab reports as PDF files; (2) the "one nudge a day" engine, the app's own proactive nudge chosen by expected impact; (3) reading mindful minutes, State of Mind and VO2 max from Apple Health and Health Connect.** Founder, 6 Dec 2026: "Yes, move all three". **What stays in Version 1:** lab report photo import (decision 67), the reminders the user sets (daily check-in and weekly review), and reading steps, sleep, workouts and weight. Part B, the two target dates, is a separate decision (proposal: [V1 dates](v1-dates-proposal.md)). | **Why:** none of the three had a story or an owner (RF-50), none is needed for anyone to earn points, and each adds work to the path to launch: a second import path for F7; an impact-ranking engine with back-off on top of the local reminders for F16; three more Health permissions, readers and tests for F6. **What follows:** PRD 0.12 (F6, F7, F16, sections 8 and 10); [health numbers stories](stories/health-numbers.md) 0.3 and [notifications stories](stories/notifications.md) 0.2; register RF-50 "Part A decided (71); dates pending". Mood still comes from the daily tap and WHO-5, and Mindful minutes stays a hand-logged Extra (badge only). Fitness is scored on strength days only, as [scoring spec 6.4](../scoring/scoring-spec.md#64-fitness-and-strength-10) already does for anyone without a VO2 max, so the VO2 max reference table (scoring open item 1) leaves the Version 1 path. Blood pressure from Apple Health and Health Connect is not part of this decision and stays in Version 1. **Owners:** Kataoka (PRD, stories, register, the dates proposal); Halimat (removes the nudge rows from the [notifications design](../design/notifications.md) and any PDF state from the F7 spec); Gunduz (F6 scope for RF-23 is now workouts and weight, plus blood pressure); Hirao (notes the cut in scoring spec 5, 6.1 and 6.4, and checks that no Health permission list asks for a cut type); Seima (no new strings for the cut items); Malik (drops them from the test plans). |
 
 ## Review sprint: team decisions (5 Dec 2026)
 
@@ -278,7 +279,7 @@ The founder answered review sprint questions 1 and 2 ([minutes](../meetings/2026
 - In-app "How your score works" screen (the public web method page is Coming soon, decision 47); always-visible "Need help?" with verified crisis lines per country
 - Individual plan ($5/month or $39/year) and family plan ($8/month or $59/year, up to 5 people including the payer); first month free as the store's 1-month trial on both plans (decision 26)
 - Phones without Health Connect (for example Huawei without Google services) are not supported: clear message, manual entry (decision 28)
-- App lock, neutral notifications, in-app account deletion; one nudge a day
+- App lock, neutral notifications (only the reminders the user sets; decision 71), in-app account deletion
 
 **Coming soon**
 - Calendar integration
@@ -293,6 +294,9 @@ The founder answered review sprint questions 1 and 2 ([minutes](../meetings/2026
 - Portion sizes for food (v1 records only yes/no per food group; team decision, 29 Nov 2026)
 - Public method page on the web (`apps/web`); the "Full method and sources" link is hidden until it exists. Hirao builds it after the P0s (decision 47)
 - Keeping a lab report photo, encrypted, on the phone (decision 67)
+- Importing lab reports as PDF files (decision 71)
+- The app's own proactive nudge, at most one a day (decision 71)
+- Reading mindful minutes, State of Mind and VO2 max from Apple Health and Health Connect (decision 71)
 
 **Still to decide in design:** how the one score, daily progress and pillar groups look on screen (decision 3).
 

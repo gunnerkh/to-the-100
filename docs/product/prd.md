@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Draft for founder review |
-| Version | 0.11 (decision 67, 5 Dec 2026: a lab report photo is used only to read the values, then discarded; keeping it, encrypted, on the phone moves to Coming soon. 0.10: decisions 61-62, 2 Dec 2026: the quit plan ends quietly at the first anniversary, no message; "Tell a buddy you're quitting?" is removed for good; F9 now follows Dr. Fatima's vaper ruling, and vaper quit-plan text ships only with the `core-scoring` vaper change. 0.9: decisions 59-60, 2 Dec 2026: the quit plan covers vapers too, same date flow as smokers, Dr. Fatima sets how vaper points work; mobile build order app lock, then Export my data, then the quit-plan screen and receipt wiring; RevenueCat waits for the developer accounts. 0.8: decisions 56-58, 1 Dec 2026: Export my data required before public launch, not before the first test build; account-delete retry off in test builds until a hosted project exists; on the day of "Delete my health information" that whole day's steps are dropped. 0.7: decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
-| Last updated | 5 December 2026 |
+| Version | 0.12 (decision 71, 6 Dec 2026: lab report PDF import, the "one nudge a day" engine and the extra Health data types (mindful minutes, State of Mind, VO2 max) move to Coming soon; lab photo import, user-set reminders, and steps, sleep, workouts and weight stay. 0.11: decision 67, 5 Dec 2026: a lab report photo is used only to read the values, then discarded; keeping it, encrypted, on the phone moves to Coming soon. 0.10: decisions 61-62, 2 Dec 2026: the quit plan ends quietly at the first anniversary, no message; "Tell a buddy you're quitting?" is removed for good; F9 now follows Dr. Fatima's vaper ruling, and vaper quit-plan text ships only with the `core-scoring` vaper change. 0.9: decisions 59-60, 2 Dec 2026: the quit plan covers vapers too, same date flow as smokers, Dr. Fatima sets how vaper points work; mobile build order app lock, then Export my data, then the quit-plan screen and receipt wiring; RevenueCat waits for the developer accounts. 0.8: decisions 56-58, 1 Dec 2026: Export my data required before public launch, not before the first test build; account-delete retry off in test builds until a hosted project exists; on the day of "Delete my health information" that whole day's steps are dropped. 0.7: decisions 52-55, 1 Dec 2026: app lock after 60 seconds away; no re-import of past Health days after "Delete my health information"; Smoke-free shows "Day 1", not points, on a quit date of today; "Turn it on" opens the health consent screen. 0.6: decision 51, 1 Dec 2026: health information off keeps the answers on the phone, unused; "Delete my health information" added to F15. 0.5: founder decisions 37-40 and the weekly review team decisions K1-K7, 30 Nov 2026; decision 47 adds the public method page to Coming soon) |
+| Last updated | 6 December 2026 |
 | Sources | [Research report](../research/research-report.md), [expert review summary](../research/expert-reviews/00-summary-and-decisions.md), [decisions log](decisions-log.md) |
 
 This document says **what** Version 1 must do and **why**. The exact score formula belongs in the scoring spec (`../scoring/`, to be written), and screen-level detail belongs in the design docs (`../design/`). Where this PRD and the research report disagree, this PRD and the decisions log win.
@@ -171,7 +171,7 @@ Acceptance criteria:
 - Personal insights (Plus) come from a short v1 list of templates about the user's own days, positive direction only, never causal, never about mood, weight, health numbers or tobacco (team decision; [weekly review 4.2](../design/weekly-review.md#42-one-thing-we-noticed-plus)).
 
 ### F6. Health data import (P0)
-Read from Apple Health and Health Connect: steps, workouts, sleep, weight, blood pressure, mindful minutes; VO2 max and State of Mind where available.
+Read from Apple Health and Health Connect: steps, workouts, sleep, weight, blood pressure. Reading mindful minutes, State of Mind and VO2 max is in Coming soon (decision 71).
 
 Acceptance criteria:
 - 30 days of history imported at onboarding where permitted.
@@ -179,7 +179,7 @@ Acceptance criteria:
 - Raw samples stay on the device; only daily totals sync.
 
 ### F7. Health numbers and lab report import (P0)
-Manual or voice entry of blood pressure, blood sugar and cholesterol; photo or PDF import of lab reports.
+Manual or voice entry of blood pressure, blood sugar and cholesterol; photo import of lab reports. Importing a lab report as a PDF file is in Coming soon (decision 71).
 
 Acceptance criteria:
 - Points for a value measured in the last 12 months plus the user's own answer to "Is this in the target range your doctor gave you?". The app never computes or labels a range.
@@ -264,10 +264,10 @@ External builds (beyond the internal beta) stay blocked until F15 ships both del
 Build order in the app (decision 60): app lock first, then the Export my data button, then the quit-plan screen (F9) and the account-delete receipt wiring.
 
 ### F16. Notifications (P0)
-At most one proactive nudge a day, chosen by expected impact and suppressed when the action is already done; plus the weekly review reminder and any reminders the user sets.
+Only the reminders the user sets: the daily check-in reminder at the user's time and the weekly review reminder on their review day, scheduled on the phone with neutral text ([notifications stories](stories/notifications.md) NT1-NT7). The app's own proactive nudge (at most one a day, chosen by expected impact and suppressed when the action is already done) is in Coming soon (decision 71).
 
 ## 8. Coming soon (not in Version 1)
-Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages; Huawei support for phones without Health Connect (decision 28); portion sizes for food (team decision, 29 Nov 2026); the public method page on the web (decision 47: the in-app "How your score works" screen covers V1, and Hirao builds the page in `apps/web` after the P0s); keeping a lab report photo, encrypted, on the phone (decision 67: in V1 the photo is discarded after the values are read).
+Calendar integration; quarterly fitness tests (chair stand, walk test, fitness estimate); full circles and team challenges; AI coach chat; corporate wellness; strength routines, meal planning and recipes; prayer as a Mood practice; Ramadan / fasting mode; right-to-left languages; Huawei support for phones without Health Connect (decision 28); portion sizes for food (team decision, 29 Nov 2026); the public method page on the web (decision 47: the in-app "How your score works" screen covers V1, and Hirao builds the page in `apps/web` after the P0s); keeping a lab report photo, encrypted, on the phone (decision 67: in V1 the photo is discarded after the values are read); importing lab reports as PDF files (decision 71: photo import stays in V1); the app's own proactive nudge, at most one a day (decision 71: user-set reminders stay in V1); reading mindful minutes, State of Mind and VO2 max from Apple Health and Health Connect (decision 71: steps, sleep, workouts and weight stay in V1).
 
 ## 9. Key user flows
 1. **First run:** install → onboarding (F1) → first score → choose check-in time → sign in.
@@ -283,13 +283,13 @@ Calendar integration; quarterly fitness tests (chair stand, walk test, fitness e
 | Pillar | Automatic | Quick input |
 |---|---|---|
 | Activity | Steps, workouts | Activity chips or voice for missed activity; weekly sitting and TV time (everyone) |
-| Fitness and strength | VO2 max and workouts where available | Weekly strength days |
+| Fitness and strength | Workouts where available (VO2 max is Coming soon, decision 71) | Weekly strength days |
 | Sleep | Wearable or phone sleep schedule | Pre-filled morning confirm |
 | Body | Weight from smart scale | Monthly weight; waist (later quarterly) |
 | Food | Nutrition from other apps where present | Food-group taps, photo or voice |
 | Smoke-free | — | Onboarding; weekly or quit mode |
 | Alcohol | iOS alcohol entries | Daily tap or voice |
-| Mood | State of Mind (iOS), mindful minutes | Daily mood tap; monthly WHO-5 |
+| Mood | — (State of Mind and mindful minutes are Coming soon, decision 71) | Daily mood tap; monthly WHO-5 |
 | Family and friends | Buddy activity | Weekly social days; quarterly questions |
 | Purpose | — | Quarterly questions |
 | Health numbers | Blood pressure from connected cuffs | Number pad, voice, lab photo |
