@@ -129,6 +129,41 @@ describe('latestHealthNumbers', () => {
     expect(latestHealthNumbers(readings, '2026-12-07').bloodPressure).toEqual({ measuredDaysAgo: 0, inTargetRange: 'no' })
   })
 
+  it.each(['', '2026-12-6', '06/12/2026', '2026-02-30', '2026-13-01', 'not a day'])(
+    'a today of "%s" is refused, not read as "everything unmeasured"',
+    (badToday) => {
+      expect(() => latestHealthNumbers([reading({ id: 'a', marker: 'blood_pressure' })], badToday)).toThrow(RangeError)
+    },
+  )
+
+  it.each(['2026-02-30', '2026-11-31', '2026-13-01', '2026-1-5', ''])(
+    'a reading measured on the impossible date "%s" is skipped; the next valid one counts',
+    (badDay) => {
+      const numbers = latestHealthNumbers(
+        [
+          reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-01', inTargetRange: 'yes' }),
+          reading({ id: 'b', marker: 'blood_pressure', measuredOn: badDay, inTargetRange: 'no' }),
+        ],
+        today,
+      )
+      expect(numbers.bloodPressure).toEqual({ measuredDaysAgo: 35, inTargetRange: 'yes' })
+    },
+  )
+
+  it.each(['2026-12-01T08:10:00', '2026-12-01 08:10', 'later', ''])(
+    'a save time without a time zone ("%s") ranks below one with a zone on the same day',
+    (savedAt) => {
+      const numbers = latestHealthNumbers(
+        [
+          reading({ id: 'b', marker: 'blood_pressure', savedAt, inTargetRange: 'no' }),
+          reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T08:00:00Z', inTargetRange: 'yes' }),
+        ],
+        today,
+      )
+      expect(numbers.bloodPressure?.inTargetRange).toBe('yes')
+    },
+  )
+
   it('blood sugar left out (HN8): unmeasured whatever readings exist', () => {
     const result = scoreReadings([reading({ id: 'a', marker: 'hba1c' }), reading({ id: 'b', marker: 'blood_pressure' })], true)
     expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBeNull()

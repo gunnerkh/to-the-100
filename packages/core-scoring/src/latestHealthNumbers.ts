@@ -12,7 +12,7 @@ export type StoredHealthReading = {
   marker: HealthNumberMarker
   /** YYYY-MM-DD, the date on the cuff or the report. */
   measuredOn: string
-  /** ISO 8601 timestamp of the save on the phone. */
+  /** ISO 8601 time of the save, with its zone ("Z" or "+04:00"). */
   savedAt: string
   /** The answer saved with this reading. */
   inTargetRange: TargetRangeAnswer
@@ -38,44 +38,77 @@ const componentByMarker: Readonly<Record<HealthNumberMarker, HealthNumberCompone
 
 const millisecondsPerDay = 24 * 60 * 60 * 1000
 
-const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / millisecondsPerDay
+const dayPattern = /^\d{4}-\d{2}-\d{2}$/
 
-const savedAtTime = (reading: StoredHealthReading): number => {
-  const time = Date.parse(reading.savedAt)
+/**
+ * Days since 1970-01-01 for a real "YYYY-MM-DD" date, or null. The round trip refuses impossible dates such as
+ * 2026-02-30, which `Date.parse` would otherwise roll over to 2 March.
+ */
+const dayNumberOf = (day: string): number | null => {
+  if (!dayPattern.test(day)) return null
+  const time = Date.parse(`${day}T00:00:00Z`)
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== day) return null
+  return time / millisecondsPerDay
+}
+
+// An ISO 8601 time with its zone ("Z" or "+04:00"). Without a zone the instant depends on the phone's clock settings,
+// so such a value is not trusted.
+const zonedTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
+
+/** The save time as an instant; a missing zone or unreadable value ranks below every valid one. */
+const savedAtTime = (savedAt: string): number => {
+  const time = zonedTimePattern.test(savedAt) ? Date.parse(savedAt) : Number.NaN
   return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time
 }
 
+type DatedReading = { reading: StoredHealthReading; day: number; savedAt: number }
+
+const compareIds = (a: string, b: string): number => {
+  if (a === b) return 0
+  return a > b ? 1 : -1
+}
+
 /** Positive when `a` is later: `measuredOn`, then `savedAt`, then record ID (a fixed order, so the result is stable). */
-const compareLatest = (a: StoredHealthReading, b: StoredHealthReading): number =>
-  dayNumber(a.measuredOn) - dayNumber(b.measuredOn) ||
-  savedAtTime(a) - savedAtTime(b) ||
-  (a.id === b.id ? 0 : a.id > b.id ? 1 : -1)
+const compareLatest = (a: DatedReading, b: DatedReading): number =>
+  a.day - b.day || a.savedAt - b.savedAt || compareIds(a.reading.id, b.reading.id)
 
-const counts = (reading: StoredHealthReading, today: string): boolean =>
-  !reading.deleted && !Number.isNaN(dayNumber(reading.measuredOn)) && dayNumber(reading.measuredOn) <= dayNumber(today)
+/** Live readings with a real measured date on or before `today`, with their day and save time worked out once. */
+const countedReadings = (readings: readonly StoredHealthReading[], today: number): DatedReading[] =>
+  readings.flatMap((reading) => {
+    const day = dayNumberOf(reading.measuredOn)
+    if (reading.deleted || day === null || day > today) return []
+    return [{ reading, day, savedAt: savedAtTime(reading.savedAt) }]
+  })
 
-const latestFor = (component: HealthNumberComponent, readings: readonly StoredHealthReading[], today: string) =>
+const latestFor = (component: HealthNumberComponent, readings: readonly DatedReading[]): DatedReading | null =>
   readings
-    .filter((reading) => componentByMarker[reading.marker] === component && counts(reading, today))
-    .reduce<StoredHealthReading | null>((latest, reading) => (latest && compareLatest(latest, reading) >= 0 ? latest : reading), null)
+    .filter(({ reading }) => componentByMarker[reading.marker] === component)
+    .reduce<DatedReading | null>((latest, dated) => (latest && compareLatest(latest, dated) >= 0 ? latest : dated), null)
 
 // No averaging and no "best of": only the chosen reading's own target answer is used. The 365-day window is applied by
 // the engine (`healthNumbers.validDays`), so a latest reading that is too old leaves the component unmeasured.
-const toInput = (reading: StoredHealthReading | null, today: string): HealthNumberInput | null =>
-  reading ? { measuredDaysAgo: dayNumber(today) - dayNumber(reading.measuredOn), inTargetRange: reading.inTargetRange } : null
+const toInput = (latest: DatedReading | null, today: number): HealthNumberInput | null =>
+  latest ? { measuredDaysAgo: today - latest.day, inTargetRange: latest.reading.inTargetRange } : null
 
 /**
  * The health numbers input for `calculateScore`: per component, the single latest live reading across its markers,
- * measured on or before `today` (the check-in day, `checkInDayFor`). Deleted readings and readings dated after
- * `today` are ignored.
+ * measured on or before `today` (the check-in day, `checkInDayFor`). Deleted readings, readings dated after `today`
+ * and readings with an impossible `measuredOn` are ignored. `savedAt` must carry its time zone; one without ranks
+ * below every reading that has one. Throws a RangeError when `today` is not a real "YYYY-MM-DD" date, because a bad
+ * day would otherwise leave every component silently unmeasured.
  */
 export const latestHealthNumbers = (
   readings: readonly StoredHealthReading[],
   today: string,
   options: LatestHealthNumbersOptions = {},
-): NonNullable<ScoringInput['healthNumbers']> => ({
-  bloodPressure: toInput(latestFor('bloodPressure', readings, today), today),
-  bloodSugar: options.bloodSugarLeftOut ? null : toInput(latestFor('bloodSugar', readings, today), today),
-  cholesterol: toInput(latestFor('cholesterol', readings, today), today),
-  bloodSugarLeftOut: options.bloodSugarLeftOut ?? false,
-})
+): NonNullable<ScoringInput['healthNumbers']> => {
+  const todayNumber = dayNumberOf(today)
+  if (todayNumber === null) throw new RangeError(`latestHealthNumbers: today must be a real YYYY-MM-DD date, got "${today}"`)
+  const counted = countedReadings(readings, todayNumber)
+  return {
+    bloodPressure: toInput(latestFor('bloodPressure', counted), todayNumber),
+    bloodSugar: options.bloodSugarLeftOut ? null : toInput(latestFor('bloodSugar', counted), todayNumber),
+    cholesterol: toInput(latestFor('cholesterol', counted), todayNumber),
+    bloodSugarLeftOut: options.bloodSugarLeftOut ?? false,
+  }
+}

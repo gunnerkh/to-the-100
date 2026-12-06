@@ -179,10 +179,10 @@ For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and ch
 
 **Which reading counts.** From Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) (6 Dec 2026). Only dates and the person's own target answer decide which reading counts; the value is never read (principle 4). **(provisional: open item 11)**
 - **"One component, one reading."** HbA1c and fasting glucose share blood sugar; LDL and non-HDL share cholesterol. Each component uses the single latest reading "across both markers". "Neither marker outranks the other."
-- **Latest** is the latest `measured_on` (the date on the report or the date entered). On a tie, the latest `saved_at` wins (several readings on one day, or HbA1c and fasting glucose from one report). If both tie, a fixed order by record ID decides, so the result is stable.
+- **Latest** is the latest `measured_on` (the date on the report or the date entered). On a tie, the latest `saved_at` wins (several readings on one day, or HbA1c and fasting glucose from one report). If both tie (for example, two markers from one report saved together), a fixed order by record ID decides.
 - **"No averaging and no 'best of'."** Same-day blood pressure readings are not averaged. Only the target answer saved with the chosen reading is used, even if an older reading had "Yes".
 - **Window:** a reading counts from its `measured_on` until 365 days later, judged against the check-in day (section 5). After that the component is unmeasured; older readings are older still, so none of them counts.
-- **Never counted:** deleted readings, and a reading dated after the check-in day (possible only at a time-zone edge; it counts from its own day). With "Leave blood sugar out of my score" on, blood sugar is unmeasured whatever readings exist.
+- **Never counted:** deleted readings, a reading with an impossible date (such as 30 February), and a reading dated after the check-in day (possible only at a time-zone edge; it counts from its own day). With "Leave blood sugar out of my score" on, blood sugar is unmeasured whatever readings exist.
 - Typed, lab-photo and Health readings, and confirm-band readings saved with "Yes, save it", all count the same way.
 - `core-scoring` builds the input with `latestHealthNumbers(readings, today, { bloodSugarLeftOut })`, where `today` is `checkInDayFor(now)`. Test cases 20-22.
 
