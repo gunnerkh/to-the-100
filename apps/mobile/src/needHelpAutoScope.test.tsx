@@ -17,6 +17,14 @@ const sourceFiles = (directory: string): string[] =>
     return /\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name) ? [path] : []
   })
 
+// A barrel file only re-exports (`export { … } from './x'`, `export * from './x'`, on one line or several); it
+// can't call anything, so it is not a "user". Anything else left in the file makes it a user.
+const isBarrel = (path: string): boolean =>
+  readFileSync(path, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    .replace(/export\s+(type\s+)?(\{[^}]*\}|\*)\s+from\s+'[^']+';?/g, '')
+    .trim() === ''
+
 const filesUsing = (pattern: RegExp): string[] =>
   sourceFiles(sourceRoot)
     .filter((path) => pattern.test(readFileSync(path, 'utf8')))
@@ -24,15 +32,16 @@ const filesUsing = (pattern: RegExp): string[] =>
     .sort()
 
 describe('the automatic Need help sheet is wired only to typed or spoken text (T4, T5)', () => {
-  it('only the shared hook calls the self-harm matcher', () => {
-    expect(filesUsing(/\bhasSelfHarmLanguage\b/)).toEqual(['hooks/useAutoHelpSheet.ts'])
+  it('only the shared hook imports anything from core-self-harm-check or names the matcher', () => {
+    expect(filesUsing(/core-self-harm-check|\bhasSelfHarmLanguage\b/)).toEqual(['hooks/useAutoHelpSheet.ts'])
   })
 
   // Snap ("Type it", "Say it") and onboarding screen 1 ("Something else") are the two free-text places (need-help 4.1).
   // A new user of the hook must be a free-text field, added here with its own test (PR checklist, SH-M8).
   it('only Snap and onboarding "Something else" use the hook and the sheet', () => {
     const users = filesUsing(/\buseAutoHelpSheet\b|<AutoHelpSheet\b/).filter(
-      (path) => !path.startsWith('hooks/') && !path.startsWith('components/NeedHelpScreen/') && !path.endsWith('index.ts'),
+      (path) =>
+        path !== 'hooks/useAutoHelpSheet.ts' && !path.startsWith('components/NeedHelpScreen/') && !isBarrel(join(sourceRoot, path)),
     )
     expect(users).toEqual(['components/OnboardingSteps/WelcomeStep.tsx', 'components/SnapScreen/SnapScreen.tsx'])
   })
@@ -75,5 +84,19 @@ describe('T4: "Very low" mood every day for 14 days', () => {
     expect(screen.queryByTestId('needHelp.screen')).toBeNull()
     expect(screen.queryByTestId('needHelp.auto.line')).toBeNull()
     expect(onNeedHelp).not.toHaveBeenCalled()
+  })
+
+  it('the manual "Need help?" link on the mood card still opens Need help after a "Very low" answer', async () => {
+    const { Providers } = setUpCheckIn({ records: [checkInRecord(day(1), { mood: 1, doneAt: 'done' })] })
+    const onNeedHelp = jest.fn()
+    await render(
+      <Providers>
+        <CheckInSheet onClose={jest.fn()} onNeedHelp={onNeedHelp} />
+      </Providers>,
+    )
+    await screen.findByTestId('checkIn.footer.done')
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.1'))
+    await fireEvent.press(screen.getByTestId('checkIn.mood.needHelp'))
+    expect(onNeedHelp).toHaveBeenCalledTimes(1)
   })
 })

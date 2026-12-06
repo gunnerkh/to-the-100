@@ -192,6 +192,14 @@ describe('findNotificationProblems (RF-43)', () => {
     ['en', 'Your 20-second check-in is ready.', 'number'],
     ['ja', '準備ができました！', 'exclamation'],
     ['ja', '３日目の準備ができました。', 'number'],
+    ['ja', '三日目の準備ができました。', 'number'],
+    ['ja', '一週間のふりかえりをどうぞ。', 'number'],
+    ['ja', '百点を目指しましょう。', 'number'],
+    ['ja', '千歩あるきましょう。', 'number'],
+    ['en', 'Your check-in is ready. Tap to open.', 'twoSentences'],
+    ['az', 'Qeydiniz hazırdır. Açmaq üçün toxunun.', 'twoSentences'],
+    ['ja', '準備ができました。どうぞ。', 'twoSentences'],
+    ['ja', '準備ができました.どうぞ。', 'twoSentences'],
     ['en', 'Your check-in is ready!', 'exclamation'],
     ['en', 'Your check-in is ready \u{1F44B}.', 'emoji'],
     ['en', 'Your check-in is ready when you are', 'noFullStop'],
@@ -200,6 +208,21 @@ describe('findNotificationProblems (RF-43)', () => {
     ['ja', '準備ができたら、今日のチェックをどうぞ。いつでも大丈夫です、ゆっくりどうぞ。', 'tooLong'],
   ] as const)('%s "%s": %s', (language, message, rule) => {
     expect(rulesOf(language, message, topicTermsFor(language, []), true)).toContain(rule)
+  })
+
+  it('accepts one sentence: a single full stop at the very end, trailing spaces ignored', () => {
+    expect(rulesOf('en', 'Your check-in is ready when you are. ', topicTermsFor('en', []), true)).toEqual([])
+    expect(rulesOf('ja', '準備ができたら、今日のチェックをどうぞ。', topicTermsFor('ja', []), true)).toEqual([])
+  })
+
+  it('reports every kanji numeral run, not just the first', () => {
+    const numbers = findNotificationProblems('ja', '二日と三日の準備。', topicTermsFor('ja', []), true).filter(
+      (problem) => problem.rule === 'number',
+    )
+    expect(numbers).toEqual([
+      { rule: 'number', match: '二' },
+      { rule: 'number', match: '三' },
+    ])
   })
 
   it('checks a channel name for words, numbers and marks, not for length or a full stop', () => {
