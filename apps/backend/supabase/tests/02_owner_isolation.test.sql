@@ -36,7 +36,7 @@ insert into public.focus (user_id, week_start, pillar, action)
   select id, '2026-11-23', 'activity', 'walk_after_lunch' from u;
 insert into public.score_snapshots (user_id, day, score, measured_count, config_version)
   select id, '2026-11-27', 64, 7, 'v1' from u;
-insert into public.events (user_id, name, occurred_at) select id, 'app_opened', now() from u;
+insert into public.events (user_id, name, occurred_at) select id, 'sync_change_parked', now() from u;
 
 -- Act as B.
 select set_config('request.jwt.claims',
@@ -107,18 +107,18 @@ select lives_ok($$ insert into public.consents (purpose, consent_version, grante
   values ('marketing', 'v1', false, now()) $$, 'a new consent decision is a new row');
 
 -- Events need the product_improvement consent, and stop again when it is withdrawn.
-select throws_ok($$ insert into public.events (name, occurred_at) values ('home_viewed', now()) $$,
+select throws_ok($$ insert into public.events (name, occurred_at) values ('checkin_completed', now()) $$,
   '42501', null, 'no events without product_improvement consent');
 insert into public.consents (purpose, consent_version, granted, decided_at)
   values ('product_improvement', 'v1', true, now() - interval '1 minute');
-select lives_ok($$ insert into public.events (name, occurred_at) values ('home_viewed', now()) $$,
+select lives_ok($$ insert into public.events (name, occurred_at) values ('checkin_completed', now()) $$,
   'events accepted after consent');
 -- Even with consent, a name that is not a lower-case code is rejected by the check constraint.
 select throws_ok($$ insert into public.events (name, occurred_at) values ('Drinks Logged!', now()) $$,
   '23514', null, 'event names must be lower-case codes');
 insert into public.consents (purpose, consent_version, granted, decided_at)
   values ('product_improvement', 'v1', false, now());
-select throws_ok($$ insert into public.events (name, occurred_at) values ('home_viewed', now()) $$,
+select throws_ok($$ insert into public.events (name, occurred_at) values ('checkin_completed', now()) $$,
   '42501', null, 'events refused again after withdrawal');
 
 -- Anonymous callers get nothing at all.

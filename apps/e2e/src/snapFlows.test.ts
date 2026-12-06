@@ -248,7 +248,6 @@ const expectedTexts: Record<string, { language: SupportedLanguage; texts: (t: T)
     texts: (t) => [
       t('snap.title.voice'),
       t('snap.transcript', { text: 'Lentil soup, bread and a salad' }),
-      t('snap.audioDeleted'),
       t('snap.checkLine', { count: 1 }),
       chip(t, 'Bread', true, t('snap.item.noGroup')),
       t('snap.sayAgain'),

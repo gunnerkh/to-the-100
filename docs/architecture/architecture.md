@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -531,7 +531,14 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 - **Stored as entered, in the person's unit.** Never converted on save; display as entered (ruling 1). Keyboard dictation is `manual`.
 - Server and phone refuse the structural mistakes: a unit that doesn't belong to the type, a diastolic not below the systolic, a future date (server: `measured_on <= current_date + 1`, for phones ahead of UTC), a live reading without the target answer (ruling 5: asked with every reading).
 - `saved_at`: the phone's save time, for the export's "date saved" (ruling 6). `updated_at` can't serve, it moves on every edit.
-- No natural key: several readings a day are fine; the latest per number scores (scoring spec 6.5, unchanged).
+- No natural key: several readings a day are fine; one reading per component scores (scoring spec 6.5, "Which reading counts").
+
+**From stored readings to the score (RF-27, 6 Dec 2026; Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses)).** `core-scoring` exports `latestHealthNumbers(readings, today, { bloodSugarLeftOut })`. It returns the `healthNumbers` input for `calculateScore`, so the choice lives in one place, next to the engine.
+- Input: `StoredHealthReading` = `{ id, marker, measuredOn, savedAt, inTargetRange, deleted? }`, with no value field (the engine never reads the value). `today` is the check-in day, `checkInDayFor(now)` (RF-26).
+- Per component, the single latest live reading across both of its markers wins: latest `measuredOn`, then latest `savedAt` (compared as instants), then the higher record ID. No averaging, no "best of"; only that reading's own target answer counts. Deleted readings, readings dated after `today` and impossible dates (2026-02-30) are skipped. The 365-day window stays in the engine (`healthNumbers.validDays`). With the leave-out flag, blood sugar is `null`. A `today` that isn't a real `YYYY-MM-DD` date throws a `RangeError`: a bad day must fail loudly, not make every component unmeasured.
+- **`savedAt` must carry its time zone** (`Z` or `+04:00`, as `toISOString()` and the server's `timestamptz` give). Without one the instant depends on the phone's clock settings, so the engine ranks a zone-less or unreadable `savedAt` below every valid one (test in `latestHealthNumbers.test.ts`). The repository sends what it stored: the phone's own saves use `toISOString()`, and pulled rows keep the server's `timestamptz` text. It should normalise a pulled value to `toISOString()` when it stores it (raised on #230), so the history list's text sort matches.
+- The phone's `healthNumbersRepository` maps rows to this shape: `number_type` to `marker`, and `not_sure` to `notSure`. The mapping lives in the repository so `core-scoring` keeps its own vocabulary and doesn't depend on `core-health-numbers`. Trade-off: one small mapping to keep in step, tested where it is written.
+- Owners: Hirao (the function and spec 6.5, this PR); Gunduz (the repository mapping); Sulaman (the call site that builds the score input), about 0.25 day each, with round 27.
 
 **`health_number_settings`**: one live row per user (natural key `{}`, like `tobacco`; a second phone's first row is rekeyed onto it). `blood_sugar_left_out` with `blood_sugar_left_out_on` (HN8, ruling 9: **no reason column**, by design), and `glucose_unit`, `hba1c_unit`, `cholesterol_unit` (the remembered unit per number; null means the market default). In `core-scoring` the old `hasDiabetes` input is now `bloodSugarLeftOut` (same behaviour: the component is unmeasured, never zero).
 
@@ -999,11 +1006,11 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 
 ### 7.4 Safety and quality
 - Inputs are treated as data, never as instructions; the model has no tools.
-- Self-harm language in transcripts or typed text is detected on the phone with a keyword and phrase list per language (reviewed by the mental-health advisor) and opens the Need help screen; the AI is not relied on for this. How the check works for Azerbaijani and Japanese, and where it lives: 7.5.
+- Self-harm language in transcripts or typed text is detected on the phone with a keyword and phrase list per language (reviewed by the mental-health advisor) and opens the Need help screen; the AI is not relied on for this. How the check works for every language (English, Azerbaijani, Japanese and Russian), and where it lives: 7.5.
 - AI evaluation set: at least 200 local meal photos and 100 voice samples per language, run on every model or prompt change. Launch bar: 85% food-group accuracy.
 - Vendor chosen after the accuracy and cost spike; candidates must support EU (or Japan) regions, no training on inputs and a signed DPA.
 
-### 7.5 Self-harm check: Azerbaijani and Japanese (4 Dec 2026, round 26, Hirao)
+### 7.5 Self-harm check: one package for every language (EN, AZ, JA, RU) (4 Dec 2026, round 26, Hirao; updated 6 Dec 2026)
 
 Answers Seima's Q8 and AQ10-AQ11 ([AZ/JA draft, section 1](../localisation/self-harm-phrases-azja-draft-2026-12-04.md#1-answer-to-q8-how-matching-should-work-for-az-and-ja)). The English rules stay as they are ([English draft, section 2](../compliance/self-harm-phrases-draft-2026-12-04.md)): explicit phrases only, no fuzzy matching, no negation logic, no AI, no word-splitting library, every shipped list runs on every input whatever the app language, and the one public function answers only `true` or `false` and logs, stores and sends nothing. What the lists say is Dr. Fatima's and the advisor's call; this section is only how the code reads them.
 
@@ -1013,7 +1020,7 @@ Answers Seima's Q8 and AQ10-AQ11 ([AZ/JA draft, section 1](../localisation/self-
 
 | Path | Lists | Unit of matching |
 |---|---|---|
-| Latin | English, Azerbaijani, and the Japanese romaji rows (JM90-JM91 move into the Latin rows) | Whole tokens in a row; a token ending in `*` matches by prefix (3) |
+| Latin | English, Azerbaijani, Russian (Cyrillic letters kept as letters, Dr. Fatima's RU draft 2.1), and the Japanese romaji rows (JM90-JM91 move into the Latin rows) | Whole tokens in a row; a token ending in `*` matches by prefix (3) |
 | Japanese | Japanese | Substring inside one unbroken stretch (4) |
 
 #### 2. Latin path: the clean-up
@@ -1098,15 +1105,22 @@ packages/core-self-harm-check/
 Public API (named exports, `type` not `interface`):
 
 ```ts
-export type SelfHarmListLanguage = 'en' | 'az' | 'ja'
+export type SelfHarmListLanguage = 'en' | 'az' | 'ja' | 'ru'
 export type SelfHarmListStatus = 'draft' | 'approved'
 export const hasSelfHarmLanguage: (text: string) => boolean
+export const selfHarmListLanguages: readonly SelfHarmListLanguage[]
 export const selfHarmListStatuses: Readonly<Record<SelfHarmListLanguage, SelfHarmListStatus>>
+export const selfHarmListsNeedingNativeReview: Readonly<Record<SelfHarmListLanguage, boolean>>
+// The package's half of the release gate (7): null, or a message naming the languages that are drafts or unreviewed.
+export const selfHarmListsReleaseProblem: (
+  statuses?: Readonly<Record<SelfHarmListLanguage, SelfHarmListStatus>>,
+  needingNativeReview?: Readonly<Record<SelfHarmListLanguage, boolean>>,
+) => string | null
 // For the development-time collision tool only: each row's ID and its normalised form (and copy, for JA).
 export const selfHarmRowsForReview: () => readonly SelfHarmReviewRow[]
 ```
 
-The test sets stay inside the package as test files; they are not exported and never ship. `apps/mobile` keeps `useAutoHelpSheet`, the sheet and the release gate, and imports only `hasSelfHarmLanguage` and `selfHarmListStatuses`. The release test's "the matcher imports only its list" string check is replaced by the boundary rule plus one check that `src/` has no `console.`, `fetch(`, storage or analytics call.
+The test sets stay inside the package as test files; they are not exported and never ship. `apps/mobile` keeps `useAutoHelpSheet`, the sheet and the release gate, and imports only `hasSelfHarmLanguage` (in `useAutoHelpSheet`), `selfHarmListsReleaseProblem` (in `release/selfHarmListGate.ts`) and `selfHarmListLanguages` (in the release test, to check every app language has a list). It no longer reads `selfHarmListStatuses` itself (RF-01, #219). The release test's "the matcher imports only its list" string check is replaced by the boundary rule plus one check that `src/` has no `console.`, `fetch(`, storage or analytics call.
 
 #### 6. The collision check: development time only
 
@@ -1127,9 +1141,12 @@ One small unit test with a 20-word fixture runs in CI so the tool doesn't silent
 
 #### 7. Release status per language
 
-- `selfHarmListStatuses` holds one status per language: `{ en: 'draft', az: 'draft', ja: 'draft' }` today. Only the advisor's written sign-off for that language (name and date in the compliance file) changes one to `approved`, in its own PR.
-- **The shipped languages are the app's languages** (`supportedLanguages` from `core-i18n`). Every shipped language must have a list; there's no build without one, because an Azerbaijani user with no AZ list would get no check at all.
-- The gate (`selfHarmListReleaseProblem`, Sulaman's #190) changes to: a preview or production build fails if **any** shipped language has no list or a `draft` list, and the message names the languages. Local and development builds may use drafts, as now.
+- `selfHarmListStatuses` holds one status per language: `{ en: 'draft', az: 'draft', ja: 'draft', ru: 'draft' }` today. Only the advisor's written sign-off for that language (name and date in the compliance file) changes one to `approved`, in its own PR.
+- **Native review.** `selfHarmListsNeedingNativeReview` marks the lists written without a native speaker: `{ en: false, az: true, ja: true, ru: true }` today (Seima's AZ and JA drafts, Dr. Fatima's RU draft). A language leaves it only when its native reviewer has checked the list, in its own PR; a list still marked can't be `approved` (unit test).
+- **Every list ships.** Every list runs on every input, so all four are in every build, whatever the app language. The app's languages (`supportedLanguages` from `core-i18n`) must each have a list (`selfHarmListLanguages`; release test), because a user whose language has no list would get no check at all.
+- **The gate has two halves.**
+  - The package: `selfHarmListsReleaseProblem()` returns `null` only when every list is `approved` **and** none still needs native review; otherwise a message naming the draft languages and the unreviewed ones.
+  - The app: `selfHarmListReleaseProblem(variant, listsProblem)` in `apps/mobile/release/selfHarmListGate.ts`, with `listsProblem` defaulting to the package's answer. A preview or production build fails on any non-null `listsProblem` and passes the package's message on; local and development builds may use drafts and unreviewed lists, as before. The variant rule stays in the app; which lists are ready stays in the package.
 - An `approved` list also needs its test sets at the size need-help 4.4 H2 asks for (at least 200 explicit statements and 300 idioms and near-misses). The release check counts them and fails if an approved language has fewer, and the package tests enforce 100% matches and at most 2% idiom triggers per language.
 - The draft AZ and JA rows go into the package now, marked `draft`, so the code and Malik's tests can run against them. They change only when Seima updates the rows after the native reviewers.
 

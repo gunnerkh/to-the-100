@@ -39,8 +39,6 @@ env:
     id: snap.confirm.transcript
 - assertVisible:
     text: '“Lentil soup, bread and a salad”'
-- assertVisible:
-    text: 'Audio deleted after reading\.'
 - assertNotVisible:
     id: snap.confirm.thumbnail
 - assertVisible:
