@@ -142,7 +142,11 @@ const spec: SyncedTableSpec<HealthNumberRow, HealthNumberRowSyncRecord> = {
 }
 
 export type HealthNumbersRepository = SyncedTable<HealthNumberRowSyncRecord> & {
-  /** The live readings, of one number or all, newest measurement first (then newest saved). */
+  /**
+   * The live readings, of one number or all, for the history list: newest measurement first, then newest saved, then
+   * id (so equal times still have one fixed order on every phone). Scoring uses `latestHealthNumbers`, never
+   * `listReadings()[0]`: the first row here is a display order, not the scoring rule.
+   */
   listReadings: (numberType?: HealthNumberRowType) => Promise<HealthNumberRecord[]>
   /**
    * Stores a new reading with a new id and queues the insert in the same transaction. `savedAt` is `updatedAt`. Returns
@@ -173,7 +177,7 @@ export const createHealthNumbersRepository = (db: SqlDatabase, { onRecordChanged
     const filter = numberType === undefined ? { sql: '', values: [] } : { sql: ' AND number_type = ?', values: [numberType] }
     const rows = await db.getAll<LiveHealthNumberRow>(
       `SELECT ${selectColumns} FROM health_numbers WHERE deleted = 0${filter.sql}
-       ORDER BY measured_on DESC, saved_at DESC, updated_at DESC, id`,
+       ORDER BY measured_on DESC, saved_at DESC, id DESC`,
       filter.values,
     )
     return rows.map(toRecord)

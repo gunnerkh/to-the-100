@@ -26,8 +26,8 @@ export type HealthNumberWireSource = (typeof healthNumberWireSources)[number]
 export const targetRangeWireAnswers = ['yes', 'no', 'not_sure'] as const
 export type TargetRangeWireAnswer = (typeof targetRangeWireAnswers)[number]
 
-/** The server's `health_numbers_unit_for_type_check`. */
-const unitsForType: Readonly<Record<HealthNumberWireType, readonly HealthNumberWireUnit[]>> = {
+/** The server's `health_numbers_unit_for_type_check`. Exported for the drift guard against core-health-numbers. */
+export const unitsForType: Readonly<Record<HealthNumberWireType, readonly HealthNumberWireUnit[]>> = {
   blood_pressure: ['mmHg'],
   hba1c: ['percent', 'mmol/mol'],
   fasting_glucose: ['mmol/L', 'mg/dL'],
@@ -81,6 +81,16 @@ const dayOrNull = (value: unknown): string | null => {
   return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value ? value : null
 }
 
+/**
+ * A save time as one canonical ISO string (`...Z`, milliseconds), or null if it can't be read. Postgres sends
+ * `+00:00`; the phone writes `Z`. Normalising on pull keeps string comparisons and sorting on `saved_at` correct.
+ */
+const isoTimeOrNull = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null
+  const time = Date.parse(value)
+  return Number.isNaN(time) ? null : new Date(time).toISOString()
+}
+
 const positiveNumberOrNull = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 
@@ -100,7 +110,7 @@ const metadata = (record: SyncRecord): SyncMetadataFields => ({
  * A pulled (or push-returned) `health_numbers` row to the wire record. Returns null, so the row is not stored, for a
  * live row the phone's table would refuse: an unknown type, unit, source or answer (a newer app's), a unit that doesn't
  * belong to the type, a missing or non-positive value, a diastolic on a non-blood-pressure type or one not below the
- * systolic, or a malformed date. A tombstone is returned with no content, whatever it carries. Unknown fields are
+ * systolic, or a malformed date. `savedAt` comes back as `...Z` ISO time, or null if unreadable. A tombstone is returned with no content, whatever it carries. Unknown fields are
  * ignored. The value is never converted or rounded.
  */
 export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRecord | null => {
@@ -139,7 +149,7 @@ export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRe
     measuredOn,
     inTargetRange,
     source,
-    savedAt: typeof savedAt === 'string' ? savedAt : null,
+    savedAt: isoTimeOrNull(savedAt),
   }
 }
 

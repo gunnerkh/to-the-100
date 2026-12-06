@@ -68,6 +68,9 @@ importers:
       '@tothe100/core-ai-extraction':
         specifier: workspace:*
         version: link:../../packages/core-ai-extraction
+      '@tothe100/core-health-numbers':
+        specifier: workspace:*
+        version: link:../../packages/core-health-numbers
       '@tothe100/core-i18n':
         specifier: workspace:*
         version: link:../../packages/core-i18n

@@ -35,7 +35,8 @@ exception when others then
 end;
 $$;
 
--- The measured date is five days before the server's today, so the "not in the future" check holds on any CI clock.
+-- The measured date (and the "left out" date) is five days before the server's today, so the "not in the future"
+-- checks hold on any CI clock.
 create temporary table fixture on commit drop as select to_char(current_date - 5, 'YYYY-MM-DD') as measured_on;
 grant select on fixture to authenticated;
 
@@ -51,10 +52,12 @@ insert into pushes values ('reading', public.sync_push('health_numbers', jsonb_b
     'value_secondary', 82, 'unit', 'mmHg', 'measured_on', (select measured_on from fixture),
     'in_target_range', 'not_sure', 'source', 'manual', 'saved_at', '2026-12-05T09:00:00Z', 'deleted', false,
     'device_id', 'phone-a'))), 0));
-insert into pushes values ('settings', public.sync_push('health_number_settings', $$[{"op": "insert", "record": {
-  "id": "e2300000-0000-0000-0000-000000000011", "blood_sugar_left_out": true, "blood_sugar_left_out_on": "2026-12-05",
-  "glucose_unit": "mg/dL", "hba1c_unit": null, "cholesterol_unit": null, "deleted": false,
-  "device_id": "phone-a"}}]$$::jsonb, 0));
+insert into pushes values ('settings', public.sync_push('health_number_settings', jsonb_build_array(jsonb_build_object(
+  'op', 'insert', 'record', jsonb_build_object(
+    'id', 'e2300000-0000-0000-0000-000000000011', 'blood_sugar_left_out', true,
+    'blood_sugar_left_out_on', (select measured_on from fixture),
+    'glucose_unit', 'mg/dL', 'hba1c_unit', null, 'cholesterol_unit', null, 'deleted', false,
+    'device_id', 'phone-a'))), 0));
 select is(
   (select jsonb_array_length(result -> 'accepted') from pushes where name = 'reading')
     + (select jsonb_array_length(result -> 'accepted') from pushes where name = 'settings'),
@@ -87,9 +90,10 @@ select is(
   'the pulled reading keeps the save time phone A sent (export "date saved")');
 select is(
   (public.sync_pull('health_number_settings', null, 100, 0) -> 'records' -> 0) - 'updated_at',
-  '{"id": "e2300000-0000-0000-0000-000000000011", "blood_sugar_left_out": true,
-    "blood_sugar_left_out_on": "2026-12-05", "glucose_unit": "mg/dL", "hba1c_unit": null, "cholesterol_unit": null,
-    "deleted": false, "device_id": "phone-a"}'::jsonb,
+  jsonb_build_object(
+    'id', 'e2300000-0000-0000-0000-000000000011', 'blood_sugar_left_out', true,
+    'blood_sugar_left_out_on', (select measured_on from fixture), 'glucose_unit', 'mg/dL', 'hba1c_unit', null,
+    'cholesterol_unit', null, 'deleted', false, 'device_id', 'phone-a'),
   'phone B pulls the settings row: the flag, its date and the units, no reason and no user_id');
 
 -- Phone A deletes the health information; phone B has not seen it ------------------------------------------------------

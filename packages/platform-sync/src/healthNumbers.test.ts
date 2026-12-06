@@ -62,14 +62,21 @@ describe('toHealthNumberSyncRecord', () => {
       measuredOn: '2026-12-01',
       inTargetRange: 'not_sure',
       source: 'manual',
-      savedAt: '2026-12-05T09:00:00+00:00',
+      savedAt: '2026-12-05T09:00:00.000Z',
     })
+  })
+
+  it('normalises the save time: +00:00 comes out as Z, and an unreadable time as null', () => {
+    expect(toHealthNumberSyncRecord(reading({ savedAt: '2026-12-05T11:00:00+02:00' }))?.savedAt).toBe('2026-12-05T09:00:00.000Z')
+    expect(toHealthNumberSyncRecord(reading({ savedAt: '2026-12-05T09:00:00+00:00' }))?.savedAt).toBe('2026-12-05T09:00:00.000Z')
+    expect(toHealthNumberSyncRecord(reading({ savedAt: 'not a time' }))?.savedAt).toBeNull()
+    expect(toHealthNumberSyncRecord(reading({ savedAt: 42 }))?.savedAt).toBeNull()
   })
 
   it('round-trips to the server column names, with no user_id and nothing converted', () => {
     const record = toHealthNumberSyncRecord(fromWireRecord(pulledReading))
     expect(record).not.toBeNull()
-    expect(toWireRecord(record as HealthNumberSyncRecord)).toEqual(pulledReading)
+    expect(toWireRecord(record as HealthNumberSyncRecord)).toEqual({ ...pulledReading, saved_at: '2026-12-05T09:00:00.000Z' })
   })
 
   it('keeps a reading in its own unit: 97 mg/dL stays 97 mg/dL, 6.1 percent stays 6.1 percent', () => {

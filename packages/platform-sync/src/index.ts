@@ -96,6 +96,7 @@ export {
   targetRangeWireAnswers,
   toHealthNumberSettingsSyncRecord,
   toHealthNumberSyncRecord,
+  unitsForType,
 } from './healthNumbers'
 export type {
   HealthNumberSettingsSyncRecord,

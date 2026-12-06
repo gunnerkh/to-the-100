@@ -11,8 +11,9 @@ import { appPullTables, healthEraseSyncTables, localOnlyRecordTables } from './a
  * Local tables that hold no records of their own to sync, with the reason. Adding a table here needs a reviewer.
  * - `onboarding_state`: the onboarding answers in progress; the finished answers live in their own tables.
  * - `weekly_review_state`: when the review was last shown and dismissed, this phone only.
- * - `profile`: not synced yet; the sign-out note (architecture 5.3.3) counts it with the settings the person sets once.
- *   Hirao to confirm (RF-20 PR): if it should sync or be counted, it moves to one of the two lists.
+ * - `profile`: exempt for now (Hirao, RF-20 PR review). It will sync later under its own register row, which Kataoka
+ *   adds; that change moves it to `appPullTables`. Until then the sign-out note (architecture 5.3.3) counts it with
+ *   the settings the person sets once.
  */
 const notRecordTables: ReadonlySet<string> = new Set(['onboarding_state', 'weekly_review_state', 'profile'])
 

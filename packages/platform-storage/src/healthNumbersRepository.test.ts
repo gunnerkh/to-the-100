@@ -93,6 +93,14 @@ describe('createHealthNumbersRepository', () => {
     expect((await readings.listReadings('fasting_glucose')).map(({ id }) => id)).toEqual(['hn-1'])
   })
 
+  it('orders same-day readings by save time, then by id, so every phone shows one order', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(bloodPressure, options(at))
+    await readings.insertReading({ ...bloodPressure, value: 131 }, options(later))
+    await readings.insertReading({ ...bloodPressure, value: 133 }, options(at))
+    expect((await readings.listReadings()).map(({ id }) => id)).toEqual(['hn-2', 'hn-3', 'hn-1'])
+  })
+
   it('an edit keeps the first save time and queues an update', async () => {
     const readings = createHealthNumbersRepository(db)
     await readings.insertReading(bloodPressure, options())
