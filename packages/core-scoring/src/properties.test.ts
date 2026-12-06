@@ -130,7 +130,7 @@ const unmeasuredInputs: { [K in UnmeasurableKey]: fc.Arbitrary<NonNullable<Scori
   }),
   healthNumbers: fc.record({
     bloodPressure: maybe(fc.record({ measuredDaysAgo: within(366, 800), inTargetRange: fc.constant('yes' as const) })),
-    bloodSugar: maybe(healthNumber), // never scored when left out (HN8)
+    bloodSugar: maybe(healthNumber), // never scored when left out (HN8, spec test 19)
     cholesterol: fc.constant(null),
     bloodSugarLeftOut: fc.constant(true),
   }),
