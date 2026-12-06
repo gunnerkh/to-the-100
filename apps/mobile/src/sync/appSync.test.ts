@@ -8,8 +8,11 @@ import {
   createSyncStateRepository,
   createUserSettingsRepository,
   createWeeklyReviewStateRepository,
+  healthRevealingEventNames,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { countUnsyncedChanges, type RpcCaller } from '@tothe100/platform-sync'
 import { createMealLogStore } from '../mealLogStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
@@ -22,6 +25,7 @@ import {
   onAnyTableChanged,
   parkedEventName,
   parkedEvents,
+  productEventNames,
   readSyncedProvider,
   weeklyReviewSyncTables,
   type AppSyncDependencies,
@@ -449,6 +453,74 @@ describe('createAppSync', () => {
 
     expect((await createSyncOutboxRepository(db).pendingIds('events')).size).toBe(0)
     expect((await createSyncOutboxRepository(db).peek(10)).length).toBe(0)
+  })
+})
+
+describe('product events (RF-22)', () => {
+  // recordEvent asks the scheduler for a pass; stop each sync so no timer outlives the test.
+  const opened: Awaited<ReturnType<typeof open>>[] = []
+  const openTracked = async (overrides: Partial<AppSyncDependencies> = {}) => {
+    const sync = await open(overrides)
+    opened.push(sync)
+    return sync
+  }
+  afterEach(() => {
+    opened.splice(0).forEach((sync) => sync.stop())
+  })
+  const queuedEvents = async () => (await createSyncOutboxRepository(db).peek(50)).filter((entry) => entry.table === 'events')
+
+  it('queues a named event with the consent: name, time, app version and device only', async () => {
+    const sync = await openTracked({ allowsProductEvents: async () => true })
+    await sync.recordEvent('checkin_completed')
+
+    const events = await queuedEvents()
+    expect(events).toHaveLength(1)
+    expect(Object.keys(events[0]?.record ?? {}).sort()).toEqual(['appVersion', 'deleted', 'deviceId', 'id', 'name', 'occurredAt', 'updatedAt'])
+    expect(events[0]?.record).toMatchObject({ name: 'checkin_completed', occurredAt: now().toISOString(), deviceId: sync.deviceId })
+  })
+
+  it('queues nothing without the product-improvement consent', async () => {
+    const sync = await openTracked()
+    for (const name of productEventNames) await sync.recordEvent(name)
+    expect(await queuedEvents()).toEqual([])
+  })
+
+  it('sends first_score_seen at most once per install; the others every time', async () => {
+    const sync = await openTracked({ allowsProductEvents: async () => true })
+    await sync.recordEvent('first_score_seen')
+    await sync.recordEvent('first_score_seen')
+    await sync.recordEvent('focus_day_counted')
+    await sync.recordEvent('focus_day_counted')
+    expect((await queuedEvents()).map((entry) => entry.record.name)).toEqual(['first_score_seen', 'focus_day_counted', 'focus_day_counted'])
+  })
+
+  it('never throws: a failed consent read loses the event, not the save', async () => {
+    const sync = await openTracked({
+      allowsProductEvents: async () => {
+        throw new Error('database closed')
+      },
+    })
+    await expect(sync.recordEvent('weekly_review_completed')).resolves.toBeUndefined()
+  })
+
+  it("Hirao's condition: an events push carries the phone's health epoch", async () => {
+    const server = fakeRpc()
+    const sync = await openTracked({ backend: { auth: fakeAuth(), rpc: server.rpc }, allowsProductEvents: async () => true })
+    await sync.recordEvent('checkin_completed')
+    await sync.syncNow()
+    const eventPush = server.pushes.find((push) => push.p_table === 'events') as (PushArgs & { p_health_epoch?: number }) | undefined
+    expect(eventPush?.p_health_epoch).toBe(0)
+    expect(eventPush?.p_records[0]?.record).toMatchObject({ name: 'checkin_completed' })
+  })
+
+  it('the names match the server allow-list and platform-storage, and all five are dropped by the health erase', () => {
+    const migration = readFileSync(
+      join(__dirname, '../../../backend/supabase/migrations/20261220100000_events_allow_list.sql'),
+      'utf8',
+    )
+    const seeded = [...migration.matchAll(/\('([a-z_]+)', (true|false), '/g)].map(([, name, reveals]) => ({ name, reveals }))
+    for (const name of productEventNames) expect(seeded).toContainEqual({ name, reveals: 'true' })
+    expect([...healthRevealingEventNames].sort()).toEqual([...productEventNames].sort())
   })
 })
 

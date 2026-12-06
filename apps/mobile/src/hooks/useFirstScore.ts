@@ -39,6 +39,7 @@ export const useFirstScore = (): FirstScoreState => {
       const input = toScoringInput(answers, { now: services.now(), country: services.region ?? '', health })
       const result = calculateScore(input)
       setState({ status: 'ready', result, firstStep: firstStepPillar(result, input) })
+      services.recordProductEvent?.('first_score_seen')
     }
     void load()
     return () => {

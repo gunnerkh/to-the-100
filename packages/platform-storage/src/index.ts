@@ -27,6 +27,7 @@ export {
   createHealthEraseStore,
   eraseHealthData,
   healthEraseStateKeys,
+  healthRevealingEventNames,
   localHealthTables,
   localTableClasses,
   runPendingVacuum,
