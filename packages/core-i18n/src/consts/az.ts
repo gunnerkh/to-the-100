@@ -240,7 +240,6 @@ export const az: TranslationResource = {
     aiLabel: "Bunu süni intellekt oxuyub. Düzgün olub-olmadığını yoxlayın.",
     checkLine: "Yoxlanmalı: {count, plural, other {#}}",
     photoDeleted: "Şəkil oxunduqdan sonra silindi.",
-    audioDeleted: "Səs yazısı oxunduqdan sonra silindi.",
     photoA11yLabel: "Şəkliniz",
     transcript: "«{text}»",
     section: {

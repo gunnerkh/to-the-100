@@ -240,7 +240,6 @@ export const ja: TranslationResource = {
     aiLabel: "AIが読み取りました。内容が正しいかご確認ください。",
     checkLine: "確認が必要な項目：{count, plural, other {#件}}",
     photoDeleted: "写真は読み取り後に削除されました。",
-    audioDeleted: "音声は読み取り後に削除されました。",
     photoA11yLabel: "読み取った写真",
     transcript: "「{text}」",
     section: {

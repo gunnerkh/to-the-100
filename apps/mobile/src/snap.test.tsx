@@ -446,7 +446,8 @@ describe('voice and drinks (snap-confirm 5; test case 8)', () => {
     await sayTwoBeers()
     expect(screen.getByTestId('snap.confirm.title')).toHaveTextContent('What you told us')
     expect(screen.getByText('“Two beers with friends”')).toBeTruthy()
-    expect(screen.getByText('Audio deleted after reading.')).toBeTruthy()
+    // RF-06: no claim about audio or a recording; the app never had one.
+    expect(screen.getByTestId('snap.confirm.transcript')).not.toHaveTextContent(/audio|recording|deleted/i)
     expect(screen.getByTestId('snap.confirm.item.0')).toHaveTextContent(/Beer × 2/)
     expect(screen.getByText('330 ml each · about 2.6 drinks')).toBeTruthy()
     expect(screen.getByTestId('snap.confirm.item.0.notSure')).toBeTruthy()

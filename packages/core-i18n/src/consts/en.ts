@@ -238,7 +238,6 @@ export const en = {
     aiLabel: "AI read this. Check it looks right.",
     checkLine: "{count, plural, one {# item to check} other {# items to check}}",
     photoDeleted: "Photo deleted after reading.",
-    audioDeleted: "Audio deleted after reading.",
     photoA11yLabel: "Your photo",
     transcript: "“{text}”",
     section: {
