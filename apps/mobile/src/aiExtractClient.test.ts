@@ -25,6 +25,15 @@ describe('ai-extract wire format', () => {
     expect(parseExtractResponse(499, { status: 'cancelled' })).toEqual({ status: 'cancelled' })
   })
 
+  // RF-16 (Hirao on #242): the hidden ceiling answers 200 "try_later". By design, not by the default branch: the same
+  // neutral "couldn't read" as a vendor hiccup, never a limit, never counted.
+  it('maps the hidden ceiling\'s "try_later" to the neutral "couldn\'t read", not a limit', () => {
+    const answer = parseExtractResponse(200, { status: 'try_later', messageKey: 'ai.read.couldNotRead' })
+    expect(answer).toEqual({ status: 'could_not_read', reason: 'unavailable' })
+    expect(answer.status).not.toBe('limit_reached')
+    expect(answer).not.toHaveProperty('counted')
+  })
+
   it('treats anything unexpected as "couldn\'t read", never as a result', () => {
     expect(parseExtractResponse(502, null)).toEqual({ status: 'could_not_read', reason: 'unavailable' })
     expect(parseExtractResponse(403, { status: 'forbidden' })).toEqual({ status: 'could_not_read', reason: 'unavailable' })
