@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createI18n, supportedLanguages } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
-import { appId, extractSubflowFiles, extractTestIds, knownTags, listFlows, listSubflows } from './flows'
+import { appId, extractSubflowFiles, extractTestIds, isRunnableByDefault, knownTags, listFlows, listSubflows, stillPendingFlows } from './flows'
 import { isValidTestId } from './testIds'
 
 // These checks run in `pnpm test` without Maestro or a simulator. They keep the flows consistent with the
@@ -63,6 +63,19 @@ describe('Maestro flows', () => {
   it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s refers only to existing subflows', (_name, flow) => {
     const missing = extractSubflowFiles(flow.text).filter((file) => !existsSync(join(dirname(flow.path), file)))
     expect(missing).toEqual([])
+  })
+
+  // T-RS4 (RF-41): a flow whose screen is on main is not `pending`. The tag is allowed only on the named list.
+  it('are pending only when they are on the still-pending list, each with a reason', () => {
+    const pending = flows.filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)
+    expect(pending).toEqual(Object.keys(stillPendingFlows).sort())
+    for (const [name, reason] of Object.entries(stillPendingFlows)) expect(reason.length, name).toBeGreaterThan(20)
+  })
+
+  it('onboarding-consent-declined.yaml is not pending: declined consent leaving out screens 5-7 is on main', () => {
+    const flow = flows.find((candidate) => candidate.name === 'onboarding-consent-declined.yaml')
+    expect(flow?.tags).toContain('onboarding')
+    expect(flow && isRunnableByDefault(flow)).toBe(true)
   })
 
   it('set LANGUAGE and LOCALE in every flow that launches the app', () => {

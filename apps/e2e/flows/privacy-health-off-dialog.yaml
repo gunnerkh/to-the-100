@@ -11,14 +11,13 @@
 # privacyTestIds.ts) instead of scrolling to the row; the rest stays.
 # Setup: fresh install, then the `sixAreas` seed (health consent on, a number on Home; AI reading off, so no aiLine).
 # The app shows `bodyWithDelete` now (Sulaman, sulaman-delete-screens; health-off-promise.yaml updated with it).
-# PENDING only until a device run; then remove `pending` here, with the other F15 flows (privacyFlows.test.ts).
+# Not pending (T-RS4): the screens are on main and the IDs match apps/mobile/src.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - health-off dialog says the data can be deleted, and the delete row is there
 tags:
   - privacy
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

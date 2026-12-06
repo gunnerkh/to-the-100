@@ -4,13 +4,12 @@
 # `adb shell wm size 1080x2400` and `wm density 480`). After the run a person checks the screenshots in
 # apps/e2e/output/ for cut-off, overlapping or ellipsed words, and Azerbaijani line breaks.
 # The runner (`pnpm e2e`) sets the text size and, on Android, the app language for flows tagged `largeText`.
-# PENDING until F8 lands (IDs: apps/e2e/src/areaTestIds.ts).
+# Not pending (T-RS4): the screens are on main and the IDs match apps/mobile/src.
 appId: com.tothe100.app
 name: Area detail - 200% text, Azerbaijani
 tags:
   - area
   - largeText
-  - pending
 env:
   LANGUAGE: az
   LOCALE: az_AZ
