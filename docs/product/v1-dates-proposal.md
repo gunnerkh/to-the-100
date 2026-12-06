@@ -1,8 +1,8 @@
-# Version 1 target dates: proposal
+# Version 1 target dates
 
 | | |
 |---|---|
-| Status | **Proposal, not decided.** The founder decides the dates as a separate decision (review sprint question 4, Part B; RF-50) |
+| Status | **Decided: decision 72** (founder, 6 Dec 2026: "Yes, set dates"). Review sprint question 4, Part B; RF-50 |
 | Author | Kataoka, 6 Dec 2026 |
 | Based on | [Review meeting](../meetings/2026-12-05-review-meeting.md) section 8 (fix plan, decision 68), [findings register](../process/review-findings-2026-12-05.md), decision 70 (physician hired by 18 Dec), decision 71 (Version 1 cut), decisions 42, 56 and 57, [status](../process/status.md) founder list |
 
