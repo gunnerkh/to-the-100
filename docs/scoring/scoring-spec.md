@@ -183,6 +183,15 @@ For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and ch
   - The input builder passes it as `healthNumbers.bloodSugarLeftOut`. Test case 19.
   - Source: Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) sections 5 and 9 (HN8). It is the rule for internal builds now and becomes final when the advisors sign off open item 8.
 
+**Which reading counts.** From Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) (6 Dec 2026). Only dates and the person's own target answer decide which reading counts; the value is never read (principle 4). **(provisional: open item 11)**
+- **"One component, one reading."** HbA1c and fasting glucose share blood sugar; LDL and non-HDL share cholesterol. Each component uses the single latest reading "across both markers". "Neither marker outranks the other."
+- **Latest** is the latest `measured_on` (the date on the report or the date entered). On a tie, the latest `saved_at` wins (several readings on one day, or HbA1c and fasting glucose from one report). If both tie (for example, two markers from one report saved together), a fixed order by record ID decides.
+- **"No averaging and no 'best of'."** Same-day blood pressure readings are not averaged. Only the target answer saved with the chosen reading is used, even if an older reading had "Yes".
+- **Window:** a reading counts from its `measured_on` until 365 days later, judged against the check-in day (section 5). After that the component is unmeasured; older readings are older still, so none of them counts.
+- **Never counted:** deleted readings, a reading with an impossible date (such as 30 February), and a reading dated after the check-in day (possible only at a time-zone edge; it counts from its own day). With "Leave blood sugar out of my score" on, blood sugar is unmeasured whatever readings exist.
+- Typed, lab-photo and Health readings, and confirm-band readings saved with "Yes, save it", all count the same way.
+- `core-scoring` builds the input with `latestHealthNumbers(readings, today, { bloodSugarLeftOut })`, where `today` is `checkInDayFor(now)`. Test cases 20-22.
+
 ### 6.6 Sleep (8)
 
 **Duration (4).** Average hours of sleep over the last 7 nights (from wearable, phone sleep schedule or morning confirm).
@@ -402,10 +411,15 @@ The engine must pass these before release (more to add with the advisors).
 | 17 | Vape and cigarettes, quit date tomorrow | Smoke-free = 0 (smoker rules) |
 | 18 | Vape only, slip on the quit date and 2 more in the window | Smoke-free = 6 (the quit-date slip doesn't count) |
 | 19 | Blood sugar left out; blood pressure, blood sugar and cholesterol all measured 30 days ago, answer "Yes" | Blood sugar unmeasured, not 0; Health numbers = 7 of 7. If blood sugar is the only number entered, Health numbers is unmeasured |
+| 20 | HbA1c measured 30 days ago, "Yes"; fasting glucose measured 10 days ago, "No" | Blood sugar = 1 of 3 (the latest reading across both markers) |
+| 21 | Two blood pressure readings on the same day: saved 08:00 "Yes", saved 08:10 "Not sure" | Blood pressure = 1 of 4 (the later `saved_at`) |
+| 22 | Only cholesterol reading measured 366 days before the check-in day | Cholesterol unmeasured |
 
 Tests 13-18 come from Dr. Fatima's [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) section 3 (decision 59). Hirao adds them to `core-scoring` with the vaper baseline in `tobaccoInputForQuitPlan`; Malik covers them in the quit-plan test cases. The vape-only value (3) is provisional (open item 5): if the advisors change it, the expected values in tests 13 and 15 change with it.
 
 Test 19 comes from Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md) section 9 (HN8, RF-13). The `core-scoring` tests for it are tagged "19" in `specRules.test.ts` and `calculateScore.test.ts`.
+
+Tests 20-22 come from Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses) section 3. They are in `core-scoring` `latestHealthNumbers.test.ts`, with the rest of the 6.5 reading rules. The physician confirms "latest across both markers" (open item 11).
 
 ## 13. Open items for advisor sign-off
 
