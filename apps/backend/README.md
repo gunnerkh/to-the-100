@@ -332,6 +332,11 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
 - **Epoch on sync.** `sync_push` and `sync_pull` take `p_health_epoch` (the old signatures are dropped). For a health
   table, a caller whose epoch is behind gets `health_erased` (SQLSTATE PT409, HTTP 409, `details` = current epoch).
   A push share-locks the epoch row, so a push and an erase never interleave.
+- **Old epoch, tables that are not health tables.** A push records its epoch for the transaction
+  (`health_erase_conflict`). With an old epoch, a health-revealing event is refused as `invalid` (RF-18,
+  `20261220100000`), and a profile push cannot set `wheelchair` (RF-21, `20261223100000`, trigger
+  `keep_erased_wheelchair`: the stored value is kept, null on insert); the other fields and neutral events in the
+  same push are stored. Clearing `wheelchair` is always allowed. pgTAP 29 is the two-phone profile case.
 - **`delete-account`** (edge function): data first (`account_deletion_start`: `delete_user_data` and the log row in
   one transaction), then RevenueCat, Apple token revoke (when the phone sends a fresh authorization code), and the
   auth user. 200 `{"status":"deleted","pending":[...]}` once the data is gone; 503 if not. Each step is recorded in
