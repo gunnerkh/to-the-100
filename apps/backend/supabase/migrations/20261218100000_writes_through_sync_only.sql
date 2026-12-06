@@ -58,7 +58,10 @@ $$;
 
 -- 4: sync_push runs as sync_writer ------------------------------------------------------------------------------------------
 
+-- A new owner needs CREATE on the function's schema at the moment of the change; it is granted for this statement only.
+grant create on schema public to sync_writer;
 alter function public.sync_push(text, jsonb, integer) owner to sync_writer;
+revoke create on schema public from sync_writer;
 alter function public.sync_push(text, jsonb, integer) security definer;
 revoke all on function public.sync_push(text, jsonb, integer) from public, anon;
 grant execute on function public.sync_push(text, jsonb, integer) to authenticated;
