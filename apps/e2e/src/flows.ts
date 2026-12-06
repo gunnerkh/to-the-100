@@ -26,6 +26,8 @@ export const appId = 'com.tothe100.app'
  * `quitPlan` flows cover the quit-plan screen for smokers and vapers (decisions 59, 61, 62; docs/qa/quit-plan-test-plan.md);
  * `export` flows cover Export my data (story PD4; docs/qa/export-test-plan.md). Both are written before the screens,
  * so they are also `pending` until those land (quitPlanFlows.test.ts, exportFlows.test.ts).
+ * `journey` flows follow one person across several features with nothing reset in between (RF-42); `focus` flows
+ * cover the focus detail screen (docs/design/focus-detail.md). Both are checked in journeyFlows.test.ts.
  */
 export const knownTags = [
   'smoke',
@@ -41,6 +43,8 @@ export const knownTags = [
   'lock',
   'quitPlan',
   'export',
+  'journey',
+  'focus',
   'largeText',
   'seed',
   'offline',
