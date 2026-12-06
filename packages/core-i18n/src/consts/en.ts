@@ -1736,6 +1736,13 @@ export const en = {
       confirm: 'Sign out anyway',
       cancel: 'Cancel',
     },
+    // TODO(Fatima): sign off this wording (sign-out with a health delete not yet on the server, F15 E2).
+    // TODO(Halimat): new state of the sign-out screen; buttons reuse account.unsynced.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but that hasn't reached your account yet, so our servers still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in on this phone again with this account. It is deleted then, before anything comes back to the phone.",
+    },
     mismatch: {
       title: 'This phone has information from another account',
       body: 'The information on this phone belongs to the account used here before, not the one you just signed in with. Nothing has moved between the two accounts. You can sign in with the earlier account, or delete the information on this phone and continue.',

@@ -1678,6 +1678,13 @@ export const ja: TranslationResource = {
       confirm: 'それでもログアウトする',
       cancel: 'キャンセル',
     },
+    // TODO(Seima): English left for translation (sign-out with a health delete not yet on the server); then
+    // Dr. Fatima's AZ/JA check. TODO(Fatima): the English is not signed off yet.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but that hasn't reached your account yet, so our servers still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in on this phone again with this account. It is deleted then, before anything comes back to the phone.",
+    },
     mismatch: {
       title: 'このスマートフォンに、別のアカウントの情報があります',
       body: 'このスマートフォンにある情報は、今ログインしたアカウントではなく、以前ここで使われていたアカウントのものです。2つのアカウントの間で、情報は何も移動していません。以前のアカウントでログインするか、このスマートフォンの情報を削除して続けることができます。',

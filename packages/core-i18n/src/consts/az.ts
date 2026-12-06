@@ -1678,6 +1678,13 @@ export const az: TranslationResource = {
       confirm: 'Yenə də hesabdan çıxın',
       cancel: 'Ləğv edin',
     },
+    // TODO(Seima): English left for translation (sign-out with a health delete not yet on the server); then
+    // Dr. Fatima's AZ/JA check. TODO(Fatima): the English is not signed off yet.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but that hasn't reached your account yet, so our servers still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in on this phone again with this account. It is deleted then, before anything comes back to the phone.",
+    },
     mismatch: {
       title: 'Bu telefonda başqa hesabın məlumatları var',
       body: 'Bu telefondakı məlumatlar indi daxil olduğunuz hesaba yox, burada əvvəl istifadə olunan hesaba aiddir. İki hesab arasında heç nə ötürülməyib. Əvvəlki hesabla daxil ola və ya bu telefondakı məlumatları silib davam edə bilərsiniz.',
