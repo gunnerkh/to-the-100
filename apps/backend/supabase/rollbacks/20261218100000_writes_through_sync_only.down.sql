@@ -27,8 +27,10 @@ begin
 end;
 $$;
 
-alter function public.sync_push(text, jsonb, integer) security invoker;
+-- postgres joined sync_writer with INHERIT FALSE, so it cannot alter a function sync_writer owns; inherit first.
+grant sync_writer to postgres with inherit true;
 alter function public.sync_push(text, jsonb, integer) owner to postgres;
+alter function public.sync_push(text, jsonb, integer) security invoker;
 revoke all on function public.sync_push(text, jsonb, integer) from public, anon;
 grant execute on function public.sync_push(text, jsonb, integer) to authenticated;
 comment on function public.sync_push(text, jsonb, integer) is null;

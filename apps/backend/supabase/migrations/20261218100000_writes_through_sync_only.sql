@@ -58,15 +58,20 @@ $$;
 
 -- 4: sync_push runs as sync_writer ------------------------------------------------------------------------------------------
 
--- A new owner needs CREATE on the function's schema at the moment of the change; it is granted for this statement only.
-grant create on schema public to sync_writer;
-alter function public.sync_push(text, jsonb, integer) owner to sync_writer;
-revoke create on schema public from sync_writer;
+-- Everything that only the owner may change runs first, while postgres still owns the function: postgres is a member
+-- of sync_writer with INHERIT FALSE, so after the hand-over it is no longer treated as the owner.
 alter function public.sync_push(text, jsonb, integer) security definer;
 revoke all on function public.sync_push(text, jsonb, integer) from public, anon;
 grant execute on function public.sync_push(text, jsonb, integer) to authenticated;
 comment on function public.sync_push(text, jsonb, integer) is
   'The only write path for synced tables (RF-15). Security definer as sync_writer; RLS policies still apply.';
+
+-- Last: hand it over. A new owner needs CREATE on the function's schema at that moment; granted for this statement only.
+-- FUTURE MIGRATIONS: any later `create or replace function public.sync_push` must run as sync_writer (set role) with
+-- CREATE on public granted just for that statement, or it fails with "must be owner of function".
+grant create on schema public to sync_writer;
+alter function public.sync_push(text, jsonb, integer) owner to sync_writer;
+revoke create on schema public from sync_writer;
 
 -- 5: secure_user_table, as in 20261128100000 with the grants of RF-15 --------------------------------------------------
 
