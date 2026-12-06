@@ -8,14 +8,13 @@
 #   - The next start shows neither the dialog nor the lock screen (one time only).
 # The removed screen lock is the development-only app-lock-fake with `screenLock=none` (appLockTestIds.ts, finding
 # L1); removing a real PIN in the emulator's settings is the manual twin (AL13 "H").
-# Setup: fresh install, `sixAreas` seed, app lock on. PENDING until app lock and the fake link exist; then a device
-# run. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+# Setup: fresh install, `sixAreas` seed, app lock on. Not pending (T-RS4): app lock and app-lock-fake are on
+# main. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: App lock - no screen lock on the phone turns it off with a one-time notice
 tags:
   - lock
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

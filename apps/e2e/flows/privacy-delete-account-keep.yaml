@@ -10,8 +10,8 @@
 #     not the delete screen, and "Delete my account" opens at step 1 again (no pending delete), never at unknown.
 # Setup: fresh install, `sixAreas` seed, then account-server-fake: registration ok, delete-account never answers,
 # status `pending` (the account is there), receipts dated 2 hours back.
-# PENDING until Sulaman wires the receipt (5.4.2 section 8) and the fake link exists (DR-F4); then until it passes once
-# on a device.
+# PENDING (T-RS4 still-pending list, flows.ts): the screens and the receipt wiring are on main, but the
+# development-only `account-server-fake` link (DR-F4) is not, and this flow cannot reach its state without it.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account, no answer, Keep my account stops the reminder
