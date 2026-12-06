@@ -2,7 +2,17 @@
 
 Every pull request must pass this checklist before it is merged into `main`. The short version is in the PR template (`.github/pull_request_template.md`); this page explains each item.
 
-Sections A to D apply to **every** PR. Sections E to M apply only when the PR touches that area; tick "Not affected" when it doesn't.
+Sections A to D apply to **every** PR, and so does the [pre-device section](#until-test-phones-exist-t-rs11) while it is in force. Sections E to M apply only when the PR touches that area; tick "Not affected" when it doesn't.
+
+## Until test phones exist (T-RS11)
+
+Team decision T-RS11 (review sprint, 5 Dec 2026; RF-45). These rules apply until the team has an iPhone and a mid-range Android test phone, and they replace the device items in C until then.
+
+1. **Template filled in.** Every section of the PR template has content, or says "Not affected". "How it was tested" says plainly **"no device yet"**, then lists what ran: unit tests, simulator, emulator, Maestro flows, pgTAP.
+2. **Register ID first.** During the fix sprint the PR title starts with its register ID, for example "RF-28: ...", from the [findings register](review-findings-2026-12-05.md).
+3. **One review comment before merge.** Hirao reviews code, and Dr. Fatima reviews health wording. When the only reviewer is also the author, an AI code review counts instead. The comment has to be on the PR, not in chat.
+4. **Size.** Over about 400 changed lines, not counting tests, translations and data lists, the PR body gives a one-line reason.
+5. **Checks.** Local checks pass (`pnpm typecheck`, `pnpm lint`, `pnpm test`). For backend PRs, the body says whether pgTAP ran locally (`supabase test db`) or only in CI.
 
 ## A. Before opening the PR
 
@@ -19,7 +29,7 @@ Read your own diff three times, each time with a different question. Do them sep
 |---|---|---|
 | 1. Correctness | Does it do what the spec says, in every case? | Logic against the PRD, scoring spec or design spec; edge cases (no data, permission denied, offline, first day, large numbers, time zones, other languages); error handling; nothing left half-done (TODOs, debug logs, commented-out code) |
 | 2. Code quality | Would a new developer understand and safely change it? | Project conventions (dependency direction `apps → feature → platform → core`, imports only through package `index.ts`, named exports, `type` over `interface`, arrow functions); clear names; small functions; no duplication; no `any` or unchecked casts; no dead code |
-| 3. User and risk | What could this do to a real user, their data or their trust? | Copy and tone; health wording; privacy (what data goes where); accessibility; performance on a cheap Android phone; what happens if this fails in production; can it be switched off (feature flag) |
+| 3. User and risk | What could this do to a real user, their data or their trust? | Copy and tone; health wording; privacy (what data goes where); every free-text field goes through the self-harm check, edits included (T-RS12, section F); accessibility; performance on a cheap Android phone; what happens if this fails in production; can it be switched off (feature flag) |
 
 After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in a different tool catches things the editor hid.
 
@@ -28,7 +38,7 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 - **Automated tests added or updated** for the change; CI is green. CI ("Typecheck and test") runs typecheck, lint and unit tests. Lint enforces dependency direction, entry-point-only imports, named exports, `type` over `interface`, arrow functions and no `any`; clear names, small functions and no duplication in pass 2 still need a human.
 - **Run the checks locally first** with Node 22.18 or later (`.nvmrc` pins 22.18.0, so `nvm use` picks it up; `app.config.ts` needs it) and pnpm: `pnpm install`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
 - **Core logic is unit-tested** (`core-*` packages). Scoring changes must add or update spec test cases.
-- **Manual test on real devices:** at least one iPhone and one mid-range Android phone, with notes in the PR.
+- **Manual test on real devices:** at least one iPhone and one mid-range Android phone, with notes in the PR. Until test phones exist, follow [T-RS11](#until-test-phones-exist-t-rs11) instead.
 - **States checked:** loading, empty, error, offline, permission denied, first-time user, returning user (see [design foundations](../design/README.md#7-standard-states)).
 - **Regression check:** the main flows still work: onboarding, daily check-in, home, weekly review.
 - **No flaky or skipped tests** added. Any `skip` must have an issue link and an owner.
@@ -43,7 +53,7 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 | Rule | Setting |
 |---|---|
 | Pull request required | Yes; no direct pushes to `main` |
-| Required status check | CI "Typecheck and test" must pass |
+| Required status checks | CI "Typecheck and test" and "Database tests" must pass (founder decision 69, 6 Dec 2026) |
 | Branch up to date | Yes; the PR must be up to date with `main` before merging |
 | Conversations resolved | Yes; all review threads must be resolved |
 | Force pushes and branch deletion | Blocked |
@@ -76,7 +86,7 @@ Applies to English, Azerbaijani and Japanese, and any future language.
 - **Clinical advisor review** for new health statements, crisis-related screens, or changes to safety notes.
 - **Notifications** use neutral lock-screen text (no alcohol, smoking, weight, mood or health-number words).
 - **Need help? / crisis flow** unchanged, or re-tested with the crisis test cases if touched.
-- **Every free-text field is checked by the self-harm check.** Any new or changed `TextInput` that takes the person's own words (item names, renames, notes, transcripts, "Something else") calls the automatic Need help check (`useAutoHelpSheet().check`, or `onTypedText` in Snap) once the text is final, before it is sent to the AI or stored (RF-11).
+- **Every free-text field is checked by the self-harm check (T-RS12).** This applies to every PR that adds or changes a text field, whatever its area, and to edits of text already saved as well as new text. Any new or changed `TextInput` that takes the person's own words (item names, renames, notes, transcripts, "Something else") calls the automatic Need help check (`useAutoHelpSheet().check`, or `onTypedText` in Snap) once the text is final, before it is sent to the AI or stored (RF-11).
   - Exempt only fields that cannot hold sentences: numbers and amounts, email addresses, and one-time codes or PINs. Every other text field is checked by default, including names, nicknames and search boxes. To exempt one, name it in the PR and get Dr. Fatima's OK.
   - Name each checked field in the PR description.
   - Add a test: an explicit phrase opens the sheet; an idiom from the test set does not open it.
