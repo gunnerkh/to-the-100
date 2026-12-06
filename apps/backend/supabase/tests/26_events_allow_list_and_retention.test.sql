@@ -1,10 +1,10 @@
 -- RF-18 (Dr. Fatima 2026-12-06, 4.2): product events take only allow-listed neutral names, are kept 13 months from the
 -- server's insert time, go with "Delete my health information" when the name reveals health, and all go when the
--- product-improvement consent is withdrawn. A = 1111..., B = 2222.... Setup runs as postgres; app calls run as the
--- authenticated role with the JWT claims set.
+-- product-improvement consent is withdrawn; a push with an old health epoch cannot bring a health-revealing one back.
+-- A = 1111..., B = 2222.... Setup runs as postgres; app calls run as the authenticated role with the JWT claims set.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -95,6 +95,33 @@ select results_eq(
   $$ select name from public.events where user_id = '11111111-1111-1111-1111-111111111111' order by name $$,
   $$ values ('sync_change_parked'::text) $$,
   'reading_saved went with the health data; the neutral event stayed');
+
+-- Phone B has not seen A's erase (epoch 0, the erase made it 1) and pushes a queued reading_saved and a neutral event.
+select set_config('request.jwt.claims',
+  '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+set local role authenticated;
+insert into pushes values ('a_old_epoch', public.sync_push('events', $$[
+  {"op": "insert", "record": {"id": "e2600000-0000-0000-0000-000000000021", "name": "reading_saved",
+    "occurred_at": "2026-12-01T09:00:00Z"}},
+  {"op": "insert", "record": {"id": "e2600000-0000-0000-0000-000000000022", "name": "sync_change_parked",
+    "occurred_at": "2026-12-01T09:01:00Z"}}]$$, 0));
+-- Phone A, which made the erase, pushes a new reading_saved with the current epoch.
+insert into pushes values ('a_new_epoch', public.sync_push('events', $$[
+  {"op": "insert", "record": {"id": "e2600000-0000-0000-0000-000000000023", "name": "reading_saved",
+    "occurred_at": "2026-12-06T09:00:00Z"}}]$$, 1));
+reset role;
+select is((select result -> 'rejected' -> 0 ->> 'id' from pushes where name = 'a_old_epoch'),
+  'e2600000-0000-0000-0000-000000000021',
+  'a health-revealing event pushed with an old health epoch is refused');
+select results_eq(
+  $$ select id::text from public.events
+     where id in ('e2600000-0000-0000-0000-000000000021', 'e2600000-0000-0000-0000-000000000022',
+                  'e2600000-0000-0000-0000-000000000023')
+     order by id $$,
+  $$ values ('e2600000-0000-0000-0000-000000000022'), ('e2600000-0000-0000-0000-000000000023') $$,
+  'the old-epoch reading_saved is not stored; the neutral event in the same push and a current-epoch one are');
+select has_index('public', 'events', 'events_updated_at_idx', array['updated_at'],
+  'events has an index on updated_at for the purge');
 
 -- Withdrawing product_improvement -------------------------------------------------------------------------------------
 

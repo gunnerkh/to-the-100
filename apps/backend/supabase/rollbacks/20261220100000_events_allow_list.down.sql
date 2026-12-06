@@ -1,11 +1,54 @@
--- Rollback of 20261220100000_events_allow_list.sql: drops the allow-list, the 13-month purge step, the withdrawal
--- trigger and the health-erase step, and restores purge_expired_rows (20261203100000), erase_my_health_data
--- (20261209100000) and the table comment. No data changes, but it REOPENS RF-18: events are then kept without limit,
--- any neutral-looking name is accepted, and neither a withdrawal nor a health erase removes them. Re-apply a fix
--- before the app sends any RF-22 event.
+-- Rollback of 20261220100000_events_allow_list.sql: drops the allow-list, the 13-month purge step and its index, the
+-- withdrawal trigger, the old-epoch event check and the health-erase step, and restores purge_expired_rows
+-- (20261203100000), erase_my_health_data and health_erase_conflict (20261209100000) and the table comment. No data
+-- changes, but it REOPENS RF-18: events are then kept without limit, any neutral-looking name is accepted, neither a
+-- withdrawal nor a health erase removes them, and a phone with an old epoch can push a health-revealing event back.
+-- Re-apply a fix before the app sends any RF-22 event.
 
 drop trigger if exists delete_events_on_withdrawal on public.consents;
 drop function if exists private.delete_events_on_withdrawal();
+
+drop trigger if exists refuse_stale_health_event on public.events;
+drop function if exists private.refuse_stale_health_event();
+
+create or replace function public.health_erase_conflict(p_table text, p_health_epoch integer, p_for_write boolean default false)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := (select auth.uid());
+  v_epoch integer;
+begin
+  if v_user is null then
+    return null;
+  end if;
+  if not exists (
+    select 1 from private.user_data_tables r
+    where r.table_schema = 'public' and r.table_name = p_table and r.erase_with_health
+  ) then
+    return null;
+  end if;
+
+  if p_for_write then
+    insert into private.health_epochs (user_id) values (v_user) on conflict (user_id) do nothing;
+    select e.epoch into v_epoch from private.health_epochs e where e.user_id = v_user for share;
+  else
+    select e.epoch into v_epoch from private.health_epochs e where e.user_id = v_user;
+  end if;
+
+  if coalesce(v_epoch, 0) > coalesce(p_health_epoch, 0) then
+    return v_epoch;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.health_erase_conflict(text, integer, boolean) from public, anon;
+grant execute on function public.health_erase_conflict(text, integer, boolean) to authenticated;
+
+drop index if exists public.events_updated_at_idx;
 
 create or replace function public.erase_my_health_data()
 returns integer

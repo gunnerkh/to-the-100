@@ -14,6 +14,13 @@
 --   4. A withdrawal of product_improvement that is the person's latest decision deletes all their stored events
 --      (GDPR Art. 17(1)(b)). The insert policy already refuses new events without the consent.
 --   5. The table comment no longer says "pseudonymised": rows carry user_id, so they are linked to the account.
+--   6. (Hirao's review of #239) A push that carries a health epoch older than the person's latest erase cannot store a
+--      health-revealing event: phone B could otherwise push a queued reading_saved after phone A's erase and bring it
+--      back. sync_push refuses the push for a health table (PT409); events are not a health table, so the check is
+--      per row: health_erase_conflict records the push's epoch for the transaction and a trigger on events refuses
+--      a health-revealing name when it is behind (rejected as 'invalid'; neutral names in the same push are stored).
+--      sync_push itself is not replaced, so RF-15's owner change is untouched.
+--   7. An index on events (updated_at) for the daily purge.
 --
 -- No new user data table: event_names holds no personal data, so export and deletion are unchanged.
 -- pgTAP: 26_events_allow_list_and_retention. Rollback: supabase/rollbacks/20261220100000_events_allow_list.down.sql
@@ -78,6 +85,9 @@ begin
   return v_count;
 end;
 $$;
+-- 7: the purge reads by updated_at across all users.
+create index events_updated_at_idx on public.events (updated_at);
+
 revoke all on function private.events_retention() from public, anon, authenticated;
 revoke all on function private.purge_events_batch(integer) from public, anon, authenticated;
 
@@ -201,6 +211,86 @@ create trigger delete_events_on_withdrawal
   for each row
   when (new.purpose = 'product_improvement' and new.item is null and not new.granted and not new.deleted)
   execute function private.delete_events_on_withdrawal();
+
+-- 6. An old health epoch cannot bring back a health-revealing event -------------------------------------------------------
+
+-- As in 20261209100000_health_erase_and_account_deletion, plus: a push (p_for_write) records the epoch it carries for
+-- the rest of the transaction, for private.refuse_stale_health_event. Every push calls this before any row is written,
+-- so a stale value from an earlier call in the same transaction is always overwritten.
+create or replace function public.health_erase_conflict(p_table text, p_health_epoch integer, p_for_write boolean default false)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := (select auth.uid());
+  v_epoch integer;
+begin
+  if p_for_write then
+    perform set_config('tothe100.push_health_epoch', coalesce(p_health_epoch, 0)::text, true);
+  end if;
+  if v_user is null then
+    return null;
+  end if;
+  if not exists (
+    select 1 from private.user_data_tables r
+    where r.table_schema = 'public' and r.table_name = p_table and r.erase_with_health
+  ) then
+    return null;
+  end if;
+
+  if p_for_write then
+    insert into private.health_epochs (user_id) values (v_user) on conflict (user_id) do nothing;
+    select e.epoch into v_epoch from private.health_epochs e where e.user_id = v_user for share;
+  else
+    select e.epoch into v_epoch from private.health_epochs e where e.user_id = v_user;
+  end if;
+
+  if coalesce(v_epoch, 0) > coalesce(p_health_epoch, 0) then
+    return v_epoch;
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.health_erase_conflict(text, integer, boolean) from public, anon;
+grant execute on function public.health_erase_conflict(text, integer, boolean) to authenticated;
+
+-- Refuses a health-revealing event from a push whose epoch is behind the person's latest erase. The error is an
+-- integrity violation, so sync_push rejects only that row as 'invalid' and stores the rest. The phone learns of the
+-- erase on its next health push or pull (PT409) and erases its own copy. An insert outside sync_push (no recorded
+-- epoch: service role, tests) is not checked.
+create function private.refuse_stale_health_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_push_epoch text := nullif(current_setting('tothe100.push_health_epoch', true), '');
+  v_epoch integer;
+begin
+  if v_push_epoch is null
+     or not exists (select 1 from private.event_names n where n.name = new.name and n.reveals_health) then
+    return new;
+  end if;
+  -- Locked like health_erase_conflict: an erase running now finishes first (and this sees its epoch), or waits for
+  -- this push and then deletes the row.
+  insert into private.health_epochs (user_id) values (new.user_id) on conflict (user_id) do nothing;
+  select e.epoch into v_epoch from private.health_epochs e where e.user_id = new.user_id for share;
+  if coalesce(v_epoch, 0) > v_push_epoch::integer then
+    raise exception 'health_erased' using errcode = '23514', detail = v_epoch::text;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.refuse_stale_health_event() from public, anon, authenticated;
+
+create trigger refuse_stale_health_event
+  before insert on public.events
+  for each row
+  execute function private.refuse_stale_health_event();
 
 -- 5. The comment ---------------------------------------------------------------------------------------------------------
 
