@@ -26,7 +26,7 @@
 |---|---|
 | Number | One of the three health numbers (G59): `bloodPressure`, `bloodSugar`, `cholesterol` |
 | Test type | Blood pressure: one. Blood sugar: `hba1c` or `fasting_glucose`. Cholesterol: `ldl_cholesterol` or `non_hdl_cholesterol` (storage values). Random sugar, total and HDL cholesterol, triglycerides and pulse are **not in V1** (ruling 1) |
-| Reading | One stored row: test type, value(s), unit as entered, date (and optional time, Q-H1), target answer, source (`manual` for typed or dictated, `lab_photo` for read from a lab report photo; the only two values the database and `core-scoring` allow). Readings imported from Apple Health or Health Connect (F6) are **Coming soon**; Hirao will define how they are stored (RF-39) |
+| Reading | One stored row: test type, value(s), unit as entered, date (and optional time, Q-H1), target answer, source (`manual` for typed or dictated, `lab_photo` for read from a lab report photo; the only two values the database and `core-scoring` allow). Readings imported from Apple Health or Health Connect (F6) come **later in Version 1**, not in this build; Hirao will define how they are stored (RF-39) |
 | Counted reading | The newest reading per number measured in the last 12 months. HbA1c and fasting sugar share one component and one target answer; so do LDL and non-HDL (ruling 5) |
 | Target answer | "Is it in the target range your doctor gave you?" Yes / No / Not sure, asked with **every new reading**, never preselected (ruling 5) |
 | Blocked / confirm band | Ruling 2: a blocked value can't be saved; a confirm-band value opens the confirm sheet before saving |
@@ -196,7 +196,7 @@ Route `/health-numbers`. Title "Health numbers" (existing area name).
 | A. Top bar | Back | `common.back` | `healthNumbers.list.back` |
 | B. Primary (full width, top) | "Add a reading" → chooser | `pillar.healthNumbers.addReading` (exists) | `healthNumbers.list.add` |
 | C. One section per number, order BP, sugar, cholesterol | Heading (number name); rows newest first | — | `healthNumbers.list.section.<number>` |
-| D. Row (one button, at least 56 pt) | Line 1, body bold: the value as entered with its unit. BP "128/82 mmHg"; sugar and cholesterol with the test type: "HbA1c · 39 mmol/mol", "LDL cholesterol · 3.1 mmol/L". Line 2, secondary: date (and time) · "In the target range your doctor gave you: {answer}" (`pillar.healthNumbers.targetLine`, exists) · source when `lab_photo`: "From a lab report" (`healthNumbers.list.fromLab` **H**). ("From {healthApp}" waits for Health import, F6, Coming soon.) Chevron (decorative) | as listed | `healthNumbers.list.reading.<id>` |
+| D. Row (one button, at least 56 pt) | Line 1, body bold: the value as entered with its unit. BP "128/82 mmHg"; sugar and cholesterol with the test type: "HbA1c · 39 mmol/mol", "LDL cholesterol · 3.1 mmol/L". Line 2, secondary: date (and time) · "In the target range your doctor gave you: {answer}" (`pillar.healthNumbers.targetLine`, exists) · source when `lab_photo`: "From a lab report" (`healthNumbers.list.fromLab` **H**). ("From {healthApp}" waits for Health import, F6, later in Version 1.) Chevron (decorative) | as listed | `healthNumbers.list.reading.<id>` |
 | E. Section with no readings | "Not added yet" and a text link "Add" → entry for that number | `pillar.detail.notAddedYet`, `pillar.detail.addPart` | `healthNumbers.list.section.<number>.add` |
 | F. Blood sugar left out | Line under the heading: "Left out of your score" (`healthNumbers.sugar.leftOut`) | ruling 9 | `healthNumbers.list.sugarLeftOut` |
 | G. Footer, secondary | "Readings from the last 12 months count in your score. Older ones are kept here." | `healthNumbers.list.helper` **H** | `healthNumbers.list.helper` |
@@ -224,7 +224,7 @@ Route `/health-numbers/[id]`. The entry steps prefilled, with these differences:
 - A changed `lab_photo` reading keeps its source (Q-H4).
 - Changing only the answer is also possible from area detail's target sheet; both write the same row.
 - Two phones: last write wins per row; delete wins over a change. Deleted elsewhere while open: closes to past readings with "This reading was deleted." (`healthNumbers.edit.gone` **H**).
-- **Coming soon, not in V1:** readings imported from Apple Health or Health Connect (F6). There is no source value for them yet; Hirao will define how they are stored (RF-39). When they come, the design intent is: they open read-only (values, date and source line, the target question with Save, no Delete; the reading belongs to the Health app and the app never writes to it, ruling 6), with "Change or delete this in {healthApp}." (`healthNumbers.edit.fromHealth`, not built now).
+- **Later in Version 1, not in this build:** readings imported from Apple Health or Health Connect (F6). There is no source value for them yet; Hirao will define how they are stored (RF-39). When they come, the design intent is: they open read-only (values, date and source line, the target question with Save, no Delete; the reading belongs to the Health app and the app never writes to it, ruling 6), with "Change or delete this in {healthApp}." (`healthNumbers.edit.fromHealth`, not built now).
 
 ## 8. Lab report photo
 
@@ -463,7 +463,7 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 
 **Past readings**
 29. Three BP readings newest first; no colour, tick, arrow or badge on any row; answer words in line 2.
-30. `lab_photo` reading shows "From a lab report"; `manual` reading shows no source. (Health-imported readings: Coming soon, F6; not tested in V1.)
+30. `lab_photo` reading shows "From a lab report"; `manual` reading shows no source. (Health-imported readings come later in Version 1, F6; not tested in this build.)
 31. Screen reader "128 over 82 millimetres of mercury".
 32. Empty: three "Not added yet" sections with Add; 25 readings → 20 and "Show older".
 
@@ -506,7 +506,7 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 | Q-H2 | **Which day.** The reading's calendar date, not the 04:00 check-in day? | Calendar date |
 | Q-H3 | **Counted reading per number** across two test types (ruling 5: the latest reading per number counts; one target answer per number). Same date: the one saved last? A `latestCountedReading(rows, today)` in `core-scoring` so area detail, Home and the list agree? | Yes to both |
 | Q-H4 | **Source after a change:** keep `lab_photo`? | Keep |
-| Q-H7 | **Health-imported readings (F6, Coming soon):** the database allows only `manual` and `lab_photo`. How will readings from Apple Health or Health Connect be stored (new source value, or a separate table) when F6 comes? (RF-39) | Not in V1; Hirao defines it before F6 work starts |
+| Q-H7 | **Health-imported readings (F6, later in Version 1):** the database allows only `manual` and `lab_photo`. How will readings from Apple Health or Health Connect be stored (new source value, or a separate table) when F6 comes? (RF-39) | Hirao defines it before F6 work starts |
 | Q-H5 | **HN8 flag:** `bloodSugarLeftOut` with its date replaces `hasDiabetes` in `core-scoring` (ruling 9). Where is it stored (`user_settings`?), and is it in export and "Delete my health information" (ruling 6: yes)? | `user_settings`, both yes |
 | Q-H6 | **Remembered unit per number:** local setting or synced? It is in the health delete scope (ruling 6) | Synced in `user_settings`, deleted with health data |
 
