@@ -87,6 +87,9 @@ export type OnboardingAnswers = {
   checkIn: CheckInAnswers
   // Null for "Choose later", or when no area is measured yet.
   focusPillar: PillarId | null
+  // The focus library idea screen 8 offered with "Make it my focus" (RF-33). The weekly review store opens only
+  // after onboarding, so it saves the focus row then (useWeeklyReview).
+  focusAction: string | null
   rhythm: RhythmAnswers
 }
 
@@ -127,6 +130,7 @@ export const emptyAnswers: OnboardingAnswers = {
   baseline: emptyBaseline,
   checkIn: emptyCheckIn,
   focusPillar: null,
+  focusAction: null,
   rhythm: defaultRhythm,
 }
 

@@ -1,15 +1,19 @@
-import { calculateScore, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
-import { readHealthCoverageReport } from '@tothe100/platform-health'
+import { calculateScore, checkInDayFor, type ScoreResult } from '@tothe100/core-scoring'
+import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
 import { useEffect, useRef, useState } from 'react'
-import { firstStepPillar, summarizeHealth, toScoringInput, type HealthSummary } from '../firstScore'
+import type { FocusIdea } from '../consts'
+import { isLowBmiForIdeas, summarizeHealth, toScoringInput } from '../firstScore'
+import { hasRecentStepsFor } from '../focusDays'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
+import { firstStepIdeaFor } from '../weeklyReview'
 import { useOnboarding } from './useOnboarding'
 
 export type FirstScoreState =
   | { status: 'loading' }
   | { status: 'noConsent' }
-  // `firstStep`: the area for "Make it my focus", never Body with a low BMI (compliance 6.3, F3).
-  | { status: 'ready'; result: ScoreResult; firstStep: PillarId | null }
+  // `firstStep`: the library idea "Make it my focus" saves, with area detail's guards: never Body with a low BMI
+  // (compliance 6.3, F3; RF-02), and only ideas offered to this person (RF-33).
+  | { status: 'ready'; result: ScoreResult; firstStep: FocusIdea | null }
 
 // The first score reveal (screen 8, part 2). Health data is read only with consent and a connection;
 // if reading fails, the score is built from the answers alone instead of showing an error.
@@ -27,18 +31,30 @@ export const useFirstScore = (): FirstScoreState => {
     }
     let isActive = true
     const load = async () => {
-      let health: HealthSummary | null = null
+      let report: HealthCoverageReport | null = null
       if (canReadHealth(healthConsent, answers)) {
         try {
-          health = summarizeHealth(await readHealthCoverageReport(services.healthAdapter, { timeZone: services.timeZone }))
+          report = await readHealthCoverageReport(services.healthAdapter, { timeZone: services.timeZone })
         } catch {
-          health = null
+          report = null
         }
       }
       if (!isActive) return
-      const input = toScoringInput(answers, { now: services.now(), country: services.region ?? '', health })
+      const now = services.now()
+      const health = report ? summarizeHealth(report) : null
+      const input = toScoringInput(answers, { now, country: services.region ?? '', health })
       const result = calculateScore(input)
-      setState({ status: 'ready', result, firstStep: firstStepPillar(result, input) })
+      // Day 1 has no drinks history, so the daily-drinking caution (Dr. Fatima 5.4) cannot apply yet.
+      const firstStep = firstStepIdeaFor(result, {
+        wheelchair: answers.profile.wheelchair === true,
+        smokeAtHome: answers.tobacco.smokeAtHome,
+        hasRecentSteps: hasRecentStepsFor(report, checkInDayFor(now)),
+        alcoholCaution: false,
+        lowBmi: isLowBmiForIdeas(input.body?.bmi, input.ageYears),
+        typicalDay: null,
+        excludeAction: null,
+      })
+      setState({ status: 'ready', result, firstStep })
     }
     void load()
     return () => {

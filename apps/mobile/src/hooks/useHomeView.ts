@@ -3,7 +3,7 @@ import { useWindowDimensions } from 'react-native'
 import type { TranslationKey } from '@tothe100/core-i18n'
 import type { FocusRecord } from '@tothe100/platform-storage'
 import { addDays, dateKey } from '../checkInAnswers'
-import { focusIdeaById, focusTargetDays } from '../consts'
+import { focusIdeaById } from '../consts'
 import { homeViewFor, type HomeView } from '../homeState'
 import { canCalculateScore } from '../onboardingFlow'
 import { sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
@@ -21,8 +21,8 @@ export type FocusView =
   | {
       kind: 'active'
       pillar: PillarId
-      // The focus library action; null for the onboarding focus (an area without an action yet).
-      actionKey: TranslationKey | null
+      // The focus library action. Screen 8 saves a real row too, so there is no area-only focus (RF-33).
+      actionKey: TranslationKey
       daysDone: number
       target: number
       startsToday: boolean
@@ -31,14 +31,12 @@ export type FocusView =
     }
 
 // H8: the latest live focus row that started on or before today (at most 10 days back); a row saved today for
-// tomorrow wins (K5). Without a row, the onboarding focus area. `daysDone` is the counted days of this week's focus
+// tomorrow wins (K5). Without a row, no focus: onboarding saves a row like area detail does (RF-33). `daysDone` is the counted days of this week's focus
 // (focus_days through Hirao's rule, the same number focus detail shows); `progress_days` is no longer read. A row whose
 // idea is no longer in the library is treated as no row (focus-detail 10.4 item 3).
 export const focusViewFor = (
   rows: readonly FocusRecord[],
   today: string,
-  onboardingFocus: PillarId | null,
-  onboardedToday: boolean,
   daysDone = 0,
 ): FocusView => {
   const tomorrow = rows.find((row) => row.weekStart === addDays(today, 1))
@@ -56,9 +54,7 @@ export const focusViewFor = (
       startsTomorrow: row === tomorrow,
     }
   }
-  return onboardingFocus
-    ? { kind: 'active', pillar: onboardingFocus, actionKey: null, daysDone: 0, target: focusTargetDays, startsToday: onboardedToday, startsTomorrow: false }
-    : { kind: 'none' }
+  return { kind: 'none' }
 }
 
 export type HomeData = HomeView & {
@@ -129,8 +125,6 @@ export const useHomeView = (): HomeData => {
     focus: focusViewFor(
       weekly?.status === 'ready' ? weekly.data.focus : [],
       checkInDayFor(now),
-      answers.focusPillar,
-      onboardingDay === today,
       focusDays?.view?.done ?? 0,
     ),
     now,
