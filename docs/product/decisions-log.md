@@ -234,6 +234,14 @@ The founder answered round 27 question (a) in the [status](../process/status.md)
 |---|---|---|---|
 | 67 | Keeping the lab report photo (PRD F7) | **Keeping the lab report photo, encrypted, on the phone moves to Coming soon.** **In Version 1 the photo is used only to read the values, then discarded: never stored or synced.** The extracted values are kept only after the user confirms them, as in Dr. Fatima's ruling (PR #207). | **Why:** a kept photo adds a file outside the encrypted database, a delete retry after "Delete my health information" (H5) and export questions, and nobody needs it to get points. **What follows:** PRD F7 and section 8 updated (PRD 0.11); [health numbers stories](stories/health-numbers.md) HN6, HN7 and Open 8 updated; no lab file storage is built, so H5 in the [F15 checklist](../compliance/f15-consent-checklist.md) and the lab-file lines in the [F15 plan](../architecture/f15-privacy-and-account-plan.md) do not apply in Version 1 (Dr. Fatima and Hirao note this in their docs). Halimat's F7 build spec has no "keep the photo" choice; Malik tests that no photo file exists after a lab read, whether it succeeds, fails or is closed. |
 
+## Review sprint: founder decisions (6 Dec 2026)
+
+The founder answered review sprint question 1 ([minutes](../meetings/2026-12-05-review-meeting.md) section 6): "Yes, approve".
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| 68 | Review sprint fix plan | **The fix plan is approved.** The four P0s (RF-01 to RF-04) are fixed first, then the safety and consent P1s. Held round 27 work, including the F7 screens, restarts only after those, as in minutes section 7. The other P1s are fixed before any build goes to people outside the team. | **Sprint rule:** every fix PR names its RF ID in the title; Malik verifies each fix against its RF row; Dr. Fatima checks every fix that touches health wording, consent or the self-harm path; nothing merges without the founder's say. The register ([review findings](../process/review-findings-2026-12-05.md)) is updated with the PR number and status as fixes land. |
+
 ## Review sprint: team decisions (5 Dec 2026)
 
 **These are team decisions, not founder decisions.** The whole team made them at the review sprint meeting ([minutes](../meetings/2026-12-05-review-meeting.md), [findings register](../process/review-findings-2026-12-05.md)). They are numbered T-RS1 to T-RS12 so they don't take founder numbers. The founder may overrule any of them. The five founder questions from the same meeting are open and will be logged with numbers when answered.
