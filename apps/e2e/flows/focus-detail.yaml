@@ -1,0 +1,138 @@
+# Focus detail (RF-42; docs/design/focus-detail.md; focus days test plan FD-U1 and FD-O1; PRD F5).
+# Expected:
+#   - "Make it my focus" on an area, then "See your focus": the focus detail screen in its active state, with the
+#     area, the action, the progress line, "How it counts", "Until …" and "Change focus"; no "Days counted" line yet.
+#   - "Done today" counts today at once: "Counted for today", an Undo link and the "Days counted" line.
+#   - Undo takes it back: "Done today" again and no "Days counted" line.
+#   - "Done today" again, Back: Home's focus card. After a restart (data kept) the detail still shows today counted.
+# Not covered here: "Done yesterday" (only in the morning window, so the result depends on the time of the run; the
+# 11:59 and 12:00 edges are app tests FD-C2) and automatic counting by steps (no idea has a `check` yet, FD6).
+# Setup: a fresh install, then the `sixAreas` seed (no focus yet). Tag `seed`: development build with
+# EXPO_PUBLIC_E2E_SEED=1 and --dev-server. Not run on a device yet (RF-42).
+appId: com.tothe100.app
+name: Focus detail - Done today, Undo, kept after a restart
+tags:
+  - focus
+  - seed
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=sixAreas
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+    timeout: 15000
+
+# A focus from the Food area, then its detail screen.
+- scrollUntilVisible:
+    element:
+      id: home.area.food
+- tapOn:
+    id: home.area.food
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.food
+    timeout: 5000
+- tapOn:
+    id: area.detail.nextStep.makeFocus
+- extendedWaitUntil:
+    visible:
+      id: area.detail.nextStep.seeFocus
+    timeout: 3000
+- tapOn:
+    id: area.detail.nextStep.seeFocus
+- extendedWaitUntil:
+    visible:
+      id: focus.detail.state.active
+    timeout: 5000
+- assertVisible:
+    id: focus.detail.area
+- assertVisible:
+    id: focus.detail.action
+- assertVisible:
+    id: focus.detail.progress
+- assertVisible:
+    id: focus.detail.howItCounts
+- assertVisible:
+    id: focus.detail.until
+- assertNotVisible:
+    id: focus.detail.daysCounted
+- assertNotVisible:
+    id: focus.detail.state.saveError
+- takeScreenshot: focus-detail-01-active-${LANGUAGE}
+
+# Done today, then Undo.
+- tapOn:
+    id: focus.detail.doneToday
+- extendedWaitUntil:
+    visible:
+      id: focus.detail.state.countedToday
+    timeout: 3000
+- assertVisible:
+    id: focus.detail.state.countedToday
+    text: 'Counted for today'
+- assertNotVisible:
+    id: focus.detail.doneToday
+- assertVisible:
+    id: focus.detail.daysCounted
+- takeScreenshot: focus-detail-02-counted-${LANGUAGE}
+- tapOn:
+    id: focus.detail.undoToday
+- extendedWaitUntil:
+    visible:
+      id: focus.detail.doneToday
+    timeout: 3000
+- assertVisible:
+    id: focus.detail.doneToday
+    text: 'Done today'
+- assertNotVisible:
+    id: focus.detail.daysCounted
+
+# Done today again, Back to Home's focus card.
+- tapOn:
+    id: focus.detail.doneToday
+- extendedWaitUntil:
+    visible:
+      id: focus.detail.state.countedToday
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: focus.detail.changeFocus
+- tapOn:
+    id: focus.detail.back
+- extendedWaitUntil:
+    visible:
+      id: area.detail.pillar.food
+    timeout: 5000
+- tapOn:
+    id: area.back
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: home.focus
+
+# Kept after a restart.
+- runFlow:
+    file: subflows/home-keep-state.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- scrollUntilVisible:
+    element:
+      id: home.focus
+- tapOn:
+    id: home.focus
+- extendedWaitUntil:
+    visible:
+      id: focus.detail.state.countedToday
+    timeout: 5000
+- takeScreenshot: focus-detail-03-after-restart-${LANGUAGE}
