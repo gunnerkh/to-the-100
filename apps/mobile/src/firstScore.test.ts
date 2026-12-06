@@ -1,7 +1,11 @@
+import { calculateScore, pickFocus } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import {
   areasToAdd,
+  bodyMassIndex,
   calculateFirstScore,
+  firstStepPillar,
+  isLowBmiForIdeas,
   knownLines,
   missingAreasForNumber,
   summarizeHealth,
@@ -9,6 +13,7 @@ import {
   type HealthSummary,
 } from './firstScore'
 import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { poundsToKg } from './weeklyReview'
 
 const now = new Date(2026, 10, 29)
 const context = { now, country: 'AZ', health: null }
@@ -134,6 +139,51 @@ describe('first score reveal', () => {
     expect(areasToAdd(result, 'sleep')[0]).toBe('sleep')
     expect(areasToAdd(result, 'sleep')).not.toContain('smokeFree')
     expect(areasToAdd(result, null)).toEqual(areasToAdd(result, 'notSure'))
+  })
+})
+
+describe('first step and a low BMI (compliance 6.3, F3; RF-02, Malik B1)', () => {
+  const adult = (weightKg: number | null, heightCm: number | null = 175, birthYear: number | null = 1980) =>
+    answers({
+      tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+      alcohol: 'noOrRarely',
+      profile: { birthYear, sex: 'male', heightCm, weightKg, wheelchair: false, hideWeight: false },
+      baseline: { ...emptyBaseline, closePeople: '1-2' },
+    })
+  const firstStepFor = (change: OnboardingAnswers) => {
+    const input = toScoringInput(change, context)
+    const result = calculateScore(input)
+    return { result, firstStep: firstStepPillar(result, input) }
+  }
+
+  it('an adult of 175 cm and 52 kg (BMI 17.0) gets a first step that is not Body, though Body has the most to gain', () => {
+    const { result, firstStep } = firstStepFor(adult(52))
+    expect(pickFocus(result)).toBe('body')
+    expect(firstStep).not.toBe('body')
+    expect(firstStep).toEqual(expect.any(String))
+  })
+
+  it('a normal or high BMI is unchanged: Body can still be the first step', () => {
+    const { result, firstStep } = firstStepFor(adult(100))
+    expect(firstStep).toBe(pickFocus(result))
+    expect(firstStep).toBe('body')
+  })
+
+  it('no height or weight is not low (fail-open, Dr. Fatima)', () => {
+    expect(toScoringInput(adult(null, null), context).body).toBeUndefined()
+    expect(firstStepFor(adult(null, null)).firstStep).not.toBeNull()
+  })
+
+  it('the 65+ band: BMI 21 at age 70 is low', () => {
+    const weightKg = 21 * 1.75 ** 2
+    expect(firstStepFor(adult(weightKg, 175, 1956)).firstStep).not.toBe('body')
+    expect(isLowBmiForIdeas(bodyMassIndex(175, weightKg), 70)).toBe(true)
+  })
+
+  it('a weight entered in pounds: 115 lb at 175 cm is BMI 17.0, low', () => {
+    const bmi = bodyMassIndex(175, poundsToKg(115))
+    expect(bmi).toBeCloseTo(17.03, 1)
+    expect(isLowBmiForIdeas(bmi, 46)).toBe(true)
   })
 })
 

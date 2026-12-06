@@ -15,7 +15,7 @@ import {
 import { createFocusDaysStore, createMemoryFocusDaysStore } from './focusDaysStore'
 import { canCarryFocusForward, focusToSave, ideasFor, type IdeaOffer } from './weeklyReview'
 
-const offer: IdeaOffer = { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false }
+const offer: IdeaOffer = { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi: false }
 const filter = { ...offer, typicalDay: null, excludeAction: null }
 
 const row = (weekStart: string, action: string, extra: Partial<FocusRecord> = {}): FocusRecord => ({

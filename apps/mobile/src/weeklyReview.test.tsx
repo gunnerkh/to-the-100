@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import { AccessibilityInfo } from 'react-native'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
+import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
 import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
@@ -344,6 +346,101 @@ describe('score and storage', () => {
     await screen.findByTestId('home.today')
     // Onboarding on Friday 20 November: its review week is 16-22 November, so the row is for 9 November.
     await waitFor(async () => expect(await harness.repositories.weeklyAnswers.loadWeek('2026-11-09')).toMatchObject({ strengthDays: 2 }))
+  })
+
+  // Compliance 6.3 and F3 (review finding RF-02): with a low BMI there is no Body focus on any path.
+  describe('a Body focus this week', () => {
+    const withBodyFocus = (weightKg: number | null, heightCm: number | null = 175): WeeklyReviewSetup => ({
+      ...known,
+      onboarding: { ...known.onboarding, profile: { ...known.onboarding.profile, heightCm, weightKg } },
+      seed: async (db) => {
+        await known.seed?.(db)
+        await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-23', 'body', 'body.eatSlowly', 't')")
+      },
+    })
+    const bodyIdeas = ['Fill half your plate with vegetables', 'Eat slowly, away from screens', 'A short walk after your main meal']
+
+    const reachFocusStep = async (weightKg: number | null, heightCm: number | null = 175) => {
+      const harness = await renderReview(withBodyFocus(weightKg, heightCm))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      while (!screen.queryByTestId('weeklyReview.focus')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+      return harness
+    }
+
+    it('low BMI (17.0): no Body idea or suggestion, no "Keep", Body not offered as an area, nothing ticked writes no row', async () => {
+      const harness = await reachFocusStep(52)
+      expect(screen.queryByText('Ideas for Body')).toBeNull()
+      for (const label of bodyIdeas) expect(screen.queryByText(label)).toBeNull()
+      expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.otherArea'))
+      expect(await screen.findByTestId('weeklyReview.areaPicker.area.familyFriends')).toBeTruthy()
+      expect(screen.queryByTestId('weeklyReview.areaPicker.area.body')).toBeNull()
+      await fireEvent.press(screen.getByTestId('weeklyReview.areaPicker.area.familyFriends'))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toEqual([])
+    })
+
+    it('Dr. Fatima (a): no height or weight is not low on purpose (fail-open), so "Keep" is still offered', async () => {
+      await reachFocusStep(null, null)
+      expect(screen.getByTestId('weeklyReview.focus.keep')).toBeTruthy()
+    })
+
+    it('normal BMI (24.5): "Keep" is offered, Body is an area, and nothing ticked copies the focus forward', async () => {
+      const harness = await reachFocusStep(75)
+      expect(screen.getByTestId('weeklyReview.focus.keep')).toBeTruthy()
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.otherArea'))
+      expect(await screen.findByTestId('weeklyReview.areaPicker.area.body')).toBeTruthy()
+      await fireEvent.press(screen.getByTestId('weeklyReview.areaPicker.area.familyFriends'))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toMatchObject([{ pillar: 'body', action: 'body.eatSlowly' }])
+    })
+
+    // Malik S1: the suggestion follows the offer, so a BMI that turns low while the step is open drops Body at once.
+    it('the BMI turning low while the focus step is open drops the Body suggestion and its ideas', async () => {
+      const pillar = (id: PillarId, weight: number, fraction: number): PillarResult => ({
+        id,
+        weight,
+        measured: true,
+        earned: weight * fraction,
+        available: weight,
+        fraction,
+        level: 'good',
+        components: [],
+        progress: null,
+      })
+      const result: ScoreResult = {
+        score: 60,
+        measuredCount: 3,
+        totalPillars: 11,
+        configVersion: '1',
+        pillars: [pillar('body', 12, 0.2), pillar('sleep', 12, 0.5), pillar('mood', 6, 0.5)],
+      }
+      const input = (lowBmi: boolean): FocusPickerInput => ({
+        result,
+        current: null,
+        focusWeekStart: '2026-11-30',
+        dismissed: [],
+        fallbackPillar: null,
+        typicalDay: null,
+        offer: { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi },
+        hasActiveQuitPlan: false,
+      })
+      const harness = await setUpWeeklyReview(known)
+      const handle: { current: FocusPicker | null } = { current: null }
+      const view = (lowBmi: boolean) => (
+        <harness.Providers>
+          <FocusScreen input={input(lowBmi)} handle={handle} onModeChange={jest.fn()} />
+        </harness.Providers>
+      )
+      const rendered = await render(view(false))
+      expect(await screen.findByText('Ideas for Body')).toBeTruthy()
+      await rendered.rerender(view(true))
+      expect(await screen.findByText('Ideas for Sleep')).toBeTruthy()
+      expect(screen.queryByText('Ideas for Body')).toBeNull()
+      for (const label of bodyIdeas) expect(screen.queryByText(label)).toBeNull()
+    })
   })
 
   it('weekly answers reach the score through core-scoring (Family and friends from social days)', async () => {

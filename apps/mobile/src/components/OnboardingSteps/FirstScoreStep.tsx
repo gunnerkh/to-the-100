@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { baselineDays, levelLabelKeys, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useFirstScore, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
-import { firstStepPillar, knownLines, missingAreasForNumber, type KnownLine } from '../../firstScore'
+import { knownLines, missingAreasForNumber, type KnownLine } from '../../firstScore'
 import { AppText, OnboardingScreen, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 const ringSize = 120
@@ -116,7 +116,7 @@ export const FirstScoreStep = () => {
   const { update } = useOnboarding()
   const { goNext } = useOnboardingNavigation('firstScore')
   const state = useFirstScore()
-  const firstStep = state.status === 'ready' ? firstStepPillar(state.result) : null
+  const firstStep = state.status === 'ready' ? state.firstStep : null
 
   const chooseFocus = (focusPillar: PillarId | null) => {
     update((current) => ({ ...current, focusPillar }))

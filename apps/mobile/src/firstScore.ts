@@ -8,7 +8,7 @@ import {
   tobaccoStatusFor,
   yearsSinceQuitFor,
 } from '@tothe100/core-scoring'
-import type { Level, PillarId, ScoreResult, ScoringInput, TobaccoUse } from '@tothe100/core-scoring'
+import type { Level, PillarId, ScoreResult, ScoringConfig, ScoringInput, TobaccoUse } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { MainFocus, OnboardingAnswers, TobaccoAnswers, TobaccoStatus } from './onboardingAnswers'
 
@@ -49,7 +49,7 @@ const alcoholInput = (answers: OnboardingAnswers): ScoringInput['alcohol'] => {
   return { nonDrinker: false, daysAnswered: drinks === null ? 0 : 1, totalDrinks7d: drinks ?? 0, maxDrinksOneDay: drinks ?? 0 }
 }
 
-const bodyMassIndex = (heightCm: number | null, weightKg: number | null): number | null =>
+export const bodyMassIndex = (heightCm: number | null, weightKg: number | null): number | null =>
   heightCm && weightKg ? weightKg / (heightCm / 100) ** 2 : null
 
 export type ScoringContext = {
@@ -108,8 +108,21 @@ export const knownLines = (result: ScoreResult, limit = 3): KnownLine[] =>
       pillar.id === 'activity' ? { pillar: 'activity', fromSteps: true } : { pillar: pillar.id, level: pillar.level as ShownLevel },
     )
 
-// One action from the measured area with the most to gain (Home and scoring spec 9).
-export const firstStepPillar = (result: ScoreResult): PillarId | null => pickFocus(result)
+// F3 (Dr. Fatima, 1 Dec 2026): no Body idea in a BMI band the config scores lower for being low. Read from the
+// config's bands: below the lowest band with full points for the age group. No birth year: the under-65 rule.
+export const isLowBmiForIdeas = (bmi: number | null | undefined, ageYears: number | null, config: ScoringConfig = scoringConfigV1): boolean => {
+  if (bmi === null || bmi === undefined) return false
+  const older = ageYears !== null && ageYears >= config.body.bmiOlderFromAge
+  const pointsOf = (band: ScoringConfig['body']['bmiBands'][number]) => (older ? band.older : band.younger)
+  const best = Math.max(...config.body.bmiBands.map(pointsOf))
+  const fullFrom = Math.min(...config.body.bmiBands.filter((band) => pointsOf(band) === best).map((band) => band.from))
+  return bmi < fullFrom
+}
+
+// One action from the measured area with the most to gain (Home and scoring spec 9). Never Body with a low BMI
+// (compliance 6.3, F3): the next area with the most to gain instead.
+export const firstStepPillar = (result: ScoreResult, input: Pick<ScoringInput, 'body' | 'ageYears'>): PillarId | null =>
+  pickFocus(result, isLowBmiForIdeas(input.body?.bmi, input.ageYears) ? ['body'] : [])
 
 export const focusPillarFor: Record<MainFocus, PillarId | null> = {
   energy: 'activity',

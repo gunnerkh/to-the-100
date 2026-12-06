@@ -1,8 +1,8 @@
 import type { ComponentResult, PillarResult, ScoringInput } from '@tothe100/core-scoring'
+import { isLowBmiForIdeas } from './firstScore'
 import type { QuitPhase, QuitProduct } from './quitPlan'
 import {
   areaStateFor,
-  isLowBmiForIdeas,
   nextStepFor,
   partGapFor,
   partPointsFor,
@@ -108,6 +108,17 @@ describe('isLowBmiForIdeas (F3)', () => {
     expect(isLowBmiForIdeas(21, 50)).toBe(false)
     expect(isLowBmiForIdeas(21, null)).toBe(false)
     expect(isLowBmiForIdeas(null, 40)).toBe(false)
+  })
+
+  it('edges (RF-02): 65+ band at 70, no birth year, exactly 18.5, unknown BMI at 70', () => {
+    expect(isLowBmiForIdeas(21, 70)).toBe(true)
+    expect(isLowBmiForIdeas(22, 70)).toBe(false)
+    expect(isLowBmiForIdeas(18, null)).toBe(true)
+    expect(isLowBmiForIdeas(18.5, 40)).toBe(false)
+    expect(isLowBmiForIdeas(18.49, 40)).toBe(true)
+    // Dr. Fatima: no height or weight is not low, on purpose (fail-open, as area detail).
+    expect(isLowBmiForIdeas(null, 70)).toBe(false)
+    expect(isLowBmiForIdeas(undefined, 70)).toBe(false)
   })
 })
 

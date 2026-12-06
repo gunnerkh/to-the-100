@@ -414,23 +414,32 @@ export const dismissedPillarsFor = (rows: readonly FocusRecord[], beforeWeekStar
 const isFocusCandidate = (pillar: ScoreResult['pillars'][number], hasActiveQuitPlan: boolean): boolean =>
   pillar.measured && pillar.level !== 'quitPlan' && !(hasActiveQuitPlan && pillar.id === 'smokeFree')
 
+// Areas that can't be a focus for this person: Smoke-free while a quit plan is active (scoring spec 9), and Body with
+// a low BMI (compliance 6.3, F3: no Body food or activity idea in a band that scores lower for being low).
+const blockedAreasFor = (hasActiveQuitPlan: boolean, lowBmi: boolean): PillarId[] => [
+  ...(hasActiveQuitPlan ? (['smokeFree'] as const) : []),
+  ...(lowBmi ? (['body'] as const) : []),
+]
+
 // Measured areas a focus can be chosen from, in Home's group order.
-export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[], hasActiveQuitPlan = false): PillarId[] =>
+export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[], hasActiveQuitPlan = false, lowBmi = false): PillarId[] =>
   order.filter((id) => {
     const pillar = result.pillars.find((entry) => entry.id === id)
-    return !!pillar && isFocusCandidate(pillar, hasActiveQuitPlan)
+    return !!pillar && isFocusCandidate(pillar, hasActiveQuitPlan) && !(lowBmi && id === 'body')
   })
 
-// The suggested area, else the onboarding main focus; Smoke-free is never suggested while a quit plan is active.
+// The suggested area, else the onboarding main focus. Never Smoke-free while a quit plan is active, never Body with a
+// low BMI.
 export const suggestedAreaFor = (
   result: ScoreResult,
   dismissed: readonly PillarId[],
   fallback: PillarId | null,
   hasActiveQuitPlan = false,
+  lowBmi = false,
 ): PillarId | null => {
-  const excluded: PillarId[] = hasActiveQuitPlan ? [...dismissed, 'smokeFree'] : [...dismissed]
-  const usableFallback = hasActiveQuitPlan && fallback === 'smokeFree' ? null : fallback
-  return pickFocus(result, excluded) ?? usableFallback
+  const blocked = blockedAreasFor(hasActiveQuitPlan, lowBmi)
+  const usableFallback = fallback !== null && blocked.includes(fallback) ? null : fallback
+  return pickFocus(result, [...dismissed, ...blocked]) ?? usableFallback
 }
 
 // Who an idea may be offered to, beyond the area (weekly review 8, focus-detail 10.3-10.4, Dr. Fatima 5.4). Every
@@ -443,6 +452,8 @@ export type IdeaOffer = {
   hasRecentSteps: boolean
   // Dr. Fatima 5.4: drinks on 6-7 of the last 7 days. "An alcohol-free day" is left out, so cutting-down ideas come first.
   alcoholCaution: boolean
+  // Compliance 6.3, F3: BMI in a band the config scores lower for being low (`isLowBmiForIdeas`). No Body idea at all.
+  lowBmi: boolean
 }
 
 export type IdeaFilter = IdeaOffer & { typicalDay: TypicalDay | null; excludeAction: string | null }
@@ -453,6 +464,7 @@ export const isOfferedIdea = (entry: FocusIdea, offer: IdeaOffer): boolean => {
   if (entry.id === 'smokeFree.smokeFreeHome' && offer.smokeAtHome !== true) return false
   if (entry.check.type === 'automatic' && entry.check.measure.kind === 'steps' && !offer.hasRecentSteps) return false
   if (entry.id === alcoholCaution.freeDayIdeaId && offer.alcoholCaution) return false
+  if (offer.lowBmi && entry.pillar === 'body') return false
   return true
 }
 
@@ -467,9 +479,11 @@ export type FocusChoice = { kind: 'idea'; idea: FocusIdea } | { kind: 'keep' } |
 
 // This week's focus may be kept or copied forward, except a Smoke-free focus while a quit plan is active: it finishes
 // its week and is never carried on (section 8; scoring spec 9). Nor an idea no longer offered to the person (Dr. Fatima
-// 5.4: "An alcohol-free day" for the daily-drinking group is not kept), when `offer` is given.
+// 5.4: "An alcohol-free day" for the daily-drinking group is not kept), when `offer` is given. Nor any Body focus with a
+// low BMI (compliance 6.3, F3), whatever its idea.
 export const canCarryFocusForward = (current: FocusRecord | null, hasActiveQuitPlan = false, offer?: IdeaOffer): current is FocusRecord => {
   if (!current || (hasActiveQuitPlan && current.pillar === 'smokeFree')) return false
+  if (offer?.lowBmi && current.pillar === 'body') return false
   const entry = offer ? focusIdeaById(current.action) : undefined
   return !(entry && offer && !isOfferedIdea(entry, offer))
 }
@@ -498,7 +512,9 @@ export const focusToSave = (
   },
 ): FocusInput | null => {
   const carried = canKeep && canCarryFocusForward(current, hasActiveQuitPlan, offer) ? { pillar: current.pillar, action: current.action } : null
-  const chosen = choice.kind === 'idea' ? { pillar: choice.idea.pillar, action: choice.idea.id } : carried
+  // A ticked idea no longer offered (the offer changed while the picker was open) is not saved.
+  const ticked = choice.kind === 'idea' && (!offer || isOfferedIdea(choice.idea, offer)) ? choice.idea : null
+  const chosen = ticked ? { pillar: ticked.pillar, action: ticked.id } : carried
   if (!chosen) return null
   const dismissed = suggested !== null && suggested !== chosen.pillar ? [suggested] : []
   const focus = { weekStart: focusWeekStart, pillar: chosen.pillar, action: chosen.action, progressDays: 0, dismissedPillars: dismissed }

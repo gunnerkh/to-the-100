@@ -385,6 +385,39 @@ describe('first score', () => {
     await screen.findByTestId('onboarding.rhythm')
     expect(storedAnswers(repository).focusPillar).toBeNull()
   })
+
+  // Compliance 6.3 and F3 (RF-02, Malik B1): Body is never the first step with a low BMI; the next area is.
+  describe('"Make it my focus" and a low BMI', () => {
+    const makeFocusWith = async (weightKg: number) => {
+      const { repository } = await start({
+        step: 'firstScore',
+        consent: 'granted',
+        answers: {
+          alcohol: 'noOrRarely',
+          tobacco: { status: 'never', stoppedAgo: null, products: [], perDay: null, wantsQuitPlan: null, smokeAtHome: false },
+          profile: { birthYear: 1980, sex: 'male', heightCm: 175, weightKg, wheelchair: false, hideWeight: false },
+          baseline: { vegDays: null, closePeople: '1-2', strengthDays: null, bloodPressure: null },
+        },
+      })
+      const firstStep = await screen.findByTestId('onboarding.firstScore.firstStep')
+      await press('onboarding.firstScore.makeFocus')
+      await screen.findByTestId('onboarding.rhythm')
+      return { firstStep, focusPillar: storedAnswers(repository).focusPillar }
+    }
+
+    it('175 cm and 52 kg: the first step is not Body, and "Make it my focus" saves another area', async () => {
+      const { firstStep, focusPillar } = await makeFocusWith(52)
+      expect(firstStep).not.toHaveTextContent(/Body/)
+      expect(focusPillar).not.toBe('body')
+      expect(focusPillar).toEqual(expect.any(String))
+    })
+
+    it('175 cm and 100 kg: Body is still offered and saved', async () => {
+      const { firstStep, focusPillar } = await makeFocusWith(100)
+      expect(firstStep).toHaveTextContent(/Body/)
+      expect(focusPillar).toBe('body')
+    })
+  })
 })
 
 describe('rhythm and save', () => {
