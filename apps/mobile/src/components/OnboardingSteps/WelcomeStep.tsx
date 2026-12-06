@@ -26,7 +26,7 @@ export const WelcomeStep = () => {
   const { goNext } = useOnboardingNavigation('welcome')
   const helpSheet = useAutoHelpSheet()
   // need-help.md 4.1: the "Something else" text is checked once it is final, on Continue. On a match the sheet opens
-  // instead of the next screen; "Back to my log" returns here with the text as it was, and Continue then goes on.
+  // instead of the next screen; "Back to my answer" (4.3.1) returns here with the text as it was, and Continue then goes on.
   const continueOn = () => {
     if (services.needHelp && answers.reasons.includes('other') && helpSheet.check(answers.reasonOther)) return
     goNext()
@@ -102,7 +102,7 @@ export const WelcomeStep = () => {
   )
   if (!services.needHelp) return welcome
   return (
-    <AutoHelpSheet services={services.needHelp} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close}>
+    <AutoHelpSheet services={services.needHelp} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close} kind="answer">
       {welcome}
     </AutoHelpSheet>
   )

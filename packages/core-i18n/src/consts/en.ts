@@ -1074,6 +1074,10 @@ export const en = {
     auto: {
       line: "If things feel very hard right now, you can talk to someone. Your log will be here when you're ready.",
       back: 'Back to my log',
+      // new (need-help.md 4.3.1; RF-07): the same sheet over onboarding "Something else", an answer rather than a log.
+      // EN signed by Dr. Fatima 6 Dec 2026 (review-sprint rulings section 1).
+      lineAnswer: "If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready.",
+      backAnswer: 'Back to my answer',
     },
     emergency: {
       text: "If you're in danger now, call {number}.",
