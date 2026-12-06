@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { createFakeAppLock, type FakeAppLock } from './appLockTestHarness'
 import { AppLockProvider, DeleteAccountScreen, DeleteHealthScreen, PrivacySection, type NeedHelpServices } from './components'
+import type { DeleteHealthData, DeleteHealthServer } from './deleteHealthFlow'
 import { phoneOnlyContext } from './deleteAccountFlow'
 import { useAppLock } from './hooks'
 import { appLockSettingKey } from './sync'
@@ -229,9 +230,9 @@ describe('Me → Privacy and data: the app lock row', () => {
 
 describe('both deletes ask for the phone authentication first when app lock is on (B3, A12)', () => {
   // The routes pass `useAppLock().confirmIdentity`; this does the same inside the provider.
-  const HealthRoute = ({ deleteHealthData }: { deleteHealthData: () => Promise<void> }) => {
+  const HealthRoute = ({ deleteHealthData }: { deleteHealthData: DeleteHealthData }) => {
     const { confirmIdentity } = useAppLock()
-    return <DeleteHealthScreen onOpenExport={openExportNotUsed} deleteHealthData={deleteHealthData} confirmIdentity={confirmIdentity} isHealthOn onClose={jest.fn()} />
+    return <DeleteHealthScreen onOpenExport={openExportNotUsed} deleteHealthData={deleteHealthData} confirmIdentity={confirmIdentity} isHealthOn isSignedIn={false} onClose={jest.fn()} />
   }
   const AccountRoute = ({ deleteAccountOnServer }: { deleteAccountOnServer: () => Promise<'noAccount'> }) => {
     const { confirmIdentity } = useAppLock()
@@ -254,7 +255,7 @@ describe('both deletes ask for the phone authentication first when app lock is o
 
   it('health: a cancelled prompt deletes nothing and goes back to step 1; the next try asks again', async () => {
     const fake = createFakeAppLock({ isOn: true })
-    const deleteHealthData = jest.fn(async () => undefined)
+    const deleteHealthData = jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')
     await renderWithLock(fake, <HealthRoute deleteHealthData={deleteHealthData} />)
     await unlockFirst(fake)
     fake.outcomes.push('cancelled')
@@ -284,7 +285,7 @@ describe('both deletes ask for the phone authentication first when app lock is o
 
   it('app lock off: no prompt before deleting', async () => {
     const fake = createFakeAppLock()
-    const deleteHealthData = jest.fn(async () => undefined)
+    const deleteHealthData = jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')
     await renderWithLock(fake, <HealthRoute deleteHealthData={deleteHealthData} />)
     await waitFor(() => expect(screen.queryByTestId('lock.loading')).toBeNull())
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))

@@ -38,7 +38,8 @@ export type ConfirmViewProps = {
   onDiscard: () => void
   // "Type it" after a voice read that wasn't understood opens straight on "Add an item".
   startsAdding?: boolean
-  // An item name typed in "Add an item", for the automatic Need help check (need-help.md 4.1, "Type it").
+  // An item name typed in "Add an item" or changed in the item editor, for the automatic Need help check
+  // (need-help.md 4.1, "Type it"; RF-11).
   onTypedText?: (text: string) => void
 }
 
@@ -139,6 +140,8 @@ export const ConfirmView = ({
         onBack: () => setView({ name: 'list' }),
         onDone: (next: SnapItem) => {
           change(replaceItem(items, next))
+          // A renamed item is free text the person typed: it goes through the same check (RF-11).
+          if (next.name !== item.name) onTypedText?.(next.name)
           setView({ name: 'list' })
         },
         onRemove: () => {
@@ -215,10 +218,11 @@ export const ConfirmView = ({
     >
       <AiLabel testID="snap.confirm.aiLabel" />
       {toCheck > 0 ? <AppText testID="snap.confirm.checkLine">{t('snap.checkLine', { count: toCheck })}</AppText> : null}
+      {/* No "deleted" line: the phone's keyboard did the dictation and only text was read, so there was never a
+          recording to delete (RF-06; Dr. Fatima F-03, Halimat H-03). */}
       {transcript ? (
         <View style={styles.source} testID="snap.confirm.transcript">
           <AppText>{t('snap.transcript', { text: transcript })}</AppText>
-          <AppText variant="secondary">{t('snap.audioDeleted')}</AppText>
         </View>
       ) : null}
       {isLarge ? null : thumbnail}

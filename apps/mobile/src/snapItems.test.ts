@@ -1,5 +1,6 @@
 import type { PresentedItem } from '@tothe100/core-ai-extraction'
 import { emptyAnswers } from './checkInAnswers'
+import { dishList } from './consts'
 import {
   checkInPatchFor,
   confirmedLogOf,
@@ -141,5 +142,20 @@ describe('the on-phone dish list', () => {
     expect(suggestDishes('味噌', 'ja', 'food')[0]).toMatchObject({ name: '味噌汁', goodGroups: ['beansLentilsSoy'] })
     expect(suggestDishes('tea', 'en', 'drink')[0]).toMatchObject({ name: 'Tea', drinkKind: 'tea' })
     expect(suggestDishes('', 'en', 'food')).toEqual([])
+  })
+
+  // RF-47 (Dr. Fatima's ruling 4.1; labelling guide line 141): a sweet takes sweetsPastries only, in every language, so
+  // nuts or fruit inside it never raise the Food score.
+  it('no dish mapped to sweetsPastries also carries a good group, in any language', () => {
+    const sweetsWithGoodGroups = Object.entries(dishList).flatMap(([language, dishes]) =>
+      dishes.filter((dish) => dish.limitGroups.includes('sweetsPastries') && dish.goodGroups.length > 0).map((dish) => `${language}: ${dish.name}`),
+    )
+    expect(sweetsWithGoodGroups).toEqual([])
+  })
+
+  it('Paxlava and Şəkərbura are sweetsPastries only', () => {
+    for (const name of ['Paxlava', 'Şəkərbura']) {
+      expect(dishList.az.find((dish) => dish.name === name)).toMatchObject({ goodGroups: [], limitGroups: ['sweetsPastries'] })
+    }
   })
 })
