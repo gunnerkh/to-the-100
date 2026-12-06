@@ -10,13 +10,12 @@
 # Device note (EF9): Maestro can't target the nested link words (`.exportLink` is a span inside the `.exportLine`
 # text). The tap is on `.exportLine`; in AZ and JA the link words may not sit where Maestro taps (the middle of the
 # line). If the tap misses on a device, record it as Flow, not App, and check EX31-EX32 by hand in AZ and JA.
-# PENDING until #157 (the Export row) is merged and this passes once on a device. Tag `seed`.
+# Not pending (T-RS4): the Export row is on main. Tag `seed`.
 appId: com.tothe100.app
 name: Export my data - the link on step 1 of both deletes opens the Export row and starts nothing
 tags:
   - export
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

@@ -11,13 +11,12 @@
 #   - Change to Today (no restart note while ahead) → day 1: "Day 1", the vaper day-1 lines with the 04:00 time,
 #     still 3 of 13 (ruling 2.1: up to and including the quit date); Home pill "Quit plan · day 1".
 #   - Stop (day 1 version): Keep changes nothing; Stop → "Quit plan stopped.", back to "Start a quit plan", 3 of 13.
-# PENDING until the quit-plan screen lands (decision 60: after app lock and Export). IDs: quit-plan.md 10,
+# Not pending (T-RS4): the quit-plan screen is on main. IDs: quit-plan.md 10,
 # apps/e2e/src/quitPlanTestIds.ts. Plan: docs/qa/quit-plan-test-plan.md.
 appId: com.tothe100.app
 name: Quit plan - vaper sets a date, ahead, day 1 and stop, points never below 3
 tags:
   - quitPlan
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

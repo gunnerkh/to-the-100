@@ -10,8 +10,8 @@
 #   - Not now: Privacy and data; nothing on the phone changed.
 #   - No receipt was kept, so on a new reminder day a restart shows no reminder.
 # Setup: fresh install, `sixAreas` seed, account-server-fake with register=cap.
-# PENDING until #142 gives the app a result it can tell apart from other failures (DR-F1), Sulaman builds the state,
-# and the fake link exists (DR-F4).
+# PENDING (T-RS4 still-pending list, flows.ts): the screens and the receipt wiring are on main, but the
+# development-only `account-server-fake` link (DR-F4) is not, and this flow cannot reach its state without it.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account refused at the registration cap shows the support address, no Try again

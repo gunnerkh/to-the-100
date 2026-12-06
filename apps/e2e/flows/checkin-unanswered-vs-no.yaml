@@ -4,13 +4,12 @@
 # blank (not "None", not "No") and "None of these" is not ticked; the answered count counts only answered cards.
 # Then drinks "None" and limit foods "No" are chosen on purpose, and after reopening they are kept as answers.
 # The score effect (blank vs "no") is covered by the core-scoring tests; this flow checks what is stored and shown.
-# PENDING: the check-in is not built yet. IDs are proposals (apps/e2e/src/checkInTestIds.ts). The answered-count
+# Not pending (T-RS4): the check-in is on main (IDs: apps/e2e/src/checkInTestIds.ts). The answered-count
 # text is the spec's English ("2 of 3 answered"); switch to the core-i18n key once it exists.
 appId: com.tothe100.app
 name: Check-in - unanswered is not no
 tags:
   - checkIn
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

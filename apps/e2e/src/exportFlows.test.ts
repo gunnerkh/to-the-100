@@ -13,11 +13,12 @@ import {
   exportKeysAwaitingI18n,
   proposedExportTestIds,
 } from './exportTestIds'
-import { extractTestIds, extractTextPatterns, flowSteps, isRunnableByDefault, listFlows, tapSequence, textWithSubflows } from './flows'
+import { extractTestIds, extractTextPatterns, flowSteps, isRunnableByDefault, listFlows, stillPendingFlows, tapSequence, textWithSubflows } from './flows'
 import type { FlowFile } from './flows'
 import { isValidTestId } from './testIds'
 
-// Export my data flows (story PD4), written before the button. These checks keep the flows on the proposed IDs, keep
+// Export my data flows (story PD4), written before the button. The Export row is on main, so a flow is `pending` only
+// while it needs a debug link the app doesn't have yet (team decision T-RS4, RF-41). These checks keep the flows on the proposed IDs, keep
 // every ID they select in the app or named as waiting, hold the rules that matter for privacy (device authentication
 // first when app lock is on, the delete links never delete, no "error" on the failed state) and keep the asserted
 // English equal to core-i18n. Plan: docs/qa/export-test-plan.md.
@@ -40,10 +41,16 @@ describe('Export my data flows (PD4)', () => {
     expect(exportFlows.map((flow) => flow.name)).toEqual(['export-failure.yaml', 'export-links-on-deletes.yaml', 'export-lock-auth.yaml', 'export-share.yaml'])
   })
 
-  it.each(exportFlows.map((flow) => [flow.name, flow] as const))('%s is pending until Export lands, and needs a development build', (_name, flow) => {
-    expect(flow.tags).toContain('pending')
+  // A flow is pending exactly while it opens a debug link named as waiting; when the link lands (and leaves
+  // exportDebugLinksAwaitingApp) this fails until the flow loses `pending` and leaves stillPendingFlows.
+  it.each(exportFlows.map((flow) => [flow.name, flow] as const))('%s is pending only while it needs a link the app lacks, and needs a development build', (_name, flow) => {
+    const waitsForLink = flowSteps(flow.path, flow.text).some(
+      (step) => step.kind === 'link' && (/^tothe100:\/\/debug\/([a-z-]+)/.exec(step.value)?.[1] ?? '') in exportDebugLinksAwaitingApp,
+    )
+    expect(flow.tags.includes('pending'), flow.name).toBe(waitsForLink)
+    expect(isRunnableByDefault(flow)).toBe(!waitsForLink)
+    expect(flow.name in stillPendingFlows).toBe(waitsForLink)
     expect(flow.tags).toContain('seed')
-    expect(isRunnableByDefault(flow)).toBe(false)
   })
 
   it('propose valid, unique IDs, and the flows use every one', () => {

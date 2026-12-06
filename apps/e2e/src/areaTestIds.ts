@@ -1,8 +1,6 @@
-// PROPOSED test IDs for F8, area detail and How your score works (docs/design/pillar-detail.md section 19),
-// written before the screens exist. Sulaman is building F8 now; the flows tagged `area` + `pending` use only the IDs
-// below. When his screens land: compare this list with his IDs, rename here and in the flows in one change
-// (areaFlows.test.ts keeps both in step and checks every ID against section 19), run the flows, then remove
-// `pending`. Only IDs that a flow uses are listed; the rest follow section 19.
+// Test IDs for F8, area detail and How your score works (docs/design/pillar-detail.md section 19). Written before the
+// screens; F8 is on main now and areaFlows.test.ts checks every ID the flows select against section 19 and against
+// apps/mobile/src (RF-41). Only IDs that a flow uses are listed; the rest follow section 19.
 
 /** The 11 areas (`PillarId` in @tothe100/core-scoring), in Home order. */
 export const areaPillarIds = [
@@ -100,6 +98,17 @@ export const scoreInfoTestIds: readonly string[] = [
 export const areaEntryTestIds: readonly string[] = ['tabs.me.howScoreWorks', 'home.toast.focusSaved', 'quit.screen']
 
 export const proposedAreaFlowTestIds: readonly string[] = [...areaDetailTestIds, ...scoreInfoTestIds, ...areaEntryTestIds]
+
+/**
+ * Section 19 IDs the app does not set yet, with why. The flows only assert them as NOT visible (areaFlows.test.ts
+ * checks that), so the flows can run today; a positive check waits until the element exists. areaFlows.test.ts fails
+ * once one appears in apps/mobile/src, so each entry goes in the change that adds it.
+ */
+export const areaIdsAwaitingApp: Readonly<Record<string, string>> = {
+  'scoreInfo.section.whatChanged': 'What changed this week (pillar-detail 14.4): TODO(Sulaman) in ScoreInfoScreen.tsx, waits for weekly snapshots',
+  'area.detail.latest': 'the "Latest data" line on area detail (pillar-detail 19) is not built',
+  'scoreInfo.screen.methodLink': 'K4: no "Full method and sources" link in v1, by design; asserted absent',
+}
 
 /**
  * Copy the flows assert where a ruling fixed the exact English (pillar-detail 11, 14; Dr. Fatima's #94 replaced

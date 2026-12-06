@@ -8,7 +8,8 @@
 #     any screen reads the database and opens Welcome with `deletedNotice`, once: the next restart shows Welcome
 #     without it. No tab bar.
 # Setup: fresh install, `sixAreas` seed, account-server-fake: delete-account never answers, receipts dated 2 hours back.
-# PENDING until Sulaman wires the start check in openAppDatabase (5.4.2 section 2) and the fake link exists (DR-F4).
+# PENDING (T-RS4 still-pending list, flows.ts): the screens and the receipt wiring are on main, but the
+# development-only `account-server-fake` link (DR-F4) is not, and this flow cannot reach its state without it.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account pending, the start check keeps a live account and wipes a gone one once
