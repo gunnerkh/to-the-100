@@ -5,6 +5,9 @@
 // sync_push and sync_pull RPCs, the real outbox, sync store and check-in repository on an in-memory SQLite
 // database per phone. Run with `pnpm --filter @tothe100/mobile test:sync-integration` (needs `supabase start`
 // in apps/backend). Skipped in the normal test run.
+// First: Node's own web streams instead of the preset's polyfill, or undici can wait for ever on a response body
+// (RF-25: the sign-ins that hung on CI).
+import '../nodeWebStreams'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
   createAuthService,

@@ -5,6 +5,8 @@
 // (email code), the `quota` and `ai-extract` functions in the edge runtime, the server's consent check and its
 // counting. Run with `pnpm --filter @tothe100/mobile test:ai-integration` (it starts `supabase functions serve`
 // with AI_VENDOR=fake; needs `supabase start` in apps/backend). Skipped in the normal test run.
+// First: Node's own web streams instead of the preset's polyfill, or undici can wait for ever on a response body.
+import './nodeWebStreams'
 import { createClient } from '@supabase/supabase-js'
 import {
   createAuthService,
