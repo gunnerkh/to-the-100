@@ -124,6 +124,10 @@ export const parseExtractResponse = (httpStatus: number, body: unknown): AiExtra
       return { status: 'limit_reached', limitKind: 'free_daily' }
     case 'fair_use_limit':
       return { status: 'limit_reached', limitKind: 'fair_use' }
+    // The hidden hard ceiling on vendor calls (RF-16): no read happened and nothing counts. The person sees the same
+    // neutral "couldn't read" with Try again, never a limit or a count, so the ceiling stays invisible.
+    case 'try_later':
+      return { status: 'could_not_read', reason: 'unavailable' }
     default:
       return { status: 'could_not_read', reason: 'unavailable' }
   }
