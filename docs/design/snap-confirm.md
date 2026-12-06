@@ -15,7 +15,7 @@
 4. **No red, no amber, no warnings.** An item the AI isn't sure about is marked with a dashed border and the words "Not sure", never with colour alone.
 5. **No calories, no portion sizes, no nutrition advice, no praise or blame** for what was eaten. Food items show only which food groups they count as. Drinks show their size and drink count, because the Alcohol area needs it ([scoring spec 6.8](../scoring/scoring-spec.md#68-alcohol-6)).
 6. **Never a mood from the voice**, and nothing about the person in the photo.
-7. **The photo or audio is never kept.** (Pending Hirao: does "Say it" record audio or use keyboard dictation? This rule's wording waits for his answer.) It is deleted on the server right after reading. The phone keeps the photo in memory only for the thumbnail, never in the gallery or the database, and drops it when the screen closes.
+7. **The photo is never kept. The app never records audio. Your phone's own dictation turns speech into text** (Dr. Fatima's wording; confirmed by Hirao, 6 Dec 2026), and only that text is sent. Never say that no audio leaves the phone: Apple's or Google's dictation may run on their servers. The photo is deleted on the server right after reading. The phone keeps the photo in memory only for the thumbnail, never in the gallery or the database, and drops it when the screen closes.
 
 ## 2. Flow
 
@@ -56,7 +56,7 @@ Top to bottom:
 1. **Handle, title and close.** Title: "Your meal" (photo), "Your drink" (photo with drinks only), "What you told us" (voice). Close (✕, 48 x 48 pt, label "Close").
 2. **AI label box:** "AI" tag + "AI read this. Check it looks right." Bordered, never truncated, wraps to 2-3 lines in Azerbaijani, breaks after 「。」 in Japanese.
 3. **Check line** (only when at least one item is "Not sure"): "1 item to check" / "2 items to check". Plain text under the label. Separate singular and plural keys.
-4. **Source:** photo thumbnail (72 pt) with "Photo deleted after reading.", or the transcript in quotes with no line under it. (The line "Audio deleted after reading." is removed, RF-06, 6 Dec 2026. Any replacement note waits for Hirao to confirm whether "Say it" records audio or uses keyboard dictation.) At large text the thumbnail moves to the end of the list at 56 pt; the transcript stays here (the user needs it to check the result).
+4. **Source:** photo thumbnail (72 pt) with "Photo deleted after reading.", or the transcript in quotes with no line under it. (The line "Audio deleted after reading." is removed, RF-06, 6 Dec 2026. The app never records audio. Your phone's own dictation turns speech into text.) At large text the thumbnail moves to the end of the list at 56 pt; the transcript stays here (the user needs it to check the result).
 5. **Sections**, only those with items, in this order: **Food · Drinks · Activity · Time with people**. Each has a heading and a list of **item chips** (section 4).
 6. **"Add an item"** (secondary button, full width) after the last section.
 7. **Footer** (sticky): primary "Looks right"; secondary "Retake photo" (photo) or "Say it again" (voice). At 200% the two buttons stay stacked, full width, never side by side.
@@ -391,13 +391,15 @@ A bottom sheet at full height (it opens on top of the Snap or say screen, so it 
 | `aiConsent.intro` | To read your meal photos, what you say and your lab reports, we send them to an AI service. |
 | `aiConsent.who` | **Who reads it:** {AI_VENDOR_NAME}, an AI company that works for us. It reads them in {AI_REGION}. |
 | `aiConsent.what` | **What it reads:** only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood or the sound of your voice. |
-| `aiConsent.kept` | **What's kept:** the photo, recording or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm. |
+| `aiConsent.kept` | **What's kept:** the photo, or the text of what you say or type, is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm. |
 | `aiConsent.lab` | **Lab reports:** the AI sees the whole page, which may show your name. You can cover it before you take the photo. Only the numbers you confirm are saved. |
 | `aiConsent.choice` | **Your choice:** you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data. |
 | `aiConsent.readMore` | Read more |
-| `aiConsent.statement` | By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
-| `aiConsent.statementCheckbox` | I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. (Checkbox variant, Azerbaijan.) |
+| `aiConsent.statement` | By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, the text of what I say or type, and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.statementCheckbox` | I agree that To-the-100 sends my meal photos, the text of what I say or type, and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. (Checkbox variant, Azerbaijan.) |
 | `aiConsent.tickBoxError` | Tick the box to continue. |
+
+**[Changed 6 Dec 2026, Halimat, RF-05/RF-06; confirmed by Hirao: "Say it" uses the keyboard's dictation, no audio is recorded or sent.]** `aiConsent.kept`, `aiConsent.statement`, `aiConsent.statementCheckbox` and, in Read more, "What is sent" (`aiConsent.more.sent.body`) and "How long" (`aiConsent.more.howLong.body`) now say "the text of what I say or type" (or "you") in place of "voice recordings" and "recording". **Minor version** per Dr. Fatima: it narrows what is sent, so nobody is asked to agree again **(counsel to verify)**. **String change:** Sulaman updates `en.ts`; Seima updates AZ and JA, and Dr. Fatima checks them. Not changed here: `aiConsent.intro` ("what you say") and `aiConsent.what` ("the sound of your voice"); her ruling 2.1 (review-sprint rulings, 6 Dec) has signed wording for those too, and its phrasing differs slightly from the above ("text I say or type for reading"). Dr. Fatima to say which wording is final.
 | `aiConsent.agree` (string 273, exists) | Agree and continue |
 | `aiConsent.decline.food` = `snap.chooseFoodsInstead` | Choose foods instead (from Snap or say and from the gallery) |
 | `aiConsent.decline.drinks` = `common.notNow` | Not now (from the Drinks card microphone; returns to the card) |
@@ -408,11 +410,11 @@ A bottom sheet at full height (it opens on top of the Snap or say screen, so it 
 
 > **Why we use AI:** so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.
 >
-> **What is sent:** the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.
+> **What is sent:** the photo or file, or the text of what you say or type, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.
 >
 > **Who and where:** {AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}
 >
-> **How long:** the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account. Only the items you confirm are saved to your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.
+> **How long:** the photo or file, or the text of what you say or type, is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account. Only the items you confirm are saved to your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.
 >
 > **[Changed 5 Dec 2026, founder decision 67, Halimat: `aiConsent.more.howLong.body`. Removed "If you choose to keep a lab report file, it is stored encrypted in your account until you delete it."; added "A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account." **Signed off by Dr. Fatima, 5 Dec 2026** (health-numbers ruling section 7, with "photo or file" since lab import also takes PDFs): a minor version. Seima may now change AZ/JA; Sulaman changes `en.ts`.]**
 >
