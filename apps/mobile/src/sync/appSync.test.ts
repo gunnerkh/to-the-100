@@ -459,9 +459,11 @@ describe('createAppSync', () => {
 describe('product events (RF-22)', () => {
   // recordEvent asks the scheduler for a pass; stop each sync so no timer outlives the test.
   const opened: Awaited<ReturnType<typeof open>>[] = []
-  const openTracked = async (overrides: Partial<AppSyncDependencies> = {}) => {
+  // Bound to the signed-in account first (fakeAuth's user-1), as after the first sync: events need an account.
+  const openTracked = async (overrides: Partial<AppSyncDependencies> = {}, { bound = true } = {}) => {
     const sync = await open(overrides)
     opened.push(sync)
+    if (bound) await sync.accountBinding()
     return sync
   }
   afterEach(() => {
@@ -483,6 +485,34 @@ describe('product events (RF-22)', () => {
     const sync = await openTracked()
     for (const name of productEventNames) await sync.recordEvent(name)
     expect(await queuedEvents()).toEqual([])
+  })
+
+  it('queues nothing before the database belongs to an account; first_score_seen is not marked as sent then', async () => {
+    const signedOut = await openTracked({ backend: { auth: fakeAuth(null), rpc: fakeRpc().rpc }, allowsProductEvents: async () => true }, { bound: false })
+    await signedOut.recordEvent('first_score_seen')
+    await signedOut.recordEvent('checkin_completed')
+    expect(await queuedEvents()).toEqual([])
+
+    // Signed in and bound later: the screen-8 reveal before sign-in did not use up the once-per-install event.
+    const signedIn = await openTracked({ allowsProductEvents: async () => true })
+    await signedIn.recordEvent('first_score_seen')
+    expect((await queuedEvents()).map((entry) => entry.record.name)).toEqual(['first_score_seen'])
+  })
+
+  it('a bound account signed out still queues (the events go with the owner\'s next session)', async () => {
+    const auth = fakeAuth()
+    const sync = await openTracked({ backend: { auth, rpc: fakeRpc().rpc }, allowsProductEvents: async () => true })
+    auth.setUser(null)
+    await sync.recordEvent('focus_day_counted')
+    expect(await queuedEvents()).toHaveLength(1)
+  })
+
+  it('a health-revealing event needs the health-data consent too: product consent on, health off queues nothing', async () => {
+    const sync = await openTracked({ allowsProductEvents: async () => true, hasHealthConsent: async () => false })
+    for (const name of productEventNames) await sync.recordEvent(name)
+    expect(await queuedEvents()).toEqual([])
+    // The once-per-install mark is not used up by a refused first_score_seen.
+    expect(await createSyncStateRepository(db).get('event.sent.first_score_seen')).toBeNull()
   })
 
   it('sends first_score_seen at most once per install; the others every time', async () => {

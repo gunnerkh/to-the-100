@@ -13,6 +13,7 @@ import {
   createUserSettingsRepository,
   createWeeklyAnswersRepository,
   createHealthEraseStore,
+  healthRevealingEventNames,
   readSyncedProvider,
   runPendingVacuum,
   syncedProviderKey,
@@ -103,6 +104,8 @@ export const parkedEventName = 'sync_change_parked'
 export const productEventNames = ['first_score_seen', 'checkin_completed', 'weekly_review_completed', 'focus_day_counted', 'reading_saved'] as const
 
 export type ProductEventName = (typeof productEventNames)[number]
+
+const healthRevealingEvents: ReadonlySet<string> = new Set(healthRevealingEventNames)
 
 /** Sent at most once per install (a sync_state mark), however often the screen is shown. */
 const onceEvents: ReadonlySet<ProductEventName> = new Set(['first_score_seen'])
@@ -305,8 +308,10 @@ export type AppSync = {
   /** Called after the phone's health data was erased (here, or following another phone). Returns an unsubscribe. */
   onHealthErased: (listener: () => void) => () => void
   /**
-   * Queues a product event (RF-22) when the product-improvement consent is granted, and asks for a pass. Never throws:
-   * a lost event must not fail the save that caused it.
+   * Queues a product event (RF-22) and asks for a pass, only when (Dr. Fatima, RF-22 review): the database belongs to
+   * an account (nothing is queued before sign-in, so `first_score_seen` on onboarding screen 8 is dropped and not
+   * marked as sent), the product-improvement consent is granted, and, for a health-revealing name (all five today),
+   * the health-data consent is granted too. Never throws: a lost event must not fail the save that caused it.
    */
   recordEvent: (name: ProductEventName) => Promise<void>
 }
@@ -590,7 +595,9 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
 
   const recordEvent = async (name: ProductEventName): Promise<void> => {
     try {
+      if ((await state.get(syncedUserKey)) === null) return
       if (!(await allowsProductEvents())) return
+      if (healthRevealingEvents.has(name) && !(await hasHealthConsent())) return
       if (onceEvents.has(name)) {
         if ((await state.get(eventSentKey(name))) !== null) return
         await state.set(eventSentKey(name), now().toISOString())
