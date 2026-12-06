@@ -1,7 +1,7 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
-import { checkInDayFor } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
 import { focusSlotFor, focusTodayFor } from '../../focusDays'
 import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'

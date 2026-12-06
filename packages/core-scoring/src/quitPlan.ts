@@ -14,7 +14,7 @@ export type QuitPlanBaseline = Extract<TobaccoStatus, 'current' | 'vapeOnly'>
 export type QuitPlanInput = {
   /** The quit date the user picked, "YYYY-MM-DD". */
   quitDate: string
-  /** The check-in day being scored, "YYYY-MM-DD" (the app's `checkInDayFor`, 04:00 boundary). */
+  /** The check-in day being scored, "YYYY-MM-DD" (`checkInDayFor`, 04:00 boundary). */
   checkInDay: string
   smokingAtHome: boolean
   /** Check-in days, oldest first, ending with `checkInDay` (the same list `smokingDaysFromCheckIns` takes). */

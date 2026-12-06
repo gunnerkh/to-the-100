@@ -66,7 +66,7 @@ pillarProgress('sleep', input) // the same count, straight from the input
 
 ## Quit plan (spec 6.3, decisions 54, 59 and 61)
 
-All days are check-in days (`YYYY-MM-DD`, from the app's `checkInDayFor`, 04:00 boundary). Anything else throws.
+All days are check-in days (`YYYY-MM-DD`, from `checkInDayFor`, 04:00 boundary). Anything else throws.
 
 | Plan state | Call | Result |
 |---|---|---|
