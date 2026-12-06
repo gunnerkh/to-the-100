@@ -133,6 +133,20 @@ const syncUntil = async (phone: Phone, check: () => Promise<boolean>, { consentR
   }
 }
 
+// One awaited step with its own deadline: a stall fails with the step's name, not the whole test's timeout.
+const stepDeadlineMs = 30_000
+const step = async <T>(name: string, work: Promise<T>): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Step "${name}" did not finish within ${stepDeadlineMs / 1000} s`)), stepDeadlineMs)
+  })
+  try {
+    return await Promise.race([work, deadline])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 const serverRows = async (userId: string) => {
   const { data, error } = await admin().from('checkins').select('id, day, mood, deleted').eq('user_id', userId).order('day')
   if (error) throw new Error('Could not read the server rows')
@@ -183,10 +197,13 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
 
     await phoneA.sync.checkIns.deleteDay(day, { updatedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
     expect((await syncOk(phoneA)).pushed).toBe(1)
-    expect(await serverRows(userId)).toMatchObject([{ id: recordId, deleted: true }])
+    // Tombstones keep no content (architecture 5.3.5, Dr. Fatima R2): the server stores the delete empty (migration
+    // 20261214100000_tombstone_content), and both phones' copies are empty too (platform-storage migration 9).
+    expect(await serverRows(userId)).toMatchObject([{ id: recordId, deleted: true, mood: null }])
+    expect((await phoneA.sync.checkIns.getSyncRecords([recordId])).get(recordId)).toMatchObject({ deleted: true, mood: null, goodGroups: null })
 
     await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay(day)) === null)
-    expect((await phoneB.sync.checkIns.getSyncRecords([recordId])).get(recordId)).toMatchObject({ deleted: true, mood: 4 })
+    expect((await phoneB.sync.checkIns.getSyncRecords([recordId])).get(recordId)).toMatchObject({ deleted: true, mood: null, goodGroups: null, drinks: null })
   })
 
   it('keeps one record when both phones fill in the same day offline', async () => {
@@ -355,27 +372,30 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
   })
 
   // Architecture 5.3.3: the database belongs to the first account. Account B signing in on phone A never syncs.
+  // RF-25: the first CI run timed out here at 120 s with no message. Each step now has its own deadline, so a stall
+  // fails with the step's name instead of the test timeout.
   it('another account signing in on phone A: no push and no pull, and the app is told', async () => {
     const otherEmail = `other-account-${randomUUID()}@example.test`
-    const { data, error } = await admin().auth.admin.createUser({ email: otherEmail, email_confirm: true })
+    const { data, error } = await step('create the second user', admin().auth.admin.createUser({ email: otherEmail, email_confirm: true }))
     if (error || !data.user) throw new Error('Could not create the second test user')
     const otherUserId = data.user.id
     try {
-      const phoneA = await openPhone('A', email)
-      await phoneA.checkIns.saveAnswers('2026-11-27', { mood: 2 })
+      const phoneA = await step('open phone A', openPhone('A', email))
+      await step('save a check-in', phoneA.checkIns.saveAnswers('2026-11-27', { mood: 2 }))
       const mismatch = jest.fn()
       phoneA.sync.onAccountMismatch(mismatch)
 
-      expect(await phoneA.auth.verifyEmailCode(otherEmail, await emailCode(otherEmail))).toBe('signedIn')
+      const code = await step('sign-in code for the second user', emailCode(otherEmail))
+      expect(await step('second user signs in on phone A', phoneA.auth.verifyEmailCode(otherEmail, code))).toBe('signedIn')
 
-      expect(await phoneA.sync.syncNow()).toBe('notAllowed')
+      expect(await step('sync with the other account', phoneA.sync.syncNow())).toBe('notAllowed')
       expect(mismatch).toHaveBeenCalled()
-      expect(await phoneA.sync.accountBinding()).toBe('otherAccount')
-      expect(await serverRows(otherUserId)).toEqual([])
+      expect(await step('account binding', phoneA.sync.accountBinding())).toBe('otherAccount')
+      expect(await step('server rows of the second user', serverRows(otherUserId))).toEqual([])
       // Still queued for the first account.
       expect(await phoneA.sync.outbox.size()).toBe(1)
     } finally {
-      await admin().auth.admin.deleteUser(otherUserId)
+      await step('delete the second user', admin().auth.admin.deleteUser(otherUserId))
     }
   })
 })
