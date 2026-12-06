@@ -1518,6 +1518,8 @@ export const ja: TranslationResource = {
         rowHelper: 'アカウントと設定は残ります。',
         title: '健康情報を削除しますか？',
         intro: 'この操作で、健康情報がこのスマートフォンから削除されます。アカウントは残るので、アプリはこれまでどおり使えます。',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        introSignedIn: "This deletes your health information from this phone and our server. Your account stays, so you can keep using the app.",
         deletedTitle: '削除されるもの',
         deleted: {
           answers: '今日のチェック、週のふりかえり、その他の質問への回答',
@@ -1546,11 +1548,15 @@ export const ja: TranslationResource = {
         cancel: 'キャンセル',
         confirmTitle: '健康情報を今すぐ削除しますか？',
         confirmBody: 'このスマートフォンからすぐに削除されます。この操作は取り消せません。',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
         confirm: '削除する',
         keep: '残しておく',
         working: '健康情報を削除しています…',
         doneTitle: '健康情報を削除しました',
         doneBody: 'アカウントと設定はそのまま残っています。いつでも、また記録をはじめられます。',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        doneServerPending: "It's deleted from this phone. It will be deleted from our server the next time you're online.",
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',

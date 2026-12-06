@@ -1,9 +1,15 @@
 /**
- * Deletes the user's health information (F15, decision 51; Hirao's F15 plan section 5). Resolves once it is deleted;
- * throws when nothing was deleted, so the failed state's "nothing was changed" stays true (one transaction).
- * Turning health off never calls this: that keeps the data (decision 51).
+ * The server copy after the phone's delete (platform-sync `DeleteHealthDataResult.server`). `erased`: gone too.
+ * `pending`: offline or the call failed; the next sync pass retries it first (E2). `noAccount`: there is none.
  */
-export type DeleteHealthData = () => Promise<void>
+export type DeleteHealthServer = 'erased' | 'pending' | 'noAccount'
+
+/**
+ * Deletes the user's health information (F15, decision 51; Hirao's F15 plan section 5). Resolves once the phone's
+ * copy is deleted, with what happened to the server copy; throws when nothing was deleted, so the failed state's
+ * "nothing was changed" stays true (one transaction). Turning health off never calls this: that keeps the data.
+ */
+export type DeleteHealthData = () => Promise<DeleteHealthServer>
 
 /**
  * Device authentication before deleting, when app lock is on (F15 B3, A12; `useAppLock().confirmIdentity`): true to go
@@ -17,9 +23,14 @@ const identityNotAsked: ConfirmIdentity = async () => true
 /**
  * The steps of "Delete my health information" (other-screens, "Delete my health information").
  * `review`: step 1, what's deleted and what stays. `confirm`: step 2, the dialog over step 1.
- * `working`: the delete. `done` and `failed`: the end states on the step 1 screen.
+ * `working`: the delete. `done` (with the server copy's state, RF-08) and `failed`: the end states on the step 1 screen.
  */
-export type DeleteHealthPhase = { kind: 'review' } | { kind: 'confirm' } | { kind: 'working' } | { kind: 'done' } | { kind: 'failed' }
+export type DeleteHealthPhase =
+  | { kind: 'review' }
+  | { kind: 'confirm' }
+  | { kind: 'working' }
+  | { kind: 'done'; server: DeleteHealthServer }
+  | { kind: 'failed' }
 
 export type DeleteHealthFlow = {
   /** "Continue" on step 1: opens the confirm dialog. Nothing is deleted yet. */
@@ -51,14 +62,15 @@ export const createDeleteHealthFlow = (
         isIdentityConfirmed = true
       }
       setPhase({ kind: 'working' })
+      let server: DeleteHealthServer
       try {
-        await deleteHealthData()
+        server = await deleteHealthData()
       } catch {
         // Not logged: the error can carry stored values.
         setPhase({ kind: 'failed' })
         return
       }
-      setPhase({ kind: 'done' })
+      setPhase({ kind: 'done', server })
     },
   }
 }

@@ -14,6 +14,9 @@ export type DeleteHealthScreenProps = {
   confirmIdentity: (reason: string) => Promise<boolean>
   // The health-data consent right now: on shows `restartLine` on step 1, off shows `doneOffLine` when done.
   isHealthOn: boolean
+  // This phone's data belongs to an account, so the delete also erases the server copy: step 1 and the dialog name
+  // "our server" and the 30-day backups (compliance 3.3 item 8; RF-08). Never "your other phones" until A13.
+  isSignedIn: boolean
   // Back, Cancel, Done and Not now: back to Me → Privacy and data.
   onClose: () => void
   // The export line's link on step 1 (W8): back to Me → Privacy and data, on the Export row (Dr. Fatima H6).
@@ -23,7 +26,7 @@ export type DeleteHealthScreenProps = {
 // Me → Privacy and data → "Delete my health information" (F15, decision 51; other-screens "Delete my health
 // information"). Step 1 is this screen, step 2 the dialog; working, done and failed replace the content here.
 // Turning health off never comes here: that keeps the data.
-export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealthOn, onClose, onOpenExport }: DeleteHealthScreenProps) => {
+export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealthOn, isSignedIn, onClose, onOpenExport }: DeleteHealthScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [phase, setPhase] = useState<DeleteHealthPhase>({ kind: 'review' })
@@ -49,6 +52,10 @@ export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealth
           <AppText variant="title" testID="me.deleteHealth.done.title">
             {t('me.privacy.deleteHealth.doneTitle')}
           </AppText>
+          {/* Offline or the server call failed: the phone's copy is gone, the server's goes on the next sync (E2). */}
+          {phase.server === 'pending' ? (
+            <AppText testID="me.deleteHealth.done.serverPending">{t('me.privacy.deleteHealth.doneServerPending')}</AppText>
+          ) : null}
           <AppText testID="me.deleteHealth.done.body">{t('me.privacy.deleteHealth.doneBody')}</AppText>
           {isHealthOn ? null : <AppText testID="me.deleteHealth.done.offLine">{t('me.privacy.deleteHealth.doneOffLine')}</AppText>}
         </View>
@@ -112,7 +119,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealth
       <AppText variant="title" testID="me.deleteHealth.title">
         {t('me.privacy.deleteHealth.title')}
       </AppText>
-      <AppText testID="me.deleteHealth.intro">{t('me.privacy.deleteHealth.intro')}</AppText>
+      <AppText testID="me.deleteHealth.intro">{t(isSignedIn ? 'me.privacy.deleteHealth.introSignedIn' : 'me.privacy.deleteHealth.intro')}</AppText>
       <AppText variant="question">{t('me.privacy.deleteHealth.deletedTitle')}</AppText>
       <BulletList items={deleteHealthDeletedItems.map((item) => t(`me.privacy.deleteHealth.deleted.${item}`, { healthApp }))} testID="me.deleteHealth.deletedList" />
       <AppText variant="question">{t('me.privacy.deleteHealth.keptTitle')}</AppText>
@@ -126,7 +133,7 @@ export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealth
         <AppText variant="question" testID="me.deleteHealthConfirm.title">
           {t('me.privacy.deleteHealth.confirmTitle')}
         </AppText>
-        <AppText testID="me.deleteHealthConfirm.body">{t('me.privacy.deleteHealth.confirmBody')}</AppText>
+        <AppText testID="me.deleteHealthConfirm.body">{t(isSignedIn ? 'me.privacy.deleteHealth.confirmBodySignedIn' : 'me.privacy.deleteHealth.confirmBody')}</AppText>
         <PrimaryButton label={t('me.privacy.deleteHealth.confirm')} onPress={() => void flow.confirm()} testID="me.deleteHealthConfirm.confirm" />
         <SecondaryButton label={t('me.privacy.deleteHealth.keep')} onPress={flow.keep} testID="me.deleteHealthConfirm.keep" />
       </ConfirmDialog>

@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { createMemoryAiConsentGate } from './aiConsentTestHarness'
 import { DeleteAccountScreen, DeleteHealthScreen, PrivacySection } from './components'
 import { colors } from './consts'
+import type { DeleteHealthServer } from './deleteHealthFlow'
 import {
   phoneOnlyContext as phoneOnly,
   type DeleteAccountContext,
@@ -62,12 +63,27 @@ describe('Me → Privacy and data: the delete rows', () => {
 })
 
 describe('Delete my health information', () => {
-  const renderScreen = async ({ isHealthOn = true, outcomes = ['ok'] as ('ok' | 'fails')[] } = {}) => {
-    const deleteHealthData = jest.fn(async () => {
+  const renderScreen = async ({
+    isHealthOn = true,
+    isSignedIn = false,
+    outcomes = ['ok'] as ('ok' | 'fails')[],
+    server = 'noAccount' as DeleteHealthServer,
+  } = {}) => {
+    const deleteHealthData = jest.fn(async (): Promise<DeleteHealthServer> => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
+      return server
     })
     const onClose = jest.fn()
-    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn={isHealthOn} onClose={onClose} />)
+    await render(
+      <DeleteHealthScreen
+        onOpenExport={openExportNotUsed}
+        confirmIdentity={identityConfirmed}
+        deleteHealthData={deleteHealthData}
+        isHealthOn={isHealthOn}
+        isSignedIn={isSignedIn}
+        onClose={onClose}
+      />,
+    )
     return { deleteHealthData, onClose }
   }
 
@@ -140,15 +156,51 @@ describe('Delete my health information', () => {
     expect(await screen.findByTestId('me.deleteHealth.done.offLine')).toHaveTextContent('Your score stays off. You can turn it back on in Me.')
   })
 
+  // RF-08 (compliance 3.3 item 8): signed in, the delete also erases the server copy, and the screen says so.
+  it('phone only: step 1 and the dialog say "this phone" and nothing about a server or backups', async () => {
+    await renderScreen({ isSignedIn: false })
+    expect(screen.getByTestId('me.deleteHealth.intro')).toHaveTextContent(
+      'This deletes your health information from this phone. Your account stays, so you can keep using the app.',
+    )
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    expect(screen.getByTestId('me.deleteHealthConfirm.body')).toHaveTextContent("It's deleted from this phone straight away. This can't be undone.")
+    expect(screen.queryByText(/server|backup/i)).toBeNull()
+  })
+
+  it('signed in: step 1 names our server and the dialog the 30-day backups; never "other phones" (A13)', async () => {
+    await renderScreen({ isSignedIn: true, server: 'erased' })
+    expect(screen.getByTestId('me.deleteHealth.intro')).toHaveTextContent(
+      'This deletes your health information from this phone and our server. Your account stays, so you can keep using the app.',
+    )
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    expect(screen.getByTestId('me.deleteHealthConfirm.body')).toHaveTextContent(
+      "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
+    )
+    expect(screen.queryByText(/other phones/i)).toBeNull()
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteHealth.done.title')).toBeTruthy()
+    expect(screen.queryByTestId('me.deleteHealth.done.serverPending')).toBeNull()
+  })
+
+  it('signed in and offline: done says the server copy goes the next time the phone is online', async () => {
+    await renderScreen({ isSignedIn: true, server: 'pending' })
+    await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
+    await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
+    expect(await screen.findByTestId('me.deleteHealth.done.serverPending')).toHaveTextContent(
+      "It's deleted from this phone. It will be deleted from our server the next time you're online.",
+    )
+    expect(screen.getByTestId('me.deleteHealth.done.title')).toHaveTextContent('Your health information is deleted')
+  })
+
   it('while deleting, Back is gone and "Deleting…" shows only after a moment', async () => {
     let finish = () => undefined as void
     const deleteHealthData = jest.fn(
       () =>
-        new Promise<void>((resolve) => {
-          finish = resolve
+        new Promise<DeleteHealthServer>((resolve) => {
+          finish = () => resolve('noAccount')
         }),
     )
-    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={deleteHealthData} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
     await fireEvent.press(screen.getByTestId('me.deleteHealth.continue'))
     await fireEvent.press(screen.getByTestId('me.deleteHealthConfirm.confirm'))
     expect(screen.getByTestId('me.deleteHealth.state.working')).toBeTruthy()
@@ -448,7 +500,7 @@ describe('Delete my account', () => {
 // The IDs Malik's F15 flows select (PR #111, apps/e2e/src/privacyTestIds.ts), the export line included (W8).
 describe('F15 test IDs used by the Maestro flows', () => {
   it('step 1 and step 2 of both flows carry them', async () => {
-    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async () => undefined)} isHealthOn onClose={jest.fn()} />)
+    await render(<DeleteHealthScreen onOpenExport={openExportNotUsed} confirmIdentity={identityConfirmed} deleteHealthData={jest.fn(async (): Promise<DeleteHealthServer> => 'noAccount')} isHealthOn isSignedIn={false} onClose={jest.fn()} />)
     for (const id of ['back', 'title', 'intro', 'deletedList', 'keptList', 'restartLine', 'exportLine', 'undoLine', 'continue', 'cancel']) {
       expect(screen.getByTestId(`me.deleteHealth.${id}`)).toBeTruthy()
     }

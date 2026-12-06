@@ -17,6 +17,7 @@ import {
   createAppDeleteAccountContext,
   createAppDeleteAccountOnServer,
   createAppDeleteHealthData,
+  createAppHasHealthServerCopy,
   createAppIsDeletionSettled,
   createAppKeepAccount,
   createAppWipePhone,
@@ -141,7 +142,7 @@ describe('Delete my health information', () => {
     sync.onCheckInsChanged(checkInsReloaded)
     sync.onHealthErased(healthErased)
 
-    await createAppDeleteHealthData(async () => sync)()
+    expect(await createAppDeleteHealthData(async () => sync)()).toBe('noAccount')
 
     expect(await sync.checkIns.loadDay(day)).toBeNull()
     expect(await sync.outbox.size()).toBe(0)
@@ -155,7 +156,8 @@ describe('Delete my health information', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await saveMood(sync, 4)
 
-    await createAppDeleteHealthData(async () => sync)()
+    expect(await createAppHasHealthServerCopy(async () => sync)()).toBe(true)
+    expect(await createAppDeleteHealthData(async () => sync)()).toBe('erased')
 
     expect(server.calls).toContain('erase_my_health_data')
     expect(await healthState()).toEqual({ epoch: '1', pending: null, importSince: '2026-11-30T10:00:05.000Z' })
@@ -170,7 +172,7 @@ describe('Delete my health information', () => {
     await saveMood(sync, 4)
     server.setOffline(true)
 
-    await createAppDeleteHealthData(async () => sync)()
+    expect(await createAppDeleteHealthData(async () => sync)()).toBe('pending')
 
     expect(await sync.checkIns.loadDay(day)).toBeNull()
     expect((await healthState()).pending).toBe(eraseTime)

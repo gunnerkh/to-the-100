@@ -1572,6 +1572,9 @@ export const en = {
         rowHelper: 'Your account and settings stay.',
         title: 'Delete your health information?',
         intro: 'This deletes your health information from this phone. Your account stays, so you can keep using the app.',
+        // RF-08: signed in, the delete also erases the server copy. Compliance 3.3 item 8 wording, without "your other
+        // phones" until A13. Like the account-delete `…SignedIn` keys, not for anyone outside the team before G3.
+        introSignedIn: "This deletes your health information from this phone and our server. Your account stays, so you can keep using the app.",
         deletedTitle: "What's deleted",
         deleted: {
           answers: 'Your answers from check-ins, weekly reviews and other questions',
@@ -1601,11 +1604,16 @@ export const en = {
         cancel: 'Cancel',
         confirmTitle: 'Delete your health information now?',
         confirmBody: "It's deleted from this phone straight away. This can't be undone.",
+        // RF-08: compliance 3.3 item 8.
+        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
         confirm: 'Delete',
         keep: 'Keep it',
         working: 'Deleting your health information…',
         doneTitle: 'Your health information is deleted',
         doneBody: 'Your account and settings are still here. You can start adding again whenever you like.',
+        // DRAFT (RF-08, Sulaman): signed in and offline, the server part is still to come (E2). Needs Halimat's copy and
+        // Dr. Fatima's check (compliance 3.3 item 8: "The offline state needs copy").
+        doneServerPending: "It's deleted from this phone. It will be deleted from our server the next time you're online.",
         // Only while health information is off.
         doneOffLine: 'Your score stays off. You can turn it back on in Me.',
         done: 'Done',

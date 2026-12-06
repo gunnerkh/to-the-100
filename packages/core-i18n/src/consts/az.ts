@@ -1518,6 +1518,8 @@ export const az: TranslationResource = {
         rowHelper: 'Hesabınız və ayarlarınız qalır.',
         title: 'Sağlamlıq məlumatlarınız silinsin?',
         intro: 'Bu, sağlamlıq məlumatlarınızı bu telefondan silir. Hesabınız qalır, ona görə tətbiqdən istifadəyə davam edə bilərsiniz.',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        introSignedIn: "This deletes your health information from this phone and our server. Your account stays, so you can keep using the app.",
         deletedTitle: 'Nələr silinir',
         deleted: {
           answers: 'Gündəlik qeydlərdə, həftəlik icmallarda və digər suallarda verdiyiniz cavablar',
@@ -1547,11 +1549,15 @@ export const az: TranslationResource = {
         cancel: 'Ləğv edin',
         confirmTitle: 'Sağlamlıq məlumatlarınız indi silinsin?',
         confirmBody: 'Məlumatlar bu telefondan dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
         confirm: 'Silin',
         keep: 'Silməyin',
         working: 'Sağlamlıq məlumatlarınız silinir…',
         doneTitle: 'Sağlamlıq məlumatlarınız silindi',
         doneBody: 'Hesabınız və ayarlarınız yerindədir. İstədiyiniz vaxt yenidən məlumat əlavə etməyə başlaya bilərsiniz.',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        doneServerPending: "It's deleted from this phone. It will be deleted from our server the next time you're online.",
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',
