@@ -5,6 +5,8 @@ export { createBackendClient, readBackendConfig, sessionStorageKey } from './cre
 export type { BackendClientOptions, BackendConfig } from './createBackendClient'
 export { createEdgeFunctionCaller, sessionAccessToken } from './edgeFunctionCaller'
 export type { EdgeFunctionCaller, EdgeFunctionCallerOptions, EdgeFunctionReply } from './edgeFunctionCaller'
+export { defaultRequestTimeoutMs, withRequestTimeout } from './requestTimeout'
+export type { RequestTimeoutOptions } from './requestTimeout'
 export { expoSecureKeyValueStore } from './expoSecureKeyValueStore'
 export type {
   AuthService,
