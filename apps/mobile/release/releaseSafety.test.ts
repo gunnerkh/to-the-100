@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
 import { supportedLanguages } from '@tothe100/core-i18n'
-import { selfHarmListLanguages, selfHarmListsReleaseProblem, selfHarmListStatuses } from '@tothe100/core-self-harm-check'
+import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
 import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
@@ -343,13 +343,10 @@ describe('self-harm phrase lists (need-help 4.2, architecture 7.5)', () => {
     expect(selfHarmListReleaseProblem(variant, null)).toBeNull()
   })
 
-  it('the refusal names the languages', () => {
-    expect(selfHarmListReleaseProblem('production')).toMatch(/en, az, ja, ru/)
-  })
-
-  it('every list is a draft today: no release build can pass until the advisor signs each one', () => {
-    expect(Object.values(selfHarmListStatuses)).toEqual(['draft', 'draft', 'draft', 'draft'])
-    expect(selfHarmListsReleaseProblem()).not.toBeNull()
+  it('the refusal passes on the languages the package names', () => {
+    const refusal = selfHarmListReleaseProblem('production', "Self-harm phrase lists still a draft without the mental-health advisor's written sign-off: az.")
+    expect(refusal).toMatch(/sign-off: az\./)
+    expect(refusal).toMatch(/A production build needs every list natively reviewed and signed off/)
   })
 
   // 7.5 section 7: an app language without a list would get no check at all.

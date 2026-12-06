@@ -10,5 +10,5 @@ import type { AppVariant } from './appIdentity'
 export const selfHarmListReleaseProblem = (variant: AppVariant, listsProblem: string | null = selfHarmListsReleaseProblem()): string | null => {
   if (listsProblem === null) return null
   if (variant === 'local' || variant === 'development') return null
-  return `${listsProblem} A ${variant} build needs the mental-health advisor's written sign-off for every list first.`
+  return `${listsProblem} A ${variant} build needs every list natively reviewed and signed off by the mental-health advisor first.`
 }

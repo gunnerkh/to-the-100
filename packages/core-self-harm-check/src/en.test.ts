@@ -4,7 +4,7 @@ import { normaliseLatin } from './latinPath'
 import { idiomsEn, testSetEn } from './testData/en'
 
 // English (docs/compliance/self-harm-phrases-draft-2026-12-04.md, DRAFT until the advisor signs it off). Moved from
-// apps/mobile/src/selfHarmLanguage.test.ts: the results must not change now that the AZ, JA and RU lists run too.
+// the app: the results must not change now that the AZ, JA and RU lists run too.
 
 describe('English: test set S01-S53', () => {
   it('has every row', () => {

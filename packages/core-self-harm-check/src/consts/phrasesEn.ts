@@ -1,7 +1,7 @@
 import type { SelfHarmListRow } from '../types'
 
 // The English list (docs/compliance/self-harm-phrases-draft-2026-12-04.md, Dr. Fatima, 4 Dec 2026), moved unchanged
-// from apps/mobile/src/consts/selfHarmPhrases.ts. Rows are already in normalised form (section 2) and keep the file's
+// from the app. Rows are already in normalised form (section 2) and keep the file's
 // IDs. Whole tokens only: a `*` in an English row fails a unit test (architecture 7.5, 3 rule 2). Never sent, stored
 // or logged.
 
