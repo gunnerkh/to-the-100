@@ -76,12 +76,15 @@ select is(
   (select jsonb_array_length(result -> 'accepted') from pushes where name = 'focus'), 2,
   'decision 2: a week whose focus was deleted gets a new focus');
 
+-- As postgres: only sync_push writes (RF-15); the unique index holds for any writer.
+reset role;
 select throws_ok(
   $$ insert into public.weekly_answers (user_id, week_start) values
        ('11111111-1111-1111-1111-111111111111', '2026-11-23'),
        ('11111111-1111-1111-1111-111111111111', '2026-11-23') $$,
   '23505', null,
   'decision 2: a key stays unique among live rows');
+set local role authenticated;
 
 -- Decision 1: two phones fill in the same day offline. Phone A's check-in arrives first, then
 -- phone B's insert for the same day with its own id.
