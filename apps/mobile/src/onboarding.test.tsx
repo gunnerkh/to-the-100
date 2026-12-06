@@ -776,6 +776,21 @@ describe('onboarding screen 1: the automatic Need help sheet', () => {
     expect(screen.queryByText('Back to my log')).toBeNull()
   })
 
+  // RF-07 (Malik on #231): until Seima's AZ and JA answer lines land, those languages keep their own log lines rather
+  // than show English on the crisis sheet. When the translations land, this test changes with them.
+  it.each([
+    ['az', 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Qeydiniz yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.', 'Qeydə qayıdın'],
+    ['ja', 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。', '記録に戻る'],
+  ])('in %s, the sheet over "Something else" is in that language, never the English placeholder', async (language, line, back) => {
+    await start({ language, services: { needHelp: fakeNeedHelpServices() } })
+    await typeOther("I don't want to live anymore")
+    await press('onboarding.welcome.continue')
+    expect(await screen.findByTestId('needHelp.auto.line')).toHaveTextContent(line)
+    expect(screen.getByTestId('needHelp.auto.back')).toHaveTextContent(back)
+    expect(screen.queryByText(/Your answer will be here/)).toBeNull()
+    expect(screen.queryByText('Back to my answer')).toBeNull()
+  })
+
   // RF-07 follow-up (Dr. Fatima on #231; need-help.md 4.3.1, SF3): "Back to my answer" returns to screen 1 as it was.
   it('after "Back to my answer": the chip stays selected, the text is unchanged, Continue goes on with no second sheet, and the text saves as typed', async () => {
     const typed = "  I don't want to live anymore... Really.  "

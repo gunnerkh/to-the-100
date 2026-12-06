@@ -1051,6 +1051,7 @@ export const az: TranslationResource = {
       back: 'Qeydə qayıdın',
       // TODO(Seima): English left for translation (RF-07). Dr. Fatima signed the EN 6 Dec; Seima drafts AZ from batch 8
       // rows 6-7 ("Qeydiniz" becomes "Cavabınız", need-help.md 4.3.1), then Dr. Fatima's HW check and native review.
+      // While these equal the English, the sheet shows line and back above instead (NeedHelpScreen autoText, RF-07).
       lineAnswer: "If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready.",
       backAnswer: 'Back to my answer',
     },
