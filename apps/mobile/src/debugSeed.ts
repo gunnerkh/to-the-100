@@ -1,5 +1,6 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
-import { addDays, checkInDayFor, dateOf } from './checkInAnswers'
+import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
 

@@ -71,7 +71,7 @@
 - **Title:** "Four quick questions"
 - Each with a "Not sure" option:
   1. "On how many days a week do you eat vegetables?" 0-2 · 3-5 · 6-7
-  2. "How many people could you call in a crisis?" 0 · 1-2 · 3-5 · 6+
+  2. "How many people could you count on if you had a problem?" 0 · 1-2 · 3-5 · 6+ (Dr. Fatima F4, the same wording as the weekly review)
   3. "How many days a week do you do strength exercise?" 0 · 1 · 2+
   4. "Do you know your blood pressure from the last year?" Yes · Roughly · No
 - Answers seed Food, Family and friends, Fitness and Health numbers as described in the scoring spec. "No" or "Not sure" becomes an item in Areas to add.

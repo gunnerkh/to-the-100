@@ -1,0 +1,114 @@
+import type { HealthNumberInput, ScoringInput, TargetRangeAnswer } from './types'
+
+// Which stored health reading the score uses (scoring spec 6.5; Dr. Fatima's RF-27 ruling, 6 Dec 2026, section 3).
+// Only dates and the person's own target answer decide it: the value is never read (spec principle 4).
+
+/** The marker a reading was taken with, as stored (`health_numbers.number_type`). */
+export type HealthNumberMarker = 'blood_pressure' | 'hba1c' | 'fasting_glucose' | 'ldl_cholesterol' | 'non_hdl_cholesterol'
+
+/** One stored reading, as the repository hands it over. The value is left out on purpose. */
+export type StoredHealthReading = {
+  id: string
+  marker: HealthNumberMarker
+  /** YYYY-MM-DD, the date on the cuff or the report. */
+  measuredOn: string
+  /** ISO 8601 time of the save, with its zone ("Z" or "+04:00"). */
+  savedAt: string
+  /** The answer saved with this reading. */
+  inTargetRange: TargetRangeAnswer
+  /** Tombstoned rows never count. */
+  deleted?: boolean
+}
+
+export type LatestHealthNumbersOptions = {
+  /** "Leave blood sugar out of my score" (HN8): blood sugar unmeasured whatever readings exist. */
+  bloodSugarLeftOut?: boolean
+}
+
+type HealthNumberComponent = 'bloodPressure' | 'bloodSugar' | 'cholesterol'
+
+// HbA1c and fasting glucose share one component, and so do LDL and non-HDL; neither marker outranks the other.
+const componentByMarker: Readonly<Record<HealthNumberMarker, HealthNumberComponent>> = {
+  blood_pressure: 'bloodPressure',
+  hba1c: 'bloodSugar',
+  fasting_glucose: 'bloodSugar',
+  ldl_cholesterol: 'cholesterol',
+  non_hdl_cholesterol: 'cholesterol',
+}
+
+const millisecondsPerDay = 24 * 60 * 60 * 1000
+
+const dayPattern = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Days since 1970-01-01 for a real "YYYY-MM-DD" date, or null. The round trip refuses impossible dates such as
+ * 2026-02-30, which `Date.parse` would otherwise roll over to 2 March.
+ */
+const dayNumberOf = (day: string): number | null => {
+  if (!dayPattern.test(day)) return null
+  const time = Date.parse(`${day}T00:00:00Z`)
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== day) return null
+  return time / millisecondsPerDay
+}
+
+// An ISO 8601 time with its zone ("Z" or "+04:00"). Without a zone the instant depends on the phone's clock settings,
+// so such a value is not trusted.
+const zonedTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
+
+/** The save time as an instant; a missing zone or unreadable value ranks below every valid one. */
+const savedAtTime = (savedAt: string): number => {
+  const time = zonedTimePattern.test(savedAt) ? Date.parse(savedAt) : Number.NaN
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time
+}
+
+type DatedReading = { reading: StoredHealthReading; day: number; savedAt: number }
+
+const compareIds = (a: string, b: string): number => {
+  if (a === b) return 0
+  return a > b ? 1 : -1
+}
+
+/** Positive when `a` is later: `measuredOn`, then `savedAt`, then record ID (a fixed order, so the result is stable). */
+const compareLatest = (a: DatedReading, b: DatedReading): number =>
+  a.day - b.day || a.savedAt - b.savedAt || compareIds(a.reading.id, b.reading.id)
+
+/** Live readings with a real measured date on or before `today`, with their day and save time worked out once. */
+const countedReadings = (readings: readonly StoredHealthReading[], today: number): DatedReading[] =>
+  readings.flatMap((reading) => {
+    const day = dayNumberOf(reading.measuredOn)
+    if (reading.deleted || day === null || day > today) return []
+    return [{ reading, day, savedAt: savedAtTime(reading.savedAt) }]
+  })
+
+const latestFor = (component: HealthNumberComponent, readings: readonly DatedReading[]): DatedReading | null =>
+  readings
+    .filter(({ reading }) => componentByMarker[reading.marker] === component)
+    .reduce<DatedReading | null>((latest, dated) => (latest && compareLatest(latest, dated) >= 0 ? latest : dated), null)
+
+// No averaging and no "best of": only the chosen reading's own target answer is used. The 365-day window is applied by
+// the engine (`healthNumbers.validDays`), so a latest reading that is too old leaves the component unmeasured.
+const toInput = (latest: DatedReading | null, today: number): HealthNumberInput | null =>
+  latest ? { measuredDaysAgo: today - latest.day, inTargetRange: latest.reading.inTargetRange } : null
+
+/**
+ * The health numbers input for `calculateScore`: per component, the single latest live reading across its markers,
+ * measured on or before `today` (the check-in day, `checkInDayFor`). Deleted readings, readings dated after `today`
+ * and readings with an impossible `measuredOn` are ignored. `savedAt` must carry its time zone; one without ranks
+ * below every reading that has one. Throws a RangeError when `today` is not a real "YYYY-MM-DD" date, because a bad
+ * day would otherwise leave every component silently unmeasured.
+ */
+export const latestHealthNumbers = (
+  readings: readonly StoredHealthReading[],
+  today: string,
+  options: LatestHealthNumbersOptions = {},
+): NonNullable<ScoringInput['healthNumbers']> => {
+  const todayNumber = dayNumberOf(today)
+  if (todayNumber === null) throw new RangeError(`latestHealthNumbers: today must be a real YYYY-MM-DD date, got "${today}"`)
+  const counted = countedReadings(readings, todayNumber)
+  return {
+    bloodPressure: toInput(latestFor('bloodPressure', counted), todayNumber),
+    bloodSugar: options.bloodSugarLeftOut ? null : toInput(latestFor('bloodSugar', counted), todayNumber),
+    cholesterol: toInput(latestFor('cholesterol', counted), todayNumber),
+    bloodSugarLeftOut: options.bloodSugarLeftOut ?? false,
+  }
+}

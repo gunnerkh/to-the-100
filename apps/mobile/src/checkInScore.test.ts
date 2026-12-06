@@ -1,6 +1,7 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { checkInRecord } from './checkInTestHarness'
-import { addDays, checkInDayFor, quitDateForToday } from './checkInAnswers'
+import { addDays, quitDateForToday } from './checkInAnswers'
 import { calculateCheckInScore, hasSleepForLastNight, nightlyHours, toCheckInDay } from './checkInScore'
 import { emptyAnswers, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 

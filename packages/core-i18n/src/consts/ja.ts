@@ -240,7 +240,6 @@ export const ja: TranslationResource = {
     aiLabel: "AIが読み取りました。内容が正しいかご確認ください。",
     checkLine: "確認が必要な項目：{count, plural, other {#件}}",
     photoDeleted: "写真は読み取り後に削除されました。",
-    audioDeleted: "音声は読み取り後に削除されました。",
     photoA11yLabel: "読み取った写真",
     transcript: "「{text}」",
     section: {
@@ -588,7 +587,8 @@ export const ja: TranslationResource = {
       purposeAnswer2: '少しあてはまる',
       purposeAnswer3: 'だいたいあてはまる',
       purposeAnswer4: 'とてもあてはまる',
-      closePeople: '困ったときに頼れる人は何人いますか？',
+      // NEEDS NATIVE REVIEW. HW, F4 (RF-12). Avoids 「困ったとき」, the Need help label (G44), and 「危機」.
+      closePeople: '何か問題があったとき、頼れる人は何人いますか？',
       closePeople0: '0人',
       closePeople1to2: '1〜2人',
       closePeople3to5: '3〜5人',
@@ -1050,6 +1050,11 @@ export const ja: TranslationResource = {
     auto: {
       line: 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。',
       back: '記録に戻る',
+      // TODO(Seima): English left for translation (RF-07). Dr. Fatima signed the EN 6 Dec; Seima drafts JA from batch 8
+      // rows 6-7 (「記録」 becomes 「回答」, her call; need-help.md 4.3.1), then Dr. Fatima's HW check and native review.
+      // While these equal the English, the sheet shows line and back above instead (NeedHelpScreen autoText, RF-07).
+      lineAnswer: "If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready.",
+      backAnswer: 'Back to my answer',
     },
     emergency: {
       text: '身の危険が迫っているときは、{number}に電話してください。',
@@ -1233,8 +1238,8 @@ export const ja: TranslationResource = {
     baseline: {
       title: '4つのかんたんな質問',
       vegDays: '野菜を食べるのは週に何日ですか？',
-      // HW
-      closePeople: '助けが必要なとき、電話できる人は何人いますか？',
+      // NEEDS NATIVE REVIEW. HW, F4 wording (RF-12), the same as weekly review `quarterly.closePeople`. Avoids 「困ったとき」 (G44) and 「危機」.
+      closePeople: '何か問題があったとき、頼れる人は何人いますか？',
       strengthDays: '筋力トレーニングをするのは週に何日ですか？',
       // HW
       bloodPressure: 'この12か月以内に測った血圧の値をご存じですか？',
@@ -1518,6 +1523,8 @@ export const ja: TranslationResource = {
         rowHelper: 'アカウントと設定は残ります。',
         title: '健康情報を削除しますか？',
         intro: 'この操作で、健康情報がこのスマートフォンから削除されます。アカウントは残るので、アプリはこれまでどおり使えます。',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        introSignedIn: "This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app.",
         deletedTitle: '削除されるもの',
         deleted: {
           answers: '今日のチェック、週のふりかえり、その他の質問への回答',
@@ -1546,11 +1553,15 @@ export const ja: TranslationResource = {
         cancel: 'キャンセル',
         confirmTitle: '健康情報を今すぐ削除しますか？',
         confirmBody: 'このスマートフォンからすぐに削除されます。この操作は取り消せません。',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
         confirm: '削除する',
         keep: '残しておく',
         working: '健康情報を削除しています…',
         doneTitle: '健康情報を削除しました',
         doneBody: 'アカウントと設定はそのまま残っています。いつでも、また記録をはじめられます。',
+        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
+        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that.",
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',
