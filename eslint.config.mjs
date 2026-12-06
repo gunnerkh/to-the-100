@@ -24,6 +24,24 @@ const dependencyPolicies = Object.entries(layers).map(([from, allowed]) => ({
   allow: { to: { element: { types: allowed, fileInternalPath: entryPoint } } },
 }))
 
+/**
+ * RF-28 (T-RS3, architecture 3.2): features stay as folders in `apps/mobile/src/features/<name>` for Version 1.
+ * A feature folder may use the shared app code (components, hooks, consts, i18n) and the packages its `app` layer may
+ * use. The rest of the app reaches a feature folder only through its `index.ts`. One feature folder never imports
+ * another: anything two features share moves to the shared app code or to a package.
+ */
+const appFeaturePolicies = [
+  { from: { element: { type: 'app-feature' } }, allow: { to: { element: { type: 'app' } } } },
+  {
+    from: { element: { type: 'app-feature' } },
+    allow: { to: { element: { types: layers.app, fileInternalPath: entryPoint } } },
+  },
+  {
+    from: { element: { type: 'app' } },
+    allow: { to: { element: { type: 'app-feature', fileInternalPath: entryPoint } } },
+  },
+]
+
 const noDefaultExport = [
   { selector: 'ExportDefaultDeclaration', message: 'Use named exports only (see docs/architecture/architecture.md).' },
   {
@@ -78,6 +96,8 @@ export default tseslint.config(
     settings: {
       'boundaries/root-path': rootPath,
       'boundaries/elements': [
+        // RF-28 (T-RS3): a feature folder inside the app. Listed before `app` so its files match it first.
+        { type: 'app-feature', pattern: 'apps/mobile/src/features/*', capture: ['name'] },
         { type: 'app', pattern: 'apps/*', capture: ['name'] },
         { type: 'tool', pattern: 'tools/*', capture: ['name'] },
         { type: 'feature', pattern: 'packages/feature-*', capture: ['name'] },
@@ -103,6 +123,7 @@ export default tseslint.config(
             // npm packages and Node built-ins are not governed here.
             { allow: { to: { origin: ['external', 'core'] } } },
             ...dependencyPolicies,
+            ...appFeaturePolicies,
           ],
         },
       ],
