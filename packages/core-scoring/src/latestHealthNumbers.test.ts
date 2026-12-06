@@ -1,0 +1,137 @@
+/** Which stored reading scores (scoring spec 6.5 and section 12 cases 20-22; Dr. Fatima's RF-27 ruling, section 3). */
+import { describe, expect, it } from 'vitest'
+import { calculateScore } from './calculateScore'
+import { latestHealthNumbers, type StoredHealthReading } from './latestHealthNumbers'
+import { baseInput, componentEarned, pillar } from './testing'
+
+const today = '2026-12-06'
+
+const reading = (overrides: Partial<StoredHealthReading> & Pick<StoredHealthReading, 'id' | 'marker'>): StoredHealthReading => ({
+  measuredOn: '2026-12-01',
+  savedAt: '2026-12-01T09:00:00Z',
+  inTargetRange: 'yes',
+  ...overrides,
+})
+
+const scoreReadings = (readings: StoredHealthReading[], bloodSugarLeftOut = false) =>
+  calculateScore({ ...baseInput, healthNumbers: latestHealthNumbers(readings, today, { bloodSugarLeftOut }) })
+
+describe('scoring spec section 12: which reading scores (RF-27)', () => {
+  it('20: HbA1c "Yes" older than fasting glucose "No" gives blood sugar 1 of 3', () => {
+    const result = scoreReadings([
+      reading({ id: 'a', marker: 'hba1c', measuredOn: '2026-11-06', inTargetRange: 'yes' }),
+      reading({ id: 'b', marker: 'fasting_glucose', measuredOn: '2026-11-26', inTargetRange: 'no' }),
+    ])
+    expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBe(1)
+  })
+
+  it('21: two blood pressure readings on the same day: the later saved_at counts', () => {
+    const result = scoreReadings([
+      reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-01T08:10:00Z', inTargetRange: 'notSure' }),
+      reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T08:00:00Z', inTargetRange: 'yes' }),
+    ])
+    expect(componentEarned(result, 'healthNumbers', 'bloodPressure')).toBe(1)
+  })
+
+  it('22: a reading 366 days before the check-in day leaves the component unmeasured', () => {
+    const result = scoreReadings([reading({ id: 'a', marker: 'ldl_cholesterol', measuredOn: '2025-12-05' })])
+    expect(componentEarned(result, 'healthNumbers', 'cholesterol')).toBeNull()
+    expect(pillar(result, 'healthNumbers').measured).toBe(false)
+  })
+})
+
+describe('latestHealthNumbers', () => {
+  it('no readings: every component unmeasured', () => {
+    expect(latestHealthNumbers([], today)).toEqual({ bloodPressure: null, bloodSugar: null, cholesterol: null, bloodSugarLeftOut: false })
+  })
+
+  it('a reading 365 days old still counts', () => {
+    const numbers = latestHealthNumbers([reading({ id: 'a', marker: 'non_hdl_cholesterol', measuredOn: '2025-12-06' })], today)
+    expect(numbers.cholesterol).toEqual({ measuredDaysAgo: 365, inTargetRange: 'yes' })
+  })
+
+  it('neither marker outranks the other: the later date wins either way round', () => {
+    const ldlLater = latestHealthNumbers(
+      [
+        reading({ id: 'a', marker: 'non_hdl_cholesterol', measuredOn: '2026-10-01', inTargetRange: 'yes' }),
+        reading({ id: 'b', marker: 'ldl_cholesterol', measuredOn: '2026-11-01', inTargetRange: 'no' }),
+      ],
+      today,
+    )
+    expect(ldlLater.cholesterol?.inTargetRange).toBe('no')
+    const glucoseLater = latestHealthNumbers(
+      [
+        reading({ id: 'a', marker: 'hba1c', measuredOn: '2026-10-01', inTargetRange: 'no' }),
+        reading({ id: 'b', marker: 'fasting_glucose', measuredOn: '2026-11-01', inTargetRange: 'yes' }),
+      ],
+      today,
+    )
+    expect(glucoseLater.bloodSugar?.inTargetRange).toBe('yes')
+  })
+
+  it('a later measured date wins over a later save', () => {
+    const numbers = latestHealthNumbers(
+      [
+        reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-30', savedAt: '2026-12-05T10:00:00Z', inTargetRange: 'no' }),
+        reading({ id: 'b', marker: 'blood_pressure', measuredOn: '2026-12-01', savedAt: '2026-12-01T10:00:00Z', inTargetRange: 'yes' }),
+      ],
+      today,
+    )
+    expect(numbers.bloodPressure).toEqual({ measuredDaysAgo: 5, inTargetRange: 'yes' })
+  })
+
+  it('same date and save time: the record ID decides, whatever the order given', () => {
+    const first = reading({ id: 'a', marker: 'hba1c', inTargetRange: 'no' })
+    const second = reading({ id: 'b', marker: 'fasting_glucose', inTargetRange: 'yes' })
+    expect(latestHealthNumbers([first, second], today).bloodSugar?.inTargetRange).toBe('yes')
+    expect(latestHealthNumbers([second, first], today).bloodSugar?.inTargetRange).toBe('yes')
+  })
+
+  it('save times compare as instants, not as text', () => {
+    const numbers = latestHealthNumbers(
+      [
+        reading({ id: 'a', marker: 'blood_pressure', savedAt: '2026-12-01T10:00:00+04:00', inTargetRange: 'yes' }),
+        reading({ id: 'b', marker: 'blood_pressure', savedAt: '2026-12-01T07:00:00Z', inTargetRange: 'no' }),
+      ],
+      today,
+    )
+    expect(numbers.bloodPressure?.inTargetRange).toBe('no')
+  })
+
+  it('no "best of": an older "Yes" is ignored when the latest says "Not sure"', () => {
+    const numbers = latestHealthNumbers(
+      [
+        reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-01', inTargetRange: 'yes' }),
+        reading({ id: 'b', marker: 'blood_pressure', measuredOn: '2026-12-01', inTargetRange: 'notSure' }),
+      ],
+      today,
+    )
+    expect(numbers.bloodPressure?.inTargetRange).toBe('notSure')
+  })
+
+  it('deleted readings never count; the latest live one does', () => {
+    const numbers = latestHealthNumbers(
+      [
+        reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-01', inTargetRange: 'yes' }),
+        reading({ id: 'b', marker: 'blood_pressure', measuredOn: '2026-12-01', inTargetRange: 'no', deleted: true }),
+      ],
+      today,
+    )
+    expect(numbers.bloodPressure?.inTargetRange).toBe('yes')
+  })
+
+  it('a reading dated after the check-in day is ignored until its own day', () => {
+    const readings = [
+      reading({ id: 'a', marker: 'blood_pressure', measuredOn: '2026-11-01', inTargetRange: 'yes' }),
+      reading({ id: 'b', marker: 'blood_pressure', measuredOn: '2026-12-07', inTargetRange: 'no' }),
+    ]
+    expect(latestHealthNumbers(readings, today).bloodPressure?.inTargetRange).toBe('yes')
+    expect(latestHealthNumbers(readings, '2026-12-07').bloodPressure).toEqual({ measuredDaysAgo: 0, inTargetRange: 'no' })
+  })
+
+  it('blood sugar left out (HN8): unmeasured whatever readings exist', () => {
+    const result = scoreReadings([reading({ id: 'a', marker: 'hba1c' }), reading({ id: 'b', marker: 'blood_pressure' })], true)
+    expect(componentEarned(result, 'healthNumbers', 'bloodSugar')).toBeNull()
+    expect(componentEarned(result, 'healthNumbers', 'bloodPressure')).toBe(4)
+  })
+})

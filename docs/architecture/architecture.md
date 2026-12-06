@@ -531,7 +531,13 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 - **Stored as entered, in the person's unit.** Never converted on save; display as entered (ruling 1). Keyboard dictation is `manual`.
 - Server and phone refuse the structural mistakes: a unit that doesn't belong to the type, a diastolic not below the systolic, a future date (server: `measured_on <= current_date + 1`, for phones ahead of UTC), a live reading without the target answer (ruling 5: asked with every reading).
 - `saved_at`: the phone's save time, for the export's "date saved" (ruling 6). `updated_at` can't serve, it moves on every edit.
-- No natural key: several readings a day are fine; the latest per number scores (scoring spec 6.5, unchanged).
+- No natural key: several readings a day are fine; one reading per component scores (scoring spec 6.5, "Which reading counts").
+
+**From stored readings to the score (RF-27, 6 Dec 2026; Dr. Fatima's [RF-27 ruling](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses)).** `core-scoring` exports `latestHealthNumbers(readings, today, { bloodSugarLeftOut })`. It returns the `healthNumbers` input for `calculateScore`, so the choice lives in one place, next to the engine.
+- Input: `StoredHealthReading` = `{ id, marker, measuredOn, savedAt, inTargetRange, deleted? }`, with no value field (the engine never reads the value). `today` is the check-in day, `checkInDayFor(now)` (RF-26).
+- Per component, the single latest live reading across both of its markers wins: latest `measuredOn`, then latest `savedAt` (compared as instants), then the higher record ID. No averaging, no "best of"; only that reading's own target answer counts. Deleted readings and readings dated after `today` are skipped. The 365-day window stays in the engine (`healthNumbers.validDays`). With the leave-out flag, blood sugar is `null`.
+- The phone's `healthNumbersRepository` maps rows to this shape: `number_type` to `marker`, and `not_sure` to `notSure`. The mapping lives in the repository so `core-scoring` keeps its own vocabulary and doesn't depend on `core-health-numbers`. Trade-off: one small mapping to keep in step, tested where it is written.
+- Owners: Hirao (the function and spec 6.5, this PR); Gunduz (the repository mapping); Sulaman (the call site that builds the score input), about 0.25 day each, with round 27.
 
 **`health_number_settings`**: one live row per user (natural key `{}`, like `tobacco`; a second phone's first row is rekeyed onto it). `blood_sugar_left_out` with `blood_sugar_left_out_on` (HN8, ruling 9: **no reason column**, by design), and `glucose_unit`, `hba1c_unit`, `cholesterol_unit` (the remembered unit per number; null means the market default). In `core-scoring` the old `hasDiabetes` input is now `bloodSugarLeftOut` (same behaviour: the component is unmeasured, never zero).
 
