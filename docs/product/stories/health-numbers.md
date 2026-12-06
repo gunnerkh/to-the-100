@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 0.3, 6 Dec 2026 (Kataoka): decision 71 (lab reports as PDF files move to Coming soon; photo import stays). 0.2, 5 Dec 2026: decision 67 (lab photo discarded after reading; keeping it is Coming soon). 0.1: first version for round 27 (decision 64: F7 after F5, F13 and F16) |
+| Status | 0.4, 6 Dec 2026 (Kataoka): team decision T-RS6 (RF-38): no Me → Health numbers row in Version 1; "See all readings" from area detail opens the past readings list (HN1, HN4, HN5). RF-39: stored source values are `manual` and `lab_photo` (HN6). 0.3, 6 Dec 2026: decision 71 (lab reports as PDF files move to Coming soon; photo import stays). 0.2, 5 Dec 2026: decision 67 (lab photo discarded after reading; keeping it is Coming soon). 0.1: first version for round 27 (decision 64: F7 after F5, F13 and F16) |
 | Based on | [PRD F7](../prd.md#f7-health-numbers-and-lab-report-import-p0), [scoring spec 6.5](../../scoring/scoring-spec.md#65-health-numbers-10), [area detail 10](../../design/pillar-detail.md#10-health-numbers), [Home "Areas to add" card and flows](../../design/home-and-pillars.md#areas-to-add-flows), [compliance 2.2 rules 1-2 and 7](../../compliance/compliance.md), [architecture 7.3](../../architecture/architecture.md#73-lab-reports), [F15 plan H5](../../architecture/f15-privacy-and-account-plan.md), [gap check F7 row](../v1-gap-check-2026-12-04.md) |
 | Build spec | These stories describe **behaviour only**. There is no build spec with states and test IDs for the entry screens yet; Halimat writes it (round 27). Her spec wins on layout, wording and test IDs; Dr. Fatima's ruling wins on which numbers, units, input limits and every health word; Hirao's review wins on how it is built. Tell Kataoka if any of them changes a behaviour below |
 | Owners | Dr. Fatima (numbers, limits, wording), Halimat (build spec), Hirao (storage and the counting rule), Sulaman (screens, after the round 26 merges), Gunduz (lab path in `ai-extract` on the fake vendor, with Hirao), Seima (AZ, JA), Malik (tests) |
@@ -13,7 +13,7 @@
 
 **In these stories (round 27-28):** number-pad entry for blood pressure, blood sugar and cholesterol; the target question; storing, syncing, exporting and deleting readings; showing them on area detail and Home; correcting or deleting a reading; the lab report photo flow on the **fake AI vendor** (the real vendor waits for the Vertex AI signup, decision 46).
 
-**Later in Version 1, not in these stories:** blood pressure read from Apple Health and Health Connect (F6, source `health`); voice entry of numbers (Open 6); the real AI vendor for lab photos and its accuracy check (decision 46). Each gets its own story when it is next.
+**Later in Version 1, not in these stories:** blood pressure read from Apple Health and Health Connect (F6; Hirao writes down how these readings will be stored, because the database allows only `manual` and `lab_photo` today, RF-39); voice entry of numbers (Open 6); the real AI vendor for lab photos and its accuracy check (decision 46). Each gets its own story when it is next.
 
 **Coming soon (decision 67, 5 Dec 2026):** keeping the lab report photo, encrypted, on the phone. In Version 1 the photo is used only to read the values, then discarded.
 
@@ -26,7 +26,7 @@
 As a user who just had my blood pressure taken at a pharmacy, I want to type it in quickly, so that it counts in my score.
 
 Acceptance criteria:
-- Opened from "Add a reading" on Home's Areas to add card, from area detail (section 10, the reading row and the next-step button), and nowhere else in Version 1.
+- Opened from "Add a reading" on Home's Areas to add card, from area detail (section 10, the reading row and the next-step button), from "Add a reading" on the past readings list (HN4), and nowhere else in Version 1. There is **no Me → Health numbers row** in Version 1 (team decision T-RS6, RF-38).
 - Two number fields, upper and lower number (mmHg), each a number pad; no free text. Then the date, set to today, changeable to any earlier date; never a future date.
 - Input limits from Dr. Fatima (Open 1) only catch typing mistakes (for example a missing digit, or the lower number above the upper one). Outside them, a neutral line asks the user to check the number and Save stays off. The limits are never shown as a range and never explained.
 - Then the target question (HN3), then "Save". Saved readings appear at once on area detail and Home, and the score recalculates once (no animation of the number).
@@ -60,7 +60,9 @@ Acceptance criteria:
 As a user, I want to see what I entered and whether it still counts, so that I know when to add a new one.
 
 Acceptance criteria:
-- Area detail section 10 shows, per number, the **latest reading by measured date**: value with unit, "Measured {date}", the target line, and the expired line ("Last added {month year}. Add a reading from the last 12 months.") once it is older than 12 months. Older readings stay stored and in the export but are not shown in Version 1.
+- Area detail section 10 shows, per number, the **latest reading by measured date**: value with unit, "Measured {date}", the target line, and the expired line ("Last added {month year}. Add a reading from the last 12 months.") once it is older than 12 months.
+- **"See all readings"** (team decision T-RS6, RF-38): a text link on area detail section 10, under the three rows, shown when at least one reading is stored. It opens the past readings list, the only way to it in Version 1 (no Me row). The list shows **every stored reading**, one section per number (blood pressure, blood sugar, cholesterol), newest first: value with unit, date, the target answer, and the source when it wasn't typed. No colour, mark, trend, chart, "latest" badge or "counted" tick: area detail alone says which reading counts. A short line says that readings from the last 12 months count and older ones are kept here. From the list the user can add a reading and open any reading to change or delete it (HN5). Layout, wording and test IDs: design spec section 6.
+- Readings older than 12 months stay stored, in the list and in the export.
 - A reading counts while its measured date is within the last 12 months (`healthNumbers.validDays` = 365 in the scoring config), checked against the check-in day (from 04:00), so it stops counting on the same day for everyone.
 - Home's Health numbers row and the Areas to add card update from the same readings; when all three count, the Areas to add card no longer suggests them.
 - The next step on area detail follows section 10 (order: blood pressure, blood sugar, cholesterol).
@@ -71,7 +73,7 @@ Acceptance criteria:
 As a user who typed a wrong number, I want to fix it or remove it, so that my score is right.
 
 Acceptance criteria:
-- From the latest reading on area detail: "Change" opens the same entry screen filled in; "Delete this reading" asks once, then deletes.
+- From the latest reading on area detail, or from any reading on the past readings list (HN4): "Change" opens the same entry screen filled in; "Delete this reading" asks once, then deletes.
 - A delete is a tombstone that syncs (architecture tombstone rules); the value is not kept in the tombstone.
 - After a delete, the next latest reading (if any) shows and counts by its own date.
 - Score recalculates once after either action.
@@ -85,7 +87,7 @@ Acceptance criteria:
 - In round 27-28 `ai-extract` answers from the **fake vendor**; the flow, the confirm screen and every error state are built and tested against it. Switching to Vertex needs no screen change (decision 46).
 - The result is checked against the strict lab schema already in `packages/core-ai-extraction/src/lab.ts` (values, units, test date; no interpretation field).
 - Confirm screen: one row per value found, with its unit and the test date; the user confirms, edits or removes **each** value before anything is saved. Then the target question (HN3) for each number saved.
-- Values are stored with source `lab_import`. Unit handling is done in code, never by the model (architecture 7.3; Open 3).
+- Values are stored with source `lab_photo` (typed readings use `manual`; these are the only two values the database and `core-health-numbers` allow, RF-39). Unit handling is done in code, never by the model (architecture 7.3; Open 3).
 - A lab read **never counts toward the 3 free AI logs a day** or the Plus cap (PRD F4, F7).
 - Nothing found, unreadable photo, lost connection, vendor error: a neutral message and "Type it in instead", which opens the number pad (HN1, HN2). Nothing is saved.
 - **The photo is used only to read the values, then discarded** (decision 67): never written to a file, the gallery or the database, never synced, and dropped from memory when the flow closes, whether the read succeeds, fails or is closed. There is no "keep the photo" choice. The OCR text is not kept on the phone or the server.
