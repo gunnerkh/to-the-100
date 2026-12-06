@@ -57,6 +57,36 @@ export {
 export type { ConsentMarketSetting, UserSettingsRepository, UserSettingsSyncRecord } from './userSettingsRepository'
 export { createTobaccoRepository, toTobaccoRowSyncRecord, tobaccoCopyPendingKey, tobaccoSyncTable } from './tobaccoRepository'
 export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, TobaccoRowSyncRecord } from './tobaccoRepository'
+export {
+  createHealthNumbersRepository,
+  healthNumbersSyncTable,
+  toHealthNumberRowSyncRecord,
+} from './healthNumbersRepository'
+export type {
+  HealthNumberInput,
+  HealthNumberRecord,
+  HealthNumberRowSource,
+  HealthNumberRowSyncRecord,
+  HealthNumberRowType,
+  HealthNumberRowUnit,
+  HealthNumbersRepository,
+  TargetRangeRowAnswer,
+} from './healthNumbersRepository'
+export {
+  createHealthNumberSettingsRepository,
+  defaultHealthNumberSettings,
+  healthNumberSettingsSyncTable,
+  toHealthNumberSettingsRowSyncRecord,
+} from './healthNumberSettingsRepository'
+export type {
+  CholesterolUnitSetting,
+  GlucoseUnitSetting,
+  Hba1cUnitSetting,
+  HealthNumberSettings,
+  HealthNumberSettingsChange,
+  HealthNumberSettingsRepository,
+  HealthNumberSettingsSyncRecord,
+} from './healthNumberSettingsRepository'
 export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { SyncedTable } from './syncedTable'

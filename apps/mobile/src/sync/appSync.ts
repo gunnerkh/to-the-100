@@ -6,6 +6,8 @@ import {
   createFocusDaysRepository,
   createFocusRepository,
   createFoodDayRepository,
+  createHealthNumberSettingsRepository,
+  createHealthNumbersRepository,
   createPeriodicAnswersRepository,
   createSyncOutboxRepository,
   createSyncStateRepository,
@@ -14,6 +16,7 @@ import {
   createWeeklyAnswersRepository,
   createHealthEraseStore,
   healthRevealingEventNames,
+  localHealthTables,
   readSyncedProvider,
   runPendingVacuum,
   syncedProviderKey,
@@ -23,6 +26,8 @@ import {
   type FocusDaysRepository,
   type FocusRepository,
   type FoodDayRepository,
+  type HealthNumberSettingsRepository,
+  type HealthNumbersRepository,
   type PeriodicAnswersRepository,
   type SqlDatabase,
   type SyncStateRepository,
@@ -42,6 +47,7 @@ import {
   isRetryableSyncError,
   keepAccount,
   readHealthImportFloor,
+  syncTables,
   type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
   type AccountDeletionStartCheck,
@@ -78,6 +84,8 @@ export const appPullTables: readonly SyncTable[] = [
   'consents',
   'checkins',
   'food_days',
+  'health_numbers',
+  'health_number_settings',
   'weekly_answers',
   'periodic_answers',
   'tobacco',
@@ -123,11 +131,14 @@ const eventRecord = (
 /** What the weekly review and Home's focus card show: a pull of any of these reloads them. */
 export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus', 'focus_days']
 
+const syncTableNames: ReadonlySet<string> = new Set(syncTables)
+
 /**
- * The synced tables "Delete my health information" empties (platform-storage's `localTableClasses`, class `health`).
- * After an erase, on this phone or followed from another one, their listeners fire so every screen reloads.
+ * The synced tables "Delete my health information" empties: platform-storage's `localTableClasses` of class `health`
+ * that sync (`weekly_review_state` is local only). Derived, so a new health table can't be missed (RF-20). After an
+ * erase, on this phone or followed from another one, their listeners fire so every screen reloads.
  */
-export const healthEraseSyncTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus', 'focus_days', 'tobacco']
+export const healthEraseSyncTables: readonly SyncTable[] = localHealthTables.filter((table): table is SyncTable => syncTableNames.has(table))
 
 /** The tobacco row (the quit plan, architecture 6.3): a pull of it reloads the plan, Home and the check-in. */
 export const quitPlanSyncTables: readonly SyncTable[] = ['tobacco']
@@ -245,6 +256,10 @@ export type AppSync = {
   focusDays: FocusDaysRepository
   /** The tobacco answer and the quit plan (architecture 6.3). Every save is queued for sync in the same transaction. */
   tobacco: TobaccoRepository
+  /** The health number readings (architecture 5.3.7). Every insert, edit and delete is queued in the same transaction. */
+  healthNumbers: HealthNumbersRepository
+  /** "Leave blood sugar out" and the remembered units (architecture 5.3.7). Every change is queued the same way. */
+  healthNumberSettings: HealthNumberSettingsRepository
   /** The tables this phone pulls (those with a local copy). */
   pullTables: readonly SyncTable[]
   outbox: Outbox
@@ -426,6 +441,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const focus = createFocusRepository(db)
   const focusDays = createFocusDaysRepository(db)
   const tobacco = createTobaccoRepository(db)
+  const healthNumbers = createHealthNumbersRepository(db)
+  const healthNumberSettings = createHealthNumberSettingsRepository(db)
   const outboxRepository = createSyncOutboxRepository(db)
   const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
@@ -438,6 +455,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     weekly: { weeklyAnswers, periodicAnswers, focus },
     tobacco,
     focusDays,
+    healthNumbers,
+    healthNumberSettings,
   })
   const pullTables = pullTablesFor(tables)
 
@@ -687,6 +706,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     focus,
     focusDays,
     tobacco,
+    healthNumbers,
+    healthNumberSettings,
     pullTables,
     outbox,
     syncNow: trackedSyncNow,
