@@ -18,3 +18,7 @@ export type NeedHelpServices = {
   // The phone's share sheet with an editable message; the user picks the person and the app.
   share: (message: string) => Promise<void>
 }
+
+// What the automatic sheet sits over (need-help.md 4.3.1): a food or drink log, or a free-text answer such as
+// onboarding "Something else". Only the line above the title and the back button change.
+export type AutoHelpKind = 'log' | 'answer'

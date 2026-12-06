@@ -21,6 +21,7 @@ import {
   mealLogSyncTables,
   onAnyTableChanged,
   parkedEventName,
+  parkedEvents,
   readSyncedProvider,
   weeklyReviewSyncTables,
   type AppSyncDependencies,
@@ -315,11 +316,11 @@ describe('createAppSync', () => {
     const focusRow = { id: '55555555-5555-4555-8555-555555555555', week_start: '2026-12-01', pillar: 'sleep', action: 'sleep.sameBedtime', progress_days: 10, dismissed_pillars: ['activity'], updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
     const page = (record: unknown, cursor: string) => ({ records: [record], next_cursor: cursor, has_more: false })
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), empty, page(focusRow, 'f1')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), empty, page(focusRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'checkins', 'food_days', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -362,7 +363,7 @@ describe('createAppSync', () => {
   it('pushes a counted focus day and its Undo, and stores a pulled one (architecture 5.3.6)', async () => {
     const pulledDay = { id: '66666666-6666-4666-8666-666666666666', week_start: '2026-12-01', day: '2026-12-02', action: 'sleep.sameBedtime', source: 'tap', marked_on: '2026-12-02', updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, empty, empty, empty, empty, { records: [pulledDay], next_cursor: 'd1', has_more: false }] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, empty, empty, empty, empty, empty, empty, { records: [pulledDay], next_cursor: 'd1', has_more: false }] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus_days', listener)
@@ -404,6 +405,41 @@ describe('createAppSync', () => {
     // Name, time, app version and device only: no table, reason, ids or values.
     expect(Object.keys(events[0]?.record ?? {}).sort()).toEqual(['appVersion', 'deleted', 'deviceId', 'id', 'name', 'occurredAt', 'updatedAt'])
     expect(events[0]?.record).toMatchObject({ name: parkedEventName, appVersion: '1.0.0' })
+  })
+
+  it('RF-18 (Dr. Fatima 2026-12-06): sync_change_parked carries no table name, reason, id or health detail', () => {
+    const parked = [
+      { table: 'checkins', id: 'rec-checkin-1', reason: 'invalid' },
+      { table: 'tobacco', id: 'rec-tobacco-1', reason: 'unanswered' },
+      { table: 'food_days', id: 'rec-food-1', reason: 'conflict' },
+      { table: 'weekly_answers', id: 'rec-weekly-1', reason: 'forbidden' },
+    ] as const
+    const ids = ['ev-1', 'ev-2', 'ev-3', 'ev-4']
+    const events = parkedEvents(parked, {
+      newId: () => ids.shift() ?? 'ev-x',
+      now: () => new Date('2026-12-06T10:00:00Z'),
+      appVersion: '1.2.3',
+      deviceId: 'device-1',
+    })
+
+    expect(events).toHaveLength(parked.length)
+    for (const event of events) {
+      expect(event).toStrictEqual({
+        id: expect.stringMatching(/^ev-/),
+        updatedAt: '2026-12-06T10:00:00.000Z',
+        deleted: false,
+        deviceId: 'device-1',
+        name: 'sync_change_parked',
+        occurredAt: '2026-12-06T10:00:00.000Z',
+        appVersion: '1.2.3',
+      })
+    }
+    const wire = JSON.stringify(events)
+    for (const { table, id, reason } of parked) {
+      expect(wire).not.toContain(table)
+      expect(wire).not.toContain(id)
+      expect(wire).not.toContain(`"${reason}"`)
+    }
   })
 
   it('queues no event without product-improvement consent', async () => {
@@ -485,7 +521,7 @@ describe('screens reload after a pull', () => {
   const foodRow = { id: '88888888-8888-4888-8888-888888888888', day, good_groups: ['fruit'], limit_groups: [], source: 'photo', updated_at: pulledAt, deleted: false, device_id: 'other' }
 
   it('tells the weekly review store once per pulled table, and its next load has the pulled week and focus', async () => {
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, page(weeklyRow, 'w1'), empty, empty, page(focusRow, 'f1')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, empty, empty, page(weeklyRow, 'w1'), empty, empty, page(focusRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createWeeklyReviewStore(
       { weeklyAnswers: sync.weeklyAnswers, periodicAnswers: sync.periodicAnswers, focus: sync.focus, state: createWeeklyReviewStateRepository(db) },
@@ -505,7 +541,7 @@ describe('screens reload after a pull', () => {
   it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
     const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
     // One pull per table and pass, in appPullTables order: the market, consents, check-ins, food days, then the rest.
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, empty, page(laterRow, 'f2')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, empty, empty, empty, page(laterRow, 'f2')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
     const listener = jest.fn()

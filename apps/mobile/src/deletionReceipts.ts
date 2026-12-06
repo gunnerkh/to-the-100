@@ -1,3 +1,4 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { SqlDatabase } from '@tothe100/platform-storage'
 import {
   createKeyValueDeletionReceiptStore,
@@ -8,7 +9,6 @@ import {
   type DeletionReceiptStore,
   type RefreshSession,
 } from '@tothe100/platform-sync'
-import { checkInDayFor } from './checkInAnswers'
 import { deletePendingShownKey, readBoundOwner, type WipeMarkerStore } from './sync'
 
 // The app's side of the deletion receipt (architecture 5.4.2 sections 1 and 6; platform-sync #142). Everything here

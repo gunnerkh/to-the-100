@@ -4,13 +4,12 @@
 #   - Lock on, prompt cancelled: nothing is prepared, no share sheet, no message, still on Privacy and data.
 #   - Prompt succeeds: "Preparing…", then the share sheet.
 #   - Ends with app lock off (subflows/lock-turn-off.yaml), so later flows never meet a lock screen.
-# PENDING until the Export button is wired. Tag `seed`: --dev-server (seed and app-lock-fake links).
+# Not pending (T-RS4): the Export row is on main. Tag `seed`: --dev-server (seed and app-lock-fake links).
 appId: com.tothe100.app
 name: Export my data - device authentication first when app lock is on
 tags:
   - export
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

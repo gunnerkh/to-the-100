@@ -1,13 +1,15 @@
 import { useRouter } from 'expo-router'
-import { DeleteHealthScreen } from '../components'
+import { DeleteHealthScreenLoader } from '../components'
 import { useAppLock, useOnboarding } from '../hooks'
 import { openAppSync } from '../onboardingServices'
 import { requestExportRowFocus } from '../exportRowFocus'
-import { createAppDeleteHealthData } from '../privacyDeletionServices'
+import { createAppDeleteHealthData, createAppHasHealthServerCopy } from '../privacyDeletionServices'
 
 const appDeleteHealthData = createAppDeleteHealthData(openAppSync)
+const appHasHealthServerCopy = createAppHasHealthServerCopy(openAppSync)
 
-// Me → Privacy and data → "Delete my health information" (F15). Pushed, with its own Back arrow.
+// Me → Privacy and data → "Delete my health information" (F15). Pushed, with its own Back arrow. The loader reads
+// whether there is a server copy before drawing step 1 (RF-08).
 const DeleteHealthRoute = () => {
   const router = useRouter()
   const { healthConsent } = useOnboarding()
@@ -19,7 +21,8 @@ const DeleteHealthRoute = () => {
     router.back()
   }
   return (
-    <DeleteHealthScreen
+    <DeleteHealthScreenLoader
+      hasServerCopy={appHasHealthServerCopy}
       deleteHealthData={appDeleteHealthData}
       confirmIdentity={confirmIdentity}
       isHealthOn={healthConsent === 'granted'}

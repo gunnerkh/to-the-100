@@ -25,6 +25,9 @@ export type CountryAlcoholConfig = {
   heavyDayDrinks: { male: number; female: number }
 }
 
+/** A local clock time, 24-hour. */
+export type ClockTime = { hour: number; minute: number }
+
 export type BmiBand = { from: number; to: number; younger: number; older: number }
 
 export type ComponentMaxima = { [P in PillarId]: Record<ComponentId<P>, number> }
@@ -43,6 +46,12 @@ export type ScoringConfig = {
    */
   releaseNotes: readonly string[]
   minPillarsForScore: number
+  /**
+   * The check-in day (scoring spec 5): it runs from `dayStartsAt` to just before `dayStartsAt` on the next calendar
+   * day, local time, so 00:30 still belongs to the evening before. `morningUntil` ends the morning window, in which the
+   * check-in may still ask about yesterday. Read through `checkInDayFor` and `isMorningWindow`; never copied.
+   */
+  checkIn: { dayStartsAt: ClockTime; morningUntil: ClockTime }
   levels: { good: number; great: number }
   weights: Record<PillarId, number>
   /** Maximum points per component. Each pillar's maxima add up to its weight. */
@@ -147,6 +156,7 @@ export const scoringConfigV1: ScoringConfig = {
     'Smoke-free, quit mode for vape-only users (decision 59, Dr. Fatima 2 Dec 2026): up to and including the quit date the vape-only points stay (level quitPlan), so starting a plan never lowers the score. From the next check-in day the same steps as for smokers apply. Slips on 3 or more of the last 7 days within the first year count as vape-only again, never as current.',
   ],
   minPillarsForScore: 6,
+  checkIn: { dayStartsAt: { hour: 4, minute: 0 }, morningUntil: { hour: 12, minute: 0 } },
   levels: { good: 0.45, great: 0.8 },
   weights: {
     activity: 15,

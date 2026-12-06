@@ -9,13 +9,12 @@
 #   - Nowhere: "smoke-free day(s)", "Smoke-free today/yesterday?" (subflows/assert-no-smoker-days.yaml). The area name
 #     "Smoke-free" stays (G11).
 # The weekly review line ("6 vape-free days this week") needs the review day: manual, QW5 in the plan.
-# PENDING until the quit-plan screen and the `seed-quit-plan` link land. Tag `seed`: --dev-server.
+# Not pending (T-RS4): the quit-plan screen and the `seed-quit-plan` link are on main. Tag `seed`: --dev-server.
 appId: com.tothe100.app
 name: Quit plan - vaper wording, never "smoke-free days"
 tags:
   - quitPlan
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB
