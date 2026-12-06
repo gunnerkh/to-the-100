@@ -342,11 +342,54 @@ describe('consent and Health (compliance 3.3)', () => {
 })
 
 describe('first score', () => {
-  it('shows no score without the health-data consent', async () => {
+  // RF-34 (team decision T8, onboarding.md screen 8): no ring, no number, no first step; "Turn on health data" and "Not now".
+  it('without the health-data consent: the T8 title and body, "Turn on health data" and "Not now", and no score', async () => {
     await start({ step: 'firstScore', consent: 'declined' })
 
-    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toHaveTextContent(
+      'Your score needs your OK to use your health information. You can turn it on now, or later in Me.',
+    )
+    expect(screen.getByText('Add your data to see your score')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.firstScore.turnOnHealth')).toHaveTextContent('Turn on health data')
+    expect(screen.getByTestId('onboarding.firstScore.notNow')).toHaveTextContent('Not now')
     expect(screen.queryByTestId('onboarding.firstScore.score')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.building')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.firstStep')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.continue')).toBeNull()
+  })
+
+  it('without consent, "Not now" goes on to screen 9', async () => {
+    await start({ step: 'firstScore', consent: 'declined' })
+    await press('onboarding.firstScore.notNow')
+    expect(await screen.findByTestId('onboarding.rhythm')).toBeOnTheScreen()
+  })
+
+  it('without consent, "Turn on health data" opens screen 3; agreeing goes on to screens 5-7 (tobacco first)', async () => {
+    const unknown = { state: 'deniedOrUnknown' as const, canRequest: true, grantedDataTypes: [] }
+    const { repository } = await start({
+      step: 'firstScore',
+      consent: 'declined',
+      services: { healthAdapter: createFakeHealthAdapter('ios', unknown, unknown) },
+    })
+    await press('onboarding.firstScore.turnOnHealth')
+    await screen.findByTestId('onboarding.consent')
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+
+    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
+    expect(repository.consents.at(-1)).toMatchObject({ purpose: 'healthProcessing', granted: true })
+  })
+
+  it('without consent, "Turn on health data" then "Not now" on screen 3 comes back to screen 8 with nothing turned on', async () => {
+    const { repository } = await start({ step: 'firstScore', consent: 'declined' })
+    await press('onboarding.firstScore.turnOnHealth')
+    await screen.findByTestId('onboarding.consent')
+    await press('onboarding.consent.notNow')
+    await screen.findByTestId('onboarding.consent.continue')
+    await press('onboarding.consent.continue')
+
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(repository.consents.every((consent) => !consent.granted)).toBe(true)
   })
 
   it('shows a number when Health adds enough areas, and reads it out', async () => {

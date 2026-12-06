@@ -74,13 +74,13 @@ appId: com.tothe100.app
     id: onboarding.checkIn.skip
 - extendedWaitUntil:
     visible:
-      id: onboarding.firstScore.continue
+      id: onboarding.firstScore.notNow
     timeout: 10000
 - scrollUntilVisible:
     element:
-      id: onboarding.firstScore.continue
+      id: onboarding.firstScore.notNow
 - tapOn:
-    id: onboarding.firstScore.continue
+    id: onboarding.firstScore.notNow
 - extendedWaitUntil:
     visible:
       id: onboarding.rhythm

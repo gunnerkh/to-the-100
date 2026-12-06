@@ -79,6 +79,13 @@ export const stepPaths = {
   save: '/onboarding/save',
 } as const satisfies Record<OnboardingStep, string>
 
+// Screen 8 without consent (team decision T8): "Turn on health data" opens screen 3 again with this param. A "yes"
+// then goes on to screens 5-7 and back to screen 8 with a score; a "no" goes straight back to screen 8.
+export const lateConsentParam = { returnTo: 'firstScore' } as const
+
+export const stepAfterLateConsent = (decision: ConsentDecision | null): OnboardingStep =>
+  decision === 'granted' ? (healthQuestionSteps[0] ?? 'checkIn') : 'firstScore'
+
 // "I already have an account" opens sign-in. It sits outside the numbered flow (Kataoka, 29 Nov).
 export const signInPath = '/onboarding/sign-in'
 

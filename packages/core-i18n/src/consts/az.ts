@@ -1270,7 +1270,11 @@ export const az: TranslationResource = {
       knownFromSteps: '{area}: addımlarınıza əsasən',
       firstStepTitle: 'Bu həftəki ilk addımınız',
       chooseLater: 'Sonra seçin',
+      // TODO(Seima): English left for translation (RF-34, T8): the title and button are new, and the body now also
+      // says "now" ("You can turn it on now, or later in Me."). Then Dr. Fatima's health wording check.
+      noConsentTitle: 'Add your data to see your score',
       noConsentBody: 'Balınızı hesablamaq üçün sağlamlıq məlumatlarınızdan istifadəyə razılığınız lazımdır. Bunu sonra Profil bölməsində aça bilərsiniz.',
+      turnOnHealth: 'Turn on health data',
     },
     rhythm: {
       title: 'Gündəlik ritminiz',

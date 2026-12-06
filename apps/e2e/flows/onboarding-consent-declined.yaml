@@ -144,9 +144,13 @@ env:
     id: onboarding.firstScore.building
 - assertNotVisible:
     id: onboarding.firstScore.firstStep
+- assertVisible:
+    id: onboarding.firstScore.turnOnHealth
+- assertVisible:
+    id: onboarding.firstScore.notNow
 - takeScreenshot: onboarding-consent-declined-no-score-${LANGUAGE}
 - tapOn:
-    id: onboarding.firstScore.continue
+    id: onboarding.firstScore.notNow
 
 - extendedWaitUntil:
     visible:
