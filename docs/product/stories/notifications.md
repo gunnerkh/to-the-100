@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 0.1, 4 Dec 2026 (Kataoka): first version for round 25 (decision 64: F16 now, in parallel with F5 and F13) |
+| Status | 0.2, 6 Dec 2026 (Kataoka): decision 71 (the one proactive nudge a day moves to Coming soon; user-set reminders stay). 0.1, 4 Dec 2026: first version for round 25 (decision 64: F16 now, in parallel with F5 and F13) |
 | Based on | [PRD F16](../prd.md#f16-notifications-p0), [notifications design](../../design/notifications.md), [permissions 1 and 6](../../design/permissions.md#6-notifications), [onboarding screen 9](../../design/onboarding.md#screen-9-your-rhythm-and-save-your-score), [Me tab item 6](../../design/other-screens.md#me-tab), [architecture 5.3.3 and 10](../../architecture/architecture.md#10-notifications), [weekly review story WR1](weekly-review.md#wr1-know-when-my-review-is-ready) |
 | Build spec | These stories describe **behaviour only**. There is no notifications build spec with states and test IDs yet; Halimat writes it (round 26). Her spec will win on layout, wording and test IDs; Hirao's review wins on how it is built. Tell Kataoka if either changes a behaviour below |
 | Owners | Gunduz (`packages/platform-notifications`, round 25), Sulaman (wiring in `apps/mobile`, round 26), Halimat (Me → Notifications spec), Seima (AZ, JA), Dr. Fatima (neutral-text check), Malik (tests), Hirao (review) |
@@ -13,7 +13,9 @@
 
 **In these stories (round 25-26):** the user-set daily check-in reminder, the weekly review reminder, quiet hours, neutral text, cancelling on sign-out and wipe, and asking permission at the right moment.
 
-**Later in Version 1, not in these stories:** the one proactive nudge a day (focus, move, area to add) with back-off after ignored nudges; the quit-plan reminder; the sleep wind-down reminder; buddy cheers (F10); the free-month reminder (needs the paywall, F14). Each gets its own story when it is next.
+**Coming soon (decision 71, 6 Dec 2026):** the one proactive nudge a day (focus, move, area to add), chosen by the app by expected impact, with back-off after ignored nudges. Version 1 sends only the reminders the user sets (NT1, NT2).
+
+**Later in Version 1, not in these stories:** the quit-plan reminder; the sleep wind-down reminder; buddy cheers (F10); the free-month reminder (needs the paywall, F14). Each gets its own story when it is next.
 
 ---
 
@@ -26,7 +28,7 @@ Acceptance criteria:
 - One reminder a day at that local time, text "Your 20-second check-in is ready".
 - **Skipped when the check-in is already done that check-in day** (the day starts at 04:00). Done means the same as Home's Today ticks: no cards left to answer.
 - Tapping it opens the app on the check-in (after unlock if app lock is on, PD5).
-- It is a user-set reminder: it never counts toward the one-nudge-a-day limit.
+- It is a user-set reminder: it never counts toward the one-nudge-a-day limit (that nudge is Coming soon, decision 71).
 - It can be turned off in Me → Notifications without losing the chosen time.
 - A changed time takes effect from the next occurrence; the old one is cancelled, so there are never two.
 - It follows the phone's local time: after a time-zone change or a daylight-saving change it still fires at the chosen clock time.
@@ -42,7 +44,7 @@ Acceptance criteria (same as WR1, repeated here so the package is complete):
 - Not sent when the review day is onboarding day 1 or 2 (no review that week).
 - Not sent if the week's review is already saved. Sent if it was opened but not saved.
 - Tapping it opens the weekly review.
-- User-set: does not count toward the one-nudge limit. Can be turned off in Me → Notifications; the day and time are kept.
+- User-set: does not count toward the one-nudge limit (that nudge is Coming soon, decision 71). Can be turned off in Me → Notifications; the day and time are kept.
 - A changed day or time cancels the old reminder; never two.
 
 ## NT3. Quiet hours
