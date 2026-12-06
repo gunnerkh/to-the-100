@@ -126,5 +126,3 @@ export { appLockClockToleranceMs, appLockGraceSeconds, appLockOnValue } from './
 export { deleteHealthDeletedItems,deleteHealthKeptItems, deletingLineDelayMs, storeSubscriptionUrls } from './privacy'
 export { deletionPageUrl, supportEmail, supportEmailPlaceholder } from './support'
 export { quitPlanHeroMaxFontScale, quitPlanMaxDaysAhead } from './quitPlan'
-export { selfHarmListStatus, selfHarmMasksEn, selfHarmPhrasesEn } from './selfHarmPhrases'
-export type { SelfHarmListRow } from './selfHarmPhrases'

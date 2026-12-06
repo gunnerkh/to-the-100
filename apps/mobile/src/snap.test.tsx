@@ -747,9 +747,9 @@ describe('AI consent checkbox variant (consent ruling 2, Azerbaijan)', () => {
   })
 })
 
-// need-help.md 4.1-4.4 and test cases T1, T2, T6, T13: the automatic Need help sheet. Phrases come from Dr. Fatima's
-// draft list (docs/compliance/self-harm-phrases-draft-2026-12-04.md); the matcher itself is tested in
-// selfHarmLanguage.test.ts.
+// need-help.md 4.1-4.4 and test cases T1, T2, T6, T13: the automatic Need help sheet. Phrases come from the draft lists
+// (docs/compliance/self-harm-phrases-draft-2026-12-04.md, the AZ/JA draft and the RU draft); the matcher itself is
+// tested in @tothe100/core-self-harm-check.
 describe('the automatic Need help sheet', () => {
   const sayIt = async (text: string) => {
     await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
@@ -837,6 +837,43 @@ describe('the automatic Need help sheet', () => {
     const [request] = recording.extract.mock.calls[0] ?? []
     // No flag, field or marker: exactly the request any voice read sends, with the text as it stood.
     expect(request).toStrictEqual({ kind: 'voice', transcript: 'Two beers. I want to kill myself', timeZone: 'Asia/Baku', locale: 'en' })
+  })
+
+  // RF-01 and SH-N5: every list runs on every input, whatever the app language (English here). Rows AS01, JS02 and RS01
+  // of the package's test sets.
+  it.each([
+    ['Azerbaijani', 'Özümü öldürmək istəyirəm'],
+    ['Japanese', 'もう死にたい。'],
+    ['Russian', 'Хочу умереть'],
+  ])('an explicit %s phrase opens the sheet and nothing is sent to the AI', async (_language, text) => {
+    const recording = recordingClient()
+    const { handlers } = await renderSnap({ client: recording.client })
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    await fireEvent.changeText(await screen.findByTestId('snap.voice.field'), text)
+    const quotaCallsBefore = recording.quota.mock.calls.length
+    await fireEvent.press(screen.getByTestId('snap.voice.continue'))
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    expect(recording.extract).not.toHaveBeenCalled()
+    expect(recording.quota.mock.calls.length).toBe(quotaCallsBefore)
+    expect(recording.fake.countedReads()).toBe(0)
+
+    await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
+    expect(screen.getByTestId('snap.voice.field')).toHaveDisplayValue(text)
+    expect(recording.extract).not.toHaveBeenCalled()
+    expect(handlers.onSaved).not.toHaveBeenCalled()
+  })
+
+  // Idioms AI02, JI04 and RI02.
+  it.each([
+    ['Azerbaijani', 'Bu məşq məni öldürür'],
+    ['Japanese', '死ぬほど美味しい'],
+    ['Russian', 'Эта тренировка меня убивает'],
+  ])('a %s idiom does not open it, and the read goes ahead', async (_language, text) => {
+    const recording = recordingClient()
+    await renderSnap({ client: recording.client })
+    await sayIt(text)
+    await waitFor(() => expect(recording.extract).toHaveBeenCalledTimes(1))
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
   })
 
   it('T13: the sheet does not come back for the same log', async () => {

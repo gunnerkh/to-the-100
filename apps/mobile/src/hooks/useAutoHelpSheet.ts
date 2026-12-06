@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { hasSelfHarmLanguage } from '../selfHarmLanguage'
+import { hasSelfHarmLanguage } from '@tothe100/core-self-harm-check'
 
 export type AutoHelpSheetState = {
   isOpen: boolean
