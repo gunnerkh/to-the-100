@@ -386,7 +386,8 @@ describe('"not built yet" links (RF-30)', () => {
   it('every route to the stub goes through notBuiltHref, so the list of live links is complete', () => {
     const direct = shippedSources
       .filter((path) => !path.endsWith('notBuiltTarget.ts'))
-      .filter((path) => /['"`]\/not-built['"`]/.test(read(path)))
+      // Any string that starts with the route: '/not-built', '/not-built?target=x', 'not-built' or a template literal.
+      .filter((path) => /['"`]\/?not-built\b/.test(read(path)))
       .map(shortPath)
     expect(direct).toEqual([])
   })
