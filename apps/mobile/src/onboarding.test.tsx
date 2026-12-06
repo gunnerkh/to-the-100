@@ -544,7 +544,7 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
   })
 
-  it('skips tobacco, alcohol and baseline, and the bar counts 6 steps', async () => {
+  it('skips tobacco, alcohol, baseline and the mood question (T8), and the bar counts 6 steps', async () => {
     const { repository } = await start({ step: 'consent' })
 
     await press('onboarding.consent.notNow')
@@ -554,9 +554,12 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 4, max: 6 })
     await press('onboarding.profile.continue')
 
-    await screen.findByTestId('onboarding.checkIn')
+    await screen.findByTestId('onboarding.firstScore.state.noConsent')
+    expect(screen.queryByTestId('onboarding.checkIn')).toBeNull()
     expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 5, max: 6 })
-    await waitFor(() => expect(repository.state?.currentStep).toBe('checkIn'))
+    await waitFor(() => expect(repository.state?.currentStep).toBe('firstScore'))
+    // No check-in answer is stored for day 1 without consent.
+    expect(JSON.parse(repository.state?.answers ?? '{}').checkIn).toEqual({ mood: null, drinksToday: null })
 
     await press('onboarding.back')
     await screen.findByTestId('onboarding.profile')
@@ -603,7 +606,22 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     repository.consents.push({ id: 'c1', purpose: 'healthProcessing', version: 'v', granted: false, recordedAt: 't0' })
     await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding' })
 
-    expect(await screen.findByTestId('onboarding.checkIn')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.checkIn')).toBeNull()
+  })
+
+  it('a mood answered before declining is not kept (T8)', async () => {
+    const repository = createMemoryRepository({
+      currentStep: 'consent',
+      answers: serializeAnswers({ ...emptyAnswers, checkIn: { mood: 4, drinksToday: null } }),
+      completedAt: null,
+      updatedAt: 't0',
+    })
+    await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding' })
+    await press('onboarding.consent.notNow')
+    await screen.findByTestId('onboarding.consent.state.noConsent')
+
+    await waitFor(() => expect(JSON.parse(repository.state?.answers ?? '{}').checkIn).toEqual({ mood: null, drinksToday: null }))
   })
 })
 

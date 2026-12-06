@@ -84,7 +84,8 @@ env:
 - tapOn:
     id: onboarding.consent.continue
 
-# 3. Profile is still asked. Then straight to the first check-in: screens 5-7 are left out.
+# 3. Profile is still asked. Then straight to screen 8's no-consent state: screens 5-7 and the check-in (Part 1 of
+# screen 8, T8) are left out, so no mood is asked or stored.
 - extendedWaitUntil:
     visible:
       id: onboarding.profile
@@ -95,19 +96,23 @@ env:
     id: onboarding.profile.continue
 - extendedWaitUntil:
     visible:
-      id: onboarding.checkIn
-    timeout: 5000
+      id: onboarding.firstScore.state.noConsent
+    timeout: 10000
 - assertNotVisible:
     id: onboarding.tobacco
 - assertNotVisible:
     id: onboarding.alcohol
 - assertNotVisible:
     id: onboarding.baseline
-# Alcohol was not asked, so there is no drinks question.
+# No mood question and no drinks question: nothing for day 1's check-in is asked without consent.
+- assertNotVisible:
+    id: onboarding.checkIn
+- assertNotVisible:
+    id: onboarding.checkIn.mood.3
 - assertNotVisible:
     id: onboarding.checkIn.drinks
 
-# 4. Back from the check-in returns to the profile, not to the baseline screen. The profile answer is kept.
+# 4. Back from screen 8 returns to the profile, not to the check-in or the baseline screen. The profile answer is kept.
 - tapOn:
     id: onboarding.back
 - extendedWaitUntil:
@@ -119,21 +124,8 @@ env:
     selected: true
 - tapOn:
     id: onboarding.profile.continue
-- extendedWaitUntil:
-    visible:
-      id: onboarding.checkIn
-    timeout: 5000
 
-# 5. The check-in still works without consent (design: "the app still works for check-ins").
-- tapOn:
-    id: onboarding.checkIn.mood.3
-- assertVisible:
-    id: onboarding.checkIn.mood.3
-    selected: true
-- tapOn:
-    id: onboarding.checkIn.continue
-
-# 6. No score: no number, no "Building your score", only the no-consent message.
+# 5. No score: no number, no "Building your score", only the no-consent message.
 - extendedWaitUntil:
     visible:
       id: onboarding.firstScore.state.noConsent
