@@ -1,4 +1,4 @@
--- Rollback of 20261218100000_writes_through_sync_only.sql (RF-15): gives `authenticated` back its direct write grants,
+-- Rollback of 20261224100000_writes_through_sync_only.sql (RF-15): gives `authenticated` back its direct write grants,
 -- makes public.sync_push security invoker again (owned by postgres), restores secure_user_table (20261128100000) and
 -- drops the sync_writer role. No data changes. REOPENS the Data API write path that RF-15 closed: run it only to unblock
 -- sync if the migration misbehaves, and re-apply a fix before any hosted build.

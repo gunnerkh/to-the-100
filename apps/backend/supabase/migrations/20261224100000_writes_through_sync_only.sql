@@ -21,7 +21,7 @@
 -- No one can become `sync_writer`: it has no login, and neither `authenticated`, `anon` nor `authenticator` is a member
 -- of it. `postgres` gets SET on it (not INHERIT) only so it can own the function.
 -- pgTAP: 24_writes_through_sync_only (a loop over the registry; the existing direct-write cases now go through sync_push).
--- Rollback: supabase/rollbacks/20261218100000_writes_through_sync_only.down.sql
+-- Rollback: supabase/rollbacks/20261224100000_writes_through_sync_only.down.sql
 
 create role sync_writer nologin inherit nobypassrls;
 comment on role sync_writer is
