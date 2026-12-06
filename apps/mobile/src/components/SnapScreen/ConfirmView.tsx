@@ -215,10 +215,11 @@ export const ConfirmView = ({
     >
       <AiLabel testID="snap.confirm.aiLabel" />
       {toCheck > 0 ? <AppText testID="snap.confirm.checkLine">{t('snap.checkLine', { count: toCheck })}</AppText> : null}
+      {/* No "deleted" line: the phone's keyboard did the dictation and only text was read, so there was never a
+          recording to delete (RF-06; Dr. Fatima F-03, Halimat H-03). */}
       {transcript ? (
         <View style={styles.source} testID="snap.confirm.transcript">
           <AppText>{t('snap.transcript', { text: transcript })}</AppText>
-          <AppText variant="secondary">{t('snap.audioDeleted')}</AppText>
         </View>
       ) : null}
       {isLarge ? null : thumbnail}
