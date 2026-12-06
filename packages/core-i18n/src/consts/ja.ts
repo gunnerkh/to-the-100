@@ -1202,7 +1202,7 @@ export const ja: TranslationResource = {
     },
     tobacco: {
       title: 'たばこやニコチン製品を使っていますか？',
-      // NEEDS NATIVE REVIEW. HW, decision 35; Dr. Fatima to re-check
+      // NEEDS NATIVE REVIEW. HW, decision 35
       whyWeAskBody: 'たばこやニコチン製品を使わないことは、健康で長生きにつながるとされる習慣のひとつです。回答は「たばこなし」の項目に使われ、家族や仲間に共有されることはありません。',
       never: '使ったことがない',
       usedTo: '以前は使っていた',
@@ -1226,7 +1226,7 @@ export const ja: TranslationResource = {
     },
     alcohol: {
       title: 'お酒は飲みますか？',
-      // NEEDS NATIVE REVIEW. HW, decision 35; Dr. Fatima to re-check
+      // NEEDS NATIVE REVIEW. HW, decision 35
       whyWeAskBody: 'お酒を飲まない、または少量にとどめることは、健康で長生きにつながるとされる習慣のひとつです。回答は「お酒」の項目に使われ、家族や仲間に共有されることはありません。',
       noOrRarely: '飲まない・ほとんど飲まない',
     },

@@ -274,7 +274,7 @@ With Dr. Fatima. These are the texts behind the "Why we ask" link on onboarding 
 
 The founder chose Dr. Fatima's English from [compliance follow-up 6.3](../compliance/crisis-and-paywall-review.md#63-tobacco-and-alcohol-why-we-ask-with-seima-batch-2-rows-90-and-110). The AZ and JA below follow it and start from her drafts. Status: `seima-reviewed`, **NEEDS NATIVE REVIEW**. Neither text has a placeholder, so the AZ suffix rule doesn't apply.
 
-**In the app (6 Dec 2026, review fix RF-03):** the EN, AZ and JA below are now in `en.ts`, `az.ts` and `ja.ts`. **Still open: Dr. Fatima's re-check of the AZ and JA (decision 35)**, using the five points under "For Dr. Fatima to check again" below, then the native reviewers. Until she signs, the AZ and JA stay marked `NEEDS NATIVE REVIEW` in the code and here.
+**In the app (6 Dec 2026, review fix RF-03):** the EN, AZ and JA below are now in `en.ts`, `az.ts` and `ja.ts`. **Dr. Fatima re-checked and signed the AZ and JA on 6 Dec 2026 (decision 35), with no wording changes**: the JA order (飲まない first), 少量にとどめる and とされる are approved, and so is the AZ active voice. **Still open: the native reviewers.** The AZ and JA stay marked `NEEDS NATIVE REVIEW` in the code and here until they sign.
 
 | # | Key | EN (final) | AZ (final) | JA (final) |
 |---|---|---|---|---|

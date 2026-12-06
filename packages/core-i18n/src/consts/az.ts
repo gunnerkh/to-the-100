@@ -1203,7 +1203,7 @@ export const az: TranslationResource = {
     },
     tobacco: {
       title: 'Tütün və ya nikotinli məhsullardan istifadə edirsiniz?',
-      // NEEDS NATIVE REVIEW. HW, decision 35; Dr. Fatima to re-check
+      // NEEDS NATIVE REVIEW. HW, decision 35
       whyWeAskBody: 'Tütün və nikotinli məhsullardan istifadə etməmək uzun və sağlam həyatla əlaqəli vərdişlərdən biridir. Cavabınız "Tütünsüz" sahənizi müəyyən edir. Onu heç vaxt sağlamlıq yoldaşlarınızla və ya ailənizlə paylaşmırıq.',
       never: 'Heç vaxt',
       usedTo: 'Tərgitmişəm',
@@ -1226,7 +1226,7 @@ export const az: TranslationResource = {
     },
     alcohol: {
       title: 'Spirtli içki içirsiniz?',
-      // NEEDS NATIVE REVIEW. HW, decision 35; Dr. Fatima to re-check
+      // NEEDS NATIVE REVIEW. HW, decision 35
       whyWeAskBody: 'Spirtli içkini az içmək və ya heç içməmək uzun və sağlam həyatla əlaqəli vərdişlərdən biridir. Cavabınız "Spirtli içkilər" sahənizi müəyyən edir. Onu heç vaxt sağlamlıq yoldaşlarınızla və ya ailənizlə paylaşmırıq.',
       noOrRarely: 'Xeyr və ya nadirən',
     },
