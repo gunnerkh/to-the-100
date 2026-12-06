@@ -2,15 +2,16 @@
  * @jest-environment node
  */
 import { createDeleteAccountFlow, type DeleteAccountOnServerResult, type DeleteAccountPhase, type KeepAccountOutcome } from './deleteAccountFlow'
-import { createDeleteHealthFlow, type DeleteHealthPhase } from './deleteHealthFlow'
+import { createDeleteHealthFlow, type DeleteHealthPhase, type DeleteHealthServer } from './deleteHealthFlow'
 
 // F15's two delete flows without the screens (Hirao's F15 plan 5 and 6; other-screens "Delete my health information").
 
 describe('createDeleteHealthFlow', () => {
   const setup = (outcomes: ('ok' | 'fails')[] = ['ok']) => {
     const phases: DeleteHealthPhase[] = []
-    const deleteHealthData = jest.fn(async () => {
+    const deleteHealthData = jest.fn(async (): Promise<DeleteHealthServer> => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
+      return 'noAccount'
     })
     const flow = createDeleteHealthFlow(deleteHealthData, (phase) => phases.push(phase))
     return { flow, phases, deleteHealthData }
@@ -155,8 +156,9 @@ describe('device authentication before deleting (app lock on; B3, A12; architect
     const answers = [false, true]
     const confirmIdentity = jest.fn(async () => answers.shift() ?? true)
     const outcomes = ['fails', 'ok']
-    const deleteHealthData = jest.fn(async () => {
+    const deleteHealthData = jest.fn(async (): Promise<DeleteHealthServer> => {
       if (outcomes.shift() === 'fails') throw new Error('disk')
+      return 'noAccount'
     })
     const flow = createDeleteHealthFlow(deleteHealthData, (phase) => phases.push(phase), confirmIdentity)
     await flow.confirm()
@@ -165,7 +167,7 @@ describe('device authentication before deleting (app lock on; B3, A12; architect
     await flow.confirm()
     expect(phases.at(-1)).toEqual({ kind: 'failed' })
     await flow.confirm()
-    expect(phases.at(-1)).toEqual({ kind: 'done' })
+    expect(phases.at(-1)).toEqual({ kind: 'done', server: 'noAccount' })
     expect(confirmIdentity).toHaveBeenCalledTimes(2)
   })
 

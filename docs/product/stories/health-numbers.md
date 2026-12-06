@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 0.2, 5 Dec 2026 (Kataoka): decision 67 (lab photo discarded after reading; keeping it is Coming soon). 0.1: first version for round 27 (decision 64: F7 after F5, F13 and F16) |
+| Status | 0.3, 6 Dec 2026 (Kataoka): decision 71 (lab reports as PDF files move to Coming soon; photo import stays). 0.2, 5 Dec 2026: decision 67 (lab photo discarded after reading; keeping it is Coming soon). 0.1: first version for round 27 (decision 64: F7 after F5, F13 and F16) |
 | Based on | [PRD F7](../prd.md#f7-health-numbers-and-lab-report-import-p0), [scoring spec 6.5](../../scoring/scoring-spec.md#65-health-numbers-10), [area detail 10](../../design/pillar-detail.md#10-health-numbers), [Home "Areas to add" card and flows](../../design/home-and-pillars.md#areas-to-add-flows), [compliance 2.2 rules 1-2 and 7](../../compliance/compliance.md), [architecture 7.3](../../architecture/architecture.md#73-lab-reports), [F15 plan H5](../../architecture/f15-privacy-and-account-plan.md), [gap check F7 row](../v1-gap-check-2026-12-04.md) |
 | Build spec | These stories describe **behaviour only**. There is no build spec with states and test IDs for the entry screens yet; Halimat writes it (round 27). Her spec wins on layout, wording and test IDs; Dr. Fatima's ruling wins on which numbers, units, input limits and every health word; Hirao's review wins on how it is built. Tell Kataoka if any of them changes a behaviour below |
 | Owners | Dr. Fatima (numbers, limits, wording), Halimat (build spec), Hirao (storage and the counting rule), Sulaman (screens, after the round 26 merges), Gunduz (lab path in `ai-extract` on the fake vendor, with Hirao), Seima (AZ, JA), Malik (tests) |
@@ -13,9 +13,11 @@
 
 **In these stories (round 27-28):** number-pad entry for blood pressure, blood sugar and cholesterol; the target question; storing, syncing, exporting and deleting readings; showing them on area detail and Home; correcting or deleting a reading; the lab report photo flow on the **fake AI vendor** (the real vendor waits for the Vertex AI signup, decision 46).
 
-**Later in Version 1, not in these stories:** blood pressure read from Apple Health and Health Connect (F6, source `health`); lab reports as PDF files; voice entry of numbers (Open 6); the real AI vendor for lab photos and its accuracy check (decision 46). Each gets its own story when it is next.
+**Later in Version 1, not in these stories:** blood pressure read from Apple Health and Health Connect (F6, source `health`); voice entry of numbers (Open 6); the real AI vendor for lab photos and its accuracy check (decision 46). Each gets its own story when it is next.
 
 **Coming soon (decision 67, 5 Dec 2026):** keeping the lab report photo, encrypted, on the phone. In Version 1 the photo is used only to read the values, then discarded.
+
+**Coming soon (decision 71, 6 Dec 2026):** importing lab reports as PDF files. In Version 1 a lab report is imported only from a photo (HN6).
 
 ---
 

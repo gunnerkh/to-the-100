@@ -1,4 +1,5 @@
-import { checkInDayFor, dateKey } from '../checkInAnswers'
+import { checkInDayFor } from '@tothe100/core-scoring'
+import { dateKey } from '../checkInAnswers'
 import type { ReviewDay } from '../onboardingAnswers'
 import { canCalculateScore } from '../onboardingFlow'
 import {
