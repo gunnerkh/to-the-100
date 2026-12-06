@@ -38,7 +38,8 @@ export type ConfirmViewProps = {
   onDiscard: () => void
   // "Type it" after a voice read that wasn't understood opens straight on "Add an item".
   startsAdding?: boolean
-  // An item name typed in "Add an item", for the automatic Need help check (need-help.md 4.1, "Type it").
+  // An item name typed in "Add an item" or changed in the item editor, for the automatic Need help check
+  // (need-help.md 4.1, "Type it"; RF-11).
   onTypedText?: (text: string) => void
 }
 
@@ -139,6 +140,8 @@ export const ConfirmView = ({
         onBack: () => setView({ name: 'list' }),
         onDone: (next: SnapItem) => {
           change(replaceItem(items, next))
+          // A renamed item is free text the person typed: it goes through the same check (RF-11).
+          if (next.name !== item.name) onTypedText?.(next.name)
           setView({ name: 'list' })
         },
         onRemove: () => {

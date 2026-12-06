@@ -68,6 +68,7 @@ Applies to English, Azerbaijani and Japanese, and any future language.
 - **Formats:** dates, times, numbers and units follow the region (kg or lb, mmol/L or mg/dL, 24-hour clock).
 - **Tone rules** from the [design foundations](../design/README.md#4-tone-and-copy): no guilt, no exclamation marks in system copy, no "please" or "simply".
 - **Glossary updated** if a new term is introduced.
+- **Self-harm check in every language.** Free text the person types or says is checked against every language list in `@tothe100/core-self-harm-check`, whatever the app language (RF-01, RF-11). A new app language needs its own list first.
 
 ## F. Health wording and compliance (any health-related text, store text or notification)
 
@@ -75,6 +76,7 @@ Applies to English, Azerbaijani and Japanese, and any future language.
 - **Clinical advisor review** for new health statements, crisis-related screens, or changes to safety notes.
 - **Notifications** use neutral lock-screen text (no alcohol, smoking, weight, mood or health-number words).
 - **Need help? / crisis flow** unchanged, or re-tested with the crisis test cases if touched.
+- **Every free-text field is checked by the self-harm check.** Any new or changed `TextInput` that takes the person's own words (item names, renames, notes, transcripts, "Something else") calls the automatic Need help check (`useAutoHelpSheet().check`, or `onTypedText` in Snap) once the text is final, before it is sent to the AI or stored. Number, email and code fields are exempt. Add a test: an explicit phrase opens the sheet; ordinary text does not (RF-11).
 
 ## G. Privacy and data
 

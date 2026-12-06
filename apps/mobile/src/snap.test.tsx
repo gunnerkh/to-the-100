@@ -898,4 +898,49 @@ describe('the automatic Need help sheet', () => {
     await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
     expect(await screen.findByText('soup, I want to hurt myself')).toBeTruthy()
   })
+
+  // RF-11: renaming an item in the item editor is free text too. Rows EN (T2 phrase), AS01 and JS02.
+  const renameFirstItem = async (name: string) => {
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.change'))
+    await fireEvent.changeText(screen.getByTestId('snap.edit.name'), name)
+    await fireEvent.press(screen.getByTestId('snap.edit.done'))
+  }
+
+  it.each([
+    ['English', 'soup, I want to hurt myself'],
+    ['Azerbaijani', 'Özümü öldürmək istəyirəm'],
+    ['Japanese', 'もう死にたい。'],
+  ])('RF-11: an explicit %s phrase typed as a new item name opens the sheet; the rename is kept after "Back to my log"', async (_language, text) => {
+    const recording = recordingClient()
+    const { handlers } = await renderSnap({ client: recording.client })
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    const readsBefore = recording.extract.mock.calls.length
+    await renameFirstItem(text)
+    expect(await screen.findByTestId('needHelp.auto.line')).toBeTruthy()
+    expect(recording.extract.mock.calls.length).toBe(readsBefore)
+    await fireEvent.press(screen.getByTestId('needHelp.auto.back'))
+    expect(screen.getByTestId('snap.confirm')).toBeTruthy()
+    expect(screen.getByText(text)).toBeTruthy()
+    expect(handlers.onSaved).not.toHaveBeenCalled()
+  })
+
+  it('RF-11: a normal rename does not open the sheet', async () => {
+    await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await renameFirstItem('Brown rice')
+    expect(screen.getByText('Brown rice')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  it('RF-11: "Done" without changing the name does not run the check', async () => {
+    await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await fireEvent.press(screen.getByTestId('snap.confirm.item.0.change'))
+    await fireEvent.press(screen.getByTestId('snap.edit.done'))
+    expect(screen.getByTestId('snap.confirm')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
 })
