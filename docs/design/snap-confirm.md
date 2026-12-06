@@ -30,10 +30,10 @@ Drinks card microphone     ─┘                                               
 
 | # | Check | If it fails |
 |---|---|---|
-| 1 | Health-data consent given, then AI consent given at the current major version ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [compliance 3.3](../compliance/compliance.md#33-consent-matrix); decision 44) | Health-data consent screen first if it is missing (15.1); declining it returns the user to where they were, with no AI screen. Then the AI consent screen (15.2); "Agree and continue" goes straight to the system camera or microphone prompt ([permissions 4.1 and 5](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)). Its secondary button "Choose foods instead" opens the tap route (15.3) |
+| 1 | Health-data consent given, then AI consent given at the current major version ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [compliance 3.3](../compliance/compliance.md#33-consent-matrix); decision 44) | Health-data consent screen first if it is missing (15.1); declining it returns the user to where they were, with no AI screen. Then the AI consent screen (15.2); "Agree and continue" goes straight to the system camera prompt for a photo, or straight to the text field for "Say it", which needs no permission ([permissions 4.1 and 5](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)). Its secondary button "Choose foods instead" opens the tap route (15.3) |
 | 2 | Online | Offline state (7.1). "Choose foods" becomes the primary button |
 | 3 | Free plan and already 3 AI logs today (section 6: every read that returned a result, saved or not) | Limit sheet ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached), wireframe W1) **before** the camera opens, so the user never takes a photo for nothing |
-| 4 | Camera or microphone allowed | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) pattern (wireframe R2): gallery or "Choose foods" |
+| 4 | Camera allowed (photo only; "Say it" needs no permission) | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) pattern (wireframe R2): gallery or "Choose foods" |
 
 ### 2.2 Snap or say screen
 
@@ -202,11 +202,11 @@ The **server** counts, at the moment it returns a result to the phone; the phone
 - **Reset:** at local midnight. Travelling uses the local date ([scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history)).
 - **A read across midnight counts on the day it started** (team decision, section 14): the server counts it on the local day of the reservation, so a read started at 23:59 uses one of that day's 3, not the next day's.
 - **Ceiling of 6 in any 24 hours (Free; team decision, section 14):** on top of the 3 a local day, the server refuses a Free user's 7th counted read in any 24 hours. Someone who stays in one time zone can never reach it; it only stops extra reads by switching time zones. The user sees the normal limit sheet.
-- **Plus fair use (founder decision 36):** Plus, the free month and family members have a cap of **30 counted reads a local day**, counted with the same rules as above. On the 31st attempt, before the camera or microphone opens, a short kind sheet shows instead of the limit sheet (no "See Plus", no upsell): proposed text "You've logged a lot today. Photo and voice logging is back tomorrow. You can still choose the foods." with "Choose foods" (primary) and close. Text to Seima; Dr. Fatima checks it. The cap is reviewed after launch.
+- **Plus fair use (founder decision 36):** Plus, the free month and family members have a cap of **30 counted reads a local day**, counted with the same rules as above. On the 31st attempt, before the camera or the "Say it" text field opens, a short kind sheet shows instead of the limit sheet (no "See Plus", no upsell): proposed text "You've logged a lot today. Photo and voice logging is back tomorrow. You can still choose the foods." with "Choose foods" (primary) and close. Text to Seima; Dr. Fatima checks it. The cap is reviewed after launch.
 - **Paid ceiling of 60 in any 24 hours (founder decision 37):** on top of the 30 a local day, the server refuses a paid user's 61st counted read in any 24 hours. Like the Free ceiling of 6, it only bites when the time zone changes. The user sees the same fair-use sheet.
 - **Upgrading during the day (founder decision 37):** there is one counter per local day, whatever the plan. Counted reads made on Free earlier that day count toward the paid 30, so a user who upgrades after 3 Free reads has 27 left that day. Nothing resets on upgrade, and nothing on screen says how many are left. Kataoka's reading of "one counter" for the rare reverse case: if Plus ends during the day, reads already counted today count toward Free's 3.
 - **Kept 35 days (team decision, section 14):** `private.ai_log_attempts` rows (date, kind, plan, counted or not, failure reason; never content) are deleted after 35 days. Only today and the last 24 hours are needed for the limits; the rest covers a monthly support or billing question. Dr. Fatima adds it to the privacy policy.
-- **When the limit shows:** at check 3 in section 2.1, on the 4th attempt, before the camera or microphone opens. Never on the confirm screen, never after the user has already done the work, never during the check-in's other cards.
+- **When the limit shows:** at check 3 in section 2.1, on the 4th attempt, before the camera or the "Say it" text field opens. Never on the confirm screen, never after the user has already done the work, never during the check-in's other cards.
 - **Plus, the free month (store trial, founder decision 26) and family plan members** (up to 5 people including the payer, founder decision 27): no 3-a-day limit and no change on this screen; only the fair-use cap of 30 a day and the 60-in-24-hours ceiling above (founder decisions 36 and 37).
 - **Limit sheet copy:** body changed for founder decisions 39 and 40: "…or get up to 30 AI logs a day with Plus." (never "unlimited", never "AI reads"; key `ai.limit.freeReached` in code; [paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached)). "Plus is free for your first month." shows only if the store says the user is trial-eligible.
 - **Server check:** the vendor call is refused after 3 counted reads for Free users even if the phone's clock is changed. If the server refuses, the user sees the limit sheet, not an error. Because discards now count, no separate safety cap on vendor calls is needed (open question 2 closed).
@@ -238,7 +238,7 @@ None of these count as an AI log. All appear inside the same sheet, in place of 
 | Health-data consent off | Health-data consent screen first, then the AI consent screen (15.1). Declining the health-data consent shows no AI screen |
 | AI consent not given, declined earlier, withdrawn, or given at an older major version | AI consent screen first ([section 15](#15-ai-reading-consent-dr-fatima-30-nov-2026); [permissions 4.1](permissions.md#41-order-of-screens-on-the-first-tap-of-take-a-photo)) |
 | Server answers `consent_required` (consent withdrawn on another phone, or not yet synced) | No error. The result is not shown; the AI consent screen opens; the read doesn't count (it never reached the vendor) |
-| Camera or microphone off | [Permissions 4.2 and 5](permissions.md#42-if-the-camera-is-off) (wireframe R2): gallery (photo) or "Choose foods" |
+| Camera off | [Permissions 4.2](permissions.md#42-if-the-camera-is-off) (wireframe R2): gallery or "Choose foods". ("Say it" has no off state: it uses the keyboard's dictation, permissions 5) |
 | "Hide weight numbers" on | Open question 5. Until Dr. Fatima decides, build per [intended purpose](../compliance/intended-purpose.md): "Take a photo" is not offered; "Say it" and "Choose foods instead" stay. One line on the Snap or say screen: "Meal photos are off while weight numbers are hidden. You can change this in Me → Privacy." |
 | Explicit self-harm words in a voice transcript | The [Need help](need-help.md) sheet opens (wireframe N2). "Back to my log" returns to this screen unchanged |
 | Text in the photo telling the AI what to answer | Ignored by the pipeline; the screen shows only real food ([labelling guide 4.6](../ai/labelling-guide.md#4-general-rules)) |
@@ -388,33 +388,32 @@ A bottom sheet at full height (it opens on top of the Snap or say screen, so it 
 | Key | English (final, pending counsel) |
 |---|---|
 | `aiConsent.title` | Photo and voice logging uses AI |
-| `aiConsent.intro` | To read your meal photos, what you say and your lab reports, we send them to an AI service. |
+| `aiConsent.intro` | To read your meal photos and lab reports, and the text of what you say or type, we send them to an AI service. |
 | `aiConsent.who` | **Who reads it:** {AI_VENDOR_NAME}, an AI company that works for us. It reads them in {AI_REGION}. |
-| `aiConsent.what` | **What it reads:** only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood or the sound of your voice. |
-| `aiConsent.kept` | **What's kept:** the photo, or the text of what you say or type, is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm. |
+| `aiConsent.what` | **What it reads:** only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood and never receives a recording of your voice. |
+| `aiConsent.kept` | **What's kept:** the photo, file or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm. |
 | `aiConsent.lab` | **Lab reports:** the AI sees the whole page, which may show your name. You can cover it before you take the photo. Only the numbers you confirm are saved. |
 | `aiConsent.choice` | **Your choice:** you can always choose foods or type numbers yourself instead. You can turn this off at any time in Me → Privacy and data. |
 | `aiConsent.readMore` | Read more |
-| `aiConsent.statement` | By tapping "Agree and continue", I agree that To-the-100 sends my meal photos, the text of what I say or type, and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
-| `aiConsent.statementCheckbox` | I agree that To-the-100 sends my meal photos, the text of what I say or type, and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. (Checkbox variant, Azerbaijan.) |
+| `aiConsent.statement` | By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.statementCheckbox` | I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. (Checkbox variant, Azerbaijan.) |
 | `aiConsent.tickBoxError` | Tick the box to continue. |
-
-**[Changed 6 Dec 2026, Halimat, RF-05/RF-06; confirmed by Hirao: "Say it" uses the keyboard's dictation, no audio is recorded or sent.]** `aiConsent.kept`, `aiConsent.statement`, `aiConsent.statementCheckbox` and, in Read more, "What is sent" (`aiConsent.more.sent.body`) and "How long" (`aiConsent.more.howLong.body`) now say "the text of what I say or type" (or "you") in place of "voice recordings" and "recording". **Minor version** per Dr. Fatima: it narrows what is sent, so nobody is asked to agree again **(counsel to verify)**. **String change:** Sulaman updates `en.ts`; Seima updates AZ and JA, and Dr. Fatima checks them. Not changed here: `aiConsent.intro` ("what you say") and `aiConsent.what` ("the sound of your voice"); her ruling 2.1 (review-sprint rulings, 6 Dec) has signed wording for those too, and its phrasing differs slightly from the above ("text I say or type for reading"). Dr. Fatima to say which wording is final.
 | `aiConsent.agree` (string 273, exists) | Agree and continue |
 | `aiConsent.decline.food` = `snap.chooseFoodsInstead` | Choose foods instead (from Snap or say and from the gallery) |
-| `aiConsent.decline.drinks` = `common.notNow` | Not now (from the Drinks card microphone; returns to the card) |
+| `aiConsent.decline.drinks` = `common.notNow` | Not now (from the Drinks card voice button; returns to the card) |
 | `aiConsent.decline.lab` | Type the numbers instead (from lab report import) |
 | `aiConsent.changed` (only after a major version change, first line above the title's text) | We've changed how AI reading works. Please read this and agree again to keep using it. |
 
+**[Changed 6 Dec 2026, Halimat, RF-05/RF-06. Hirao confirmed that "Say it" uses the phone keyboard's dictation: no audio is recorded or sent.]** `aiConsent.intro`, `aiConsent.what`, `aiConsent.kept`, `aiConsent.statement`, `aiConsent.statementCheckbox` and, in Read more, "What is sent" (`aiConsent.more.sent.body`) and "How long" (`aiConsent.more.howLong.body`) now use **Dr. Fatima's signed English word for word** ([review-sprint rulings 2.1](../compliance/review-sprint-rulings-2026-12-06.md#21-rf-05-ai-reading-consent-aiconsent)). The title stays. **Minor version** (`0.1` → `0.2`), so nobody is asked to agree again **(counsel to verify)**. **String change:** Sulaman updates `en.ts`; Seima updates AZ and JA (15.6), and Dr. Fatima checks them.
 **Read more** (pushes a text page inside the sheet, back arrow; `aiConsent.more.*`; the same text goes into the privacy policy's AI section):
 
 > **Why we use AI:** so you can log a meal, a drink or a lab report in a few seconds. AI reading is optional; every log can also be made by tapping or typing.
 >
-> **What is sent:** the photo or file, or the text of what you say or type, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.
+> **What is sent:** the photo or file, or the text you say or type for reading, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.
 >
 > **Who and where:** {AI_VENDOR_NAME}, {AI_VENDOR_ADDRESS}. It processes your request in {AI_REGION} under a contract (a data processing agreement) that allows no other use. {TRANSFER_LINE_IF_NEEDED}
 >
-> **How long:** the photo or file, or the text of what you say or type, is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account. Only the items you confirm are saved to your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.
+> **How long:** the photo, file or text is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.
 >
 > **[Changed 5 Dec 2026, founder decision 67, Halimat: `aiConsent.more.howLong.body`. Removed "If you choose to keep a lab report file, it is stored encrypted in your account until you delete it."; added "A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account." **Signed off by Dr. Fatima, 5 Dec 2026** (health-numbers ruling section 7, with "photo or file" since lab import also takes PDFs): a minor version. Seima may now change AZ/JA; Sulaman changes `en.ts`.]**
 >
@@ -457,23 +456,25 @@ The claim "Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to trai
 
 Drafts by Dr. Fatima for Seima's review and the native reviewers (flag LEGAL on every row). Rules: no suffix on a placeholder (AZ "{AI_VENDOR_NAME} şirkətinə", never "{AI_VENDOR_NAME}-a"); "Me" is Profil / マイページ (G38); "AI" is "süni intellekt" / 「AI」 (G48); JA avoids 「あなた」 (batch 2 row 62); JA 「検査結果」 only with 「用紙」 (G13 note, batch 2 row 275); "Privacy and data" in AZ and JA is a draft and must match the Me screen strings.
 
+**Superseded drafts (6 Dec 2026, Halimat).** Rows marked **SUPERSEDED** still speak of voice recordings ("səs yazısı", 「録音」) or follow English that has since changed (15.2, ruling 2.1). Seima redoes them from the new English after Dr. Fatima's English check; Dr. Fatima then checks AZ and JA. Don't ship them as they are. Not translated here.
+
 | Key | AZ (draft) | JA (draft) |
 |---|---|---|
 | `aiConsent.title` | Şəkil və ya səslə qeyd süni intellektlə işləyir | 写真や声での記録にはAIを使います |
-| `aiConsent.intro` | Yemək şəkillərinizi, dediklərinizi və analiz cavablarınızı oxumaq üçün onları süni intellekt xidmətinə göndəririk. | 食事の写真、話した内容、検査結果の用紙を読み取るために、AIサービスに送ります。 |
+| `aiConsent.intro` **SUPERSEDED** (English changed) | Yemək şəkillərinizi, dediklərinizi və analiz cavablarınızı oxumaq üçün onları süni intellekt xidmətinə göndəririk. | 食事の写真、話した内容、検査結果の用紙を読み取るために、AIサービスに送ります。 |
 | `aiConsent.who` | **Kim oxuyur:** bizim üçün işləyən süni intellekt şirkəti, {AI_VENDOR_NAME}. Oxunma yeri: {AI_REGION}. | **読み取る会社：**当社の委託先のAI企業、{AI_VENDOR_NAME}です。読み取りは{AI_REGION}で行います。 |
-| `aiConsent.what` | **Nəyi oxuyur:** yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı və ya səsinizin tonunu heç vaxt qiymətləndirmir. | **読み取る内容：**送ったものだけです。食べ物、飲み物、活動、検査結果の用紙の数値を読み取ります。気分や声の調子を判断することはありません。 |
-| `aiConsent.kept` | **Nə saxlanılır:** şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Nə biz, nə də {AI_VENDOR_NAME} onu saxlamır və o, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq. | **保存されるもの：**写真・録音・テキストは、読み取り後すぐに削除されます。当社も{AI_VENDOR_NAME}も保存せず、AIの学習にも使いません。保存するのは、ご自身で確認して確定した内容だけです。 |
+| `aiConsent.what` **SUPERSEDED** (English changed) | **Nəyi oxuyur:** yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı və ya səsinizin tonunu heç vaxt qiymətləndirmir. | **読み取る内容：**送ったものだけです。食べ物、飲み物、活動、検査結果の用紙の数値を読み取ります。気分や声の調子を判断することはありません。 |
+| `aiConsent.kept` **SUPERSEDED** (says recordings) | **Nə saxlanılır:** şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Nə biz, nə də {AI_VENDOR_NAME} onu saxlamır və o, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq. | **保存されるもの：**写真・録音・テキストは、読み取り後すぐに削除されます。当社も{AI_VENDOR_NAME}も保存せず、AIの学習にも使いません。保存するのは、ご自身で確認して確定した内容だけです。 |
 | `aiConsent.lab` | **Analiz cavabları:** süni intellekt bütün səhifəni görür, orada adınız ola bilər. Şəkli çəkməzdən əvvəl adınızı örtə bilərsiniz. Yalnız təsdiqlədiyiniz rəqəmlər saxlanılır. | **検査結果の用紙：**AIはページ全体を読み取るため、お名前が写ることがあります。撮影の前にお名前を隠すこともできます。保存されるのは、確定した数値だけです。 |
 | `aiConsent.choice` | **Seçim sizindir:** həmişə yeməkləri özünüz seçə və ya rəqəmləri özünüz yaza bilərsiniz. Bunu istənilən vaxt Profil → Məxfilik və məlumatlar bölməsində söndürə bilərsiniz. | **選べます：**いつでも、食べ物を選んだり数値を入力したりして記録できます。この設定は、マイページ →「プライバシーとデータ」でいつでもオフにできます。 |
 | `aiConsent.readMore` | Ətraflı | 詳しく見る |
-| `aiConsent.statement` | "Razıyam, davam edin" düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunması üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙を{AI_VENDOR_NAME}に送って読み取ることに同意します。 |
+| `aiConsent.statement` **SUPERSEDED** (says recordings; also used for `statementCheckbox`) | "Razıyam, davam edin" düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı yuxarıda deyildiyi kimi oxunması üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm. | 「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙を{AI_VENDOR_NAME}に送って読み取ることに同意します。 |
 | `aiConsent.decline.lab` | Əvəzində rəqəmləri yazın | 数値を入力する |
 | `aiConsent.changed` | Süni intellektlə oxuma qaydasını dəyişmişik. İstifadəyə davam etmək üçün bunu oxuyun və yenidən razılıq verin. | AIによる読み取りの方法が変わりました。引き続き使うには、内容を確認して、あらためて同意してください。 |
 | `me.privacy.aiReading` | Şəkil və səsin süni intellektlə oxunması | AIによる写真・音声の読み取り |
 | `me.privacy.aiReadingHelper` | Yemək şəkillərini, səsi və analiz cavablarını {AI_VENDOR_NAME} şirkəti oxuyur. | 食事の写真・音声・検査結果の用紙は、{AI_VENDOR_NAME}が読み取ります。 |
 | `me.privacy.aiOff.title` | Süni intellektlə oxuma söndürülsün? | AIによる読み取りをオフにしますか？ |
-| `me.privacy.aiOff.body` | Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri seçə və rəqəmləri yaza bilərsiniz. | 写真・音声・検査結果の用紙は、読み取りのために送られなくなります。すでに保存した記録はそのまま残ります。食べ物を選んだり、数値を入力したりする記録は引き続き使えます。 |
+| `me.privacy.aiOff.body` **SUPERSEDED, AZ only** (AZ says "səs yazıları", recordings; JA 「音声」 is fine) | Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri seçə və rəqəmləri yaza bilərsiniz. | 写真・音声・検査結果の用紙は、読み取りのために送られなくなります。すでに保存した記録はそのまま残ります。食べ物を選んだり、数値を入力したりする記録は引き続き使えます。 |
 | `me.privacy.aiOff.confirm` | Söndürün | オフにする |
 | `me.privacy.aiOff.cancel` | Açıq saxlayın | オンのままにする |
 
