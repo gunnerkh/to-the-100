@@ -9,15 +9,14 @@
 #     phone." shows under it.
 # The phone's own prompt is replaced by the development-only app-lock-fake link (appLockTestIds.ts, finding L1); the
 # real Face ID, Touch ID and fingerprint prompts are checked by hand (app lock test plan, section 4, "H").
-# Setup: fresh install, `sixAreas` seed. PENDING until app lock is built (Sulaman) and the fake link exists
-# (appLockIdsAwaitingApp, appLockDebugLinksAwaitingApp); then a device run. Tag `seed`: development build with
+# Setup: fresh install, `sixAreas` seed. Not pending (T-RS4): app lock and app-lock-fake are on main.
+# Tag `seed`: development build with
 # EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: App lock - on and off ask for the phone's authentication; no screen lock keeps it off
 tags:
   - lock
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

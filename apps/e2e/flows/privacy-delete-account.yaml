@@ -11,15 +11,14 @@
 # Test IDs: Sulaman's screen (PR #112) uses the IDs proposed in PR #111 (apps/e2e/src/privacyTestIds.ts; not in the
 # design table yet). Only the step 1 title text is asserted ("Delete your account?", string inventory row 363, Round
 # 19); the rest of the copy is final since #131 (Halimat, Dr. Fatima, Seima) and checked by ID here.
-# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). The done state is built (#131). PENDING
-# only until it passes once on a device (gate run, docs/qa/device-run-2026-12-gate.md; F15 test plan 8 and 10).
+# Setup: fresh install, then the `sixAreas` seed (so there is data to wipe). The done state is built (#131). Not
+# pending (T-RS4); the gate device run (docs/qa/device-run-2026-12-gate.md; F15 test plan 8 and 10) is its first.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account, two steps, then onboarding from the start
 tags:
   - privacy
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

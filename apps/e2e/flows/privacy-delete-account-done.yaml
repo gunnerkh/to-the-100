@@ -9,15 +9,14 @@
 # Setup: fresh install and the `sixAreas` seed, twice (the first part deletes everything). The second part sets an
 # active store plan through the account-delete-fake link (scenario noAccount, storePlan=active).
 # Built in #131 (Sulaman): the done state and the account-delete-fake link; the awaiting lists in privacyTestIds.ts
-# are empty. PENDING only until it passes once on a device (gate run, docs/qa/device-run-2026-12-gate.md); then remove
-# `pending` here (F15 test plan 8, step 8). privacy-delete-account.yaml also ends through Done.
+# are empty. Not pending (T-RS4): the screens are on main; the
+# gate device run (docs/qa/device-run-2026-12-gate.md) is the first run on a device. privacy-delete-account.yaml also ends through Done.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account ends on a done state, with the plan line only when there is a store plan
 tags:
   - privacy
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

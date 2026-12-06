@@ -17,15 +17,14 @@ export const appId = 'com.tothe100.app'
  * `backend` flows check a rule the server enforces (for example the AI read limits in `ai_log_reserve`); against a
  * development build they check the fake client's copy of it (through the snap-fake link, so they are also `seed`),
  * and the same steps are still owed against a local backend as the release check (each flow says how).
- * `area` flows cover area detail and How your score works (F8, docs/design/pillar-detail.md); written before the
- * screens, so they are also `pending` until F8 lands (areaFlows.test.ts).
+ * `area` flows cover area detail and How your score works (F8, docs/design/pillar-detail.md; areaFlows.test.ts).
  * `privacy` flows cover Me → Privacy and data in F15 (delete my health information, delete my account; Hirao's F15
- * plan); written before the screens, so they are also `pending` until F15 lands (privacyFlows.test.ts).
- * `lock` flows cover app lock (F15, decision 52; docs/qa/app-lock-test-plan.md); written before the screens and the
- * development-only app-lock-fake link, so they are also `pending` until app lock lands (appLockFlows.test.ts).
+ * plan; privacyFlows.test.ts).
+ * `lock` flows cover app lock (F15, decision 52; docs/qa/app-lock-test-plan.md; appLockFlows.test.ts).
  * `quitPlan` flows cover the quit-plan screen for smokers and vapers (decisions 59, 61, 62; docs/qa/quit-plan-test-plan.md);
- * `export` flows cover Export my data (story PD4; docs/qa/export-test-plan.md). Both are written before the screens,
- * so they are also `pending` until those land (quitPlanFlows.test.ts, exportFlows.test.ts).
+ * `export` flows cover Export my data (story PD4; docs/qa/export-test-plan.md) (quitPlanFlows.test.ts, exportFlows.test.ts).
+ * Team decision T-RS4: a flow whose screen is on main is not `pending`. Only the flows in `stillPendingFlows` (below)
+ * keep the tag, each for a named reason that `pnpm test` checks is still true.
  * `journey` flows follow one person across several features with nothing reset in between (RF-42); `focus` flows
  * cover the focus detail screen (docs/design/focus-detail.md). Both are checked in journeyFlows.test.ts.
  */
@@ -51,6 +50,25 @@ export const knownTags = [
   'backend',
   'pending',
 ] as const
+
+/**
+ * The only flows that may carry `pending` (team decision T-RS4, RF-41), with what they wait for. Each one waits for a
+ * development-only debug link that is not in apps/mobile/src/app/debug yet; the feature tests (exportFlows.test.ts,
+ * privacyFlows.test.ts) check that the link is still missing and that the flow opens it, so when Sulaman adds the
+ * link the tests fail until the flow loses `pending` and leaves this list. flows.test.ts checks this list against the
+ * tags in both directions.
+ */
+const waitsForAccountServerFake =
+  'needs the development-only `account-server-fake` link (DR-F4, delete-account-receipt-test-plan.md): the receipt states it drives cannot be reached without a server'
+export const stillPendingFlows: Readonly<Record<string, string>> = {
+  'export-failure.yaml': 'needs the development-only `export-fake` link (EF6, export-test-plan.md) to make the file build fail',
+  'privacy-delete-account-cap.yaml': waitsForAccountServerFake,
+  'privacy-delete-account-keep.yaml': waitsForAccountServerFake,
+  'privacy-delete-account-offline-start.yaml': waitsForAccountServerFake,
+  'privacy-delete-account-reminder.yaml': waitsForAccountServerFake,
+  'privacy-delete-account-sign-in.yaml': waitsForAccountServerFake,
+  'privacy-delete-account-start-check.yaml': waitsForAccountServerFake,
+}
 
 /** Tags whose flows get the app locale set with adb on Android (iOS uses launch arguments for every flow). */
 export const androidLocaleTags: readonly string[] = ['language', 'largeText', 'needHelp']

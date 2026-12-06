@@ -8,14 +8,13 @@
 #   - Unlock (authenticated) shows Home again, with the same number.
 # The phone's own prompt is the development-only app-lock-fake (`cancelAutomatic`: the automatic prompt is
 # cancelled, Unlock succeeds; appLockTestIds.ts, finding L1). Real Face ID and fingerprint: by hand.
-# Setup: fresh install, `sixAreas` seed, app lock on. PENDING until app lock and the fake link exist; then a device
-# run. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+# Setup: fresh install, `sixAreas` seed, app lock on. Not pending (T-RS4): app lock and app-lock-fake are on
+# main. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: App lock - a cold start locks; cancel shows Still locked; Unlock opens Home
 tags:
   - lock
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

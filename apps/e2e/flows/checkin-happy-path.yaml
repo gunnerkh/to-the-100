@@ -6,13 +6,12 @@
 # also the spec's "three cards" case.
 # The 30-second check measures the app plus Maestro's own time per command (about 0.5-1.5 s), so it is a ceiling for
 # slow screens, not the user test. The user test (tester aged 60+, first try) is in the usability plan.
-# PENDING: the check-in is not built yet. IDs are proposals (apps/e2e/src/checkInTestIds.ts) for Sulaman's
-# `checkIn.<card>.<element>` IDs; match them, run on iOS and Android, then remove `pending`.
+# Not pending (T-RS4): the screens are on main and the IDs match apps/mobile/src.
+# (apps/e2e/src/checkInTestIds.ts)
 appId: com.tothe100.app
 name: Check-in - main path under 30 seconds
 tags:
   - checkIn
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

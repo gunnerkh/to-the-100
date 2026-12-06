@@ -11,12 +11,11 @@
 #     quit plan"; the Home row opens area detail again, never the quit plan directly (K6), and "Open your quit plan"
 #     opens it.
 # Setup: subflows/setup-check-in-user.yaml (fresh install, consent given, Health denied, cigarettes, no quit plan,
-# non-drinker). PENDING until F8 and quit mode land (IDs: apps/e2e/src/areaTestIds.ts, checkInTestIds.ts).
+# non-drinker). Not pending (T-RS4): F8 and quit mode are on main (IDs: areaTestIds.ts, checkInTestIds.ts).
 appId: com.tothe100.app
 name: Area detail - Smoke-free for a smoker, no points (K5), quit plan from area detail (K6)
 tags:
   - area
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB
