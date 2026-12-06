@@ -599,7 +599,7 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 
 ### 5.3.9 Writes only through `sync_push`, and how to change it later (RF-15; 6 Dec 2026, Hirao)
 
-**What RF-15 did** (migration `20261218100000_writes_through_sync_only`, PR #236):
+**What RF-15 did** (migration `20261224100000_writes_through_sync_only`, PR #236):
 - `authenticated` keeps SELECT on synced tables but loses INSERT, UPDATE, DELETE and TRUNCATE, so the Data API can only read.
 - A new role, `sync_writer` (no login, not BYPASSRLS, a member of `authenticated`), holds the INSERT and UPDATE grants. Every policy written `to authenticated` applies to it unchanged, including owner checks, decision 44 and the events consent check.
 - `public.sync_push` is `security definer`, owned by `sync_writer`.
@@ -619,7 +619,7 @@ revoke create on schema public from sync_writer;
 ```
 
 - **The same applies to** `alter function public.sync_push ...`, `comment on function public.sync_push` and `grant`/`revoke` on it.
-- **Rollbacks** that hand `sync_push` back to `postgres` first run `grant sync_writer to postgres with inherit true` (see `rollbacks/20261218100000_writes_through_sync_only.down.sql`).
+- **Rollbacks** that hand `sync_push` back to `postgres` first run `grant sync_writer to postgres with inherit true` (see `rollbacks/20261224100000_writes_through_sync_only.down.sql`).
 - **Do not "fix" the error** by making `postgres` a superuser-like owner again or by turning INHERIT on permanently. The point of INHERIT FALSE is that a migration or a service-role session cannot pick up `sync_writer`'s write grants by accident.
 - **Other functions that write synced tables** (`erase_my_health_data`, `delete_user_data`, the account-deletion functions) keep their current owners. They are called as `service_role` or are `security definer` as `postgres`, and RF-15 did not change them.
 - **pgTAP guards:** `05_sync_push_pull` checks that `sync_push` is security definer and owned by `sync_writer`. `24_writes_through_sync_only` checks that `authenticated` has no write grant on any registered table. A replacement that forgets the role fails CI at migration time; one that changes the owner fails 05.
@@ -1447,7 +1447,7 @@ As-built row 1 and the first version of this plan said `user_settings` goes **af
    - `POST /rest/v1/rpc/sync_push` with one check-in answers 200, with the row in `accepted`.
    - `GET /rest/v1/checkins` returns only that user's rows.
 7. **Checks from the phone:** a development build pointed at staging signs in, completes a check-in, and syncs. After the pass the outbox is empty and no change is parked.
-8. **Rollback rehearsal:** run `supabase/rollbacks/20261218100000_writes_through_sync_only.down.sql` in the SQL editor. Step 5 now shows `postgres` and false, and `authenticated` has insert again. Then apply the migration again with `supabase db push` after removing its row from `supabase_migrations.schema_migrations`, or with `supabase migration repair --status reverted 20261218100000` followed by `push`. Repeat step 5.
+8. **Rollback rehearsal:** run `supabase/rollbacks/20261224100000_writes_through_sync_only.down.sql` in the SQL editor. Step 5 now shows `postgres` and false, and `authenticated` has insert again. Then apply the migration again with `supabase db push` after removing its row from `supabase_migrations.schema_migrations`, or with `supabase migration repair --status reverted 20261224100000` followed by `push`. Repeat step 5.
 9. **Record** the results in the PR that first sets the hosted `EXPO_PUBLIC_SUPABASE_*` values: the version, the pre-flight answers, and pass or fail for steps 5 to 8.
 
 **If step 3 fails** (no ADMIN OPTION on `authenticated`), use the fallback Gunduz proposed on #236. Do not grant `authenticated` to `sync_writer`. Instead, recreate every `to authenticated` write policy as `to authenticated, sync_writer`, in a new migration with its own pgTAP. That is about 1 day for Gunduz.
