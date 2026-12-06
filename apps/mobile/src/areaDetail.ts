@@ -185,11 +185,12 @@ const smokeFreeStepFor = (context: NextStepContext): NextStep | null => {
   return null
 }
 
-const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, alcoholCaution }: NextStepContext): IdeaOffer => ({
+const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, alcoholCaution, input, ageYears }: NextStepContext): IdeaOffer => ({
   wheelchair,
   smokeAtHome,
   hasRecentSteps,
   alcoholCaution,
+  lowBmi: isLowBmiForIdeas(input?.body?.bmi, ageYears),
 })
 
 const firstIdeaFor = (context: NextStepContext): FocusIdea | null => {

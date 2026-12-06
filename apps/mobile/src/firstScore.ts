@@ -49,7 +49,7 @@ const alcoholInput = (answers: OnboardingAnswers): ScoringInput['alcohol'] => {
   return { nonDrinker: false, daysAnswered: drinks === null ? 0 : 1, totalDrinks7d: drinks ?? 0, maxDrinksOneDay: drinks ?? 0 }
 }
 
-const bodyMassIndex = (heightCm: number | null, weightKg: number | null): number | null =>
+export const bodyMassIndex = (heightCm: number | null, weightKg: number | null): number | null =>
   heightCm && weightKg ? weightKg / (heightCm / 100) ** 2 : null
 
 export type ScoringContext = {

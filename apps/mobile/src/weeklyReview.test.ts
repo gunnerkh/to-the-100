@@ -280,9 +280,9 @@ describe('focus (section 8, H8)', () => {
   })
 
   it('filters ideas for shift work and wheelchair users, and leaves out this week\'s action', () => {
-    expect(ideasFor('activity', { typicalDay: 'shiftWork', wheelchair: false, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, excludeAction: null }).map((idea) => idea.id)).not.toContain('activity.walkAfterLunch')
-    expect(ideasFor('activity', { typicalDay: null, wheelchair: true, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, excludeAction: null }).map((idea) => idea.id)).toEqual(['activity.moveEveryHour'])
-    expect(ideasFor('sleep', { typicalDay: null, wheelchair: false, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, excludeAction: 'sleep.sameBedtime' })).toHaveLength(2)
+    expect(ideasFor('activity', { typicalDay: 'shiftWork', wheelchair: false, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, lowBmi: false, excludeAction: null }).map((idea) => idea.id)).not.toContain('activity.walkAfterLunch')
+    expect(ideasFor('activity', { typicalDay: null, wheelchair: true, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, lowBmi: false, excludeAction: null }).map((idea) => idea.id)).toEqual(['activity.moveEveryHour'])
+    expect(ideasFor('sleep', { typicalDay: null, wheelchair: false, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, lowBmi: false, excludeAction: 'sleep.sameBedtime' })).toHaveLength(2)
   })
 })
 
@@ -382,5 +382,62 @@ describe('weekly focus and the quit plan (scoring spec 9, vape quit-plan ruling 
   it('leaves Smoke-free out for a current smoker (level quitPlan) with or without a plan', () => {
     expect(suggestedAreaFor(result('quitPlan'), [], null)).toBe('sleep')
     expect(focusAreasFor(result('quitPlan'), order)).toEqual(['sleep', 'mood'])
+  })
+})
+
+describe('low BMI: no Body focus on any path (compliance 6.3, F3; review finding RF-02)', () => {
+  const pillar = (id: PillarId, weight: number, fraction: number): PillarResult => ({
+    id,
+    weight,
+    measured: true,
+    earned: weight * fraction,
+    available: weight,
+    fraction,
+    level: 'good',
+    components: [],
+    progress: null,
+  })
+  // Body has the most to gain, as for a BMI under 18.5 (1 of 3 points).
+  const result: ScoreResult = {
+    score: 60,
+    measuredCount: 3,
+    totalPillars: 11,
+    configVersion: '1',
+    pillars: [pillar('body', 12, 0.2), pillar('sleep', 12, 0.5), pillar('mood', 6, 0.5)],
+  }
+  const order: PillarId[] = ['sleep', 'mood', 'body']
+  const offer = { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi: false }
+  const low = { ...offer, lowBmi: true }
+  const filter = { typicalDay: null, excludeAction: null }
+  const bodyFocus = focusRow('2026-11-23', { pillar: 'body', action: 'body.eatSlowly', progressDays: 4 })
+  const save = (choice: FocusChoice, lowBmi: boolean) =>
+    focusToSave(choice, { focusWeekStart: '2026-11-30', current: bodyFocus, suggested: 'sleep', offer: lowBmi ? low : offer })
+
+  it('picker: offers no Body idea, and Body is not in "Choose another area"', () => {
+    expect(ideasFor('body', { ...low, ...filter })).toEqual([])
+    expect(focusAreasFor(result, order, false, true)).toEqual(['sleep', 'mood'])
+  })
+
+  it('suggestion: never suggests Body, and never falls back to it', () => {
+    expect(suggestedAreaFor(result, [], null, false, true)).toBe('sleep')
+    const onlyBody: ScoreResult = { ...result, pillars: [pillar('body', 12, 0.2)] }
+    expect(suggestedAreaFor(onlyBody, [], 'body', false, true)).toBeNull()
+  })
+
+  it('carry forward: a Body focus is neither kept nor copied, whatever its idea', () => {
+    expect(canCarryFocusForward(bodyFocus, false, low)).toBe(false)
+    expect(canCarryFocusForward(focusRow('2026-11-23', { pillar: 'body', action: 'body.retiredIdea' }), false, low)).toBe(false)
+    expect(save({ kind: 'keep' }, true)).toBeNull()
+    expect(save({ kind: 'none' }, true)).toBeNull()
+    expect(canCarryFocusForward(focusRow('2026-11-23'), false, low)).toBe(true)
+  })
+
+  it('a normal BMI is unchanged: Body ideas, suggestion, area list and carry forward as before', () => {
+    expect(ideasFor('body', { ...offer, ...filter }).map((idea) => idea.id)).toEqual(['body.halfPlateVegetables', 'body.eatSlowly', 'body.walkAfterMeal'])
+    expect(suggestedAreaFor(result, [], null, false, false)).toBe('body')
+    expect(suggestedAreaFor(result, [], null)).toBe('body')
+    expect(focusAreasFor(result, order, false, false)).toEqual(['sleep', 'mood', 'body'])
+    expect(canCarryFocusForward(bodyFocus, false, offer)).toBe(true)
+    expect(save({ kind: 'none' }, false)).toMatchObject({ pillar: 'body', action: 'body.eatSlowly', progressDays: 0 })
   })
 })
