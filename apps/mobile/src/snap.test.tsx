@@ -925,6 +925,49 @@ describe('the automatic Need help sheet', () => {
     expect(handlers.onSaved).not.toHaveBeenCalled()
   })
 
+  // Idioms: the English one from the voice idiom test above, AI02 and JI04.
+  it.each([
+    ['English', 'This workout is killing me'],
+    ['Azerbaijani', 'Bu məşq məni öldürür'],
+    ['Japanese', '死ぬほど美味しい'],
+  ])('RF-11: a rename to a %s idiom does not open the sheet', async (_language, text) => {
+    await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await renameFirstItem(text)
+    expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  it('RF-11 and T13: a rename after the sheet already opened in this log does not open it again', async () => {
+    await renderSnap()
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await renameFirstItem('soup, I want to hurt myself')
+    await fireEvent.press(await screen.findByTestId('needHelp.auto.back'))
+    await renameFirstItem('I wish I was dead')
+    expect(screen.getByText('I wish I was dead')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.screen')).toBeNull()
+  })
+
+  it('RF-11 and SF1: after a phrase rename and "Back to my log", "Looks right" saves a normal log with no marker', async () => {
+    const { mealStore, store, handlers } = await renderSnap()
+    const addLog = jest.spyOn(mealStore, 'addLog')
+    await takePhoto()
+    await screen.findByTestId('snap.confirm')
+    await renameFirstItem('soup, I want to hurt myself')
+    await fireEvent.press(await screen.findByTestId('needHelp.auto.back'))
+    await fireEvent.press(screen.getByTestId('snap.confirm.looksRight'))
+    await waitFor(() => expect(handlers.onSaved).toHaveBeenCalledTimes(1))
+    expect(addLog).toHaveBeenCalledTimes(1)
+    const [day, log] = addLog.mock.calls[0] ?? []
+    expect(day).toBe(today)
+    // Exactly the fields any photo log saves: no flag, field or marker about the sheet.
+    expect(log).toStrictEqual({ goodGroups: expect.any(Array), limitGroups: expect.any(Array), alcoholGrams: expect.any(Number), source: 'photo' })
+    expect(Object.keys(mealStore.records[0] ?? {}).sort()).toEqual(['alcoholGrams', 'day', 'goodGroups', 'id', 'limitGroups', 'logCount', 'source', 'updatedAt'])
+    expect(todaysCheckIn(store)).toBeDefined()
+  })
+
   it('RF-11: a normal rename does not open the sheet', async () => {
     await renderSnap()
     await takePhoto()
