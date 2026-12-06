@@ -1233,8 +1233,8 @@ export const az: TranslationResource = {
     baseline: {
       title: '4 qısa sual',
       vegDays: 'Həftədə neçə gün tərəvəz yeyirsiniz?',
-      // HW
-      closePeople: 'Köməyə ehtiyacınız olsa, neçə nəfərə zəng edə bilərsiniz?',
+      // NEEDS NATIVE REVIEW. HW, F4 wording (RF-12), the same as weekly review `quarterly.closePeople`. Never "böhran".
+      closePeople: 'Probleminiz olsa, neçə nəfərə arxalana bilərsiniz?',
       strengthDays: 'Həftədə neçə gün güc məşqi edirsiniz?',
       // HW
       bloodPressure: 'Son 12 ayda ölçülmüş qan təzyiqinizi bilirsiniz?',

@@ -560,7 +560,7 @@ Allow 40% extra for Azerbaijani; Japanese uses line height 1.6 and breaks only b
 | Day rows | Thursday 26 November | "26 noyabr, cümə axşamı" (long weekday names) | 11月26日（木） | Date wraps; never truncated |
 | WHO-5 statements and answers | Official text (WHO 2024) | An academic validated translation exists (Aliyev et al. 2024), but it is not a WHO-issued text and its answer labels aren't published: **flag off for AZ at launch** (F1) | Official WHO-5-J (WHO-5精神的健康状態表, Awata et al.), six answers from いつも to まったくない; item text from the authors' source file **(verify)** | Never shortened; "More answers below" at 200% |
 | Purpose answers | Not really · A little · Mostly · Completely, under "How true is this for you?" (F5) | Draft: "Elə də yox · Bir az · Əsasən · Tamamilə" (Seima) | Draft: あまりあてはまらない・少しあてはまる・かなりあてはまる・とてもあてはまる (Seima) | Wrap |
-| Close people (F4) | How many people could you count on if you had a problem? | Draft: "Probleminiz olsa, neçə nəfərə arxalana bilərsiniz?" (never "böhran") | Draft: 困ったときに頼れる人は何人いますか？ (never 「危機」) | Wraps to 2-3 lines |
+| Close people (F4) | How many people could you count on if you had a problem? | Draft: "Probleminiz olsa, neçə nəfərə arxalana bilərsiniz?" (never "böhran") | Draft: 何か問題があったとき、頼れる人は何人いますか？ (never 「危機」; not 「困ったとき」, the Need help label G44; RF-12) | Wraps to 2-3 lines |
 | Groups question | …club, team, volunteer group, class or community… | LOC: mosque or religious groups count as a community | LOC: 町内会, サークル | 4-5 lines at 200%; fine |
 | Focus title (G41) | Next week's focus | Gələn həftənin hədəfi | 来週の目標 | Fits |
 | Ideas line | Ideas for Activity | "{area} üçün fikirlər" ("üçün" is a separate word, so no suffix on the placeholder) | 「{area}のアイデア」 or 「…のヒント」 (Seima) | Fits |

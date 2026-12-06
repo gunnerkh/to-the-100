@@ -588,7 +588,8 @@ export const ja: TranslationResource = {
       purposeAnswer2: '少しあてはまる',
       purposeAnswer3: 'だいたいあてはまる',
       purposeAnswer4: 'とてもあてはまる',
-      closePeople: '困ったときに頼れる人は何人いますか？',
+      // NEEDS NATIVE REVIEW. HW, F4 (RF-12). Avoids 「困ったとき」, the Need help label (G44), and 「危機」.
+      closePeople: '何か問題があったとき、頼れる人は何人いますか？',
       closePeople0: '0人',
       closePeople1to2: '1〜2人',
       closePeople3to5: '3〜5人',
@@ -1233,8 +1234,8 @@ export const ja: TranslationResource = {
     baseline: {
       title: '4つのかんたんな質問',
       vegDays: '野菜を食べるのは週に何日ですか？',
-      // HW
-      closePeople: '助けが必要なとき、電話できる人は何人いますか？',
+      // NEEDS NATIVE REVIEW. HW, F4 wording (RF-12), the same as weekly review `quarterly.closePeople`. Avoids 「困ったとき」 (G44) and 「危機」.
+      closePeople: '何か問題があったとき、頼れる人は何人いますか？',
       strengthDays: '筋力トレーニングをするのは週に何日ですか？',
       // HW
       bloodPressure: 'この12か月以内に測った血圧の値をご存じですか？',

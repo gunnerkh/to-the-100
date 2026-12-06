@@ -1279,7 +1279,8 @@ export const en = {
     baseline: {
       title: '4 quick questions',
       vegDays: 'On how many days a week do you eat vegetables?',
-      closePeople: 'If you needed help, how many people could you call?',
+      // HW: Dr. Fatima's F4 wording, the same as weekly review `quarterly.closePeople` (RF-12)
+      closePeople: 'How many people could you count on if you had a problem?',
       strengthDays: 'On how many days a week do you do strength exercise?',
       bloodPressure: 'Do you know your blood pressure reading from the last 12 months?',
       roughly: 'Roughly',
