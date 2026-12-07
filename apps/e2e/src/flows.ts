@@ -25,6 +25,8 @@ export const appId = 'com.tothe100.app'
  * `export` flows cover Export my data (story PD4; docs/qa/export-test-plan.md) (quitPlanFlows.test.ts, exportFlows.test.ts).
  * Team decision T-RS4: a flow whose screen is on main is not `pending`. Only the flows in `stillPendingFlows` (below)
  * keep the tag, each for a named reason that `pnpm test` checks is still true.
+ * `journey` flows follow one person across several features with nothing reset in between (RF-42); `focus` flows
+ * cover the focus detail screen (docs/design/focus-detail.md). Both are checked in journeyFlows.test.ts.
  */
 export const knownTags = [
   'smoke',
@@ -40,6 +42,8 @@ export const knownTags = [
   'lock',
   'quitPlan',
   'export',
+  'journey',
+  'focus',
   'largeText',
   'seed',
   'offline',
