@@ -139,10 +139,10 @@ select throws_ok(
   $$ insert into public.health_number_settings (user_id, blood_sugar_left_out)
      values ('11111111-1111-1111-1111-111111111111', false) $$,
   '42501', null, 'another user cannot write A''s settings');
-select is_empty(
+select throws_ok(
   $$ update public.health_number_settings set blood_sugar_left_out = false
-     where user_id = '11111111-1111-1111-1111-111111111111' returning id $$,
-  'another user cannot change A''s settings');
+     where user_id = '11111111-1111-1111-1111-111111111111' $$,
+  '42501', null, 'another user cannot change A''s settings (RF-15: no direct writes at all)');
 select set_config('request.jwt.claims',
   '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
 select throws_ok(

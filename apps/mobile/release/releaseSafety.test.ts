@@ -10,6 +10,7 @@ import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
 import { appVariantFrom } from './appIdentity'
+import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
@@ -352,6 +353,47 @@ describe('self-harm phrase lists (need-help 4.2, architecture 7.5)', () => {
   // 7.5 section 7: an app language without a list would get no check at all.
   it.each([...supportedLanguages])('the app language %s has a list', (language) => {
     expect(selfHarmListLanguages).toContain(language)
+  })
+})
+
+// The deletion-claim gate (Dr. Fatima's review of #233, RF-08; other-screens 3, G3). EAS runs this file after install
+// with the profile's APP_VARIANT and EXPO_PUBLIC_SUPABASE_* values, so a hosted preview or production build fails here
+// until G3 has passed: the signed-in wording would otherwise claim deletions from servers and backups that aren't tested.
+describe('signed-in deletion wording needs G3 (RF-08)', () => {
+  it('this build is not a hosted preview or production build before G3', () => {
+    const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+    expect(deletionClaimReleaseProblem(appVariantFrom(process.env.APP_VARIANT), isHosted)).toBeNull()
+  })
+
+  it('G3 has not passed yet: only a PR with the G3 test record may change this', () => {
+    expect(g3Passed).toBe(false)
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('hosted %s build before G3: refused %s', (variant, isRefused) => {
+    expect(deletionClaimReleaseProblem(variant, true, false) !== null).toBe(isRefused)
+  })
+
+  it.each(['preview', 'production'] as const)('a phone-only %s build, or a hosted one after G3, may ship', (variant) => {
+    expect(deletionClaimReleaseProblem(variant, false, false)).toBeNull()
+    expect(deletionClaimReleaseProblem(variant, true, true)).toBeNull()
+  })
+
+  it('the refusal names the variant, the flag and the way out', () => {
+    expect(deletionClaimReleaseProblem('production', true, false)).toMatch(
+      /A production build with hosted sign-in .* G3 has not passed \(g3Passed is false .*\)\. Build without EXPO_PUBLIC_SUPABASE_URL, or pass G3 first\./,
+    )
+  })
+
+  it('hosted means both backend values are set, as the app reads them', () => {
+    expect(isHostedBuild('https://project.supabase.co', 'anon-key')).toBe(true)
+    expect(isHostedBuild('https://project.supabase.co', undefined)).toBe(false)
+    expect(isHostedBuild(undefined, 'anon-key')).toBe(false)
+    expect(isHostedBuild('', '')).toBe(false)
   })
 })
 
