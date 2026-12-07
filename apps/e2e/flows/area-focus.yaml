@@ -7,8 +7,8 @@
 #     already counted for … stay counted."; "Keep current focus" changes nothing; "Change focus" saves, and the new
 #     focus starts at "0 of N days" with its normal target, never a target cut to the days left (K2).
 #   - Home's focus card shows the new focus.
-# Setup: a fresh install, then the `sixAreas` seed (no focus; Food and Sleep measured, not all points). PENDING until
-# F8 lands (IDs: apps/e2e/src/areaTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and
+# Setup: a fresh install, then the `sixAreas` seed (no focus; Food and Sleep measured, not all points). Not pending
+# (T-RS4): F8 is on main (IDs: apps/e2e/src/areaTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and
 # --dev-server. The days count "N" is the library target; compare it by hand with the idea in focusIdea.* (a
 # one-off idea is "0 of 1 day").
 appId: com.tothe100.app
@@ -16,7 +16,6 @@ name: Area detail - Make it my focus, and the change sheet mid-week (K2)
 tags:
   - area
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

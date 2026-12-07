@@ -13,14 +13,13 @@
 #   QV18  vape only, slip on the quit date plus 2 more in the window: "6 of 13 points" (the quit-date slip doesn't count).
 #   QV9   vape and heated tobacco (heated tobacco is tobacco, ruling 1): smoker rules, as QV17.
 # Every vaper part also checks no "smoke-free days" wording (ruling 4).
-# PENDING until the quit-plan screen, the vaper engine change and the `seed-quit-plan` link land (finding QF1).
+# Not pending (T-RS4): the quit-plan screen and the `seed-quit-plan` link are on main (finding QF1).
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Quit plan - vaper points on area detail, ruling tests 13 to 18
 tags:
   - quitPlan
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB
