@@ -776,11 +776,11 @@ describe('onboarding screen 1: the automatic Need help sheet', () => {
     expect(screen.queryByText('Back to my log')).toBeNull()
   })
 
-  // RF-07 (Malik on #231): until Seima's AZ and JA answer lines land, those languages keep their own log lines rather
-  // than show English on the crisis sheet. When the translations land, this test changes with them.
+  // RF-07 (Seima, #247; Dr. Fatima approved 6 Dec): AZ and JA have their own answer lines, word for word the log line
+  // apart from the noun (Qeydiniz -> Cavabınız, 記録 -> 回答). Never the English placeholder, never the log wording.
   it.each([
-    ['az', 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Qeydiniz yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.', 'Qeydə qayıdın'],
-    ['ja', 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。', '記録に戻る'],
+    ['az', 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Cavabınız yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.', 'Cavaba qayıdın'],
+    ['ja', 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。回答はそのまま残っているので、いつでも戻れます。', '回答に戻る'],
   ])('in %s, the sheet over "Something else" is in that language, never the English placeholder', async (language, line, back) => {
     await start({ language, services: { needHelp: fakeNeedHelpServices() } })
     await typeOther("I don't want to live anymore")
