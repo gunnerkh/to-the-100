@@ -14,6 +14,7 @@ export const testIdFeatures = [
   'snap',
   'progress',
   'weeklyReview',
+  'focus',
   'family',
   'me',
   'paywall',

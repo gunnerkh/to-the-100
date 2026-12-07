@@ -39,12 +39,12 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
       : focus.startsToday && focus.daysDone === 0
         ? t('home.focus.startsToday', counts)
         : t('home.focus.days', counts)
-  const action = focus.actionKey ? t(focus.actionKey) : null
+  const action = t(focus.actionKey)
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('home.focus.a11yLabel', { area, progress: action ? `${action}. ${progress}` : progress })}
+      accessibilityLabel={t('home.focus.a11yLabel', { area, progress: `${action}. ${progress}` })}
       onPress={() => onOpen({ to: 'focusDetail' })}
       testID="home.focus"
       style={({ pressed }) => [styles.card, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
@@ -53,7 +53,7 @@ export const FocusCard = ({ focus, onOpen }: FocusCardProps) => {
         {t('home.focus.title', { area })}
       </AppText>
       {/* The action from the draft focus library (consts/weeklyReview.ts) until core-content exists. */}
-      {action ? <AppText testID="home.focus.action">{action}</AppText> : null}
+      <AppText testID="home.focus.action">{action}</AppText>
       {/* K5: "Starts tomorrow" replaces the bar until the focus week starts. */}
       {focus.startsTomorrow ? null : (
         <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]}>

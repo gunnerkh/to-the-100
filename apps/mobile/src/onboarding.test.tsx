@@ -1,5 +1,7 @@
+import { createI18n } from '@tothe100/core-i18n'
 import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
+import { focusIdeaById } from './consts'
 import { emptyAnswers, parseAnswers, serializeAnswers, type ConsentDecision, type OnboardingAnswers } from './onboardingAnswers'
 import type { OnboardingStep } from './onboardingFlow'
 import {
@@ -70,6 +72,8 @@ const press = async (testId: string) => {
 }
 
 const storedAnswers = (repository: MemoryRepository) => parseAnswers(repository.state?.answers)
+
+const en = createI18n({ language: 'en' })
 
 describe('onboarding flow', () => {
   it('walks all screens in order and finishes on Home with the profile saved', async () => {
@@ -383,10 +387,11 @@ describe('first score', () => {
     await press('onboarding.firstScore.chooseLater')
 
     await screen.findByTestId('onboarding.rhythm')
-    expect(storedAnswers(repository).focusPillar).toBeNull()
+    expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
   })
 
   // Compliance 6.3 and F3 (RF-02, Malik B1): Body is never the first step with a low BMI; the next area is.
+  // RF-33: the first step is a library idea, and "Make it my focus" keeps it for the focus row (useWeeklyReview).
   describe('"Make it my focus" and a low BMI', () => {
     const makeFocusWith = async (weightKg: number) => {
       const { repository } = await start({
@@ -402,20 +407,25 @@ describe('first score', () => {
       const firstStep = await screen.findByTestId('onboarding.firstScore.firstStep')
       await press('onboarding.firstScore.makeFocus')
       await screen.findByTestId('onboarding.rhythm')
-      return { firstStep, focusPillar: storedAnswers(repository).focusPillar }
+      const { focusPillar, focusAction } = storedAnswers(repository)
+      return { firstStep, focusPillar, idea: focusAction ? focusIdeaById(focusAction) : undefined }
     }
 
-    it('175 cm and 52 kg: the first step is not Body, and "Make it my focus" saves another area', async () => {
-      const { firstStep, focusPillar } = await makeFocusWith(52)
+    it('175 cm and 52 kg: the first step is not a Body idea, and "Make it my focus" keeps an idea from another area', async () => {
+      const { firstStep, focusPillar, idea } = await makeFocusWith(52)
       expect(firstStep).not.toHaveTextContent(/Body/)
       expect(focusPillar).not.toBe('body')
       expect(focusPillar).toEqual(expect.any(String))
+      expect(idea?.pillar).toBe(focusPillar)
+      expect(firstStep).toHaveTextContent(en.t(idea!.labelKey), { exact: false })
     })
 
-    it('175 cm and 100 kg: Body is still offered and saved', async () => {
-      const { firstStep, focusPillar } = await makeFocusWith(100)
-      expect(firstStep).toHaveTextContent(/Body/)
+    it('175 cm and 100 kg: a Body idea is shown and kept for the focus row', async () => {
+      const { firstStep, focusPillar, idea } = await makeFocusWith(100)
       expect(focusPillar).toBe('body')
+      expect(idea?.pillar).toBe('body')
+      // The screen shows the idea it keeps, not the area name.
+      expect(firstStep).toHaveTextContent(en.t(idea!.labelKey), { exact: false })
     })
   })
 })
@@ -776,11 +786,11 @@ describe('onboarding screen 1: the automatic Need help sheet', () => {
     expect(screen.queryByText('Back to my log')).toBeNull()
   })
 
-  // RF-07 (Malik on #231): until Seima's AZ and JA answer lines land, those languages keep their own log lines rather
-  // than show English on the crisis sheet. When the translations land, this test changes with them.
+  // RF-07 (Seima, #247; Dr. Fatima approved 6 Dec): AZ and JA have their own answer lines, word for word the log line
+  // apart from the noun (Qeydiniz -> Cavabınız, 記録 -> 回答). Never the English placeholder, never the log wording.
   it.each([
-    ['az', 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Qeydiniz yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.', 'Qeydə qayıdın'],
-    ['ja', 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。', '記録に戻る'],
+    ['az', 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Cavabınız yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.', 'Cavaba qayıdın'],
+    ['ja', 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。回答はそのまま残っているので、いつでも戻れます。', '回答に戻る'],
   ])('in %s, the sheet over "Something else" is in that language, never the English placeholder', async (language, line, back) => {
     await start({ language, services: { needHelp: fakeNeedHelpServices() } })
     await typeOther("I don't want to live anymore")

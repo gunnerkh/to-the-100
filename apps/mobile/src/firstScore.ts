@@ -1,7 +1,6 @@
 import {
   activityFromDailySteps,
   calculateScore,
-  pickFocus,
   scoringConfigV1,
   sleepFromNightlyHours,
   strengthDaysForOnboardingAnswer,
@@ -118,11 +117,6 @@ export const isLowBmiForIdeas = (bmi: number | null | undefined, ageYears: numbe
   const fullFrom = Math.min(...config.body.bmiBands.filter((band) => pointsOf(band) === best).map((band) => band.from))
   return bmi < fullFrom
 }
-
-// One action from the measured area with the most to gain (Home and scoring spec 9). Never Body with a low BMI
-// (compliance 6.3, F3): the next area with the most to gain instead.
-export const firstStepPillar = (result: ScoreResult, input: Pick<ScoringInput, 'body' | 'ageYears'>): PillarId | null =>
-  pickFocus(result, isLowBmiForIdeas(input.body?.bmi, input.ageYears) ? ['body'] : [])
 
 export const focusPillarFor: Record<MainFocus, PillarId | null> = {
   energy: 'activity',
