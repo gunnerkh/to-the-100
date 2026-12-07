@@ -9,14 +9,14 @@
 #   - Mood: "Need help?" still first.
 #   - "Turn it on" → the health-data consent → back to Sleep in its normal state, with its data list again
 #     (decision 51: turning health off keeps what was saved; deleting it comes with F15).
-# Setup: a fresh install, then the `sixAreas` seed (sleep on the last 4 mornings). PENDING until F8 lands (IDs:
-# apps/e2e/src/areaTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+# Setup: a fresh install, then the `sixAreas` seed (sleep on the last 4 mornings). Not pending (T-RS4): F8 is on main (IDs:
+# apps/e2e/src/areaTestIds.ts). What changed and Latest data are not built yet, and this flow only asserts
+# they are not visible (areaIdsAwaitingApp). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Area detail - health information off, score-off card, data kept for when it comes back on
 tags:
   - area
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

@@ -7,14 +7,13 @@
 #     which opens the check-in and returns to Food area detail.
 #   - Plurals render (A2, #96): no raw "{…, plural, …}" text anywhere.
 # Setup: the `reviewDay` seed (subflows/weeklyreview-seed.yaml: sleep 2 days ago, sleep and food yesterday, today's
-# check-in not started; review day today on the development clock). PENDING until F8 lands (IDs:
-# apps/e2e/src/areaTestIds.ts). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+# check-in not started; review day today on the development clock). Not pending (T-RS4): F8 is on main (IDs:
+# apps/e2e/src/areaTestIds.ts, checked against the app). Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Area detail - Building, progress counts and the next step
 tags:
   - area
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB
