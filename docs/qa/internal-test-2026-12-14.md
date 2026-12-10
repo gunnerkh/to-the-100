@@ -1,0 +1,110 @@
+# Internal test, 14 Dec 2026: plan and go/no-go list
+
+| | |
+|---|---|
+| Status | Plan for the first internal test (RF-85). Go or no-go is decided on the morning of Mon 14 Dec |
+| Owner | Kataoka, with Hirao and Malik |
+| Based on | [Sprint planning minutes](../meetings/2026-12-10-sprint-planning.md) section 4; decisions 42, 57, 72, 74 and 80; team decisions T-SP5, T-SP6 and T-SP8 in the [decisions log](../product/decisions-log.md); register row RF-85 in the [findings register](../process/review-findings-2026-12-05.md) |
+| Dates | Smoke run Mon 14 Dec; daily use 14-24 Dec; readout Fri 18 Dec |
+
+## 1. Purpose: what we want to learn
+
+1. **Does the first week work on a real phone?** Install, onboarding, the building state, the first score, the daily check-in, a focus action with Done and Undo, and Need help (the path in Halimat's script).
+2. **Is the daily check-in fast?** The target is under 20 seconds.
+3. **Do people come back?** How many testers check in on most days from 14 to 24 Dec, without being reminded by the team.
+4. **Is it readable for our users?** At 200% text size, and in Azerbaijani and Japanese (draft text).
+5. **Which problems block the 18 Jan beta?** Only those become register rows (section 7).
+
+This test does not measure trial-to-paid: there is no paywall (decision 42).
+
+## 2. Who
+
+- **Testers:** the team (Hirao, Sulaman, Gunduz, Halimat, Malik, Dr. Fatima, Seima, Kataoka) and the founder. Nobody else.
+- **No tester installs the app on anyone else's phone or shares the build** (tester notice).
+- **Roles:** Malik runs the smoke run and keeps the notes with Halimat. Sulaman installs the builds. Hirao confirms the build commit and CI. Kataoka checks the go/no-go list, tells the founder and writes the readout.
+
+## 3. Builds
+
+**Two local builds, no EAS store profile** (decision 80; T-SP6 as amended 10 Dec). No EAS preview or production build: the release gate blocks both until all four self-harm lists are signed (RF-01, RF-85).
+
+- **At home, 14-24 Dec: a local release-variant APK** on each tester's Android phone. A development build loads its code from a laptop running Metro, so it does not work at home (Malik's finding C1 on #270). It was built from Sulaman's branch (#268, 986e307) and opened on the Pixel_7 emulator on 10 Dec. In it:
+  - the unverified crisis lines are hidden; Need help shows the store layout: the country's own emergency number (Azerbaijan 112, Japan 119 and 110), "Talk to someone you trust" and the helpline directory; 112 only for an unlisted country;
+  - Snap shows "unavailable" (no AI);
+  - the draft self-harm lists are still in the app.
+- **In the room, 14 Dec: a debug build with Metro** on one or two team phones, for what the release APK cannot show: Snap with the fake AI on the phone (no server) and the "unverified" crisis-lines banner. The debug build has the same app ID and key as the release APK, so installing it replaces a tester's daily build: use a phone that is not in daily use, or reinstall the release APK over it after the session (data stays).
+
+| Case | Build | Who gets it |
+|---|---|---|
+| The bundle ID and the EAS organisation are **not** ready by **Fri 11 Dec, 12:00** (**decision 74**; release APK at home: **decision 80**) | **Local Android release-variant APK** (Sulaman's steps on #268, [internal-test-android-local-build.md](internal-test-android-local-build.md)), made by Sulaman and installed by cable | Team and founder Android phones, for daily use |
+| Same day, in the room | **Local Android debug build with Metro** (`pnpm android`, local ID `com.tothe100.app`), on the same Wi-Fi as the laptop | Malik's or Sulaman's phone, for the in-room session (section 4) |
+| They **are** ready by 11 Dec, 12:00 | Hirao runs `eas init`; the first EAS development build follows (Hirao, Sulaman). Until it also works away from a laptop, testers keep the local release APK at home | Team Android phones |
+| iPhone | Needs the Apple developer account (HealthKit) **and** the bundle ID and EAS organisation. Follows **2 working days after the Apple account is active** | Team iPhones, when ready |
+
+Why: every EAS build, Android included, needs the company bundle ID (`APP_BUNDLE_ID` is still a placeholder at `apps/mobile/eas.json:11`) and the EAS organisation (`eas init` has not run, `apps/mobile/app.config.ts:94`). See T-SP5.
+
+**Moving from the local build to the EAS build:** the EAS build has a different app ID. Testers uninstall the local build first, and **everything stored in it is lost**. Testers onboard again.
+
+**Testers with only an iPhone** (this may include the founder) join when the iPhone build is ready. Until then there is no VoiceOver check for RF-35 and RF-88.
+
+Done 10 Dec: Dr. Fatima re-signed the tester notice for both builds (#265).
+
+Hirao tells Kataoka at 12:00 on 11 Dec which case applies. Kataoka tells every tester which build they get.
+
+## 4. Setup and timeline
+
+| Date | What | Owner | Done means |
+|---|---|---|---|
+| Fri 11 Dec, 12:00 | Build path decided (EAS or local, section 3) | Hirao, told to Kataoka | Every tester knows which build they get |
+| Fri 11 Dec | Device checklist: [internal-test-device-checklist.md](internal-test-device-checklist.md) (#270) | Malik | Checklist in `docs/qa/` |
+| Fri 11 Dec | Tester notice written: [internal-test-tester-notice.md](internal-test-tester-notice.md) (#265, signed 10 Dec); Kataoka sends it | Dr. Fatima (writes), Kataoka (sends) | Notice sent to every tester |
+| Fri 11 to Sat 12 Dec | G1 run and the full Maestro suite on the Pixel_7 emulator | Malik (after the founder's "go") | Written G1 result; flows run, passed and failed counted |
+| Sun 13 Dec | **Every tester has replied "read"** to the tester notice | Kataoka | One "read" per tester, written down |
+| Sun 13 Dec | Test script and notes form: [internal-test-script.md](internal-test-script.md) (#271) | Halimat | Script and one notes form ready |
+| Sun 13 Dec, or first thing Mon 14 Dec | The release APK on **2 team phones**, before the go/no-go check; the go item 2 check run on both | Sulaman (installs and runs), Malik (records SM1) | SM1 PASS on both phones |
+| Mon 14 Dec, morning | Go/no-go check (section 6) | Kataoka, with Hirao and Malik | All six boxes ticked; founder told |
+| Mon 14 Dec, after "go" | The release APK by cable on the other testers' phones, then the smoke run | Sulaman (install), Malik (run, notes with Halimat) | Result written by end of day |
+| Mon 14 Dec, 15:00 (30 minutes, in the room) | Debug build with Metro: Halimat's script section 8 (Snap with the fake AI on the phone, no server; Need help with the "unverified" banner), plus Malik's SM6b and the SM7 Snap rows | Malik (runs it), Sulaman (laptop and Metro) | All checks written in the notes form; any safety problem to Dr. Fatima the same day |
+| 14-24 Dec | Daily use: every tester checks in each day and writes problems in the notes form | Every tester | Notes in the form, not in chat |
+| Fri 18 Dec | Readout: notes turned into register rows (section 7) | Kataoka | Readout in [status](../process/status.md) |
+
+## 5. What testers do
+
+Follow Halimat's script: [internal-test-script.md](internal-test-script.md). It covers the first-week path at 200% text size and in AZ and JA, and has the one notes form. This plan does not copy it.
+
+Malik runs the [device checklist](internal-test-device-checklist.md) on the phones listed for go item 2; each tester runs only SM1 and SM2 before Halimat's script.
+
+## 6. Go/no-go list, morning of Mon 14 Dec
+
+**Go only if all six are "yes".** Kataoka checks with Hirao and Malik and tells the founder.
+
+| # | Check | Owner | Yes | No |
+|---|---|---|---|---|
+| 1 | Malik's written G1 result shows no new P0 | Malik | [ ] | [ ] |
+| 2 | The local release-variant APK works on at least 2 team Android phones with no laptop: after install, unplug the cable, turn on airplane mode, force-stop the app and open it twice; it reaches onboarding's first screen both times. Recorded as SM1 on 2 or more phones | Sulaman (runs it), Malik (records it) | [ ] | [ ] |
+| 3 | Every tester has received Dr. Fatima's tester notice and replied "read" | Kataoka (Dr. Fatima writes the notice) | [ ] | [ ] |
+| 4 | Malik's device checklist and Halimat's test script and notes form are ready | Malik and Halimat | [ ] | [ ] |
+| 5 | The Maestro suite has run on the Pixel_7 emulator from the same commit as the build, with the counts written down | Malik | [ ] | [ ] |
+| 6 | The build is from `main` with all CI jobs green | Hirao | [ ] | [ ] |
+
+Build commit: ________ Checked by: ________ Time: ________
+
+**No-go:** the test moves one working day at a time. Kataoka tells the founder the same day, with the reason and the new date.
+
+## 7. How notes become register rows
+
+- Testers write every problem in the notes form, not in chat.
+- Malik and Halimat sort the notes each day. A safety problem (self-harm, crisis lines, consent, deletion, privacy) goes to Dr. Fatima and Hirao the same day.
+- At the readout on 18 Dec, Kataoka turns notes into rows **only if they block the 18 Jan beta** (T-SP8). Each new row gets a severity, an owner and the note it came from.
+- Everything else goes into the owner's notes for that area's next PR, not into the register.
+- Known open rows are not added again; a note on one goes to that row's owner.
+
+## 8. What is not tested
+
+- **No hosted backend.** The app runs phone-only (empty `.env`, decision 57). No sync at home: the release APK is built with an empty `.env`. Sync against a laptop's `supabase start` is possible only in the in-room debug build.
+- **Snap is not tested at home.** The release APK shows Snap as "unavailable". Snap is tried only in the in-room debug session, on the fake AI on the phone (no server). No real Vertex call and no accuracy number.
+- **No RevenueCat and no paywall** (decisions 42 and 60).
+- No EAS preview, TestFlight or Play build (T-SP6).
+- No checked crisis lines. At home the release APK hides the unverified lines and shows the country's own emergency number, "Talk to someone you trust" and the helpline directory; the "unverified" banner is seen only in the in-room debug session. The self-harm phrase lists in the APK are still drafts. **In a crisis, call your local emergency number.**
+- AZ and JA text is AI draft text; no native speaker has reviewed it.
+- No VoiceOver until the iPhone build exists.
+- F7 health numbers and NT7 (Me → Notifications) are not built yet; the new Areas to add screens come after F7 (minutes section 10).
