@@ -427,8 +427,9 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   (normally within a second), then removes it. Responses in `net._http_response` do not hold request headers. The
   queue is **not protected by privileges**: pg_net's install script grants all on its tables to PUBLIC, and Supabase
   grants execute on `net.http_post` to `anon` and `authenticated`. Both are owned by `supabase_admin`, so our
-  migration (run as `postgres`) cannot revoke them; its revokes only warn. pgTAP 28 keeps those two checks as TODO
-  (Hirao's decision on #248; to be recorded in architecture.md as an accepted risk with Dr. Fatima's sign-off). That
+  migration (run as `postgres`) cannot revoke them; its revokes only warn. pgTAP 28 keeps those two checks as KNOWN
+  GAP assertions: they assert the gap is still there, and fail if Supabase ever closes it (Hirao's decision on #248;
+  to be recorded in architecture.md as an accepted risk with Dr. Fatima's sign-off). That
   is why the job sends only the public anon key and the retry-only secret. Never put another key in a pg_net request.
   App users reach the database only through the Data API and GraphQL, which expose `public` and `graphql_public`
   (config.toml), not `net`, and no function of ours reads `net`. Never expose the `net` schema, and never add a view or

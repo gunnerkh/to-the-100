@@ -2,7 +2,7 @@
 --
 -- pg_net keeps each request, headers included, in net.http_request_queue until its worker sends it, and on Supabase
 -- every role can read that table (pg_net grants it to PUBLIC and supabase_admin owns it, so a migration cannot revoke
--- it; pgTAP 28 keeps those two checks as TODO). So the job now sends only things that are worthless if read there:
+-- it; pgTAP 28 asserts it as a KNOWN GAP). So the job now sends only things that are worthless if read there:
 --   * Authorization: the project's anon key, which is public (it ships in the app). It is there only because
 --     delete-account has verify_jwt = true and the gateway needs a JWT.
 --   * x-account-deletion-retry-secret: a retry-only secret. delete-account accepts it for the exact body
