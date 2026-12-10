@@ -40,7 +40,7 @@ If there are enough people, also run C and D fully at 200%.
    - Android 14 or later: Settings → Display → Display size and text → Font size → largest (200%). On older Android the largest size is smaller: write the largest you could reach in the notes form.
    - iPhone: Settings → Accessibility → Display & Text Size → Larger Text → turn on Larger Accessibility Sizes → the second accessibility size is about 200%. Going larger is fine: the app stops growing text at 200%.
 3. **Health.** On Android, allow Health Connect when the app asks, if you have it. If you don't, the app still works; you type sleep yourself. Write which one you had in the form (the check-in time depends on it).
-4. **Starting again.** To run onboarding a second time on the same phone: Me → Privacy and data → Delete my account. The app deletes everything on the phone and goes back to the welcome screen. (Or uninstall and ask Sulaman to install again.)
+4. **Starting again.** To run onboarding a second time on the same phone: Me → Privacy and data → Delete my account. The app deletes everything on the phone and goes back to the welcome screen (Malik also checks this in the smoke run). (Or uninstall and ask Sulaman to install again.)
 5. **A stopwatch.** Use another phone's stopwatch, or ask someone to time you.
 
 ## 4. The path
@@ -115,9 +115,9 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") �
 **4b. The next morning, before 12:00:**
 1. Open focus detail. Yesterday's tap stays counted, and there is **no Undo for yesterday**. That is correct (T-SP1).
 2. If yesterday is **not** counted (at least one tester should skip 4a step 4 on purpose, so day 1 ends not counted): a **Done yesterday** button shows under today's. Tap it. Expect "Counted for yesterday" and an Undo for it. Undo works now, because you tapped it today.
-3. **After 12:00**, close focus detail and open it again (the screen works out the time when it opens). The yesterday row is gone, with no Done yesterday and no Undo for yesterday.
+3. **After 12:00**, close focus detail and open it again (the screen works out the time when it opens). The screen hides yesterday's row after 12:00 once reopened. If you still see an Undo for yesterday after 12:00, note it as "annoying"; Hirao's 12:00 cap (due 15 Dec) moves this rule into storage.
 
-**Look for:** no "missed", "streak", "goal" or praise; the tick has words next to it; Undo is easy to hit at 200%; nothing changes under your finger. Hirao is adding a 12:00 limit inside the shared rule this sprint (due 15 Dec); it should not change anything you see.
+**Look for:** no "missed", "streak", "goal" or praise; the tick has words next to it; Undo is easy to hit at 200%; nothing changes under your finger. The screen hides yesterday's row after 12:00 once reopened. If you still see an Undo for yesterday after 12:00, note it as "annoying"; Hirao's 12:00 cap (due 15 Dec) moves this rule into storage.
 
 ### Step 5. Areas to add
 
@@ -189,7 +189,7 @@ Anything else, including AZ and JA wording you are unsure about, goes in the not
 - Also send one line per day from step 3: date, seconds, number of cards, Health on or off.
 - Malik collects the notes with Halimat at the end of each day. Kataoka turns beta blockers into register rows (T-SP8) by 18 Dec.
 
-## 8. In-room session (in-room build, about 15 minutes)
+## 8. In-room session (in-room build, about 30 minutes, with Malik's Snap and banner checks)
 
 **Where and who:** in the room on 14 Dec, on one or two team phones running the **in-room build** (a debug build connected to Metro on Sulaman's laptop). Sulaman or Malik drives the setup; testers take turns. Use the same [notes form](internal-test-notes-form.md), and write "in-room" next to the step number. This build has things the home-test build doesn't: the fake AI service, the unverified crisis lines with their banner, and the developer links.
 

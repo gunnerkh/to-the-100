@@ -11,10 +11,13 @@ Copy this block for each problem:
 ```
 Tester:
 Device:            (model and system version, for example "Galaxy A35, Android 14")
-Build:             (the commit or date from Sulaman's install note)
+Build:             home APK / in-room debug, plus the commit from Sulaman's install note
 Language:          EN / AZ / JA
+Country/region:    (the phone's region, or the one chosen in Need help; Need help depends on it)
 Text size:         default / 200% / other: ___
 Step:              (from the script, for example "3" or "4b.3")
+Check ID:          (SM#, smoke run only)
+Steps to reproduce:
 What happened:
 What I expected:
 Severity:          blocks / annoying / small
@@ -44,10 +47,13 @@ Date | Tester | Seconds | Cards (the "Y" in "X of Y answered") | Health connecte
 ```
 Tester:            Halimat
 Device:            Pixel 7, Android 15
-Build:             14 Dec, from Sulaman's install note
+Build:             home APK, commit from Sulaman's install note
 Language:          AZ
+Country/region:    Azerbaijan
 Text size:         200%
 Step:              3
+Check ID:          (empty: not the smoke run)
+Steps to reproduce: Set 200% text. Home → Start check-in. Scroll to the food card, then to the end of the list.
 What happened:     On the food card the last food group was hidden behind the Done footer, even after scrolling to the end.
 What I expected:   I can scroll until every choice is above the footer.
 Severity:          annoying
