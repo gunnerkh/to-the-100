@@ -2,8 +2,9 @@
 # Type-checks, lints and tests the edge functions (supabase/functions) with Deno, using the fake
 # AI vendor: no keys, no network calls to any vendor, no database.
 #
-# When Deno is not installed (for example in the "Typecheck and test" CI job) it prints why and
-# exits 0, like scripts/test.sh. With REQUIRE_DENO=1 a missing Deno is a failure instead.
+# When Deno is not installed (a laptop, or the "Typecheck and test" CI job) it prints SKIPPED and
+# exits 0, like scripts/test.sh. With REQUIRE_DENO=1 a missing Deno is a failure instead: the
+# "Edge function tests" CI job sets it and installs a pinned Deno (RF-97).
 # Install Deno: https://docs.deno.com/runtime/getting_started/installation/ (brew install deno).
 set -euo pipefail
 
@@ -19,6 +20,7 @@ if ! command -v deno >/dev/null 2>&1; then
 fi
 
 echo "@tothe100/backend: checking edge functions with Deno $(deno --version | head -1 | cut -d' ' -f2)"
-deno check --config deno.json --frozen ai-extract/index.ts quota/index.ts delete-account/index.ts account-deletion-status/index.ts export-data/index.ts
+# Every function folder's entry point, so a new function is checked without editing this list.
+deno check --config deno.json --frozen ./*/index.ts
 deno lint --config deno.json .
 deno test --config deno.json --frozen --no-prompt .
