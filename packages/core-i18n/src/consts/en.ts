@@ -1710,6 +1710,13 @@ export const en = {
   // when `sync_state.syncedProvider` is known.
   account: {
     signOutRow: 'Sign out',
+    // Sign-in outside onboarding (RF-29, architecture 5.3.3): Me while signed out, the mismatch screen, a lost session.
+    // TODO(Halimat): confirm the English (the screen reuses onboarding's title and buttons); then Seima for AZ/JA.
+    signInRow: 'Sign in',
+    signIn: {
+      body: 'Sign in to back up your information and keep it the same on your phones.',
+      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+    },
     signOut: {
       title: 'Sign out on this phone?',
       body: 'Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen.',

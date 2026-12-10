@@ -37,6 +37,19 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   sync_state: 'syncInternal',
 }
 
+/**
+ * Product event names that show the person stored health data (server: private.event_names.reveals_health, RF-18).
+ * The erase drops them from the outbox, so a queued one is never sent after the erase (the server would refuse it with
+ * an old epoch anyway, RF-18 review). The app's names and the server's list are compared in a drift test.
+ */
+export const healthRevealingEventNames: readonly string[] = [
+  'first_score_seen',
+  'checkin_completed',
+  'weekly_review_completed',
+  'focus_day_counted',
+  'reading_saved',
+]
+
 export const localHealthTables: readonly string[] = Object.entries(localTableClasses)
   .filter(([, tableClass]) => tableClass === 'health')
   .map(([table]) => table)
@@ -91,6 +104,11 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     for (const table of localHealthTables) await transaction.run(`DELETE FROM "${table}"`)
     const placeholders = localHealthTables.map(() => '?').join(', ')
     await transaction.run(`DELETE FROM sync_outbox WHERE table_name IN (${placeholders})`, [...localHealthTables])
+    const eventPlaceholders = healthRevealingEventNames.map(() => '?').join(', ')
+    await transaction.run(
+      `DELETE FROM sync_outbox WHERE table_name = 'events' AND json_extract(record, '$.name') IN (${eventPlaceholders})`,
+      [...healthRevealingEventNames],
+    )
     // The untouched tobacco copy's mark goes with the row (tobaccoRepository.ts).
     const keys = [...localHealthTables.flatMap(cursorKeys), 'tobacco.copyPending']
     await transaction.run(`DELETE FROM sync_state WHERE key IN (${keys.map(() => '?').join(', ')})`, keys)

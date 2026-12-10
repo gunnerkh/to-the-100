@@ -5,11 +5,15 @@
 // sync_push and sync_pull RPCs, the real outbox, sync store and check-in repository on an in-memory SQLite
 // database per phone. Run with `pnpm --filter @tothe100/mobile test:sync-integration` (needs `supabase start`
 // in apps/backend). Skipped in the normal test run.
-import { createClient } from '@supabase/supabase-js'
+// First: Node's own web streams instead of the preset's polyfill, or undici can wait for ever on a response body
+// (RF-25: the sign-ins that hung on CI).
+import '../nodeWebStreams'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
   createAuthService,
   createBackendClient,
   createChunkedSessionStorage,
+  withRequestTimeout,
   type AuthService,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
@@ -29,10 +33,40 @@ jest.mock('expo-secure-store', () => ({}))
 const url = process.env.SYNC_TEST_SUPABASE_URL
 const anonKey = process.env.SYNC_TEST_ANON_KEY
 const serviceRoleKey = process.env.SYNC_TEST_SERVICE_ROLE_KEY
+// Skipped in `pnpm test` (no stack). CI runs it in the `integration` job (RF-25, .github/workflows/ci.yml) with
+// REQUIRE_STACK=1, which turns a missing stack into a failure so CI never passes by skipping.
+if (!(url && anonKey && serviceRoleKey) && process.env.REQUIRE_STACK === '1') {
+  throw new Error('REQUIRE_STACK=1 but SYNC_TEST_SUPABASE_URL, SYNC_TEST_ANON_KEY or SYNC_TEST_SERVICE_ROLE_KEY is not set')
+}
 const describeIfStack = url && anonKey && serviceRoleKey ? describe : describe.skip
 
 // sync_pull holds rows back until they are older than the settle window (10 s, sync_settle_window()).
 const settleWindowMs = 10_000
+
+// RF-25: in CI the hang moved between tests from run to run, so every request and every step has a limit.
+// One request to the stack: aborted after 10 s, logged by method and path (never the query or body).
+const requestTimeoutMs = 10_000
+const requestTimeout = {
+  timeoutMs: requestTimeoutMs,
+  onTimeout: ({ method, path }: { method: string; path: string }) => console.warn(`Request timed out after ${requestTimeoutMs / 1000} s: ${method} ${path}`),
+}
+// One awaited step: a network call (one request, so above the request limit), or a sync pass (up to 4 attempts
+// of one request each, with back-off between them, in the table where it stops).
+const callDeadlineMs = 20_000
+const syncDeadlineMs = 60_000
+
+// A stall fails with the step's name instead of the test's 120 s timeout.
+const step = async <T,>(name: string, work: PromiseLike<T>, deadlineMs = callDeadlineMs): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Step "${name}" did not finish within ${deadlineMs / 1000} s`)), deadlineMs)
+  })
+  try {
+    return await Promise.race([Promise.resolve(work), deadline])
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 const memoryKeyStore = (): SecureKeyValueStore => {
   const items = new Map<string, string>()
@@ -47,18 +81,35 @@ const memoryKeyStore = (): SecureKeyValueStore => {
   }
 }
 
-type Phone = { name: string; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore; auth: AuthService }
+type Phone = { name: string; client: SupabaseClient; db: SqlDatabase; sync: AppSync; checkIns: CheckInStore; auth: AuthService }
 
 const realFetch = nodeFetch as unknown as typeof fetch
 
-const admin = () =>
-  createClient(url ?? '', serviceRoleKey ?? '', { global: { fetch: realFetch }, auth: { persistSession: false, autoRefreshToken: false } })
+// One service-role client for the whole file, so no admin client is left behind per call.
+let adminClient: SupabaseClient | undefined
+const admin = (): SupabaseClient => {
+  adminClient ??= createClient(url ?? '', serviceRoleKey ?? '', {
+    global: { fetch: withRequestTimeout(realFetch, requestTimeout) },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  return adminClient
+}
 
 // The code the email would carry, from the admin API instead of the mail catcher.
-const emailCode = async (email: string): Promise<string> => {
-  const { data, error } = await admin().auth.admin.generateLink({ type: 'magiclink', email })
+const emailCode = async (label: string, email: string): Promise<string> => {
+  const { data, error } = await step(`${label}: sign-in code`, admin().auth.admin.generateLink({ type: 'magiclink', email }))
   if (error || !data.properties.email_otp) throw new Error('Could not create a sign-in code')
   return data.properties.email_otp
+}
+
+// Every phone a test opens, closed after the test (afterEach) so nothing of one test runs into the next.
+const openedPhones: Phone[] = []
+
+const closePhone = async (phone: Phone) => {
+  phone.sync.stop()
+  await phone.client.removeAllChannels()
+  await phone.client.auth.stopAutoRefresh()
+  await phone.db.close()
 }
 
 const openPhone = async (name: string, email: string, { consent = true } = {}): Promise<Phone> => {
@@ -68,37 +119,55 @@ const openPhone = async (name: string, email: string, { consent = true } = {}): 
     storage: createChunkedSessionStorage(memoryKeyStore()),
     autoRefreshToken: false,
     fetch: realFetch,
+    requestTimeout,
   })
   const auth = createAuthService(client.auth)
-  expect(await auth.verifyEmailCode(email, await emailCode(email))).toBe('signedIn')
+  const code = await emailCode(name, email)
+  expect(await step(`${name}: sign in`, auth.verifyEmailCode(email, code))).toBe('signedIn')
 
-  const db = await openTestDatabase()
+  const db = await step(`${name}: open the database`, openTestDatabase())
   const consents = createOnboardingRepository(db)
   if (consent) {
     // The version today's app records: dated, so major 0, which counts only where the floor is 0 (local
     // supabase/seed.sql), and only in the market of the server's user_settings row (set in beforeAll; architecture 13.4).
     await consents.recordConsent({ id: randomUUID(), purpose: healthConsentPurpose, version: healthVersion, granted: true, recordedAt: new Date().toISOString() })
   }
-  const sync = await createAppSync({
-    db,
-    backend: { auth, rpc: (fn, args) => client.rpc(fn, args) },
-    hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
-    allowsProductEvents: async () => false,
-    appVersion: 'test',
-    newId: randomUUID,
-    now: () => new Date(),
-  })
+  const sync = await step(
+    `${name}: start sync`,
+    createAppSync({
+      db,
+      backend: { auth, rpc: (fn, args) => client.rpc(fn, args) },
+      hasHealthConsent: async () => (await consents.latestConsent(healthConsentPurpose))?.granted === true,
+      allowsProductEvents: async () => false,
+      appVersion: 'test',
+      newId: randomUUID,
+      now: () => new Date(),
+    }),
+  )
   sync.stop()
   const checkIns = createCheckInStore(sync.checkIns, { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId })
-  const phone = { name, db, sync, checkIns, auth }
+  const phone = { name, client, db, sync, checkIns, auth }
+  openedPhones.push(phone)
   // The health-data consent recorded in onboarding reaches the server first, so the counts below are the test's own.
   if (consent) await syncOk(phone)
   return phone
 }
 
+// One sync pass with its own deadline.
+const syncNow = (phone: Phone) => step(`${phone.name}: sync`, phone.sync.syncNow(), syncDeadlineMs)
+
+// Where and why a pass stopped: the phase, the table and the error kind and code, never a server message.
+const whyFailed = (result: Awaited<ReturnType<AppSync['syncNow']>>): string => {
+  if (result === 'notAllowed') return 'not allowed'
+  if (result.status === 'complete') return 'complete'
+  const { error } = result
+  const reason = error instanceof SyncTransportError ? `${error.kind}${error.code ? ` ${error.code}` : ''}` : error instanceof Error ? error.name : 'unknown'
+  return `${result.phase} ${result.table}: ${reason}`
+}
+
 const syncOk = async (phone: Phone) => {
-  const result = await phone.sync.syncNow()
-  if (result === 'notAllowed' || result.status !== 'complete') throw new Error(`${phone.name}: sync did not complete`)
+  const result = await syncNow(phone)
+  if (result === 'notAllowed' || result.status !== 'complete') throw new Error(`${phone.name}: sync did not complete (${whyFailed(result)})`)
   return result
 }
 
@@ -115,21 +184,21 @@ const syncUntil = async (phone: Phone, check: () => Promise<boolean>, { consentR
   const deadline = Date.now() + settleWindowMs + 8000
   for (;;) {
     if (consentRequiredIsOk) {
-      const result = await phone.sync.syncNow()
+      const result = await syncNow(phone)
       if (!isConsentRequired(result) && (result === 'notAllowed' || result.status !== 'complete')) {
-        throw new Error(`${phone.name}: sync did not complete`)
+        throw new Error(`${phone.name}: sync did not complete (${whyFailed(result)})`)
       }
     } else {
       await syncOk(phone)
     }
-    if (await check()) return
+    if (await step(`${phone.name}: check the pulled data`, check())) return
     if (Date.now() > deadline) throw new Error(`${phone.name}: the change did not arrive`)
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
 }
 
 const serverRows = async (userId: string) => {
-  const { data, error } = await admin().from('checkins').select('id, day, mood, deleted').eq('user_id', userId).order('day')
+  const { data, error } = await step('read the server check-ins', admin().from('checkins').select('id, day, mood, deleted').eq('user_id', userId).order('day'))
   if (error) throw new Error('Could not read the server rows')
   return data
 }
@@ -139,17 +208,25 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
   let userId = ''
 
   beforeAll(async () => {
-    const { data, error } = await admin().auth.admin.createUser({ email, email_confirm: true })
+    const { data, error } = await step('create the test user', admin().auth.admin.createUser({ email, email_confirm: true }))
     if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code} ${error?.name})`)
     userId = data.user.id
     // The market setting the server checks health grants against (C3). The app does not sync it yet (after F8).
-    const settings = await admin().from('user_settings').insert({ user_id: userId, consent_market: 'ww' })
+    const settings = await step('set the market', admin().from('user_settings').insert({ user_id: userId, consent_market: 'ww' }))
     if (settings.error) throw new Error(`Could not set the market (${settings.error.code})`)
+  })
+
+  afterEach(async () => {
+    // Sync, realtime channels, token refresh and the database of every phone the test opened: a test that timed out
+    // must not keep working against the stack while the next one runs.
+    await Promise.all(openedPhones.splice(0).map(closePhone))
   })
 
   afterAll(async () => {
     // Cascades to every synced row of the user.
-    if (userId) await admin().auth.admin.deleteUser(userId)
+    if (userId) await step('delete the test user', admin().auth.admin.deleteUser(userId))
+    await admin().removeAllChannels()
+    await admin().auth.stopAutoRefresh()
   })
 
   it('syncs a check-in from phone A to phone B, then the delete', async () => {
@@ -178,10 +255,13 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
 
     await phoneA.sync.checkIns.deleteDay(day, { updatedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
     expect((await syncOk(phoneA)).pushed).toBe(1)
-    expect(await serverRows(userId)).toMatchObject([{ id: recordId, deleted: true }])
+    // Tombstones keep no content (architecture 5.3.5, Dr. Fatima R2): the server stores the delete empty (migration
+    // 20261214100000_tombstone_content), and both phones' copies are empty too (platform-storage migration 9).
+    expect(await serverRows(userId)).toMatchObject([{ id: recordId, deleted: true, mood: null }])
+    expect((await phoneA.sync.checkIns.getSyncRecords([recordId])).get(recordId)).toMatchObject({ deleted: true, mood: null, goodGroups: null })
 
     await syncUntil(phoneB, async () => (await phoneB.sync.checkIns.loadDay(day)) === null)
-    expect((await phoneB.sync.checkIns.getSyncRecords([recordId])).get(recordId)).toMatchObject({ deleted: true, mood: 4 })
+    expect((await phoneB.sync.checkIns.getSyncRecords([recordId])).get(recordId)).toMatchObject({ deleted: true, mood: null, goodGroups: null, drinks: null })
   })
 
   it('keeps one record when both phones fill in the same day offline', async () => {
@@ -215,7 +295,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     await phoneA.sync.foodDays.addLog(day, { goodGroups: ['fruit'], limitGroups: [], alcoholGrams: 13.02, source: 'voice' }, options)
     expect((await syncOk(phoneA)).pushed).toBe(1)
 
-    const { data, error } = await admin().from('food_days').select('*').eq('user_id', userId).eq('day', day)
+    const { data, error } = await step('read the server food days', admin().from('food_days').select('*').eq('user_id', userId).eq('day', day))
     if (error) throw new Error('Could not read the server food days')
     expect(data).toHaveLength(1)
     expect(data[0]).toMatchObject({ good_groups: ['vegetables', 'fruit'], limit_groups: ['sugaryDrinks'], source: 'voice', deleted: false })
@@ -250,7 +330,10 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     expect(pushed.parked).toEqual([])
     expect(await phoneA.sync.outbox.size()).toBe(0)
 
-    const { data: weights, error } = await admin().from('periodic_answers').select('answer_type, value').eq('user_id', userId).eq('answer_type', 'weight')
+    const { data: weights, error } = await step(
+      'read the server weights',
+      admin().from('periodic_answers').select('answer_type, value').eq('user_id', userId).eq('answer_type', 'weight'),
+    )
     if (error) throw new Error('Could not read the server periodic answers')
     expect(weights).toEqual([{ answer_type: 'weight', value: 72.4 }])
 
@@ -283,7 +366,10 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     await syncOk(phoneA)
     expect((await syncOk(phoneB)).rekeyed).toHaveLength(1)
 
-    const { data, error } = await admin().from('weekly_answers').select('id, strength_days').eq('user_id', userId).eq('week_start', week).eq('deleted', false)
+    const { data, error } = await step(
+      'read the server weekly answers',
+      admin().from('weekly_answers').select('id, strength_days').eq('user_id', userId).eq('week_start', week).eq('deleted', false),
+    )
     if (error) throw new Error('Could not read the server weekly answers')
     // Last write wins per row (architecture 5.3.4 decision 7).
     expect(data).toEqual([{ id: expect.any(String), strength_days: 4 }])
@@ -318,9 +404,9 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     // A turns the health-data consent off: AI logging goes off too, and B sees both.
     await consentsA.withdrawHealthConsent({ version: healthVersion, recordedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId, newId: randomUUID })
     // Without the consent A pushes only its waiting consent rows: both reach the server, nothing is pulled.
-    const { data: before } = await admin().from('consents').select('id').eq('user_id', userId)
+    const { data: before } = await step('count the server consents', admin().from('consents').select('id').eq('user_id', userId))
     expect(await syncOk(phoneA)).toMatchObject({ pushed: 2, rejected: [] })
-    const { data: after } = await admin().from('consents').select('id').eq('user_id', userId)
+    const { data: after } = await step('count the server consents again', admin().from('consents').select('id').eq('user_id', userId))
     expect((after ?? []).length - (before ?? []).length).toBe(2)
 
     // The server no longer counts the account's health grant, so B's pass stops at the health tables after the
@@ -335,7 +421,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       { id: sneaky, updatedAt: new Date().toISOString(), deleted: false, deviceId: null, purpose: 'ai_logging', item: null, consentVersion: '0.1-en', granted: true, decidedAt: new Date().toISOString() },
       'insert',
     )
-    const refused = await phoneB.sync.syncNow()
+    const refused = await syncNow(phoneB)
     expect(refused).toMatchObject({ rejected: [{ table: 'consents', id: sneaky, reason: 'forbidden' }] })
   })
 
@@ -343,7 +429,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
     const phoneC = await openPhone('C', email, { consent: false })
     await phoneC.checkIns.saveAnswers('2026-11-28', { mood: 3 })
 
-    expect(await phoneC.sync.syncNow()).toBe('notAllowed')
+    expect(await syncNow(phoneC)).toBe('notAllowed')
     expect((await serverRows(userId)).filter((row) => row.day === '2026-11-28')).toEqual([])
     // Still queued on the phone, for when consent is given.
     expect(await phoneC.sync.outbox.size()).toBe(1)
@@ -352,7 +438,7 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
   // Architecture 5.3.3: the database belongs to the first account. Account B signing in on phone A never syncs.
   it('another account signing in on phone A: no push and no pull, and the app is told', async () => {
     const otherEmail = `other-account-${randomUUID()}@example.test`
-    const { data, error } = await admin().auth.admin.createUser({ email: otherEmail, email_confirm: true })
+    const { data, error } = await step('create the second user', admin().auth.admin.createUser({ email: otherEmail, email_confirm: true }))
     if (error || !data.user) throw new Error('Could not create the second test user')
     const otherUserId = data.user.id
     try {
@@ -361,16 +447,17 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       const mismatch = jest.fn()
       phoneA.sync.onAccountMismatch(mismatch)
 
-      expect(await phoneA.auth.verifyEmailCode(otherEmail, await emailCode(otherEmail))).toBe('signedIn')
+      const code = await emailCode('second user', otherEmail)
+      expect(await step('second user signs in on phone A', phoneA.auth.verifyEmailCode(otherEmail, code))).toBe('signedIn')
 
-      expect(await phoneA.sync.syncNow()).toBe('notAllowed')
+      expect(await syncNow(phoneA)).toBe('notAllowed')
       expect(mismatch).toHaveBeenCalled()
-      expect(await phoneA.sync.accountBinding()).toBe('otherAccount')
+      expect(await step('account binding', phoneA.sync.accountBinding())).toBe('otherAccount')
       expect(await serverRows(otherUserId)).toEqual([])
       // Still queued for the first account.
       expect(await phoneA.sync.outbox.size()).toBe(1)
     } finally {
-      await admin().auth.admin.deleteUser(otherUserId)
+      await step('delete the second user', admin().auth.admin.deleteUser(otherUserId))
     }
   })
 })

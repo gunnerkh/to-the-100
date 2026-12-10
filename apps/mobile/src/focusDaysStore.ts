@@ -1,5 +1,6 @@
 import type { FocusDay, NewFocusDay } from '@tothe100/core-scoring'
 import type { FocusDaysRepository } from '@tothe100/platform-storage'
+import type { ProductEventName } from './sync'
 
 // Counted focus days (architecture 5.3.6) in the encrypted database: platform-storage's `focus_days` repository. Each
 // insert and undo is queued for sync in the same transaction; a health table, so it syncs under the health-data consent.
@@ -20,17 +21,20 @@ export type FocusDaysStoreDependencies = {
   deviceId?: string
   /** After a successful write: asks sync for a pass. */
   onSaved?: () => void
+  /** A product event after a successful write (RF-22): one `focus_day_counted` per counted day. */
+  onEvent?: (name: ProductEventName) => void
   onExternalChange?: FocusDaysStore['onExternalChange']
 }
 
 export const createFocusDaysStore = (
   repository: Pick<FocusDaysRepository, 'listFocusDays' | 'insertFocusDays' | 'tombstoneFocusDays'>,
-  { now, newId, deviceId, onSaved, onExternalChange }: FocusDaysStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange }: FocusDaysStoreDependencies,
 ): FocusDaysStore => ({
   listFocusDays: (weekStart) => repository.listFocusDays(weekStart),
   insertFocusDays: async (rows) => {
     const stored = await repository.insertFocusDays(rows, { updatedAt: now().toISOString(), newId, deviceId })
     onSaved?.()
+    stored.forEach(() => onEvent?.('focus_day_counted'))
     return stored
   },
   tombstoneFocusDays: async (ids) => {

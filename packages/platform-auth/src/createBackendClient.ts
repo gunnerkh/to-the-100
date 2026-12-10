@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { defaultRequestTimeoutMs, withRequestTimeout, type RequestTimeoutOptions } from './requestTimeout'
 import type { SessionStorage } from './types'
 
 export type BackendConfig = {
@@ -15,17 +16,25 @@ export type BackendClientOptions = BackendConfig & {
   autoRefreshToken?: boolean
   /** Only for tests that need a real network under a test runner that mocks the global fetch. */
   fetch?: typeof fetch
+  /** How long one request may wait for an answer (default 30 s). Tests set a shorter limit and a log. */
+  requestTimeout?: Partial<RequestTimeoutOptions>
 }
 
 export const sessionStorageKey = 'tothe100.auth'
 
 /**
  * The Supabase client for one regional backend. The same client serves Auth and the sync RPCs,
- * so every RPC carries the signed-in user's token and row-level security applies.
+ * so every RPC carries the signed-in user's token and row-level security applies. Every request has a time
+ * limit, so a backend that stops answering fails the request (sync retries it) instead of holding sync or sign-in.
  */
-export const createBackendClient = ({ url, anonKey, storage, autoRefreshToken = true, fetch }: BackendClientOptions): SupabaseClient =>
+export const createBackendClient = ({ url, anonKey, storage, autoRefreshToken = true, fetch: baseFetch, requestTimeout }: BackendClientOptions): SupabaseClient =>
   createClient(url, anonKey, {
-    ...(fetch ? { global: { fetch } } : {}),
+    global: {
+      fetch: withRequestTimeout(baseFetch ?? ((input, init) => fetch(input, init)), {
+        timeoutMs: requestTimeout?.timeoutMs ?? defaultRequestTimeoutMs,
+        ...(requestTimeout?.onTimeout ? { onTimeout: requestTimeout.onTimeout } : {}),
+      }),
+    },
     auth: {
       storage,
       storageKey: sessionStorageKey,
