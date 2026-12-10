@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Owner | Halimat (UX/UI), with Malik (QA) |
-| For | Team and founder phones only, on two builds: the **home-test build** (a local release-variant Android APK; Hirao on #268, Kataoka is amending T-SP6) and the **in-room build** (a debug build with Metro, one short session, section 8). See also [sprint minutes section 4](../meetings/2026-12-10-sprint-planning.md#4-the-14-dec-internal-test) |
+| For | Team and founder phones only, on two builds: the **home-test build** (a local release-variant Android APK; decision 80; install note #268) and the **in-room build** (a debug build with Metro, one short session, section 8). See also [sprint minutes section 4](../meetings/2026-12-10-sprint-planning.md#4-the-14-dec-internal-test) |
 | Register | RF-85 (the first internal test). The plan and go/no-go are Kataoka's; this file is the path testers follow |
 | Notes | Write every problem in the [notes form](internal-test-notes-form.md), not in chat |
 | Checked against | The screens on `main` on 11 Dec 2026 (`apps/mobile/src`) |

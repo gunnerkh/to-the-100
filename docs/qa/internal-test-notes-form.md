@@ -2,7 +2,7 @@
 
 Use this form for **every** problem you find while following the [internal test script](internal-test-script.md). One entry per problem. Write it the same day, in the shared notes file Kataoka sets up, **not in chat**. Plain words are fine, in English, Azerbaijani or Japanese.
 
-**Team only.** Notes and screenshots stay in the team's shared folder. Don't post them anywhere else. If a screenshot shows your own health answers and you don't want to share them, write "no" and describe the screen instead.
+**Team only.** Notes and screenshots stay in the team's shared folder. Don't post them anywhere else. Use made-up answers only (tester notice, point 4). If a screenshot shows anything personal, write "no" and describe the screen instead.
 
 ## The form
 
