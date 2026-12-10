@@ -1,4 +1,5 @@
 import type { CheckInAnswers, CheckInRecord, CheckInRepository } from '@tothe100/platform-storage'
+import type { ProductEventName } from './sync'
 
 // Everything the check-in writes. Saves go to the encrypted database, which also queues them for sync; they
 // leave the phone only through sync, after sign-in and with health-data consent.
@@ -19,12 +20,14 @@ export type CheckInStoreDependencies = {
   deviceId?: string
   // After every successful save (the app starts a sync pass a moment later).
   onSaved?: () => void
+  // A product event after a successful write (RF-22): `checkin_completed` when the day is marked done.
+  onEvent?: (name: ProductEventName) => void
   onExternalChange?: CheckInStore['onExternalChange']
 }
 
 export const createCheckInStore = (
   repository: CheckInRepository,
-  { now, newId, deviceId, onSaved, onExternalChange }: CheckInStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange }: CheckInStoreDependencies,
 ): CheckInStore => {
   const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
   const andNotify = async (write: Promise<void>) => {
@@ -38,7 +41,10 @@ export const createCheckInStore = (
       return first && last ? repository.listDays(first, last) : []
     },
     saveAnswers: (day, answers) => andNotify(repository.saveAnswers(day, answers, options())),
-    setDoneAt: (day, doneAt) => andNotify(repository.setDoneAt(day, doneAt, options())),
+    setDoneAt: async (day, doneAt) => {
+      await andNotify(repository.setDoneAt(day, doneAt, options()))
+      if (doneAt !== null) onEvent?.('checkin_completed')
+    },
     onExternalChange,
   }
 }

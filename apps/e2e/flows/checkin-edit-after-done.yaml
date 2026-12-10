@@ -4,12 +4,11 @@
 # the check-in as done, and reopening again shows the new answers.
 # Not covered here: reopening after midnight starts a new day. Maestro can't change the device clock; that case is
 # on the device test sheet (time zones and midnight crossing).
-# PENDING: the check-in is not built yet. IDs are proposals (apps/e2e/src/checkInTestIds.ts).
+# Not pending (T-RS4): the screens are on main and the IDs match apps/mobile/src. (apps/e2e/src/checkInTestIds.ts)
 appId: com.tothe100.app
 name: Check-in - edit after Done
 tags:
   - checkIn
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

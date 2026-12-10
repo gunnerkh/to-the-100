@@ -228,3 +228,53 @@ describe('consent pull (append-only history)', () => {
     expect(await consents.hasHealthConsent()).toBe(true)
   })
 })
+
+describe('withdrawing the product-improvement consent clears the queued product events (Dr. Fatima, RF-22 review)', () => {
+  const event = (id: string, name: string) => ({ id, updatedAt: '2026-12-01T08:00:00.000Z', deleted: false, deviceId: null, name, occurredAt: '2026-12-01T08:00:00.000Z', appVersion: 'test' })
+
+  beforeEach(async () => {
+    await consents.recordConsent(decision('h1', 'healthProcessing', true, '2026-12-01T07:00:00.000Z'))
+    await consents.recordConsent(decision('pi1', 'productImprovement', true, '2026-12-01T07:00:00.000Z', '2026-12-01-en'))
+    await outbox.enqueue('events', event('e1', 'checkin_completed'), 'insert')
+    await outbox.enqueue('events', event('e2', 'sync_change_parked'), 'insert')
+    await outbox.enqueue('checkins', { id: 'c1', updatedAt: '2026-12-01T08:00:00.000Z', deleted: false, deviceId: null }, 'insert')
+  })
+
+  const queuedTables = async () =>
+    (await db.getAll<{ table_name: string }>('SELECT table_name FROM sync_outbox ORDER BY rowid')).map((row) => row.table_name)
+
+  it('deletes every queued event in the same transaction as the "no"; other queued changes and the "no" itself stay', async () => {
+    await consents.recordConsent(decision('pi2', 'productImprovement', false, '2026-12-01T09:00:00.000Z', '2026-12-01-en'))
+
+    expect(await queuedTables()).toEqual(['consents', 'consents', 'checkins', 'consents'])
+    expect(await consents.latestConsent('productImprovement')).toMatchObject({ id: 'pi2', granted: false })
+  })
+
+  it('a later "yes" does not bring the deleted events back', async () => {
+    await consents.recordConsent(decision('pi2', 'productImprovement', false, '2026-12-01T09:00:00.000Z', '2026-12-01-en'))
+    await consents.recordConsent(decision('pi3', 'productImprovement', true, '2026-12-01T10:00:00.000Z', '2026-12-01-en'))
+
+    expect(await queuedTables()).not.toContain('events')
+  })
+
+  it('keeps the events when the "no" cannot be stored', async () => {
+    await expect(consents.recordConsent(decision('h1', 'productImprovement', false, '2026-12-01T09:00:00.000Z'))).rejects.toThrow()
+
+    expect((await queuedTables()).filter((table) => table === 'events')).toHaveLength(2)
+  })
+
+  it('a grant, or a "no" for another purpose, leaves the events queued', async () => {
+    await consents.recordConsent(decision('pi2', 'productImprovement', true, '2026-12-01T09:00:00.000Z', '2026-12-01-en'))
+    await consents.recordConsent(decision('a1', 'aiLogging', false, '2026-12-01T09:00:00.000Z'))
+
+    expect((await queuedTables()).filter((table) => table === 'events')).toHaveLength(2)
+  })
+
+  it('a "no" pulled from another phone clears them too, unless a newer "yes" is in force', async () => {
+    await sync.putSyncRecords([pulled({ id: 'p-old-no', purpose: 'product_improvement', consentVersion: '2026-12-01-en', granted: false, decidedAt: '2026-12-01T06:00:00+00:00' })])
+    expect((await queuedTables()).filter((table) => table === 'events')).toHaveLength(2)
+
+    await sync.putSyncRecords([pulled({ id: 'p-no', purpose: 'product_improvement', consentVersion: '2026-12-01-en', granted: false, decidedAt: '2026-12-01T09:00:00+00:00' })])
+    expect(await queuedTables()).not.toContain('events')
+  })
+})

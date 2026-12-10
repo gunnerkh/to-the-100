@@ -219,7 +219,7 @@ Shift workers: the same table, using their main sleep period, wherever it falls 
 - 5 or more days: 4 · 3-4 days: 3 · 1-2 days: 1.5 · 0 days: 0
 - Buddy activity in the app does not add points on its own.
 
-**Close people (2).** Onboarding question "How many people could you call in a crisis?" (re-asked every 6 months): 0 → 0 · 1-2 → 1 · 3-5 → 1.5 · 6 or more → 2.
+**Close people (2).** Onboarding question "How many people could you count on if you had a problem?" (Dr. Fatima F4; re-asked every 6 months): 0 → 0 · 1-2 → 1 · 3-5 → 1.5 · 6 or more → 2.
 
 **Group belonging (2).** "Are you part of a club, team, volunteer group, class or community that meets regularly?" Yes → 2, No → 0.
 

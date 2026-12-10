@@ -4,13 +4,12 @@
 # answer is saved and can be changed to Yes, which hides the line; no drinks card for a non-drinker.
 # "No drinks card" is checked at the top and after scrolling to the food card; the strict check (the card is not
 # rendered at all) belongs in Sulaman's component tests.
-# PENDING: the check-in and quit mode are not built yet. IDs are proposals (apps/e2e/src/checkInTestIds.ts). The slip
+# Not pending (T-RS4): the check-in and quit mode are on main (IDs: apps/e2e/src/checkInTestIds.ts). The slip
 # line is the spec's English; switch to the core-i18n key once it exists (Seima and Dr. Fatima to review).
 appId: com.tothe100.app
 name: Check-in - quit mode card
 tags:
   - checkIn
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

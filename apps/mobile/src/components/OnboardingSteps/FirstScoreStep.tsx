@@ -1,10 +1,10 @@
-import type { PillarId, ScoreResult } from '@tothe100/core-scoring'
+import type { ScoreResult } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { baselineDays, levelLabelKeys, pillarLabelKeys, radius, spacing, typography } from '../../consts'
-import { useFirstScore, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
+import { baselineDays, levelLabelKeys, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
 import { knownLines, missingAreasForNumber, type KnownLine } from '../../firstScore'
+import { useFirstScore, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
 import { AppText, OnboardingScreen, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 const ringSize = 120
@@ -82,7 +82,7 @@ const knownLineText = (t: TFunction, line: KnownLine): string => {
     : t('onboarding.firstScore.knownLevel', { area, level: t(levelLabelKeys[line.level]) })
 }
 
-type RevealProps = { result: ScoreResult; firstStep: PillarId | null }
+type RevealProps = { result: ScoreResult; firstStep: FocusIdea | null }
 
 const Reveal = ({ result, firstStep }: RevealProps) => {
   const { t } = useTranslation()
@@ -102,8 +102,8 @@ const Reveal = ({ result, firstStep }: RevealProps) => {
       {firstStep ? (
         <View style={styles.section} testID="onboarding.firstScore.firstStep">
           <AppText variant="question">{t('onboarding.firstScore.firstStepTitle')}</AppText>
-          {/* TODO(Halimat, Dr. Fatima): the action text comes from core-content, which is not built; the area name stands in. */}
-          <AppText>{t(pillarLabelKeys[firstStep])}</AppText>
+          {/* The idea area detail would offer first, so Home shows what was chosen here (RF-33). */}
+          <AppText>{t(firstStep.labelKey)}</AppText>
         </View>
       ) : null}
     </>
@@ -118,8 +118,10 @@ export const FirstScoreStep = () => {
   const state = useFirstScore()
   const firstStep = state.status === 'ready' ? state.firstStep : null
 
-  const chooseFocus = (focusPillar: PillarId | null) => {
-    update((current) => ({ ...current, focusPillar }))
+  // "Make it my focus" keeps the idea; the weekly review store saves it as a real focus row once onboarding is
+  // finished, so Home and focus detail show the idea, as after area detail (RF-33).
+  const chooseFocus = (idea: FocusIdea | null) => {
+    update((current) => ({ ...current, focusPillar: idea?.pillar ?? null, focusAction: idea?.id ?? null }))
     goNext()
   }
 

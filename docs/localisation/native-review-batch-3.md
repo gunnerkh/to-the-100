@@ -6,7 +6,7 @@
 | Owner | Seima (localisation). Health rows also go to Dr. Fatima; English questions to Halimat; locale-file fixes to Sulaman |
 | Last updated | 30 November 2026 |
 | Strings | **226**, all already in the app's locale files on `main` and marked NEEDS NATIVE REVIEW: Snap or say (`snap.*`, 129), AI messages (`ai.*`, 4), sign-in and the email code (`onboarding.signIn.*`, `onboarding.emailSignIn.*`, 14), four new Need help lines (`help.*`, 4) and Home (`home.*`, 75) |
-| Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** I haven't edited `az.ts` or `ja.ts` (Sulaman is working in them this week). The "Proposed fix" column gives the exact new value for him |
+| Status | Everything here is `seima-reviewed` at most. **Nothing is native-approved.** **Corrected 6 Dec 2026 (RF-48):** the proposed fixes were applied to `az.ts` and `ja.ts` after this batch was written (for example `snap.screen.intro`, `snap.title.meal`; found in the 5 Dec review, Seima S-07). So the "AZ now" / "JA now" columns are older than the app: reviewers read the app or the "Proposed fix" column. State per batch: [batch register](batch-register.md) |
 | Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 2](native-review-batch-2.md), [glossary](../process/glossary.md), [string inventory](string-inventory.md), [snap-confirm](../design/snap-confirm.md), [need help 7.1](../design/need-help.md#71-final-wording-en-approved-az-and-ja-are-drafts-for-seima-and-the-native-reviewers), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
 
 This is the third set of strings for our two native reviewers. It covers what Sulaman and Gunduz added since batch 2:

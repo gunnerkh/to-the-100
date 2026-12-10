@@ -326,7 +326,6 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     try {
       if (focus) await weekly.saveFocus(focus)
       await weekly.markCompleted(week.weekStart)
-      // TODO(Gunduz): queue the `weekly_review_completed` product event (no answers in it) once events are local.
       onClose('weekSaved')
     } catch {
       // The save error line is shown from weekly.saveError; the screen stays open.
