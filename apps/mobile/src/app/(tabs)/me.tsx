@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { appAiConsentGate } from '../../aiConsentServices'
 import { createAppExportMyData } from '../../exportServices'
-import { isSignedIn, openAppSync } from '../../onboardingServices'
+import { accountRowFor } from '../../accountRow'
+import { canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
 import { PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
@@ -37,8 +38,9 @@ const MeScreen = () => {
   )
   // Export my data (PD4), behind app lock's prompt with its own reason line.
   const exportMyData = useExportMyData(createExport)
-  // "Sign out" only while signed in (architecture 5.3.3; Me section 10, under Help and contact once that exists).
-  const [signedIn, setSignedIn] = useState(false)
+  // "Sign out" while signed in, "Sign in" while signed out (architecture 5.3.3, RF-29; Me section 10, under Help and
+  // contact once that exists).
+  const [signedIn, setSignedIn] = useState<boolean | null>(null)
   useFocusEffect(
     useCallback(() => {
       let isActive = true
@@ -92,7 +94,20 @@ const MeScreen = () => {
           focusExportRequest={focusExportRequest}
           onScrollTo={scrollTo}
         />
-        {signedIn ? (
+        {accountRowFor(signedIn, canSignIn()) === 'signIn' ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/sign-in')}
+            testID="tabs.me.signIn"
+            style={({ pressed }) => [styles.row, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Ionicons name="log-in-outline" size={24} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
+            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.rowText, { color: themeColors.text }]}>
+              {t('account.signInRow')}
+            </Text>
+          </Pressable>
+        ) : null}
+        {accountRowFor(signedIn, canSignIn()) === 'signOut' ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/sign-out')}
