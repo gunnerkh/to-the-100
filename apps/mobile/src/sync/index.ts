@@ -10,6 +10,7 @@ export {
   onAnyTableChanged,
   parkedEventName,
   parkedEvents,
+  productEventNames,
   quitPlanSyncTables,
   readBoundOwner,
   readSyncedProvider,
@@ -17,7 +18,17 @@ export {
   unparkAfterUpdate,
   weeklyReviewSyncTables,
 } from './appSync'
-export type { AccountBinding, AccountDeletionDeps, AppDeletionReceipts, AppSync, AppSyncBackend, AppSyncDependencies, ExportSources, SignOutCheck } from './appSync'
+export type {
+  AccountBinding,
+  AccountDeletionDeps,
+  AppDeletionReceipts,
+  AppSync,
+  AppSyncBackend,
+  AppSyncDependencies,
+  ExportSources,
+  ProductEventName,
+  SignOutCheck,
+} from './appSync'
 export {
   appLockSettingKey,
   deletedNoticeKey,

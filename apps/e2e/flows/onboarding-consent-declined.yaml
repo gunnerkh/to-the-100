@@ -2,14 +2,12 @@
 # Expected: "Not now" never records consent, even with the box ticked; the "You can turn this on later in Me"
 # message shows; screens 5-7 (tobacco, alcohol, baseline) are not shown, also not by Back; the first check-in still
 # works; no score and no "Building your score", only the no-consent message; onboarding still finishes on Home.
-# PENDING: waits for Sulaman's change to PR #29 (declined consent leaves out screens 5-7, "Not now" never gives
-# consent). Today the ticked "Not now" records consent and goes on to screen 4, and screens 5-7 are shown.
-# Remove the `pending` tag when that change lands and this flow passes on both platforms.
+# Not pending (T-RS4): Sulaman's change is on main (declined consent leaves out screens 5-7, "Not now" never gives
+# consent; apps/mobile/src/onboarding.test.tsx "skips tobacco, alcohol and baseline").
 appId: com.tothe100.app
 name: Onboarding - consent declined
 tags:
   - onboarding
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

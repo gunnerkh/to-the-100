@@ -124,5 +124,5 @@ export { evidenceByPillar, evidenceMeaningKeys, evidenceWordKeys, isPillarId, pi
 export type { EvidenceLevel } from './scoreInfo'
 export { appLockClockToleranceMs, appLockGraceSeconds, appLockOnValue } from './appLock'
 export { deleteHealthDeletedItems,deleteHealthKeptItems, deletingLineDelayMs, storeSubscriptionUrls } from './privacy'
-export { deletionPageUrl, supportEmail, supportEmailPlaceholder } from './support'
+export { deletionPageUrl, supportEmail, supportEmailFrom, supportEmailPlaceholder } from './support'
 export { quitPlanHeroMaxFontScale, quitPlanMaxDaysAhead } from './quitPlan'

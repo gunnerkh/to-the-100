@@ -12,7 +12,7 @@ import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { FocusIdea, TypicalDay } from './consts'
 import { isLowBmiForIdeas } from './firstScore'
 import type { QuitPhase, QuitProduct } from './quitPlan'
-import { ideasFor, type IdeaOffer } from './weeklyReview'
+import { firstIdeaForArea, type IdeaOffer } from './weeklyReview'
 
 // Area detail (docs/design/pillar-detail.md): which state, next step, parts and points an area shows.
 // Display rules only: levels, points and progress all come from the stored ScoreResult (build note 20.2).
@@ -181,15 +181,9 @@ const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, alcoholCaution, inpu
   lowBmi: isLowBmiForIdeas(input?.body?.bmi, ageYears),
 })
 
-const firstIdeaFor = (context: NextStepContext): FocusIdea | null => {
-  const { pillar } = context
-  if (pillar.id === 'body' && isLowBmiForIdeas(context.input?.body?.bmi, context.ageYears)) return null
-  if (pillar.id === 'smokeFree') {
-    if (context.smokeAtHome !== true) return null
-    return ideasFor('smokeFree', { ...offerOf(context), typicalDay: null, excludeAction: context.focus?.action ?? null }).find((idea) => idea.id === 'smokeFree.smokeFreeHome') ?? null
-  }
-  return ideasFor(pillar.id, { ...offerOf(context), typicalDay: context.typicalDay, excludeAction: context.focus?.action ?? null })[0] ?? null
-}
+// The same first idea as onboarding screen 8 (`firstIdeaForArea`, RF-33).
+const firstIdeaFor = (context: NextStepContext): FocusIdea | null =>
+  firstIdeaForArea(context.pillar.id, { ...offerOf(context), typicalDay: context.typicalDay, excludeAction: context.focus?.action ?? null })
 
 // Health numbers (section 10): the first missing number, in order.
 const healthNumbersStepFor = (context: NextStepContext): NextStep | null => {

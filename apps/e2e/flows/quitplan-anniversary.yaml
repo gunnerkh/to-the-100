@@ -12,13 +12,12 @@
 #   Part 3 (vaper, slip guard, ruling 7.1 row 3): slips on 3 of the last 7 days on the anniversary: the plan ends as
 #     "No, not right now": quit date removed, "Start a quit plan" again, 3 of 13. No message.
 #   Part 4 (smoker, slip guard): same: "Start a quit plan", no points lines (current smoker, 0, K5). No message.
-# PENDING until the quit-plan screen, the anniversary finish and the `seed-quit-plan` link land. Tag `seed`.
+# Not pending (T-RS4): the quit-plan screen and the `seed-quit-plan` link are on main. Tag `seed`.
 appId: com.tothe100.app
 name: Quit plan - ends quietly at the first anniversary (decision 61), slip guard
 tags:
   - quitPlan
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

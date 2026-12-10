@@ -56,7 +56,7 @@ select is(jsonb_array_length((select result -> 'accepted' from pushes where name
 select throws_ok(
   $$ insert into public.consents (purpose, consent_version, granted, decided_at)
      values ('ai_logging', '1.0-en', true, now()) $$,
-  '42501', null, 'a direct insert of an AI grant without health consent is refused too');
+  '42501', null, 'a direct insert of a consent is refused too (RF-15: writes go through sync_push only)');
 reset role;
 
 -- As A: health grant and AI grant in one push, health first (the order the phone queues them).

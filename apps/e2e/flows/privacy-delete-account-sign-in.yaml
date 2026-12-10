@@ -11,7 +11,8 @@
 # Setup: fresh install, `sixAreas` seed, account-server-fake. Part 1: delete answers no answer, then 401, then deleted;
 # status `pending`; Sign in is cancelled once, then succeeds for the same account. Part 2 (fresh install again): the
 # first delete answers 401.
-# PENDING until Sulaman wires the receipt and the sign-in state (5.4.2; #148) and the fake link exists (DR-F4).
+# PENDING (T-RS4 still-pending list, flows.ts): the screens and the receipt wiring are on main, but the
+# development-only `account-server-fake` link (DR-F4) is not, and this flow cannot reach its state without it.
 # Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Privacy - delete my account, Try again needs a sign-in, then finishes; a first-attempt 401 is failed

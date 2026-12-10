@@ -6,6 +6,8 @@ import {
   createFocusDaysRepository,
   createFocusRepository,
   createFoodDayRepository,
+  createHealthNumberSettingsRepository,
+  createHealthNumbersRepository,
   createPeriodicAnswersRepository,
   createSyncOutboxRepository,
   createSyncStateRepository,
@@ -13,6 +15,8 @@ import {
   createUserSettingsRepository,
   createWeeklyAnswersRepository,
   createHealthEraseStore,
+  healthRevealingEventNames,
+  localHealthTables,
   readSyncedProvider,
   runPendingVacuum,
   syncedProviderKey,
@@ -22,6 +26,8 @@ import {
   type FocusDaysRepository,
   type FocusRepository,
   type FoodDayRepository,
+  type HealthNumberSettingsRepository,
+  type HealthNumbersRepository,
   type PeriodicAnswersRepository,
   type SqlDatabase,
   type SyncStateRepository,
@@ -41,6 +47,7 @@ import {
   isRetryableSyncError,
   keepAccount,
   readHealthImportFloor,
+  syncTables,
   type AccountDeletionReceiptDeps,
   type AccountDeletionServer,
   type AccountDeletionStartCheck,
@@ -77,6 +84,8 @@ export const appPullTables: readonly SyncTable[] = [
   'consents',
   'checkins',
   'food_days',
+  'health_numbers',
+  'health_number_settings',
   'weekly_answers',
   'periodic_answers',
   'tobacco',
@@ -93,14 +102,43 @@ export const localOnlyRecordTables: readonly string[] = []
 
 export const parkedEventName = 'sync_change_parked'
 
+/**
+ * The product events the app sends (RF-22, Hirao's names; server allow-list `private.event_names`, RF-18). Each is a
+ * name and a time only: no table, value, score or answer. All five show the person stored health data, so "Delete my
+ * health information" drops them from the outbox (platform-storage `healthRevealingEventNames`) and the server refuses
+ * them from a push with an old health epoch. Every push carries the epoch (`createSupabaseTransport`'s `healthEpoch`).
+ * `reading_saved` has no caller yet: health number entry is not in the app.
+ */
+export const productEventNames = ['first_score_seen', 'checkin_completed', 'weekly_review_completed', 'focus_day_counted', 'reading_saved'] as const
+
+export type ProductEventName = (typeof productEventNames)[number]
+
+const healthRevealingEvents: ReadonlySet<string> = new Set(healthRevealingEventNames)
+
+/** Sent at most once per install (a sync_state mark), however often the screen is shown. */
+const onceEvents: ReadonlySet<ProductEventName> = new Set(['first_score_seen'])
+
+const eventSentKey = (name: ProductEventName) => `event.sent.${name}`
+
+const eventRecord = (
+  name: string,
+  { newId, now, appVersion, deviceId }: Pick<AppSyncDependencies, 'newId' | 'now' | 'appVersion'> & { deviceId: string },
+) => {
+  const at = now().toISOString()
+  return { id: newId(), updatedAt: at, deleted: false, deviceId, name, occurredAt: at, appVersion: appVersion.slice(0, 16) }
+}
+
 /** What the weekly review and Home's focus card show: a pull of any of these reloads them. */
 export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus', 'focus_days']
 
+const syncTableNames: ReadonlySet<string> = new Set(syncTables)
+
 /**
- * The synced tables "Delete my health information" empties (platform-storage's `localTableClasses`, class `health`).
- * After an erase, on this phone or followed from another one, their listeners fire so every screen reloads.
+ * The synced tables "Delete my health information" empties: platform-storage's `localTableClasses` of class `health`
+ * that sync (`weekly_review_state` is local only). Derived, so a new health table can't be missed (RF-20). After an
+ * erase, on this phone or followed from another one, their listeners fire so every screen reloads.
  */
-export const healthEraseSyncTables: readonly SyncTable[] = ['checkins', 'food_days', 'weekly_answers', 'periodic_answers', 'focus', 'focus_days', 'tobacco']
+export const healthEraseSyncTables: readonly SyncTable[] = localHealthTables.filter((table): table is SyncTable => syncTableNames.has(table))
 
 /** The tobacco row (the quit plan, architecture 6.3): a pull of it reloads the plan, Home and the check-in. */
 export const quitPlanSyncTables: readonly SyncTable[] = ['tobacco']
@@ -218,6 +256,10 @@ export type AppSync = {
   focusDays: FocusDaysRepository
   /** The tobacco answer and the quit plan (architecture 6.3). Every save is queued for sync in the same transaction. */
   tobacco: TobaccoRepository
+  /** The health number readings (architecture 5.3.7). Every insert, edit and delete is queued in the same transaction. */
+  healthNumbers: HealthNumbersRepository
+  /** "Leave blood sugar out" and the remembered units (architecture 5.3.7). Every change is queued the same way. */
+  healthNumberSettings: HealthNumberSettingsRepository
   /** The tables this phone pulls (those with a local copy). */
   pullTables: readonly SyncTable[]
   outbox: Outbox
@@ -280,6 +322,13 @@ export type AppSync = {
   healthImportFloor: () => Promise<HealthImportFloor>
   /** Called after the phone's health data was erased (here, or following another phone). Returns an unsubscribe. */
   onHealthErased: (listener: () => void) => () => void
+  /**
+   * Queues a product event (RF-22) and asks for a pass, only when (Dr. Fatima, RF-22 review): the database belongs to
+   * an account (nothing is queued before sign-in, so `first_score_seen` on onboarding screen 8 is dropped and not
+   * marked as sent), the product-improvement consent is granted, and, for a health-revealing name (all five today),
+   * the health-data consent is granted too. Never throws: a lost event must not fail the save that caused it.
+   */
+  recordEvent: (name: ProductEventName) => Promise<void>
 }
 
 const unparkedVersionKey = 'unparkedForVersion'
@@ -373,20 +422,8 @@ const withinLimit = async <T>(task: Promise<T>, limitMs: number): Promise<T | ty
  */
 export const parkedEvents = (
   parked: readonly PushRejection[],
-  { newId, now, appVersion, deviceId }: Pick<AppSyncDependencies, 'newId' | 'now' | 'appVersion'> & { deviceId: string },
-) =>
-  parked.map(() => {
-    const at = now().toISOString()
-    return {
-      id: newId(),
-      updatedAt: at,
-      deleted: false,
-      deviceId,
-      name: parkedEventName,
-      occurredAt: at,
-      appVersion: appVersion.slice(0, 16),
-    }
-  })
+  deps: Pick<AppSyncDependencies, 'newId' | 'now' | 'appVersion'> & { deviceId: string },
+) => parked.map(() => eventRecord(parkedEventName, deps))
 
 const noEdgeFunctions: EdgeFunctionCaller = async () => {
   throw new Error('No edge function caller configured')
@@ -404,6 +441,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const focus = createFocusRepository(db)
   const focusDays = createFocusDaysRepository(db)
   const tobacco = createTobaccoRepository(db)
+  const healthNumbers = createHealthNumbersRepository(db)
+  const healthNumberSettings = createHealthNumberSettingsRepository(db)
   const outboxRepository = createSyncOutboxRepository(db)
   const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
@@ -416,6 +455,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     weekly: { weeklyAnswers, periodicAnswers, focus },
     tobacco,
     focusDays,
+    healthNumbers,
+    healthNumberSettings,
   })
   const pullTables = pullTablesFor(tables)
 
@@ -571,6 +612,22 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     return (await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0
   }
 
+  const recordEvent = async (name: ProductEventName): Promise<void> => {
+    try {
+      if ((await state.get(syncedUserKey)) === null) return
+      if (!(await allowsProductEvents())) return
+      if (healthRevealingEvents.has(name) && !(await hasHealthConsent())) return
+      if (onceEvents.has(name)) {
+        if ((await state.get(eventSentKey(name))) !== null) return
+        await state.set(eventSentKey(name), now().toISOString())
+      }
+      await outbox.enqueue('events', eventRecord(name, { newId, now, appVersion, deviceId }), 'insert')
+      scheduler.request('recordSaved')
+    } catch {
+      // Product events are best effort.
+    }
+  }
+
   const recordParked = async (result: SyncRunResult) => {
     if (result.parked.length === 0 || !(await allowsProductEvents())) return
     for (const event of parkedEvents(result.parked, { newId, now, appVersion, deviceId })) {
@@ -649,6 +706,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     focus,
     focusDays,
     tobacco,
+    healthNumbers,
+    healthNumberSettings,
     pullTables,
     outbox,
     syncNow: trackedSyncNow,
@@ -707,6 +766,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     },
     exportSources,
     healthImportFloor,
+    recordEvent,
     onHealthErased: (listener) => {
       healthErasedListeners.add(listener)
       return () => {

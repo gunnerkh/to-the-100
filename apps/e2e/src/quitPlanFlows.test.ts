@@ -22,7 +22,8 @@ import {
 } from './quitPlanTestIds'
 import { isValidTestId } from './testIds'
 
-// Quit plan flows (decisions 59, 61, 62), written before the screen. These checks keep the flows on Halimat's IDs
+// Quit plan flows (decisions 59, 61, 62), written before the screen; the screen and the seed-quit-plan link are on
+// main, so the flows are not `pending` (team decision T-RS4, RF-41). These checks keep the flows on Halimat's IDs
 // (quit-plan.md 10), keep every ID they select either in the app or named as waiting, keep Dr. Fatima's ruling tests
 // 13-18 and the decision 61 dates in the flows, and scan core-i18n so no vaper string in EN, AZ or JA says
 // "smoke-free days", no quit-plan string announces the anniversary and none prompts to tell a buddy.
@@ -145,9 +146,9 @@ describe('Quit plan flows (decisions 59, 61, 62)', () => {
     ])
   })
 
-  it.each(quitFlows.map((flow) => [flow.name, flow] as const))('%s is pending until the quit-plan screen lands; seed only if it opens a debug link', (_name, flow) => {
-    expect(flow.tags).toContain('pending')
-    expect(isRunnableByDefault(flow)).toBe(false)
+  it.each(quitFlows.map((flow) => [flow.name, flow] as const))('%s is not pending (the quit-plan screen is on main, T-RS4); seed only if it opens a debug link', (_name, flow) => {
+    expect(flow.tags).not.toContain('pending')
+    expect(isRunnableByDefault(flow)).toBe(true)
     const opensDebugLink = flowSteps(flow.path, flow.text).some((step) => step.kind === 'link' && step.value.startsWith('tothe100://debug/'))
     expect(flow.tags.includes('seed')).toBe(opensDebugLink)
   })
