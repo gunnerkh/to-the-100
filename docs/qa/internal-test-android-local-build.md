@@ -142,6 +142,9 @@ Build the new APK the same way and install it over the old one (`adb install -r`
 
 | Problem | What to do |
 |---|---|
+| Snap says "unavailable" in the release APK | Expected. With no backend in `.env`, a release build has no fake AI (`supabaseAiExtractClient.ts:94`). Snap is checked in the in-room debug session instead (T-SP6 as amended 10 Dec) |
+| No "not verified" banner and no crisis-line numbers in Need help | Expected in the release APK. `helpContentFor` (`needHelp.ts:170`) hides unverified lines outside `__DEV__`; testers see the store layout (112 plus the directory). The banner shows only in the in-room debug build |
+| The draft self-harm lists are in the build | Expected. The list gate (`release:check`) runs only on EAS, never on a local build. Dr. Fatima's tester notice covers this |
 | Release build fails in `createBundleReleaseJsAndAssets`: "Cannot find module 'babel-preset-expo'" | `apps/mobile/babel.config.js` uses the preset, but `apps/mobile` did not list it, and pnpm does not hoist it. Fixed by adding `babel-preset-expo ~58.0.27` to `apps/mobile` devDependencies (PR #268). Run `pnpm install` again after pulling |
 | An agent's sandbox blocks Gradle (`~/.gradle … Operation not permitted`) and `adb` (`failed to start daemon`) | Run sections 4-6 in a normal terminal, or in an agent session where the person allows these commands outside the sandbox |
 | `Unable to locate a Java Runtime` | `JAVA_HOME` is not set. Use Android Studio's Java 21 (section 4). Java 26 from Homebrew is untested |
