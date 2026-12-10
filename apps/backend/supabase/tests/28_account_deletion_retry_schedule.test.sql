@@ -2,9 +2,18 @@
 -- each project. The local stack has no Vault secrets for the retry, so the call is a warning and no request.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 select has_function('private', 'call_account_deletion_retry', 'the retry call exists');
+-- 20261227100000 (Hirao, option 2): what sits in pg_net's queue is worthless if read there.
+select unalike(
+  (select prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'private' and p.proname = 'call_account_deletion_retry'),
+  '%account_deletion_retry_key%', 'the job no longer reads the service-role key secret');
+select alike(
+  (select prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'private' and p.proname = 'call_account_deletion_retry'),
+  '%''x-account-deletion-retry-secret'', $3%', 'the job sends the retry-only secret in its header');
 select ok(
   not has_function_privilege('authenticated', 'private.call_account_deletion_retry()', 'execute')
   and not has_function_privilege('anon', 'private.call_account_deletion_retry()', 'execute')
