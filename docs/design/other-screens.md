@@ -642,6 +642,34 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 5. **"The earlier account" is unnamed.** The phone stores only the user id, so the person may not know which account to sign in with. If Gunduz can keep the earlier account's sign-in method (Apple, Google, email) at binding time, a line like "You used Sign in with Apple before." would help 40-70 users a lot. **Resolved 4 Dec:** Dr. Fatima approved with conditions; the copy is `account.mismatch.methodHint` (section 3, worded so it never says "you"). Build (Gunduz, Sulaman): store `syncedProvider` in `sync_state` at binding, phone only, removed by every wipe.
 6. **5.3.3's draft line "Your data stays in your account" is only true for what reached the account.** The new body says "Everything in your account stays", and the unsynced state covers the rest.
 
+#### 7. Sign in outside onboarding (RF-29) and the "health delete not sent" state (F15 E2)
+
+**Status: English checked by Halimat, 11 Dec 2026, against the build on `main` (#256, #261).** One line changes (`account.signIn.body`); the rest is confirmed as is. **Dr. Fatima, review of #271:** the new `account.signIn.body` is approved as English, on one condition: **no build with a backend reaches anyone outside the team before RF-89's phone half lands.** Sulaman changes `packages/core-i18n/src/consts/en.ts` line 1719 and its test, `apps/mobile/src/accountSignIn.test.tsx` line 31 (which checks the English text), in the same PR or in a named follow-up PR. Then Seima translates the whole of this section (AZ, JA) and removes the `TODO(Halimat)` and `TODO(Seima)` notes. The `erasePending` lines are Dr. Fatima's own wording (her review on #261), so they need no new sign-off in English.
+
+**Sign in outside onboarding.** Built screen: `apps/mobile/src/components/AccountSignInScreen/AccountSignInScreen.tsx`, which reuses onboarding's `SignInPanel`. Reached from the Me row (only while signed out, in a build with a backend: `apps/mobile/src/accountRow.ts`), from the mismatch screen's "Sign in with the earlier account", and after a lost session. The phone-only build shows neither the Sign in row nor the Sign out row.
+
+| Part | Key | English | Result |
+|---|---|---|---|
+| Me row | `account.signInRow` | Sign in | **Confirmed.** Same form as `account.signOutRow`; plain row, 48 pt, icon hidden from the screen reader (as built) |
+| Screen title | `onboarding.signIn.title` (reused) | Sign in | **Confirmed.** Reuse is fine: it is the same screen title in both places |
+| Body | `account.signIn.body` | Sign in to back up your information to your account, so you can also use it on another phone. | **Changed** from "Sign in to back up your information and keep it the same on your phones." Reasons: most people have one phone, so "your phones" reads as if they should have more; "keep it the same" is vague and hard to translate. The new line says what happens (a backup in the account) and the one extra it gives (another phone) |
+| Buttons | `onboarding.save.apple`, `.google`, `.email` (reused) | Continue with Apple · Continue with Google · Continue with email | **Confirmed.** Apple first on iPhone, Google first on Android (as built). The mismatch method hint says "Sign in with Apple" (the provider's own name for the method); that is fine next to "Continue with Apple" |
+| Not ready | `account.signIn.unavailable` | Signing in isn't ready yet. Your information stays on this phone. | **Confirmed.** True: nothing is changed or deleted when sign-in can't run. Different from onboarding's line on purpose (no "Go back and tap Continue" here) |
+
+- **Open question for Hirao (does not block Seima):** onboarding's `SaveStep` notes that nothing syncs without the health-data consent. If someone with the consent off signs in from Me, is their information (answers, settings, consents) still backed up? If nothing at all is backed up, the body is not true for them, and I will write a second line for that case. If the non-health information is backed up, the body stays as above.
+
+**Sign out while a health delete hasn't reached the server (`erasePending`).** Built in `apps/mobile/src/components/SignOutScreen/SignOutScreen.tsx` on `signOutFlow.ts`: after the check, when a "Delete my health information" is still waiting to reach the server. Sign-out only: the mismatch screen never shows it. Buttons reuse the unsynced state's keys.
+
+| Part | Key | English | Result |
+|---|---|---|---|
+| Title | `account.erasePending.title` | Your health information is still in your account | **Confirmed.** True, calm, no warning words |
+| Body | `account.erasePending.body` | You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it. | **Confirmed as is** (Dr. Fatima's wording). Long, but each sentence is needed to be honest about where the copy is. It scrolls at 200%; the footer must not cover the last line |
+| Primary | `account.unsynced.retry` (reused) | Try again | **Confirmed.** Runs the check (and the delete) again |
+| Secondary | `account.unsynced.confirm` (reused) | Sign out anyway | **Confirmed.** Secondary style, not destructive |
+| Secondary | `account.unsynced.cancel` (reused) | Cancel | **Confirmed.** Back to ask; ✕ and Android Back do the same (as built) |
+
+- **For Seima:** "Try again" and "Delete my health information" inside the body must match the translated button (`account.unsynced.retry`) and the Me row (`me.privacy.deleteHealth.row`) word for word, so people can find them; in AZ and JA put the row name in quotes if the sentence needs it. Use the same words for "our servers", "this phone" and "account" as the delete screens and section 2 (glossary). AZ: the body will be longer than the English and scrolls at 200%, which is fine; JA: keep "Delete my health information" on one line if you can.
+
 ## Need help?
 
 Moved to its own spec: **[need-help.md](need-help.md)** (entry points including Me and the app-lock screen, layout, the automatic sheet on explicit self-harm language only, per-market crisis lines marked verify, offline and large-text states, test cases).
