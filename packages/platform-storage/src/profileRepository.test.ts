@@ -147,6 +147,76 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
   })
 })
 
+describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
+  it('onboarding saves twice on the held copy: one row, updated, still held, never queued', async () => {
+    const onRecordChanged = vi.fn(async () => {})
+    const onboarding = createOnboardingRepository(db, { onRecordChanged })
+    await onboarding.saveProfile(onboardingAnswers, 't1')
+    await onboarding.saveProfile({ ...onboardingAnswers, id: 'local-profile', heightCm: 170, wheelchair: null }, 't2')
+
+    expect(await db.getAll('SELECT id, height_cm, wheelchair, updated_at FROM profile')).toEqual([
+      { id: copyId, height_cm: 170, wheelchair: null, updated_at: 't2' },
+    ])
+    expect(await heldCopy()).toBe(copyId)
+    expect(await outbox()).toEqual([])
+    expect(onRecordChanged).not.toHaveBeenCalled()
+  })
+
+  // KNOWN GAP, for Hirao's ruling (not fixed here). Reinstall: the onboarding copy is held, then a real write (an edit
+  // in Me) lands on it before the first complete pull. The write ends the hold and the WHOLE copy goes up as an insert.
+  // sync_push writes every column present in the record (20261209100000, `v_record ? c`), so on rekey the account's
+  // row takes every field below, including typicalDay null: the account's typical day is wiped.
+  it('reinstall, then a real write on the held copy before the first pull: the whole copy goes up (known gap)', async () => {
+    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    await createProfileRepository(db).save({ heightCm: 170 }, options('2026-12-11T09:00:00.000Z'))
+
+    expect(await outbox()).toEqual([
+      {
+        id: copyId,
+        operation: 'insert',
+        record: {
+          id: copyId,
+          updatedAt: '2026-12-11T09:00:00.000Z',
+          deleted: false,
+          deviceId: 'device-1',
+          birthYear: 1968,
+          sex: 'female',
+          heightCm: 170,
+          wheelchair: true,
+          typicalDay: null,
+          region: 'AZ',
+          language: 'az',
+          hideWeight: false,
+        },
+      },
+    ])
+  })
+
+  it('the same for the weekly review typical day: the copy\'s other fields go up with it (known gap)', async () => {
+    await createOnboardingRepository(db).saveProfile({ ...onboardingAnswers, heightCm: null }, 't1')
+    await createWeeklyReviewStateRepository(db).setTypicalDay('onFeet', 't2')
+
+    const [entry] = await outbox()
+    expect(entry?.operation).toBe('insert')
+    expect(entry?.record).toMatchObject({ typicalDay: 'onFeet', heightCm: null, birthYear: 1968, wheelchair: true })
+  })
+
+  // toProfileSyncRecord (platform-sync) drops a row the phone cannot hold; the app's localSyncTable
+  // (apps/mobile src/sync/syncAdapters.ts:175) filters it out before putSyncRecords. Platform packages cannot import
+  // each other, so this layer sees an empty write. The client-level case is in platform-sync profile.test.ts.
+  it('a pulled row the phone cannot read arrives as an empty write: the local row and the hold are unchanged', async () => {
+    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    const profile = createProfileRepository(db)
+    const before = await db.getAll('SELECT * FROM profile')
+
+    await profile.putSyncRecords([])
+
+    expect(await db.getAll('SELECT * FROM profile')).toEqual(before)
+    expect(await heldCopy()).toBe(copyId)
+    expect(await outbox()).toEqual([])
+  })
+})
+
 describe('profile sync (RF-89): edits', () => {
   it('save creates the row with newId when there is none, other fields unanswered, queued as an insert', async () => {
     const profile = createProfileRepository(db)
@@ -246,6 +316,24 @@ describe('migration 15 (profile_sync)', () => {
     expect(row?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     expect(row).toMatchObject({ birth_year: 1960, wheelchair: 1 })
     expect(await old.getFirst('SELECT value FROM sync_state WHERE key = ?', [profileCopyPendingKey])).toEqual({ value: row?.id })
+    expect(await old.getAll("SELECT * FROM sync_outbox WHERE table_name = 'profile'")).toEqual([])
+  })
+
+  it('with more than one row: every id that is not a uuid gets its own uuid, the mark goes to the live row', async () => {
+    const old = await openMemoryDatabase()
+    await runMigrations(old, throughVersion14)
+    await old.run("INSERT INTO profile (id, birth_year, deleted, updated_at) VALUES ('local-profile', 1950, 1, 't')")
+    await old.run("INSERT INTO profile (id, birth_year, updated_at) VALUES ('second-local', 1960, 't')")
+    await old.run('INSERT INTO profile (id, birth_year, deleted, updated_at) VALUES (?, 1970, 1, ?)', [copyId, 't'])
+
+    await runMigrations(old, migrations)
+
+    const rows = await old.getAll<{ id: string; birth_year: number; deleted: number }>('SELECT id, birth_year, deleted FROM profile ORDER BY birth_year')
+    expect(rows.map(({ birth_year, deleted }) => [birth_year, deleted])).toEqual([[1950, 1], [1960, 0], [1970, 1]])
+    for (const row of rows) expect(row.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    expect(new Set(rows.map((row) => row.id)).size).toBe(3)
+    expect(rows[2]?.id).toBe(copyId)
+    expect(await old.getFirst('SELECT value FROM sync_state WHERE key = ?', [profileCopyPendingKey])).toEqual({ value: rows[1]?.id })
     expect(await old.getAll("SELECT * FROM sync_outbox WHERE table_name = 'profile'")).toEqual([])
   })
 

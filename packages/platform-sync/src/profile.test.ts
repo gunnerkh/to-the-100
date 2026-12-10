@@ -139,6 +139,8 @@ const createProfileServer = (live: ProfileSyncRecord) => {
   return { state, pushWithEpoch, erase }
 }
 
+// putRecords maps through toProfileSyncRecord and leaves out nulls, as the app's localSyncTable does
+// (apps/mobile src/sync/syncAdapters.ts:175).
 const createPhone = () => {
   const rows = new Map<string, SyncRecord>()
   const store: SyncStore = {
@@ -204,6 +206,20 @@ describe('profile through the sync client (RF-89, server half pgTAP 29)', () => 
     expect(server.state.row).toMatchObject({ wheelchair: null, heightCm: 166 })
     expect(phoneB.rows.get(meta.id)).toMatchObject({ wheelchair: null, heightCm: 166 })
     expect(await phoneB.outbox.size()).toBe(0)
+  })
+
+  it('a pulled row the phone cannot read is not stored: the local profile is unchanged (Malik, #272)', async () => {
+    const phone = createPhone()
+    phone.rows.set(accountProfile.id, accountProfile)
+    const newerServerRow = { ...accountProfile, sex: 'other', heightCm: 170, updatedAt: '2026-12-11T08:00:00Z' }
+    const pull: SyncTransport['pull'] = async () => ({ records: [newerServerRow], nextCursor: 'c1', hasMore: false, cursorExpired: false })
+    const push: SyncTransport['push'] = async () => ({ accepted: [], rejected: [], dropped: [], rekeyed: [] })
+
+    const client = createSyncClient({ transport: { push, pull }, outbox: phone.outbox, store: phone.store, pullTables: [table] })
+    expect(await client.sync()).toMatchObject({ status: 'complete' })
+
+    expect(phone.rows.get(accountProfile.id)).toEqual(accountProfile)
+    expect(await phone.outbox.size()).toBe(0)
   })
 
   it('with the current epoch the person can answer again', async () => {
