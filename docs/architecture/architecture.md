@@ -1270,6 +1270,21 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 - Admin access with two-factor authentication; audit logs on.
 - Dependency scanning in CI; penetration test before launch.
 
+### 11.1 Accepted risk: the pg_net request queue (RF-99; 10 Dec 2026, Hirao)
+
+The hourly account-deletion retry (5.4.1; RF-19, #248 and #262) calls `delete-account` through pg_net. The full facts are in the [backend README](../../apps/backend/README.md#delete-my-health-information-and-account-deletion-f15) ("The queue") and [compliance launch checklist row 19](../compliance/compliance.md#11-launch-checklist).
+
+| | |
+|---|---|
+| Risk | pg_net keeps each request, headers included, in `net.http_request_queue` until its worker sends it (normally within a second). Any database role can read that queue. |
+| Why we cannot close it | pg_net's install script grants all on its tables to PUBLIC, and Supabase grants execute on `net.http_post` to `anon` and `authenticated`. Both are owned by `supabase_admin`, so our migrations (run as `postgres`) cannot revoke them. |
+| What is in the queue | Only the public gateway key (the legacy anon JWT by default) and the retry-only secret from #262. That secret can only start the retry that runs every hour anyway. No personal data and no service-role key. |
+| Conditions (Dr. Fatima, #262) | (a) Every hosted project exposes only `public` and `graphql_public` in the Data API. (b) No direct database login or connection string for any outside tool or person. |
+| Rules for every PR | Never put another key in a pg_net request. Never expose the `net` schema. Never add a view or function over it. (PR checklist, section L.) |
+| Detection | pgTAP 28 has KNOWN GAP assertions that fail if Supabase closes the gap. Then we flip them and review this entry. |
+| Review | At each launch checklist review (row 19). |
+| Owner | Hirao. Sign-off: Dr. Fatima. |
+
 ## 12. Testing and quality
 
 | Level | Tooling | Scope |
