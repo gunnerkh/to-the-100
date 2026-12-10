@@ -1696,6 +1696,9 @@ export const ja: TranslationResource = {
       stuckTitle: 'アカウントに届かない変更があります',
       stuckLine:
         '{count, plural, other {#件の変更}}を、アカウントに保存できませんでした。もう一度試しても解決しませんが、アプリを更新すると解決することがあります。今ログアウトすると、その変更はこのスマートフォンから削除されます。この操作は取り消せません。',
+      // TODO(Seima): English left for translation (RF-89 held line, #273; Dr. Fatima's English, LEGAL); then her AZ/JA check.
+      heldLine:
+        "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone.",
       retry: 'もう一度試す',
       confirm: 'それでもログアウトする',
       cancel: 'キャンセル',

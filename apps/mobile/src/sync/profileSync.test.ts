@@ -484,25 +484,92 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
     expect(await sync.signOut()).toMatchObject({ pending: 1, stuck: 0 })
   })
 
-  it('counts a held profile copy as stuck: signed in with the health-data consent off, it would never go up (Malik, #273)', async () => {
+  const tobaccoAnswer = { status: 'current' as const, quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null }
+
+  it('consent off: a held profile copy sets the held flag, not stuck or pending; it would never go up (Malik, #273)', async () => {
     const server = profileServer()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
     await finishOnboarding(onboardingStoreOf(sync))
 
-    expect(await sync.signOut()).toMatchObject({ pending: 0, stuck: 1 })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: true, healthErasePending: false })
     expect(await heldCopyId()).toEqual(expect.any(String))
     expect(server.rpc).not.toHaveBeenCalled()
   })
 
-  it('counts the held tobacco copy the same way', async () => {
+  it('consent off: the held tobacco copy sets the same flag, with no count', async () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc }, hasHealthConsent: async () => false })
     await finishOnboarding(onboardingStoreOf(sync))
-    await sync.tobacco.saveOnboardingCopy(
-      { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
-      { updatedAt: now().toISOString(), newId },
-    )
+    await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
 
-    expect(await sync.signOut()).toMatchObject({ pending: 0, stuck: 2 })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: true, healthErasePending: false })
+  })
+
+  it('consent on, before the first complete pass (offline): held copies count in pending, so Try again shows; no held flag', async () => {
+    const server = profileServer()
+    server.control.unanswered = true
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await finishOnboarding(onboardingStoreOf(sync))
+    await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
+
+    expect(await sync.signOut()).toEqual({ pending: 2, stuck: 0, heldOnPhone: false, healthErasePending: false })
+  })
+
+  it('turning the consent on: the held flag is gone and the copy syncs', async () => {
+    const server = profileServer()
+    let health = false
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => health })
+    await finishOnboarding(onboardingStoreOf(sync))
+    expect(await sync.signOut()).toMatchObject({ heldOnPhone: true })
+
+    health = true
+    await sync.syncNow()
+    await sync.syncNow()
+
+    expect(server.profilePushes).toEqual([{ op: 'insert', record: expect.objectContaining({ birth_year: 1990, sex: 'male', height_cm: 180 }) }])
+    expect(await heldCopyId()).toBeNull()
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
+  })
+
+  // Dr. Fatima's condition 1: the warning is true, signing out anyway deletes held copies from this phone. They live
+  // only in this database (the `profile` and `tobacco` rows and their `sync_state` marks), and the wipe deletes the
+  // database file and its key (platform-storage openEncryptedDatabase.test.ts, "deleteEncryptedDatabase closes the
+  // open connection, deletes the file, then removes the key"). Here the fake delete swaps in a fresh database, as a
+  // new start does after `resetAppServices`.
+  it('signing out anyway deletes the held copies from this phone (Dr. Fatima, condition 1)', async () => {
+    const marker = new Map<string, string>()
+    const deleteDatabase = jest.fn(async () => {
+      db = await openTestDatabase()
+    })
+    const sync = await open({
+      backend: { auth: fakeAuth(), rpc: profileServer().rpc },
+      hasHealthConsent: async () => false,
+      localData: {
+        marker: {
+          getItem: async (key) => marker.get(key) ?? null,
+          setItem: async (key, value) => {
+            marker.set(key, value)
+          },
+          removeItem: async (key) => {
+            marker.delete(key)
+          },
+        },
+        deleteDatabase,
+        cancelNotifications: async () => undefined,
+        removeDeviceSettings: async () => undefined,
+      },
+    })
+    await finishOnboarding(onboardingStoreOf(sync))
+    await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
+    expect(await countHeldOnboardingCopies(db)).toBe(2)
+    expect(await sync.signOut()).toMatchObject({ heldOnPhone: true })
+
+    await sync.wipe('signOut')
+
+    expect(deleteDatabase).toHaveBeenCalledTimes(1)
+    const fresh = await open({ backend: null })
+    expect(await fresh.profile.load()).toBeNull()
+    expect(await fresh.tobacco.load()).toBeNull()
+    expect(await countHeldOnboardingCopies(db)).toBe(0)
   })
 
   it('counts a settled copy once, in pending, and a stale mark not at all', async () => {

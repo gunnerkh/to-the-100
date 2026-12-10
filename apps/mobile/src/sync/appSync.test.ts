@@ -773,7 +773,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
     expect(server.pushes).toHaveLength(1)
   })
 
@@ -782,7 +782,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc } })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, heldOnPhone: false, healthErasePending: false })
   })
 
   it('stops waiting for the last pass after the limit', async () => {
@@ -790,7 +790,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc }, signOutSyncLimitMs: 20 })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, heldOnPhone: false, healthErasePending: false })
   })
 
   it('counts parked changes as stuck and meal logs (food days) as pending, not product events', async () => {
@@ -811,7 +811,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const outbox = createSyncOutboxRepository(db)
     await outbox.park((await outbox.peek(100)).map(({ table, id }) => ({ table, id })))
 
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 1, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 1, heldOnPhone: false, healthErasePending: false })
   })
 
   it('counts live rows of a table listed as not syncing yet as stuck (none today: food days sync since #65)', async () => {
@@ -964,9 +964,9 @@ describe('a health delete that has not reached the server at sign-out', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     expect((await sync.deleteHealthData()).server).toBe('pending')
 
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: true })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: true })
     server.goOnline()
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
     expect(server.calls.filter((call) => call === 'erase_my_health_data')).toHaveLength(3)
   })
 

@@ -108,7 +108,8 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
       case 'erasePending':
         return [{ text: t('account.erasePending.body'), testID: 'me.signOut.erasePending.body' }]
       case 'unsynced':
-        // `body` counts `pending`, the stuck line counts `stuck` (5.3.3 decided 4 Dec, item 2).
+        // `body` counts `pending`, the stuck line counts `stuck` (5.3.3 decided 4 Dec, item 2). The held line (RF-89,
+        // #273) is a flag: onboarding copies held because the health-data consent is off. Sign-out only, last.
         return [
           ...(phase.pending > 0
             ? [{ text: t(isMismatch ? 'account.mismatch.unsyncedBody' : 'account.unsynced.body', { count: phase.pending }), testID: `${testID}.body` }]
@@ -116,6 +117,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
           ...(phase.stuck > 0
             ? [{ text: t(isMismatch ? 'account.mismatch.stuckLine' : 'account.unsynced.stuckLine', { count: phase.stuck }), testID: `${testID}.stuckLine` }]
             : []),
+          ...(phase.heldOnPhone && !isMismatch ? [{ text: t('account.unsynced.heldLine'), testID: 'me.signOut.heldLine' }] : []),
         ]
       default:
         return []
@@ -177,7 +179,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
             <SecondaryButton label={t('account.unsynced.cancel')} onPress={flow.back} testID="me.signOut.unsyncedCancel" />
           </>
         ) : (
-          // Stuck only: retrying can't help, so no Try again; "Sign out anyway" is the primary, in its normal style.
+          // Stuck or held only: retrying can't help, so no Try again; "Sign out anyway" is the primary, in its normal style.
           <>
             <PrimaryButton label={t('account.unsynced.confirm')} onPress={() => void flow.wipe()} testID="me.signOut.anyway" />
             <SecondaryButton label={t('account.unsynced.cancel')} onPress={flow.back} testID="me.signOut.unsyncedCancel" />

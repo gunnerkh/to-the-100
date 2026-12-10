@@ -1741,6 +1741,10 @@ export const en = {
       stuckTitle: "Some changes can't reach your account",
       stuckLine:
         "{count, plural, one {# change couldn't} other {# changes couldn't}} be saved to your account. Trying again won't help, but updating the app may. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone.",
+      // RF-89 (#273): held onboarding copies with the health-data consent off; no count. Dr. Fatima's English (LEGAL until
+      // counsel, like the other deletion lines), Halimat's placement (other-screens, sign-out). Sign-out only.
+      heldLine:
+        "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone.",
       retry: 'Try again',
       confirm: 'Sign out anyway',
       cancel: 'Cancel',

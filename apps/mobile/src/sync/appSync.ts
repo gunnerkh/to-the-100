@@ -116,9 +116,12 @@ const heldOnboardingCopies = [
 
 /**
  * Held onboarding copies whose row is still live (Malik, #273). A held copy is in neither the outbox nor
- * `localOnlyRecordTables`, and it never goes up while no complete pass with the health-data consent runs (signed in
- * with the consent off, it stays held for good). So the sign-out counts it like a local-only record, in `stuck`, and
- * the warning shows before the wipe removes it. A stale mark (its row gone or a tombstone) counts nothing.
+ * `localOnlyRecordTables`, so the sign-out counts it here, before the wipe removes it (Dr. Fatima's condition 2):
+ * - health-data consent **off**: no pass pulls, so it stays held for good. `SignOutCheck.heldOnPhone` is set and the
+ *   warning shows `account.unsynced.heldLine`, which names the consent as the cause; it is not counted in `stuck`.
+ * - consent **on**: the first complete pass has not run yet (offline, say). That pass settles it and the next pushes
+ *   it, so Try again helps: it is counted in `pending`.
+ * A stale mark (its row gone or a tombstone) counts nothing.
  */
 export const countHeldOnboardingCopies = async (db: SqlDatabase): Promise<number> => {
   let held = 0
@@ -253,7 +256,14 @@ export type AccountBinding = AccountBindingResult
  * item 2; platform-sync), and whether a "Delete my health information" still has to reach the server (F15 E2). The
  * wipe carries that erase to the next sign-in on this phone (`carriedHealthErase.ts`).
  */
-export type SignOutCheck = UnsyncedChanges & { healthErasePending: boolean }
+export type SignOutCheck = UnsyncedChanges & {
+  healthErasePending: boolean
+  /**
+   * Onboarding copies are held on this phone because the health-data consent is off (`countHeldOnboardingCopies`): they
+   * never reach the account, and the wipe deletes them. A flag, not a count (Halimat, #273).
+   */
+  heldOnPhone: boolean
+}
 
 /**
  * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
@@ -850,7 +860,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       )
       const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
       const held = await countHeldOnboardingCopies(db)
-      return { ...changes, stuck: changes.stuck + held, healthErasePending: (await eraseStore.getState()).serverErasePending }
+      const consentOn = held > 0 && (await hasHealthConsent())
+      return {
+        pending: changes.pending + (consentOn ? held : 0),
+        stuck: changes.stuck,
+        heldOnPhone: held > 0 && !consentOn,
+        healthErasePending: (await eraseStore.getState()).serverErasePending,
+      }
     },
     wipe,
     deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),
