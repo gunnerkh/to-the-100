@@ -9,6 +9,7 @@ import {
   type FoodDaySyncRecord,
   type HealthNumberSettingsRepository,
   type HealthNumbersRepository,
+  type ProfileRepository,
   type SyncOutboxEntry,
   type SyncOutboxRepository,
   type SyncStateRepository,
@@ -21,6 +22,7 @@ import {
   toFocusDaySyncRecord,
   toHealthNumberSettingsSyncRecord,
   toHealthNumberSyncRecord,
+  toProfileSyncRecord,
   toTobaccoSyncRecord,
   type Outbox,
   type OutboxEntry,
@@ -180,7 +182,7 @@ export const localSyncTable = <TRecord extends SyncRecord>(
 
 /**
  * The tables this app keeps locally: the consent market, consents, check-ins, food days, the weekly review tables
- * (not its local state), the tobacco row (the quit plan) and the health numbers.
+ * (not its local state), the tobacco row (the quit plan), the profile and the health numbers.
  */
 export const localSyncTables = ({
   userSettings,
@@ -189,6 +191,7 @@ export const localSyncTables = ({
   foodDays,
   weekly,
   tobacco,
+  profile,
   focusDays,
   healthNumbers,
   healthNumberSettings,
@@ -205,6 +208,12 @@ export const localSyncTables = ({
    * platform-sync's `toTobaccoSyncRecord` drops a row this app cannot hold (an unknown status, a plan without a date).
    */
   tobacco?: TobaccoRepository
+  /**
+   * The profile (RF-89): one live row per user (natural key `{}`), pulled first like `tobacco`. platform-sync's
+   * `toProfileSyncRecord` drops a row this app cannot hold (an unknown sex or language, a value outside the server's
+   * limits), so the local row stays as it was.
+   */
+  profile?: ProfileRepository
   /** The counted focus days (architecture 5.3.6): a health table, edit mode, no natural key. */
   focusDays?: FocusDaysRepository
   /** The readings (architecture 5.3.7): a health table, edit mode, no natural key. */
@@ -220,6 +229,7 @@ export const localSyncTables = ({
   periodic_answers: localSyncTable(weekly.periodicAnswers, toPeriodicAnswerSyncRecord),
   focus: localSyncTable(weekly.focus, toFocusSyncRecord),
   ...(tobacco ? { tobacco: localSyncTable(tobacco, toTobaccoSyncRecord) } : {}),
+  ...(profile ? { profile: localSyncTable(profile, toProfileSyncRecord) } : {}),
   ...(focusDays ? { focus_days: localSyncTable(focusDays, toFocusDaySyncRecord) } : {}),
   ...(healthNumbers ? { health_numbers: localSyncTable(healthNumbers, toHealthNumberSyncRecord) } : {}),
   ...(healthNumberSettings ? { health_number_settings: localSyncTable(healthNumberSettings, toHealthNumberSettingsSyncRecord) } : {}),

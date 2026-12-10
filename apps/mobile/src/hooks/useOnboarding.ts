@@ -5,7 +5,7 @@ import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, consentVersionFor, healthConsentPurpose } from '../consts'
 import { emptyAnswers, type ConsentDecision, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
-import { firstStep, type OnboardingSnapshot, type OnboardingStore } from '../onboardingStore'
+import { firstStep, withSyncedProfile, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
@@ -80,6 +80,10 @@ export const useOnboarding = (): OnboardingContextValue => {
 }
 
 const initialSnapshot: OnboardingSnapshot = { answers: emptyAnswers, currentStep: firstStep, completed: false }
+
+// The synced profile row, or null without one (or when it cannot be read: the answers then stay as they are).
+const readSyncedProfile = async (store: OnboardingStore | null): Promise<SyncedProfile | null> =>
+  (await store?.loadProfile?.().catch(() => null)) ?? null
 
 // Loads the saved answers once, keeps them in memory, and writes every change to the store in order.
 export const useOnboardingState = (
@@ -175,11 +179,13 @@ export const useOnboardingState = (
     [commit, enqueueStrict, services.region],
   )
 
-  // Onboarding counts as done only once the profile and the finished state are both stored.
+  // Onboarding counts as done only once the profile and the finished state are both stored. From then on the synced
+  // profile row is what the screens show (RF-89): it may have kept the account's values for what was left unanswered.
   const complete = useCallback(async () => {
     const answers = snapshotRef.current.answers
     await enqueueStrict((store) => store.saveProfile(answers))
-    const finished = { ...snapshotRef.current, completed: true }
+    const synced = await readSyncedProfile(storeRef.current)
+    const finished = { ...snapshotRef.current, answers: withSyncedProfile(snapshotRef.current.answers, synced, true), completed: true }
     await enqueueStrict((store) => store.save(finished))
     snapshotRef.current = finished
     setSnapshot(finished)
@@ -187,9 +193,22 @@ export const useOnboardingState = (
   }, [enqueueStrict, services])
 
   // A health-data grant or withdrawal outside onboarding (Me, Snap or say, the consent screens, another phone): read
-  // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4).
-  const loadHealthConsent = useCallback((store: OnboardingStore) => store.loadHealthConsent(), [])
-  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHealthConsent, apply: setHealthConsent })
+  // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4). A pull
+  // of the profile, or a health erase, lays the synced profile over the answers the same way (RF-89).
+  const loadExternal = useCallback(
+    async (store: OnboardingStore) => ({ consent: await store.loadHealthConsent(), profile: await readSyncedProfile(store) }),
+    [],
+  )
+  const applyExternal = useCallback(({ consent, profile }: { consent: ConsentDecision | null; profile: SyncedProfile | null }) => {
+    setHealthConsent(consent)
+    if (!profile) return
+    const current = snapshotRef.current
+    const answers = withSyncedProfile(current.answers, profile, current.completed)
+    if (answers === current.answers) return
+    snapshotRef.current = { ...current, answers }
+    setSnapshot(snapshotRef.current)
+  }, [])
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadExternal, apply: applyExternal })
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 

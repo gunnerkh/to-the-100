@@ -9,6 +9,7 @@ import {
   createHealthNumberSettingsRepository,
   createHealthNumbersRepository,
   createPeriodicAnswersRepository,
+  createProfileRepository,
   createSyncOutboxRepository,
   createSyncStateRepository,
   createTobaccoRepository,
@@ -29,6 +30,8 @@ import {
   type HealthNumberSettingsRepository,
   type HealthNumbersRepository,
   type PeriodicAnswersRepository,
+  type ProfileRepository,
+  type RecordChangeHook,
   type SqlDatabase,
   type SyncStateRepository,
   type TobaccoRepository,
@@ -83,6 +86,7 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
 export const appPullTables: readonly SyncTable[] = [
   'user_settings',
   'consents',
+  'profile',
   'checkins',
   'food_days',
   'health_numbers',
@@ -98,6 +102,10 @@ export const appPullTables: readonly SyncTable[] = [
  * The complement of `appPullTables`: local tables whose live rows (`deleted = 0`) never reach the server, so a sign-out
  * loses them and the warning counts them (architecture 5.3.3). Add a table here when it stores user records before its
  * sync exists; remove it when it joins `appPullTables`. Empty since the tobacco row syncs (architecture 6.3).
+ *
+ * Known gap, like tobacco's: a held onboarding copy (tobacco or profile, before the first complete pull) is in neither
+ * the outbox nor this list, so a sign-out before that pull does not count it. The account's server row, if any, is kept;
+ * a profile with no server row yet is lost with the wipe. A profile change already queued is counted in `pending`.
  */
 export const localOnlyRecordTables: readonly string[] = []
 
@@ -143,6 +151,12 @@ export const healthEraseSyncTables: readonly SyncTable[] = localHealthTables.fil
 
 /** The tobacco row (the quit plan, architecture 6.3): a pull of it reloads the plan, Home and the check-in. */
 export const quitPlanSyncTables: readonly SyncTable[] = ['tobacco']
+
+/**
+ * The profile (RF-89): a pull of it reloads what the screens read through the onboarding answers (birth year, sex,
+ * height, wheelchair, hide weight) and the weekly review's typical day.
+ */
+export const profileSyncTables: readonly SyncTable[] = ['profile']
 
 /** The confirmed meal logs behind the check-in's Food and Drinks cards. */
 export const mealLogSyncTables: readonly SyncTable[] = ['food_days']
@@ -260,6 +274,17 @@ export type AppSync = {
   focusDays: FocusDaysRepository
   /** The tobacco answer and the quit plan (architecture 6.3). Every save is queued for sync in the same transaction. */
   tobacco: TobaccoRepository
+  /**
+   * The profile (RF-89, pull first like tobacco). Onboarding stores a held copy; real writes are queued in the same
+   * transaction. Screens read it through the onboarding store (`createOnboardingStore`'s `profile`).
+   */
+  profile: ProfileRepository
+  /**
+   * For the repositories built outside this file that write the profile (onboarding, the weekly review's typical day):
+   * runs inside the write's transaction after the change was queued, and asks for a pass (debounced, so it starts after
+   * the commit). Never touches the database.
+   */
+  onRecordChanged: RecordChangeHook
   /** The health number readings (architecture 5.3.7). Every insert, edit and delete is queued in the same transaction. */
   healthNumbers: HealthNumbersRepository
   /** "Leave blood sugar out" and the remembered units (architecture 5.3.7). Every change is queued the same way. */
@@ -445,6 +470,14 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const focus = createFocusRepository(db)
   const focusDays = createFocusDaysRepository(db)
   const tobacco = createTobaccoRepository(db)
+  // Asks for a pass after a queued write. `scheduler` is created below; the hook only runs after a write, by then it exists.
+  const onRecordChanged: RecordChangeHook = async () => {
+    scheduler.request('recordSaved')
+  }
+  // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
+  // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
+  // when a Me edit is built (pass `deviceId`).
+  const profile = createProfileRepository(db, { onRecordChanged })
   const healthNumbers = createHealthNumbersRepository(db)
   const healthNumberSettings = createHealthNumberSettingsRepository(db)
   const outboxRepository = createSyncOutboxRepository(db)
@@ -458,6 +491,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     foodDays,
     weekly: { weeklyAnswers, periodicAnswers, focus },
     tobacco,
+    profile,
     focusDays,
     healthNumbers,
     healthNumberSettings,
@@ -665,15 +699,22 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
   }
 
+  // After a complete pass with the health-data consent, which pulled `tobacco` and `profile`: the untouched onboarding
+  // copies may now go up, or give way to the server's rows (tobacco: Hirao, #167 review; profile: RF-89, #272). What is
+  // queued goes with the next pass: a copy sent as an insert (`queued`), or the edits made on the profile copy applied
+  // to the account's row (`merged`). A merge changed the local row after the pull told the screens, so they read again.
+  const settleOnboardingCopies = async () => {
+    const tobaccoOutcome = await tobacco.settleOnboardingCopy()
+    const profileOutcome = pullTables.includes('profile') ? await profile.settleOnboardingCopy() : 'none'
+    if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
+    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged') scheduler.request('recordSaved')
+  }
+
   const run = async (): Promise<SyncRunResult> => {
     if (!client || !consentsOnly) throw new Error('No backend configured')
     const withHealth = await hasHealthConsent()
     const result = await eraseAware(withHealth ? client : consentsOnly)
-    // A complete pass pulled `tobacco`: now the untouched onboarding copy may go up, or give way to the server's row
-    // (Hirao, #167 review). A queued copy goes with the next pass.
-    if (withHealth && result.status === 'complete' && (await tobacco.settleOnboardingCopy()) === 'queued') {
-      scheduler.request('recordSaved')
-    }
+    if (withHealth && result.status === 'complete') await settleOnboardingCopies()
     return result
   }
 
@@ -754,6 +795,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     focus,
     focusDays,
     tobacco,
+    profile,
+    onRecordChanged,
     healthNumbers,
     healthNumberSettings,
     pullTables,

@@ -58,6 +58,7 @@ import {
   finishPendingWipe,
   mealLogSyncTables,
   onAnyTableChanged,
+  profileSyncTables,
   quitPlanSyncTables,
   readSyncedProvider,
   removeDeviceSettingsFrom,
@@ -340,7 +341,9 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
 
 // The weekly review's answers, periodic answers and focus (migration 6), in the same encrypted database. The three
 // repositories queue every change for sync in the same transaction; the review's local state stays on the phone.
-// A pull from another phone reloads the review and Home's focus card (both read the weekly review snapshot).
+// The typical day is written to the synced profile (RF-89): queued in the same transaction, and it asks for a pass.
+// A pull from another phone reloads the review and Home's focus card (both read the weekly review snapshot), and a pull
+// of the profile reloads the typical day.
 export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => {
   const sync = await openAppSync()
   const db = await openAppDatabase()
@@ -349,7 +352,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       weeklyAnswers: sync.weeklyAnswers,
       periodicAnswers: sync.periodicAnswers,
       focus: sync.focus,
-      state: createWeeklyReviewStateRepository(db),
+      state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
     },
     {
       now: () => new Date(),
@@ -357,7 +360,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       deviceId: sync.deviceId,
       onSaved: () => sync.request('recordSaved'),
       onEvent: (name) => void sync.recordEvent(name),
-      onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables),
+      onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
     },
   )
 }
@@ -413,15 +416,23 @@ const onAppHealthConsentChanged = (listener: () => void): (() => void) => {
   }
 }
 
+// The onboarding answers and the profile (RF-89). Every screen reads the profile through the answers; the store lays the
+// synced profile row over them, and a pull of the profile, a merge after the first pull or a health erase reads it
+// again. A profile answer queued for sync asks for a pass. In the phone-only build nothing syncs, and the row is the
+// one onboarding saved, so the answers read the same as before.
 export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
+  const sync = await openAppSync()
   const db = await openAppDatabase()
-  return createOnboardingStore(createOnboardingRepository(db), {
+  return createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
     consentPurpose: healthConsentPurpose,
     now: () => new Date(),
     newId: randomUUID,
     region: deviceRegion(),
     language: i18n.language,
     onHealthConsentChanged: onAppHealthConsentChanged,
+    profile: sync.profile,
+    // A health erase is already heard through `onAppHealthConsentChanged`; the reload reads the profile too.
+    onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
   })
 }
 

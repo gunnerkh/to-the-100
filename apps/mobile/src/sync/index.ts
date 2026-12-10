@@ -11,6 +11,7 @@ export {
   parkedEventName,
   parkedEvents,
   productEventNames,
+  profileSyncTables,
   quitPlanSyncTables,
   readBoundOwner,
   readSyncedProvider,
