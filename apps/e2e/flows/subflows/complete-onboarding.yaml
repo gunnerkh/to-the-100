@@ -43,10 +43,11 @@ appId: com.tothe100.app
     timeout: 5000
 - tapOn:
     id: onboarding.profile.skip
+# Declined consent goes from the profile straight to screen 8's no-consent state (T8: no screens 5-7, no check-in).
 - extendedWaitUntil:
     visible:
-      id: onboarding\.(tobacco|checkIn)
-    timeout: 5000
+      id: onboarding\.(tobacco|checkIn|firstScore\.notNow)
+    timeout: 10000
 - runFlow:
     when:
       visible:
@@ -66,21 +67,22 @@ appId: com.tothe100.app
           timeout: 5000
       - tapOn:
           id: onboarding.baseline.skip
+- runFlow:
+    when:
+      visible:
+        id: onboarding.checkIn
+    commands:
+      - tapOn:
+          id: onboarding.checkIn.skip
 - extendedWaitUntil:
     visible:
-      id: onboarding.checkIn
-    timeout: 5000
-- tapOn:
-    id: onboarding.checkIn.skip
-- extendedWaitUntil:
-    visible:
-      id: onboarding.firstScore.continue
+      id: onboarding.firstScore.notNow
     timeout: 10000
 - scrollUntilVisible:
     element:
-      id: onboarding.firstScore.continue
+      id: onboarding.firstScore.notNow
 - tapOn:
-    id: onboarding.firstScore.continue
+    id: onboarding.firstScore.notNow
 - extendedWaitUntil:
     visible:
       id: onboarding.rhythm

@@ -85,18 +85,30 @@
 - Reduced motion: no counting animation.
 - **Day 1's check-in (team decision T9):** the mood and drinks answered in Part 1 are saved as day 1's check-in answers, with the date they were given. They are not asked again that day; Home shows only the cards still unanswered ([daily check-in 4.2](daily-check-in.md#42-when-the-check-in-is-done)).
 - **Without health-data consent (team decision T8):** Part 1 is skipped: **no mood question** and no drinks question (both are health data). Part 2 shows no ring, no number and no "X of 11":
-  - Title: "Add your data to see your score"
-  - Body: "Your score needs your OK to use your health information. You can turn it on now, or later in Me."
-  - Primary: "Turn on health data" (opens the screen 3 consent block; consent needs the agree action, T4). After consent the user goes through screens 5-7, then the normal screen 8.
-  - Secondary: "Not now" goes to screen 9.
+  - Title: "Turn on health information to see your score"
+  - Body: "Your score needs your OK to use your health information. You can give it now, or later in Me."
+  - Primary: "Turn on health information" (opens the screen 3 consent block; consent needs the agree action, T4). After consent the user goes through screens 5-7, then the normal screen 8.
+  - Secondary: "Not now" goes to screen 9. It is a real secondary button, fully visible and the same size as the primary (same height and width, at least 48 pt, text at full contrast), with only a secondary style to tell them apart. It is never faint text or a small link (Dr. Fatima: declining must be as easy as agreeing).
   - No "What we know so far" and no first step (nothing is measured). Strings for Seima; health wording check by Dr. Fatima.
 
 ## Screen 9: Your rhythm and save your score
 - "When should we check in?" Morning (8:00) · Evening (20:00) · Pick a time.
 - "Weekly review day" Sat · Sun · Mon (default from local weekend).
+  - Under the day buttons, secondary text: "We'll remind you at {time} that day. You can change this in Me." (`onboarding.rhythm.reviewDayHelper`, **new**; `{time}` is the default 18:00 in the locale's time format). It tells people about the second reminder before the permission line below. Dr. Fatima asked for it (PR #245 review); Seima does AZ and JA.
 - "Lock the app?" toggle (Face ID / fingerprint / PIN).
-- Then the system notification permission, with the line above it: "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen."
-- **Save your score:** Continue with Apple · Continue with Google · Use email. Small text: "Your data is stored in the EU and encrypted."
+- Then the system notification permission, with the line above it: "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (`onboarding.rhythm.notificationsPrimer`; Dr. Fatima's approved line, team decision T-RS7, RF-10, 6 Dec 2026. It replaces "At most 1 gentle reminder a day…", which wasn't true: on review day the check-in and the weekly review reminders can both come. The scheduling doesn't change.)
+- **Save your score:** Continue with Apple · Continue with Google · Use email. Small text under the buttons: the storage line **for the user's market** (team decision T-RS8, RF-09, 6 Dec 2026; Dr. Fatima's [ruling 2.2](../compliance/review-sprint-rulings-2026-12-06.md#22-rf-09-storage-line-for-the-azerbaijan-market)):
+
+  | Market | Line | Key |
+  |---|---|---|
+  | Azerbaijan (`az`) | "Your data is encrypted." (signed by Dr. Fatima) | `onboarding.save.storageNoteAz` (**new**) |
+  | Every other market | "Your data is stored in the EU and encrypted." (unchanged) | `onboarding.save.storageNote` (exists) |
+
+  - **Choose by market, not by app language.** Use the same market the consent screen uses (`consentMarketFor(region)`, as in `ConsentStep`). Someone in Azerbaijan who reads the app in English or Japanese sees "Your data is encrypted." in that language, so the key needs EN, AZ and JA text.
+  - The Azerbaijan line names no place until counsel answers. Then it names the real place, and Dr. Fatima signs the new line (counsel, founder decision 30).
+  - "Stored in the EU" stays only while it is true for that market. Hirao confirms where each market's data is held, and that encryption holds on the phone and the server, before the first external build. If a market's data is not in the EU, that market gets its own line too.
+  - Same size, place and style for both lines. Nothing else on the screen changes.
+  - Seima writes the AZ and JA text (for AZ, the current line without the place, for example "Məlumatlarınız şifrələnmiş şəkildə saxlanılır."); Dr. Fatima checks it. Test ID (**new**, the line has none today): `onboarding.save.storage` on whichever line shows (not the key's name: a test ID may not equal a translation key, e2e 3). Malik's check: Azerbaijan market with the app in English shows "Your data is encrypted."; any other market shows the EU line.
 - After sign-in: land on Home. **No free-month offer or paywall appears after sign-in** (founder decision 26). The store's 1-month trial is offered only where the paywall opens ([paywall 3](paywall.md#3-when-the-paywall-appears)).
 
 ## Later in the app (not onboarding)
@@ -119,7 +131,7 @@ Drop-off per screen; time to first score; share completing screen 3 consent; sha
 
 > **Kataoka, 29 Nov 2026: second round**
 > - **T7. In-app language first:** the language the user picks in the app wins over the phone's language; the choice is offered on screen 1 and kept in Me → Language and units. iOS has no Azerbaijani system language, so following the phone alone would lock many Azerbaijani users out of Azerbaijani. Sulaman: `apps/mobile/src/i18n.ts` reads the saved choice before the device language; Malik: the language flows in `docs/qa/e2e.md` switch language in the app.
-> - **T8. Screen 8 without consent:** no mood or drinks question, and "Add your data to see your score" with "Turn on health data" and "Not now" instead of the reveal. Mood and drinks are health data, and without consent there is no score to show them in. Closes the open point from the first round (Halimat, Dr. Fatima).
+> - **T8. Screen 8 without consent:** no mood or drinks question, and "Turn on health information to see your score" with "Turn on health information" and "Not now" instead of the reveal. Mood and drinks are health data, and without consent there is no score to show them in. Closes the open point from the first round (Halimat, Dr. Fatima).
 
 > **Founder decision 35, 29 Nov 2026: "Why we ask" texts.** Dr. Fatima's English wording for tobacco and alcohol (screens 5 and 6 above, [crisis and paywall review 6.3](../compliance/crisis-and-paywall-review.md)) replaces the texts in the app now. Order: Seima puts the English into `en.ts` and localises AZ and JA (native review batch 2 rows 90 and 110), then Dr. Fatima re-checks AZ and JA before the native reviewers see them.
 

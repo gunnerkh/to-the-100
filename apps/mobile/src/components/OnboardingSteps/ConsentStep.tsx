@@ -1,9 +1,12 @@
 import { healthConnectInstallUrl } from '@tothe100/platform-health'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { consentCheckboxKeys, consentMarketFor, spacing } from '../../consts'
 import { useHealthConnection, useOnboarding, useOnboardingNavigation } from '../../hooks'
+import type { ConsentDecision } from '../../onboardingAnswers'
+import { lateConsentParam, stepAfterLateConsent, stepPaths } from '../../onboardingFlow'
 import {
   AppText,
   ConsentCheckbox,
@@ -20,8 +23,26 @@ import {
 // (Kataoka, 29 Nov). Health is opened only after the consent row is stored.
 export const ConsentStep = () => {
   const { t } = useTranslation()
-  const { healthConsent, services, recordHealthConsent } = useOnboarding()
-  const { goNext, goNextWith } = useOnboardingNavigation('consent')
+  const { healthConsent, services, recordHealthConsent, goToStep } = useOnboarding()
+  const { goNextWith, goTo } = useOnboardingNavigation('consent')
+  const router = useRouter()
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>()
+  // Opened again from screen 8 without consent (T8): a "yes" goes on to screens 5-7, a "no" back to screen 8.
+  const isLateConsent = returnTo === lateConsentParam.returnTo
+  const goOn = (decision: ConsentDecision | null) => {
+    if (!isLateConsent) {
+      goNextWith(decision)
+      return
+    }
+    const target = stepAfterLateConsent(decision)
+    if (target !== 'firstScore') {
+      goTo(target)
+      return
+    }
+    goToStep(target)
+    if (router.canGoBack()) router.back()
+    else router.replace(stepPaths[target])
+  }
   const { phase, connect } = useHealthConnection()
   // Never pre-ticked; it shows ticked only if the user gave consent before and came back.
   const [isTicked, setIsTicked] = useState(healthConsent === 'granted')
@@ -53,7 +74,7 @@ export const ConsentStep = () => {
       return
     }
     if (!(await storeDecision(true))) return
-    if ((await connect()) === 'continue') goNextWith('granted')
+    if ((await connect()) === 'continue') goOn('granted')
   }
 
   const onNotNow = async () => {
@@ -61,7 +82,7 @@ export const ConsentStep = () => {
   }
 
   const continueButton = (
-    <PrimaryButton label={t('common.continue')} onPress={goNext} testID="onboarding.consent.continue" />
+    <PrimaryButton label={t('common.continue')} onPress={() => goOn(healthConsent)} testID="onboarding.consent.continue" />
   )
 
   if (phase === 'notInstalled') {
@@ -75,7 +96,7 @@ export const ConsentStep = () => {
             <PrimaryButton label={t('onboarding.consent.openPlayStore')} onPress={() => void services.openUrl(healthConnectInstallUrl)}
               testID="onboarding.consent.openPlayStore"
             />
-            <SecondaryButton label={t('common.skip')} onPress={goNext} testID="onboarding.consent.skipInstall" />
+            <SecondaryButton label={t('common.skip')} onPress={() => goOn(healthConsent)} testID="onboarding.consent.skipInstall" />
           </>
         }
       >

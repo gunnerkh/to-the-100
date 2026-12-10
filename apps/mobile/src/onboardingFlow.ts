@@ -34,9 +34,13 @@ export type OnboardingStep = (typeof onboardingSteps)[number]
 // consent they are not asked during onboarding; they come back later, after consent (Kataoka, 29 Nov).
 const healthQuestionSteps: readonly OnboardingStep[] = ['tobacco', 'alcohol', 'baseline']
 
+// Without the consent screen 8 skips its Part 1 too (T8, Dr. Fatima on #253): the mood question is health data, and
+// under T9 it would be day 1's check-in. A late "yes" on screen 3 brings it back after screens 5-7.
+const stepsLeftOutWithoutConsent: readonly OnboardingStep[] = [...healthQuestionSteps, 'checkIn']
+
 // The steps this user goes through. Before the consent decision every step is still ahead.
 export const activeSteps = (healthConsent: ConsentDecision | null): readonly OnboardingStep[] =>
-  healthConsent === 'declined' ? onboardingSteps.filter((step) => !healthQuestionSteps.includes(step)) : onboardingSteps
+  healthConsent === 'declined' ? onboardingSteps.filter((step) => !stepsLeftOutWithoutConsent.includes(step)) : onboardingSteps
 
 // The progress bar counts each pair as one step: check-in with its score reveal, rhythm with save.
 const progressGroup: Record<OnboardingStep, string> = {
@@ -78,6 +82,13 @@ export const stepPaths = {
   rhythm: '/onboarding/rhythm',
   save: '/onboarding/save',
 } as const satisfies Record<OnboardingStep, string>
+
+// Screen 8 without consent (team decision T8): "Turn on health information" opens screen 3 again with this param. A "yes"
+// then goes on to screens 5-7 and back to screen 8 with a score; a "no" goes straight back to screen 8.
+export const lateConsentParam = { returnTo: 'firstScore' } as const
+
+export const stepAfterLateConsent = (decision: ConsentDecision | null): OnboardingStep =>
+  decision === 'granted' ? (healthQuestionSteps[0] ?? 'checkIn') : 'firstScore'
 
 // "I already have an account" opens sign-in. It sits outside the numbered flow (Kataoka, 29 Nov).
 export const signInPath = '/onboarding/sign-in'
@@ -165,11 +176,13 @@ export const setAlcohol = (answers: OnboardingAnswers, alcohol: AlcoholAnswer | 
   checkIn: alcohol === 'yes' ? answers.checkIn : { ...answers.checkIn, drinksToday: null },
 })
 
-// Without the health-data consent nothing from screens 5-7 is kept (compliance 3.3, Kataoka 29 Nov).
+// Without the health-data consent nothing from screens 5-7 is kept (compliance 3.3, Kataoka 29 Nov), and no
+// check-in answer either (T8: Part 1 of screen 8 is not asked).
 export const withoutHealthAnswers = (answers: OnboardingAnswers): OnboardingAnswers => ({
   ...setAlcohol(answers, null),
   tobacco: emptyTobacco,
   baseline: emptyBaseline,
+  checkIn: emptyCheckIn,
 })
 
 // Health data is read only after the health-data consent and a connection attempt (compliance 3.3).
