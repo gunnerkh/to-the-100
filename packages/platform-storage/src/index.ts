@@ -17,6 +17,7 @@ export {
   consentSyncTable,
   createConsentSyncRepository,
   healthConsentPurpose,
+  productImprovementConsentPurpose,
   toConsentSyncRecord,
 } from './consents'
 export type { ConsentSyncRepository, WithdrawHealthConsentInput } from './consents'
@@ -27,6 +28,7 @@ export {
   createHealthEraseStore,
   eraseHealthData,
   healthEraseStateKeys,
+  healthRevealingEventNames,
   localHealthTables,
   localTableClasses,
   runPendingVacuum,

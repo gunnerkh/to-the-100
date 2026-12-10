@@ -3,13 +3,17 @@
  */
 import type { AuthService } from '@tothe100/platform-auth'
 import {
+  createHealthEraseStore,
   createOnboardingRepository,
   createSyncOutboxRepository,
   createSyncStateRepository,
   createUserSettingsRepository,
   createWeeklyReviewStateRepository,
+  healthRevealingEventNames,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { countUnsyncedChanges, type RpcCaller } from '@tothe100/platform-sync'
 import { createMealLogStore } from '../mealLogStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
@@ -22,10 +26,12 @@ import {
   onAnyTableChanged,
   parkedEventName,
   parkedEvents,
+  productEventNames,
   readSyncedProvider,
   weeklyReviewSyncTables,
   type AppSyncDependencies,
 } from './appSync'
+import { carriedHealthEraseKey } from './carriedHealthErase'
 import { wipePendingKey } from './localDataWipe'
 import { toCheckInSyncRecord, toConsentSyncRecord, toUserSettingsSyncRecord } from './syncAdapters'
 import { openTestDatabase } from './testDatabase'
@@ -452,6 +458,104 @@ describe('createAppSync', () => {
   })
 })
 
+describe('product events (RF-22)', () => {
+  // recordEvent asks the scheduler for a pass; stop each sync so no timer outlives the test.
+  const opened: Awaited<ReturnType<typeof open>>[] = []
+  // Bound to the signed-in account first (fakeAuth's user-1), as after the first sync: events need an account.
+  const openTracked = async (overrides: Partial<AppSyncDependencies> = {}, { bound = true } = {}) => {
+    const sync = await open(overrides)
+    opened.push(sync)
+    if (bound) await sync.accountBinding()
+    return sync
+  }
+  afterEach(() => {
+    opened.splice(0).forEach((sync) => sync.stop())
+  })
+  const queuedEvents = async () => (await createSyncOutboxRepository(db).peek(50)).filter((entry) => entry.table === 'events')
+
+  it('queues a named event with the consent: name, time, app version and device only', async () => {
+    const sync = await openTracked({ allowsProductEvents: async () => true })
+    await sync.recordEvent('checkin_completed')
+
+    const events = await queuedEvents()
+    expect(events).toHaveLength(1)
+    expect(Object.keys(events[0]?.record ?? {}).sort()).toEqual(['appVersion', 'deleted', 'deviceId', 'id', 'name', 'occurredAt', 'updatedAt'])
+    expect(events[0]?.record).toMatchObject({ name: 'checkin_completed', occurredAt: now().toISOString(), deviceId: sync.deviceId })
+  })
+
+  it('queues nothing without the product-improvement consent', async () => {
+    const sync = await openTracked()
+    for (const name of productEventNames) await sync.recordEvent(name)
+    expect(await queuedEvents()).toEqual([])
+  })
+
+  it('queues nothing before the database belongs to an account; first_score_seen is not marked as sent then', async () => {
+    const signedOut = await openTracked({ backend: { auth: fakeAuth(null), rpc: fakeRpc().rpc }, allowsProductEvents: async () => true }, { bound: false })
+    await signedOut.recordEvent('first_score_seen')
+    await signedOut.recordEvent('checkin_completed')
+    expect(await queuedEvents()).toEqual([])
+
+    // Signed in and bound later: the screen-8 reveal before sign-in did not use up the once-per-install event.
+    const signedIn = await openTracked({ allowsProductEvents: async () => true })
+    await signedIn.recordEvent('first_score_seen')
+    expect((await queuedEvents()).map((entry) => entry.record.name)).toEqual(['first_score_seen'])
+  })
+
+  it('a bound account signed out still queues (the events go with the owner\'s next session)', async () => {
+    const auth = fakeAuth()
+    const sync = await openTracked({ backend: { auth, rpc: fakeRpc().rpc }, allowsProductEvents: async () => true })
+    auth.setUser(null)
+    await sync.recordEvent('focus_day_counted')
+    expect(await queuedEvents()).toHaveLength(1)
+  })
+
+  it('a health-revealing event needs the health-data consent too: product consent on, health off queues nothing', async () => {
+    const sync = await openTracked({ allowsProductEvents: async () => true, hasHealthConsent: async () => false })
+    for (const name of productEventNames) await sync.recordEvent(name)
+    expect(await queuedEvents()).toEqual([])
+    // The once-per-install mark is not used up by a refused first_score_seen.
+    expect(await createSyncStateRepository(db).get('event.sent.first_score_seen')).toBeNull()
+  })
+
+  it('sends first_score_seen at most once per install; the others every time', async () => {
+    const sync = await openTracked({ allowsProductEvents: async () => true })
+    await sync.recordEvent('first_score_seen')
+    await sync.recordEvent('first_score_seen')
+    await sync.recordEvent('focus_day_counted')
+    await sync.recordEvent('focus_day_counted')
+    expect((await queuedEvents()).map((entry) => entry.record.name)).toEqual(['first_score_seen', 'focus_day_counted', 'focus_day_counted'])
+  })
+
+  it('never throws: a failed consent read loses the event, not the save', async () => {
+    const sync = await openTracked({
+      allowsProductEvents: async () => {
+        throw new Error('database closed')
+      },
+    })
+    await expect(sync.recordEvent('weekly_review_completed')).resolves.toBeUndefined()
+  })
+
+  it("Hirao's condition: an events push carries the phone's health epoch", async () => {
+    const server = fakeRpc()
+    const sync = await openTracked({ backend: { auth: fakeAuth(), rpc: server.rpc }, allowsProductEvents: async () => true })
+    await sync.recordEvent('checkin_completed')
+    await sync.syncNow()
+    const eventPush = server.pushes.find((push) => push.p_table === 'events') as (PushArgs & { p_health_epoch?: number }) | undefined
+    expect(eventPush?.p_health_epoch).toBe(0)
+    expect(eventPush?.p_records[0]?.record).toMatchObject({ name: 'checkin_completed' })
+  })
+
+  it('the names match the server allow-list and platform-storage, and all five are dropped by the health erase', () => {
+    const migration = readFileSync(
+      join(__dirname, '../../../backend/supabase/migrations/20261220100000_events_allow_list.sql'),
+      'utf8',
+    )
+    const seeded = [...migration.matchAll(/\('([a-z_]+)', (true|false), '/g)].map(([, name, reveals]) => ({ name, reveals }))
+    for (const name of productEventNames) expect(seeded).toContainEqual({ name, reveals: 'true' })
+    expect([...healthRevealingEventNames].sort()).toEqual([...productEventNames].sort())
+  })
+})
+
 describe('toCheckInSyncRecord', () => {
   it('keeps the wire fields and drops anything else', () => {
     expect(
@@ -663,7 +767,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0 })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: false })
     expect(server.pushes).toHaveLength(1)
   })
 
@@ -672,7 +776,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc } })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0 })
+    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, healthErasePending: false })
   })
 
   it('stops waiting for the last pass after the limit', async () => {
@@ -680,7 +784,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc }, signOutSyncLimitMs: 20 })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0 })
+    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, healthErasePending: false })
   })
 
   it('counts parked changes as stuck and meal logs (food days) as pending, not product events', async () => {
@@ -701,7 +805,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const outbox = createSyncOutboxRepository(db)
     await outbox.park((await outbox.peek(100)).map(({ table, id }) => ({ table, id })))
 
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 1 })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 1, healthErasePending: false })
   })
 
   it('counts live rows of a table listed as not syncing yet as stuck (none today: food days sync since #65)', async () => {
@@ -810,5 +914,135 @@ describe('boundInvoke', () => {
     await caller('account-deletion-status', { receipt: 'r' })
     expect(invoke).toHaveBeenCalledTimes(1)
     expect(anonInvoke).toHaveBeenCalledTimes(1)
+  })
+})
+
+// The offline-erase gap (F15 E2): "Delete my health information" offline, then sign out. The wipe deletes the database
+// and its pending flag, so the erase is carried in secure storage to the next sign-in of that account on this phone.
+describe('a health delete that has not reached the server at sign-out', () => {
+  // Offline until `goOnline`. Online, the erase answers epoch 2 and every pull is empty; every call is recorded.
+  const eraseServer = () => {
+    let isOnline = false
+    const calls: string[] = []
+    const rpc: RpcCaller = jest.fn(async (fn, args) => {
+      calls.push(fn === 'sync_pull' || fn === 'sync_push' ? `${fn}:${String(args.p_table)}` : fn)
+      if (!isOnline) throw new TypeError('Network request failed')
+      if (fn === 'erase_my_health_data') return { data: 2, error: null }
+      if (fn === 'health_erase_status') return { data: [{ epoch: 2, erased_at: '2026-11-30T10:00:00.000Z' }], error: null }
+      if (fn === 'sync_push') {
+        const push = args as unknown as PushArgs
+        return { data: { accepted: push.p_records.map(({ record }) => ({ ...record, updated_at: '2026-11-30T10:00:01.000000+00:00' })) }, error: null }
+      }
+      return { data: { records: [], next_cursor: null, has_more: false }, error: null }
+    })
+    return {
+      rpc,
+      calls,
+      goOnline: () => {
+        isOnline = true
+      },
+    }
+  }
+
+  const wipeSteps = (marker: ReturnType<typeof memoryMarker>) => ({
+    marker,
+    deleteDatabase: async () => undefined,
+    cancelNotifications: async () => undefined,
+    removeDeviceSettings: async () => undefined,
+  })
+
+  const carried = (marker: ReturnType<typeof memoryMarker>) => JSON.parse(marker.items.get(carriedHealthEraseKey) ?? '[]')
+
+  it('sign-out says the delete is still pending, and no longer once the pass got it to the server', async () => {
+    const server = eraseServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    expect((await sync.deleteHealthData()).server).toBe('pending')
+
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: true })
+    server.goOnline()
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: false })
+    expect(server.calls.filter((call) => call === 'erase_my_health_data')).toHaveLength(3)
+  })
+
+  it('the wipe keeps it for the account; the next sign-in deletes the server copy before anything is pulled', async () => {
+    const marker = memoryMarker()
+    const server = eraseServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, localData: wipeSteps(marker) })
+    await sync.deleteHealthData()
+    await sync.wipe()
+    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString() }])
+
+    // Signed in again on this phone, with a new database, still offline: nothing syncs, nothing is pulled.
+    db = await openTestDatabase()
+    server.calls.length = 0
+    const again = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, localData: wipeSteps(marker) })
+    await expect(again.syncNow()).rejects.toThrow('The server health erase is still pending')
+    expect(server.calls).toEqual(['erase_my_health_data'])
+    expect(await createHealthEraseStore(db).getState()).toEqual({ healthEpoch: 0, serverErasePending: true, healthImportSince: now().toISOString() })
+    expect(carried(marker)).toEqual([])
+
+    // Online: the server copy goes first, then the pass runs.
+    server.goOnline()
+    server.calls.length = 0
+    await again.syncNow()
+    expect(server.calls.slice(0, 3)).toEqual(['erase_my_health_data', 'health_erase_status', 'sync_pull:user_settings'])
+    expect(await createHealthEraseStore(db).getState()).toMatchObject({ healthEpoch: 2, serverErasePending: false })
+  })
+
+  it('another account signing in on this phone leaves it for its own account', async () => {
+    const marker = memoryMarker()
+    marker.items.set(carriedHealthEraseKey, JSON.stringify([{ owner: 'user-1', at: now().toISOString() }]))
+    const server = eraseServer()
+    server.goOnline()
+    const other = await open({ backend: { auth: fakeAuth('user-2'), rpc: server.rpc }, localData: wipeSteps(marker) })
+
+    await other.syncNow()
+    expect(server.calls).not.toContain('erase_my_health_data')
+    expect(await createHealthEraseStore(db).getState()).toMatchObject({ serverErasePending: false })
+    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString() }])
+  })
+
+  it('the mismatch delete keeps it for the earlier account; a delete with nothing pending keeps nothing', async () => {
+    const marker = memoryMarker()
+    const auth = fakeAuth()
+    const sync = await open({ backend: { auth, rpc: eraseServer().rpc }, localData: wipeSteps(marker) })
+    await sync.deleteHealthData()
+    auth.setUser('user-2')
+    await sync.wipe('keepSession')
+    expect(carried(marker)).toEqual([{ owner: 'user-1', at: now().toISOString() }])
+
+    db = await openTestDatabase()
+    const fresh = memoryMarker()
+    const online = eraseServer()
+    online.goOnline()
+    const quiet = await open({ backend: { auth: fakeAuth(), rpc: online.rpc }, localData: wipeSteps(fresh) })
+    expect((await quiet.deleteHealthData()).server).toBe('erased')
+    await quiet.wipe()
+    expect(fresh.items.has(carriedHealthEraseKey)).toBe(false)
+  })
+
+  it('"Delete my account" drops it for that account only', async () => {
+    const marker = memoryMarker()
+    marker.items.set(
+      carriedHealthEraseKey,
+      JSON.stringify([
+        { owner: 'user-1', at: now().toISOString() },
+        { owner: 'user-9', at: now().toISOString() },
+      ]),
+    )
+    const server = eraseServer()
+    server.goOnline()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, localData: wipeSteps(marker) })
+    // Bound to user-1 with its erase back on the database; then the account goes.
+    await sync.syncNow()
+    marker.items.set(
+      carriedHealthEraseKey,
+      JSON.stringify([
+        { owner: 'user-1', at: now().toISOString() },
+        { owner: 'user-9', at: now().toISOString() },
+      ]),
+    )
+    await sync.wipe('deleteAccount')
+    expect(carried(marker)).toEqual([{ owner: 'user-9', at: now().toISOString() }])
   })
 })

@@ -15,6 +15,7 @@ import {
   createUserSettingsRepository,
   createWeeklyAnswersRepository,
   createHealthEraseStore,
+  healthRevealingEventNames,
   localHealthTables,
   readSyncedProvider,
   runPendingVacuum,
@@ -69,6 +70,7 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
+import { carryHealthErase, dropCarriedHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
 import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
@@ -100,6 +102,32 @@ export const appPullTables: readonly SyncTable[] = [
 export const localOnlyRecordTables: readonly string[] = []
 
 export const parkedEventName = 'sync_change_parked'
+
+/**
+ * The product events the app sends (RF-22, Hirao's names; server allow-list `private.event_names`, RF-18). Each is a
+ * name and a time only: no table, value, score or answer. All five show the person stored health data, so "Delete my
+ * health information" drops them from the outbox (platform-storage `healthRevealingEventNames`) and the server refuses
+ * them from a push with an old health epoch. Every push carries the epoch (`createSupabaseTransport`'s `healthEpoch`).
+ * `reading_saved` has no caller yet: health number entry is not in the app.
+ */
+export const productEventNames = ['first_score_seen', 'checkin_completed', 'weekly_review_completed', 'focus_day_counted', 'reading_saved'] as const
+
+export type ProductEventName = (typeof productEventNames)[number]
+
+const healthRevealingEvents: ReadonlySet<string> = new Set(healthRevealingEventNames)
+
+/** Sent at most once per install (a sync_state mark), however often the screen is shown. */
+const onceEvents: ReadonlySet<ProductEventName> = new Set(['first_score_seen'])
+
+const eventSentKey = (name: ProductEventName) => `event.sent.${name}`
+
+const eventRecord = (
+  name: string,
+  { newId, now, appVersion, deviceId }: Pick<AppSyncDependencies, 'newId' | 'now' | 'appVersion'> & { deviceId: string },
+) => {
+  const at = now().toISOString()
+  return { id: newId(), updatedAt: at, deleted: false, deviceId, name, occurredAt: at, appVersion: appVersion.slice(0, 16) }
+}
 
 /** What the weekly review and Home's focus card show: a pull of any of these reloads them. */
 export const weeklyReviewSyncTables: readonly SyncTable[] = ['weekly_answers', 'periodic_answers', 'focus', 'focus_days']
@@ -183,9 +211,12 @@ export type AppSyncDependencies = {
  */
 export type AccountBinding = AccountBindingResult
 
-/** What the sign-out screen needs after the last pass: how many changes would be lost (parked ones included). */
-/** The sign-out and mismatch warnings' two counts (architecture 5.3.3, decided 4 Dec, item 2; platform-sync). */
-export type SignOutCheck = UnsyncedChanges
+/**
+ * What the sign-out screen needs after the last pass: the warnings' two counts (architecture 5.3.3, decided 4 Dec,
+ * item 2; platform-sync), and whether a "Delete my health information" still has to reach the server (F15 E2). The
+ * wipe carries that erase to the next sign-in on this phone (`carriedHealthErase.ts`).
+ */
+export type SignOutCheck = UnsyncedChanges & { healthErasePending: boolean }
 
 /**
  * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
@@ -295,6 +326,13 @@ export type AppSync = {
   healthImportFloor: () => Promise<HealthImportFloor>
   /** Called after the phone's health data was erased (here, or following another phone). Returns an unsubscribe. */
   onHealthErased: (listener: () => void) => () => void
+  /**
+   * Queues a product event (RF-22) and asks for a pass, only when (Dr. Fatima, RF-22 review): the database belongs to
+   * an account (nothing is queued before sign-in, so `first_score_seen` on onboarding screen 8 is dropped and not
+   * marked as sent), the product-improvement consent is granted, and, for a health-revealing name (all five today),
+   * the health-data consent is granted too. Never throws: a lost event must not fail the save that caused it.
+   */
+  recordEvent: (name: ProductEventName) => Promise<void>
 }
 
 const unparkedVersionKey = 'unparkedForVersion'
@@ -388,20 +426,8 @@ const withinLimit = async <T>(task: Promise<T>, limitMs: number): Promise<T | ty
  */
 export const parkedEvents = (
   parked: readonly PushRejection[],
-  { newId, now, appVersion, deviceId }: Pick<AppSyncDependencies, 'newId' | 'now' | 'appVersion'> & { deviceId: string },
-) =>
-  parked.map(() => {
-    const at = now().toISOString()
-    return {
-      id: newId(),
-      updatedAt: at,
-      deleted: false,
-      deviceId,
-      name: parkedEventName,
-      occurredAt: at,
-      appVersion: appVersion.slice(0, 16),
-    }
-  })
+  deps: Pick<AppSyncDependencies, 'newId' | 'now' | 'appVersion'> & { deviceId: string },
+) => parked.map(() => eventRecord(parkedEventName, deps))
 
 const noEdgeFunctions: EdgeFunctionCaller = async () => {
   throw new Error('No edge function caller configured')
@@ -498,10 +524,36 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       })
     : null
 
+  // A health erase this account signed out with before it reached the server (`carriedHealthErase.ts`) goes back on
+  // this database as pending, once per account and app start, before any pass can pull: the erase-aware pass then
+  // deletes the server copy first, and the Health import floor keeps the erase time.
+  let carriedCheck: { userId: string; done: Promise<void> } | null = null
+  const restoreCarriedErase = (userId: string): Promise<void> => {
+    const marker = localData?.marker
+    if (!marker) return Promise.resolve()
+    if (carriedCheck?.userId !== userId) {
+      const done = (async () => {
+        const carried = await readCarriedHealthErase(marker, userId, now())
+        if (!carried) return
+        await eraseLocal.erase({ at: carried.at, serverErasePending: true })
+        await dropCarriedHealthErase(marker, userId, now())
+      })()
+      // A failed read or erase is tried again by the next call.
+      done.catch(() => {
+        if (carriedCheck?.done === done) carriedCheck = null
+      })
+      carriedCheck = { userId, done }
+    }
+    return carriedCheck.done
+  }
+
   const accountBinding = async (): Promise<AccountBinding | 'signedOut'> => {
     const snapshot = backend ? await backend.auth.current() : null
+    if (!snapshot?.userId) return 'signedOut'
     // Binds an unowned database to the user and keeps how they signed in, in one transaction (platform-storage).
-    return snapshot?.userId ? bindAccount(db, snapshot.userId, snapshot.signInMethod) : 'signedOut'
+    const binding = await bindAccount(db, snapshot.userId, snapshot.signInMethod)
+    if (binding !== 'otherAccount') await restoreCarriedErase(snapshot.userId)
+    return binding
   }
 
   // A database that belongs to an account has a server copy, signed in or not: its erase stays pending until the
@@ -590,6 +642,22 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     return (await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0
   }
 
+  const recordEvent = async (name: ProductEventName): Promise<void> => {
+    try {
+      if ((await state.get(syncedUserKey)) === null) return
+      if (!(await allowsProductEvents())) return
+      if (healthRevealingEvents.has(name) && !(await hasHealthConsent())) return
+      if (onceEvents.has(name)) {
+        if ((await state.get(eventSentKey(name))) !== null) return
+        await state.set(eventSentKey(name), now().toISOString())
+      }
+      await outbox.enqueue('events', eventRecord(name, { newId, now, appVersion, deviceId }), 'insert')
+      scheduler.request('recordSaved')
+    } catch {
+      // Product events are best effort.
+    }
+  }
+
   const recordParked = async (result: SyncRunResult) => {
     if (result.parked.length === 0 || !(await allowsProductEvents())) return
     for (const event of parkedEvents(result.parked, { newId, now, appVersion, deviceId })) {
@@ -636,8 +704,26 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     stopAuth?.()
   }
 
+  // Before the database goes: a sign-out (or the mismatch delete) keeps a pending health erase for the database's
+  // owner; an account deletion has nothing left to erase, so it drops one. A retry after a half-done wipe may find
+  // the database gone: the first attempt already did this.
+  const keepPendingErase = async (marker: PendingWipeSteps['marker'], mode: WipeMode) => {
+    let owner: string | null
+    let erase: { serverErasePending: boolean; healthImportSince: string | null }
+    try {
+      owner = await state.get(syncedUserKey)
+      erase = await eraseStore.getState()
+    } catch {
+      return
+    }
+    if (owner === null) return
+    if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner, now())
+    else if (erase.serverErasePending) await carryHealthErase(marker, { owner, at: erase.healthImportSince ?? now().toISOString() }, now())
+  }
+
   const wipe = async (mode: WipeMode = 'signOut') => {
     if (!localData) throw new Error('No local data wipe configured')
+    await keepPendingErase(localData.marker, mode)
     await runLocalDataWipe(
       {
         ...localData,
@@ -688,7 +774,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         trackedSyncNow().catch(() => undefined),
         signOutSyncLimitMs,
       )
-      return countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
+      const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
+      return { ...changes, healthErasePending: (await eraseStore.getState()).serverErasePending }
     },
     wipe,
     deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),
@@ -728,6 +815,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     },
     exportSources,
     healthImportFloor,
+    recordEvent,
     onHealthErased: (listener) => {
       healthErasedListeners.add(listener)
       return () => {

@@ -1712,6 +1712,13 @@ export const en = {
   // when `sync_state.syncedProvider` is known.
   account: {
     signOutRow: 'Sign out',
+    // Sign-in outside onboarding (RF-29, architecture 5.3.3): Me while signed out, the mismatch screen, a lost session.
+    // TODO(Halimat): confirm the English (the screen reuses onboarding's title and buttons); then Seima for AZ/JA.
+    signInRow: 'Sign in',
+    signIn: {
+      body: 'Sign in to back up your information and keep it the same on your phones.',
+      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+    },
     signOut: {
       title: 'Sign out on this phone?',
       body: 'Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen.',
@@ -1737,6 +1744,13 @@ export const en = {
       retry: 'Try again',
       confirm: 'Sign out anyway',
       cancel: 'Cancel',
+    },
+    // Sign-out with a health delete not yet on the server (F15 E2). Body: Dr. Fatima's wording (review on #261).
+    // TODO(Halimat): new state of the sign-out screen; polish the wording if needed; buttons reuse account.unsynced.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
     },
     mismatch: {
       title: 'This phone has information from another account',

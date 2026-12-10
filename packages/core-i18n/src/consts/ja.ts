@@ -1668,6 +1668,12 @@ export const ja: TranslationResource = {
   // No plural forms in JA: one `other` branch; 「その変更」 covers one and many.
   account: {
     signOutRow: 'ログアウト',
+    // TODO(Seima): English left for translation (RF-29, sign-in outside onboarding); Halimat confirms the English first.
+    signInRow: 'Sign in',
+    signIn: {
+      body: 'Sign in to back up your information and keep it the same on your phones.',
+      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+    },
     signOut: {
       title: 'このスマートフォンでログアウトしますか？',
       body: 'アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。',
@@ -1693,6 +1699,13 @@ export const ja: TranslationResource = {
       retry: 'もう一度試す',
       confirm: 'それでもログアウトする',
       cancel: 'キャンセル',
+    },
+    // TODO(Seima): English left for translation (sign-out with a health delete not yet on the server; body is
+    // Dr. Fatima's wording from #261); then her AZ/JA check.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
     },
     mismatch: {
       title: 'このスマートフォンに、別のアカウントの情報があります',

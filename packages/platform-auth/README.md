@@ -4,7 +4,8 @@ Sign-in on Supabase Auth (architecture 8) and the backend client the app uses fo
 
 | Export | What it does |
 |---|---|
-| `createBackendClient({ url, anonKey, storage })` | The Supabase client for one regional project. Session persisted to `storage`, no URL session detection (no magic-link deep links in v1). |
+| `createBackendClient({ url, anonKey, storage })` | The Supabase client for one regional project. Session persisted to `storage`, no URL session detection (no magic-link deep links in v1). Every request is aborted after 30 s without an answer (`requestTimeout` to change it), so a backend that stops answering fails the request (sync retries it, sign-in answers `failed`) instead of holding the app. |
+| `withRequestTimeout(fetch, { timeoutMs, onTimeout })` | The fetch wrapper behind that limit. The limit runs until the response headers arrive; the caller's own signal still works. `onTimeout` gets the method and URL path only. |
 | `readBackendConfig(url, anonKey)` | `null` when either is missing: the build has no backend, so sign-in is "unavailable" and nothing syncs. |
 | `createAuthService(client.auth, { nativeProviders })` | `sendEmailCode`, `verifyEmailCode`, `signInWithProvider`, `hasProvider`, `current`, `onChange`, `signOut`. Results are plain codes. `signOut` signs out on this phone only (`scope: 'local'`), works offline, and throws only if the session is still stored. |
 | `createChunkedSessionStorage(store)` | Session storage in chunks of 1800 characters (expo-secure-store warns above 2048 bytes). A missing chunk reads as signed out. |

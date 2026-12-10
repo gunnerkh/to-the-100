@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { WeeklyReviewScreen, type ReviewExit } from '../components'
 import { useCheckIn } from '../hooks'
+import { notBuiltHref } from '../notBuiltTarget'
 
 // The weekly review, pushed from Home's review card or Progress. `?mode=edit` is "Change answers" (section 11).
 const WeeklyReviewRoute = () => {
@@ -24,7 +25,7 @@ const WeeklyReviewRoute = () => {
       onClose={close}
       onNeedHelp={() => router.push('/need-help')}
       onOpenQuitPlan={() => router.push('/quit-plan/date')}
-      onOpenPaywall={() => router.push({ pathname: '/not-built', params: { target: 'paywall' } })}
+      onOpenPaywall={() => router.push(notBuiltHref('paywall'))}
     />
   )
 }

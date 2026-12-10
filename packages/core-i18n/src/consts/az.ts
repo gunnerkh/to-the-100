@@ -1668,6 +1668,12 @@ export const az: TranslationResource = {
   // {healthApp} bare (G86): "{healthApp} tətbiqində". No suffix on `#` or on a closing "}}".
   account: {
     signOutRow: 'Hesabdan çıxın',
+    // TODO(Seima): English left for translation (RF-29, sign-in outside onboarding); Halimat confirms the English first.
+    signInRow: 'Sign in',
+    signIn: {
+      body: 'Sign in to back up your information and keep it the same on your phones.',
+      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+    },
     signOut: {
       title: 'Bu telefonda hesabdan çıxmaq istəyirsiniz?',
       body: 'Hesabınızdakı hər şey serverlərimizdə qalır və yenidən daxil olanda bu telefona qayıdır. Tətbiq isə məlumatlarınızı bu telefondan çıxarır və ilk dəfə açdığınız kimi yenidən başlayır.',
@@ -1693,6 +1699,13 @@ export const az: TranslationResource = {
       retry: 'Yenidən cəhd edin',
       confirm: 'Yenə də hesabdan çıxın',
       cancel: 'Ləğv edin',
+    },
+    // TODO(Seima): English left for translation (sign-out with a health delete not yet on the server; body is
+    // Dr. Fatima's wording from #261); then her AZ/JA check.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
     },
     mismatch: {
       title: 'Bu telefonda başqa hesabın məlumatları var',
