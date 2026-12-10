@@ -1,6 +1,6 @@
 # Tester notice: internal test from 14 Dec 2026
 
-Owner: Dr. Fatima (clinical and compliance). Kataoka sends it on 11 Dec. **Every tester reads it and replies "read" to Kataoka before they get the app** ([sprint planning minutes, section 4](../meetings/2026-12-10-sprint-planning.md#4-the-14-dec-internal-test), go condition 3; team decision T-SP6 as amended (home testers get a local release-variant build); founder decision 74). RF-85. It covers both builds used in this test.
+Owner: Dr. Fatima (clinical and compliance). Kataoka sends it on 11 Dec. **Every tester reads it and replies "read" to Kataoka before they get the app** ([sprint planning minutes, section 4](../meetings/2026-12-10-sprint-planning.md#4-the-14-dec-internal-test), go condition 3; founder decisions 74 and 80; team decision T-SP6 as amended). RF-85. It covers both builds used in this test.
 
 **Language:** this notice is in English only. A tester who reads only Azerbaijani or Japanese gets it from Seima, translated after Dr. Fatima's English sign-off below, and replies "read" to that version. Do not hand out your own translation.
 
