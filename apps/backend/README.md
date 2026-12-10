@@ -411,15 +411,16 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
      `select vault.create_secret('<project URL, no path>', 'account_deletion_retry_url');`,
      `select vault.create_secret('<gateway key>', 'account_deletion_retry_anon_key');` and
      `select vault.create_secret('<retry secret>', 'account_deletion_retry_secret');`. The gateway key is the
-     project's publishable key (`sb_publishable_...`, preferred) or the legacy anon JWT (`eyJ...`). Supabase's API
-     keys page says `verify_jwt` accepts the publishable and secret keys, and the legacy anon and service_role JWTs are
-     deprecated in early 2027. The Vault name stays `account_deletion_retry_anon_key` either way.
+     project's legacy anon JWT (`eyJ...`) by default. The publishable key (`sb_publishable_...`) is allowed only after
+     step 5 has returned 200 with it on staging: whether `verify_jwt` accepts it is not confirmed yet (RF-98, moving
+     off legacy keys, settles it). The Vault name stays `account_deletion_retry_anon_key` either way.
   4. If a project already has `account_deletion_retry_key` (the service-role key, from before 20261227100000), delete
      it: `delete from vault.secrets where name = 'account_deletion_retry_key';`.
-  5. **Staging, once, before production:** with the publishable key stored, run
+  5. **Staging, once, before production:** with the gateway key stored, run
      `select private.call_account_deletion_retry();` and check `net._http_response` for that request id: it must be
-     200. Record the result (date, key type, status; no key values) in launch checklist row 19. If it is 401, the
-     gateway did not take the publishable key: store the legacy anon JWT instead, record that, and tell Hirao.
+     200. Record the result (date, key type, status; no key values) in launch checklist row 19. To use the
+     publishable key, repeat this with it stored on staging; only a 200 allows it in production. If it is 401, the
+     gateway did not take it: keep the legacy anon JWT, record that, and tell Hirao.
   Until the three Vault secrets exist (and the retry secret is 32 characters or more), each run logs the warning
   `account_deletion_retry_not_configured` and sends nothing. Check with
   `select * from cron.job_run_details order by start_time desc limit 5;` and `select * from net._http_response
