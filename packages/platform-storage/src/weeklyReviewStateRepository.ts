@@ -37,7 +37,7 @@ export const createWeeklyReviewStateRepository = (db: SqlDatabase, { onRecordCha
         const profile = await transaction.getFirst<{ id: string }>('SELECT id FROM profile WHERE deleted = 0 LIMIT 1')
         if (profile) {
           await transaction.run('UPDATE profile SET typical_day = ?, updated_at = ? WHERE id = ?', [typicalDay, updatedAt, profile.id])
-          await queueProfileWrite(transaction, profile.id, onRecordChanged)
+          await queueProfileWrite(transaction, profile.id, { typicalDay }, onRecordChanged)
           return
         }
         await transaction.run(

@@ -55,8 +55,8 @@ export {
   userSettingsSyncTable,
 } from './userSettingsRepository'
 export type { ConsentMarketSetting, UserSettingsRepository, UserSettingsSyncRecord } from './userSettingsRepository'
-export { createProfileRepository, profileCopyPendingKey, profileSyncTable, toProfileRowSyncRecord } from './profileRepository'
-export type { ProfileFields, ProfileRecord, ProfileRepository, ProfileRowSyncRecord } from './profileRepository'
+export { createProfileRepository, profileCopyEditedKey, profileCopyPendingKey, profileSyncTable, toProfileRowSyncRecord } from './profileRepository'
+export type { ProfileFields, ProfileRecord, ProfileRepository, ProfileRowSyncRecord, SettleOnboardingCopyOutcome } from './profileRepository'
 export { createTobaccoRepository, toTobaccoRowSyncRecord, tobaccoCopyPendingKey, tobaccoSyncTable } from './tobaccoRepository'
 export type { TobaccoInput, TobaccoRecord, TobaccoRepository, TobaccoRowStatus, TobaccoRowSyncRecord } from './tobaccoRepository'
 export {

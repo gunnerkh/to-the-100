@@ -3,7 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { eraseHealthData, localTableClasses } from './healthErase'
 import { createOnboardingRepository } from './onboardingRepository'
-import { createProfileRepository, profileCopyPendingKey, type ProfileRowSyncRecord } from './profileRepository'
+import { createProfileRepository, profileCopyEditedKey, profileCopyPendingKey, type ProfileRowSyncRecord } from './profileRepository'
 import { runMigrations } from './runMigrations'
 import type { ProfileInput, SqlDatabase } from './types'
 import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
@@ -54,6 +54,11 @@ const outbox = async () =>
     record: JSON.parse(row.record) as ProfileRowSyncRecord,
   }))
 
+const copyEdits = async () => {
+  const stored = (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [profileCopyEditedKey]))?.value
+  return stored === undefined ? null : (JSON.parse(stored) as Record<string, unknown>)
+}
+
 const heldCopy = async () => (await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [profileCopyPendingKey]))?.value ?? null
 
 beforeEach(async () => {
@@ -102,33 +107,40 @@ describe('profile sync (RF-89): the onboarding copy waits for the first pull', (
     expect(await heldCopy()).toBeNull()
   })
 
-  it('a real write on the held copy ends the hold and queues an insert; a later pull does not overwrite it', async () => {
+  it('a real write on the held copy keeps the hold and queues nothing: its values wait in profile.copyEdited', async () => {
     await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
-    const profile = createProfileRepository(db)
+    const onRecordChanged = vi.fn(async () => {})
+    const profile = createProfileRepository(db, { onRecordChanged })
 
     await profile.save({ heightCm: 166 }, options())
-    expect(await outbox()).toEqual([{ id: copyId, operation: 'insert', record: expect.objectContaining({ heightCm: 166, birthYear: 1968 }) }])
-    expect(await heldCopy()).toBeNull()
+    await profile.save({ heightCm: 167, hideWeight: true }, options())
 
-    // The pending insert is rekeyed onto the server's row by the next push (architecture 5.3.2, decision 1).
-    await profile.putSyncRecords([serverRow])
-    expect(await profile.load()).toMatchObject({ id: copyId, heightCm: 166 })
-    expect(await profile.settleOnboardingCopy()).toBe('none')
+    expect(await profile.load()).toMatchObject({ id: copyId, heightCm: 167, hideWeight: true })
+    expect(await outbox()).toEqual([])
+    expect(await heldCopy()).toBe(copyId)
+    expect(await copyEdits()).toEqual({ heightCm: 167, hideWeight: true })
+    expect(onRecordChanged).not.toHaveBeenCalled()
   })
 
-  it('the weekly review typical day is a real write: queued (an insert on the held copy, then updates)', async () => {
+  it('the weekly review typical day: kept on the held copy; queued as an update once the row is synced', async () => {
     await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
     const onRecordChanged = vi.fn(async () => {})
     const state = createWeeklyReviewStateRepository(db, { onRecordChanged })
 
     await state.setTypicalDay('onFeet', 't2')
+    expect(await outbox()).toEqual([])
+    expect(await copyEdits()).toEqual({ typicalDay: 'onFeet' })
+
+    // No server row: the copy goes up with the typical day in it, and both keys go.
+    expect(await createProfileRepository(db).settleOnboardingCopy()).toBe('queued')
     expect(await outbox()).toEqual([{ id: copyId, operation: 'insert', record: expect.objectContaining({ typicalDay: 'onFeet' }) }])
     expect(await heldCopy()).toBeNull()
-    expect(onRecordChanged).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ table: 'profile', operation: 'insert' }))
+    expect(await copyEdits()).toBeNull()
 
     await db.run("DELETE FROM sync_outbox WHERE table_name = 'profile'")
     await state.setTypicalDay('desk', 't3')
     expect(await outbox()).toEqual([{ id: copyId, operation: 'update', record: expect.objectContaining({ typicalDay: 'desk', updatedAt: 't3' }) }])
+    expect(onRecordChanged).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ table: 'profile', operation: 'update' }))
   })
 
   it('an onboarding answer on a profile pulled from the account is a real write: queued as an update', async () => {
@@ -162,43 +174,56 @@ describe('profile sync (RF-89): Malik\'s gaps on #272', () => {
     expect(onRecordChanged).not.toHaveBeenCalled()
   })
 
-  // KNOWN GAP, for Hirao's ruling (not fixed here). Reinstall: the onboarding copy is held, then a real write (an edit
-  // in Me) lands on it before the first complete pull. The write ends the hold and the WHOLE copy goes up as an insert.
-  // sync_push writes every column present in the record (20261209100000, `v_record ? c`), so on rekey the account's
-  // row takes every field below, including typicalDay null: the account's typical day is wiped.
-  it('reinstall, then a real write on the held copy before the first pull: the whole copy goes up (known gap)', async () => {
+  // Reinstall: the onboarding copy is held and a real write lands on it before the first complete pull. sync_push writes
+  // every column present in a record (20261209100000, `v_record ? c`), so the whole copy must never go up over the
+  // account's row (Hirao's ruling on #272): only the edited values are applied to the server row.
+  it('reinstall, then an edit in Me before the first pull: the account keeps its typical day; only the height goes up', async () => {
     await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
-    await createProfileRepository(db).save({ heightCm: 170 }, options('2026-12-11T09:00:00.000Z'))
+    const profile = createProfileRepository(db)
+    await profile.save({ heightCm: 170 }, options('2026-12-11T09:00:00.000Z'))
+
+    await profile.putSyncRecords([serverRow])
+    expect(await profile.settleOnboardingCopy()).toBe('merged')
 
     expect(await outbox()).toEqual([
       {
-        id: copyId,
-        operation: 'insert',
-        record: {
-          id: copyId,
-          updatedAt: '2026-12-11T09:00:00.000Z',
-          deleted: false,
-          deviceId: 'device-1',
-          birthYear: 1968,
-          sex: 'female',
-          heightCm: 170,
-          wheelchair: true,
-          typicalDay: null,
-          region: 'AZ',
-          language: 'az',
-          hideWeight: false,
-        },
+        id: serverId,
+        operation: 'update',
+        record: { ...serverRow, heightCm: 170, updatedAt: '2026-12-11T09:00:00.000Z' },
       },
     ])
+    expect(await profile.load()).toMatchObject({ id: serverId, heightCm: 170, typicalDay: 'desk', wheelchair: false, hideWeight: true })
+    expect(await db.getAll('SELECT id FROM profile')).toEqual([{ id: serverId }])
+    expect(await heldCopy()).toBeNull()
+    expect(await copyEdits()).toBeNull()
   })
 
-  it('the same for the weekly review typical day: the copy\'s other fields go up with it (known gap)', async () => {
+  it('reinstall, then the weekly review typical day before the first pull: only the typical day goes up', async () => {
     await createOnboardingRepository(db).saveProfile({ ...onboardingAnswers, heightCm: null }, 't1')
     await createWeeklyReviewStateRepository(db).setTypicalDay('onFeet', 't2')
+    const profile = createProfileRepository(db)
 
-    const [entry] = await outbox()
-    expect(entry?.operation).toBe('insert')
-    expect(entry?.record).toMatchObject({ typicalDay: 'onFeet', heightCm: null, birthYear: 1968, wheelchair: true })
+    await profile.putSyncRecords([serverRow])
+    expect(await profile.settleOnboardingCopy()).toBe('merged')
+
+    expect(await outbox()).toEqual([{ id: serverId, operation: 'update', record: { ...serverRow, typicalDay: 'onFeet', updatedAt: 't2' } }])
+    expect(await profile.load()).toMatchObject({ heightCm: 165, birthYear: 1968, wheelchair: false })
+  })
+
+  it('a server row and no edits: dropped, both keys go', async () => {
+    await createOnboardingRepository(db).saveProfile(onboardingAnswers, 't1')
+    const profile = createProfileRepository(db)
+    await profile.putSyncRecords([serverRow])
+    expect(await profile.settleOnboardingCopy()).toBe('dropped')
+    expect(await outbox()).toEqual([])
+    expect(await copyEdits()).toBeNull()
+  })
+
+  it('save with no live row clears both keys', async () => {
+    await db.run("INSERT INTO sync_state (key, value) VALUES ('profile.copyPending', 'gone'), ('profile.copyEdited', '{\"heightCm\":170}')")
+    await createProfileRepository(db).save({ birthYear: 1970 }, options())
+    expect(await heldCopy()).toBeNull()
+    expect(await copyEdits()).toBeNull()
   })
 
   // toProfileSyncRecord (platform-sync) drops a row the phone cannot hold; the app's localSyncTable
@@ -290,6 +315,20 @@ describe('profile sync (RF-89): Delete my health information', () => {
 
     expect(await outbox()).toEqual([])
     expect(await profile.load()).toMatchObject({ wheelchair: null })
+  })
+
+  it('removes the wheelchair answer from the edits waiting on the held copy; the other edits stay (Hirao, #272)', async () => {
+    await createOnboardingRepository(db).saveProfile({ ...onboardingAnswers, wheelchair: null }, 't1')
+    const profile = createProfileRepository(db)
+    await profile.save({ wheelchair: true, heightCm: 170 }, options())
+
+    await eraseHealthData(db, { at: '2026-12-10T11:00:00.000Z', serverErasePending: true })
+
+    expect(await copyEdits()).toEqual({ heightCm: 170 })
+    await profile.putSyncRecords([{ ...serverRow, wheelchair: null }])
+    expect(await profile.settleOnboardingCopy()).toBe('merged')
+    const [entry] = await outbox()
+    expect(entry?.record).toMatchObject({ id: serverId, heightCm: 170, wheelchair: null })
   })
 
   it('a held copy stays held, and goes up later without the answer', async () => {

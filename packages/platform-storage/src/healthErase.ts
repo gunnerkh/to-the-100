@@ -117,6 +117,9 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     // A profile change still waiting to upload carries the old answer: it goes up without it (RF-89). Nothing new is
     // queued: the server's erase clears the answer and stamps the row, so the other phones pull it (#249).
     await transaction.run("UPDATE sync_outbox SET record = json_set(record, '$.wheelchair', NULL) WHERE table_name = 'profile' AND json_valid(record)")
+    // The same for an edit made on the held onboarding copy (profile.copyEdited, profileRepository.ts): settling it
+    // must not bring the answer back.
+    await transaction.run("UPDATE sync_state SET value = json_remove(value, '$.wheelchair') WHERE key = 'profile.copyEdited' AND json_valid(value)")
     await transaction.run(clearOnboardingHealthAnswers, [options.at])
 
     const write = (key: string, value: string) =>
