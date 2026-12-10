@@ -1439,7 +1439,7 @@ As-built row 1 and the first version of this plan said `user_settings` goes **af
 3. **Pre-flight as `postgres`** (SQL editor):
    - `select rolsuper from pg_roles where rolname = current_user;` is expected to be false.
    - `select admin_option from pg_auth_members m join pg_roles r on r.oid = m.roleid where r.rolname = 'authenticated' and m.member = 'postgres'::regrole;` must return true. If it returns false or nothing, stop and switch to the fallback, which adds `sync_writer` to each policy.
-4. **Apply** with `supabase link --project-ref <staging ref>`, then `supabase db push`. Applying migrations through the API or the dashboard does not record them the same way. The migrations before 20261218 must already be on staging; `supabase migration list` shows the state.
+4. **Apply** with `supabase link --project-ref <staging ref>`, then `supabase db push`. Applying migrations through the API or the dashboard does not record them the same way. The migrations before 20261224100000 must already be on staging; `supabase migration list` shows the state. (#248 and #249 are being renamed to sort after 20261224100000; this note goes once their names are settled.)
 5. **Checks as `postgres`:**
    - `select pg_get_userbyid(proowner), prosecdef from pg_proc where oid = 'public.sync_push(text, jsonb, integer)'::regprocedure;` must return `sync_writer` and true.
    - `select has_table_privilege('authenticated', 'public.checkins', 'insert');` must be false.

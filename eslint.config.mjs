@@ -31,7 +31,8 @@ const dependencyPolicies = Object.entries(layers).map(([from, allowed]) => ({
  * another: anything two features share moves to the shared app code or to a package.
  */
 const appFeaturePolicies = [
-  { from: { element: { type: 'app-feature' } }, allow: { to: { element: { type: 'app' } } } },
+  // Only the mobile app's own shared code: a feature folder never reaches into apps/backend or apps/e2e.
+  { from: { element: { type: 'app-feature' } }, allow: { to: { element: { type: 'app', captured: { name: 'mobile' } } } } },
   {
     from: { element: { type: 'app-feature' } },
     allow: { to: { element: { types: layers.app, fileInternalPath: entryPoint } } },
