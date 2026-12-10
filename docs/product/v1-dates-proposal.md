@@ -19,7 +19,7 @@
 1. P0s merged: RF-01, RF-02, RF-03 done; RF-04 is decision 70.
 2. Sulaman's safety and consent P1s merged: RF-11, RF-07, RF-06, RF-08 (Dr. Fatima checks each).
 3. Malik's G1 gate run (needs the founder's "go", Docker and disk, decision 50).
-4. Development builds installed (RF-85): Android needs no store account; iPhone needs the Apple developer account for the HealthKit entitlement.
+4. Development builds installed (RF-85). **Every EAS build, Android included, needs the company bundle ID and the EAS organisation** (`apps/mobile/eas.json:11`, `apps/mobile/app.config.ts:94`; T-SP5). Android needs no store account, but that alone is not enough for an EAS build. iPhone also needs the Apple developer account for the HealthKit entitlement. **Fallback (decision 74):** if the bundle ID and EAS organisation are not ready by 11 Dec 12:00, 14 Dec runs on local Android development builds installed by cable; testers lose that test data when they move to the EAS build. Plan: [internal test, 14 Dec](../qa/internal-test-2026-12-14.md).
 
 Gunduz's server fixes (RF-15 to RF-20) and the step 3 P1s do not block this build: it is team-only and has no hosted backend yet (decision 57).
 
@@ -41,7 +41,8 @@ Gunduz's server fixes (RF-15 to RF-20) and the step 3 P1s do not block this buil
 ## Risks that would move each date
 
 **(a) 14 Dec moves if:**
-- the Apple account is late: Android goes on 14 Dec, iPhone two working days after the account is active;
+- the bundle ID and EAS organisation are late (after 11 Dec 12:00): no EAS build on either platform, so 14 Dec runs on local Android development builds (decision 74);
+- the Apple account is late: Android goes on 14 Dec, iPhone two working days after the account is active (it also needs the bundle ID and EAS organisation);
 - Dr. Fatima's checks on RF-07 or RF-08 need another round;
 - the G1 gate finds a new P0 (the build waits for its fix).
 
