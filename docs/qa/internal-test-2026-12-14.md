@@ -28,7 +28,7 @@ This test does not measure trial-to-paid: there is no paywall (decision 42).
 **Two local builds, no EAS store profile** (T-SP6 as amended 10 Dec). No EAS preview or production build: the release gate blocks both until all four self-harm lists are signed (RF-01, RF-85).
 
 - **At home, 14-24 Dec: a local release-variant APK** on each tester's Android phone. A development build loads its code from a laptop running Metro, so it does not work at home (Malik's finding C1 on #270). Hirao built this APK and opened it on the Pixel_7 emulator on 10 Dec. In it:
-  - the unverified crisis lines are hidden; Need help shows the store layout (112 plus the directory);
+  - the unverified crisis lines are hidden; Need help shows the store layout: the country's own emergency number (Azerbaijan 112, Japan 119 and 110), "Talk to someone you trust" and the helpline directory; 112 only for an unlisted country;
   - Snap shows "unavailable" (no AI);
   - the draft self-harm lists are still in the app.
 - **In the room, 14 Dec: a debug build with Metro** on one or two team phones, for what the release APK cannot show: Snap with the fake AI vendor and the "unverified" crisis-lines banner.
@@ -46,7 +46,7 @@ Why: every EAS build, Android included, needs the company bundle ID (`APP_BUNDLE
 
 **Testers with only an iPhone** (this may include the founder) join when the iPhone build is ready. Until then there is no VoiceOver check for RF-35 and RF-88.
 
-Dr. Fatima confirms by 13 Dec that her tester notice fits the release APK (draft lists inside; Need help shows 112 plus the directory).
+Done 10 Dec: Dr. Fatima re-signed the tester notice for both builds (#265).
 
 Hirao tells Kataoka at 12:00 on 11 Dec which case applies. Kataoka tells every tester which build they get.
 
@@ -55,11 +55,11 @@ Hirao tells Kataoka at 12:00 on 11 Dec which case applies. Kataoka tells every t
 | Date | What | Owner | Done means |
 |---|---|---|---|
 | Fri 11 Dec, 12:00 | Build path decided (EAS or local, section 3) | Hirao, told to Kataoka | Every tester knows which build they get |
-| Fri 11 Dec | Device checklist: [internal-test-device-checklist.md](internal-test-device-checklist.md) (being written) | Malik | Checklist in `docs/qa/` |
-| Fri 11 Dec | Tester notice written: [internal-test-tester-notice.md](internal-test-tester-notice.md) (being written); Kataoka sends it | Dr. Fatima (writes), Kataoka (sends) | Notice sent to every tester |
+| Fri 11 Dec | Device checklist: [internal-test-device-checklist.md](internal-test-device-checklist.md) (#270) | Malik | Checklist in `docs/qa/` |
+| Fri 11 Dec | Tester notice written: [internal-test-tester-notice.md](internal-test-tester-notice.md) (#265, signed 10 Dec); Kataoka sends it | Dr. Fatima (writes), Kataoka (sends) | Notice sent to every tester |
 | Fri 11 to Sat 12 Dec | G1 run and the full Maestro suite on the Pixel_7 emulator | Malik (after the founder's "go") | Written G1 result; flows run, passed and failed counted |
 | Sun 13 Dec | **Every tester has replied "read"** to the tester notice | Kataoka | One "read" per tester, written down |
-| Sun 13 Dec | Test script and notes form: [internal-test-script.md](internal-test-script.md) (being written) | Halimat | Script and one notes form ready |
+| Sun 13 Dec | Test script and notes form: [internal-test-script.md](internal-test-script.md) (#271) | Halimat | Script and one notes form ready |
 | Mon 14 Dec, morning | Go/no-go check (section 6) | Kataoka, with Hirao and Malik | All six boxes ticked; founder told |
 | Mon 14 Dec, morning | Install the release APK by cable, then the smoke run on team phones | Sulaman (install), Malik (run, notes with Halimat) | Result written by end of day |
 | Mon 14 Dec, 15:00 (30 minutes, in the room) | Debug build with Metro: Snap with the fake AI vendor, and the "unverified" crisis-lines banner in Need help | Malik (runs it), Sulaman (laptop and Metro) | Both checks written in the notes form; any safety problem to Dr. Fatima the same day |
@@ -103,7 +103,7 @@ Build commit: ________ Checked by: ________ Time: ________
 - **Snap is not tested at home.** The release APK shows Snap as "unavailable". Snap is tried only in the in-room debug session, on the fake AI vendor. No real Vertex call and no accuracy number.
 - **No RevenueCat and no paywall** (decisions 42 and 60).
 - No EAS preview, TestFlight or Play build (T-SP6).
-- No checked crisis lines. At home the release APK hides the unverified lines and shows 112 plus the directory; the "unverified" banner is seen only in the in-room debug session. The self-harm phrase lists in the APK are still drafts. **In a crisis, call your local emergency number.**
+- No checked crisis lines. At home the release APK hides the unverified lines and shows the country's own emergency number, "Talk to someone you trust" and the helpline directory; the "unverified" banner is seen only in the in-room debug session. The self-harm phrase lists in the APK are still drafts. **In a crisis, call your local emergency number.**
 - AZ and JA text is AI draft text; no native speaker has reviewed it.
 - No VoiceOver until the iPhone build exists.
 - F7 health numbers and NT7 (Me → Notifications) are not built yet; the new Areas to add screens come after F7 (minutes section 10).
