@@ -106,6 +106,8 @@ export type {
   HealthNumberWireUnit,
   TargetRangeWireAnswer,
 } from './healthNumbers'
+export { profileLanguages, profileLimits, profileSexes, profileSyncTable, toProfileSyncRecord } from './profile'
+export type { ProfileLanguage, ProfileSex, ProfileSyncRecord } from './profile'
 export { toTobaccoSyncRecord, tobaccoMaxProducts, tobaccoStatuses, tobaccoStoppedAgoAnswers, tobaccoSyncTable } from './tobacco'
 export type { TobaccoStatus, TobaccoStoppedAgo, TobaccoSyncRecord } from './tobacco'
 export { SyncError } from './SyncError'

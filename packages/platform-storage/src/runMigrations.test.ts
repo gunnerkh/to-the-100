@@ -30,20 +30,20 @@ describe('runMigrations', () => {
     expect(result).toEqual({
       fromVersion: 0,
       toVersion: latestVersion,
-      applied: ['create_profile', 'create_consents_and_onboarding_state', 'create_checkins', 'create_sync_outbox_and_state', 'create_food_days', 'create_weekly_review', 'queue_unsynced_rows_and_checkin_done_at', 'create_user_settings', 'clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers'],
+      applied: ['create_profile', 'create_consents_and_onboarding_state', 'create_checkins', 'create_sync_outbox_and_state', 'create_food_days', 'create_weekly_review', 'queue_unsynced_rows_and_checkin_done_at', 'create_user_settings', 'clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync'],
     })
     expect(await schemaVersion(db)).toBe(latestVersion)
     expect(await tableNames(db)).toEqual(allTables)
   })
 
-  it('upgrades a version 1 database without touching the profile', async () => {
+  it('upgrades a version 1 database and keeps the profile answers', async () => {
     const db = await openMemoryDatabase()
     await runMigrations(db, migrations.slice(0, 1))
     await db.run("INSERT INTO profile (id, birth_year, updated_at) VALUES ('p', 1960, '2026-11-28')")
 
     const result = await runMigrations(db, migrations)
 
-    expect(result).toMatchObject({ fromVersion: 1, applied: ['create_consents_and_onboarding_state', 'create_checkins', 'create_sync_outbox_and_state', 'create_food_days', 'create_weekly_review', 'queue_unsynced_rows_and_checkin_done_at', 'create_user_settings', 'clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers'] })
+    expect(result).toMatchObject({ fromVersion: 1, applied: ['create_consents_and_onboarding_state', 'create_checkins', 'create_sync_outbox_and_state', 'create_food_days', 'create_weekly_review', 'queue_unsynced_rows_and_checkin_done_at', 'create_user_settings', 'clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync'] })
     expect(await db.getFirst('SELECT birth_year FROM profile')).toEqual({ birth_year: 1960 })
   })
 

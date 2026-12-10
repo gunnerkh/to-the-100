@@ -122,7 +122,7 @@ describe('consents', () => {
 
 describe('profile', () => {
   const profile = {
-    id: 'me',
+    id: '0a000000-0000-4000-8000-000000000001',
     birthYear: 1962,
     sex: 'female' as const,
     heightCm: 164,
@@ -137,7 +137,17 @@ describe('profile', () => {
     await repository.saveProfile({ ...profile, birthYear: 1963, wheelchair: null }, 't2')
 
     expect(await db.getAll('SELECT id, birth_year, sex, height_cm, wheelchair, hide_weight, updated_at FROM profile')).toEqual([
-      { id: 'me', birth_year: 1963, sex: 'female', height_cm: 164, wheelchair: null, hide_weight: 1, updated_at: 't2' },
+      { id: profile.id, birth_year: 1963, sex: 'female', height_cm: 164, wheelchair: null, hide_weight: 1, updated_at: 't2' },
     ])
+  })
+
+  it('gives the old fixed id a uuid the server can take (RF-89), and keeps one row', async () => {
+    await repository.saveProfile({ ...profile, id: 'local-profile' }, 't1')
+    await repository.saveProfile({ ...profile, id: 'local-profile', heightCm: 165 }, 't2')
+
+    const rows = await db.getAll<{ id: string; height_cm: number }>('SELECT id, height_cm FROM profile')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(rows[0]?.height_cm).toBe(165)
   })
 })
