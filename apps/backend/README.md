@@ -414,13 +414,20 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   1. List them: `select user_id, requested_at, auth_deleted_at, last_error_code from private.account_deletions where
      apple_required and apple_revoked_at is null and apple_handled_at is null and requested_at < now() - interval
      '24 hours';`
-  2. Whatever the `last_error_code`, we cannot revoke without the code, which is gone. Record the code and the date in
-     the operations log (no user id). If `auth_deleted_at` is null, the hourly retry is still working on the auth step
-     and the row stays in the alert for that reason until it finishes. Our side is otherwise done: the data and the
-     account are deleted, and the user can remove the app at appleid.apple.com (Sign in with Apple).
-  3. Close it: `select private.account_deletion_apple_handled('<user_id>');` (true when it was closed). This sets
-     `apple_handled_at`, never `apple_revoked_at`, and takes the row out of the alert count. The row is purged as usual
-     30 days after the auth user is deleted.
+  2. Whatever the `last_error_code`, we cannot revoke without the code, which is gone. Record only the error code and
+     the date in the operations log. No user id, anywhere: not in the log, a ticket, a chat message or a screenshot
+     (crop the query result or retype the code). If `auth_deleted_at` is null, wait: the hourly retry is still working
+     on the auth step, and step 3 refuses until the data and the auth user are both deleted. After that our side is
+     done, and the user can remove the app at appleid.apple.com (Sign in with Apple).
+  3. Close it: `select private.account_deletion_apple_handled('<user_id>');` (true when it was closed; false when
+     there is nothing to close or the data or auth step is not finished). This sets `apple_handled_at` only:
+     `apple_revoked_at` stays null, and `last_error_code` and `attempts` are kept. The row leaves the alert count and is
+     purged as usual 30 days after `auth_deleted_at` (pgTAP 28).
+  4. **Watch the rate** (each month, and in the incident review if it jumps): `select date_trunc('week',
+     apple_handled_at) as week, last_error_code, count(*) from private.account_deletions where apple_handled_at is not
+     null group by 1, 2 order by 1 desc;` Rows are purged after 30 days, so this covers about the last month: copy the
+     counts (no ids) into the operations log each month to keep the history. A rising count, or one code taking over,
+     means the Apple step is broken (key, client id, or the phone sending a stale code) and needs a look.
 
 ### Restoring a backup (runbook step, Dr. Fatima's condition for hard delete)
 

@@ -89,7 +89,10 @@ comment on column private.account_deletions.apple_handled_at is
   'When a person closed a failed Apple revoke (README "Account deletion retry"). Not a revoke: apple_revoked_at stays null.';
 
 -- The operator step for a failed Apple revoke. True when the row was marked, false when there was nothing to mark
--- (no such deletion, Apple not required, already revoked or already handled). Only postgres (the SQL editor) runs it.
+-- (no such deletion, Apple not required, already revoked or already handled), and false until the data and the auth
+-- user are both deleted (Dr. Fatima's condition: a revoke is closed by hand only when nothing else of the account is
+-- left). It sets apple_handled_at only: apple_revoked_at, last_error_code and attempts are kept, and the daily purge
+-- still removes the row 30 days after auth_deleted_at. Only postgres (the SQL editor) runs it.
 create function private.account_deletion_apple_handled(p_user_id uuid)
 returns boolean
 language plpgsql
@@ -102,7 +105,9 @@ begin
   where d.user_id = p_user_id
     and d.apple_required
     and d.apple_revoked_at is null
-    and d.apple_handled_at is null;
+    and d.apple_handled_at is null
+    and d.data_deleted_at is not null
+    and d.auth_deleted_at is not null;
   return found;
 end;
 $$;

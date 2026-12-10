@@ -2,7 +2,7 @@
 -- each project. The local stack has no Vault secrets for the retry, so the call is a warning and no request.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(21);
 
 select has_function('private', 'call_account_deletion_retry', 'the retry call exists');
 select ok(
@@ -93,14 +93,35 @@ select throws_ok($$ select private.check_overdue_account_deletions() $$, 'P0001'
 select ok(private.account_deletion_apple_handled('a1900000-0000-0000-0000-000000000004'),
   'a person closes the failed Apple revoke');
 select is(private.overdue_account_deletions(), 3, 'the closed Apple revoke no longer keeps the alert on');
-select is((select apple_revoked_at from private.account_deletions
-           where user_id = 'a1900000-0000-0000-0000-000000000004'), null::timestamptz,
-  'closing it does not record a revoke that did not happen');
+select is((select (apple_revoked_at is null, apple_handled_at is not null, last_error_code, attempts)::text
+           from private.account_deletions where user_id = 'a1900000-0000-0000-0000-000000000004'),
+  '(t,t,apple_token_http_400,1)',
+  'closing it records no revoke and keeps last_error_code and attempts');
 select ok(
   not private.account_deletion_apple_handled('a1900000-0000-0000-0000-000000000004')
   and not private.account_deletion_apple_handled('a1900000-0000-0000-0000-000000000002')
   and not private.account_deletion_apple_handled('a1900000-0000-0000-0000-0000000000ff'),
   'nothing to close: already closed, no Apple step, or no such deletion');
+
+-- 8: Apple revoke failed and the auth step is still failing. It cannot be closed until the auth user is deleted.
+insert into private.account_deletions
+  (user_id, requested_at, data_deleted_at, revenuecat_deleted_at, apple_required, auth_deleted_at, attempts,
+   last_error_code) values
+  ('a1900000-0000-0000-0000-000000000008', now() - interval '2 days', now() - interval '2 days',
+   now() - interval '2 days', true, null, 40, 'auth_http_500');
+select ok(
+  not private.account_deletion_apple_handled('a1900000-0000-0000-0000-000000000008')
+  and (select apple_handled_at is null from private.account_deletions
+       where user_id = 'a1900000-0000-0000-0000-000000000008'),
+  'a failed Apple revoke cannot be closed while the auth user still exists');
+
+-- A closed row still expires 30 days after the auth user was deleted.
+update private.account_deletions set auth_deleted_at = now() - interval '31 days'
+where user_id = 'a1900000-0000-0000-0000-000000000004';
+select private.purge_account_deletions();
+select ok(
+  not exists (select 1 from private.account_deletions where user_id = 'a1900000-0000-0000-0000-000000000004'),
+  'the daily purge removes a closed Apple row 30 days after auth_deleted_at');
 select unalike(
   (select prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and p.proname = 'check_overdue_account_deletions'),
