@@ -96,7 +96,7 @@ Recorded in the decisions log as T-SP1 to T-SP10. These are not founder decision
 1. **The 14 Dec test without EAS.** If the bundle ID and EAS organisation are not ready by 11 Dec 12:00, may we run 14 Dec on hand-installed local Android development builds, with iPhone following later? **Answered: decision 74, "Yes, local Android" (10 Dec).**
    Options: (a) yes, local Android build; (b) wait for EAS and move 14 Dec; (c) a team-only preview build with the draft lists (Dr. Fatima's conditions).
    **Recommendation: (a).** It keeps the date, costs nothing, and testers only lose test data when they switch builds.
-2. **Create an EU staging project now, with test data only?**
+2. **Create an EU staging project now, with test data only?** **Answered: decision 75, "Yes, create it now" (10 Dec).**
    Options: (a) yes now, in an EU region, with test data only and no real users; (b) wait for the lawyer's hosting answer.
    **Recommendation: (a).** No personal data goes in, so it does not need the lawyer. It finds hosting problems (keys, exposed schemas, deletion retry, AI calls) in December instead of during the beta. Gunduz needs the database password sent outside chat.
 3. **Oral nicotine (RF-83): pouches, snus and chewing tobacco.**
