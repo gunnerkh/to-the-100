@@ -56,7 +56,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
   // ✕ and Android Back do the same; null: no ✕ and Back does nothing (mismatch ask, busy, wipe-failed).
   const closeAction = ((): (() => void) | null => {
     if (isBusy || phase.kind === 'wipeFailed') return null
-    if (!isMismatch) return phase.kind === 'ask' ? onClose : phase.kind === 'unsynced' ? flow.back : onClose
+    if (!isMismatch) return phase.kind === 'ask' ? onClose : phase.kind === 'unsynced' || phase.kind === 'erasePending' ? flow.back : onClose
     return phase.kind === 'ask' ? null : flow.back
   })()
 
@@ -70,6 +70,7 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
 
   const title = ((): string => {
     if (phase.kind === 'confirmDelete') return t('account.mismatch.deleteTitle')
+    if (phase.kind === 'erasePending') return t('account.erasePending.title')
     if (phase.kind === 'unsynced') {
       if (phase.pending > 0) return isMismatch ? t('account.mismatch.unsyncedTitle') : t('account.unsynced.title')
       return isMismatch ? t('account.mismatch.stuckTitle') : t('account.unsynced.stuckTitle')
@@ -104,6 +105,8 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
         ]
       case 'confirmDelete':
         return [{ text: t('account.mismatch.deleteBody'), testID: `${testID}.body` }]
+      case 'erasePending':
+        return [{ text: t('account.erasePending.body'), testID: 'me.signOut.erasePending.body' }]
       case 'unsynced':
         // `body` counts `pending`, the stuck line counts `stuck` (5.3.3 decided 4 Dec, item 2).
         return [
@@ -144,6 +147,19 @@ export const SignOutScreen = ({ variant, onClose, onSignInEarlier, readSignInMet
           <>
             <PrimaryButton label={t('account.mismatch.deleteConfirm')} onPress={() => void flow.check()} testID="me.accountMismatch.deleteConfirm" />
             <SecondaryButton label={t('account.signOut.cancel')} onPress={flow.back} testID="me.accountMismatch.deleteCancel" />
+          </>
+        )
+      case 'erasePending':
+        // Same buttons as the unsynced warning: Try again runs the pass (and the erase) again.
+        return (
+          <>
+            <PrimaryButton label={t('account.unsynced.retry')} onPress={() => void flow.check()} testID="me.signOut.erasePending.retry" />
+            <SecondaryButton
+              label={t('account.unsynced.confirm')}
+              onPress={() => void flow.signOutWithErasePending()}
+              testID="me.signOut.erasePending.anyway"
+            />
+            <SecondaryButton label={t('account.unsynced.cancel')} onPress={flow.back} testID="me.signOut.erasePending.cancel" />
           </>
         )
       case 'unsynced':

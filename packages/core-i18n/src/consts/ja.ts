@@ -1279,7 +1279,9 @@ export const ja: TranslationResource = {
       knownFromSteps: '{area}：歩数から',
       firstStepTitle: '今週の最初の一歩',
       chooseLater: 'あとで選ぶ',
-      noConsentBody: 'スコアの計算には、健康情報の取り扱いへの同意が必要です。あとでマイページからオンにできます。',
+      noConsentTitle: '健康情報をオンにすると、スコアが表示されます',
+      noConsentBody: 'スコアの計算には、健康情報の取り扱いへの同意が必要です。いま同意することも、あとでマイページから同意することもできます。',
+      turnOnHealth: '健康情報をオンにする',
     },
     rhythm: {
       title: '毎日のリズム',
@@ -1697,6 +1699,13 @@ export const ja: TranslationResource = {
       retry: 'もう一度試す',
       confirm: 'それでもログアウトする',
       cancel: 'キャンセル',
+    },
+    // TODO(Seima): English left for translation (sign-out with a health delete not yet on the server; body is
+    // Dr. Fatima's wording from #261); then her AZ/JA check.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
     },
     mismatch: {
       title: 'このスマートフォンに、別のアカウントの情報があります',

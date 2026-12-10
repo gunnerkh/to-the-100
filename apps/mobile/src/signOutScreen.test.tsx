@@ -21,12 +21,12 @@ const Providers = ({ children }: { children: ReactNode }) => (
 
 const render = (element: ReactElement) => renderView(element, { wrapper: Providers })
 
-type FakeOptions = { changes?: UnsyncedChanges; checkFails?: boolean; wipeFailures?: number }
+type FakeOptions = { changes?: UnsyncedChanges & { healthErasePending?: boolean }; checkFails?: boolean; wipeFailures?: number }
 
 const fakeSync = ({ changes = { pending: 0, stuck: 0 }, checkFails = false, wipeFailures = 0 }: FakeOptions = {}) => {
   let failuresLeft = wipeFailures
   return {
-    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : changes)),
+    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : { healthErasePending: false, ...changes })),
     wipe: jest.fn(async () => {
       if (failuresLeft === 0) return
       failuresLeft -= 1
@@ -281,5 +281,36 @@ describe('This phone has information from another account', () => {
     await pressAndWait('me.accountMismatch.wipeFailedRetry')
     expect(sync.wipe).toHaveBeenNthCalledWith(2, 'keepSession')
     expect(props.onWiped).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Sign out with a health delete not yet on the server (F15 E2)', () => {
+  it('says the copy is still on the servers and when it goes; Try again, Sign out anyway and Cancel', async () => {
+    const sync = fakeSync({ changes: { pending: 0, stuck: 0, healthErasePending: true } })
+    const props = await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.confirm')
+
+    expect(screen.getByTestId('me.signOut.title')).toHaveTextContent('Your health information is still in your account')
+    const body = screen.getByTestId('me.signOut.erasePending.body')
+    expect(body).toHaveTextContent("the delete hasn't reached our servers yet, so they still have a copy", { exact: false })
+    expect(body).toHaveTextContent('until you sign in with this account on this phone again', { exact: false })
+    // Honest about other phones and reinstalls (Dr. Fatima, #261).
+    expect(body).toHaveTextContent('If you sign in on another phone, or after reinstalling the app, the copy may come back there.', { exact: false })
+    expect(screen.getByTestId('me.signOut.erasePending.retry')).toHaveTextContent('Try again')
+    expect(sync.wipe).not.toHaveBeenCalled()
+
+    // Back and Cancel return to the first step; nothing is deleted.
+    await act(async () => void pressAndroidBack())
+    expect(screen.getByTestId('me.signOut.confirm')).toBeTruthy()
+    await pressAndWait('me.signOut.confirm')
+    await pressAndWait('me.signOut.erasePending.cancel')
+    expect(screen.getByTestId('me.signOut.confirm')).toBeTruthy()
+    expect(props.onClose).not.toHaveBeenCalled()
+
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.erasePending.anyway')).toHaveTextContent('Sign out anyway')
+    await pressAndWait('me.signOut.erasePending.anyway')
+    expect(sync.wipe).toHaveBeenCalledWith('signOut')
+    expect(props.onWiped).toHaveBeenCalled()
   })
 })
