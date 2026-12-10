@@ -142,6 +142,8 @@ export const createOnboardingStore = (
 
     // A profile row that already exists (pulled from the account mid-onboarding) keeps its values for what the person
     // left unanswered: finishing onboarding never blanks the account's profile.
+    // Onboarding only: it fills blanks and can never clear a field. A future Me edit screen must not reuse this merge,
+    // or a field the person deliberately clears would be refilled from the account (Kataoka, #273).
     saveProfile: async (answers) => {
       const { profile } = withSyncedProfile(answers, await loadProfile?.(), false)
       await repository.saveProfile(
