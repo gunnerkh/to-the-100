@@ -406,8 +406,14 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   order by created desc limit 5;` (status codes only; the body is `{"status":"ok","due":N,"finished":M}`).
   **The key in the queue:** pg_net keeps each request, with its `Authorization` header, in `net.http_request_queue`
   until its worker sends it (normally within a second), then removes it. Responses in `net._http_response` do not hold
-  request headers. The migration revokes pg_net's functions and tables from `anon` and `authenticated` (pgTAP 28), so
-  only privileged roles can read the queue; do not grant it to anyone, and do not copy rows from it into a ticket.
+  request headers. **The queue is not protected by privileges.** pg_net's install script grants all on its tables
+  to PUBLIC, and Supabase grants execute on `net.http_post` to `anon` and `authenticated`. Both are owned by
+  `supabase_admin`, so our migration (run as `postgres`) cannot revoke them; its revokes only warn. pgTAP 28 keeps the
+  two checks as TODO so the gap stays visible. What limits it today: app users reach the database only through the
+  Data API and GraphQL, which expose `public` and `graphql_public` (config.toml), not `net`, and no function of ours
+  reads `net`. Never expose the `net` schema, and never add a view or function over it. Do not copy rows from it into
+  a ticket. **Open, for Hirao and Dr. Fatima:** keep this, or have the job send a narrow retry-only secret in place of
+  the service-role key, or move the hourly call out of the database (an external scheduler).
   **A failed Apple revoke (operator step):** the retry never retries Apple (the authorization code is single-use and
   no Apple token is stored), so a row with `apple_required` and no `apple_revoked_at` keeps the overdue alert on until
   a person closes it. In the SQL editor:

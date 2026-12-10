@@ -29,7 +29,11 @@ do $$
 begin
   if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_net') then
     create extension if not exists pg_net;
-    -- Only postgres (the job) calls pg_net. The queue holds the request headers, including the key, until it is sent.
+    -- Only postgres (the job) should call pg_net: the queue holds the request headers, including the key, until it is
+    -- sent. On Supabase these two revokes change nothing (a warning only): pg_net is installed and owned by
+    -- supabase_admin, its install script grants all on its tables to PUBLIC, and Supabase's grant_pg_net_access grants
+    -- execute on http_get/http_post to anon and authenticated, so only supabase_admin can take them back. They are kept
+    -- for a project where postgres owns pg_net. pgTAP 28 tracks the gap as a TODO; README "The key in the queue".
     revoke execute on all functions in schema net from anon, authenticated;
     revoke all on all tables in schema net from anon, authenticated;
   else

@@ -2,7 +2,7 @@
 -- each project. The local stack has no Vault secrets for the retry, so the call is a warning and no request.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(22);
 
 select has_function('private', 'call_account_deletion_retry', 'the retry call exists');
 select ok(
@@ -21,12 +21,22 @@ select ok(
   and not has_function_privilege('anon', 'private.account_deletion_apple_handled(uuid)', 'execute')
   and not has_function_privilege('service_role', 'private.account_deletion_apple_handled(uuid)', 'execute'),
   'only a person in the SQL editor (postgres) can close a failed Apple revoke');
--- The queued request carries the key in its headers until pg_net sends it.
+-- The queued request carries the key in its headers until pg_net sends it. On Supabase these privileges come from
+-- supabase_admin (pg_net's own grant to PUBLIC on its tables, and grant_pg_net_access on http_post), and a migration
+-- running as postgres cannot revoke them. Kept as TODO, not removed, until Hirao and Dr. Fatima decide (README "The key
+-- in the queue"): remove the todo_start/todo_end lines when the gap is closed.
+select todo_start('pg_net privileges are owned by supabase_admin; decision pending (RF-19 README)');
 select ok(
   to_regclass('net.http_request_queue') is null
   or (not has_table_privilege('authenticated', 'net.http_request_queue', 'select')
       and not has_table_privilege('anon', 'net.http_request_queue', 'select')),
   'app users cannot read the pg_net queue');
+select ok(
+  to_regprocedure('net.http_post(text, jsonb, jsonb, jsonb, integer)') is null
+  or (not has_function_privilege('authenticated', 'net.http_post(text, jsonb, jsonb, jsonb, integer)', 'execute')
+      and not has_function_privilege('anon', 'net.http_post(text, jsonb, jsonb, jsonb, integer)', 'execute')),
+  'app users cannot call net.http_post');
+select todo_end();
 
 -- The schedule, when pg_cron is there (it is on local Supabase and hosted projects).
 select ok(
