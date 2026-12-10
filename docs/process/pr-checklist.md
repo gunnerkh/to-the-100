@@ -138,7 +138,7 @@ Applies to English, Azerbaijani and Japanese, and any future language.
 - New tables included in export and deletion.
 - Unique keys on synced tables are live-only (`where not deleted`), and lookups by natural key add `and not deleted` (architecture 5.3.2, decision 2; a pgTAP guard checks the indexes).
 - Service-role code that writes synced tables (the `invite` edge function, scheduled jobs) keeps each transaction under 5 seconds: one statement per transaction, or `set local statement_timeout = '5s'` first. Pull's 10-second settle window depends on it (architecture 5.3.2, decision 7).
-- **Never expose the `net` schema:** not in the Data API exposed schemas, and no view or function over it. Never put a service-role key, or any secret other than the retry-only one, in a pg_net request. Any database role can read pg_net's queue (architecture 11.1, RF-99).
+- **Never expose the `net` schema:** not in the Data API exposed schemas, and no view or function over it. Never put a service-role key, or any secret other than the retry-only one, in a pg_net request, and never put personal data (user ids, emails, health or account data) in its URL, headers or body. Any database role can read pg_net's queue (architecture 11.1, RF-99).
 
 ## M. Dependencies, performance and release
 
