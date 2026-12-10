@@ -114,6 +114,9 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     await transaction.run(`DELETE FROM sync_state WHERE key IN (${keys.map(() => '?').join(', ')})`, keys)
     // Back to unanswered, never "No": Activity asks again before it scores steps.
     await transaction.run('UPDATE profile SET wheelchair = NULL WHERE wheelchair IS NOT NULL')
+    // A profile change still waiting to upload carries the old answer: it goes up without it (RF-89). Nothing new is
+    // queued: the server's erase clears the answer and stamps the row, so the other phones pull it (#249).
+    await transaction.run("UPDATE sync_outbox SET record = json_set(record, '$.wheelchair', NULL) WHERE table_name = 'profile' AND json_valid(record)")
     await transaction.run(clearOnboardingHealthAnswers, [options.at])
 
     const write = (key: string, value: string) =>

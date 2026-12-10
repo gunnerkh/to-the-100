@@ -6,6 +6,7 @@ import {
   migration13Statements,
   migration9Statements,
 } from './tombstoneContent'
+import { randomUuidSql, uuidGlob } from './uuid'
 
 export const migrations: readonly Migration[] = [
   {
@@ -440,5 +441,21 @@ export const migrations: readonly Migration[] = [
     // (20261217100000). Health data (class `health`): the health erase deletes both, the export has their live rows,
     // every wipe deletes them with the database. No photo or file column (decision 67). Nothing is queued.
     statements: healthNumbersStatements(),
+  },
+  {
+    version: 15,
+    name: 'profile_sync',
+    // RF-89: the profile syncs (backend `profile`, edit mode, one live row per user; #249). The server's id is a uuid,
+    // so the old fixed id `local-profile` (or any id that is not a uuid) gets a random one; no other table points at
+    // the profile. The live row stored before sync is NOT queued: like a new onboarding copy it is marked as untouched
+    // (`profile.copyPending`, profileRepository.ts) and the first complete pull of `profile` decides: a server row
+    // wins and the local row is dropped; no server row, and it is queued as an insert. Nothing is queued here.
+    // Rollback: none needed on the phone; an older build reads the row by `deleted = 0`, never by its id.
+    statements: [
+      `UPDATE profile SET id = ${randomUuidSql} WHERE id NOT GLOB '${uuidGlob}'`,
+      `INSERT INTO sync_state (key, value)
+       SELECT 'profile.copyPending', id FROM profile WHERE deleted = 0 LIMIT 1
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+    ],
   },
 ]
