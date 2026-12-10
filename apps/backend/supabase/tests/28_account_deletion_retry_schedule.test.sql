@@ -21,22 +21,23 @@ select ok(
   and not has_function_privilege('anon', 'private.account_deletion_apple_handled(uuid)', 'execute')
   and not has_function_privilege('service_role', 'private.account_deletion_apple_handled(uuid)', 'execute'),
   'only a person in the SQL editor (postgres) can close a failed Apple revoke');
--- The queued request carries the key in its headers until pg_net sends it. On Supabase these privileges come from
--- supabase_admin (pg_net's own grant to PUBLIC on its tables, and grant_pg_net_access on http_post), and a migration
--- running as postgres cannot revoke them. Kept as TODO, not removed, until Hirao and Dr. Fatima decide (README "The key
--- in the queue"): remove the todo_start/todo_end lines when the gap is closed.
-select todo_start('pg_net privileges are owned by supabase_admin; decision pending (RF-19 README)');
+-- KNOWN GAP (RF-19, Hirao's decision on #248). The queued request carries its headers until pg_net sends it. On
+-- Supabase app users can read the queue and call net.http_post: pg_net grants its tables to PUBLIC, Supabase's
+-- grant_pg_net_access grants http_post to anon and authenticated, and supabase_admin owns both, so a migration run as
+-- postgres cannot revoke them (README "The queue"). `supabase test db` fails on any "not ok", TODO or not, so these two
+-- assert that the gap is still there: each is the exact negation of the check we want ("neither anon nor authenticated
+-- has it"). If Supabase ever closes the gap, they fail: then turn each back into that check (drop the outer `not`) and
+-- update the README and architecture.md. Never send anything in a pg_net request that is worth reading from the queue.
 select ok(
   to_regclass('net.http_request_queue') is null
-  or (not has_table_privilege('authenticated', 'net.http_request_queue', 'select')
-      and not has_table_privilege('anon', 'net.http_request_queue', 'select')),
-  'app users cannot read the pg_net queue');
+  or not (not has_table_privilege('authenticated', 'net.http_request_queue', 'select')
+          and not has_table_privilege('anon', 'net.http_request_queue', 'select')),
+  'KNOWN GAP (RF-19): app users can still read the pg_net queue; flip this check when they cannot');
 select ok(
   to_regprocedure('net.http_post(text, jsonb, jsonb, jsonb, integer)') is null
-  or (not has_function_privilege('authenticated', 'net.http_post(text, jsonb, jsonb, jsonb, integer)', 'execute')
-      and not has_function_privilege('anon', 'net.http_post(text, jsonb, jsonb, jsonb, integer)', 'execute')),
-  'app users cannot call net.http_post');
-select todo_end();
+  or not (not has_function_privilege('authenticated', 'net.http_post(text, jsonb, jsonb, jsonb, integer)', 'execute')
+          and not has_function_privilege('anon', 'net.http_post(text, jsonb, jsonb, jsonb, integer)', 'execute')),
+  'KNOWN GAP (RF-19): app users can still call net.http_post; flip this check when they cannot');
 
 -- The schedule, when pg_cron is there (it is on local Supabase and hosted projects).
 select ok(
