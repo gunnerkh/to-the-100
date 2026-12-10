@@ -1,21 +1,39 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { en, flattenKeys } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
-import { areaEntryTestIds, areaPillarIds, areaRulingCopy, proposedAreaFlowTestIds, retiredAreaCopy } from './areaTestIds'
+import { appHasTestId, readAppTestIds } from './appTestIds'
+import { areaEntryTestIds, areaIdsAwaitingApp, areaPillarIds, areaRulingCopy, proposedAreaFlowTestIds, retiredAreaCopy } from './areaTestIds'
 import { extractSubflowFiles, extractTestIds, isRunnableByDefault, listFlows, listSubflows } from './flows'
 import type { FlowFile } from './flows'
 import { isValidTestId } from './testIds'
 
-// F8 flows (area detail and How your score works) are written before the screens (tags `area` + `pending`). These
-// checks keep them on one list of proposed IDs that matches the spec (pillar-detail 19), and keep the copy that
-// rulings fixed (K4, K5 with Dr. Fatima's #94 wording, F1, F2) the same in every flow. Plan: docs/qa/f8-test-plan.md.
+// F8 flows (area detail and How your score works), written before the screens. F8 is on main, so they are not
+// `pending` (team decision T-RS4, RF-41). These checks keep them on one list of IDs that matches the spec
+// (pillar-detail 19) and the app's source, and keep the copy that rulings fixed (K4, K5 with Dr. Fatima's #94
+// wording, F1, F2) the same in every flow. Plan: docs/qa/f8-test-plan.md.
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const flowsDirectory = join(packageRoot, 'flows')
 const specPath = join(packageRoot, '..', '..', 'docs', 'design', 'pillar-detail.md')
 const flows = listFlows(flowsDirectory)
 const allFiles = [...flows, ...listSubflows(flowsDirectory)]
 const areaFlows = flows.filter((flow) => flow.tags.includes('area'))
+const appIds = readAppTestIds(join(packageRoot, '..', 'mobile', 'src'), new Set(flattenKeys(en)))
+
+/** The Maestro command each `id:` line belongs to (the nearest `- command:` above it), for every line that selects `testId`. */
+const commandsSelecting = (text: string, testId: string): string[] => {
+  const lines = text.split('\n')
+  return lines.flatMap((line, index) => {
+    if (!new RegExp(`(?<![A-Za-z])id:\\s*${testId.replaceAll('.', '\\.')}\\s*$`).test(line)) return []
+    const command = lines
+      .slice(0, index + 1)
+      .reverse()
+      .map((candidate) => /^\s*- (\w+):/.exec(candidate)?.[1])
+      .find((name) => name !== undefined)
+    return [command ?? '']
+  })
+}
 
 const withSubflows = (path: string, text: string): string[] => [
   text,
@@ -73,9 +91,23 @@ describe('Area detail flows (F8)', () => {
     ])
   })
 
-  it.each(areaFlows.map((flow) => [flow.name, flow] as const))('%s is pending until F8 lands', (_name, flow) => {
-    expect(flow.tags).toContain('pending')
-    expect(isRunnableByDefault(flow)).toBe(false)
+  it.each(areaFlows.map((flow) => [flow.name, flow] as const))('%s is not pending: F8 is on main (T-RS4)', (_name, flow) => {
+    expect(flow.tags).not.toContain('pending')
+    expect(isRunnableByDefault(flow)).toBe(true)
+  })
+
+  it.each(areaFlows.map((flow) => [flow.name, flow] as const))('%s selects only IDs the app sets (or named as waiting)', (_name, flow) => {
+    const ids = [...new Set(idsUsedBy(flow))]
+    expect(ids.filter((testId) => !appHasTestId(appIds, testId) && !(testId in areaIdsAwaitingApp))).toEqual([])
+  })
+
+  it('the IDs named as waiting are still missing from the app, and are only ever asserted as not visible', () => {
+    for (const testId of Object.keys(areaIdsAwaitingApp)) {
+      expect(appHasTestId(appIds, testId), `${testId} is in the app now: remove it from areaIdsAwaitingApp`).toBe(false)
+      const commands = allFiles.flatMap((flow) => commandsSelecting(flow.text, testId))
+      expect(commands.length, testId).toBeGreaterThan(0)
+      expect(new Set(commands), testId).toEqual(new Set(['assertNotVisible']))
+    }
   })
 
   it.each(allFiles.map((flow) => [flow.name, flow] as const))('%s uses only the proposed F8 IDs', (_name, flow) => {

@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Version | 1 (4 Dec 2026, round 26) |
+| Version | 2 (6 Dec 2026: status corrected and the batch applied, RF-46, RF-07, RF-48). 1 (4 Dec 2026, round 26) |
 | Owner | Seima (localisation). Health wording also goes to Dr. Fatima; English questions to Halimat; locale-file changes to Seima, string keys to Sulaman |
-| Last updated | 4 December 2026 |
+| Last updated | 6 December 2026 |
 | Strings | **36 rows to review** (plus 4 existing lines for context, rows 37-40). Section 3: the two reminder texts, the Android channel name and the weekly review time lines (rows 1-5). Section 4: the onboarding version of the automatic Need help sheet (rows 6-7) and a check of the log version already in the app (rows 8-9). Section 5: focus detail, the change-focus picker lines and two focus ideas (rows 10-40) |
-| English | Final. Halimat wrote it; Dr. Fatima signed it off on 4 Dec ([rulings 5](../compliance/self-harm-sheet-rulings-2026-12-04.md#5-sign-offs-on-halimats-round-26-copy-pr-194) for sections 3 and 5; need-help 4.3.1 for section 4) |
-| Status | **Drafts by Seima (AI language reviewer). Not in `az.ts` / `ja.ts` yet**: Sulaman's PR #196 adds the reminder keys with his own drafts; I apply this batch after #196 merges. Rows 8-9 are in the files today. **Dr. Fatima checks the AZ/JA before this goes to the reviewers** (rulings 5.1 condition 3). **Nothing is native-approved.** |
+| English | Final. Halimat wrote it; Dr. Fatima signed it off on 4 Dec ([rulings 5](../compliance/self-harm-sheet-rulings-2026-12-04.md#5-sign-offs-on-halimats-round-26-copy-pr-194) for sections 3 and 5). **Section 4 (rows 6-7) was signed only on 6 Dec** ([review sprint rulings 1](../compliance/review-sprint-rulings-2026-12-06.md#1-rf-07-the-onboarding-answer-sheet-english-signed)); before that, need-help 4.3.1 still said it was waiting (corrected 6 Dec, RF-48) |
+| Status | **Drafts by Seima (AI language reviewer). In `az.ts` / `ja.ts` since 6 Dec** (RF-46, RF-07): rows 1-3, 6-7 and 10-36. **Not applied:** rows 4-5 (the `timeHelper` / `timeOutside` keys aren't in `en.ts` yet; I add them when Sulaman adds the keys), and rows 8-9 (text already in the app; the AZ change in row 8 waits for Dr. Fatima). **Row 6 AZ went in differently** (see section 4 note). **Dr. Fatima checks the AZ/JA of rows 1-2, 6-9, 21, 35 and 36 before this goes to the reviewers** (rulings 5.1 condition 3; review sprint rulings 1). **Not sent. Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Related | [Batch 1](native-review-batch-1.md) (reviewer brief), [batch 7](native-review-batch-7.md) (Need help country lines), [glossary](../process/glossary.md) G16, G39, G40, G41, G74, G75, G109, [notifications "Reminder copy (round 26)"](../design/notifications.md#reminder-copy-round-26), [need-help 4.3.1 and 7.1](../design/need-help.md#431-onboarding-screen-1-the-sheet-over-an-answer-not-a-log-answers-maliks-sf2-4-dec-2026), [focus detail 8-10](../design/focus-detail.md#9-english-copy-for-dr-fatimas-sign-off), [compliance 2.3](../compliance/compliance.md#23-wording-rules-apply-to-app-store-listing-website-ads) |
 
 This is the eighth set of strings for our two native reviewers. It has three parts:
@@ -69,6 +69,8 @@ Rulings 5.1: no title (the phone shows "To-the-100" above the text); the same te
 ## 4. Need help sheet: onboarding answer (new) and the log version (check)
 
 Need-help 4.3.1: on the first onboarding screen the person is answering "What do you want to stay healthy for?", not logging food, so the sheet says "answer" where the log version says "log". The sheet is otherwise the same. The two versions **must match word for word apart from that noun**, in every language.
+
+**Applied 6 Dec (RF-07), with one difference for AZ.** Row 8's proposed AZ change waits for Dr. Fatima, so the AZ log line in the app still opens "Özünüzü indi çox çətin hiss edirsinizsə". To keep the two versions matching, the files have row 6 and row 7 built from the lines in the app now: `lineAnswer` "Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Cavabınız yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz." and `backAnswer` "Cavaba qayıdın" (as "Qeydə qayıdın"). If Dr. Fatima and the reviewer accept the row 8 proposal (A1) or "your" (A2), all four AZ keys change in one PR to the texts in rows 6-9. JA went in exactly as rows 6-7.
 
 | # | Key | English | AZ | JA | Seima's notes | Context | Length | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|---|

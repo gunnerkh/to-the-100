@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router'
 import { HomeScreen, type HomeLink } from '../../components'
+import { notBuiltHref } from '../../notBuiltTarget'
 
 const HomeRoute = () => {
   const router = useRouter()
@@ -42,7 +43,8 @@ const HomeRoute = () => {
       router.push(link.to === 'whatChanged' ? { pathname: '/how-score-works', params: { section: 'whatChanged' } } : '/how-score-works')
       return
     }
-    router.push({ pathname: '/not-built', params: { target: link.to } })
+    // Only the not-built links are left here; a new Home link that isn't one of them fails to compile.
+    router.push(notBuiltHref(link.to))
   }
 
   return <HomeScreen onOpen={open} />
