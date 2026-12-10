@@ -239,7 +239,7 @@ Dr. Fatima, 1 Dec 2026. Checked against W1-W10, A13-A14, G2-G3 and decision 58. 
 
 ## 10. Deleting an account by email: support process (draft for the founder)
 
-Dr. Fatima, 3 Dec 2026. **Status: draft for the founder to adopt; counsel reviews it as L11.** Guidance, not legal advice. Needed because `capBody` says "we'll delete your account for you" ([receipt check section 6](receipt-registration-check-2026-12-02.md#6-sign-off-halimats-round-22-delete-my-account-strings-148-3-dec-2026)). It applies to every deletion request that arrives by email, whatever brought the person there.
+Dr. Fatima, 3 Dec 2026. **Status: adopted by the founder, 10 Dec 2026 (decision 78; the founder owns the mailbox, a backup is named before `capBody` ships). Counsel reviews it as L11.** Guidance, not legal advice. Needed because `capBody` says "we'll delete your account for you" ([receipt check section 6](receipt-registration-check-2026-12-02.md#6-sign-off-halimats-round-22-delete-my-account-strings-148-3-dec-2026)). It applies to every deletion request that arrives by email, whatever brought the person there.
 
 **Before `capBody` ships outside the team:** this process is adopted in writing, the mailbox is live, a named owner and a backup are set, and the reply templates exist in EN, AZ and JA (Seima translates).
 
