@@ -94,9 +94,21 @@
 ## Screen 9: Your rhythm and save your score
 - "When should we check in?" Morning (8:00) · Evening (20:00) · Pick a time.
 - "Weekly review day" Sat · Sun · Mon (default from local weekend).
+  - Under the day buttons, secondary text: "We'll remind you at {time} that day. You can change this in Me." (`onboarding.rhythm.reviewDayHelper`, **new**; `{time}` is the default 18:00 in the locale's time format). It tells people about the second reminder before the permission line below. Dr. Fatima asked for it (PR #245 review); Seima does AZ and JA.
 - "Lock the app?" toggle (Face ID / fingerprint / PIN).
-- Then the system notification permission, with the line above it: "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen."
-- **Save your score:** Continue with Apple · Continue with Google · Use email. Small text: "Your data is stored in the EU and encrypted."
+- Then the system notification permission, with the line above it: "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (`onboarding.rhythm.notificationsPrimer`; Dr. Fatima's approved line, team decision T-RS7, RF-10, 6 Dec 2026. It replaces "At most 1 gentle reminder a day…", which wasn't true: on review day the check-in and the weekly review reminders can both come. The scheduling doesn't change.)
+- **Save your score:** Continue with Apple · Continue with Google · Use email. Small text under the buttons: the storage line **for the user's market** (team decision T-RS8, RF-09, 6 Dec 2026; Dr. Fatima's [ruling 2.2](../compliance/review-sprint-rulings-2026-12-06.md#22-rf-09-storage-line-for-the-azerbaijan-market)):
+
+  | Market | Line | Key |
+  |---|---|---|
+  | Azerbaijan (`az`) | "Your data is encrypted." (signed by Dr. Fatima) | `onboarding.save.storageNoteAz` (**new**) |
+  | Every other market | "Your data is stored in the EU and encrypted." (unchanged) | `onboarding.save.storageNote` (exists) |
+
+  - **Choose by market, not by app language.** Use the same market the consent screen uses (`consentMarketFor(region)`, as in `ConsentStep`). Someone in Azerbaijan who reads the app in English or Japanese sees "Your data is encrypted." in that language, so the key needs EN, AZ and JA text.
+  - The Azerbaijan line names no place until counsel answers. Then it names the real place, and Dr. Fatima signs the new line (counsel, founder decision 30).
+  - "Stored in the EU" stays only while it is true for that market. Hirao confirms where each market's data is held, and that encryption holds on the phone and the server, before the first external build. If a market's data is not in the EU, that market gets its own line too.
+  - Same size, place and style for both lines. Nothing else on the screen changes.
+  - Seima writes the AZ and JA text (for AZ, the current line without the place, for example "Məlumatlarınız şifrələnmiş şəkildə saxlanılır."); Dr. Fatima checks it. Test ID (**new**, the line has none today): `onboarding.save.storage` on whichever line shows (not the key's name: a test ID may not equal a translation key, e2e 3). Malik's check: Azerbaijan market with the app in English shows "Your data is encrypted."; any other market shows the EU line.
 - After sign-in: land on Home. **No free-month offer or paywall appears after sign-in** (founder decision 26). The store's 1-month trial is offered only where the paywall opens ([paywall 3](paywall.md#3-when-the-paywall-appears)).
 
 ## Later in the app (not onboarding)
