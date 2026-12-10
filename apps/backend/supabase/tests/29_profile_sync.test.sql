@@ -2,10 +2,11 @@
 -- different device ids and the health epoch each phone sends. A creates the profile, B's own first profile is adopted
 -- into it, both pull it; A erases the health information (wheelchair back to unanswered, other fields kept, pulled by
 -- B); B, still on the old epoch, cannot push its old wheelchair answer back but its other edits are kept; with the new
--- epoch it can answer again. The phone half is Sulaman's (apps/mobile sync).
+-- epoch it can answer again. Last, with no live profile, a new profile pushed with the old epoch is stored with
+-- wheelchair unanswered. The phone half is Sulaman's (apps/mobile sync).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(17);
 
 insert into auth.users (id, email) values ('55555555-5555-5555-5555-555555555555', 'p@example.test');
 
@@ -76,6 +77,8 @@ set local role authenticated;
 insert into pushes values ('b_stale', public.sync_push('profile', $$[{"op": "update", "record": {
   "id": "f2100000-0000-0000-0000-0000000000a1", "birth_year": 1968, "sex": "female", "height_cm": 166,
   "wheelchair": true, "typical_day": "on_feet", "language": "az", "hide_weight": true, "device_id": "phone-b"}}]$$, 0));
+select is((select result -> 'accepted' -> 0 -> 'wheelchair' from pushes where name = 'b_stale'), 'null'::jsonb,
+  'B is told the stored answer (unanswered), not its own');
 reset role;
 select is(
   (select wheelchair from public.profile where user_id = '55555555-5555-5555-5555-555555555555' and not deleted),
@@ -102,6 +105,30 @@ update public.profile set wheelchair = null where user_id = '55555555-5555-5555-
 select is(
   (select wheelchair from public.profile where user_id = '55555555-5555-5555-5555-555555555555' and not deleted),
   null::boolean, 'wheelchair can always be cleared');
+
+-- No live profile: a phone still on the old epoch creates a new one ---------------------------------------------------
+
+select set_config('request.jwt.claims',
+  '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated"}', true);
+set local role authenticated;
+insert into pushes values ('a_tombstone', public.sync_push('profile', $$[{"op": "update", "record": {
+  "id": "f2100000-0000-0000-0000-0000000000a1", "deleted": true, "device_id": "phone-a"}}]$$, 1));
+insert into pushes values ('b_stale_insert', public.sync_push('profile', $$[{"op": "insert", "record": {
+  "id": "f2100000-0000-0000-0000-0000000000b2", "birth_year": 1968, "sex": "female", "height_cm": 167,
+  "wheelchair": true, "typical_day": "desk", "language": "az", "hide_weight": false, "device_id": "phone-b"}}]$$, 0));
+reset role;
+select is(
+  (select count(*)::integer from public.profile
+   where user_id = '55555555-5555-5555-5555-555555555555' and not deleted and id <> 'f2100000-0000-0000-0000-0000000000b2'),
+  0, 'the old profile is a tombstone: there was no live profile to adopt into');
+select is((select result -> 'accepted' -> 0 ->> 'id' from pushes where name = 'b_stale_insert'),
+  'f2100000-0000-0000-0000-0000000000b2', 'the old-epoch insert is stored as a new profile, not rekeyed');
+select is((select result -> 'accepted' -> 0 -> 'wheelchair' from pushes where name = 'b_stale_insert'), 'null'::jsonb,
+  'B is told the new profile''s wheelchair is unanswered');
+select is(
+  (select (wheelchair is null, height_cm, typical_day)::text from public.profile
+   where user_id = '55555555-5555-5555-5555-555555555555' and not deleted),
+  '(t,167.0,desk)', 'an insert with the old epoch stores wheelchair as unanswered and keeps the other answers');
 
 select has_trigger('public', 'profile', 'keep_erased_wheelchair', 'the old-epoch guard is on the profile table');
 

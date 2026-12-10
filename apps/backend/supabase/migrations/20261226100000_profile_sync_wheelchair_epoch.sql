@@ -10,7 +10,7 @@
 --   (PT409), clears its own wheelchair and pushes again with the new epoch.
 --
 -- sync_push is not replaced. No new table, so export and deletion are unchanged.
--- pgTAP: 29_profile_sync. Rollback: supabase/rollbacks/20261223100000_profile_sync_wheelchair_epoch.down.sql
+-- pgTAP: 29_profile_sync. Rollback: supabase/rollbacks/20261226100000_profile_sync_wheelchair_epoch.down.sql
 
 create function private.keep_erased_wheelchair()
 returns trigger
