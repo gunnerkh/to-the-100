@@ -37,7 +37,7 @@ Last updated: 10 December 2026, sprint planning meeting for 11-24 Dec (founder: 
 | 10 | **A real support email address** (RF-31 gate) | Fri 18 Dec | |
 | 11 | **Hale name checks** (decision 45, due 7 Dec): where are they? | Fri 11 Dec | |
 | 12 | **RF-49 answers:** controller details; the first 50 meal photos (needed by 8 Jan); team test phones | Tue 15 Dec | |
-| 13 | **Staging database password**, sent outside chat (after founder question 2) | When question 2 is answered | |
+| 13 | **Staging database password**: the project exists (decision 75). Reset it in the Supabase dashboard (Project Settings, Database) and send it to Gunduz outside chat | When Gunduz starts staging (by 22 Dec) | Project created 10 Dec |
 | 14 | **Google Play developer account** (closed test and store products) | Mon 4 Jan | |
 | — | Done: required checks on `main` (decision 69); physician budget (70); V1 cut and dates (71, 72); scoring sign-off (73) | 6 Dec | done |
 
