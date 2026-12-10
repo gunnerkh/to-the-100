@@ -37,6 +37,8 @@ select ok(
 -- assert that the gap is still there: each is the exact negation of the check we want ("neither anon nor authenticated
 -- has it"). If Supabase ever closes the gap, they fail: then turn each back into that check (drop the outer `not`) and
 -- update the README and architecture.md. Never send anything in a pg_net request that is worth reading from the queue.
+-- The `is null or` guard makes both pass vacuously when pg_net is not installed (no queue, nothing to read): they
+-- prove the gap only where pg_net exists, as on local Supabase and hosted projects.
 select ok(
   to_regclass('net.http_request_queue') is null
   or not (not has_table_privilege('authenticated', 'net.http_request_queue', 'select')

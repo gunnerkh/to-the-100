@@ -21,7 +21,7 @@ import type { SessionLookup } from '../_shared/supabaseRest.ts'
  * sign-in that no longer works (Halimat's account-delete spec, section 3).
  *
  * Body `{"retryPending": true}`: finishes unfinished deletions. Allowed with the retry-only secret in the
- * `x-account-deletion-retry-secret` header (the hourly job; the Authorization header then holds the public anon key,
+ * `x-account-deletion-retry-secret` header (the hourly job; the Authorization header then holds a public gateway key,
  * for the gateway's JWT check), or with the service role key (an operator by hand). The retry-only secret is accepted
  * for that exact body and nothing else: any other body with it is 403, so it can never delete an account or act as a
  * user. It is never read from the query string and never logged.
@@ -140,6 +140,10 @@ const parseBody = (text: string): Record<string, unknown> | null => {
   }
 }
 
+/** A refused retry (wrong or missing secret, or the secret with another body). Neutral: no header value, no body. */
+const logRetryRejected = (deps: DeleteAccountDeps): void =>
+  deps.log({ event: 'account_deletion_retry', ok: false, code: 'retry_secret_rejected' })
+
 const retryPending = async (deps: DeleteAccountDeps): Promise<Response> => {
   const due = await deps.store.due(retryBatch)
   let finished = 0
@@ -167,6 +171,7 @@ export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (re
   if (deps.isRetrySecretRequest(req)) {
     const keys = body ? Object.keys(body) : []
     if (!body || keys.length !== 1 || keys[0] !== 'retryPending' || body.retryPending !== true) {
+      logRetryRejected(deps)
       return json(403, { status: 'forbidden' })
     }
     return retryPending(deps)
@@ -174,7 +179,10 @@ export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (re
   if (!body) return json(400, { status: 'bad_request', field: 'body', problem: 'is not a JSON object' })
 
   if (body.retryPending === true) {
-    if (!deps.isServiceRequest(req)) return json(401, { status: 'unauthorized' })
+    if (!deps.isServiceRequest(req)) {
+      logRetryRejected(deps)
+      return json(401, { status: 'unauthorized' })
+    }
     return retryPending(deps)
   }
 

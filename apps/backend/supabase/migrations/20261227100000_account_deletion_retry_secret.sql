@@ -3,13 +3,13 @@
 -- pg_net keeps each request, headers included, in net.http_request_queue until its worker sends it, and on Supabase
 -- every role can read that table (pg_net grants it to PUBLIC and supabase_admin owns it, so a migration cannot revoke
 -- it; pgTAP 28 asserts it as a KNOWN GAP). So the job now sends only things that are worthless if read there:
---   * Authorization: the project's anon key, which is public (it ships in the app). It is there only because
---     delete-account has verify_jwt = true and the gateway needs a JWT.
+--   * Authorization: a public gateway key, the project's publishable key (sb_publishable_..., preferred) or the
+--     legacy anon JWT. Both ship in the app. It is there only because delete-account has verify_jwt = true.
 --   * x-account-deletion-retry-secret: a retry-only secret. delete-account accepts it for the exact body
 --     {"retryPending": true} and nothing else (any other body is 403), and that retry is what the job runs hourly anyway.
 --
 -- Vault secrets (README "Account deletion retry"): account_deletion_retry_url (as before), account_deletion_retry_anon_key
--- and account_deletion_retry_secret (new). The old account_deletion_retry_key (the service-role key) is no longer read;
+-- (the gateway key; the name is kept) and account_deletion_retry_secret (new). The old account_deletion_retry_key (the service-role key) is no longer read;
 -- the operator deletes it from Vault. The same retry secret is set on the function as ACCOUNT_DELETION_RETRY_SECRET.
 --
 -- No table change, so export and deletion are unchanged.

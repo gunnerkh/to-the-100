@@ -337,7 +337,8 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   auth user. 200 `{"status":"deleted","pending":[...]}` once the data is gone; 503 if not. Each step is recorded in
   `private.account_deletions` (ids, times, attempts and a short error code only; no foreign key, outside the export
   and deletion registry on purpose: it is the record that the deletion ran). `{"retryPending": true}` with the
-  service role key retries RevenueCat and auth for unfinished rows; Apple is not retried (the code is single-use),
+  retry-only secret (the hourly job) or the service role key (an operator by hand); see Account deletion retry below.
+  It retries RevenueCat and auth for unfinished rows; Apple is not retried (the code is single-use),
   so a failed revoke stays visible by its `last_error_code`. Rows are purged 30 days after the auth user is gone
   (pg_cron `purge-account-deletions`, 03:45 UTC). Secrets: `REVENUECAT_SECRET_API_KEY`, `APPLE_TEAM_ID`,
   `APPLE_CLIENT_ID`, `APPLE_SIGN_IN_KEY_ID`, `APPLE_SIGN_IN_PRIVATE_KEY`; without them the step stays pending with
@@ -393,25 +394,32 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
 - **Account deletion retry (RF-19, T-RS10):** migrations `20261225100000_account_deletion_retry_schedule.sql` and
   `20261227100000_account_deletion_retry_secret.sql`, pgTAP 28. pg_cron job `retry-account-deletions` (minute 7 of
   every hour) runs `private.call_account_deletion_retry()`, which POSTs `{"retryPending": true}` to this project's own
-  `delete-account` through pg_net. It sends **no service-role key**: `Authorization: Bearer <anon key>` (public, there
-  only for the gateway's `verify_jwt`) and `x-account-deletion-retry-secret: <retry secret>`. `delete-account` accepts
-  that secret for the exact body `{"retryPending": true}` and nothing else (any other body is 403; it is read from the
-  header only, never the query string, compared in constant time and never logged). The service-role key still works
-  for an operator's manual retry. Each regional project calls only itself. Job `check-overdue-account-deletions`
-  (minute 37) fails with `account_deletions_overdue: N unfinished after 24 hours` (a count, no ids) when any deletion
-  requested more than 24 hours ago is unfinished, including an Apple revoke left for a person; set a log or
-  cron-failure alert on that text.
+  `delete-account` through pg_net. It sends **no service-role key**: `Authorization: Bearer <gateway key>` (a public
+  key, there only for the gateway's `verify_jwt`) and `x-account-deletion-retry-secret: <retry secret>`.
+  `delete-account` accepts that secret for the exact body `{"retryPending": true}` and nothing else (any other body is
+  403; it is read from the header only, never the query string, compared in constant time and never logged; a
+  rejected retry secret logs only `{"event":"account_deletion_retry","ok":false,"code":"retry_secret_rejected"}`).
+  The service-role key still works for an operator's manual retry. Each regional project calls only itself. Job
+  `check-overdue-account-deletions` (minute 37) fails with `account_deletions_overdue: N unfinished after 24 hours`
+  (a count, no ids) when any deletion requested more than 24 hours ago is unfinished, including an Apple revoke left
+  for a person; set a log or cron-failure alert on that text.
   **Per project, once (launch checklist 19).** Never put any of these in a migration, a file, a ticket or chat.
   1. Make a retry secret of at least 32 characters (for example `openssl rand -hex 32`), one per project. Never reuse
      the service-role key or another project's secret.
   2. Set it on the function: `supabase secrets set ACCOUNT_DELETION_RETRY_SECRET=<retry secret> --project-ref <ref>`.
   3. In the SQL editor, store three Vault secrets:
      `select vault.create_secret('<project URL, no path>', 'account_deletion_retry_url');`,
-     `select vault.create_secret('<anon key>', 'account_deletion_retry_anon_key');` and
-     `select vault.create_secret('<retry secret>', 'account_deletion_retry_secret');`. The anon key must be the
-     project's JWT anon key (`eyJ...`): the gateway's `verify_jwt` does not accept the newer publishable key.
+     `select vault.create_secret('<gateway key>', 'account_deletion_retry_anon_key');` and
+     `select vault.create_secret('<retry secret>', 'account_deletion_retry_secret');`. The gateway key is the
+     project's publishable key (`sb_publishable_...`, preferred) or the legacy anon JWT (`eyJ...`). Supabase's API
+     keys page says `verify_jwt` accepts the publishable and secret keys, and the legacy anon and service_role JWTs are
+     deprecated in early 2027. The Vault name stays `account_deletion_retry_anon_key` either way.
   4. If a project already has `account_deletion_retry_key` (the service-role key, from before 20261227100000), delete
      it: `delete from vault.secrets where name = 'account_deletion_retry_key';`.
+  5. **Staging, once, before production:** with the publishable key stored, run
+     `select private.call_account_deletion_retry();` and check `net._http_response` for that request id: it must be
+     200. Record the result (date, key type, status; no key values) in launch checklist row 19. If it is 401, the
+     gateway did not take the publishable key: store the legacy anon JWT instead, record that, and tell Hirao.
   Until the three Vault secrets exist (and the retry secret is 32 characters or more), each run logs the warning
   `account_deletion_retry_not_configured` and sends nothing. Check with
   `select * from cron.job_run_details order by start_time desc limit 5;` and `select * from net._http_response
@@ -421,22 +429,25 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   set it on the function first (step 2), then in Vault:
   `select vault.update_secret((select id from vault.secrets where name = 'account_deletion_retry_secret'), '<new>');`.
   At most one hourly run between the two steps answers 401; the next run catches up. A leaked retry secret can only
-  start the retry the job runs every hour anyway, so rotate calmly; no data can be read or deleted with it. After an
-  anon key rotation, update `account_deletion_retry_anon_key` the same way.
+  start the retry the job runs every hour anyway: it can only finish deletions users already asked for; no data can be
+  read and no new account deleted. Still treat a leak as a security incident (breach plan, checklist 16). After a
+  gateway key rotation (or the move from the legacy anon JWT), update `account_deletion_retry_anon_key` the same way.
   **The queue:** pg_net keeps each request, headers included, in `net.http_request_queue` until its worker sends it
   (normally within a second), then removes it. Responses in `net._http_response` do not hold request headers. The
   queue is **not protected by privileges**: pg_net's install script grants all on its tables to PUBLIC, and Supabase
   grants execute on `net.http_post` to `anon` and `authenticated`. Both are owned by `supabase_admin`, so our
-  migration (run as `postgres`) cannot revoke them; its revokes only warn. pgTAP 28 keeps those two checks as KNOWN
-  GAP assertions: they assert the gap is still there, and fail if Supabase ever closes it (Hirao's decision on #248;
-  to be recorded in architecture.md as an accepted risk with Dr. Fatima's sign-off). That
-  is why the job sends only the public anon key and the retry-only secret. Never put another key in a pg_net request.
-  App users reach the database only through the Data API and GraphQL, which expose `public` and `graphql_public`
-  (config.toml), not `net`, and no function of ours reads `net`. Never expose the `net` schema, and never add a view or
-  function over it. Do not copy rows from it into a ticket.
-  **Hosted projects (side note):** config.toml covers only the local stack. On each hosted project (staging and
-  production, every region), Dashboard > Project Settings > Data API > Exposed schemas must list only `public` and
-  `graphql_public`. Check it when the project is set up and at each launch checklist review (row 19).
+  migration (run as `postgres`) cannot revoke them; its revokes only warn. pgTAP 28 keeps the two checks as KNOWN GAP
+  assertions (they fail if Supabase ever closes the gap). That is why the job sends only a public gateway key and the
+  retry-only secret: never put another key in a pg_net request. What limits it today: app users reach the database
+  only through the Data API and GraphQL, which expose `public` and `graphql_public` (config.toml), not `net`, and no
+  function of ours reads `net`. Never expose the `net` schema, and never add a view or function over it. Do not copy
+  rows from it into a ticket. Never give a direct database login to an outside tool or person; any database role can
+  read this queue. The accepted risk and its conditions are recorded in compliance.md (launch checklist row 19).
+  **Hosted projects:** config.toml covers only the local stack. Each hosted project (staging and production, every
+  region) must expose only `public` and `graphql_public` (Dashboard > Project Settings > Data API). Check it when the
+  project is set up and at each launch checklist review (row 19).
+  **Decision (Hirao, #248):** option 2, in #262 (this retry-only secret). The hourly job must not be on in production
+  until #262 merges. Merge order: #248, #249, #262.
   **A failed Apple revoke (operator step):** the retry never retries Apple (the authorization code is single-use and
   no Apple token is stored), so a row with `apple_required` and no `apple_revoked_at` keeps the overdue alert on until
   a person closes it. In the SQL editor:

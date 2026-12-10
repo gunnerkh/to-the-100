@@ -234,6 +234,35 @@ Deno.test('a wrong, missing or query-string retry secret is 401, and the secret 
   assertEquals(JSON.stringify(logs).includes(retrySecret), false)
 })
 
+Deno.test('a rejected retry logs one neutral event (401 and 403), never a header value', async () => {
+  const { handler, logs } = setup()
+  const rejected = { event: 'account_deletion_retry', ok: false, code: 'retry_secret_rejected' }
+  const wrongSecret = retrySecret.slice(0, -1) + 'x'
+  assertEquals((await handler(retryRequest('{"retryPending": true}', { secret: wrongSecret }))).status, 401)
+  assertEquals((await handler(retryRequest('{}', { secret: retrySecret }))).status, 403)
+  assertEquals(logs, [rejected, rejected])
+  const logged = JSON.stringify(logs)
+  for (const value of [retrySecret, wrongSecret, 'anon-key']) assertEquals(logged.includes(value), false)
+})
+
+Deno.test('retry secret edge cases (Malik): whitespace, header case, Authorization, duplicate key', async () => {
+  const { handler } = setup()
+  assertEquals((await handler(retryRequest('\n  { "retryPending" :\n\ttrue }\n', { secret: retrySecret }))).status, 200,
+    'whitespace and newlines in the body')
+  const upperCase = new Request('http://localhost/delete-account', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer anon-key', 'X-Account-Deletion-Retry-Secret': retrySecret },
+    body: '{"retryPending": true}',
+  })
+  assertEquals((await handler(upperCase)).status, 200, 'header names are case-insensitive')
+  assertEquals((await handler(retryRequest('{"retryPending": true}', { token: retrySecret }))).status, 401,
+    'the secret as Authorization: Bearer is not accepted')
+  // JSON.parse keeps the last duplicate key, so this is exactly {"retryPending": true}.
+  assertEquals(
+    (await handler(retryRequest('{"retryPending": false, "retryPending": true}', { secret: retrySecret }))).status, 200,
+    'a duplicate key: the last value wins')
+})
+
 Deno.test('the service role key still works: the user path is unchanged and an operator can still retry by hand', async () => {
   const { handler, outside } = setup()
   assertEquals((await handler(request({}))).status, 200)
