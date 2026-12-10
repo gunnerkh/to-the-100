@@ -121,7 +121,7 @@ Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: 
 - Dates in the user's locale (AZ "23 noy, b.e."; JA 「11/23（月）」, area detail 7); 24-hour times in AZ and JA, the phone's setting in EN.
 - The date is the **calendar date** of the reading, not the 04:00 check-in day (Q-H2); "measured today" (ruling 4) uses it.
 - Storage today has `measured_on date` only; time needs a nullable column (Q-H1). If Hirao says no, the time part goes and F shows the date only; nothing else changes.
-- A date older than 12 months saves normally and doesn't count; area detail shows its existing "Last added {monthYear}…" line (`pillar.healthNumbers.gapExpired`). No extra message here.
+- A date older than 12 months saves normally and doesn't count; area detail shows its "Last added {monthYear}…" line (`pillar.healthNumbers.gapExpired`, **new key, Sulaman adds to en.ts**; English in [pillar-detail.md](pillar-detail.md), "Changed English (1 Dec 2026)"). No extra message here.
 
 ### 4.7 Checks: blocked and confirm (ruling 2)
 
@@ -387,7 +387,9 @@ Open in her ruling and not decided here: the bands and safety wording (physician
 | `healthNumbers.scan.fakeBanner` | Test reader: results are made up (debug only, not translated) |
 | `pillar.healthNumbers.seeAll` | See all readings |
 
-Reused (exist): `pillar.healthNumbers.*.name`, `.nameInSentence`, `.targetRange`, `.targetLine`, `.addReading`, `.gapExpired`, `pillar.detail.notAddedYet`, `.addPart`, `snap.aiLabel`, `snap.reading.slow`, `snap.offline.*`, `aiConsent.decline.lab`, `common.*`.
+Reused (exist): `pillar.healthNumbers.*.name`, `.nameInSentence`, `.targetRange`, `.targetLine`, `.addReading`, `pillar.detail.notAddedYet`, `.addPart`, `snap.aiLabel`, `snap.reading.slow`, `snap.offline.*`, `aiConsent.decline.lab`, `common.*`.
+
+Not yet in `en.ts` (checked 10 Dec 2026): `pillar.healthNumbers.gapExpired`, **new key, Sulaman adds to en.ts**.
 
 **Never used here:** the ruling 3 list, any disease name, "great", "well done", any exclamation mark.
 

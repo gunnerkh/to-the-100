@@ -1279,7 +1279,9 @@ export const ja: TranslationResource = {
       knownFromSteps: '{area}：歩数から',
       firstStepTitle: '今週の最初の一歩',
       chooseLater: 'あとで選ぶ',
-      noConsentBody: 'スコアの計算には、健康情報の取り扱いへの同意が必要です。あとでマイページからオンにできます。',
+      noConsentTitle: '健康情報をオンにすると、スコアが表示されます',
+      noConsentBody: 'スコアの計算には、健康情報の取り扱いへの同意が必要です。いま同意することも、あとでマイページから同意することもできます。',
+      turnOnHealth: '健康情報をオンにする',
     },
     rhythm: {
       title: '毎日のリズム',

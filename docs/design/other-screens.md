@@ -59,7 +59,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
 4. Plan and family (see [paywall 5.3 and 5.4](paywall.md#53-me--plan-and-family)).
 5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
-6. Notifications: daily check-in time, weekly review day, nudge on or off, quit reminders. Shows "Reminders are off in your phone's settings" when the permission is off.
+6. Notifications: daily check-in reminder (on or off, time), weekly review (day, reminder on or off, time), "Show details in notifications". Shows "Reminders are off in your phone's settings" when the permission is off. Build spec: [notifications, NT7](notifications.md#me--notifications-nt7-build-spec). No nudge setting (the app's own nudge is Coming soon, decision 71). Quit-plan and sleep reminders, buddy cheers (off until turned on) and the free-month notice get a switch here when they are built.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
 9. Language and units.
@@ -166,9 +166,11 @@ Halimat, round 22, for Sulaman's Export PR (#147). Story [PD4](../product/storie
 
 From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) ("Required changes" 3 and 4), approved by the founder. Sulaman takes the English from here; Seima does AZ and JA (ruling change 5). All lines are LEGAL: final wording waits for counsel, like the rest of [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026). Kataoka: snap-confirm 15.2's `aiConsent.statement` row needs the same new text.
 
-**1. AI consent agreement line (changed).** Key `aiConsent.statement` (exists in `en.ts`, replace the value). The quotes are the curly ones already in `en.ts`:
+> **SUPERSEDED (6 Dec 2026, Halimat; RF-06, ruling 2.1).** The two English lines in 1 and 1a below still say "voice recordings, text I type". The app records no audio (permissions 5). Don't build them. Build `aiConsent.statement` and `aiConsent.statementCheckbox` from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (15.2, ruling 2.1), which is now the only source for this English. Placement, the tick-box behaviour and the test IDs below still apply.
 
-> By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.
+**1. AI consent agreement line (changed; English SUPERSEDED, see the note above).** Key `aiConsent.statement` (exists in `en.ts`, replace the value). The quotes are the curly ones already in `en.ts`:
+
+> **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.
 
 - Placement (ruling 2): in the **sticky footer, directly above "Agree and continue"**, so it is visible whenever the button can be tapped, at every text size. At 200% the footer grows (line, then button, then the secondary button); the paragraphs above scroll. The line is body text (17 pt), not secondary size.
 - Test ID unchanged: `snap.aiConsent.statement`.
@@ -177,7 +179,7 @@ From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) (
 
 | Key | English |
 |---|---|
-| `aiConsent.statementCheckbox` (new) | I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.statementCheckbox` (new) | **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
 | `aiConsent.tickBoxError` (new) | Tick the box to continue. |
 
 - One unticked box in the sticky footer, the label as its text, whole row 48 pt tall and tappable. The button is never disabled; tapping it unticked shows `aiConsent.tickBoxError` under the box (announced). Ticked, then the secondary action: stored as declined (ruling 2).
@@ -646,4 +648,4 @@ Moved to its own spec: **[need-help.md](need-help.md)** (entry points including 
 
 ## Permission screens
 
-See **[permissions.md](permissions.md)** (Apple Health, Health Connect and its rationale screen, camera, microphone, notifications; what happens on "no"; Me → Phone permissions).
+See **[permissions.md](permissions.md)** (Apple Health, Health Connect and its rationale screen, camera, notifications; what happens on "no"; Me → Phone permissions). There is no microphone permission: voice uses the keyboard's own dictation (permissions 5).

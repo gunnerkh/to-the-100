@@ -346,11 +346,54 @@ describe('consent and Health (compliance 3.3)', () => {
 })
 
 describe('first score', () => {
-  it('shows no score without the health-data consent', async () => {
+  // RF-34 (team decision T8, onboarding.md screen 8): no ring, no number, no first step; "Turn on health information" and "Not now".
+  it('without the health-data consent: the T8 title and body, "Turn on health information" and "Not now", and no score', async () => {
     await start({ step: 'firstScore', consent: 'declined' })
 
-    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toHaveTextContent(
+      'Your score needs your OK to use your health information. You can give it now, or later in Me.',
+    )
+    expect(screen.getByText('Turn on health information to see your score')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.firstScore.turnOnHealth')).toHaveTextContent('Turn on health information')
+    expect(screen.getByTestId('onboarding.firstScore.notNow')).toHaveTextContent('Not now')
     expect(screen.queryByTestId('onboarding.firstScore.score')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.building')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.firstStep')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.continue')).toBeNull()
+  })
+
+  it('without consent, "Not now" goes on to screen 9', async () => {
+    await start({ step: 'firstScore', consent: 'declined' })
+    await press('onboarding.firstScore.notNow')
+    expect(await screen.findByTestId('onboarding.rhythm')).toBeOnTheScreen()
+  })
+
+  it('without consent, "Turn on health information" opens screen 3; agreeing goes on to screens 5-7 (tobacco first)', async () => {
+    const unknown = { state: 'deniedOrUnknown' as const, canRequest: true, grantedDataTypes: [] }
+    const { repository } = await start({
+      step: 'firstScore',
+      consent: 'declined',
+      services: { healthAdapter: createFakeHealthAdapter('ios', unknown, unknown) },
+    })
+    await press('onboarding.firstScore.turnOnHealth')
+    await screen.findByTestId('onboarding.consent')
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+
+    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
+    expect(repository.consents.at(-1)).toMatchObject({ purpose: 'healthProcessing', granted: true })
+  })
+
+  it('without consent, "Turn on health information" then "Not now" on screen 3 comes back to screen 8 with nothing turned on', async () => {
+    const { repository } = await start({ step: 'firstScore', consent: 'declined' })
+    await press('onboarding.firstScore.turnOnHealth')
+    await screen.findByTestId('onboarding.consent')
+    await press('onboarding.consent.notNow')
+    await screen.findByTestId('onboarding.consent.continue')
+    await press('onboarding.consent.continue')
+
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(repository.consents.every((consent) => !consent.granted)).toBe(true)
   })
 
   it('shows a number when Health adds enough areas, and reads it out', async () => {
@@ -511,7 +554,7 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
   })
 
-  it('skips tobacco, alcohol and baseline, and the bar counts 6 steps', async () => {
+  it('skips tobacco, alcohol, baseline and the mood question (T8), and the bar counts 6 steps', async () => {
     const { repository } = await start({ step: 'consent' })
 
     await press('onboarding.consent.notNow')
@@ -521,9 +564,12 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 4, max: 6 })
     await press('onboarding.profile.continue')
 
-    await screen.findByTestId('onboarding.checkIn')
+    await screen.findByTestId('onboarding.firstScore.state.noConsent')
+    expect(screen.queryByTestId('onboarding.checkIn')).toBeNull()
     expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 5, max: 6 })
-    await waitFor(() => expect(repository.state?.currentStep).toBe('checkIn'))
+    await waitFor(() => expect(repository.state?.currentStep).toBe('firstScore'))
+    // No check-in answer is stored for day 1 without consent.
+    expect(JSON.parse(repository.state?.answers ?? '{}').checkIn).toEqual({ mood: null, drinksToday: null })
 
     await press('onboarding.back')
     await screen.findByTestId('onboarding.profile')
@@ -570,7 +616,22 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     repository.consents.push({ id: 'c1', purpose: 'healthProcessing', version: 'v', granted: false, recordedAt: 't0' })
     await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding' })
 
-    expect(await screen.findByTestId('onboarding.checkIn')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.checkIn')).toBeNull()
+  })
+
+  it('a mood answered before declining is not kept (T8)', async () => {
+    const repository = createMemoryRepository({
+      currentStep: 'consent',
+      answers: serializeAnswers({ ...emptyAnswers, checkIn: { mood: 4, drinksToday: null } }),
+      completedAt: null,
+      updatedAt: 't0',
+    })
+    await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding' })
+    await press('onboarding.consent.notNow')
+    await screen.findByTestId('onboarding.consent.state.noConsent')
+
+    await waitFor(() => expect(JSON.parse(repository.state?.answers ?? '{}').checkIn).toEqual({ mood: null, drinksToday: null }))
   })
 })
 
