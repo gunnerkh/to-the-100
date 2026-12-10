@@ -1317,8 +1317,10 @@ export const en = {
       knownFromSteps: '{area}: based on your steps',
       firstStepTitle: 'Your first step this week',
       chooseLater: 'Choose later',
-      // new: health-data consent was not given on screen 3, so no score is calculated
-      noConsentBody: 'Your score needs your agreement to use your health information. You can turn this on later in Me.',
+      // Screen 8 without the health-data consent (team decision T8, onboarding.md screen 8; RF-34).
+      noConsentTitle: 'Turn on health information to see your score',
+      noConsentBody: 'Your score needs your OK to use your health information. You can give it now, or later in Me.',
+      turnOnHealth: 'Turn on health information',
     },
     rhythm: {
       // new: screen 9a title (spec heading)

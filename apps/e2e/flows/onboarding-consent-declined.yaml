@@ -1,7 +1,7 @@
 # Onboarding: health-data consent declined with "Not now" (compliance 3.3, docs/design/onboarding.md screen 3).
 # Expected: "Not now" never records consent, even with the box ticked; the "You can turn this on later in Me"
-# message shows; screens 5-7 (tobacco, alcohol, baseline) are not shown, also not by Back; the first check-in still
-# works; no score and no "Building your score", only the no-consent message; onboarding still finishes on Home.
+# message shows; screens 5-7 (tobacco, alcohol, baseline) and the mood check-in are not shown, also not by
+# Back (RF-34); no check-in answers are kept; no score and no "Building your score", only the no-consent message; onboarding still finishes on Home.
 # Not pending (T-RS4): Sulaman's change is on main (declined consent leaves out screens 5-7, "Not now" never gives
 # consent; apps/mobile/src/onboarding.test.tsx "skips tobacco, alcohol and baseline").
 appId: com.tothe100.app
@@ -82,7 +82,8 @@ env:
 - tapOn:
     id: onboarding.consent.continue
 
-# 3. Profile is still asked. Then straight to the first check-in: screens 5-7 are left out.
+# 3. Profile is still asked. Then straight to screen 8's no-consent state: screens 5-7 and the check-in (Part 1 of
+# screen 8, T8) are left out, so no mood is asked or stored.
 - extendedWaitUntil:
     visible:
       id: onboarding.profile
@@ -93,19 +94,23 @@ env:
     id: onboarding.profile.continue
 - extendedWaitUntil:
     visible:
-      id: onboarding.checkIn
-    timeout: 5000
+      id: onboarding.firstScore.state.noConsent
+    timeout: 10000
 - assertNotVisible:
     id: onboarding.tobacco
 - assertNotVisible:
     id: onboarding.alcohol
 - assertNotVisible:
     id: onboarding.baseline
-# Alcohol was not asked, so there is no drinks question.
+# No mood question and no drinks question: nothing for day 1's check-in is asked without consent.
+- assertNotVisible:
+    id: onboarding.checkIn
+- assertNotVisible:
+    id: onboarding.checkIn.mood.3
 - assertNotVisible:
     id: onboarding.checkIn.drinks
 
-# 4. Back from the check-in returns to the profile, not to the baseline screen. The profile answer is kept.
+# 4. Back from screen 8 returns to the profile, not to the check-in or the baseline screen. The profile answer is kept.
 - tapOn:
     id: onboarding.back
 - extendedWaitUntil:
@@ -117,21 +122,8 @@ env:
     selected: true
 - tapOn:
     id: onboarding.profile.continue
-- extendedWaitUntil:
-    visible:
-      id: onboarding.checkIn
-    timeout: 5000
 
-# 5. The check-in still works without consent (design: "the app still works for check-ins").
-- tapOn:
-    id: onboarding.checkIn.mood.3
-- assertVisible:
-    id: onboarding.checkIn.mood.3
-    selected: true
-- tapOn:
-    id: onboarding.checkIn.continue
-
-# 6. No score: no number, no "Building your score", only the no-consent message.
+# 5. No score: no number, no "Building your score", only the no-consent message.
 - extendedWaitUntil:
     visible:
       id: onboarding.firstScore.state.noConsent
@@ -142,9 +134,13 @@ env:
     id: onboarding.firstScore.building
 - assertNotVisible:
     id: onboarding.firstScore.firstStep
+- assertVisible:
+    id: onboarding.firstScore.turnOnHealth
+- assertVisible:
+    id: onboarding.firstScore.notNow
 - takeScreenshot: onboarding-consent-declined-no-score-${LANGUAGE}
 - tapOn:
-    id: onboarding.firstScore.continue
+    id: onboarding.firstScore.notNow
 
 - extendedWaitUntil:
     visible:

@@ -1279,7 +1279,9 @@ export const az: TranslationResource = {
       knownFromSteps: '{area}: addımlarınıza əsasən',
       firstStepTitle: 'Bu həftəki ilk addımınız',
       chooseLater: 'Sonra seçin',
-      noConsentBody: 'Balınızı hesablamaq üçün sağlamlıq məlumatlarınızdan istifadəyə razılığınız lazımdır. Bunu sonra Profil bölməsində aça bilərsiniz.',
+      noConsentTitle: 'Balınızı görmək üçün sağlamlıq məlumatlarını açın',
+      noConsentBody: 'Balınızı hesablamaq üçün sağlamlıq məlumatlarınızdan istifadəyə razılığınız lazımdır. Razılığınızı indi, ya da sonra Profil bölməsində verə bilərsiniz.',
+      turnOnHealth: 'Sağlamlıq məlumatlarını açın',
     },
     rhythm: {
       title: 'Gündəlik ritminiz',
