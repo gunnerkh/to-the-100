@@ -3,13 +3,18 @@
  */
 import { createSignOutFlow, type SignOutPhase, type SignOutSync, type UnsyncedChanges } from './signOutFlow'
 
-type SetupOptions = { changes?: UnsyncedChanges; wipeFailures?: number; checkFails?: boolean; wipeMode?: 'keepSession' }
+type SetupOptions = {
+  changes?: UnsyncedChanges & { healthErasePending?: boolean }
+  wipeFailures?: number
+  checkFails?: boolean
+  wipeMode?: 'keepSession'
+}
 
 const setup = ({ changes = { pending: 0, stuck: 0 }, wipeFailures = 0, checkFails = false, wipeMode }: SetupOptions = {}) => {
   const phases: SignOutPhase[] = []
   let failuresLeft = wipeFailures
   const sync = {
-    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : changes)),
+    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : { healthErasePending: false, ...changes })),
     wipe: jest.fn(async () => {
       if (failuresLeft === 0) return
       failuresLeft -= 1
@@ -76,3 +81,43 @@ describe('createSignOutFlow', () => {
   })
 })
 
+
+describe('createSignOutFlow: a health delete not yet on the server (F15 E2)', () => {
+  it('stops before the wipe and says so; "Sign out anyway" then signs out', async () => {
+    const { flow, phases, sync, onWiped } = setup({ changes: { pending: 0, stuck: 0, healthErasePending: true } })
+    await flow.check()
+    expect(phases.at(-1)).toEqual({ kind: 'erasePending' })
+    expect(sync.wipe).not.toHaveBeenCalled()
+
+    await flow.signOutWithErasePending()
+    expect(sync.wipe).toHaveBeenCalledWith('signOut')
+    expect(onWiped).toHaveBeenCalled()
+  })
+
+  it('"Sign out anyway" shows the unsynced warning next when changes would be lost too', async () => {
+    const { flow, phases, sync } = setup({ changes: { pending: 2, stuck: 1, healthErasePending: true } })
+    await flow.check()
+    expect(phases.at(-1)).toEqual({ kind: 'erasePending' })
+
+    await flow.signOutWithErasePending()
+    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 2, stuck: 1 })
+    expect(sync.wipe).not.toHaveBeenCalled()
+  })
+
+  it('Try again runs the pass again; once the delete reached the server the sign-out goes on', async () => {
+    const { flow, phases, sync, onWiped } = setup({ changes: { pending: 0, stuck: 0, healthErasePending: true } })
+    await flow.check()
+    sync.signOut.mockResolvedValueOnce({ pending: 0, stuck: 0, healthErasePending: false })
+    await flow.check()
+    expect(sync.signOut).toHaveBeenCalledTimes(2)
+    expect(phases.map(({ kind }) => kind)).toEqual(['checking', 'erasePending', 'checking', 'working'])
+    expect(onWiped).toHaveBeenCalled()
+  })
+
+  it('the mismatch delete goes on as before: the earlier account is out of reach, so the wipe keeps the erase', async () => {
+    const { flow, phases, sync } = setup({ changes: { pending: 0, stuck: 0, healthErasePending: true }, wipeMode: 'keepSession' })
+    await flow.check()
+    expect(phases.map(({ kind }) => kind)).toEqual(['checking', 'working'])
+    expect(sync.wipe).toHaveBeenCalledWith('keepSession')
+  })
+})

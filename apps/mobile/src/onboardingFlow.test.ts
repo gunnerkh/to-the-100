@@ -53,24 +53,31 @@ describe('step order', () => {
 })
 
 describe('without the health-data consent (Kataoka, 29 Nov)', () => {
-  it('leaves out tobacco, alcohol and baseline', () => {
-    expect(activeSteps('declined')).toEqual(['welcome', 'mainFocus', 'consent', 'profile', 'checkIn', 'firstScore', 'rhythm', 'save'])
-    expect(nextStep('profile', 'declined')).toBe('checkIn')
-    expect(previousStep('checkIn', 'declined')).toBe('profile')
+  it('leaves out tobacco, alcohol, baseline and the check-in (T8: screen 8 skips Part 1)', () => {
+    expect(activeSteps('declined')).toEqual(['welcome', 'mainFocus', 'consent', 'profile', 'firstScore', 'rhythm', 'save'])
+    expect(nextStep('profile', 'declined')).toBe('firstScore')
+    expect(previousStep('firstScore', 'declined')).toBe('profile')
+  })
+
+  it('a late "yes" asks screens 5-7 and then the check-in again', () => {
+    expect(activeSteps('granted')).toContain('checkIn')
+    expect(nextStep('baseline', 'granted')).toBe('checkIn')
+    expect(nextStep('checkIn', 'granted')).toBe('firstScore')
   })
 
   it('counts 6 steps, so the bar still ends full', () => {
-    expect(activeSteps('declined').map((step) => progressFor(step, 'declined').step)).toEqual([1, 2, 3, 4, 5, 5, 6, 6])
+    expect(activeSteps('declined').map((step) => progressFor(step, 'declined').step)).toEqual([1, 2, 3, 4, 5, 6, 6])
     expect(progressFor('save', 'declined')).toEqual({ step: 6, total: 6 })
   })
 
   it('resumes after a screen that is no longer asked', () => {
-    expect(resumeStep('alcohol', 'declined')).toBe('checkIn')
+    expect(resumeStep('alcohol', 'declined')).toBe('firstScore')
+    expect(resumeStep('checkIn', 'declined')).toBe('firstScore')
     expect(resumeStep('alcohol', 'granted')).toBe('alcohol')
     expect(resumeStep('profile', 'declined')).toBe('profile')
   })
 
-  it('drops answers from screens 5-7', () => {
+  it('drops answers from screens 5-7 and the check-in', () => {
     const answered = answers({
       tobacco: { ...emptyTobacco, status: 'yes', products: ['vape'] },
       alcohol: 'yes',
@@ -79,7 +86,7 @@ describe('without the health-data consent (Kataoka, 29 Nov)', () => {
       mainFocus: 'sleep',
     })
 
-    expect(withoutHealthAnswers(answered)).toEqual({ ...answered, tobacco: emptyTobacco, alcohol: null, baseline: emptyBaseline, checkIn: { mood: 4, drinksToday: null } })
+    expect(withoutHealthAnswers(answered)).toEqual({ ...answered, tobacco: emptyTobacco, alcohol: null, baseline: emptyBaseline, checkIn: { mood: null, drinksToday: null } })
   })
 
   it('writes "Step N of 9" only on the first two screens', () => {

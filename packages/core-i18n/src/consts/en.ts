@@ -1317,8 +1317,10 @@ export const en = {
       knownFromSteps: '{area}: based on your steps',
       firstStepTitle: 'Your first step this week',
       chooseLater: 'Choose later',
-      // new: health-data consent was not given on screen 3, so no score is calculated
-      noConsentBody: 'Your score needs your agreement to use your health information. You can turn this on later in Me.',
+      // Screen 8 without the health-data consent (team decision T8, onboarding.md screen 8; RF-34).
+      noConsentTitle: 'Turn on health information to see your score',
+      noConsentBody: 'Your score needs your OK to use your health information. You can give it now, or later in Me.',
+      turnOnHealth: 'Turn on health information',
     },
     rhythm: {
       // new: screen 9a title (spec heading)
@@ -1742,6 +1744,13 @@ export const en = {
       retry: 'Try again',
       confirm: 'Sign out anyway',
       cancel: 'Cancel',
+    },
+    // Sign-out with a health delete not yet on the server (F15 E2). Body: Dr. Fatima's wording (review on #261).
+    // TODO(Halimat): new state of the sign-out screen; polish the wording if needed; buttons reuse account.unsynced.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
     },
     mismatch: {
       title: 'This phone has information from another account',

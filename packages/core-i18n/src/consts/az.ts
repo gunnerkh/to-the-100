@@ -1279,7 +1279,9 @@ export const az: TranslationResource = {
       knownFromSteps: '{area}: addımlarınıza əsasən',
       firstStepTitle: 'Bu həftəki ilk addımınız',
       chooseLater: 'Sonra seçin',
-      noConsentBody: 'Balınızı hesablamaq üçün sağlamlıq məlumatlarınızdan istifadəyə razılığınız lazımdır. Bunu sonra Profil bölməsində aça bilərsiniz.',
+      noConsentTitle: 'Balınızı görmək üçün sağlamlıq məlumatlarını açın',
+      noConsentBody: 'Balınızı hesablamaq üçün sağlamlıq məlumatlarınızdan istifadəyə razılığınız lazımdır. Razılığınızı indi, ya da sonra Profil bölməsində verə bilərsiniz.',
+      turnOnHealth: 'Sağlamlıq məlumatlarını açın',
     },
     rhythm: {
       title: 'Gündəlik ritminiz',
@@ -1697,6 +1699,13 @@ export const az: TranslationResource = {
       retry: 'Yenidən cəhd edin',
       confirm: 'Yenə də hesabdan çıxın',
       cancel: 'Ləğv edin',
+    },
+    // TODO(Seima): English left for translation (sign-out with a health delete not yet on the server; body is
+    // Dr. Fatima's wording from #261); then her AZ/JA check.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
     },
     mismatch: {
       title: 'Bu telefonda başqa hesabın məlumatları var',

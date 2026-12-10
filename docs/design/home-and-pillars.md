@@ -28,7 +28,7 @@ Full component rules, states and copy for items 1-6: [Home with a score: build s
 ### Below the fold
 6. **Your areas:** heading, then three group cards: Physical (Activity, Fitness and strength, Sleep, Body) · Daily habits (Food, Smoke-free, Alcohol) · Mind and people (Mood, Family and friends, Purpose). Each pillar row: name + level label (Getting started / Good / Great) or "—". Current smokers: "Quit plan →" on Smoke-free. Rows open pillar detail.
 7. **Health numbers row card:** "Blood pressure ✓ · Sugar — · Cholesterol —". Opens the Health numbers detail.
-8. **Areas to add card:** "Areas to add · 3 left", one suggestion at a time ("Blood pressure · A pharmacy reading takes 2 minutes"), "Areas you haven't added don't lower your score.", buttons "Add a reading" and "Not now" (shows the next suggestion; dismissed items return after 14 days). Hidden when nothing is missing.
+8. **Areas to add card:** "Areas to add · 3 left", one suggestion at a time ("Blood pressure · Measured at a pharmacy, a clinic or at home."), "Areas you haven't added don't lower your score.", buttons "Add a reading" and "Not now" (shows the next suggestion; dismissed items return after 14 days). Hidden when nothing is missing. Build spec: [Areas to add](#areas-to-add-build-spec).
 9. **Family card:** up to two updates ("Mum reached her step goal" + Cheer). No buddy: "Health habits stick better with someone you know." + "Invite a buddy" (from day 3). A buddy's score, if they share it, is **the number only** ("Score 68", or "Building a score"): never a trend, baseline line, area count or level (team decision, Kataoka, 29 Nov 2026; [score display rules H15](score-display-rules.md#priority-table)).
 10. **Extras this week:** icons with counts. Hidden when none.
 
@@ -239,15 +239,136 @@ Moved to its build spec: **[Area detail and How your score works, section 14](pi
 Moved to its build spec: **[Area detail and How your score works, sections 2-13](pillar-detail.md)** (30 Nov 2026). Changes from the draft that was here: "This week" is now "Your data" with a period per list (some areas use 4 weeks or 30 days) and lists, not charts; points sit in a final "Points" section with one line per part and the area's weight; the Smoke-free quit plan entry has no "Not now" (Back does that); Health numbers rows are in [section 10](pillar-detail.md#10-health-numbers).
 
 ## Areas to add flows
-Each missing item opens the shortest possible input:
-| Item | Input |
+
+Each missing item opens the shortest possible input. The build spec is below.
+
+## Areas to add: build spec
+
+| | |
 |---|---|
-| Blood pressure, sugar, cholesterol | Number pad or voice or "Scan a lab report"; then "In my doctor's target range?" |
-| Weight | Number pad (or smart scale connect) |
-| Waist | Illustration of where to measure + number pad |
-| Purpose | Two statements, 4 answers each |
-| Close people, groups | One question each |
-| Steps or sleep | Help connecting Health / checking settings |
+| Status | **1.0 for build**, 6 Dec 2026 (Halimat), RF-40. It gives a real target to every "Add now", to Home's building-state score card and to the Home card, so RF-30 can remove those dead ends |
+| Goal | Add one missing area in one short step, then go back to where you were. Missing is never bad |
+| Reuses | Questions and storage from the [weekly review](weekly-review.md) (5.3, 6.2, 7) and [onboarding](onboarding.md) (screens 4, 5); health numbers from [health-numbers 3-4](health-numbers.md#3-routes-and-navigation); next-step lines from [area detail 5.1](pillar-detail.md#51-not-added-s3-how-to-add-it) |
+| Sign-off | Dr. Fatima (the blood sugar and cholesterol line in A6; the blood pressure line is her wording), Seima (AZ, JA, all **new** strings in A6), Hirao (A8), Malik (A9) |
+
+### A1. What counts as an item
+
+An **item** is something the user can add now with one short answer. It is listed when its area is **not added** (area detail state S3, nothing stored or the input has expired). Areas that are **building** (some days in, not enough yet) are never items.
+
+| Item id | Area | Shown when | Line (exists unless marked) | Button | Opens |
+|---|---|---|---|---|---|
+| `bloodPressure` | Health numbers | No counted reading | "Measured at a pharmacy, a clinic or at home." (**new**, `areasToAdd.line.bloodPressure`) | "Add a reading" | `/health-numbers/add?number=bloodPressure` |
+| `bloodSugar` | Health numbers | No counted reading, and not "Leave blood sugar out" | "From a recent blood test, if you have one." (**new**, `areasToAdd.line.labTest`) | "Add a reading" | `/health-numbers/add?number=bloodSugar` |
+| `cholesterol` | Health numbers | No counted reading | Same as blood sugar | "Add a reading" | `/health-numbers/add?number=cholesterol` |
+| `body` | Body | No weight, or no height | `pillar.body.add` / `pillar.body.addWithHeight` | "Add now" | `/add/weight` (height first if missing) |
+| `strength` | Fitness and strength | Not added | `pillar.fitness.add` | "Add now" | `/add/strength` |
+| `closePeople` | Family and friends | Not added | `pillar.familyFriends.add` | "Add now" | `/add/closePeople` |
+| `purpose` | Purpose | Not added | `pillar.purpose.add` | "Add now" | `/add/purpose` |
+| `tobacco` | Smoke-free | Tobacco question skipped | `pillar.smokeFree.add` | "Add now" | `/add/tobacco` |
+| `activity` | Activity | No steps arrived | `pillar.activity.add` | "Check settings" | Me → Connected data (still the stub until it's built; stays on Kataoka's RF-30 list) |
+
+- **Expired input** (scoring spec 5): the line is "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`, **new key, Sulaman adds to en.ts**) instead of the line above.
+- **Not items:** Food, Alcohol, Sleep and Mood. They fill in from the daily check-in, which Home already offers. They show only on the list screen, in "Filling in" (A3).
+- **Parts, not items:** groups and waist. They are reached only from area detail "Add" (`/add/groups`, `/add/waist`), never from Home.
+- **Order:** the area matching the onboarding main focus first (`areasToAdd()` in `apps/mobile/src/firstScore.ts`), then by area points, largest first: Activity, Smoke-free, Fitness and strength, Health numbers (blood pressure, blood sugar, cholesterol), Family and friends, Body, Purpose.
+
+### A2. Home card (slot F, below the fold)
+
+| Part | Content | Key |
+|---|---|---|
+| Heading | "Areas to add · {count} left" (count = every item in A1, including ones put off with "Not now") | `home.areasToAdd.title` (**new**, plural) |
+| Suggestion | Area or number name, body bold; under it the item's line | Names as on Your areas and `pillar.healthNumbers.<number>.name` |
+| Helper | "Areas you haven't added don't lower your score." | `pillar.detail.addHelper` |
+| Button | The item's button from A1, **secondary** style (Home's one primary stays "Start check-in") | As A1 |
+| Text button | "Not now" | `common.notNow` |
+
+- **Not now:** that item is put off for 14 days (config `areasToAdd.notNowDays` = 14) and the card shows the next item at once. When every item is put off, the card hides. A put-off item still shows on the list screen.
+- **Hidden** when there are no items, and when the score is off (H1).
+- **Large text:** button and "Not now" stack, full width. Nothing truncates.
+- **Screen reader:** the heading, then "Blood pressure. Measured at a pharmacy, a clinic or at home." as one element, then the two buttons.
+
+### A3. Areas to add screen (list)
+
+Route `/add` (`app/add/index.tsx`), deep link `tothe100://add`. Pushed screen with Back, no tab bar. Opened by: Home's score card in the building state (H3), "Building your score · add 1 more area"; and the deep link.
+
+1. Title "Areas to add" (`areasToAdd.title`, **new**).
+2. Measured line: "{count} of 11 areas measured." (`scoreInfo.measuredCount`), or in the building state "{count} of 11 areas measured. Add {missing} more to see your score." (`scoreInfo.measuredBuilding`).
+3. Helper: `pillar.detail.addHelper`.
+4. **Item rows** in A1 order. Each row: name (bold), line, button. **The first row's button is primary**; the others are secondary. So there is one clear next step.
+5. **"Filling in"** (`areasToAdd.fillingIn`, **new**: "Filling in from your check-ins"), only when at least one check-in area isn't measured yet. One row per such area: name and either its building line (`pillar.detail.buildingLine`) or, with no days yet, its next-step line (`pillar.food.add` and so on). No button; the row opens area detail.
+6. **Empty** (no items and nothing filling in): "Nothing to add right now." (`areasToAdd.empty`, **new**). No button.
+
+Loading, error and app lock: as area detail 4.4. Score off: the screen closes to Home at once, with no message (health-numbers 3 pattern).
+
+### A4. Entry screens
+
+One question per screen, pushed, with Back. **One primary button at most.** Nothing is saved until the answer is given; Back or closing saves nothing and asks nothing. Each screen reuses the question, answers, keys and storage of the place named, unchanged.
+
+| Route | Reuses | How it saves |
+|---|---|---|
+| `/add/strength` | Weekly review 5.3: question, helper, stepper 0-7 | Primary "Save" (`common.save`, **new**). Saves `weekly_answers.strength_days` for the current review week. Save with "—": the line "Choose a number of days first." (`areasToAdd.needValue`, **new**), read by the screen reader; nothing saved |
+| `/add/closePeople` | Weekly review 7: close-people question (F4 wording) and its 4 answers | Tapping an answer saves it and closes. `periodic_answers 'close_people'` |
+| `/add/groups` | Weekly review 7: groups question, Yes · No | Tap saves and closes. `periodic_answers 'groups'` |
+| `/add/purpose` | Weekly review 7: the two purpose statements, one per screen, with their helper | Statement 1: tap moves to statement 2. Statement 2: tap saves both and closes. Leaving before statement 2 saves nothing. Back from 2 shows 1's answer ticked |
+| `/add/weight` | Onboarding 4 height field (only if height is missing, on its own screen first), then weekly review 6.2 weight screen | Primary "Save" on each. Height to the profile; weight dated today, same storage as weekly review 6.2. "Hide weight numbers" works as in 6.2 |
+| `/add/waist` | Weekly review 7: waist screen (illustration, number pad, cm or in) | Primary "Save". `periodic_answers 'waist'` |
+| `/add/tobacco` | Onboarding 5: question, follow-ups and "Why we ask". **Without** the quit plan offer: Smoke-free area detail already shows "Start a quit plan" | Primary "Save" after the last follow-up. Same storage as onboarding 5 |
+
+- Answers save on the phone at once and the score recalculates on save (scoring spec 8). They sync like the same answer from the review or onboarding.
+- No "Thank you", no praise, no points shown. The new state shows where the user returns.
+- Works offline. Health numbers keep their own rules (lab photo needs internet).
+
+### A5. Return rules
+
+| Started from | After saving | After Back |
+|---|---|---|
+| Home card | Home. The card shows the next item or hides; the score card updates in place (Home 7) | Home, nothing changed |
+| List screen (A3) | The list. The added item is gone; if nothing is left, the empty line | The list |
+| Area detail "Add now" or "Add" | Area detail, new state at once (area detail 2.2) | Area detail |
+| Deep link to an entry screen | Home | Home |
+
+### A6. Strings
+
+| Key | English | Notes |
+|---|---|---|
+| `home.areasToAdd.title` | Areas to add · {count} left | `{count}` formatted for the locale. An ICU plural if AZ or JA needs one (Seima) |
+| `areasToAdd.title` | Areas to add | List screen title |
+| `areasToAdd.line.bloodPressure` | Measured at a pharmacy, a clinic or at home. | Dr. Fatima's wording (PR #245 review) |
+| `areasToAdd.line.labTest` | From a recent blood test, if you have one. | Blood sugar and cholesterol. Dr. Fatima checks |
+| `areasToAdd.fillingIn` | Filling in from your check-ins | List heading |
+| `areasToAdd.empty` | Nothing to add right now. | |
+| `areasToAdd.needValue` | Choose a number of days first. | Strength, Save with "—" |
+| `common.save` | Save | Shared |
+
+Everything else is reused (A1-A4). All **new** strings go to Seima after Dr. Fatima's check; Azerbaijani "Areas to add" and the item lines wrap to 2-3 lines, so nothing in the card or list has a fixed height.
+
+### A7. Test IDs
+
+Card: `home.areasToAdd` (root), `home.areasToAdd.item.<itemId>` (an empty marker view naming the shown item), `home.areasToAdd.add` (the button, whatever its label; as in health-numbers 3), `home.areasToAdd.notNow`.
+List: `area.add` (root), `area.add.back`, `area.add.row.<itemId>`, `area.add.row.<itemId>.button`, `area.add.fillingIn`, `area.add.empty`.
+Entry screens: root `area.add.<route>` (`area.add.strength`, `.closePeople`, `.groups`, `.purpose`, `.weight`, `.height`, `.waist`, `.tobacco`); `area.add.save`; answers `area.add.answer.<value>` (values as in the weekly review and onboarding IDs, for example `area.add.answer.3to5`); stepper `area.add.strength.days` (with `.increase`, `.decrease`).
+First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`, IDs use `home.areasToAdd.*` and `area.add.*`.
+
+### A8. Build notes (Sulaman, reviewed by Hirao)
+
+1. **Routes:** in `areaRoutes.ts`, `{ to: 'areasToAdd', pillar }` maps to the entry route for that area (A1); `{ to: 'areasToAdd' }` with no area (Home's score card) maps to `/add`. Health numbers use health-numbers 3 (`healthNumberEntry`). Activity keeps going to Connected data.
+2. **Items:** one pure function (for example `areasToAddItems(result, input, mainFocus)` next to `areasToAdd()` in `firstScore.ts`) builds the A1 list from the stored `ScoreResult`; Home's card, the list and the count all read it.
+3. **"Not now":** local only, not synced: `{ itemId: checkInDay }`. In the export under `phone.settings`.
+4. **Entry screens** reuse the review and onboarding components and save functions, so storage, ranges and units are in one place. Don't copy questions.
+5. Every save runs the same recalculation as the source screen.
+
+### A9. Test cases (for Malik)
+
+1. Fewer than 6 areas: the score card opens the list; the first row's button is primary; adding Purpose there returns to the list without Purpose.
+2. Home card: "Not now" shows the next item; after 14 days the item comes back; with every item put off the card hides, and the list still shows them.
+3. Area detail Purpose → Add now → answer both → back on area detail with the level shown (area detail case 6).
+4. Strength: Save with "—" shows the line and saves nothing; Save with 0 saves 0.
+5. Purpose: leave after statement 1 → nothing saved; the item is still listed.
+6. Weight with no height: height screen first, then weight; Body becomes measured. With "Hide weight numbers" on, no number shows.
+7. Tobacco: no quit plan offer; Smoke-free area detail shows the new state.
+8. Score off: no card; deep link `tothe100://add` closes to Home.
+9. 200% text, 360 x 800, EN, AZ, JA: card, list and each entry screen with nothing truncated, one primary at most.
+10. No zeros for missing, no red, no points anywhere on these screens.
 
 ## Progress tab
 1. **Score history:** line chart, toggle 8 weeks / 6 months / 1 year. Points are weekly scores. Area changes (new area added, scoring update) marked with a small dot and label.
