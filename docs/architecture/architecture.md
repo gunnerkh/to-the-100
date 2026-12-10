@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 10 December 2026, RF-97 (section 12 CI: new "Edge function tests" job with a pinned Deno). 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -1296,13 +1296,15 @@ The hourly account-deletion retry (5.4.1; RF-19, #248 and #262) calls `delete-ac
 | AI evaluation | Script with the evaluation set | Accuracy, latency, cost per log |
 | Accessibility | Manual and automated checks | 200% text, screen readers, contrast |
 
-CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in three jobs:
+CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in four jobs:
 - **"Typecheck and test":** install, typecheck, lint (ESLint, including the dependency-direction rules in 3.1) and unit tests (with `core-scoring` coverage thresholds). It must pass before a PR merges.
 - **"Database tests":** starts a local Supabase database with the pinned Supabase CLI (`supabase db start`, which applies every migration), runs the pgTAP tests (`supabase test db`: row-level security, buddy sharing, export and deletion, schema guards), then checks that the applied migrations match the folder and that every rollback script undoes its migration. It uses no secrets and no hosted project.
 
 - **"Sync and AI integration tests"** (RF-25): starts the full local stack (`supabase start`, unneeded services left out), then runs `apps/mobile`'s `test:sync-integration` (two phones on one account through real Auth and the sync RPCs) and `test:ai-integration` (the AI client against the edge functions with the fake vendor). `REQUIRE_STACK=1` makes a missing stack a failure, not a skip. Local development keys only; no secrets.
 
-Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`; the integration job should be added once it has passed a few runs.
+- **"Edge function tests"** (RF-97): installs a pinned Deno (`denoland/setup-deno` at a commit, Deno 2.9.8) and runs `apps/backend/scripts/test-functions.sh`: `deno check` of every function's `index.ts`, `deno lint`, and `deno test` of all `*.test.ts` under `supabase/functions` (fake AI vendor, no database, no keys). `REQUIRE_DENO=1` makes a missing Deno a failure, not a skip. On a laptop without Deno the script still prints SKIPPED and exits 0, and so does `pnpm test` in "Typecheck and test", which has no Deno. To move Deno: change `deno-version` here and check that it still reads the version 3 `deno.lock` (apps/backend README, "Lock file").
+
+Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`; the integration job and "Edge function tests" should be added once they have passed a few runs (a founder setting).
 
 EAS build profiles are set up (13.1); builds run by hand, not from CI.
 
