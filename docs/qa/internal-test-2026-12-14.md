@@ -27,15 +27,15 @@ This test does not measure trial-to-paid: there is no paywall (decision 42).
 
 **Two local builds, no EAS store profile** (T-SP6 as amended 10 Dec). No EAS preview or production build: the release gate blocks both until all four self-harm lists are signed (RF-01, RF-85).
 
-- **At home, 14-24 Dec: a local release-variant APK** on each tester's Android phone. A development build loads its code from a laptop running Metro, so it does not work at home (Malik's finding C1 on #270). Hirao built this APK and opened it on the Pixel_7 emulator on 10 Dec. In it:
+- **At home, 14-24 Dec: a local release-variant APK** on each tester's Android phone. A development build loads its code from a laptop running Metro, so it does not work at home (Malik's finding C1 on #270). It was built from Sulaman's branch (#268, 986e307) and opened on the Pixel_7 emulator on 10 Dec. In it:
   - the unverified crisis lines are hidden; Need help shows the store layout: the country's own emergency number (Azerbaijan 112, Japan 119 and 110), "Talk to someone you trust" and the helpline directory; 112 only for an unlisted country;
   - Snap shows "unavailable" (no AI);
   - the draft self-harm lists are still in the app.
-- **In the room, 14 Dec: a debug build with Metro** on one or two team phones, for what the release APK cannot show: Snap with the fake AI vendor and the "unverified" crisis-lines banner.
+- **In the room, 14 Dec: a debug build with Metro** on one or two team phones, for what the release APK cannot show: Snap with the fake AI on the phone (no server) and the "unverified" crisis-lines banner. The debug build has the same app ID and key as the release APK, so installing it replaces a tester's daily build: use a phone that is not in daily use, or reinstall the release APK over it after the session (data stays).
 
 | Case | Build | Who gets it |
 |---|---|---|
-| The bundle ID and the EAS organisation are **not** ready by **Fri 11 Dec, 12:00** (**decision 74**) | **Local Android release-variant APK** (Hirao's steps on #268), made by Sulaman and installed by cable | Team and founder Android phones, for daily use |
+| The bundle ID and the EAS organisation are **not** ready by **Fri 11 Dec, 12:00** (**decision 74**) | **Local Android release-variant APK** (Sulaman's steps on #268, [internal-test-android-local-build.md](internal-test-android-local-build.md)), made by Sulaman and installed by cable | Team and founder Android phones, for daily use |
 | Same day, in the room | **Local Android debug build with Metro** (`pnpm android`, local ID `com.tothe100.app`), on the same Wi-Fi as the laptop | Malik's or Sulaman's phone, for the in-room session (section 4) |
 | They **are** ready by 11 Dec, 12:00 | Hirao runs `eas init`; the first EAS development build follows (Hirao, Sulaman). Until it also works away from a laptop, testers keep the local release APK at home | Team Android phones |
 | iPhone | Needs the Apple developer account (HealthKit) **and** the bundle ID and EAS organisation. Follows **2 working days after the Apple account is active** | Team iPhones, when ready |
@@ -62,7 +62,7 @@ Hirao tells Kataoka at 12:00 on 11 Dec which case applies. Kataoka tells every t
 | Sun 13 Dec | Test script and notes form: [internal-test-script.md](internal-test-script.md) (#271) | Halimat | Script and one notes form ready |
 | Mon 14 Dec, morning | Go/no-go check (section 6) | Kataoka, with Hirao and Malik | All six boxes ticked; founder told |
 | Mon 14 Dec, morning | Install the release APK by cable, then the smoke run on team phones | Sulaman (install), Malik (run, notes with Halimat) | Result written by end of day |
-| Mon 14 Dec, 15:00 (30 minutes, in the room) | Debug build with Metro: Snap with the fake AI vendor, and the "unverified" crisis-lines banner in Need help | Malik (runs it), Sulaman (laptop and Metro) | Both checks written in the notes form; any safety problem to Dr. Fatima the same day |
+| Mon 14 Dec, 15:00 (30 minutes, in the room) | Debug build with Metro: Snap with the fake AI on the phone (no server), and the "unverified" crisis-lines banner in Need help | Malik (runs it), Sulaman (laptop and Metro) | Both checks written in the notes form; any safety problem to Dr. Fatima the same day |
 | 14-24 Dec | Daily use: every tester checks in each day and writes problems in the notes form | Every tester | Notes in the form, not in chat |
 | Fri 18 Dec | Readout: notes turned into register rows (section 7) | Kataoka | Readout in [status](../process/status.md) |
 
@@ -99,8 +99,8 @@ Build commit: ________ Checked by: ________ Time: ________
 
 ## 8. What is not tested
 
-- **No hosted backend.** The app runs phone-only (empty `.env`, decision 57). Sync is tried only if a tester's phone points at a laptop running `supabase start` on the same Wi-Fi.
-- **Snap is not tested at home.** The release APK shows Snap as "unavailable". Snap is tried only in the in-room debug session, on the fake AI vendor. No real Vertex call and no accuracy number.
+- **No hosted backend.** The app runs phone-only (empty `.env`, decision 57). No sync at home: the release APK is built with an empty `.env`. Sync against a laptop's `supabase start` is possible only in the in-room debug build.
+- **Snap is not tested at home.** The release APK shows Snap as "unavailable". Snap is tried only in the in-room debug session, on the fake AI on the phone (no server). No real Vertex call and no accuracy number.
 - **No RevenueCat and no paywall** (decisions 42 and 60).
 - No EAS preview, TestFlight or Play build (T-SP6).
 - No checked crisis lines. At home the release APK hides the unverified lines and shows the country's own emergency number, "Talk to someone you trust" and the helpline directory; the "unverified" banner is seen only in the in-room debug session. The self-harm phrase lists in the APK are still drafts. **In a crisis, call your local emergency number.**
