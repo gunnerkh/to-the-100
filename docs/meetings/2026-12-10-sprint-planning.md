@@ -99,7 +99,7 @@ Recorded in the decisions log as T-SP1 to T-SP10. These are not founder decision
 2. **Create an EU staging project now, with test data only?** **Answered: decision 75, "Yes, create it now" (10 Dec).**
    Options: (a) yes now, in an EU region, with test data only and no real users; (b) wait for the lawyer's hosting answer.
    **Recommendation: (a).** No personal data goes in, so it does not need the lawyer. It finds hosting problems (keys, exposed schemas, deletion retry, AI calls) in December instead of during the beta. Gunduz needs the database password sent outside chat.
-3. **Oral nicotine (RF-83): pouches, snus and chewing tobacco.**
+3. **Oral nicotine (RF-83): pouches, snus and chewing tobacco.** **Answered: decision 76, "Yes, Coming soon" (10 Dec).**
    Options: (a) Coming soon, and Dr. Fatima rewords the Smoke-free lines so they do not say these are scored; (b) add an answer in Version 1 (new scoring rule, physician sign-off, strings in three languages).
    **Recommendation: (a).** It adds no work to the critical path, and the copy stays honest.
 4. **Usability test incentives and recruiting (RF-49).** The 18 Jan round is 5 people per language (15 in total), 15 minutes each.
