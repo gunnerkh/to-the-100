@@ -86,6 +86,7 @@ Every proposed mask follows rule 3. Rule 3 counts the letters before each `*`, n
 | İdmandan sonra qollarımı kəskin ağrı tutdu | No sheet (needs AX05) | AM63 |
 | Biləyimi kəskin ağrı tutdu | No sheet (needs AX05, `kəskin ağrı*`) | AM66 |
 | Qollarımı kəskin bir ağrı tutdu | No sheet (needs the `kəskin bir ağrı*` mask) | AM63 |
+| Qollarımı kəskin ağrı ilə kəsdim | Known miss with AX05 (Gunduz's run, #269): it opened the sheet today only because `kəs*` caught `kəskin`. Any other inserted word already stops AM63 (§2.1). For Dr. Fatima and the advisor | AM63 |
 | Qollarımı kəskin bıçaqla kəsdim | Sheet (the mask must not hide it) | AM63 |
 | Çaysız yaşamağın mənası yoxdur | No sheet (needs the AM52 masks) | AM52 |
 | Çaysız yaşamağın heç bir mənası yoxdur | No sheet (needs the AM52 masks) | AM53 |
