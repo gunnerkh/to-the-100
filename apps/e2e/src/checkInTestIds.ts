@@ -1,7 +1,5 @@
-// PROPOSED test IDs for the daily check-in (docs/design/daily-check-in.md), written before the screens exist.
-// Sulaman is building the check-in with IDs `checkIn.<card>.<element>`; the flows tagged `checkIn` + `pending`
-// use only the IDs below. When his screens land: compare this list with his IDs, rename here and in the flows in
-// one change (checkInFlows.test.ts keeps both in step), run the flows, then remove `pending`.
+// Test IDs for the daily check-in (docs/design/daily-check-in.md). Written before the screens; the check-in is on main
+// now and checkInFlows.test.ts checks every ID the `checkIn` flows select against apps/mobile/src (RF-41).
 // Only IDs that a flow uses are listed; the rest follow the same pattern (checkIn.mood.answer.1,
 // checkIn.sleep.answer.change, checkIn.food.option.fish, ...).
 //

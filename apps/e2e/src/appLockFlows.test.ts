@@ -19,7 +19,7 @@ import type { FlowFile } from './flows'
 import { isValidTestId } from './testIds'
 
 // App lock flows (F15, decision 52; story PD5), written before the screens and the development-only app-lock-fake
-// link. These checks keep the flows on Halimat's IDs, keep every ID they select either in the app or named as waiting,
+// link; both are on main, so the flows are not `pending` (team decision T-RS4, RF-41). These checks keep the flows on Halimat's IDs, keep every ID they select either in the app or named as waiting,
 // keep the asserted English equal to core-i18n and the design, keep the two waits on the right side of 60 seconds,
 // hold the rule that both deletes ask for the phone's authentication when app lock is on (checklist B3, A12), and
 // make sure no lock flow leaves the lock on for the flows after it. Plan: docs/qa/app-lock-test-plan.md.
@@ -86,10 +86,10 @@ describe('App lock flows (F15, decision 52)', () => {
     ])
   })
 
-  it.each(lockFlows.map((flow) => [flow.name, flow] as const))('%s is pending until app lock lands, and needs a development build', (_name, flow) => {
-    expect(flow.tags).toContain('pending')
+  it.each(lockFlows.map((flow) => [flow.name, flow] as const))('%s is not pending (app lock is on main, T-RS4), and needs a development build', (_name, flow) => {
+    expect(flow.tags).not.toContain('pending')
     expect(flow.tags).toContain('seed')
-    expect(isRunnableByDefault(flow)).toBe(false)
+    expect(isRunnableByDefault(flow)).toBe(true)
   })
 
   it('the ID list is exactly the design\'s App lock "Test IDs" line, valid and unique', () => {

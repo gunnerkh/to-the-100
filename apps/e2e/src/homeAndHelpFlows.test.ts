@@ -328,7 +328,9 @@ describe('Home links that are built never expect the "not built yet" stub', () =
   it('reads the links the Home route handles (and the stub stays the fallback)', () => {
     expect(routedLinks.has('checkIn')).toBe(true)
     expect(routedLinks.has('scoreConsent')).toBe(true)
-    expect(homeRoute).toContain("pathname: '/not-built'")
+    // RF-30: every route to the stub goes through notBuiltHref (apps/mobile/src/notBuiltTarget.ts).
+    expect(homeRoute).toContain('notBuiltHref(')
+    expect(readFileSync(join(mobileSource, 'notBuiltTarget.ts'), 'utf8')).toContain("pathname: '/not-built'")
   })
 
   it.each(flows.map((flow) => [flow.name, flow] as const))('%s expects the stub only for links that still open it', (_name, flow) => {

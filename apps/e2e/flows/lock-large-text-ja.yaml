@@ -3,7 +3,7 @@
 # Run on 390 x 844 and 360 x 800 (Pixel 7: `adb shell wm size 1080x2400` and `wm density 480`). A person checks the
 # screenshots in apps/e2e/output/ for cut-off, overlapping or ellipsed words and Japanese line breaks.
 # The runner (`pnpm e2e`) sets the text size and, on Android, the app language for flows tagged `largeText`.
-# PENDING until app lock and the fake link exist (appLockTestIds.ts); then a device run. Tag `seed`: development build
+# Not pending (T-RS4): app lock and app-lock-fake are on main (appLockTestIds.ts). Tag `seed`: development build
 # with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: App lock - 200% text, Japanese
@@ -11,7 +11,6 @@ tags:
   - lock
   - largeText
   - seed
-  - pending
 env:
   LANGUAGE: ja
   LOCALE: ja_JP

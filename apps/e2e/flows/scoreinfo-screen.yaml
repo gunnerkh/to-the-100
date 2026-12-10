@@ -11,14 +11,14 @@
 #   - Area detail's "How your score works" pops back to the screen under it (no second copy; test case 3).
 #   - Deep links (test case 4): tothe100://area/sleep opens Sleep and Back goes to Home; an unknown area opens How
 #     your score works; ?section=whatChanged with nothing changed opens at the top.
-# Setup: a fresh install, then the `sixAreas` seed. PENDING until F8 lands (IDs: apps/e2e/src/areaTestIds.ts).
+# Setup: a fresh install, then the `sixAreas` seed. Not pending (T-RS4); IDs: apps/e2e/src/areaTestIds.ts.
+# The method link (K4: none in v1), What changed and Latest data are only asserted as not visible.
 # English copy is the spec's (pillar-detail 14, Dr. Fatima #94); switch to core-i18n checks once the keys exist.
 appId: com.tothe100.app
 name: How your score works - method text, K3 to K5, F1, F2, pop back and deep links
 tags:
   - area
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

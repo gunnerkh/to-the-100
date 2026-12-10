@@ -17,11 +17,13 @@ const AccountMismatchRoute = () => {
         resetAppServices()
       })
   }, [router])
-  // TODO(Sulaman): there is no sign-in entry outside onboarding yet (also needed after a lost session; 5.3.3 round 25
-  // list). Until there is, this only leaves the new account's session: the information stays, bound to the earlier
-  // account.
+  // Leaves the new account's session (the information stays, bound to the earlier account), then opens sign-in in
+  // place of this screen, so the person can sign in with the earlier account (RF-29, 5.3.3).
   const signInEarlier = useCallback(() => {
-    void signOutKeepingData().finally(() => router.back())
+    // A failed sign-out (offline) still opens sign-in; it is not passed on as an unhandled rejection.
+    void signOutKeepingData()
+      .catch(() => undefined)
+      .then(() => router.replace('/sign-in'))
   }, [router])
   return (
     <SignOutScreen

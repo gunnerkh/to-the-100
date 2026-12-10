@@ -8,6 +8,7 @@ import type { AllowListEntry, StringCheck } from './allowList'
 import { findGluedSuffixes } from './azSuffixes'
 import { bannedHealthTerms, findBannedHealthTerms } from './healthWords'
 import { emptyBranches, messageArguments, visibleText } from './messageParts'
+import { findNotificationProblems, topicTermsFor } from './notificationText'
 
 // Pre-merge string checks (PR checklist E and F, "Automation"). They run in `pnpm test`, so they are part of the
 // local checks before every merge. A failure lists "language key: problem"; fix the string, or, for a reviewed
@@ -104,6 +105,33 @@ describe('banned health words', () => {
 
   it('appear in no user-facing string, apart from reviewed exceptions', () => {
     expect(notAllowed(healthWordFindings)).toEqual([])
+  })
+})
+
+// RF-43 (notifications.md "Rules for these strings", NT4): every `notifications.*` string is lock-screen safe. No
+// allow-list: a reminder that breaks these rules does not ship.
+describe('notification text on the lock screen', () => {
+  const areaNamesOf = (language: SupportedLanguage): string[] =>
+    [...messages[language]].filter(([key]) => key.startsWith('term.pillar.')).map(([, name]) => name)
+
+  it.each(supportedLanguages)('%s: the app has area names to check against', (language) => {
+    expect(areaNamesOf(language).length).toBeGreaterThanOrEqual(10)
+  })
+
+  it.each(supportedLanguages)('%s: there are reminder texts to check', (language) => {
+    expect([...messages[language].keys()].filter((key) => key.startsWith('notifications.') && key.endsWith('.body')).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it.each(supportedLanguages)('%s: no topic word, number, "!" or emoji; bodies are one short sentence', (language) => {
+    const terms = topicTermsFor(language, areaNamesOf(language))
+    const problems = [...messages[language]]
+      .filter(([key]) => key.startsWith('notifications.'))
+      .flatMap(([key, message]) =>
+        findNotificationProblems(language, visibleText(message, language), terms, key.endsWith('.body')).map(
+          (problem) => `${language} ${key}: ${problem.rule} "${problem.match}"`,
+        ),
+      )
+    expect(problems).toEqual([])
   })
 })
 

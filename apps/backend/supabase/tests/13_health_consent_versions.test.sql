@@ -142,9 +142,10 @@ insert into pushes values ('a_checkin', public.sync_push('checkins', $$[{"op": "
   "id": "c1300000-0000-0000-0000-000000000001", "day": "2026-11-30", "mood": 3, "deleted": false}}]$$));
 select is(jsonb_array_length((select result -> 'accepted' from pushes where name = 'a_checkin')), 1,
   'at the floor a check-in syncs');
-select lives_ok(
-  $$ insert into public.consents (purpose, consent_version, granted, decided_at)
-     values ('ai_logging', '1.0-en', true, '2026-12-01T10:06:00Z') $$,
+insert into pushes values ('a_ai_grant', public.sync_push('consents', $$[{"op": "insert", "record": {
+  "id": "c1300000-0000-0000-0000-0000000000b1", "purpose": "ai_logging", "item": null,
+  "consent_version": "1.0-en", "granted": true, "decided_at": "2026-12-01T10:06:00Z"}}]$$));
+select is(jsonb_array_length((select result -> 'accepted' from pushes where name = 'a_ai_grant')), 1,
   'decision 44: an AI grant is accepted while the health grant counts');
 reset role;
 
@@ -191,10 +192,11 @@ insert into pushes values ('a_settings', public.sync_push('user_settings', $$[{"
   "id": "5e000000-0000-0000-0000-000000000001", "consent_market": "eu", "device_id": "phone-a"}}]$$));
 select is(jsonb_array_length((select result -> 'accepted' from pushes where name = 'a_settings')), 1,
   'user_settings still pushes below the floor');
-select throws_ok(
-  $$ insert into public.consents (purpose, consent_version, granted, decided_at)
-     values ('ai_logging', '1.0-en', true, '2026-12-01T10:07:00Z') $$,
-  '42501', null, 'decision 44 with C2: a new AI grant is refused while the health grant is below the floor');
+insert into pushes values ('a_ai_grant_below', public.sync_push('consents', $$[{"op": "insert", "record": {
+  "id": "c1300000-0000-0000-0000-0000000000b2", "purpose": "ai_logging", "item": null,
+  "consent_version": "1.0-en", "granted": true, "decided_at": "2026-12-01T10:07:00Z"}}]$$));
+select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'a_ai_grant_below'), 'forbidden',
+  'decision 44 with C2: a new AI grant is refused while the health grant is below the floor');
 
 -- C7: agreeing again to the new major keeps the AI grant (no new AI row needed).
 insert into pushes values ('a_regrant', public.sync_push('consents', $$[{"op": "insert", "record": {
