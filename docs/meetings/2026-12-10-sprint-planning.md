@@ -102,7 +102,7 @@ Recorded in the decisions log as T-SP1 to T-SP10. These are not founder decision
 3. **Oral nicotine (RF-83): pouches, snus and chewing tobacco.** **Answered: decision 76, "Yes, Coming soon" (10 Dec).**
    Options: (a) Coming soon, and Dr. Fatima rewords the Smoke-free lines so they do not say these are scored; (b) add an answer in Version 1 (new scoring rule, physician sign-off, strings in three languages).
    **Recommendation: (a).** It adds no work to the critical path, and the copy stays honest.
-4. **Usability test incentives and recruiting (RF-49).** The 18 Jan round is 5 people per language (15 in total), 15 minutes each.
+4. **Usability test incentives and recruiting (RF-49).** The 18 Jan round is 5 people per language (15 in total), 15 minutes each. **Answered: decision 77, "Yes, a thank-you" (10 Dec).**
    Options: (a) a small thank-you per person (Halimat proposes the amount by 15 Dec); (b) no incentive, friends and family only.
    **Recommendation: (a).** Friends and family are too kind, and people aged 40-70 are harder to recruit without a thank-you.
 5. **Approve the "we'll delete your account for you" support process** (draft in #155).
