@@ -107,7 +107,7 @@ Recorded in the decisions log as T-SP1 to T-SP10. These are not founder decision
    **Recommendation: (a).** Friends and family are too kind, and people aged 40-70 are harder to recruit without a thank-you.
 5. **Approve the "we'll delete your account for you" support process** (draft in #155). **Answered: decision 78, "Yes, adopt it" (10 Dec).**
    **Recommendation: yes.** It is needed before any hosted version, and Dr. Fatima has signed the wording.
-6. **Japan's legal check (APPI and medical-device rules): owner and date.**
+6. **Japan's legal check (APPI and medical-device rules): owner and date.** **Answered: decision 79, "Yes, get a quote" (10 Dec).**
    Options: (a) get a quote from Japanese counsel by 8 Jan, and decide by 15 Feb whether Japan launches on 2 Mar; (b) decide now that Japan launches later.
    **Recommendation: (a).** It keeps Japan in the launch until we know the cost.
 
