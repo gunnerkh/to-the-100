@@ -4,7 +4,7 @@
 |---|---|
 | Status | Plan for the first internal test (RF-85). Go or no-go is decided on the morning of Mon 14 Dec |
 | Owner | Kataoka, with Hirao and Malik |
-| Based on | [Sprint planning minutes](../meetings/2026-12-10-sprint-planning.md) section 4; decisions 42, 57, 72 and 74; team decisions T-SP5, T-SP6 and T-SP8 in the [decisions log](../product/decisions-log.md); register row RF-85 in the [findings register](../process/review-findings-2026-12-05.md) |
+| Based on | [Sprint planning minutes](../meetings/2026-12-10-sprint-planning.md) section 4; decisions 42, 57, 72, 74 and 80; team decisions T-SP5, T-SP6 and T-SP8 in the [decisions log](../product/decisions-log.md); register row RF-85 in the [findings register](../process/review-findings-2026-12-05.md) |
 | Dates | Smoke run Mon 14 Dec; daily use 14-24 Dec; readout Fri 18 Dec |
 
 ## 1. Purpose: what we want to learn
@@ -25,7 +25,7 @@ This test does not measure trial-to-paid: there is no paywall (decision 42).
 
 ## 3. Builds
 
-**Two local builds, no EAS store profile** (T-SP6 as amended 10 Dec). No EAS preview or production build: the release gate blocks both until all four self-harm lists are signed (RF-01, RF-85).
+**Two local builds, no EAS store profile** (decision 80; T-SP6 as amended 10 Dec). No EAS preview or production build: the release gate blocks both until all four self-harm lists are signed (RF-01, RF-85).
 
 - **At home, 14-24 Dec: a local release-variant APK** on each tester's Android phone. A development build loads its code from a laptop running Metro, so it does not work at home (Malik's finding C1 on #270). It was built from Sulaman's branch (#268, 986e307) and opened on the Pixel_7 emulator on 10 Dec. In it:
   - the unverified crisis lines are hidden; Need help shows the store layout: the country's own emergency number (Azerbaijan 112, Japan 119 and 110), "Talk to someone you trust" and the helpline directory; 112 only for an unlisted country;
@@ -35,7 +35,7 @@ This test does not measure trial-to-paid: there is no paywall (decision 42).
 
 | Case | Build | Who gets it |
 |---|---|---|
-| The bundle ID and the EAS organisation are **not** ready by **Fri 11 Dec, 12:00** (**decision 74**) | **Local Android release-variant APK** (Sulaman's steps on #268, [internal-test-android-local-build.md](internal-test-android-local-build.md)), made by Sulaman and installed by cable | Team and founder Android phones, for daily use |
+| The bundle ID and the EAS organisation are **not** ready by **Fri 11 Dec, 12:00** (**decision 74**; release APK at home: **decision 80**) | **Local Android release-variant APK** (Sulaman's steps on #268, [internal-test-android-local-build.md](internal-test-android-local-build.md)), made by Sulaman and installed by cable | Team and founder Android phones, for daily use |
 | Same day, in the room | **Local Android debug build with Metro** (`pnpm android`, local ID `com.tothe100.app`), on the same Wi-Fi as the laptop | Malik's or Sulaman's phone, for the in-room session (section 4) |
 | They **are** ready by 11 Dec, 12:00 | Hirao runs `eas init`; the first EAS development build follows (Hirao, Sulaman). Until it also works away from a laptop, testers keep the local release APK at home | Team Android phones |
 | iPhone | Needs the Apple developer account (HealthKit) **and** the bundle ID and EAS organisation. Follows **2 working days after the Apple account is active** | Team iPhones, when ready |
@@ -60,9 +60,10 @@ Hirao tells Kataoka at 12:00 on 11 Dec which case applies. Kataoka tells every t
 | Fri 11 to Sat 12 Dec | G1 run and the full Maestro suite on the Pixel_7 emulator | Malik (after the founder's "go") | Written G1 result; flows run, passed and failed counted |
 | Sun 13 Dec | **Every tester has replied "read"** to the tester notice | Kataoka | One "read" per tester, written down |
 | Sun 13 Dec | Test script and notes form: [internal-test-script.md](internal-test-script.md) (#271) | Halimat | Script and one notes form ready |
+| Sun 13 Dec, or first thing Mon 14 Dec | The release APK on **2 team phones**, before the go/no-go check; the go item 2 check run on both | Sulaman (installs and runs), Malik (records SM1) | SM1 PASS on both phones |
 | Mon 14 Dec, morning | Go/no-go check (section 6) | Kataoka, with Hirao and Malik | All six boxes ticked; founder told |
-| Mon 14 Dec, morning | Install the release APK by cable, then the smoke run on team phones | Sulaman (install), Malik (run, notes with Halimat) | Result written by end of day |
-| Mon 14 Dec, 15:00 (30 minutes, in the room) | Debug build with Metro: Snap with the fake AI on the phone (no server), and the "unverified" crisis-lines banner in Need help | Malik (runs it), Sulaman (laptop and Metro) | Both checks written in the notes form; any safety problem to Dr. Fatima the same day |
+| Mon 14 Dec, after "go" | The release APK by cable on the other testers' phones, then the smoke run | Sulaman (install), Malik (run, notes with Halimat) | Result written by end of day |
+| Mon 14 Dec, 15:00 (30 minutes, in the room) | Debug build with Metro: Halimat's script section 8 (Snap with the fake AI on the phone, no server; Need help with the "unverified" banner), plus Malik's SM6b and the SM7 Snap rows | Malik (runs it), Sulaman (laptop and Metro) | All checks written in the notes form; any safety problem to Dr. Fatima the same day |
 | 14-24 Dec | Daily use: every tester checks in each day and writes problems in the notes form | Every tester | Notes in the form, not in chat |
 | Fri 18 Dec | Readout: notes turned into register rows (section 7) | Kataoka | Readout in [status](../process/status.md) |
 
@@ -70,7 +71,7 @@ Hirao tells Kataoka at 12:00 on 11 Dec which case applies. Kataoka tells every t
 
 Follow Halimat's script: [internal-test-script.md](internal-test-script.md). It covers the first-week path at 200% text size and in AZ and JA, and has the one notes form. This plan does not copy it.
 
-Before starting, each tester runs Malik's [device checklist](internal-test-device-checklist.md).
+Malik runs the [device checklist](internal-test-device-checklist.md) on the phones listed for go item 2; each tester runs only SM1 and SM2 before Halimat's script.
 
 ## 6. Go/no-go list, morning of Mon 14 Dec
 
@@ -79,7 +80,7 @@ Before starting, each tester runs Malik's [device checklist](internal-test-devic
 | # | Check | Owner | Yes | No |
 |---|---|---|---|---|
 | 1 | Malik's written G1 result shows no new P0 | Malik | [ ] | [ ] |
-| 2 | The local release-variant APK installs and opens on at least 2 team Android phones **with no laptop nearby** (away from Metro) | Sulaman | [ ] | [ ] |
+| 2 | The local release-variant APK works on at least 2 team Android phones with no laptop: after install, unplug the cable, turn on airplane mode, force-stop the app and open it twice; it reaches onboarding's first screen both times. Recorded as SM1 on 2 or more phones | Sulaman (runs it), Malik (records it) | [ ] | [ ] |
 | 3 | Every tester has received Dr. Fatima's tester notice and replied "read" | Kataoka (Dr. Fatima writes the notice) | [ ] | [ ] |
 | 4 | Malik's device checklist and Halimat's test script and notes form are ready | Malik and Halimat | [ ] | [ ] |
 | 5 | The Maestro suite has run on the Pixel_7 emulator from the same commit as the build, with the counts written down | Malik | [ ] | [ ] |
