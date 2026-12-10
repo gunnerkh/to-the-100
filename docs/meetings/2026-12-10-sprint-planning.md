@@ -93,7 +93,7 @@ Recorded in the decisions log as T-SP1 to T-SP10. These are not founder decision
 
 ## 6. Founder decisions needed (6, ranked)
 
-1. **The 14 Dec test without EAS.** If the bundle ID and EAS organisation are not ready by 11 Dec 12:00, may we run 14 Dec on hand-installed local Android development builds, with iPhone following later?
+1. **The 14 Dec test without EAS.** If the bundle ID and EAS organisation are not ready by 11 Dec 12:00, may we run 14 Dec on hand-installed local Android development builds, with iPhone following later? **Answered: decision 74, "Yes, local Android" (10 Dec).**
    Options: (a) yes, local Android build; (b) wait for EAS and move 14 Dec; (c) a team-only preview build with the draft lists (Dr. Fatima's conditions).
    **Recommendation: (a).** It keeps the date, costs nothing, and testers only lose test data when they switch builds.
 2. **Create an EU staging project now, with test data only?**
