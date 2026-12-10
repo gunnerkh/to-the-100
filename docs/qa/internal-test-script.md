@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Owner | Halimat (UX/UI), with Malik (QA) |
-| For | Team and founder phones only, on **development builds** (team decision T-SP6; [sprint minutes section 4](../meetings/2026-12-10-sprint-planning.md#4-the-14-dec-internal-test)) |
+| For | Team and founder phones only. At home: a local **release-variant** Android APK (Hirao on #268; Kataoka is amending T-SP6). In the room: one short session on a debug build with Metro (section 8). See also [sprint minutes section 4](../meetings/2026-12-10-sprint-planning.md#4-the-14-dec-internal-test) |
 | Register | RF-85 (the first internal test). The plan and go/no-go are Kataoka's; this file is the path testers follow |
 | Notes | Write every problem in the [notes form](internal-test-notes-form.md), not in chat |
 | Checked against | The screens on `main` on 11 Dec 2026 (`apps/mobile/src`) |
@@ -12,8 +12,9 @@ Read Dr. Fatima's tester notice first and reply "read" to Kataoka. **In a crisis
 
 ## 1. What this build is
 
-- A development build, installed by Sulaman. It runs **on the phone only**: there is no server, so there is no sign-in and nothing is backed up. Me shows no "Sign in" or "Sign out" row. That is expected.
-- AI reading uses a fake service. Meal photos give made-up results.
+- A local release-variant APK, installed by Sulaman. It runs **on the phone only**: there is no server, so there is no sign-in and nothing is backed up. Me shows no "Sign in" or "Sign out" row. That is expected.
+- It looks like the store app: no "not verified" banner on Need help, no developer links in Me, no test data.
+- Photo and voice logging ("Snap or say") are not available in this build. You see "Photo and voice logging aren't ready on this phone yet. You can still choose the foods." That is expected. Snap is tried in the room on a debug build (section 8).
 - All Azerbaijani and Japanese text is an AI draft. No native speaker has checked it yet. **Please report anything wrong, unclear or unnatural.** That is one of the main reasons for this test.
 - You may use made-up answers. You don't need to enter your real health.
 
@@ -134,11 +135,21 @@ The screens, in order: welcome (with "What do you want to stay healthy for?") �
 
 **Do:** open Need help from three places: Me → **Need help?** (the first row); the check-in's mood card → **Need help?**; and, if you turned on app lock, the lock screen → **Need help?**.
 
+**What this build shows.** No crisis-line cards and **no** "not verified" banner: no crisis line is verified yet, so the page shows only what is safe to show. That is the store layout. What you see depends on the country (your phone's region, or the one you pick with "Change country"):
+
+| Country | What you should see, top to bottom |
+|---|---|
+| Azerbaijan | "If you're in danger now, call 112." and a Call 112 button; "Talk to someone you trust"; "Find a helpline in your country" |
+| Japan | "If you're in danger now, call 119." with Call 119, and a second button, Call 110 (police); "Talk to someone you trust"; "Find a helpline in your country" |
+| The other countries in the list (United States, United Kingdom, Ireland, Canada, Australia, India) | That country's emergency number with a Call button; "Talk to someone you trust"; "Find a helpline in your country" |
+| Any other country, or "Another country" | "Call your local emergency number." and "In many countries this is 112."; a Call 112 button; "Find a helpline in your country"; "Talk to someone you trust". With "Another country" chosen, a line on top: "You chose another country, so this page shows general help." |
+
 **Look for:**
-- A banner at the top: "Helpline list not verified. Development build only." This is expected in this build.
-- The title "You don't have to go through this alone", then "If you're in danger now, call {number}." with a Call button. Then the crisis lines for your phone's region, or, if none are listed for your region, "Call your local emergency number." and a link to find a helpline.
+- The title "You don't have to go through this alone", then the blocks in the table above for your country. **No** "Talk to someone" heading with empty space under it, and no banner. A banner or a crisis-line card in this build is "blocks".
+- The emergency number is right for the country. Write "blocks" for any wrong number.
+- "Find a helpline in your country" opens findahelpline.com in your browser (the line under it says so).
 - "Talk to someone you trust" with "Message someone you trust". It opens the phone's share sheet with "Can you call me when you have a moment?", which you can edit. The app sends nothing itself. Don't send it.
-- "Change country": pick another country, then go back to your region. The page changes, with no error tone.
+- "Change country": pick Azerbaijan, Japan and "Another country" in turn and check each against the table; then choose "Use my phone's region" to go back. The page changes, with no error tone.
 - The footer: "To-the-100 is not a medical or emergency service."
 - It opens quickly, also in airplane mode. No mood question, no score, no ads, nothing asked of you.
 - At 200%: numbers stay on one line, and every button can be reached by scrolling.
@@ -162,7 +173,9 @@ On each: nothing cut off, nothing overlapping, the main button visible or reacha
 
 - The screens that open "This part isn't built yet": Areas to add, Connected data ("Check settings"), "See why", and the paywall.
 - No way to change reminders in the app (Me → Notifications comes after the health numbers screens).
-- The crisis lines are not checked yet (the banner says so).
+- Need help shows no crisis-line cards, only the emergency number, "Talk to someone you trust" and the helpline directory. The crisis lines come once they are verified.
+- "Snap or say a meal" says photo and voice logging aren't ready on this phone. It is tried in the room (section 8).
+- No developer links in Me (such as the health data check). That is expected in this build.
 - Three lines say something not yet true; fixes are planned this sprint: "At most 1 gentle reminder a day" on "Your rhythm" (RF-10), the storage line under the sign-in buttons on "Save your score" (RF-09), and "voice recordings" in the AI reading consent (RF-05).
 - No sign-in and no backup (phone-only build).
 
@@ -173,3 +186,20 @@ Anything else, including AZ and JA wording you are unsure about, goes in the not
 - Fill in one notes form entry per problem, the same day (section 4 step numbers, for example "4b.3").
 - Also send one line per day from step 3: date, seconds, number of cards, Health on or off.
 - Malik collects the notes with Halimat at the end of each day. Kataoka turns beta blockers into register rows (T-SP8) by 18 Dec.
+
+## 8. In-room session (debug build, about 15 minutes)
+
+**Where and who:** in the room on 14 Dec, on one or two team phones running a **debug build** connected to Metro on Sulaman's laptop. Sulaman or Malik drives the setup; testers take turns. Use the same [notes form](internal-test-notes-form.md), and write "in-room" next to the step number. This build has things the home APK doesn't: the fake AI service, the unverified crisis lines with their banner, and the developer links.
+
+**Snap or say (fake AI):**
+1. Home → **Snap or say a meal**. If the app asks to turn on AI reading first, read the consent screen and turn it on (the fake service never leaves the phone). Take a photo of anything (the fake service doesn't look at it) or pick one from the gallery. Expect a confirm sheet with made-up foods. Change one food, then save. Expect "Saved to today." and the food card in today's check-in reflects it.
+2. Start Snap from the food card inside the check-in. After saving, the toast shows on the check-in sheet, above the Done footer, not hidden under it.
+3. Turn on airplane mode and open Snap. Expect "Needs internet" and "Photo and voice logging need internet. You can still choose the foods." No error words, and choosing foods still works.
+4. **Do not** type or say words about self-harm in "Type it" or by voice. Malik tests the automatic sheet separately.
+
+**Look for:** one main button at a time; the made-up foods are easy to change or remove; nothing is saved until you confirm; at 200% the confirm sheet scrolls and its buttons stay reachable.
+
+**Need help with the unverified banner:**
+1. Me → **Need help?**. Expect a banner at the top: "Helpline list not verified. Development build only."
+2. For countries that have draft crisis lines (Japan, United States, United Kingdom, Ireland, Canada, Australia and India; Azerbaijan has none yet), pick one with "Change country". The "Talk to someone" heading shows cards with the service name, hours, cost and Call, Text or Chat buttons. **Do not call, text or chat.** Check only that the cards read clearly, that the hours make sense, and that at 200% the numbers stay on one line.
+3. Compare with the home APK: the banner and the cards must appear **only** in this debug build. If the home APK ever shows them, that is "blocks".
