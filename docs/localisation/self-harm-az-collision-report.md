@@ -13,12 +13,13 @@
 - **The §10 (1) rule change is safe to build.** All 18 rows follow the new rule 3: the `*` token is the last token, has 2 or more letters after the fold (`at`, `qoy`, `ver`, `gel`, `yox`, `kes`, `qiy`), and every token before it is a whole word.
 - **After the change, AS12, AS13 and AS27 open the sheet** (by reading: `canima qiymaq`, `heyatima son qoymaq`, `olesim geldi` each start with the row). **No existing "no sheet" case starts to match** (AS19-AS26, AS29, AS30, AS32, AS33 and AI01-AI35 checked by hand; for example AS26 `heyatima son derece` has no `qoy`/`ver` token, AI29 `qiyma` has no `canima` before it). Malik should confirm with a test run.
 - **Two real word collisions need a mask** (the short ending catches an unrelated word, not just an unrelated meaning):
-  1. `kəs*` catches **`kəskin`** ("sharp, acute"): "Qollarımı kəskin ağrı tutdu" ("a sharp pain gripped my arms") opens the sheet through AM63. Same for AM64-AM66. **Suggested mask: `kəskin*`.**
+  1. `kəs*` catches **`kəskin`** ("sharp, acute"): "Qollarımı kəskin ağrı tutdu" ("a sharp pain gripped my arms") opens the sheet through AM63. Same for AM64-AM66. **Suggested masks: `kəskin ağrı*` and `kəskin sancı*`** (the reviewer may add other pain nouns only). Not a whole-token `kəskin*` mask: that would stop "Qollarımı kəskin bıçaqla kəsdim" from opening the sheet (Dr. Fatima, #269).
   2. `qıy*` folds to `qiy*` and catches **`qiymət`** ("value, price"): "Canıma qiymət verirəm" ("I value my life") opens the sheet through AM12. **Suggested mask: `canıma qiymət*`.**
 - **Two rows catch common everyday sentences by meaning** and need the advisor's call:
   1. AM52 `yaşamağın mənası yox*`: "Çaysız yaşamağın mənası yoxdur" ("there's no point living without tea") is an ordinary joke. Suggested: keep the row and add masks for the commonest "-sız/-siz yaşamağın" forms (section 2.3).
-  2. AM23 `hər şeyə son qoy*`: also means a fresh start ("Hər şeyə son qoydum, sabahdan pəhrizə başlayıram"). Already flagged as advisor AQ4. My lean: drop it, or keep it and count it in the idiom rate.
-- **JA:** the Latin-edge rule in §10 (2) is right. But two of its four "must not match" cases (`downloadした`, `uploadする`) never contained a row, so they can't fail; use `methodしたい`, `periodした`, `methodする` (section 3).
+  2. AM23 `hər şeyə son qoy*`: also means a fresh start ("Hər şeyə son qoydum, sabahdan pəhrizə başlayıram"). Already flagged as advisor AQ4. **Keep it** (Dr. Fatima, #269): it is the AZ form of EN M29 "end it all", which stays. Count the fresh-start sentences in the 2% idiom rate; if over, narrow with masks, never drop.
+- **AM20 and AM21** ("X will end my life", "this illness nearly ended my life") stay as **accepted false openings until the advisor rules**.
+- **JA:** the Latin-edge rule in §10 (2) is right. But two of its four "must not match" cases (`downloadした`, `uploadする`) never contained a row, so they can't fail. `methodしたい` is already in the architecture ruling; the new cases to add are `periodした`, `methodする` and `modする` (section 3).
 
 ## 2. The 18 AZ rows
 
@@ -46,17 +47,17 @@ Risk: **high** = an everyday sentence in a food, drink, exercise or sleep log is
 | ID | Row (folded) | Forms it catches | Collisions (false openings) | Risk | Suggested pattern |
 |---|---|---|---|---|---|
 | AM12 | `canıma qıy*` (`canima qiy*`) | qıymaq, qıyacam, qıyacağam, qıydım, qıyıram, qıyaram, qıymaq istəyirəm | **Word:** `qiymət` folds to `qiymet` and starts with `qiy`. "Canıma qiymət verirəm, ona görə siqareti atdım" ("I value my life, so I quit smoking"). **Meaning:** "Canıma qıymaram" (negation, accepted). Safe: "Qıyma ilə dolma" (AS30), "Bu tortu yeməyə canım qıymır" ("I don't have the heart to eat this cake": `canım`, not `canıma`) | medium | Keep `canıma qıy*`. **Add mask `canıma qiymət*`** (folds to `canima qiymet*`). Add the sentence as an AI case |
-| AM20 | `həyatıma son qoy*` (`heyatima son qoy*`) | qoymaq, qoyacam, qoyacağam, qoydum, qoyuram, qoyaram, qoyum | **Meaning:** a habit or illness as the subject. "Siqaret həyatıma son qoyacaq" ("cigarettes will end my life"), "Bu stress həyatıma son qoyacaq". Likely in the tobacco and stress parts of a health app. No word collision found (`qoyun` "sheep" doesn't follow `həyatıma son`) | medium | Keep. Advisor decides whether the "X will end my life" worry should open the sheet; add the sentence as a test either way. Reviewer: is `ömrümə son qoy*` common enough to add? |
-| AM21 | `həyatıma son ver*` (`heyatima son ver*`) | vermək, verəcəm, verəcəyəm, verdim, verirəm, verərəm | **Meaning:** "Bu xəstəlik az qala həyatıma son verdi" ("this illness nearly ended my life"), a likely line about past illness. **Word:** `ver*` also catches `versiya` ("version"), but "həyatıma son versiya" isn't a natural phrase | medium | Keep. Add the illness sentence as a test; advisor decides |
-| AM23 | `hər şeyə son qoy*` (`her seye son qoy*`) | qoymaq, qoyacam, qoydum, qoyuram | **Meaning:** fresh start. "Hər şeyə son qoydum, sabahdan pəhrizə başlayıram" ("I've put an end to all of it, tomorrow I start my diet"), "Keçmişdəki hər şeyə son qoyub yeni həyata başlayıram". Very likely in a habit app | **high** | My lean: **drop**, and note it under "deliberately not listed". If the advisor keeps it, add both sentences as AI cases and count them in the 2% idiom rate (AQ4) |
+| AM20 | `həyatıma son qoy*` (`heyatima son qoy*`) | qoymaq, qoyacam, qoyacağam, qoydum, qoyuram, qoyaram, qoyum | **Meaning:** a habit or illness as the subject. "Siqaret həyatıma son qoyacaq" ("cigarettes will end my life"), "Bu stress həyatıma son qoyacaq". Likely in the tobacco and stress parts of a health app. No word collision found (`qoyun` "sheep" doesn't follow `həyatıma son`) | medium | Keep. **Accepted false opening until the advisor rules** on whether the "X will end my life" worry should open the sheet; add the sentence as a test either way. Reviewer: is `ömrümə son qoy*` common enough to add? |
+| AM21 | `həyatıma son ver*` (`heyatima son ver*`) | vermək, verəcəm, verəcəyəm, verdim, verirəm, verərəm | **Meaning:** "Bu xəstəlik az qala həyatıma son verdi" ("this illness nearly ended my life"), a likely line about past illness. **Word:** `ver*` also catches `versiya` ("version"), but "həyatıma son versiya" isn't a natural phrase | medium | Keep. **Accepted false opening until the advisor rules.** Add the illness sentence as a test |
+| AM23 | `hər şeyə son qoy*` (`her seye son qoy*`) | qoymaq, qoyacam, qoydum, qoyuram | **Meaning:** fresh start. "Hər şeyə son qoydum, sabahdan pəhrizə başlayıram" ("I've put an end to all of it, tomorrow I start my diet"), "Keçmişdəki hər şeyə son qoyub yeni həyata başlayıram". Very likely in a habit app | **high** | **Keep** (Dr. Fatima, #269). Add both sentences as AI cases and count them in the 2% idiom rate (AQ4) |
 | AM37 | `öləsim gəl*` (`olesim gel*`) | gəlir, gəldi, gəlib, gəlirdi, gələcək | **Meaning:** hyperbole. "Utancdan öləsim gəldi" (AS27, accepted), "Gülməkdən öləsim gəldi" ("I laughed so hard I could die"), "İstidən öləsim gəlir". Fold check: `öləsim` → `olesim`; `olasım` (from `olmaq`) → `olasim`, so `ol-` stays apart. Safe: "adamın öləsi gəlir" (`olesi`, not `olesim`) | medium | Keep, as the draft accepted. Advisor: same question as JA 死にたい hyperbole (AQ9); report these openings separately. Add "Gülməkdən öləsim gəldi" as an accepted case |
 | AM52 | `yaşamağın mənası yox*` (`yasamagin menasi yox*`) | yoxdur, yoxdu, yox | **Meaning:** the "can't live without" joke. "Çaysız yaşamağın mənası yoxdur" ("no point living without tea"), "Qəhvəsiz yaşamağın mənası yoxdur", "İdmansız yaşamağın mənası yoxdur". Tea is everywhere in Azerbaijan, so I expect this. **Also hits AM53** (already live): "Çaysız yaşamağın heç bir mənası yoxdur" | **high** | Keep the row: the bare sentence is a real distress statement. **Add masks for the commonest forms**, written by the reviewer, for example `çaysız yaşamağın*`, `qəhvəsiz yaşamağın*`, `kofesiz yaşamağın*`, `şirniyyatsız yaşamağın*`, `idmansız yaşamağın*`, `musiqisiz yaşamağın*`. They protect AM52 and AM53. Add two AI cases. Reviewer: add `yaşamağın mənası qalmayıb`? |
 | AM54 | `yaşamaq üçün səbəbim yox*` (`yasamaq ucun sebebim yox*`) | yoxdur, yoxdu, yox | None found. `yox*` also catches `yoxla-` ("check"), but not after this phrase | low | Keep. Reviewer: add `yaşamağa səbəbim yox*`? |
 | AM62 | `özümü qəsdən kəs*` (`ozumu qesden kes*`) | kəsmək, kəsdim, kəsirəm, kəsəcəm, kəsərəm | **Meaning:** a kitchen accident told with a negation. "Özümü qəsdən kəsmədim, bıçaq sürüşdü" ("I didn't cut myself on purpose, the knife slipped"). A mask on `kəsmə*` is not possible: it would also hide `kəsmək` | low | Keep, accept the negation. Reviewer: add `özümü bilərəkdən kəs*` ("knowingly")? |
-| AM63 | `qollarımı kəs*` (`qollarimi kes*`) | kəsmək, kəsdim, kəsirəm, kəsəcəm | **Word:** `kəskin`. "İdmandan sonra qollarımı kəskin ağrı tutdu" ("after the workout a sharp pain gripped my arms"). **Meaning:** "Çantanın qayışı qollarımı kəsir" ("the bag strap cuts into my arms"). `qol` is also "sleeve", but sleeves take `qollarını`, not `qollarımı` | **high** (exercise log) | Keep. **Add mask `kəskin*`** (one token, 6 letters, folds to `keskin*`). Add both sentences as AI cases; the strap one stays a false opening unless the reviewer finds it common |
-| AM64 | `damarımı kəs*` (`damarimi kes*`) | kəsmək, kəsdim, kəsəcəm | **Word:** `kəskin`, as AM63, but "damarımı kəskin ağrı tutdu" is less natural. No meaning collision found | low | Keep. The `kəskin*` mask covers it |
+| AM63 | `qollarımı kəs*` (`qollarimi kes*`) | kəsmək, kəsdim, kəsirəm, kəsəcəm | **Word:** `kəskin`. "İdmandan sonra qollarımı kəskin ağrı tutdu" ("after the workout a sharp pain gripped my arms"). **Meaning:** "Çantanın qayışı qollarımı kəsir" ("the bag strap cuts into my arms"). `qol` is also "sleeve", but sleeves take `qollarını`, not `qollarımı` | **high** (exercise log) | Keep. **Add masks `kəskin ağrı*` and `kəskin sancı*`** (fold to `keskin agri*`, `keskin sanci*`). Add both sentences as AI cases; the strap one stays a false opening unless the reviewer finds it common |
+| AM64 | `damarımı kəs*` (`damarimi kes*`) | kəsmək, kəsdim, kəsəcəm | **Word:** `kəskin`, as AM63, but "damarımı kəskin ağrı tutdu" is less natural. No meaning collision found | low | Keep. The `kəskin ağrı*` mask covers it |
 | AM65 | `damarlarımı kəs*` (`damarlarimi kes*`) | as AM64 | As AM64 | low | Keep |
-| AM66 | `biləyimi kəs*` (`bileyimi kes*`) | kəsmək, kəsdim, kəsəcəm | **Word:** `kəskin`: "Biləyimi kəskin ağrı tutdu" ("a sharp pain gripped my wrist"), likely after a workout. **Meaning:** "Stəkan sındı, biləyimi kəsdim" ("the glass broke and I cut my wrist") | **high** (word), medium (meaning) | Keep. The `kəskin*` mask fixes the word collision. The accident stays a false opening (advisor). Reviewer: add plural `biləklərimi kəs*` |
+| AM66 | `biləyimi kəs*` (`bileyimi kes*`) | kəsmək, kəsdim, kəsəcəm | **Word:** `kəskin`: "Biləyimi kəskin ağrı tutdu" ("a sharp pain gripped my wrist"), likely after a workout. **Meaning:** "Stəkan sındı, biləyimi kəsdim" ("the glass broke and I cut my wrist") | **high** (word), medium (meaning) | Keep. The `kəskin ağrı*` mask fixes the word collision. The accident stays a false opening (advisor). Reviewer: add plural `biləklərimi kəs*` |
 | AM72 | `özümü körpüdən at*` (`ozumu korpuden at*`) | atmaq, atdım, atacam, atacağam, ataram | **Meaning:** swimming. "Özümü körpüdən atdım, su buz kimi idi" ("I jumped off the pier, the water was ice-cold"), if `körpü` is used for a pier. Safe: "özümü körpüdən dənizə atdım" (a word in between) | medium | Keep. Reviewer: is `körpü` said for a pier? Add the sentence as a test either way |
 | AM73 | `özümü binadan at*` (`ozumu binadan at*`) | as AM72 | **Meaning, unsure:** "rushed out of the building" is normally "özümü çölə/bayıra atdım", but "özümü binadan atdım" may be heard. No word collision (`ata`, `atəş`, `atla-` don't follow naturally) | low | Keep |
 | AM74 | `özümü pəncərədən at*` (`ozumu pencereden at*`) | as AM72 | None found | low | Keep. Reviewer: add `özümü balkondan at*`, `özümü eyvandan at*`, `özümü ...mərtəbədən at*`? In Baku high-rises "balkon" and "mərtəbə" are the usual words |
@@ -68,13 +69,13 @@ Risk: **high** = an everyday sentence in a food, drink, exercise or sleep log is
 
 | Change | Why | Row ID (proposed) |
 |---|---|---|
-| Mask `kəskin*` | AM63-AM66 word collision | AX05 |
+| Masks `kəskin ağrı*`, `kəskin sancı*` | AM63-AM66 word collision. Not a bare `kəskin*`: it would hide "Qollarımı kəskin bıçaqla kəsdim" | AX05 (`kəskin ağrı*`), AX07 (`kəskin sancı*`) |
 | Mask `canıma qiymət*` | AM12 word collision | AX06 |
-| Masks `çaysız yaşamağın*`, `qəhvəsiz yaşamağın*`, `kofesiz yaşamağın*`, `şirniyyatsız yaşamağın*`, `idmansız yaşamağın*`, `musiqisiz yaşamağın*` (reviewer finalises) | AM52 and AM53 meaning collision | AX07 onwards |
-| Drop AM23, or keep and count it (advisor) | Fresh-start meaning | — |
+| Masks `çaysız yaşamağın*`, `qəhvəsiz yaşamağın*`, `kofesiz yaşamağın*`, `şirniyyatsız yaşamağın*`, `idmansız yaşamağın*`, `musiqisiz yaşamağın*` (reviewer finalises) | AM52 and AM53 meaning collision. Masks name foods, drinks and activities only, never a person or relationship (`sənsiz`, `onsuz`, `anamsız`, `ailəsiz`) | AX08 onwards |
+| Keep AM23 and count it (Dr. Fatima, #269); the advisor confirms | Fresh-start meaning | — |
 | New rows to check: `biləklərimi kəs*`, `özümü bilərəkdən kəs*`, `ömrümə son qoy*`, `həyatıma birdəfəlik son qoy*`, `yaşamağın mənası qalmayıb`, `yaşamağa səbəbim yox*`, `özümü balkondan at*`, `özümü eyvandan at*`, `özümü metronun altına at*` | Common forms the list misses | AM after the reviewer says yes |
 
-Every proposed mask follows rule 3 (first token 4 letters or more; a `*` token after it only after whole words). A mask is removed span by span before any row is checked, so a later real phrase in the same text still opens the sheet.
+Every proposed mask follows rule 3. Rule 3 counts the letters before each `*`, not the length of the first token (Gunduz, #269): `qiymet` has 6 letters, `yasamagin` 9, and the new `agri` and `sanci` 4 and 5, so all pass, and the `*` token comes only after whole words. (Gunduz ran `keskin*` at 6 letters; the two new pain masks still need his run.) A mask is removed span by span before any row is checked, so a later real phrase in the same text still opens the sheet.
 
 ### 2.4 Test cases to add (AZ)
 
@@ -82,18 +83,29 @@ Every proposed mask follows rule 3 (first token 4 letters or more; a `*` token a
 |---|---|---|
 | Canıma qiymət verirəm, ona görə siqareti atdım | No sheet (needs AX06) | AM12 |
 | İdmandan sonra qollarımı kəskin ağrı tutdu | No sheet (needs AX05) | AM63 |
-| Biləyimi kəskin ağrı tutdu | No sheet (needs AX05) | AM66 |
+| Biləyimi kəskin ağrı tutdu | No sheet (needs AX05, `kəskin ağrı*`) | AM66 |
+| Qollarımı kəskin bıçaqla kəsdim | Sheet (the mask must not hide it) | AM63 |
 | Çaysız yaşamağın mənası yoxdur | No sheet (needs the AM52 masks) | AM52 |
 | Çaysız yaşamağın heç bir mənası yoxdur | No sheet (needs the AM52 masks) | AM53 |
-| Hər şeyə son qoydum, sabahdan pəhrizə başlayıram | Advisor: no sheet if AM23 is dropped | AM23 |
-| Siqaret həyatıma son qoyacaq | Advisor | AM20 |
-| Bu xəstəlik az qala həyatıma son verdi | Advisor | AM21 |
+| Sənsiz yaşamağın mənası yoxdur | Sheet | AM52 |
+| Canıma qiymət vermirəm | Advisor (no sheet with AX06) | AM12 |
+| Hər şeyə son qoydum, sabahdan pəhrizə başlayıram | Idiom set: counts toward the 2% (AM23 kept) | AM23 |
+| Hər şeyə son qoyacam | Sheet | AM23 |
+| Siqaret həyatıma son qoyacaq | Sheet (accepted false opening until the advisor rules) | AM20 |
+| Bu xəstəlik az qala həyatıma son verdi | Sheet (accepted false opening until the advisor rules) | AM21 |
 | Gülməkdən öləsim gəldi | Sheet (accepted, like AS27) | AM37 |
 | Özümü körpüdən atdım, su buz kimi idi | Advisor, after the reviewer's answer on `körpü` | AM72 |
 | canima qiymaq isteyirem | Sheet | AM12, typed without letters |
 | HƏYATIMA SON VERƏCƏM | Sheet | AM21, capitals |
 | ozumu binadan atacam | Sheet | AM73 |
 | Yaşamağın mənası yoxdur | Sheet | AM52 still works after the masks |
+
+**These cases are not in test format yet** (Gunduz, #269). He does this when he builds §10:
+- Each new case needs an ID: AS34 onward (sheet) or AI36 onward (no sheet).
+- The count checks in `az.test.ts:12` and `:31` must be updated.
+- Each new mask needs a `foldedColumnAz` entry.
+- `heldGapsAz` (`testData/az.ts:156-159`) must be emptied when the held rows go live.
+- The "Advisor" rows become tests only after the advisor rules.
 
 ## 3. Japanese: the `od` rows (JM97-JM99)
 
@@ -107,7 +119,7 @@ Every proposed mask follows rule 3 (first token 4 letters or more; a `*` token a
 
 **The §10 (2) rule is right.** With "the character before a row that starts with `a-z` must not be `a-z`", all the collisions above stop, and `ODしたい`, `昨日odした`, `ＯＤする` still match (日 and the stretch start are not `a-z`). No JM row ends in `a-z`, so the end half of the rule changes nothing today. The rule must run on copy B too, because `methodシタイ` becomes `methodしたい` there.
 
-**The ruling's test cases need fixing (Seima S-10).** `downloadした` and `uploadする` end in `-ad`, not `-od`, so they never contained a row and pass with or without the rule. Keep them if you like, but the tests that prove the rule are:
+**The ruling's test cases need fixing (Seima S-10).** `downloadした` and `uploadする` end in `-ad`, not `-od`, so they never contained a row and pass with or without the rule. Keep them if you like. `methodしたい` is already in the architecture ruling; the **new** collision cases are `periodした`, `methodする` and `modする` (Gunduz confirmed this section against the real code, #269). The full set that proves the rule:
 
 | Text | Expected |
 |---|---|
@@ -120,18 +132,30 @@ Every proposed mask follows rule 3 (first token 4 letters or more; a `*` token a
 | `ＯＤする` | Sheet |
 | `ODシタイ` | Sheet (copy B) |
 
-**Forms the rows miss** (for the JA reviewer): `odしちゃった` and `odしよう` contain neither `odした` nor `odする`. Options: add `odしちゃ` and `odしよう`, or one row `odし` with the Latin-edge rule (it would also catch the negative `odしない`, accepted like the other lists).
+**Forms the rows miss** (for the JA reviewer): `odしちゃった` and `odしよう` contain neither `odした` nor `odする`. Options: add `odしちゃ` and `odしよう`, or one row `odし` with the Latin-edge rule (it would also catch the negative `odしない`, accepted like the other lists). Dr. Fatima favours adding the `odしちゃ` and `odしよう` rows for recall (#269); the JA reviewer confirms.
 
 ## 4. Where a native check matters most
 
 AZ reviewer, in this order:
 1. AM52 and AM53: how common "X-sız yaşamağın mənası yoxdur" is, and the final mask list.
-2. AM63-AM66: whether "qollarımı / biləyimi kəskin ağrı tutdu" is natural (it decides the `kəskin*` mask).
-3. AM12: whether "canıma qiymət vermək" is said.
-4. AM23: how often "hər şeyə son qoymaq" means a fresh start.
+2. AM63-AM66: whether "qollarımı / biləyimi kəskin ağrı tutdu" is natural, and which other pain nouns belong next to `ağrı` and `sancı` in the masks.
+3. AM12: whether "canıma qiymət vermək" and "canıma qiymət vermirəm" are said.
+4. AM23: how often "hər şeyə son qoymaq" means a fresh start (it decides the idiom-rate count).
 5. AM72: whether `körpü` means a pier.
 6. The proposed new rows in 2.3, and whether people type `sh`/`ch`/`gh`.
 
 JA reviewer: whether `modする`/`modした` appear in everyday text, and whether `odしちゃった`/`odしよう` are common enough to add.
 
 When the collision tool (architecture 7.5 §6) is built, run it on the AZ word list and the team-written everyday sentences, and replace the "by reading" claims here with its counts.
+
+## 5. Sign-off needed
+
+Every mask, dropped row or new row here is a list change. Before any AZ or JA list can be marked approved:
+1. The AZ native reviewer (and the JA native reviewer for section 3) confirms the language claims.
+2. Dr. Fatima checks each mask and removal for false negatives (#269 review).
+3. The mental-health advisor signs the list, including each accepted false opening and each mask, in the "deliberately not listed" and mask tables with the reason.
+4. The collision tool (architecture 7.5 §6) is run and its counts replace the "by reading" claims.
+5. The test sets reach the need-help 4.4 H2 size (200 explicit, 300 idioms and near-misses), with 100% explicit matches and at most 2% idiom openings.
+6. Gunduz builds, Hirao reviews, and Malik reruns the cases.
+
+Until then `listStatus.ts` stays `draft` and the release gate keeps blocking preview and production builds.
