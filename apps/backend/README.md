@@ -390,7 +390,7 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   answer. One JSON file, `content-disposition: attachment; filename="tothe100-server-export-YYYY-MM-DD.json"`,
   `cache-control: no-store`. Erased health rows are not in it: the erase hard-deletes them (pgTAP 15). 401 without a
   session (or for a deleted account), 503 when the database fails. Logs: outcome, table count and size only.
-- **Account deletion retry (RF-19, T-RS10):** migration `20261222100000_account_deletion_retry_schedule.sql`, pgTAP 28.
+- **Account deletion retry (RF-19, T-RS10):** migration `20261225100000_account_deletion_retry_schedule.sql`, pgTAP 28.
   pg_cron job `retry-account-deletions` (minute 7 of every hour) runs `private.call_account_deletion_retry()`, which
   POSTs `{"retryPending": true}` to this project's own `delete-account` through pg_net with the service-role key.
   Each regional project calls only itself. Job `check-overdue-account-deletions` (minute 37) fails with
@@ -404,6 +404,23 @@ erases). The phone half of the same script is platform-sync's `twoPhoneHealthEra
   `account_deletion_retry_not_configured` and sends nothing. Check with
   `select * from cron.job_run_details order by start_time desc limit 5;` and `select * from net._http_response
   order by created desc limit 5;` (status codes only; the body is `{"status":"ok","due":N,"finished":M}`).
+  **The key in the queue:** pg_net keeps each request, with its `Authorization` header, in `net.http_request_queue`
+  until its worker sends it (normally within a second), then removes it. Responses in `net._http_response` do not hold
+  request headers. The migration revokes pg_net's functions and tables from `anon` and `authenticated` (pgTAP 28), so
+  only privileged roles can read the queue; do not grant it to anyone, and do not copy rows from it into a ticket.
+  **A failed Apple revoke (operator step):** the retry never retries Apple (the authorization code is single-use and
+  no Apple token is stored), so a row with `apple_required` and no `apple_revoked_at` keeps the overdue alert on until
+  a person closes it. In the SQL editor:
+  1. List them: `select user_id, requested_at, auth_deleted_at, last_error_code from private.account_deletions where
+     apple_required and apple_revoked_at is null and apple_handled_at is null and requested_at < now() - interval
+     '24 hours';`
+  2. Whatever the `last_error_code`, we cannot revoke without the code, which is gone. Record the code and the date in
+     the operations log (no user id). If `auth_deleted_at` is null, the hourly retry is still working on the auth step
+     and the row stays in the alert for that reason until it finishes. Our side is otherwise done: the data and the
+     account are deleted, and the user can remove the app at appleid.apple.com (Sign in with Apple).
+  3. Close it: `select private.account_deletion_apple_handled('<user_id>');` (true when it was closed). This sets
+     `apple_handled_at`, never `apple_revoked_at`, and takes the row out of the alert count. The row is purged as usual
+     30 days after the auth user is deleted.
 
 ### Restoring a backup (runbook step, Dr. Fatima's condition for hard delete)
 

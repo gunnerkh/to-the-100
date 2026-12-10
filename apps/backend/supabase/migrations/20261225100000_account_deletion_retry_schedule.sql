@@ -13,16 +13,25 @@
 --      private.check_overdue_account_deletions() raises an error when it is above zero, so the cron run is marked
 --      failed (Supabase dashboard, cron.job_run_details, log alert on "account_deletions_overdue"). No user id is
 --      in the message.
+--      The retry never retries Apple (the authorization code is single-use and no Apple token is stored), so a failed
+--      revoke would keep the alert on until the purge. New column apple_handled_at, set by a person with
+--      private.account_deletion_apple_handled(user_id) after the README step, takes the row out of the count. It is
+--      separate from apple_revoked_at so the table never records a revoke that did not happen. One alert, one
+--      meaning: "a person must act"; it clears when they have.
 --   3. pg_cron jobs: `retry-account-deletions` at minute 7 of every hour, `check-overdue-account-deletions` at
 --      minute 37. As in 20261203100000, without pg_cron the migration only installs the functions and says so.
 --
--- No new table, so export and deletion are unchanged.
--- pgTAP: 28_account_deletion_retry_schedule. Rollback: supabase/rollbacks/20261222100000_account_deletion_retry_schedule.down.sql
+-- No new table. The new column is on private.account_deletions (ids and times only, not in the export registry, purged
+-- with its row 30 days after the auth user is deleted), so export and deletion are unchanged.
+-- pgTAP: 28_account_deletion_retry_schedule. Rollback: supabase/rollbacks/20261225100000_account_deletion_retry_schedule.down.sql
 
 do $$
 begin
   if exists (select 1 from pg_catalog.pg_available_extensions where name = 'pg_net') then
     create extension if not exists pg_net;
+    -- Only postgres (the job) calls pg_net. The queue holds the request headers, including the key, until it is sent.
+    revoke execute on all functions in schema net from anon, authenticated;
+    revoke all on all tables in schema net from anon, authenticated;
   else
     raise notice 'pg_net is not available: call delete-account with {"retryPending": true} hourly by other means';
   end if;
@@ -75,6 +84,30 @@ revoke all on function private.call_account_deletion_retry() from public, anon, 
 
 -- 2. The 24-hour alert -------------------------------------------------------------------------------------------------
 
+alter table private.account_deletions add column apple_handled_at timestamptz;
+comment on column private.account_deletions.apple_handled_at is
+  'When a person closed a failed Apple revoke (README "Account deletion retry"). Not a revoke: apple_revoked_at stays null.';
+
+-- The operator step for a failed Apple revoke. True when the row was marked, false when there was nothing to mark
+-- (no such deletion, Apple not required, already revoked or already handled). Only postgres (the SQL editor) runs it.
+create function private.account_deletion_apple_handled(p_user_id uuid)
+returns boolean
+language plpgsql
+volatile
+set search_path = ''
+as $$
+begin
+  update private.account_deletions d
+  set apple_handled_at = now()
+  where d.user_id = p_user_id
+    and d.apple_required
+    and d.apple_revoked_at is null
+    and d.apple_handled_at is null;
+  return found;
+end;
+$$;
+revoke all on function private.account_deletion_apple_handled(uuid) from public, anon, authenticated, service_role;
+
 create function private.overdue_account_deletions()
 returns integer
 language sql
@@ -87,7 +120,7 @@ as $$
     and (d.data_deleted_at is null
          or d.revenuecat_deleted_at is null
          or d.auth_deleted_at is null
-         or (d.apple_required and d.apple_revoked_at is null));
+         or (d.apple_required and d.apple_revoked_at is null and d.apple_handled_at is null));
 $$;
 
 create function private.check_overdue_account_deletions()
@@ -101,7 +134,7 @@ declare
 begin
   if v_count > 0 then
     raise exception 'account_deletions_overdue: % unfinished after 24 hours', v_count
-      using hint = 'See private.account_deletions (last_error_code); README "Account deletion retry".';
+      using hint = 'See private.account_deletions (last_error_code); a failed Apple revoke needs the README "Account deletion retry" step.';
   end if;
   return v_count;
 end;

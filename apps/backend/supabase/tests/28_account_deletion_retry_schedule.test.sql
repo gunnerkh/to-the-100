@@ -2,7 +2,7 @@
 -- each project. The local stack has no Vault secrets for the retry, so the call is a warning and no request.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(19);
 
 select has_function('private', 'call_account_deletion_retry', 'the retry call exists');
 select ok(
@@ -16,6 +16,17 @@ select ok(
   not has_function_privilege('authenticated', 'private.check_overdue_account_deletions()', 'execute')
   and not has_function_privilege('anon', 'private.check_overdue_account_deletions()', 'execute'),
   'app users cannot run the overdue check');
+select ok(
+  not has_function_privilege('authenticated', 'private.account_deletion_apple_handled(uuid)', 'execute')
+  and not has_function_privilege('anon', 'private.account_deletion_apple_handled(uuid)', 'execute')
+  and not has_function_privilege('service_role', 'private.account_deletion_apple_handled(uuid)', 'execute'),
+  'only a person in the SQL editor (postgres) can close a failed Apple revoke');
+-- The queued request carries the key in its headers until pg_net sends it.
+select ok(
+  to_regclass('net.http_request_queue') is null
+  or (not has_table_privilege('authenticated', 'net.http_request_queue', 'select')
+      and not has_table_privilege('anon', 'net.http_request_queue', 'select')),
+  'app users cannot read the pg_net queue');
 
 -- The schedule, when pg_cron is there (it is on local Supabase and hosted projects).
 select ok(
@@ -37,7 +48,7 @@ select ok(
 select is(private.check_overdue_account_deletions(), 0, 'no overdue deletions: the check passes');
 
 -- 1: finished 2 days ago. 2: auth step failing for 2 days. 3: auth step failing for 1 hour. 4: Apple revoke left for a
--- person for 2 days.
+-- person for 2 days. now() is fixed for the whole transaction, so the boundary rows below are exact.
 insert into private.account_deletions
   (user_id, requested_at, data_deleted_at, revenuecat_deleted_at, apple_required, apple_revoked_at, auth_deleted_at,
    attempts, last_error_code) values
@@ -52,8 +63,44 @@ insert into private.account_deletions
 
 select is(private.overdue_account_deletions(), 2,
   'unfinished after 24 hours: the failing auth step and the Apple revoke; not the finished one or the recent one');
+
+-- 5: RevenueCat step failing for 2 days (auth waits behind it).
+insert into private.account_deletions
+  (user_id, requested_at, data_deleted_at, revenuecat_deleted_at, apple_required, auth_deleted_at, attempts,
+   last_error_code) values
+  ('a1900000-0000-0000-0000-000000000005', now() - interval '2 days', now() - interval '2 days', null, false, null, 40,
+   'revenuecat_http_500');
+select is(private.overdue_account_deletions(), 3, 'a failing RevenueCat step is overdue after 24 hours');
+
+-- 6: requested exactly 24 hours ago. 7: 24 hours and 1 second ago.
+insert into private.account_deletions
+  (user_id, requested_at, data_deleted_at, revenuecat_deleted_at, apple_required, auth_deleted_at, attempts,
+   last_error_code) values
+  ('a1900000-0000-0000-0000-000000000006', now() - interval '24 hours', now() - interval '24 hours',
+   now() - interval '24 hours', false, null, 24, 'auth_http_500');
+select is(private.overdue_account_deletions(), 3, 'exactly 24 hours old: not overdue yet');
+insert into private.account_deletions
+  (user_id, requested_at, data_deleted_at, revenuecat_deleted_at, apple_required, auth_deleted_at, attempts,
+   last_error_code) values
+  ('a1900000-0000-0000-0000-000000000007', now() - interval '24 hours 1 second', now() - interval '24 hours',
+   now() - interval '24 hours', false, null, 24, 'auth_http_500');
+select is(private.overdue_account_deletions(), 4, 'one second past 24 hours: overdue');
+
 select throws_ok($$ select private.check_overdue_account_deletions() $$, 'P0001',
-  'account_deletions_overdue: 2 unfinished after 24 hours', 'the check fails the cron run with a count only');
+  'account_deletions_overdue: 4 unfinished after 24 hours', 'the check fails the cron run with a count only');
+
+-- The failed Apple revoke (4) is never retried. A person follows the README step and closes it.
+select ok(private.account_deletion_apple_handled('a1900000-0000-0000-0000-000000000004'),
+  'a person closes the failed Apple revoke');
+select is(private.overdue_account_deletions(), 3, 'the closed Apple revoke no longer keeps the alert on');
+select is((select apple_revoked_at from private.account_deletions
+           where user_id = 'a1900000-0000-0000-0000-000000000004'), null::timestamptz,
+  'closing it does not record a revoke that did not happen');
+select ok(
+  not private.account_deletion_apple_handled('a1900000-0000-0000-0000-000000000004')
+  and not private.account_deletion_apple_handled('a1900000-0000-0000-0000-000000000002')
+  and not private.account_deletion_apple_handled('a1900000-0000-0000-0000-0000000000ff'),
+  'nothing to close: already closed, no Apple step, or no such deletion');
 select unalike(
   (select prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and p.proname = 'check_overdue_account_deletions'),
