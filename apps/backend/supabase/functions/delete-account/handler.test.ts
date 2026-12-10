@@ -1,5 +1,5 @@
 import { assertEquals } from '@std/assert'
-import { appleClientSecret } from '../_shared/accountDeletion.ts'
+import { appleClientSecret, isRetrySecretRequest, retrySecretHeader } from '../_shared/accountDeletion.ts'
 import type { LogEvent } from '../_shared/http.ts'
 import {
   type AccountDeletionStore,
@@ -11,6 +11,7 @@ import {
 } from './handler.ts'
 
 const userId = '11111111-1111-1111-1111-111111111111'
+const retrySecret = 'retry-only-secret-for-tests-0123456789abcdef'
 
 type Row = DeletionRecord & { errors: string[] }
 
@@ -60,6 +61,7 @@ const setup = (overrides: Partial<DeleteAccountDeps> = {}, storeOptions: { failS
       return { kind: 'invalid' }
     },
     isServiceRequest: (req) => req.headers.get('authorization') === 'Bearer service-key',
+    isRetrySecretRequest: isRetrySecretRequest(retrySecret),
     store,
     revenueCat: { deleteSubscriber: async (id) => void outside.push(`revenuecat:${id}`) },
     apple: { revoke: async (code) => void outside.push(`apple:${code}`) },
@@ -168,6 +170,85 @@ Deno.test('the retry job needs the service role and finishes pending steps (not 
   const response = await handler(request({ retryPending: true }, 'service-key'))
   assertEquals(await response.json(), { status: 'ok', due: 1, finished: 1 })
   assertEquals(outside, ['apple:code-1', `auth:${userId}`, `revenuecat:${userId}`])
+})
+
+// RF-19 option 2 (Hirao): the hourly job sends a retry-only secret, with the public anon key for the gateway.
+const retryRequest = (body: string, options: { secret?: string; token?: string; url?: string } = {}) =>
+  new Request(options.url ?? 'http://localhost/delete-account', {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${options.token ?? 'anon-key'}`,
+      'content-type': 'application/json',
+      ...(options.secret === undefined ? {} : { [retrySecretHeader]: options.secret }),
+    },
+    body,
+  })
+
+Deno.test('the retry-only secret with any body but {"retryPending": true} is 403 and runs nothing', async () => {
+  const { handler, calls, outside } = setup()
+  for (const body of [
+    '{}',
+    '{"retryPending": true, "appleAuthorizationCode": "x"}',
+    '{"retryPending": "true"}',
+    '{"retryPending": false}',
+    '{"appleAuthorizationCode": "code-1"}',
+    '{"receiptHash": "' + 'a'.repeat(64) + '"}',
+    '[true]',
+    'not json',
+  ]) {
+    assertEquals((await handler(retryRequest(body, { secret: retrySecret }))).status, 403, body)
+  }
+  // Not even next to a user's own session: the secret never turns a request into a deletion.
+  assertEquals((await handler(retryRequest('{}', { secret: retrySecret, token: 'user-token' }))).status, 403)
+  assertEquals(calls, [])
+  assertEquals(outside, [])
+})
+
+Deno.test('the retry-only secret with {"retryPending": true} runs the retry', async () => {
+  let failRevenueCat = true
+  const { handler, outside } = setup({
+    revenueCat: {
+      deleteSubscriber: async (id) => {
+        if (failRevenueCat) throw new DeletionStepError('revenuecat_http_503')
+        outside.push(`revenuecat:${id}`)
+      },
+    },
+  })
+  await handler(request({}))
+  failRevenueCat = false
+  const response = await handler(retryRequest('{"retryPending": true}', { secret: retrySecret }))
+  assertEquals(response.status, 200)
+  assertEquals(await response.json(), { status: 'ok', due: 1, finished: 1 })
+  assertEquals(outside, [`auth:${userId}`, `revenuecat:${userId}`])
+})
+
+Deno.test('a wrong, missing or query-string retry secret is 401, and the secret is never logged', async () => {
+  const { handler, calls, logs } = setup()
+  const retry = '{"retryPending": true}'
+  assertEquals((await handler(retryRequest(retry, { secret: retrySecret.slice(0, -1) + 'x' }))).status, 401)
+  assertEquals((await handler(retryRequest(retry))).status, 401)
+  const inUrl = `http://localhost/delete-account?${retrySecretHeader}=${retrySecret}&secret=${retrySecret}`
+  assertEquals((await handler(retryRequest(retry, { url: inUrl }))).status, 401)
+  assertEquals(calls, [])
+  await handler(retryRequest(retry, { secret: retrySecret }))
+  assertEquals(JSON.stringify(logs).includes(retrySecret), false)
+})
+
+Deno.test('the service role key still works: the user path is unchanged and an operator can still retry by hand', async () => {
+  const { handler, outside } = setup()
+  assertEquals((await handler(request({}))).status, 200)
+  assertEquals(outside, [`revenuecat:${userId}`, `auth:${userId}`])
+  const response = await handler(request({ retryPending: true }, 'service-key'))
+  assertEquals(response.status, 200)
+  assertEquals(await response.json(), { status: 'ok', due: 0, finished: 0 })
+})
+
+Deno.test('a missing or short ACCOUNT_DELETION_RETRY_SECRET never matches', () => {
+  const withHeader = (value: string) => retryRequest('{"retryPending": true}', { secret: value })
+  assertEquals(isRetrySecretRequest(undefined)(withHeader('')), false)
+  assertEquals(isRetrySecretRequest('')(withHeader('')), false)
+  assertEquals(isRetrySecretRequest('short-secret')(withHeader('short-secret')), false)
+  assertEquals(isRetrySecretRequest(retrySecret)(withHeader(retrySecret)), true)
 })
 
 Deno.test('the Apple client secret is an ES256 JWT with the right claims', async () => {
