@@ -9,6 +9,9 @@ import {
   createHealthNumberSettingsRepository,
   createHealthNumbersRepository,
   createPeriodicAnswersRepository,
+  createProfileRepository,
+  profileCopyPendingKey,
+  tobaccoCopyPendingKey,
   createSyncOutboxRepository,
   createSyncStateRepository,
   createTobaccoRepository,
@@ -29,6 +32,8 @@ import {
   type HealthNumberSettingsRepository,
   type HealthNumbersRepository,
   type PeriodicAnswersRepository,
+  type ProfileRepository,
+  type RecordChangeHook,
   type SqlDatabase,
   type SyncStateRepository,
   type TobaccoRepository,
@@ -83,6 +88,7 @@ import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, typ
 export const appPullTables: readonly SyncTable[] = [
   'user_settings',
   'consents',
+  'profile',
   'checkins',
   'food_days',
   'health_numbers',
@@ -97,9 +103,37 @@ export const appPullTables: readonly SyncTable[] = [
 /**
  * The complement of `appPullTables`: local tables whose live rows (`deleted = 0`) never reach the server, so a sign-out
  * loses them and the warning counts them (architecture 5.3.3). Add a table here when it stores user records before its
- * sync exists; remove it when it joins `appPullTables`. Empty since the tobacco row syncs (architecture 6.3).
+ * sync exists; remove it when it joins `appPullTables`. Empty since the tobacco row syncs (architecture 6.3). A held
+ * onboarding copy is counted separately (`countHeldOnboardingCopies`).
  */
 export const localOnlyRecordTables: readonly string[] = []
+
+/** The onboarding copies held until the first complete pull (architecture 6.3): their mark and their table. */
+const heldOnboardingCopies = [
+  { key: tobaccoCopyPendingKey, table: 'tobacco' },
+  { key: profileCopyPendingKey, table: 'profile' },
+] as const
+
+/**
+ * Held onboarding copies whose row is still live (Malik, #273). A held copy is in neither the outbox nor
+ * `localOnlyRecordTables`, so the sign-out counts it here, before the wipe removes it (Dr. Fatima's condition 2):
+ * - health-data consent **off**: no pass pulls, so it stays held for good. `SignOutCheck.heldOnPhone` is set and the
+ *   warning shows `account.unsynced.heldLine`, which names the consent as the cause; it is not counted in `stuck`.
+ * - consent **on**: the first complete pass has not run yet (offline, say). That pass settles it and the next pushes
+ *   it, so Try again helps: it is counted in `pending`.
+ * A stale mark (its row gone or a tombstone) counts nothing.
+ */
+export const countHeldOnboardingCopies = async (db: SqlDatabase): Promise<number> => {
+  let held = 0
+  for (const { key, table } of heldOnboardingCopies) {
+    const row = await db.getFirst<{ n: number }>(
+      `SELECT count(*) AS n FROM ${table} WHERE deleted = 0 AND id = (SELECT value FROM sync_state WHERE key = ?)`,
+      [key],
+    )
+    held += row?.n ?? 0
+  }
+  return held
+}
 
 export const parkedEventName = 'sync_change_parked'
 
@@ -143,6 +177,12 @@ export const healthEraseSyncTables: readonly SyncTable[] = localHealthTables.fil
 
 /** The tobacco row (the quit plan, architecture 6.3): a pull of it reloads the plan, Home and the check-in. */
 export const quitPlanSyncTables: readonly SyncTable[] = ['tobacco']
+
+/**
+ * The profile (RF-89): a pull of it reloads what the screens read through the onboarding answers (birth year, sex,
+ * height, wheelchair, hide weight) and the weekly review's typical day.
+ */
+export const profileSyncTables: readonly SyncTable[] = ['profile']
 
 /** The confirmed meal logs behind the check-in's Food and Drinks cards. */
 export const mealLogSyncTables: readonly SyncTable[] = ['food_days']
@@ -216,7 +256,14 @@ export type AccountBinding = AccountBindingResult
  * item 2; platform-sync), and whether a "Delete my health information" still has to reach the server (F15 E2). The
  * wipe carries that erase to the next sign-in on this phone (`carriedHealthErase.ts`).
  */
-export type SignOutCheck = UnsyncedChanges & { healthErasePending: boolean }
+export type SignOutCheck = UnsyncedChanges & {
+  healthErasePending: boolean
+  /**
+   * Onboarding copies are held on this phone because the health-data consent is off (`countHeldOnboardingCopies`): they
+   * never reach the account, and the wipe deletes them. A flag, not a count (Halimat, #273).
+   */
+  heldOnPhone: boolean
+}
 
 /**
  * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
@@ -260,6 +307,17 @@ export type AppSync = {
   focusDays: FocusDaysRepository
   /** The tobacco answer and the quit plan (architecture 6.3). Every save is queued for sync in the same transaction. */
   tobacco: TobaccoRepository
+  /**
+   * The profile (RF-89, pull first like tobacco). Onboarding stores a held copy; real writes are queued in the same
+   * transaction. Screens read it through the onboarding store (`createOnboardingStore`'s `profile`).
+   */
+  profile: ProfileRepository
+  /**
+   * For the repositories built outside this file that write the profile (onboarding, the weekly review's typical day):
+   * runs inside the write's transaction after the change was queued, and asks for a pass (debounced, so it starts after
+   * the commit). Never touches the database.
+   */
+  onRecordChanged: RecordChangeHook
   /** The health number readings (architecture 5.3.7). Every insert, edit and delete is queued in the same transaction. */
   healthNumbers: HealthNumbersRepository
   /** "Leave blood sugar out" and the remembered units (architecture 5.3.7). Every change is queued the same way. */
@@ -445,6 +503,14 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const focus = createFocusRepository(db)
   const focusDays = createFocusDaysRepository(db)
   const tobacco = createTobaccoRepository(db)
+  // Asks for a pass after a queued write. `scheduler` is created below; the hook only runs after a write, by then it exists.
+  const onRecordChanged: RecordChangeHook = async () => {
+    scheduler.request('recordSaved')
+  }
+  // `device_id` on the profile is informational only. Onboarding and the typical day queue profile writes without this
+  // phone's id (their repositories take none), and a `merged` settle keeps the server row's; `profile.save` stamps it
+  // when a Me edit is built (pass `deviceId`).
+  const profile = createProfileRepository(db, { onRecordChanged })
   const healthNumbers = createHealthNumbersRepository(db)
   const healthNumberSettings = createHealthNumberSettingsRepository(db)
   const outboxRepository = createSyncOutboxRepository(db)
@@ -458,6 +524,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     foodDays,
     weekly: { weeklyAnswers, periodicAnswers, focus },
     tobacco,
+    profile,
     focusDays,
     healthNumbers,
     healthNumberSettings,
@@ -665,15 +732,30 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     }
   }
 
+  // After a complete pass with the health-data consent, which pulled `tobacco` and `profile`: the untouched onboarding
+  // copies may now go up, or give way to the server's rows (tobacco: Hirao, #167 review; profile: RF-89, #272). What is
+  // queued goes with the next pass: a copy sent as an insert (`queued`), or the edits made on the profile copy applied
+  // to the account's row (`merged`). A merge changed the local row after the pull told the screens, so they read again.
+  // The two settles are independent: a throw in one still lets the other finish and ask for its push; the first error
+  // is then rethrown, so the pass reports it.
+  const settleOnboardingCopies = async () => {
+    const [tobaccoSettle, profileSettle] = await Promise.allSettled([
+      tobacco.settleOnboardingCopy(),
+      pullTables.includes('profile') ? profile.settleOnboardingCopy() : Promise.resolve('none' as const),
+    ])
+    const tobaccoOutcome = tobaccoSettle.status === 'fulfilled' ? tobaccoSettle.value : 'none'
+    const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
+    if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
+    if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged') scheduler.request('recordSaved')
+    const failed = [tobaccoSettle, profileSettle].find((settle) => settle.status === 'rejected')
+    if (failed?.status === 'rejected') throw failed.reason
+  }
+
   const run = async (): Promise<SyncRunResult> => {
     if (!client || !consentsOnly) throw new Error('No backend configured')
     const withHealth = await hasHealthConsent()
     const result = await eraseAware(withHealth ? client : consentsOnly)
-    // A complete pass pulled `tobacco`: now the untouched onboarding copy may go up, or give way to the server's row
-    // (Hirao, #167 review). A queued copy goes with the next pass.
-    if (withHealth && result.status === 'complete' && (await tobacco.settleOnboardingCopy()) === 'queued') {
-      scheduler.request('recordSaved')
-    }
+    if (withHealth && result.status === 'complete') await settleOnboardingCopies()
     return result
   }
 
@@ -754,6 +836,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     focus,
     focusDays,
     tobacco,
+    profile,
+    onRecordChanged,
     healthNumbers,
     healthNumberSettings,
     pullTables,
@@ -775,7 +859,14 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         signOutSyncLimitMs,
       )
       const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
-      return { ...changes, healthErasePending: (await eraseStore.getState()).serverErasePending }
+      const held = await countHeldOnboardingCopies(db)
+      const consentOn = held > 0 && (await hasHealthConsent())
+      return {
+        pending: changes.pending + (consentOn ? held : 0),
+        stuck: changes.stuck,
+        heldOnPhone: held > 0 && !consentOn,
+        healthErasePending: (await eraseStore.getState()).serverErasePending,
+      }
     },
     wipe,
     deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),

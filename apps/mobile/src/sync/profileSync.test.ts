@@ -1,0 +1,601 @@
+/**
+ * @jest-environment node
+ */
+import type { AuthService } from '@tothe100/platform-auth'
+import {
+  createOnboardingRepository,
+  createWeeklyReviewStateRepository,
+  profileCopyEditedKey,
+  profileCopyPendingKey,
+  tobaccoCopyPendingKey,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
+import type { RpcCaller } from '@tothe100/platform-sync'
+import { emptyAnswers, type OnboardingAnswers } from '../onboardingAnswers'
+import { createOnboardingStore } from '../onboardingStore'
+import { createWeeklyReviewStore } from '../weeklyReviewStore'
+import {
+  appPullTables,
+  countHeldOnboardingCopies,
+  createAppSync,
+  healthEraseSyncTables,
+  localOnlyRecordTables,
+  onAnyTableChanged,
+  profileSyncTables,
+  weeklyReviewSyncTables,
+  type AppSyncDependencies,
+} from './appSync'
+import { openTestDatabase } from './testDatabase'
+
+// The phone half of profile sync (RF-89): the pull list, the adapter, pull first then settle (queued and merged ask for
+// a push), the write hooks, the screens reading the synced profile and the sign-out count. Gunduz's storage tests
+// (platform-storage profileRepository.test.ts) cover the repository itself.
+
+jest.mock('expo-secure-store', () => ({}))
+
+let ids = 0
+const newId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`
+const now = () => new Date('2026-12-10T10:00:00.000Z')
+
+const fakeAuth = (): AuthService => ({
+  sendEmailCode: jest.fn(async () => 'sent' as const),
+  verifyEmailCode: jest.fn(async () => 'signedIn' as const),
+  signInWithProvider: jest.fn(async () => 'unavailable' as const),
+  hasProvider: () => false,
+  current: async () => ({ userId: 'user-1' }),
+  onChange: () => () => undefined,
+  signOut: async () => undefined,
+})
+
+type PushArgs = { p_table: string; p_records: { op: string; record: { id: string } & Record<string, unknown> }[] }
+
+const accountProfileId = '77777777-7777-4777-8777-777777777777'
+
+// The account's profile on the server, written from another phone.
+const accountProfile = (overrides: Record<string, unknown> = {}) => ({
+  id: accountProfileId,
+  birth_year: 1961,
+  sex: 'female',
+  height_cm: 158,
+  wheelchair: false,
+  typical_day: 'mostlySitting',
+  region: 'AZ',
+  language: 'az',
+  hide_weight: true,
+  deleted: false,
+  device_id: 'phone-a',
+  ...overrides,
+})
+
+// A server holding one user's profile row, like tobaccoSync.test's: an insert that meets the live row is applied to it
+// and comes back rekeyed; every write gets a later server time; a pull returns the row when it changed since the cursor.
+// `failPulls` makes every pull fail with an error that is not retried (a pass that is not complete). `unanswered` leaves
+// every call without an answer (the sign-out's last pass then stops at its limit). `replaceRow` is a write from another
+// phone.
+const profileServer = (initial: Record<string, unknown> | null = null) => {
+  let version = 0
+  const stamp = () => `2026-12-10T10:00:${String((version += 1)).padStart(2, '0')}.000000+00:00`
+  let row: Record<string, unknown> | null = initial ? { ...initial, updated_at: stamp() } : null
+  let rowVersion = version
+  const profilePushes: PushArgs['p_records'] = []
+  const control = { failPulls: false, unanswered: false }
+  const rpc: RpcCaller = jest.fn(async (fn, args) => {
+    if (control.unanswered) return new Promise<never>(() => undefined)
+    if (fn === 'sync_push') {
+      const push = args as unknown as PushArgs
+      if (push.p_table !== 'profile') {
+        return { data: { accepted: push.p_records.map(({ record }) => ({ ...record, updated_at: stamp() })) }, error: null }
+      }
+      profilePushes.push(...push.p_records)
+      const accepted: unknown[] = []
+      const rekeyed: unknown[] = []
+      for (const { op, record } of push.p_records) {
+        if (op === 'insert' && row && row.id !== record.id) {
+          row = { ...record, id: row.id, updated_at: stamp() }
+          rekeyed.push({ from_id: record.id, record: row })
+        } else {
+          row = { ...record, updated_at: stamp() }
+          accepted.push(row)
+        }
+        rowVersion = version
+      }
+      return { data: { accepted, rejected: [], dropped: [], rekeyed }, error: null }
+    }
+    if (control.failPulls) return { data: null, error: { code: '22023', message: 'bad cursor' }, status: 400 }
+    const from = args.p_cursor === null || args.p_cursor === undefined ? -1 : Number(args.p_cursor)
+    const records = args.p_table === 'profile' && row && rowVersion > from ? [row] : []
+    return { data: { records, next_cursor: args.p_table === 'profile' ? String(version) : (args.p_cursor ?? null), has_more: false }, error: null }
+  })
+  // Another phone changed the row on the server.
+  const replaceRow = (next: Record<string, unknown>) => {
+    row = { ...next, updated_at: stamp() }
+    rowVersion = version
+  }
+  return { rpc, profilePushes, row: () => row, replaceRow, control }
+}
+
+let db: SqlDatabase
+
+beforeEach(async () => {
+  ids = 0
+  db = await openTestDatabase()
+})
+
+// Every sync opened here is stopped after the test, so a pass a test asked for never runs later.
+const opened: { stop: () => void }[] = []
+afterEach(() => {
+  opened.splice(0).forEach((sync) => sync.stop())
+})
+
+const open = async (overrides: Partial<AppSyncDependencies> = {}) => {
+  const sync = await createAppSync({
+    db,
+    backend: { auth: fakeAuth(), rpc: profileServer().rpc },
+    hasHealthConsent: async () => true,
+    allowsProductEvents: async () => false,
+    appVersion: '1.0.0',
+    newId,
+    now,
+    signOutSyncLimitMs: 20,
+    ...overrides,
+  })
+  opened.push(sync)
+  return sync
+}
+
+type OpenedSync = Awaited<ReturnType<typeof open>>
+
+// The onboarding store as the app builds it (onboardingServices.ts `openAppOnboardingStore`).
+const onboardingStoreOf = (sync: OpenedSync) =>
+  createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+    consentPurpose: 'healthProcessing',
+    now,
+    newId,
+    region: 'GB',
+    language: 'en',
+    profile: sync.profile,
+    onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+  })
+
+// What this phone answered in onboarding after a reinstall.
+const reinstallAnswers: OnboardingAnswers = {
+  ...emptyAnswers,
+  profile: { birthYear: 1990, sex: 'male', heightCm: 180, weightKg: 80, wheelchair: null, hideWeight: false },
+}
+
+// Finishing onboarding, as `useOnboardingState.complete` does: the profile, then the finished state.
+const finishOnboarding = async (store: ReturnType<typeof onboardingStoreOf>, answers: OnboardingAnswers = reinstallAnswers) => {
+  await store.saveProfile(answers)
+  await store.save({ answers, currentStep: 'save', completed: true })
+}
+
+const heldCopyId = async () => (await db.getFirst<{ value: string | null }>('SELECT value FROM sync_state WHERE key = ?', [profileCopyPendingKey]))?.value ?? null
+
+const profileOutbox = () => db.getAll<{ operation: string; record: string }>("SELECT operation, record FROM sync_outbox WHERE table_name = 'profile'")
+
+describe('profile sync lists (RF-89)', () => {
+  it('is pulled right after consents, is not local only, and is not a health table the erase empties', () => {
+    expect(appPullTables.slice(0, 3)).toEqual(['user_settings', 'consents', 'profile'])
+    expect(localOnlyRecordTables).toEqual([])
+    expect(healthEraseSyncTables).not.toContain('profile')
+  })
+
+  it('has a local copy, so the pass pulls it', async () => {
+    const server = profileServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    expect(sync.pullTables).toContain('profile')
+    await sync.syncNow()
+    expect(jest.mocked(server.rpc).mock.calls.filter(([fn, args]) => fn === 'sync_pull' && args.p_table === 'profile')).toHaveLength(1)
+  })
+})
+
+describe('the profile adapter (RF-89)', () => {
+  it('stores a pulled profile in the local shape and tells the listeners', async () => {
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer(accountProfile()).rpc } })
+    const listener = jest.fn()
+    onAnyTableChanged(sync, profileSyncTables)(listener)
+
+    await sync.syncNow()
+
+    expect(listener).toHaveBeenCalled()
+    expect(await sync.profile.load()).toEqual({
+      id: accountProfileId,
+      updatedAt: '2026-12-10T10:00:01.000000+00:00',
+      birthYear: 1961,
+      sex: 'female',
+      heightCm: 158,
+      wheelchair: false,
+      typicalDay: 'mostlySitting',
+      region: 'AZ',
+      language: 'az',
+      hideWeight: true,
+    })
+  })
+
+  it('skips a pulled row this app cannot hold (a sex from a newer app): the local row stays as it was', async () => {
+    const server = profileServer(accountProfile())
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await sync.syncNow()
+    const before = await sync.profile.load()
+
+    server.replaceRow(accountProfile({ sex: 'other', birth_year: 1950 }))
+    await sync.syncNow()
+
+    expect(await sync.profile.load()).toEqual(before)
+    expect(server.profilePushes).toEqual([])
+  })
+})
+
+describe('screens read the pulled profile (RF-89)', () => {
+  it('the onboarding answers show the account profile, and the weekly review its typical day, after a pull', async () => {
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer(accountProfile()).rpc } })
+    const onboarding = onboardingStoreOf(sync)
+    await onboarding.save({ answers: emptyAnswers, currentStep: 'save', completed: true })
+    // As onboardingServices.ts builds the weekly review store.
+    const weekly = createWeeklyReviewStore(
+      {
+        weeklyAnswers: sync.weeklyAnswers,
+        periodicAnswers: sync.periodicAnswers,
+        focus: sync.focus,
+        state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
+      },
+      { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]) },
+    )
+    const onboardingListener = jest.fn()
+    const weeklyListener = jest.fn()
+    onboarding.onExternalChange?.(onboardingListener)
+    weekly.onExternalChange?.(weeklyListener)
+    expect((await weekly.load('2026-12-10')).typicalDay).toBeNull()
+
+    await sync.syncNow()
+
+    expect(onboardingListener).toHaveBeenCalled()
+    expect(weeklyListener).toHaveBeenCalled()
+    expect((await onboarding.load()).answers.profile).toEqual({ birthYear: 1961, sex: 'female', heightCm: 158, weightKg: null, wheelchair: false, hideWeight: true })
+    expect((await weekly.load('2026-12-10')).typicalDay).toBe('mostlySitting')
+  })
+})
+
+describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', () => {
+  it('a reinstall with no edits: the account profile comes back, the copy is dropped, nothing is pushed', async () => {
+    const server = profileServer(accountProfile())
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = onboardingStoreOf(sync)
+    await finishOnboarding(store)
+    expect(await heldCopyId()).toEqual(expect.any(String))
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    await sync.syncNow()
+    await sync.syncNow()
+
+    expect(request).not.toHaveBeenCalledWith('recordSaved')
+    expect(server.profilePushes).toEqual([])
+    expect(await heldCopyId()).toBeNull()
+    expect(await sync.profile.load()).toMatchObject({ id: accountProfileId, birthYear: 1961, sex: 'female', heightCm: 158, typicalDay: 'mostlySitting' })
+    expect(await db.getFirst('SELECT count(*) AS n FROM profile')).toEqual({ n: 1 })
+    expect((await store.load()).answers.profile).toEqual({ birthYear: 1961, sex: 'female', heightCm: 158, weightKg: 80, wheelchair: false, hideWeight: true })
+  })
+
+  it('merged: an edit on the copy before the first pull goes onto the account row, and a push is asked for', async () => {
+    const server = profileServer(accountProfile())
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = onboardingStoreOf(sync)
+    await finishOnboarding(store)
+    // The weekly review's typical day, written on the held copy (as the app builds that repository).
+    await createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }).setTypicalDay('onFeet', '2026-12-10T09:00:00.000Z')
+    expect(await profileOutbox()).toEqual([])
+    const listener = jest.fn()
+    onAnyTableChanged(sync, profileSyncTables)(listener)
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+
+    expect(request).toHaveBeenCalledWith('recordSaved')
+    expect(server.profilePushes).toEqual([])
+    const merged = await sync.profile.load()
+    expect(merged).toMatchObject({ id: accountProfileId, birthYear: 1961, sex: 'female', typicalDay: 'onFeet', hideWeight: true })
+    // Told after the merge, so the screens read the edit too.
+    expect(listener).toHaveBeenCalled()
+    expect((await store.load()).answers.profile).toMatchObject({ birthYear: 1961, sex: 'female', heightCm: 158 })
+
+    // The pass that was asked for sends the account's row with only the typical day changed.
+    await sync.syncNow()
+    expect(server.profilePushes).toEqual([
+      {
+        op: 'update',
+        record: expect.objectContaining({
+          id: accountProfileId,
+          birth_year: 1961,
+          sex: 'female',
+          height_cm: 158,
+          wheelchair: false,
+          typical_day: 'onFeet',
+          region: 'AZ',
+          language: 'az',
+          hide_weight: true,
+        }),
+      },
+    ])
+    expect(server.row()).toMatchObject({ id: accountProfileId, birth_year: 1961, typical_day: 'onFeet' })
+    expect(await sync.outbox.size()).toBe(0)
+    expect(await db.getFirst('SELECT value FROM sync_state WHERE key = ?', [profileCopyEditedKey])).toBeNull()
+  })
+
+  it('queued: no server row, the copy goes up as an insert on the pass that was asked for', async () => {
+    const server = profileServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = onboardingStoreOf(sync)
+    await finishOnboarding(store)
+    const copyId = await heldCopyId()
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    await sync.syncNow()
+    expect(request).toHaveBeenCalledWith('recordSaved')
+    expect(server.profilePushes).toEqual([])
+    expect(await heldCopyId()).toBeNull()
+
+    await sync.syncNow()
+    expect(server.profilePushes).toEqual([
+      {
+        op: 'insert',
+        record: expect.objectContaining({ id: copyId, birth_year: 1990, sex: 'male', height_cm: 180, wheelchair: null, region: 'GB', language: 'en', hide_weight: false }),
+      },
+    ])
+    expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('does not settle after a pass that did not complete, or without the health-data consent', async () => {
+    const server = profileServer()
+    let health = false
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => health })
+    await finishOnboarding(onboardingStoreOf(sync))
+    const copyId = await heldCopyId()
+    // A waiting consent decision lets the consents-only pass run.
+    await createOnboardingRepository(db).recordConsent({ id: 'c1', purpose: 'healthProcessing', version: 'v', granted: false, recordedAt: '2026-12-10T09:00:00.000Z' })
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete' })
+    expect(await heldCopyId()).toBe(copyId)
+
+    health = true
+    server.control.failPulls = true
+    expect(await sync.syncNow()).toMatchObject({ status: 'failed', phase: 'pull' })
+    expect(await heldCopyId()).toBe(copyId)
+    expect(await profileOutbox()).toEqual([])
+  })
+})
+
+describe('the two settles are independent (#273)', () => {
+  it('a throw in the tobacco settle still settles the profile and asks for its push; the pass reports the error', async () => {
+    const server = profileServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await finishOnboarding(onboardingStoreOf(sync))
+    jest.spyOn(sync.tobacco, 'settleOnboardingCopy').mockRejectedValueOnce(new Error('disk full'))
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    await expect(sync.syncNow()).rejects.toThrow('disk full')
+
+    expect(await heldCopyId()).toBeNull()
+    expect(await profileOutbox()).toEqual([expect.objectContaining({ operation: 'insert' })])
+    expect(request).toHaveBeenCalledWith('recordSaved')
+  })
+
+  it('a throw in the profile settle still settles the tobacco copy and asks for its push', async () => {
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc } })
+    await sync.tobacco.saveOnboardingCopy(
+      { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
+      { updatedAt: now().toISOString(), newId },
+    )
+    jest.spyOn(sync.profile, 'settleOnboardingCopy').mockRejectedValueOnce(new Error('disk full'))
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    await expect(sync.syncNow()).rejects.toThrow('disk full')
+
+    expect(await db.getFirst('SELECT value FROM sync_state WHERE key = ?', [tobaccoCopyPendingKey])).toBeNull()
+    expect(await db.getAll("SELECT operation FROM sync_outbox WHERE table_name = 'tobacco'")).toEqual([{ operation: 'insert' }])
+    expect(request).toHaveBeenCalledWith('recordSaved')
+  })
+})
+
+describe('a second phone (#273)', () => {
+  it('with local check-ins and no profile row, pulls the account profile; the check-ins go up, nothing of the profile does', async () => {
+    const server = profileServer(accountProfile())
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const onboarding = onboardingStoreOf(sync)
+    await onboarding.save({ answers: emptyAnswers, currentStep: 'save', completed: true })
+    for (const day of ['2026-12-08', '2026-12-09']) {
+      await sync.checkIns.saveAnswers(day, { mood: 4 }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+    }
+    expect(await sync.profile.load()).toBeNull()
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 2 })
+
+    const pushedTables = jest
+      .mocked(server.rpc)
+      .mock.calls.filter(([fn]) => fn === 'sync_push')
+      .map(([, args]) => args.p_table)
+    expect(pushedTables).toEqual(['checkins'])
+    expect(server.profilePushes).toEqual([])
+    expect(request).not.toHaveBeenCalledWith('recordSaved')
+    expect(await sync.profile.load()).toMatchObject({ id: accountProfileId, birthYear: 1961, sex: 'female', heightCm: 158, typicalDay: 'mostlySitting' })
+    expect(await heldCopyId()).toBeNull()
+    expect(await sync.checkIns.loadDay('2026-12-09')).toMatchObject({ mood: 4 })
+    expect((await onboarding.load()).answers.profile).toMatchObject({ birthYear: 1961, sex: 'female', heightCm: 158, wheelchair: false, hideWeight: true })
+    expect(await sync.outbox.size()).toBe(0)
+  })
+})
+
+describe('profile writes ask for a pass (RF-89)', () => {
+  it('an onboarding answer and the typical day on a synced row are queued and ask for a pass; the held copy asks for nothing', async () => {
+    const sync = await open()
+    const request = jest.spyOn(sync.scheduler, 'request')
+    const store = onboardingStoreOf(sync)
+    const state = createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged })
+
+    await finishOnboarding(store)
+    await state.setTypicalDay('mostlySitting', '2026-12-10T09:00:00.000Z')
+    expect(request).not.toHaveBeenCalled()
+
+    // After the first complete pull (no server row) the copy is queued; from then on every write is real.
+    await sync.syncNow()
+    request.mockClear()
+    await state.setTypicalDay('onFeet', '2026-12-10T09:30:00.000Z')
+    expect(request).toHaveBeenCalledWith('recordSaved')
+    request.mockClear()
+    await store.saveProfile({ ...reinstallAnswers, profile: { ...reinstallAnswers.profile, heightCm: 181 } })
+    expect(request).toHaveBeenCalledWith('recordSaved')
+  })
+})
+
+describe('finishing onboarding on a phone that already pulled the account profile (RF-89)', () => {
+  it('keeps the account values for what was left unanswered: Skip does not blank the profile', async () => {
+    const server = profileServer(accountProfile())
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    // "I already have an account": signed in and the health consent on before the steps, so a pass pulls first.
+    await sync.syncNow()
+    const store = onboardingStoreOf(sync)
+
+    await finishOnboarding(store, emptyAnswers)
+    await sync.syncNow()
+
+    expect(server.row()).toMatchObject({ id: accountProfileId, birth_year: 1961, sex: 'female', height_cm: 158, wheelchair: false, hide_weight: true, typical_day: 'mostlySitting' })
+    expect(await sync.profile.load()).toMatchObject({ birthYear: 1961, sex: 'female', heightCm: 158 })
+  })
+
+  it('a value the person typed wins by last write', async () => {
+    const server = profileServer(accountProfile())
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await sync.syncNow()
+
+    await finishOnboarding(onboardingStoreOf(sync), { ...emptyAnswers, profile: { ...emptyAnswers.profile, heightCm: 160 } })
+    await sync.syncNow()
+
+    expect(server.row()).toMatchObject({ birth_year: 1961, height_cm: 160 })
+  })
+})
+
+describe('sign-out count (RF-89, architecture 5.3.3)', () => {
+  it('counts a waiting profile change in pending', async () => {
+    const server = profileServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await sync.profile.save({ birthYear: 1970 }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+    server.control.unanswered = true
+
+    expect(await sync.signOut()).toMatchObject({ pending: 1, stuck: 0 })
+  })
+
+  const tobaccoAnswer = { status: 'current' as const, quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null }
+
+  it('consent off: a held profile copy sets the held flag, not stuck or pending; it would never go up (Malik, #273)', async () => {
+    const server = profileServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
+    await finishOnboarding(onboardingStoreOf(sync))
+
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: true, healthErasePending: false })
+    expect(await heldCopyId()).toEqual(expect.any(String))
+    expect(server.rpc).not.toHaveBeenCalled()
+  })
+
+  it('consent off: the held tobacco copy sets the same flag, with no count', async () => {
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc }, hasHealthConsent: async () => false })
+    await finishOnboarding(onboardingStoreOf(sync))
+    await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
+
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: true, healthErasePending: false })
+  })
+
+  it('consent on, before the first complete pass (offline): held copies count in pending, so Try again shows; no held flag', async () => {
+    const server = profileServer()
+    server.control.unanswered = true
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await finishOnboarding(onboardingStoreOf(sync))
+    await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
+
+    expect(await sync.signOut()).toEqual({ pending: 2, stuck: 0, heldOnPhone: false, healthErasePending: false })
+  })
+
+  it('turning the consent on: the held flag is gone and the copy syncs', async () => {
+    const server = profileServer()
+    let health = false
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => health })
+    await finishOnboarding(onboardingStoreOf(sync))
+    expect(await sync.signOut()).toMatchObject({ heldOnPhone: true })
+
+    health = true
+    await sync.syncNow()
+    await sync.syncNow()
+
+    expect(server.profilePushes).toEqual([{ op: 'insert', record: expect.objectContaining({ birth_year: 1990, sex: 'male', height_cm: 180 }) }])
+    expect(await heldCopyId()).toBeNull()
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
+  })
+
+  // Dr. Fatima's condition 1: the warning is true, signing out anyway deletes held copies from this phone. They live
+  // only in this database (the `profile` and `tobacco` rows and their `sync_state` marks), and the wipe deletes the
+  // database file and its key (platform-storage openEncryptedDatabase.test.ts, "deleteEncryptedDatabase closes the
+  // open connection, deletes the file, then removes the key"). Here the fake delete swaps in a fresh database, as a
+  // new start does after `resetAppServices`.
+  it('signing out anyway deletes the held copies from this phone (Dr. Fatima, condition 1)', async () => {
+    const marker = new Map<string, string>()
+    const deleteDatabase = jest.fn(async () => {
+      db = await openTestDatabase()
+    })
+    const sync = await open({
+      backend: { auth: fakeAuth(), rpc: profileServer().rpc },
+      hasHealthConsent: async () => false,
+      localData: {
+        marker: {
+          getItem: async (key) => marker.get(key) ?? null,
+          setItem: async (key, value) => {
+            marker.set(key, value)
+          },
+          removeItem: async (key) => {
+            marker.delete(key)
+          },
+        },
+        deleteDatabase,
+        cancelNotifications: async () => undefined,
+        removeDeviceSettings: async () => undefined,
+      },
+    })
+    await finishOnboarding(onboardingStoreOf(sync))
+    await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
+    expect(await countHeldOnboardingCopies(db)).toBe(2)
+    expect(await sync.signOut()).toMatchObject({ heldOnPhone: true })
+
+    await sync.wipe('signOut')
+
+    expect(deleteDatabase).toHaveBeenCalledTimes(1)
+    const fresh = await open({ backend: null })
+    expect(await fresh.profile.load()).toBeNull()
+    expect(await fresh.tobacco.load()).toBeNull()
+    expect(await countHeldOnboardingCopies(db)).toBe(0)
+  })
+
+  it('counts a settled copy once, in pending, and a stale mark not at all', async () => {
+    const server = profileServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await finishOnboarding(onboardingStoreOf(sync))
+    // The first complete pass finds no server row: the copy is queued (no longer held), the next pass would send it.
+    await sync.syncNow()
+    server.control.unanswered = true
+
+    expect(await sync.signOut()).toMatchObject({ pending: 1, stuck: 0 })
+
+    await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [tobaccoCopyPendingKey, 'no-such-row'])
+    expect(await countHeldOnboardingCopies(db)).toBe(0)
+  })
+})
+
+describe('the phone-only build (no backend, RF-89)', () => {
+  it('reads the profile onboarding saved exactly as the answers, and never settles or syncs it', async () => {
+    const sync = await open({ backend: null })
+    const store = onboardingStoreOf(sync)
+    await finishOnboarding(store)
+
+    expect(await sync.syncNow()).toBe('notAllowed')
+    expect((await store.load()).answers).toEqual(reinstallAnswers)
+    expect(await heldCopyId()).toEqual(expect.any(String))
+    expect(await profileOutbox()).toEqual([])
+  })
+})

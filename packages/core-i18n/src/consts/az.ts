@@ -1696,6 +1696,9 @@ export const az: TranslationResource = {
       stuckTitle: 'Bəzi dəyişikliklər hesabınıza çata bilmir',
       stuckLine:
         '{count, plural, one {# dəyişiklik} other {# dəyişiklik}} hesabınızda saxlanıla bilmədi. Yenidən cəhd etmək kömək etməyəcək, amma tətbiqi yeniləmək kömək edə bilər. İndi hesabdan çıxsanız, {count, plural, one {bu dəyişiklik} other {bu dəyişikliklər}} bu telefondan silinəcək. Bunu geri qaytarmaq mümkün deyil.',
+      // TODO(Seima): English left for translation (RF-89 held line, #273; Dr. Fatima's English, LEGAL); then her AZ/JA check.
+      heldLine:
+        "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone.",
       retry: 'Yenidən cəhd edin',
       confirm: 'Yenə də hesabdan çıxın',
       cancel: 'Ləğv edin',

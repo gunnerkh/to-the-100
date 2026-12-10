@@ -4,7 +4,7 @@
 import { createSignOutFlow, type SignOutPhase, type SignOutSync, type UnsyncedChanges } from './signOutFlow'
 
 type SetupOptions = {
-  changes?: UnsyncedChanges & { healthErasePending?: boolean }
+  changes?: UnsyncedChanges & { healthErasePending?: boolean; heldOnPhone?: boolean }
   wipeFailures?: number
   checkFails?: boolean
   wipeMode?: 'keepSession'
@@ -14,7 +14,7 @@ const setup = ({ changes = { pending: 0, stuck: 0 }, wipeFailures = 0, checkFail
   const phases: SignOutPhase[] = []
   let failuresLeft = wipeFailures
   const sync = {
-    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : { healthErasePending: false, ...changes })),
+    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : { healthErasePending: false, heldOnPhone: false, ...changes })),
     wipe: jest.fn(async () => {
       if (failuresLeft === 0) return
       failuresLeft -= 1
@@ -39,7 +39,7 @@ describe('createSignOutFlow', () => {
   it('shows both counts and waits for "Sign out anyway"', async () => {
     const { flow, phases, sync, onWiped } = setup({ changes: { pending: 3, stuck: 2 } })
     await flow.check()
-    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 3, stuck: 2 })
+    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 3, stuck: 2, heldOnPhone: false })
     expect(sync.wipe).not.toHaveBeenCalled()
 
     await flow.wipe()
@@ -49,7 +49,21 @@ describe('createSignOutFlow', () => {
   it('stuck changes alone still warn: only an app update can clear them', async () => {
     const { flow, phases } = setup({ changes: { pending: 0, stuck: 1 } })
     await flow.check()
-    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 0, stuck: 1 })
+    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 0, stuck: 1, heldOnPhone: false })
+  })
+
+  it('held copies alone still warn (RF-89, #273): a flag, no count', async () => {
+    const { flow, phases, sync } = setup({ changes: { pending: 0, stuck: 0, heldOnPhone: true } })
+    await flow.check()
+    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 0, stuck: 0, heldOnPhone: true })
+    expect(sync.wipe).not.toHaveBeenCalled()
+  })
+
+  it('the mismatch delete never warns about held copies: its own warning already says the phone is emptied', async () => {
+    const { flow, phases, onWiped } = setup({ changes: { pending: 0, stuck: 0, heldOnPhone: true }, wipeMode: 'keepSession' })
+    await flow.check()
+    expect(phases.map(({ kind }) => kind)).toEqual(['checking', 'working'])
+    expect(onWiped).toHaveBeenCalled()
   })
 
   it('a failed check is `failed`: nothing deleted, Try again checks again', async () => {
@@ -100,14 +114,14 @@ describe('createSignOutFlow: a health delete not yet on the server (F15 E2)', ()
     expect(phases.at(-1)).toEqual({ kind: 'erasePending' })
 
     await flow.signOutWithErasePending()
-    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 2, stuck: 1 })
+    expect(phases.at(-1)).toEqual({ kind: 'unsynced', pending: 2, stuck: 1, heldOnPhone: false })
     expect(sync.wipe).not.toHaveBeenCalled()
   })
 
   it('Try again runs the pass again; once the delete reached the server the sign-out goes on', async () => {
     const { flow, phases, sync, onWiped } = setup({ changes: { pending: 0, stuck: 0, healthErasePending: true } })
     await flow.check()
-    sync.signOut.mockResolvedValueOnce({ pending: 0, stuck: 0, healthErasePending: false })
+    sync.signOut.mockResolvedValueOnce({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
     await flow.check()
     expect(sync.signOut).toHaveBeenCalledTimes(2)
     expect(phases.map(({ kind }) => kind)).toEqual(['checking', 'erasePending', 'checking', 'working'])

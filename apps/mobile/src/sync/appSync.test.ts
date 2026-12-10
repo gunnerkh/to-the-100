@@ -100,6 +100,9 @@ const fakeRpc = ({ reject = false, pulls = [] as unknown[] } = {}) => {
 // Every pass pulls `user_settings` first (architecture 13.4); fixtures that page later tables start with its empty page.
 const noSettingsPage = { records: [], next_cursor: null, has_more: false }
 
+// The profile is pulled right after consents (RF-89); fixtures that page later tables give it an empty page.
+const noProfilePage = { records: [], next_cursor: null, has_more: false }
+
 let db: SqlDatabase
 
 beforeEach(async () => {
@@ -197,7 +200,7 @@ describe('createAppSync', () => {
   })
 
   it('tells listeners when sync wrote check-ins', async () => {
-    const server = fakeRpc({ pulls: [noSettingsPage, { records: [], next_cursor: null, has_more: false }, { records: [serverRow('11111111-1111-4111-8111-111111111111', { done_at: '2026-11-30T09:30:00+00:00' })], next_cursor: 'c1', has_more: false }] })
+    const server = fakeRpc({ pulls: [noSettingsPage, { records: [], next_cursor: null, has_more: false }, noProfilePage, { records: [serverRow('11111111-1111-4111-8111-111111111111', { done_at: '2026-11-30T09:30:00+00:00' })], next_cursor: 'c1', has_more: false }] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onCheckInsChanged(listener)
@@ -307,7 +310,7 @@ describe('createAppSync', () => {
   it('stores a pulled food day and tells its listeners', async () => {
     const foodRow = { id: '22222222-2222-4222-8222-222222222222', day, good_groups: ['fruit'], limit_groups: [], source: 'photo', updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, { records: [foodRow], next_cursor: 'f1', has_more: false }] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, noProfilePage, empty, { records: [foodRow], next_cursor: 'f1', has_more: false }] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('food_days', listener)
@@ -322,11 +325,11 @@ describe('createAppSync', () => {
     const focusRow = { id: '55555555-5555-4555-8555-555555555555', week_start: '2026-12-01', pillar: 'sleep', action: 'sleep.sameBedtime', progress_days: 10, dismissed_pillars: ['activity'], updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
     const page = (record: unknown, cursor: string) => ({ records: [record], next_cursor: cursor, has_more: false })
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), empty, page(focusRow, 'f1')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, noProfilePage, empty, empty, empty, empty, page(weeklyRow, 'w1'), page(weightRow, 'p1'), empty, page(focusRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'checkins', 'food_days', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'checkins', 'food_days', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -369,7 +372,7 @@ describe('createAppSync', () => {
   it('pushes a counted focus day and its Undo, and stores a pulled one (architecture 5.3.6)', async () => {
     const pulledDay = { id: '66666666-6666-4666-8666-666666666666', week_start: '2026-12-01', day: '2026-12-02', action: 'sleep.sameBedtime', source: 'tap', marked_on: '2026-12-02', updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
     const empty = { records: [], next_cursor: null, has_more: false }
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, empty, empty, empty, empty, empty, empty, { records: [pulledDay], next_cursor: 'd1', has_more: false }] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, noProfilePage, empty, empty, empty, empty, empty, empty, empty, empty, { records: [pulledDay], next_cursor: 'd1', has_more: false }] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus_days', listener)
@@ -625,7 +628,7 @@ describe('screens reload after a pull', () => {
   const foodRow = { id: '88888888-8888-4888-8888-888888888888', day, good_groups: ['fruit'], limit_groups: [], source: 'photo', updated_at: pulledAt, deleted: false, device_id: 'other' }
 
   it('tells the weekly review store once per pulled table, and its next load has the pulled week and focus', async () => {
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, empty, empty, empty, page(weeklyRow, 'w1'), empty, empty, page(focusRow, 'f1')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, noProfilePage, empty, empty, empty, empty, page(weeklyRow, 'w1'), empty, empty, page(focusRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createWeeklyReviewStore(
       { weeklyAnswers: sync.weeklyAnswers, periodicAnswers: sync.periodicAnswers, focus: sync.focus, state: createWeeklyReviewStateRepository(db) },
@@ -644,8 +647,11 @@ describe('screens reload after a pull', () => {
 
   it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
     const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
-    // One pull per table and pass, in appPullTables order: the market, consents, check-ins, food days, then the rest.
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, empty, empty, empty, page(laterRow, 'f2')] })
+    // One pull per table and pass, in appPullTables order: the market, consents, the profile, check-ins, food days, then
+    // the rest (12 tables a pass).
+    const server = fakeRpc({
+      pulls: [noSettingsPage, empty, noProfilePage, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, noSettingsPage, empty, noProfilePage, empty, page(laterRow, 'f2')],
+    })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })
     const listener = jest.fn()
@@ -663,7 +669,7 @@ describe('screens reload after a pull', () => {
 
   it('does not tell the weekly review store about check-ins or food days', async () => {
     const checkInRow = serverRow('99999999-9999-4999-8999-999999999999')
-    const server = fakeRpc({ pulls: [noSettingsPage, empty, page(checkInRow, 'c1'), page(foodRow, 'f1')] })
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, noProfilePage, page(checkInRow, 'c1'), page(foodRow, 'f1')] })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     onAnyTableChanged(sync, weeklyReviewSyncTables)(listener)
@@ -722,7 +728,7 @@ describe('account binding (architecture 5.3.3)', () => {
 
   it('another account on this phone: no push, no pull, no cursor reset, and the app is told', async () => {
     const auth = fakeAuth('user-1')
-    const server = fakeRpc({ pulls: [noSettingsPage, { records: [], next_cursor: null, has_more: false }, { records: [], next_cursor: 'cursor-of-user-1', has_more: false }] })
+    const server = fakeRpc({ pulls: [noSettingsPage, { records: [], next_cursor: null, has_more: false }, noProfilePage, { records: [], next_cursor: 'cursor-of-user-1', has_more: false }] })
     const sync = await open({ backend: { auth, rpc: server.rpc } })
     await sync.syncNow()
     const callsBefore = jest.mocked(server.rpc).mock.calls.length
@@ -767,7 +773,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
     expect(server.pushes).toHaveLength(1)
   })
 
@@ -776,7 +782,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc } })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, heldOnPhone: false, healthErasePending: false })
   })
 
   it('stops waiting for the last pass after the limit', async () => {
@@ -784,7 +790,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc }, signOutSyncLimitMs: 20 })
     await saveMood(sync, 3)
 
-    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 1, stuck: 0, heldOnPhone: false, healthErasePending: false })
   })
 
   it('counts parked changes as stuck and meal logs (food days) as pending, not product events', async () => {
@@ -805,7 +811,7 @@ describe('sign-out (architecture 5.3.3)', () => {
     const outbox = createSyncOutboxRepository(db)
     await outbox.park((await outbox.peek(100)).map(({ table, id }) => ({ table, id })))
 
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 1, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 1, heldOnPhone: false, healthErasePending: false })
   })
 
   it('counts live rows of a table listed as not syncing yet as stuck (none today: food days sync since #65)', async () => {
@@ -958,9 +964,9 @@ describe('a health delete that has not reached the server at sign-out', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     expect((await sync.deleteHealthData()).server).toBe('pending')
 
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: true })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: true })
     server.goOnline()
-    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, healthErasePending: false })
+    expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: false, healthErasePending: false })
     expect(server.calls.filter((call) => call === 'erase_my_health_data')).toHaveLength(3)
   })
 

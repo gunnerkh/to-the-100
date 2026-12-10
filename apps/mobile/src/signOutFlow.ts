@@ -19,7 +19,7 @@ export type SignOutPhase =
   | { kind: 'confirmDelete' }
   | { kind: 'checking' }
   | { kind: 'erasePending' }
-  | ({ kind: 'unsynced' } & UnsyncedChanges)
+  | ({ kind: 'unsynced' } & UnsyncedLoss)
   | { kind: 'working' }
   | { kind: 'failed' }
   | { kind: 'wipeFailed' }
@@ -31,6 +31,13 @@ export type SignOutPhase =
  * (the pass runs it first). The wipe keeps a pending erase for the next sign-in on this phone.
  */
 export type SignOutSync = Pick<AppSync, 'signOut' | 'wipe'>
+
+/**
+ * What a wipe now would lose: both counts, and `heldOnPhone` (onboarding copies held because the health-data consent is
+ * off, RF-89 #273; a flag, no count). The mismatch screen never shows `heldOnPhone`: its own warning already says the
+ * information on this phone is deleted.
+ */
+export type UnsyncedLoss = UnsyncedChanges & { heldOnPhone: boolean }
 
 export type SignOutFlowServices = {
   openSync: () => Promise<SignOutSync>
@@ -67,13 +74,13 @@ export const createSignOutFlow = (services: SignOutFlowServices, setPhase: (phas
     services.onWiped()
   }
 
-  const countsOrWipe = async ({ pending, stuck }: UnsyncedChanges) => {
-    if (pending > 0 || stuck > 0) setPhase({ kind: 'unsynced', pending, stuck })
+  const countsOrWipe = async ({ pending, stuck, heldOnPhone }: UnsyncedLoss) => {
+    if (pending > 0 || stuck > 0 || heldOnPhone) setPhase({ kind: 'unsynced', pending, stuck, heldOnPhone })
     else await wipe()
   }
 
   // The last check's counts, for "Sign out anyway" on `erasePending`.
-  let lastCheck: UnsyncedChanges = { pending: 0, stuck: 0 }
+  let lastCheck: UnsyncedLoss = { pending: 0, stuck: 0, heldOnPhone: false }
 
   return {
     askToDelete: () => setPhase({ kind: 'confirmDelete' }),
@@ -86,7 +93,7 @@ export const createSignOutFlow = (services: SignOutFlowServices, setPhase: (phas
         setPhase({ kind: 'failed' })
         return
       }
-      lastCheck = { pending: check.pending, stuck: check.stuck }
+      lastCheck = { pending: check.pending, stuck: check.stuck, heldOnPhone: check.heldOnPhone && services.wipeMode !== 'keepSession' }
       // The mismatch screen can't reach the earlier account's server while the new account is signed in: the wipe
       // keeps the erase for that account's next sign-in, so its screen goes on as before.
       if (check.healthErasePending && services.wipeMode !== 'keepSession') setPhase({ kind: 'erasePending' })
