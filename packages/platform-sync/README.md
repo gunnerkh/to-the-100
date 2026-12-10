@@ -17,6 +17,7 @@ The sync layer between the phone and the backend (architecture 5.3 and 5.3.1): r
 | `createSupabaseTransport(rpc)`, `isRetryableSyncError`, `SyncTransportError` | The transport for the `sync_push` and `sync_pull` RPCs (section below). |
 | `SyncTransport`, `SyncStore` | What the app supplies: the network calls, and the local copies plus pull cursors and full-pull state. |
 | `toFocusDaySyncRecord`, `focusDaysSyncTable` | The `focus_days` wire record (architecture 5.3.6): one row per counted focus day, no natural key. Drops a pulled live row the phone table would refuse (unknown source, day outside its week, wrong `markedOn`); a tombstone comes back empty. |
+| `toProfileSyncRecord`, `profileSyncTable`, `ProfileSyncRecord` | The `profile` wire record (RF-89): one live row per user, `edit` mode. Drops a pulled live row the phone cannot hold (unknown sex or language, a birth year or height outside the server's range, too-long text), so a later push cannot erase the server's value; a missing field is unanswered (null, `hideWeight` false). The `wheelchair = null` erase: the server keeps an old phone from bringing the answer back and sends the stored null in the push answer, which the client stores (`profile.test.ts`, server half pgTAP 29). |
 | `maxRejections`, `maxUnanswered` | When a refused change is parked (3 server refusals; 10 for `unanswered`). |
 | `countUnsyncedChanges(outbox, localOnly?)` | The sign-out warning's counts (architecture 5.3.3, decided 4 Dec 2026): `{ pending, stuck }`. `pending` = outbox entries still to push; `stuck` = parked entries plus live rows of local-only tables (`localOnly: { db, tables }`). Product events are not counted; meals sync, so they count. `outbox` is anything with `unsyncedCounts()`: the platform-storage `SyncOutboxRepository` or `createMemoryOutbox()`. |
 
@@ -145,7 +146,7 @@ market row exists and refuses health tables until a grant (`syncClient.test.ts`,
 
 ## Not built yet
 
-- Sync for the other tables (profile and the rest): each needs a local table with the sync columns and the four store operations.
+- Sync for the other tables (`activities`, `health_daily`, `extras`, `buddies`, `score_snapshots`): each needs a local table with the sync columns and the four store operations. The profile has both halves in the packages (RF-89); the app wiring is Sulaman's.
 - Carrying the table and reason with `sync_change_parked`: needs two enum-checked columns on `events` (Dr. Fatima to agree first).
 
 ## Round 2 decisions (architecture 5.3.2): all coded

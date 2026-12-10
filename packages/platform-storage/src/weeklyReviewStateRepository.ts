@@ -1,4 +1,6 @@
+import { queueProfileWrite } from './profileRepository'
 import type { SqlDatabase } from './types'
+import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 export type WeeklyReviewStateRepository = {
   // The app's own JSON for `key`, or null. Local only, never synced.
@@ -12,8 +14,9 @@ export type WeeklyReviewStateRepository = {
 
 const typicalDayKey = 'typicalDay'
 
-// Local-only review state (migration 6, `weekly_review_state`) and the typical day on the profile.
-export const createWeeklyReviewStateRepository = (db: SqlDatabase): WeeklyReviewStateRepository => {
+// Local-only review state (migration 6, `weekly_review_state`) and the typical day on the profile. A typical day written
+// to the profile is a real profile write: queued for sync in the same transaction (RF-89), and `onRecordChanged` runs.
+export const createWeeklyReviewStateRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): WeeklyReviewStateRepository => {
   const get = async (key: string) => (await db.getFirst<{ value: string }>('SELECT value FROM weekly_review_state WHERE key = ?', [key]))?.value ?? null
   const set = (key: string, value: string, updatedAt: string) =>
     db.run(
@@ -33,8 +36,8 @@ export const createWeeklyReviewStateRepository = (db: SqlDatabase): WeeklyReview
       db.transaction(async (transaction) => {
         const profile = await transaction.getFirst<{ id: string }>('SELECT id FROM profile WHERE deleted = 0 LIMIT 1')
         if (profile) {
-          // TODO(Gunduz): queue the profile for sync once profile sync exists.
           await transaction.run('UPDATE profile SET typical_day = ?, updated_at = ? WHERE id = ?', [typicalDay, updatedAt, profile.id])
+          await queueProfileWrite(transaction, profile.id, { typicalDay }, onRecordChanged)
           return
         }
         await transaction.run(

@@ -6,7 +6,9 @@ import {
   healthConsentPurpose,
   type WithdrawHealthConsentInput,
 } from './consents'
+import { saveOnboardingProfileIn } from './profileRepository'
 import type { ConsentRecord, OnboardingState, ProfileInput, SqlDatabase } from './types'
+import type { RepositoryHooks } from './weeklyAnswersRepository'
 
 export { consentSyncTable, toConsentSyncRecord } from './consents'
 
@@ -16,8 +18,6 @@ type OnboardingStateRow = {
   completed_at: string | null
   updated_at: string
 }
-
-const toFlag = (value: boolean): 0 | 1 => (value ? 1 : 0)
 
 export type OnboardingRepository = {
   loadState: () => Promise<OnboardingState | null>
@@ -38,12 +38,15 @@ export type OnboardingRepository = {
   // Turns the health-data consent off and, when AI logging is on, AI logging too, in one transaction (Dr. Fatima's
   // ruling, 30 Nov 2026). Turning health back on later does not turn AI logging on again.
   withdrawHealthConsent: (input: WithdrawHealthConsentInput) => Promise<{ aiWithdrawn: boolean }>
-  // Inserts or replaces the single local profile.
+  // Writes the onboarding answers to the one live profile (RF-89, profileRepository.ts). With no live row it stores a new
+  // row as the held onboarding copy: not queued until the first complete pull of `profile` settles it. `profile.id` is
+  // used only for a new row, and only when it is a uuid (the old fixed id `local-profile` gets a random one).
   saveProfile: (profile: ProfileInput, updatedAt: string) => Promise<void>
 }
 
 // Typed reads and writes for onboarding. Everything stays in the encrypted database on the phone.
-export const createOnboardingRepository = (db: SqlDatabase): OnboardingRepository => ({
+// `onRecordChanged` runs when a profile answer is queued for sync (not for the held onboarding copy).
+export const createOnboardingRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): OnboardingRepository => ({
   loadState: async () => {
     const row = await db.getFirst<OnboardingStateRow>(
       'SELECT current_step, answers, completed_at, updated_at FROM onboarding_state WHERE id = 1',
@@ -76,22 +79,5 @@ export const createOnboardingRepository = (db: SqlDatabase): OnboardingRepositor
   withdrawHealthConsent: (input) => withdrawHealthConsentIn(db, input),
 
   saveProfile: (profile, updatedAt) =>
-    db.run(
-      `INSERT INTO profile (id, birth_year, sex, height_cm, wheelchair, region, language, hide_weight, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET birth_year = excluded.birth_year, sex = excluded.sex,
-         height_cm = excluded.height_cm, wheelchair = excluded.wheelchair, region = excluded.region,
-         language = excluded.language, hide_weight = excluded.hide_weight, updated_at = excluded.updated_at`,
-      [
-        profile.id,
-        profile.birthYear,
-        profile.sex,
-        profile.heightCm,
-        profile.wheelchair === null ? null : toFlag(profile.wheelchair),
-        profile.region,
-        profile.language,
-        toFlag(profile.hideWeight),
-        updatedAt,
-      ],
-    ),
+    db.transaction((transaction) => saveOnboardingProfileIn(transaction, profile, updatedAt, onRecordChanged)),
 })
