@@ -105,7 +105,7 @@ Recorded in the decisions log as T-SP1 to T-SP10. These are not founder decision
 4. **Usability test incentives and recruiting (RF-49).** The 18 Jan round is 5 people per language (15 in total), 15 minutes each. **Answered: decision 77, "Yes, a thank-you" (10 Dec).**
    Options: (a) a small thank-you per person (Halimat proposes the amount by 15 Dec); (b) no incentive, friends and family only.
    **Recommendation: (a).** Friends and family are too kind, and people aged 40-70 are harder to recruit without a thank-you.
-5. **Approve the "we'll delete your account for you" support process** (draft in #155).
+5. **Approve the "we'll delete your account for you" support process** (draft in #155). **Answered: decision 78, "Yes, adopt it" (10 Dec).**
    **Recommendation: yes.** It is needed before any hosted version, and Dr. Fatima has signed the wording.
 6. **Japan's legal check (APPI and medical-device rules): owner and date.**
    Options: (a) get a quote from Japanese counsel by 8 Jan, and decide by 15 Feb whether Japan launches on 2 Mar; (b) decide now that Japan launches later.
