@@ -1,0 +1,131 @@
+# Main journey, one person from install to "Delete my health information" (RF-42; PRD F1, F3, F4, F5, F15).
+# Expected, in one run with nothing reset in between:
+#   1. Onboarding with the health-data consent given (Health permission denied: simulators have no data) ends on
+#      Home.
+#   2. The daily check-in: one mood answer, Done; Home shows the check-in as done.
+#   3. "Say it" (AI reading consent given first): "Two beers with friends", the confirm sheet, "Looks right"; Home
+#      shows "Saved to today."
+#   4. The weekly review on review day (the `reviewDay` seed moves the development clock and onboarding back): every
+#      step to the focus, a focus idea, "Save my week"; the toast "Week saved. See you next …" and the focus card.
+#   5. Me → Privacy and data → "Delete my health information" → Delete: the done state, then Home starts again from
+#      nothing: the score builds again and today's check-in can be started again.
+# What this adds to the single-screen flows: the screens hand over to each other with the same stored data, so a
+# break between them (a reload that loses the check-in, a seed that undoes the consent, a delete that leaves the
+# focus) shows up here.
+# Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server (the review-day seed and the fake AI
+# client). Not run on a device yet (no emulator run since 1 Dec; RF-42 needs Docker, disk and the founder's go).
+appId: com.tothe100.app
+name: Journey - from onboarding to deleting my health information
+tags:
+  - journey
+  - seed
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+# 1. Onboarding with consent.
+- runFlow:
+    file: subflows/setup-check-in-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+      DRINKER: "true"
+      SMOKER: "false"
+- extendedWaitUntil:
+    visible:
+      id: tabs.home
+    timeout: 10000
+- takeScreenshot: journey-01-home-${LANGUAGE}
+
+# 2. The daily check-in: one answer is enough for Done.
+- runFlow: subflows/open-check-in.yaml
+- scrollUntilVisible:
+    element:
+      id: checkIn.mood.answer.4
+- tapOn:
+    id: checkIn.mood.answer.4
+- runFlow: subflows/check-in-done.yaml
+- takeScreenshot: journey-02-check-in-done-${LANGUAGE}
+
+# 3. Say it, with the AI reading consent given on the way (subflows/snap-open.yaml).
+- runFlow: subflows/snap-open.yaml
+- tapOn:
+    id: snap.screen.sayIt
+- runFlow:
+    file: subflows/snap-say.yaml
+    env:
+      TRANSCRIPT: Two beers with friends
+- assertVisible:
+    id: snap.confirm
+- tapOn:
+    id: snap.confirm.looksRight
+- extendedWaitUntil:
+    visible:
+      id: home.toast.snapSaved
+    timeout: 5000
+- assertVisible:
+    id: home.toast.snapSaved
+    text: 'Saved to today\.'
+- takeScreenshot: journey-03-say-saved-${LANGUAGE}
+
+# 4. The weekly review on review day.
+- openLink: tothe100://debug/seed-home?scenario=reviewDay
+- extendedWaitUntil:
+    visible:
+      id: home.review
+    timeout: 15000
+- assertNotVisible:
+    id: debug.seed.state.error
+- runFlow: subflows/weeklyreview-open.yaml
+- runFlow: subflows/weeklyreview-to-other-days.yaml
+- tapOn:
+    id: weeklyReview.continue
+- extendedWaitUntil:
+    visible:
+      id: weeklyReview.focus
+    timeout: 5000
+- tapOn:
+    id: weeklyReview.focus.idea0
+- assertVisible:
+    id: weeklyReview.focus.idea0
+    selected: true
+- tapOn:
+    id: weeklyReview.focus.save
+- extendedWaitUntil:
+    visible:
+      id: home.toast.weekSaved
+    timeout: 5000
+- assertVisible:
+    id: home.toast.weekSaved
+    text: 'Week saved\. See you next (Saturday|Sunday|Monday)\.'
+- assertNotVisible:
+    id: home.review
+- scrollUntilVisible:
+    element:
+      id: home.focus
+- takeScreenshot: journey-04-week-saved-${LANGUAGE}
+
+# 5. Delete my health information, then Home from nothing.
+- runFlow: subflows/open-delete-health.yaml
+- runFlow: subflows/delete-health-confirm.yaml
+- takeScreenshot: journey-05-deleted-${LANGUAGE}
+- tapOn:
+    id: me.deleteHealth.done.close
+- extendedWaitUntil:
+    visible:
+      id: me.privacy.healthData
+    timeout: 5000
+- tapOn:
+    id: tabs.bar.home
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.building
+    timeout: 5000
+- assertNotVisible:
+    id: home.score.state.number
+- scrollUntilVisible:
+    element:
+      id: home.today.startCheckIn
+- assertVisible:
+    id: home.today.startCheckIn
+- takeScreenshot: journey-06-home-after-delete-${LANGUAGE}

@@ -496,7 +496,8 @@ export const az: TranslationResource = {
       // Seima, 2 Dec 2026 (quit-plan 12.5, G108; needs native review)
       vapeFreeDays: 'Bu həftə elektron siqaretsiz günlər: {count, plural, one {#} other {#}}',
       stepsDays: '7 gündən {count} gün {steps} addımdan çox',
-      alcoholFreeDays: 'Bu həftə alkoqolsuz günlər: {count, plural, one {#} other {#}}',
+      // G16 (RF-58): "spirtli içki", never "alkoqol"
+      alcoholFreeDays: 'Bu həftə spirtli içkisiz günlər: {count, plural, one {#} other {#}}',
       vegetableDays: 'Tərəvəz yeyilən günlər: {count, plural, one {#} other {#}}',
       sleepNights: '7-9 saat yuxu olan gecələr: {count, plural, one {#} other {#}}',
       checkInDays: 'Gündəlik qeyd olan günlər: {count, plural, one {#} other {#}}',
@@ -550,7 +551,8 @@ export const az: TranslationResource = {
       rowAddedA11yLabel: '{date}, əlavə edildi',
       foodQuestion: 'O gün nə yediniz?',
       limitQuestion: 'O gün bunlardan hər hansı biri oldumu?',
-      drinksTitle: 'O gün alkoqol',
+      // G16 (RF-58), as `checkIn.drinks.titleYesterday` "Dünənki spirtli içkilər"
+      drinksTitle: 'O günkü spirtli içkilər',
     },
     // NOT LICENSED TEXT: WHO-5 is off for Azerbaijani at launch (Dr. Fatima F1). These lines only keep the keys in
     // step; they must be replaced with the validated translation before weeklyReview.who5Enabled.az is turned on.
@@ -604,7 +606,7 @@ export const az: TranslationResource = {
       saveFocus: 'Yadda saxlayın',
       changeTitle: 'Bu həftənin hədəfini dəyişin',
       changeTitleNext: 'Gələn həftənin hədəfini dəyişin',
-      changeHelper: 'Yeni hədəfiniz bu gün başlayır. Artıq sayılan günlər qalır.',
+      changeHelper: 'Yeni hədəfiniz bu gün başlayır. Artıq sayılan günlər olduğu kimi qalır.',
       changeHelperTomorrow: 'Yeni hədəfiniz sabah başlayır.',
       savedToast: { sat: 'Həftə yadda saxlanıldı. Gələn şənbə görüşərik.', sun: 'Həftə yadda saxlanıldı. Gələn bazar günü görüşərik.', mon: 'Həftə yadda saxlanıldı. Gələn bazar ertəsi görüşərik.' },
     },
@@ -629,7 +631,8 @@ export const az: TranslationResource = {
       cigarettes: 'Keçən həftə gündə təxminən neçə siqaret?',
     },
   },
-  // NEEDS NATIVE REVIEW: Sulaman's drafts for focus detail (round 26), for Seima after Dr. Fatima's EN sign-off.
+  // Seima's batch 8 rows 10-29 (applied 6 Dec 2026, RF-46). NEEDS NATIVE REVIEW; row 21 (`howSteps`) also needs Dr.
+  // Fatima's AZ check. Button names in “…” (G109 still open: «…» or “…” changes everywhere at once).
   focusDetail: {
     doneToday: 'Bu gün etdim',
     doneYesterday: 'Dünən etdim',
@@ -637,27 +640,32 @@ export const az: TranslationResource = {
     countedTodaySteps: 'Addımlarınıza görə bu gün sayıldı',
     countedYesterday: 'Dünən sayıldı',
     undo: 'Geri qaytarın',
-    undoTodayA11y: 'Bu günü geri qaytarın',
-    undoYesterdayA11y: 'Dünəni geri qaytarın',
+    undoTodayA11y: 'Geri qaytarın: bu gün',
+    undoYesterdayA11y: 'Geri qaytarın: dünən',
     announceCounted: 'Sayıldı. {progress}',
-    announceUndone: 'Sayılmadı. {progress}',
-    howTap: 'Etdiyiniz hər gün «Bu gün etdim» düyməsinə toxunun.',
-    howSteps: '{steps} və daha çox addım atdığınız günlər özü sayılır. «Bu gün etdim» düyməsinə də toxuna bilərsiniz.',
-    howOnce: 'Etdikdən sonra «Bu gün etdim» düyməsinə toxunun.',
+    // Batch 8 F3: "Sayılmadı" can read as "it failed to count", so this echoes the Undo link
+    announceUndone: 'Geri qaytarıldı. {progress}',
+    howTap: 'Etdiyiniz hər gün “Bu gün etdim” düyməsinə toxunun.',
+    howSteps: '{steps} və ya daha çox addım atdığınız günlər öz-özünə sayılır. “Bu gün etdim” düyməsinə də toxuna bilərsiniz.',
+    howOnce: 'Etdikdən sonra “Bu gün etdim” düyməsinə toxunun.',
     until: '{date} tarixinədək',
     daysCounted: 'Sayılan günlər: {days}',
     daySeparator: ', ',
     headerA11y: 'Həftənin hədəfi, {area}. {action}.',
     saveError: 'Yadda saxlamaq alınmadı. Yenidən cəhd edin.',
-    loadError: 'Hədəfinizi yükləmək alınmadı. Yenidən cəhd edin.',
+    loadError: 'Həftənin hədəfini açmaq alınmadı. Yenidən cəhd edin.',
     nextSavedToast: 'Gələn həftənin hədəfi: {action}',
+    // HW-UNCHECKED (RF-14): Sulaman's draft. The EN is Dr. Fatima's draft safety note, waiting for the physician
+    // advisor (advisor brief D4), so Seima hasn't translated it yet. Also breaks G16 ("alkoqol"). Batch 9 priority 1.
     alcoholCaution: 'Hər gün içirsinizsə, alkoqolu tamamilə buraxmazdan əvvəl həkim və ya əczaçı ilə danışın.',
   },
-  // NEEDS NATIVE REVIEW: focus library drafts (Sulaman).
+  // NEEDS NATIVE REVIEW: focus library drafts (Sulaman), batch 9 (RF-47). `activity.steps` and
+  // `alcohol.oneMoreFreeDay` are Seima's batch 8 rows 35-36 (applied 6 Dec 2026; need Dr. Fatima's AZ check).
   focusIdea: {
     activity: {
       walkAfterDinner: 'Şam yeməyindən sonra 10 dəqiqəlik gəzinti',
-      steps: 'Gündə 7 000 və ya daha çox addım',
+      // "7.000" as `Intl.NumberFormat('az')` writes `{steps}` in `focusDetail.howSteps` (batch 8 F4, RF-59 still open)
+      steps: 'Gündə 7.000 və ya daha çox addım',
       walkAfterLunch: 'Nahardan sonra 20 dəqiqə gəzinti',
       moveEveryHour: 'Hər saat bir neçə dəqiqə qalxıb hərəkət edin',
     },
@@ -682,7 +690,7 @@ export const az: TranslationResource = {
       trySomething: 'Bir klub, kurs və ya qrupu sınayın',
     },
     alcohol: {
-      oneMoreFreeDay: 'Alkoqolsuz bir gün',
+      oneMoreFreeDay: 'Spirtli içkisiz bir gün',
       smallerGlass: 'Daha kiçik stəkan seçin',
       waterBetween: 'İçkilər arasında bir stəkan su',
     },
@@ -713,7 +721,7 @@ export const az: TranslationResource = {
       tellSomeone: 'Tüstüsüz qaldığınızı kiməsə deyin',
     },
   },
-  // String inventory 7a (Seima's drafts, not native-approved). TODO(Seima) marks English left for translation.
+  // String inventory 7a (Seima's drafts, not native-approved).
   pillar: {
     detail: {
       nextStepTitle: 'Növbəti addımınız',
@@ -1048,11 +1056,12 @@ export const az: TranslationResource = {
     auto: {
       line: 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Qeydiniz yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.',
       back: 'Qeydə qayıdın',
-      // TODO(Seima): English left for translation (RF-07). Dr. Fatima signed the EN 6 Dec; Seima drafts AZ from batch 8
-      // rows 6-7 ("Qeydiniz" becomes "Cavabınız", need-help.md 4.3.1), then Dr. Fatima's HW check and native review.
-      // While these equal the English, the sheet shows line and back above instead (NeedHelpScreen autoText, RF-07).
-      lineAnswer: "If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready.",
-      backAnswer: 'Back to my answer',
+      // RF-07 (Seima, 6 Dec 2026): EN signed by Dr. Fatima (review-sprint-rulings 1). Word for word `line` and `back`
+      // above with "Qeydiniz" → "Cavabınız" and "Qeydə" → "Cavaba" (need-help 4.3.1). Batch 8 rows 6-9 propose a new
+      // opening and "your" for both pairs (A1, A2); that changes line, back, lineAnswer and backAnswer together, after
+      // Dr. Fatima's AZ check. NEEDS Dr. Fatima's HW check and native review.
+      lineAnswer: 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Cavabınız yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.',
+      backAnswer: 'Cavaba qayıdın',
     },
     emergency: {
       text: 'Təhlükə altındasınızsa, {number} nömrəsinə zəng edin.',
@@ -1522,8 +1531,10 @@ export const az: TranslationResource = {
         rowHelper: 'Hesabınız və ayarlarınız qalır.',
         title: 'Sağlamlıq məlumatlarınız silinsin?',
         intro: 'Bu, sağlamlıq məlumatlarınızı bu telefondan silir. Hesabınız qalır, ona görə tətbiqdən istifadəyə davam edə bilərsiniz.',
-        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
-        introSignedIn: "This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app.",
+        // RF-08 (Seima, 6 Dec 2026): AZ of Dr. Fatima's signed EN (#233). Needs her AZ check, then a native and legal
+        // reader. "digər telefonlarınızdan" stays only while the health erase reaches other phones (F15 checklist 9).
+        introSignedIn:
+          'Bu, sağlamlıq məlumatlarınızı bu telefondan, digər telefonlarınızdan və serverlərimizdən silir. Hesabınız qalır, ona görə tətbiqdən istifadəyə davam edə bilərsiniz.',
         deletedTitle: 'Nələr silinir',
         deleted: {
           answers: 'Gündəlik qeydlərdə, həftəlik icmallarda və digər suallarda verdiyiniz cavablar',
@@ -1553,15 +1564,18 @@ export const az: TranslationResource = {
         cancel: 'Ləğv edin',
         confirmTitle: 'Sağlamlıq məlumatlarınız indi silinsin?',
         confirmBody: 'Məlumatlar bu telefondan dərhal silinəcək. Bunu geri qaytarmaq mümkün deyil.',
-        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
-        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
+        // RF-08 (Seima, 6 Dec 2026): AZ of Dr. Fatima's wording in compliance 3.3 item 8. Needs her AZ check, then a
+        // native and legal reader. "Ehtiyat nüsxələr" as in `deleteAccount.doneBodySignedIn`.
+        confirmBodySignedIn: 'Məlumatlar dərhal silinəcək. Ehtiyat nüsxələr 30 gün ərzində silinəcək. Bunu geri qaytarmaq mümkün deyil.',
         confirm: 'Silin',
         keep: 'Silməyin',
         working: 'Sağlamlıq məlumatlarınız silinir…',
         doneTitle: 'Sağlamlıq məlumatlarınız silindi',
         doneBody: 'Hesabınız və ayarlarınız yerindədir. İstədiyiniz vaxt yenidən məlumat əlavə etməyə başlaya bilərsiniz.',
-        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
-        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that.",
+        // RF-08 (Seima, 6 Dec 2026): AZ of Dr. Fatima's signed EN (#233). Needs her AZ check, then a native and legal
+        // reader.
+        doneServerPending:
+          'Sağlamlıq məlumatlarınız bu telefondan silindi. Bu telefon növbəti dəfə internetə qoşulanda serverlərimizdən, ondan sonra 30 gün ərzində isə ehtiyat nüsxələrdən də silinəcək.',
         doneOffLine: 'Balınız hələlik söndürülüb. Onu Profil bölməsində yenidən aça bilərsiniz.',
         done: 'Hazırdır',
         failedTitle: 'Sağlamlıq məlumatlarınız silinmədi',
@@ -1711,11 +1725,12 @@ export const az: TranslationResource = {
       doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
     },
   },
-  // NEEDS NATIVE REVIEW, DRAFT: Sulaman's drafts of Halimat's reminder copy (PR #194), until Dr. Fatima's English
-  // sign-off and Seima's translations replace them.
+  // Seima's batch 8 rows 1-3 (applied 6 Dec 2026, RF-46). EN signed by Dr. Fatima, 4 Dec (self-harm-sheet rulings
+  // 5.1); she checks the AZ before the batch goes out. NEEDS NATIVE REVIEW. Lock screen: neutral, at most 65 characters,
+  // one full sentence. The weekly line avoids "bu həftə": the review can come on a Monday.
   notifications: {
-    checkIn: { body: 'Hazır olduğunuz zaman gündəlik qeydiniz sizi gözləyir.' },
-    weeklyReview: { body: 'Həftənizə nəzər salmağın vaxtıdır.' },
+    checkIn: { body: 'Hazır olanda gündəlik qeydinizi doldura bilərsiniz.' },
+    weeklyReview: { body: 'Həftənizə nəzər salmaq üçün icmalınız hazırdır.' },
     channel: { reminders: 'Xatırlatmalar' },
   },
 }
