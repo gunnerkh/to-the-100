@@ -236,7 +236,7 @@ Area exceptions:
 | Never added, can add now | "Not added yet" (`pillar.detail.notAddedYet`) | "Add" (`pillar.detail.addPart`), to the same target as 5.1 for that part |
 | Comes from the weekly review | "Asked in your weekly review" (`pillar.detail.gapWeeklyReview`) | None (review day brings it) |
 | Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`) |
-| Expired (scoring spec 5) | "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`) | "Add" |
+| Expired (scoring spec 5) | "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`, **new key, Sulaman adds to en.ts**) | "Add" |
 | Optional part the user didn't use | Section 9 line for that part | As listed |
 
 - **Under the last row of E, when any gap shows:** "Parts you haven't added don't lower this area." (`pillar.detail.gapHelper`), secondary.

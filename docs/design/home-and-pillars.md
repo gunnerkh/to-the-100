@@ -267,7 +267,7 @@ An **item** is something the user can add now with one short answer. It is liste
 | `tobacco` | Smoke-free | Tobacco question skipped | `pillar.smokeFree.add` | "Add now" | `/add/tobacco` |
 | `activity` | Activity | No steps arrived | `pillar.activity.add` | "Check settings" | Me → Connected data (still the stub until it's built; stays on Kataoka's RF-30 list) |
 
-- **Expired input** (scoring spec 5): the line is "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`) instead of the line above.
+- **Expired input** (scoring spec 5): the line is "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`, **new key, Sulaman adds to en.ts**) instead of the line above.
 - **Not items:** Food, Alcohol, Sleep and Mood. They fill in from the daily check-in, which Home already offers. They show only on the list screen, in "Filling in" (A3).
 - **Parts, not items:** groups and waist. They are reached only from area detail "Add" (`/add/groups`, `/add/waist`), never from Home.
 - **Order:** the area matching the onboarding main focus first (`areasToAdd()` in `apps/mobile/src/firstScore.ts`), then by area points, largest first: Activity, Smoke-free, Fitness and strength, Health numbers (blood pressure, blood sugar, cholesterol), Family and friends, Body, Purpose.

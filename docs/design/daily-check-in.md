@@ -292,8 +292,8 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 5. The photo is deleted on the server right after reading. Small text: "Photo deleted after reading."
 
 ### Voice
-1. Large microphone button; "Tell us what you ate, drank or did" with examples: "Lentil soup, bread and a salad" · "2 beers with friends" · "Walked for 40 minutes".
-2. Live transcript shown while speaking.
+1. "Say it" opens a text field with the keyboard ready, under "Tell us what you ate, drank or did" and the examples: "Lentil soup, bread and a salad" · "2 beers with friends" · "Walked for 40 minutes". The app shows no microphone button of its own and asks for no microphone permission ([permissions 5](permissions.md#5-voice-no-microphone-permission)).
+2. The person taps the keyboard's own dictation (microphone) key and speaks, or just types. The words appear in the field as the phone's dictation writes them; the person can correct them, then sends. Only this text is read by the AI. If dictation is off on the phone, typing works the same and the app shows nothing special.
 3. **Confirm screen:** sections Food · Drinks · Activity · Time with people, only those with items ([snap-confirm 3](snap-confirm.md#3-confirm-screen-layout)).
 4. No line about audio. "Audio deleted after reading." was removed (RF-06, 6 Dec 2026). The app never records audio. Your phone's own dictation turns speech into text.
 
@@ -302,7 +302,7 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 - One primary button, "Looks right". Secondary: "Retake photo" (photo) or "Say it again" (voice).
 - Never calories, portion sizes or nutrition advice. Food items show only their food groups (yes or no per group, team decision 29 Nov 2026); drinks show size and drink count ([snap-confirm 5](snap-confirm.md#5-drinks)).
 - Never suggests or records a mood from the voice.
-- **Free plan counter:** on the 4th AI log of the day, **before** the camera or microphone opens, the limit sheet shows ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached)). **Team decision (Kataoka, 29 Nov 2026): a free AI read counts as soon as the server returns a result, even if the user then discards it.** Errors, time-outs, "no food found" and Cancel before the result arrives don't count. Lab report photos never count. The counter is no longer "saved logs only". The exact wording is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day) (Kataoka's PR #41); where they differ, build from that page.
+- **Free plan counter:** on the 4th AI log of the day, **before** the camera or the "Say it" text field opens, the limit sheet shows ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached)). **Team decision (Kataoka, 29 Nov 2026): a free AI read counts as soon as the server returns a result, even if the user then discards it.** Errors, time-outs, "no food found" and Cancel before the result arrives don't count. Lab report photos never count. The counter is no longer "saved logs only". The exact wording is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day) (Kataoka's PR #41); where they differ, build from that page.
 - Errors and offline: [snap-confirm 7](snap-confirm.md#7-states).
 
 ## 12. Test cases (for Malik)

@@ -161,7 +161,7 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 ### 6.2 If the user says no
 - Nothing right away. The app works fully.
 - **Once**, after the first week, Home shows a small card (existing rule in [notifications](notifications.md)): "Turn on reminders?" with "Turn on" and "Not now". "Not now" removes it for good.
-- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications") and "Open settings".
+- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`notifications.settings.blockedTitle`, **new key, Sulaman adds to en.ts**; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications") and "Open settings".
 - Me → Notifications shows "Reminders are off in your phone's settings" above the time settings, with "Turn on". The time settings stay editable so they're ready when reminders come back.
 - The free month reminder ([paywall 5.5](paywall.md#55-free-month-reminder)) can't be delivered if notifications are off; Me → Plan and family shows the end date instead, and the store's own email still applies under the store trial.
 
@@ -186,7 +186,11 @@ English source; Seima translates for AZ and JA (`InfoPlist.strings`; on Android 
 |---|---|
 | `NSHealthShareUsageDescription` | "To-the-100 reads the items you choose, such as steps and sleep, to build your score. Detailed records stay on your phone." |
 | `NSCameraUsageDescription` | "To-the-100 uses the camera when you take a photo of a meal or a lab report. Photos are deleted after they're read." |
-No `NSHealthUpdateUsageDescription` (we don't write to Apple Health), no photo-library string (we use the system picker), and no microphone or speech recognition string (voice uses the keyboard's dictation, section 5).
+| `NSPhotoLibraryUsageDescription` | "To-the-100 opens your photos only when you choose a meal photo. The photo is read, then deleted." |
+
+`apps/mobile/app.config.ts` sets `photosPermission` for `expo-image-picker` to this string (text in `apps/mobile/locales/en.json`). "Choose from gallery" still uses the system photo picker and the app never shows its own photo-library prompt (section 4); the string is there because the image-picker plugin writes it into the iOS build. Seima translates it with the others.
+
+No `NSHealthUpdateUsageDescription` (we don't write to Apple Health), and no microphone or speech recognition string (voice uses the keyboard's dictation, section 5).
 
 ## 9. Large text, languages, screen readers
 

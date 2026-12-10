@@ -67,9 +67,9 @@ Both are choices the user makes, so the onboarding line "Only the reminders you 
 
 For the Me → Notifications spec (time row of the weekly review reminder):
 - Allowed: **08:00 up to 21:29**. 21:30 is quiet hours (NT3 boundary: 21:29 fires, 21:30 does not).
-- A helper line always shows under the time: **"Any time between {from} and {to}"** (`notifications.weeklyReview.timeHelper`; `{from}` 08:00 and `{to}` 21:30, formatted with the locale's time format).
+- A helper line always shows under the time: **"Any time between {from} and {to}"** (`notifications.weeklyReview.timeHelper`, **new key, Sulaman adds to en.ts**; `{from}` 08:00 and `{to}` 21:30, formatted with the locale's time format).
 - iPhone: the native time wheel gets a minimum of 08:00 and a maximum of 21:29, so a time outside can't be picked.
-- Android: the clock dialog can't be limited. If a time outside is picked, the old time stays, and the helper line is replaced by **"Choose a time between {from} and {to}."** (`notifications.weeklyReview.timeOutside`), announced by the screen reader. No colour change, no red; the words carry it. The line goes back to the helper after a valid pick.
+- Android: the clock dialog can't be limited. If a time outside is picked, the old time stays, and the helper line is replaced by **"Choose a time between {from} and {to}."** (`notifications.weeklyReview.timeOutside`, **new key, Sulaman adds to en.ts**), announced by the screen reader. No colour change, no red; the words carry it. The line goes back to the helper after a valid pick.
 - The default 18:00 is inside the window. Onboarding doesn't ask for the review time.
 - `outsideQuietHours` in the package (moves a review time in quiet hours to 08:00 the same day) stays as a safety net for a stored value that didn't come from this picker.
 - The two keys above (`timeHelper`, `timeOutside`) still need Dr. Fatima's check; F-08 covered only the reminder texts and the channel name.
@@ -106,7 +106,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
    - Switch row: "Weekly review reminder" (`notifications.settings.review.switch`, **new**). On by default.
    - Time row: "Time", value "18:00" by default. Limited to 08:00-21:29, with the helper line "Any time between 08:00 and 21:30" (`notifications.weeklyReview.timeHelper`) and the Android rule in [Weekly review time](#weekly-review-time-limited-to-0800-2130-answers-nt3--open-1) above.
 5. **Quiet hours note**, secondary text: "No reminders between 21:30 and 08:00, unless you chose a check-in time then." (`notifications.settings.quietHours`, **new**; times formatted for the locale).
-6. **Switch row "Show details in notifications"** (`settings.notifications.showDetails`, exists: decision 65, string 357), off by default, with the helper "Your reminders stay neutral either way. Nothing personal shows on your lock screen." (`notifications.settings.detailsHelper`, **new**). It stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). The Version 1 reminders have no details, so it changes nothing a user can see, and the helper says so honestly.
+6. **Switch row "Show details in notifications"** (`settings.notifications.showDetails`, **new key, Sulaman adds to en.ts**. Decision 65 and inventory string 357 treat it as an existing translated string, but it isn't in `en.ts`, so it needs Dr. Fatima's check and Seima's AZ and JA like the other new strings), off by default, with the helper "Your reminders stay neutral either way. Nothing personal shows on your lock screen." (`notifications.settings.detailsHelper`, **new**). It stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). The Version 1 reminders have no details, so it changes nothing a user can see, and the helper says so honestly.
 
 **Off keeps the time.** Turning a switch off keeps its time (and the review day) on screen and in storage. The time row stays visible and can still be changed while off; changing it doesn't turn the switch on. Turning the switch on again uses the kept time (NT1, NT2).
 
@@ -117,7 +117,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | State | What shows |
 |---|---|
 | **Allowed** (permission granted; Android 12 and lower by default) | No card. Sections as above |
-| **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (exists, permissions 6.2), body with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
+| **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (`notifications.settings.blockedTitle`, **new key, Sulaman adds to en.ts**; the same line is used in permissions 6.2), body with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
 | **Phone can still ask** (Android 13 and later, refused once; or never asked) | Card: "Reminders need your OK to show on this phone." (`notifications.settings.askBody`, **new**) and primary "Turn on" (`notifications.settings.turnOn`, **new**), which opens the system prompt. If the prompt is refused, the card changes to the row above. Never shown right after another system prompt (permissions rule 2) |
 | **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`notifications.settings.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7) |
 | **Both switches off** | Nothing extra. Me's summary says "Reminders are off" |
@@ -158,11 +158,14 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | `notifications.settings.review.nextOn` | Your next review is on {date}. | After a day change that waits for the 4-day rule |
 | `notifications.settings.review.scoreOff` | The weekly review is off while your score is off. | Score off (H1) |
 | `notifications.settings.quietHours` | No reminders between {from} and {to}, unless you chose a check-in time then. | Secondary note |
-| `settings.notifications.showDetails` | Show details in notifications | **Exists** (decision 65, string 357). Reused, not a new key |
+| `settings.notifications.showDetails` | Show details in notifications | **New key, Sulaman adds to en.ts.** Decision 65 and inventory string 357 call it existing, but it isn't in `en.ts` (checked 10 Dec 2026). Key name kept as decision 65 gave it |
 | `notifications.settings.detailsHelper` | Your reminders stay neutral either way. Nothing personal shows on your lock screen. | Helper under the switch |
 | `notifications.settings.askBody` | Reminders need your OK to show on this phone. | Card body when the phone can still ask |
 | `notifications.settings.turnOn` | Turn on | Primary in that card |
-| Reused | "Reminders are off in your phone's settings", "Open settings", day names, `notifications.weeklyReview.timeHelper`, `notifications.weeklyReview.timeOutside` | From permissions 6.2 and this page |
+| `notifications.settings.blockedTitle` | Reminders are off in your phone's settings | **New key, Sulaman adds to en.ts.** Card title when the phone blocks reminders; permissions 6.2 uses the same line |
+| `notifications.weeklyReview.timeHelper` | Any time between {from} and {to} | **New key, Sulaman adds to en.ts.** Helper under the review time |
+| `notifications.weeklyReview.timeOutside` | Choose a time between {from} and {to}. | **New key, Sulaman adds to en.ts.** Android, time outside the window |
+| Reused | "Open settings" (already in `en.ts` as an `openSettings` value, as on the camera-off sheet), day names | Exist in `en.ts` |
 
 All **new** strings go to Dr. Fatima (neutral wording) before Seima writes AZ and JA. AZ uses formal "Siz"; JA polite form.
 
@@ -195,7 +198,7 @@ Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.no
 
 ### Answered (PR #245 review, 6 Dec 2026)
 
-- **"Show details in notifications"** stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). It reuses `settings.notifications.showDetails` and keeps its honest helper.
+- **"Show details in notifications"** stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). It uses `settings.notifications.showDetails` and keeps its honest helper. Correction (10 Dec 2026): that key is not in `en.ts`, so it is a new key that Sulaman adds, not a reuse.
 - **Buddy cheers and the free-month notice** are chosen by the user (their own switches; the free-month option is ticked and visible at trial start), so "Only the reminders you choose" holds. Rules and texts are in the [Types](#types) table.
 
 ## Localisation
