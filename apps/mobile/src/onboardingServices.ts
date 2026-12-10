@@ -142,6 +142,12 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     openUrl: (url) => Linking.openURL(url),
     // Screen 9's "Continue" (NT6): the system prompt once, local reminders only.
     requestNotificationPermission: () => requestReminderPermission(),
+    recordProductEvent: (name) => {
+      openAppSync().then(
+        (sync) => sync.recordEvent(name),
+        () => undefined,
+      )
+    },
     // Apple and Google need the developer accounts (platform-auth README); until then they are unavailable.
     // A failed provider sign-in is treated like an unavailable one: onboarding finishes on the phone.
     signIn: async (provider) => {
@@ -311,6 +317,7 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
     newId: randomUUID,
     deviceId: sync.deviceId,
     onSaved: () => sync.request('checkInSaved'),
+    onEvent: (name) => void sync.recordEvent(name),
     onExternalChange: sync.onCheckInsChanged,
   })
 }
@@ -346,6 +353,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       newId: randomUUID,
       deviceId: sync.deviceId,
       onSaved: () => sync.request('recordSaved'),
+      onEvent: (name) => void sync.recordEvent(name),
       onExternalChange: onAnyTableChanged(sync, weeklyReviewSyncTables),
     },
   )
@@ -360,6 +368,7 @@ export const openAppFocusDaysStore = async (): Promise<FocusDaysStore> => {
     newId: randomUUID,
     deviceId: sync.deviceId,
     onSaved: () => sync.request('recordSaved'),
+    onEvent: (name) => void sync.recordEvent(name),
     onExternalChange: onAnyTableChanged(sync, ['focus_days']),
   })
 }

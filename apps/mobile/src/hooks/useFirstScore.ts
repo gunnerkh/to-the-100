@@ -55,6 +55,7 @@ export const useFirstScore = (): FirstScoreState => {
         excludeAction: null,
       })
       setState({ status: 'ready', result, firstStep })
+      services.recordProductEvent?.('first_score_seen')
     }
     void load()
     return () => {

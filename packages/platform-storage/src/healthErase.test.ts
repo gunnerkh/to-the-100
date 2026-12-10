@@ -85,6 +85,24 @@ describe('eraseHealthData', () => {
     expect(await state('deviceId')).toBe('d1')
   })
 
+  it('drops queued health-revealing product events and keeps neutral ones (RF-22)', async () => {
+    const queueEvent = (id: string, name: string, sequence: number) =>
+      db.run('INSERT INTO sync_outbox (table_name, record_id, operation, record, sequence) VALUES (?, ?, ?, ?, ?)', [
+        'events',
+        id,
+        'insert',
+        JSON.stringify({ id, name }),
+        sequence,
+      ])
+    await queueEvent('e1', 'checkin_completed', 201)
+    await queueEvent('e2', 'sync_change_parked', 202)
+    await queueEvent('e3', 'reading_saved', 203)
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await db.getAll<{ record_id: string }>("SELECT record_id FROM sync_outbox WHERE table_name = 'events'")).toEqual([
+      { record_id: 'e2' },
+    ])
+  })
+
   it('keeps consents and the profile, with wheelchair back to unanswered (null, never 0)', async () => {
     await eraseHealthData(db, { at, serverErasePending: false })
     expect(await count('consents')).toBe(1)
