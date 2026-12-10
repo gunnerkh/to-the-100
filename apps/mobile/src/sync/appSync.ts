@@ -10,6 +10,8 @@ import {
   createHealthNumbersRepository,
   createPeriodicAnswersRepository,
   createProfileRepository,
+  profileCopyPendingKey,
+  tobaccoCopyPendingKey,
   createSyncOutboxRepository,
   createSyncStateRepository,
   createTobaccoRepository,
@@ -101,13 +103,34 @@ export const appPullTables: readonly SyncTable[] = [
 /**
  * The complement of `appPullTables`: local tables whose live rows (`deleted = 0`) never reach the server, so a sign-out
  * loses them and the warning counts them (architecture 5.3.3). Add a table here when it stores user records before its
- * sync exists; remove it when it joins `appPullTables`. Empty since the tobacco row syncs (architecture 6.3).
- *
- * Known gap, like tobacco's: a held onboarding copy (tobacco or profile, before the first complete pull) is in neither
- * the outbox nor this list, so a sign-out before that pull does not count it. The account's server row, if any, is kept;
- * a profile with no server row yet is lost with the wipe. A profile change already queued is counted in `pending`.
+ * sync exists; remove it when it joins `appPullTables`. Empty since the tobacco row syncs (architecture 6.3). A held
+ * onboarding copy is counted separately (`countHeldOnboardingCopies`).
  */
 export const localOnlyRecordTables: readonly string[] = []
+
+/** The onboarding copies held until the first complete pull (architecture 6.3): their mark and their table. */
+const heldOnboardingCopies = [
+  { key: tobaccoCopyPendingKey, table: 'tobacco' },
+  { key: profileCopyPendingKey, table: 'profile' },
+] as const
+
+/**
+ * Held onboarding copies whose row is still live (Malik, #273). A held copy is in neither the outbox nor
+ * `localOnlyRecordTables`, and it never goes up while no complete pass with the health-data consent runs (signed in
+ * with the consent off, it stays held for good). So the sign-out counts it like a local-only record, in `stuck`, and
+ * the warning shows before the wipe removes it. A stale mark (its row gone or a tombstone) counts nothing.
+ */
+export const countHeldOnboardingCopies = async (db: SqlDatabase): Promise<number> => {
+  let held = 0
+  for (const { key, table } of heldOnboardingCopies) {
+    const row = await db.getFirst<{ n: number }>(
+      `SELECT count(*) AS n FROM ${table} WHERE deleted = 0 AND id = (SELECT value FROM sync_state WHERE key = ?)`,
+      [key],
+    )
+    held += row?.n ?? 0
+  }
+  return held
+}
 
 export const parkedEventName = 'sync_change_parked'
 
@@ -703,11 +726,19 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // copies may now go up, or give way to the server's rows (tobacco: Hirao, #167 review; profile: RF-89, #272). What is
   // queued goes with the next pass: a copy sent as an insert (`queued`), or the edits made on the profile copy applied
   // to the account's row (`merged`). A merge changed the local row after the pull told the screens, so they read again.
+  // The two settles are independent: a throw in one still lets the other finish and ask for its push; the first error
+  // is then rethrown, so the pass reports it.
   const settleOnboardingCopies = async () => {
-    const tobaccoOutcome = await tobacco.settleOnboardingCopy()
-    const profileOutcome = pullTables.includes('profile') ? await profile.settleOnboardingCopy() : 'none'
+    const [tobaccoSettle, profileSettle] = await Promise.allSettled([
+      tobacco.settleOnboardingCopy(),
+      pullTables.includes('profile') ? profile.settleOnboardingCopy() : Promise.resolve('none' as const),
+    ])
+    const tobaccoOutcome = tobaccoSettle.status === 'fulfilled' ? tobaccoSettle.value : 'none'
+    const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
     if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
     if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged') scheduler.request('recordSaved')
+    const failed = [tobaccoSettle, profileSettle].find((settle) => settle.status === 'rejected')
+    if (failed?.status === 'rejected') throw failed.reason
   }
 
   const run = async (): Promise<SyncRunResult> => {
@@ -818,7 +849,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         signOutSyncLimitMs,
       )
       const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
-      return { ...changes, healthErasePending: (await eraseStore.getState()).serverErasePending }
+      const held = await countHeldOnboardingCopies(db)
+      return { ...changes, stuck: changes.stuck + held, healthErasePending: (await eraseStore.getState()).serverErasePending }
     },
     wipe,
     deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),

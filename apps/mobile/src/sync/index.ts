@@ -5,6 +5,7 @@ export {
   createAppSync,
   healthEraseSyncTables,
   HealthErasePendingError,
+  countHeldOnboardingCopies,
   localOnlyRecordTables,
   mealLogSyncTables,
   onAnyTableChanged,

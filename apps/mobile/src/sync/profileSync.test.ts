@@ -7,6 +7,7 @@ import {
   createWeeklyReviewStateRepository,
   profileCopyEditedKey,
   profileCopyPendingKey,
+  tobaccoCopyPendingKey,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import type { RpcCaller } from '@tothe100/platform-sync'
@@ -15,6 +16,7 @@ import { createOnboardingStore } from '../onboardingStore'
 import { createWeeklyReviewStore } from '../weeklyReviewStore'
 import {
   appPullTables,
+  countHeldOnboardingCopies,
   createAppSync,
   healthEraseSyncTables,
   localOnlyRecordTables,
@@ -362,6 +364,67 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
   })
 })
 
+describe('the two settles are independent (#273)', () => {
+  it('a throw in the tobacco settle still settles the profile and asks for its push; the pass reports the error', async () => {
+    const server = profileServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await finishOnboarding(onboardingStoreOf(sync))
+    jest.spyOn(sync.tobacco, 'settleOnboardingCopy').mockRejectedValueOnce(new Error('disk full'))
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    await expect(sync.syncNow()).rejects.toThrow('disk full')
+
+    expect(await heldCopyId()).toBeNull()
+    expect(await profileOutbox()).toEqual([expect.objectContaining({ operation: 'insert' })])
+    expect(request).toHaveBeenCalledWith('recordSaved')
+  })
+
+  it('a throw in the profile settle still settles the tobacco copy and asks for its push', async () => {
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc } })
+    await sync.tobacco.saveOnboardingCopy(
+      { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
+      { updatedAt: now().toISOString(), newId },
+    )
+    jest.spyOn(sync.profile, 'settleOnboardingCopy').mockRejectedValueOnce(new Error('disk full'))
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    await expect(sync.syncNow()).rejects.toThrow('disk full')
+
+    expect(await db.getFirst('SELECT value FROM sync_state WHERE key = ?', [tobaccoCopyPendingKey])).toBeNull()
+    expect(await db.getAll("SELECT operation FROM sync_outbox WHERE table_name = 'tobacco'")).toEqual([{ operation: 'insert' }])
+    expect(request).toHaveBeenCalledWith('recordSaved')
+  })
+})
+
+describe('a second phone (#273)', () => {
+  it('with local check-ins and no profile row, pulls the account profile; the check-ins go up, nothing of the profile does', async () => {
+    const server = profileServer(accountProfile())
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const onboarding = onboardingStoreOf(sync)
+    await onboarding.save({ answers: emptyAnswers, currentStep: 'save', completed: true })
+    for (const day of ['2026-12-08', '2026-12-09']) {
+      await sync.checkIns.saveAnswers(day, { mood: 4 }, { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId })
+    }
+    expect(await sync.profile.load()).toBeNull()
+    const request = jest.spyOn(sync.scheduler, 'request')
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', pushed: 2 })
+
+    const pushedTables = jest
+      .mocked(server.rpc)
+      .mock.calls.filter(([fn]) => fn === 'sync_push')
+      .map(([, args]) => args.p_table)
+    expect(pushedTables).toEqual(['checkins'])
+    expect(server.profilePushes).toEqual([])
+    expect(request).not.toHaveBeenCalledWith('recordSaved')
+    expect(await sync.profile.load()).toMatchObject({ id: accountProfileId, birthYear: 1961, sex: 'female', heightCm: 158, typicalDay: 'mostlySitting' })
+    expect(await heldCopyId()).toBeNull()
+    expect(await sync.checkIns.loadDay('2026-12-09')).toMatchObject({ mood: 4 })
+    expect((await onboarding.load()).answers.profile).toMatchObject({ birthYear: 1961, sex: 'female', heightCm: 158, wheelchair: false, hideWeight: true })
+    expect(await sync.outbox.size()).toBe(0)
+  })
+})
+
 describe('profile writes ask for a pass (RF-89)', () => {
   it('an onboarding answer and the typical day on a synced row are queued and ask for a pass; the held copy asks for nothing', async () => {
     const sync = await open()
@@ -421,14 +484,39 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
     expect(await sync.signOut()).toMatchObject({ pending: 1, stuck: 0 })
   })
 
-  it('does not count a held onboarding copy (the known gap, like tobacco: it is in neither the outbox nor the local-only list)', async () => {
+  it('counts a held profile copy as stuck: signed in with the health-data consent off, it would never go up (Malik, #273)', async () => {
+    const server = profileServer()
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc }, hasHealthConsent: async () => false })
+    await finishOnboarding(onboardingStoreOf(sync))
+
+    expect(await sync.signOut()).toMatchObject({ pending: 0, stuck: 1 })
+    expect(await heldCopyId()).toEqual(expect.any(String))
+    expect(server.rpc).not.toHaveBeenCalled()
+  })
+
+  it('counts the held tobacco copy the same way', async () => {
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc }, hasHealthConsent: async () => false })
+    await finishOnboarding(onboardingStoreOf(sync))
+    await sync.tobacco.saveOnboardingCopy(
+      { status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null },
+      { updatedAt: now().toISOString(), newId },
+    )
+
+    expect(await sync.signOut()).toMatchObject({ pending: 0, stuck: 2 })
+  })
+
+  it('counts a settled copy once, in pending, and a stale mark not at all', async () => {
     const server = profileServer()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     await finishOnboarding(onboardingStoreOf(sync))
+    // The first complete pass finds no server row: the copy is queued (no longer held), the next pass would send it.
+    await sync.syncNow()
     server.control.unanswered = true
 
-    expect(await sync.signOut()).toMatchObject({ pending: 0, stuck: 0 })
-    expect(await heldCopyId()).toEqual(expect.any(String))
+    expect(await sync.signOut()).toMatchObject({ pending: 1, stuck: 0 })
+
+    await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [tobaccoCopyPendingKey, 'no-such-row'])
+    expect(await countHeldOnboardingCopies(db)).toBe(0)
   })
 })
 
