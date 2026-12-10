@@ -1318,10 +1318,9 @@ export const en = {
       firstStepTitle: 'Your first step this week',
       chooseLater: 'Choose later',
       // Screen 8 without the health-data consent (team decision T8, onboarding.md screen 8; RF-34).
-      // TODO(Halimat): confirm the English; then Seima for AZ/JA and Dr. Fatima's health wording check.
-      noConsentTitle: 'Add your data to see your score',
-      noConsentBody: 'Your score needs your OK to use your health information. You can turn it on now, or later in Me.',
-      turnOnHealth: 'Turn on health data',
+      noConsentTitle: 'Turn on health information to see your score',
+      noConsentBody: 'Your score needs your OK to use your health information. You can give it now, or later in Me.',
+      turnOnHealth: 'Turn on health information',
     },
     rhythm: {
       // new: screen 9a title (spec heading)

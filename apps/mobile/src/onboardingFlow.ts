@@ -83,7 +83,7 @@ export const stepPaths = {
   save: '/onboarding/save',
 } as const satisfies Record<OnboardingStep, string>
 
-// Screen 8 without consent (team decision T8): "Turn on health data" opens screen 3 again with this param. A "yes"
+// Screen 8 without consent (team decision T8): "Turn on health information" opens screen 3 again with this param. A "yes"
 // then goes on to screens 5-7 and back to screen 8 with a score; a "no" goes straight back to screen 8.
 export const lateConsentParam = { returnTo: 'firstScore' } as const
 

@@ -85,10 +85,10 @@
 - Reduced motion: no counting animation.
 - **Day 1's check-in (team decision T9):** the mood and drinks answered in Part 1 are saved as day 1's check-in answers, with the date they were given. They are not asked again that day; Home shows only the cards still unanswered ([daily check-in 4.2](daily-check-in.md#42-when-the-check-in-is-done)).
 - **Without health-data consent (team decision T8):** Part 1 is skipped: **no mood question** and no drinks question (both are health data). Part 2 shows no ring, no number and no "X of 11":
-  - Title: "Add your data to see your score"
-  - Body: "Your score needs your OK to use your health information. You can turn it on now, or later in Me."
-  - Primary: "Turn on health data" (opens the screen 3 consent block; consent needs the agree action, T4). After consent the user goes through screens 5-7, then the normal screen 8.
-  - Secondary: "Not now" goes to screen 9.
+  - Title: "Turn on health information to see your score"
+  - Body: "Your score needs your OK to use your health information. You can give it now, or later in Me."
+  - Primary: "Turn on health information" (opens the screen 3 consent block; consent needs the agree action, T4). After consent the user goes through screens 5-7, then the normal screen 8.
+  - Secondary: "Not now" goes to screen 9. It is a real secondary button, fully visible and the same size as the primary (same height and width, at least 48 pt, text at full contrast), with only a secondary style to tell them apart. It is never faint text or a small link (Dr. Fatima: declining must be as easy as agreeing).
   - No "What we know so far" and no first step (nothing is measured). Strings for Seima; health wording check by Dr. Fatima.
 
 ## Screen 9: Your rhythm and save your score
@@ -119,7 +119,7 @@ Drop-off per screen; time to first score; share completing screen 3 consent; sha
 
 > **Kataoka, 29 Nov 2026: second round**
 > - **T7. In-app language first:** the language the user picks in the app wins over the phone's language; the choice is offered on screen 1 and kept in Me → Language and units. iOS has no Azerbaijani system language, so following the phone alone would lock many Azerbaijani users out of Azerbaijani. Sulaman: `apps/mobile/src/i18n.ts` reads the saved choice before the device language; Malik: the language flows in `docs/qa/e2e.md` switch language in the app.
-> - **T8. Screen 8 without consent:** no mood or drinks question, and "Add your data to see your score" with "Turn on health data" and "Not now" instead of the reveal. Mood and drinks are health data, and without consent there is no score to show them in. Closes the open point from the first round (Halimat, Dr. Fatima).
+> - **T8. Screen 8 without consent:** no mood or drinks question, and "Turn on health information to see your score" with "Turn on health information" and "Not now" instead of the reveal. Mood and drinks are health data, and without consent there is no score to show them in. Closes the open point from the first round (Halimat, Dr. Fatima).
 
 > **Founder decision 35, 29 Nov 2026: "Why we ask" texts.** Dr. Fatima's English wording for tobacco and alcohol (screens 5 and 6 above, [crisis and paywall review 6.3](../compliance/crisis-and-paywall-review.md)) replaces the texts in the app now. Order: Seima puts the English into `en.ts` and localises AZ and JA (native review batch 2 rows 90 and 110), then Dr. Fatima re-checks AZ and JA before the native reviewers see them.
 

@@ -1279,11 +1279,9 @@ export const ja: TranslationResource = {
       knownFromSteps: '{area}：歩数から',
       firstStepTitle: '今週の最初の一歩',
       chooseLater: 'あとで選ぶ',
-      // TODO(Seima): English left for translation (RF-34, T8): the title and button are new, and the body now also
-      // says "now" ("You can turn it on now, or later in Me."). Then Dr. Fatima's health wording check.
-      noConsentTitle: 'Add your data to see your score',
-      noConsentBody: 'スコアの計算には、健康情報の取り扱いへの同意が必要です。あとでマイページからオンにできます。',
-      turnOnHealth: 'Turn on health data',
+      noConsentTitle: '健康情報をオンにすると、スコアが表示されます',
+      noConsentBody: 'スコアの計算には、健康情報の取り扱いへの同意が必要です。いま同意することも、あとでマイページから同意することもできます。',
+      turnOnHealth: '健康情報をオンにする',
     },
     rhythm: {
       title: '毎日のリズム',
