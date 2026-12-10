@@ -70,6 +70,7 @@ import {
   type SyncTable,
   type UnsyncedChanges,
 } from '@tothe100/platform-sync'
+import { carryHealthErase, dropCarriedHealthErase, readCarriedHealthErase } from './carriedHealthErase'
 import { runLocalDataWipe, type PendingWipeSteps, type WipeMode } from './localDataWipe'
 import { createOutboxAdapter, createSyncStoreAdapter, localSyncTables, pullTablesFor } from './syncAdapters'
 import { createSyncScheduler, type SyncScheduler, type SyncSchedulerOptions, type SyncTrigger } from './syncScheduler'
@@ -210,9 +211,12 @@ export type AppSyncDependencies = {
  */
 export type AccountBinding = AccountBindingResult
 
-/** What the sign-out screen needs after the last pass: how many changes would be lost (parked ones included). */
-/** The sign-out and mismatch warnings' two counts (architecture 5.3.3, decided 4 Dec, item 2; platform-sync). */
-export type SignOutCheck = UnsyncedChanges
+/**
+ * What the sign-out screen needs after the last pass: the warnings' two counts (architecture 5.3.3, decided 4 Dec,
+ * item 2; platform-sync), and whether a "Delete my health information" still has to reach the server (F15 E2). The
+ * wipe carries that erase to the next sign-in on this phone (`carriedHealthErase.ts`).
+ */
+export type SignOutCheck = UnsyncedChanges & { healthErasePending: boolean }
 
 /**
  * What "Export my data" reads. `invoke` calls `export-data` as the signed-in owner of this database, else null.
@@ -520,10 +524,36 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       })
     : null
 
+  // A health erase this account signed out with before it reached the server (`carriedHealthErase.ts`) goes back on
+  // this database as pending, once per account and app start, before any pass can pull: the erase-aware pass then
+  // deletes the server copy first, and the Health import floor keeps the erase time.
+  let carriedCheck: { userId: string; done: Promise<void> } | null = null
+  const restoreCarriedErase = (userId: string): Promise<void> => {
+    const marker = localData?.marker
+    if (!marker) return Promise.resolve()
+    if (carriedCheck?.userId !== userId) {
+      const done = (async () => {
+        const carried = await readCarriedHealthErase(marker, userId, now())
+        if (!carried) return
+        await eraseLocal.erase({ at: carried.at, serverErasePending: true })
+        await dropCarriedHealthErase(marker, userId, now())
+      })()
+      // A failed read or erase is tried again by the next call.
+      done.catch(() => {
+        if (carriedCheck?.done === done) carriedCheck = null
+      })
+      carriedCheck = { userId, done }
+    }
+    return carriedCheck.done
+  }
+
   const accountBinding = async (): Promise<AccountBinding | 'signedOut'> => {
     const snapshot = backend ? await backend.auth.current() : null
+    if (!snapshot?.userId) return 'signedOut'
     // Binds an unowned database to the user and keeps how they signed in, in one transaction (platform-storage).
-    return snapshot?.userId ? bindAccount(db, snapshot.userId, snapshot.signInMethod) : 'signedOut'
+    const binding = await bindAccount(db, snapshot.userId, snapshot.signInMethod)
+    if (binding !== 'otherAccount') await restoreCarriedErase(snapshot.userId)
+    return binding
   }
 
   // A database that belongs to an account has a server copy, signed in or not: its erase stays pending until the
@@ -674,8 +704,26 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     stopAuth?.()
   }
 
+  // Before the database goes: a sign-out (or the mismatch delete) keeps a pending health erase for the database's
+  // owner; an account deletion has nothing left to erase, so it drops one. A retry after a half-done wipe may find
+  // the database gone: the first attempt already did this.
+  const keepPendingErase = async (marker: PendingWipeSteps['marker'], mode: WipeMode) => {
+    let owner: string | null
+    let erase: { serverErasePending: boolean; healthImportSince: string | null }
+    try {
+      owner = await state.get(syncedUserKey)
+      erase = await eraseStore.getState()
+    } catch {
+      return
+    }
+    if (owner === null) return
+    if (mode === 'deleteAccount') await dropCarriedHealthErase(marker, owner, now())
+    else if (erase.serverErasePending) await carryHealthErase(marker, { owner, at: erase.healthImportSince ?? now().toISOString() }, now())
+  }
+
   const wipe = async (mode: WipeMode = 'signOut') => {
     if (!localData) throw new Error('No local data wipe configured')
+    await keepPendingErase(localData.marker, mode)
     await runLocalDataWipe(
       {
         ...localData,
@@ -726,7 +774,8 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
         trackedSyncNow().catch(() => undefined),
         signOutSyncLimitMs,
       )
-      return countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
+      const changes = await countUnsyncedChanges(outboxRepository, { db, tables: localOnlyRecordTables })
+      return { ...changes, healthErasePending: (await eraseStore.getState()).serverErasePending }
     },
     wipe,
     deleteHealthData: async () => deleteHealthData(await healthEraseDeps()),

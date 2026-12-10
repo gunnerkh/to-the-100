@@ -191,7 +191,7 @@ Grace period and account hold also show **one** sheet on the next app open (not 
 
 ### 5.5 Free month reminder
 
-Notification, already in [notifications](notifications.md): "Your free month ends on 28 Dec". Tapping it opens Me → Plan and family, not the paywall. It doesn't count toward the daily nudge limit and is sent once.
+Notification, in [notifications](notifications.md#types): "Your free month ends soon." (no date on the lock screen). Sent only if the user chose it: a visible, ticked option at trial start, "Remind me before my free month ends", and a switch in Me → Notifications (Dr. Fatima, PR #245 review, 6 Dec 2026). Tapping it opens Me → Plan and family, where the end date shows, not the paywall. It is sent once. The trial-start option's place and key are to be added here when this notice is built.
 
 ### 5.6 "Your free month has ended" (3.3)
 

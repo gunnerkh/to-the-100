@@ -6,11 +6,11 @@
 | Owner | Halimat (screens), Sulaman (platform behaviour) |
 | Related | [PRD F6](../product/prd.md), [onboarding screens 3 and 9](onboarding.md), [daily check-in snap/say](daily-check-in.md), [notifications](notifications.md), [compliance 3.3 and 4](../compliance/compliance.md#33-consent-matrix), `packages/platform-health`, [wireframes](wireframes/paywall-help-permissions.html) |
 
-Covers Apple Health, Health Connect (including the privacy-policy rationale screen that Health Connect opens), camera, microphone and notifications: the explanation screen before each system prompt, what happens if the user says no, and how to turn it on later.
+Covers Apple Health, Health Connect (including the privacy-policy rationale screen that Health Connect opens), camera and notifications (voice needs no permission, section 5): the explanation screen before each system prompt, what happens if the user says no, and how to turn it on later.
 
 ## 1. Rules for every permission
 
-1. **Ask at the moment of need, never at launch.** Health in onboarding screen 3, notifications in onboarding screen 9a, camera and microphone on the first tap of snap or say.
+1. **Ask at the moment of need, never at launch.** Health in onboarding screen 3, notifications in onboarding screen 9a, camera on the first tap of "Take a photo".
 2. **One permission at a time.** Never two system prompts back to back.
 3. **Explain first, then the system prompt.** The explanation (we call it a *primer*) is either part of the screen where the user chose the feature (onboarding 3 and 9a) or a short bottom sheet.
 4. **The primer's only button is "Continue"** (G75), which goes straight to the system prompt. No "Not now", "Later" or close button *on the primer itself*: App Review has rejected pre-permission screens with an exit button under guideline 5.1.1(iv) **(verify against the current guideline text)**. The user has already chosen the feature, and the system prompt itself lets them say no. Never label our button "Allow", so it doesn't look like the system's button.
@@ -122,7 +122,7 @@ Used for meal photos (snap) and lab report photos.
 
 ### 4.1 Order of screens on the first tap of "Take a photo"
 1. **AI consent** (compliance 3.3: explicit consent at first use of snap or say, naming the AI vendor and region; text, "No" route, withdrawal and versioning in [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026)). If not given yet, it comes first. Its primary button "Agree and continue" goes **straight** to the camera system prompt; no separate camera primer, so the user sees one screen, not two.
-2. If AI consent was already given (for example via voice), show the **camera primer** sheet:
+2. If AI consent was already given (for example via "Say it"), show the **camera primer** sheet:
    - Title: "Take a photo of your meal" (or "of your lab report")
    - "To-the-100 uses your camera only when you take a photo."
    - "The photo is read by AI, then deleted. Only the foods you check are saved."
@@ -140,23 +140,20 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 - Android: if the system can still show the prompt (denied once), the user's next tap on "Take a photo" shows the system prompt again instead of this sheet. After the second denial Android stops showing it, so this sheet appears.
 - Android "Only this time": treated as granted for this use; the system asks again next time, with no primer from us.
 
-## 5. Microphone
+## 5. Voice: no microphone permission
 
-Used for "Say it", the drinks-card microphone and voice answers anywhere.
+**Updated 6 Dec 2026 (Halimat; confirmed by Hirao).** "Say it", the drinks-card voice button and voice answers anywhere use **the phone keyboard's own dictation**. The app records no audio and never asks for the microphone (`app.config.ts` sets `microphonePermission: false`). Only the text that dictation produces is sent for reading (`aiExtractClient.ts`).
 
-- **Order:** same as the camera. AI consent first if needed ("Agree and continue" → microphone prompt), otherwise the microphone primer:
-  - Title: "Say what you ate, drank or did"
-  - "To-the-100 listens only while the microphone button is on."
-  - "The recording is turned into text, then deleted. We use your words only, never the sound of your voice." (compliance 2.2 rule 5: content, never tone)
-  - Primary: "Continue".
-- **Speech recognition prompt (iOS):** if voice is transcribed by Apple's speech recognition, iOS shows a **second** prompt. Recommendation: use the AI vendor's transcription so there is only the microphone prompt. If Sulaman needs Apple's, the primer covers both and the two prompts follow each other (the only allowed exception to rule 2) **(Sulaman and Gunduz to decide)**.
-- **If the microphone is off:** sheet "The microphone is off for To-the-100", body "You can type it or choose the foods instead. To speak, turn on the microphone in your phone's settings." Primary "Type it". Secondary "Choose foods". Link "Open settings" with the path in words (as 4.2, "Microphone").
+- **No microphone primer, no microphone prompt, no "microphone is off" sheet.** "Say it" opens a text field with the keyboard ready; the user taps the keyboard's own microphone key. AI consent still comes first on first use (snap-confirm 15), because the text is sent to the AI service.
+- **No speech recognition prompt:** the app doesn't use Apple's speech recognition API, so iOS shows no second prompt.
+- **What we may say:** "The app never records audio. Your phone's own dictation turns speech into text." (Dr. Fatima's wording). **Never** say that no audio leaves the phone: Apple's or Google's dictation may run on their servers, under their own terms (privacy policy, counsel).
+- **If dictation is off on the phone** (no microphone key on the keyboard), typing works the same; the app shows nothing special.
 - Voice always has a tap alternative ([design foundations 5](README.md#5-accessibility)), so nothing is blocked.
 
 ## 6. Notifications
 
 ### 6.1 When it's asked
-- Onboarding screen 9a, after the user chose a check-in time. The line above the button: "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen." (string 137). "Continue" → system prompt (iOS; Android 13 and later).
+- Onboarding screen 9a, after the user chose a check-in time. The line above the button: "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (string 137, `onboarding.rhythm.notificationsPrimer`; team decision T-RS7, RF-10, 6 Dec 2026). "Continue" → system prompt (iOS; Android 13 and later).
 - **Android 12 and lower:** notifications are on by default with no prompt; the line still shows, and the screen just continues.
 - iOS provisional (quiet) notifications are not used: we ask once, clearly.
 - Sulaman: reminders are local notifications at the user's time using inexact scheduling; don't ask for the exact-alarm permission (Android 12+).
@@ -164,7 +161,7 @@ Used for "Say it", the drinks-card microphone and voice answers anywhere.
 ### 6.2 If the user says no
 - Nothing right away. The app works fully.
 - **Once**, after the first week, Home shows a small card (existing rule in [notifications](notifications.md)): "Turn on reminders?" with "Turn on" and "Not now". "Not now" removes it for good.
-- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications") and "Open settings".
+- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`notifications.settings.blockedTitle`, **new key, Sulaman adds to en.ts**; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications") and "Open settings".
 - Me → Notifications shows "Reminders are off in your phone's settings" above the time settings, with "Turn on". The time settings stay editable so they're ready when reminders come back.
 - The free month reminder ([paywall 5.5](paywall.md#55-free-month-reminder)) can't be delivered if notifications are off; Me → Plan and family shows the end date instead, and the store's own email still applies under the store trial.
 
@@ -177,7 +174,6 @@ Me → Privacy and data → **"Phone permissions"** (new row), and Me → Connec
 | Apple Health | "Connected" (asked, data arriving) · "Check access" (asked, no data) · "Not connected" | "Connect" or "Check" → 2.2 or 2.4 |
 | Health Connect | "On" (all) · "Some items on" · "Off" · "Not installed" | "Connect", "Manage in Health Connect" or "Install" |
 | Camera | "On" · "Off" · "Not asked yet" | "Open settings" (when off) |
-| Microphone | "On" · "Off" · "Not asked yet" | "Open settings" (when off) |
 | Notifications | "On" · "Off" · "Not asked yet" | "Turn on" (6.2) |
 
 Status words always come with the button text, never colour alone. "Not asked yet" rows have no button; the permission is asked when the feature is first used. The list re-checks status every time Me opens (the user may have changed it in settings).
@@ -190,10 +186,11 @@ English source; Seima translates for AZ and JA (`InfoPlist.strings`; on Android 
 |---|---|
 | `NSHealthShareUsageDescription` | "To-the-100 reads the items you choose, such as steps and sleep, to build your score. Detailed records stay on your phone." |
 | `NSCameraUsageDescription` | "To-the-100 uses the camera when you take a photo of a meal or a lab report. Photos are deleted after they're read." |
-| `NSMicrophoneUsageDescription` | "To-the-100 uses the microphone while you say what you ate, drank or did. Recordings are deleted after they're turned into text." |
-| `NSSpeechRecognitionUsageDescription` | Only if Apple speech recognition is used (section 5) |
+| `NSPhotoLibraryUsageDescription` | "To-the-100 opens your photos only when you choose a meal photo. The photo is read, then deleted." |
 
-No `NSHealthUpdateUsageDescription` (we don't write to Apple Health) and no photo-library string (we use the system picker).
+`apps/mobile/app.config.ts` sets `photosPermission` for `expo-image-picker` to this string (text in `apps/mobile/locales/en.json`). "Choose from gallery" still uses the system photo picker and the app never shows its own photo-library prompt (section 4); the string is there because the image-picker plugin writes it into the iOS build. Seima translates it with the others.
+
+No `NSHealthUpdateUsageDescription` (we don't write to Apple Health), and no microphone or speech recognition string (voice uses the keyboard's dictation, section 5).
 
 ## 9. Large text, languages, screen readers
 
@@ -214,7 +211,7 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health) and no phot
 | P4 | Cancel Health Connect twice | "Turn on access in Health Connect" screen; "Open Health Connect" lands on our app's permissions |
 | P5 | iOS: deny all Health reads | No error; areas show "—"; after 24 hours the Activity item suggests checking access |
 | P6 | Camera denied, tap "Take a photo" | Off sheet; "Choose from gallery" works with no permission prompt |
-| P7 | Microphone denied, tap "Say it" | Off sheet; "Type it" works |
+| P7 | Tap "Say it" on a fresh install | No microphone or speech prompt; the text field opens with the keyboard; the app's permission list in system settings has no Microphone |
 | P8 | Notifications denied at onboarding | No message; one Home card after day 7; never again after "Not now" |
 | P9 | Primer screens | Only one button ("Continue"); no "Not now" on any primer |
 | P10 | AZ and JA, 200% text, every primer and off sheet | Nothing truncated; "Continue" visible without scrolling |
@@ -225,7 +222,7 @@ No `NSHealthUpdateUsageDescription` (we don't write to Apple Health) and no phot
 | # | Question | For |
 |---|---|---|
 | R1 | Confirm guideline 5.1.1(iv) reading: no exit button on primers (this spec's rule 4) | Sulaman, Dr. Fatima |
-| R2 | Apple speech recognition or the AI vendor's transcription (one or two iOS prompts) | Sulaman, Gunduz |
+| R2 | ~~Apple speech recognition or the AI vendor's transcription~~ **Closed (6 Dec 2026, Hirao):** neither; the keyboard's dictation, no prompt (section 5) | — |
 | R3 | Is there an allowed link that opens the Health app on iOS? | Sulaman |
 | R4 | Final Health type list (mindful minutes, State of Mind, alcohol on iOS) so the rationale screen and the declarations match | Sulaman, Dr. Fatima |
 | R5 | Storage-region sentence on the rationale screen waits for the hosting decision (founder decision 30: the Azerbaijani lawyer's advice decides) | Founder, Dr. Fatima |
