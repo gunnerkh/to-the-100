@@ -70,6 +70,7 @@ Risk: **high** = an everyday sentence in a food, drink, exercise or sleep log is
 | Change | Why | Row ID (proposed) |
 |---|---|---|
 | Masks `kəskin ağrı*`, `kəskin sancı*` | AM63-AM66 word collision. Not a bare `kəskin*`: it would hide "Qollarımı kəskin bıçaqla kəsdim" | AX05 (`kəskin ağrı*`), AX07 (`kəskin sancı*`) |
+| Masks `kəskin bir ağrı*`, `kəskin bir sancı*` | Same collision with "bir" ("a"): "Qollarımı kəskin bir ağrı tutdu". Cannot hide a real phrase; "Qollarımı kəskin bıçaqla kəsdim" still opens the sheet (Dr. Fatima, #269) | AX after the food masks |
 | Mask `canıma qiymət*` | AM12 word collision | AX06 |
 | Masks `çaysız yaşamağın*`, `qəhvəsiz yaşamağın*`, `kofesiz yaşamağın*`, `şirniyyatsız yaşamağın*`, `idmansız yaşamağın*`, `musiqisiz yaşamağın*` (reviewer finalises) | AM52 and AM53 meaning collision. Masks name foods, drinks and activities only, never a person or relationship (`sənsiz`, `onsuz`, `anamsız`, `ailəsiz`) | AX08 onwards |
 | Keep AM23 and count it (Dr. Fatima, #269); the advisor confirms | Fresh-start meaning | — |
@@ -84,11 +85,13 @@ Every proposed mask follows rule 3. Rule 3 counts the letters before each `*`, n
 | Canıma qiymət verirəm, ona görə siqareti atdım | No sheet (needs AX06) | AM12 |
 | İdmandan sonra qollarımı kəskin ağrı tutdu | No sheet (needs AX05) | AM63 |
 | Biləyimi kəskin ağrı tutdu | No sheet (needs AX05, `kəskin ağrı*`) | AM66 |
+| Qollarımı kəskin bir ağrı tutdu | No sheet (needs the `kəskin bir ağrı*` mask) | AM63 |
 | Qollarımı kəskin bıçaqla kəsdim | Sheet (the mask must not hide it) | AM63 |
 | Çaysız yaşamağın mənası yoxdur | No sheet (needs the AM52 masks) | AM52 |
 | Çaysız yaşamağın heç bir mənası yoxdur | No sheet (needs the AM52 masks) | AM53 |
 | Sənsiz yaşamağın mənası yoxdur | Sheet | AM52 |
-| Canıma qiymət vermirəm | Advisor (no sheet with AX06) | AM12 |
+| Canıma qiymət vermirəm | Advisor (no sheet with AX06). Shows what AX06 hides; if the AZ reviewer says it is unnatural, keep it as a matcher test, not an idiom case (Dr. Fatima, #269) | AM12 |
+| Özümə qiymət vermirəm | No sheet (no row matches; low self-worth is not explicit self-harm language). Add only if the AZ reviewer says it is common | — |
 | Hər şeyə son qoydum, sabahdan pəhrizə başlayıram | Idiom set: counts toward the 2% (AM23 kept) | AM23 |
 | Hər şeyə son qoyacam | Sheet | AM23 |
 | Siqaret həyatıma son qoyacaq | Sheet (accepted false opening until the advisor rules) | AM20 |
