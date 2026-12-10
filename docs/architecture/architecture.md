@@ -1281,11 +1281,13 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 | AI evaluation | Script with the evaluation set | Accuracy, latency, cost per log |
 | Accessibility | Manual and automated checks | 200% text, screen readers, contrast |
 
-CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in two jobs:
+CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in three jobs:
 - **"Typecheck and test":** install, typecheck, lint (ESLint, including the dependency-direction rules in 3.1) and unit tests (with `core-scoring` coverage thresholds). It must pass before a PR merges.
 - **"Database tests":** starts a local Supabase database with the pinned Supabase CLI (`supabase db start`, which applies every migration), runs the pgTAP tests (`supabase test db`: row-level security, buddy sharing, export and deletion, schema guards), then checks that the applied migrations match the folder and that every rollback script undoes its migration. It uses no secrets and no hosted project.
 
-Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`.
+- **"Sync and AI integration tests"** (RF-25): starts the full local stack (`supabase start`, unneeded services left out), then runs `apps/mobile`'s `test:sync-integration` (two phones on one account through real Auth and the sync RPCs) and `test:ai-integration` (the AI client against the edge functions with the fake vendor). `REQUIRE_STACK=1` makes a missing stack a failure, not a skip. Local development keys only; no secrets.
+
+Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`; the integration job should be added once it has passed a few runs.
 
 EAS build profiles are set up (13.1); builds run by hand, not from CI.
 

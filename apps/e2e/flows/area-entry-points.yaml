@@ -7,14 +7,13 @@
 #   - Today's Sleep row (sleep confirmed today) opens Sleep; the Steps row opens Activity.
 # Setup: a fresh install, then the `sixAreas` seed (score consent, body, smoke-free, alcohol (non-drinker) and family
 # and friends from onboarding, sleep on the last 4 mornings including today, food on the last 3 days; no steps).
-# PENDING until F8 lands: IDs are proposals (apps/e2e/src/areaTestIds.ts, pillar-detail 19). Today the rows open the
-# "not built" stub. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
+# Not pending (T-RS4): F8 is on main; IDs in apps/e2e/src/areaTestIds.ts (pillar-detail 19), checked against the
+# app. Tag `seed`: development build with EXPO_PUBLIC_E2E_SEED=1 and --dev-server.
 appId: com.tothe100.app
 name: Area detail - every Home area row and Today row opens its area, Back keeps the scroll
 tags:
   - area
   - seed
-  - pending
 env:
   LANGUAGE: en
   LOCALE: en_GB

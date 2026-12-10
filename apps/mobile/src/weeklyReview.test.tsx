@@ -348,6 +348,61 @@ describe('score and storage', () => {
     await waitFor(async () => expect(await harness.repositories.weeklyAnswers.loadWeek('2026-11-09')).toMatchObject({ strengthDays: 2 }))
   })
 
+  // RF-33: "Make it my focus" on screen 8 becomes a real focus row, so Home shows the idea, not only the area.
+  describe('the focus chosen in onboarding', () => {
+    const renderHomeWith = async (setup: WeeklyReviewSetup) => {
+      const harness = await setUpWeeklyReview(setup)
+      await render(
+        <harness.Providers>
+          <HomeScreen onOpen={jest.fn()} />
+        </harness.Providers>,
+      )
+      await screen.findByTestId('home.today')
+      return harness
+    }
+    const reviewState = async (harness: Awaited<ReturnType<typeof setUpWeeklyReview>>) =>
+      JSON.parse((await harness.db.getFirst<{ value: string }>("SELECT value FROM weekly_review_state WHERE key = 'review'"))?.value ?? '{}') as {
+        onboardingFocusWritten?: boolean
+      }
+    const chosenToday = {
+      ...known,
+      onboarding: { ...known.onboarding, focusPillar: 'activity' as const, focusAction: 'activity.walkAfterDinner' },
+      completedAt: new Date(2026, 10, 29, 10, 0).toISOString(),
+    }
+
+    it('is saved once as this week\'s focus row, and Home shows the idea', async () => {
+      const harness = await renderHomeWith(chosenToday)
+
+      expect(await screen.findByTestId('home.focus.action')).toHaveTextContent(/walk/i)
+      expect(screen.getByTestId('home.focus.title')).toHaveTextContent("This week's focus · Activity")
+      const rows = await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')
+      expect(rows).toMatchObject([{ pillar: 'activity', action: 'activity.walkAfterDinner', progressDays: 0, dismissedPillars: [] }])
+
+      // Marked as written, so the next start does not save it again.
+      await waitFor(async () => expect(await reviewState(harness)).toMatchObject({ onboardingFocusWritten: true }))
+    })
+
+    it('is not saved once its first week is over (old answers restored on another phone)', async () => {
+      const harness = await renderHomeWith({ ...chosenToday, completedAt: new Date(2026, 10, 20, 10, 0).toISOString() })
+
+      expect(await screen.findByTestId('home.focus.choose')).toBeOnTheScreen()
+      expect(await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')).toEqual([])
+    })
+
+    it('does not replace a focus that is already running', async () => {
+      const harness = await renderHomeWith({
+        ...chosenToday,
+        seed: async (db) => {
+          await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-23', 'sleep', 'sleep.sameBedtime', 't')")
+        },
+      })
+
+      expect(await screen.findByTestId('home.focus.title')).toHaveTextContent("This week's focus · Sleep")
+      expect(await harness.repositories.focus.listFocus('2026-11-01', '2026-12-31')).toMatchObject([{ pillar: 'sleep', action: 'sleep.sameBedtime' }])
+      await waitFor(async () => expect(await reviewState(harness)).toMatchObject({ onboardingFocusWritten: true }))
+    })
+  })
+
   // Compliance 6.3 and F3 (review finding RF-02): with a low BMI there is no Body focus on any path.
   describe('a Body focus this week', () => {
     const withBodyFocus = (weightKg: number | null, heightCm: number | null = 175): WeeklyReviewSetup => ({

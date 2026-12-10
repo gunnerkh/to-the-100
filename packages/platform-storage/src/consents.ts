@@ -14,10 +14,17 @@ import type { ConsentRecord, ConsentSyncRecord, SqlDatabase } from './types'
 //   transaction. recordConsent refuses a health-data "no" while AI logging is on ('aiWithdrawalRequired').
 // - Turning health back on does not restore AI logging: nothing here writes an AI grant except the user's own
 //   recordConsent call.
+// - Withdrawing the product-improvement consent deletes every product event still queued on the phone, in the same
+//   transaction (Dr. Fatima, RF-22 review), so nothing queued before a "no" is sent after a later "yes". A "no" pulled
+//   from another phone does the same.
 
 /** The app's purpose names (camelCase). The server uses the same names in snake_case. */
 export const healthConsentPurpose = 'healthProcessing'
 export const aiLoggingConsentPurpose = 'aiLogging'
+export const productImprovementConsentPurpose = 'productImprovement'
+
+// The outbox table product events are queued for (the server's `events`).
+const productEventsSyncTable = 'events'
 
 // The server table consent decisions sync with (platform-sync syncTables). Append-only there too.
 export const consentSyncTable = 'consents'
@@ -91,6 +98,9 @@ const insertConsent = (db: SqlDatabase, consent: ConsentRecord, updatedAt: strin
     [consent.id, consent.purpose, consent.version, consent.granted ? 1 : 0, consent.recordedAt, updatedAt, consent.deviceId ?? null],
   )
 
+// Every queued product event, parked ones included.
+const dropQueuedProductEvents = (db: SqlDatabase) => db.run('DELETE FROM sync_outbox WHERE table_name = ?', [productEventsSyncTable])
+
 const recordAndQueue = async (db: SqlDatabase, consent: ConsentRecord) => {
   await insertConsent(db, consent)
   await enqueueSyncChange(db, consentSyncTable, toConsentSyncRecord(consent), 'insert')
@@ -122,6 +132,7 @@ export const recordConsentIn = (db: SqlDatabase, consent: ConsentRecord): Promis
       }
     }
     await recordAndQueue(transaction, consent)
+    if (consent.purpose === productImprovementConsentPurpose && !consent.granted) await dropQueuedProductEvents(transaction)
   })
 
 /**
@@ -213,6 +224,7 @@ export const createConsentSyncRepository = (db: SqlDatabase): ConsentSyncReposit
         const recordedAt = toLocalInstant(record.decidedAt)
         return !record.deleted && record.item === null && recordedAt !== null ? [{ ...record, recordedAt }] : []
       })
+      let productWithdrawalAdded = false
       for (const record of storable.sort(byDecisionTime)) {
         if (await transaction.getFirst('SELECT 1 AS known FROM consents WHERE id = ?', [record.id])) continue
         const purpose = fromServerPurpose(record.purpose)
@@ -224,6 +236,11 @@ export const createConsentSyncRepository = (db: SqlDatabase): ConsentSyncReposit
           { id: record.id, purpose, version: record.consentVersion, granted: record.granted, recordedAt: record.recordedAt, deviceId: record.deviceId },
           record.updatedAt,
         )
+        if (purpose === productImprovementConsentPurpose && !record.granted) productWithdrawalAdded = true
+      }
+      // A "no" from another phone that is now the decision in force: this phone's queued events are not sent either.
+      if (productWithdrawalAdded && !isGranted(await latestConsentIn(transaction, productImprovementConsentPurpose))) {
+        await dropQueuedProductEvents(transaction)
       }
     }),
 

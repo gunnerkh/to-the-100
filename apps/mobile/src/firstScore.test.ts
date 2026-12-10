@@ -4,7 +4,6 @@ import {
   areasToAdd,
   bodyMassIndex,
   calculateFirstScore,
-  firstStepPillar,
   isLowBmiForIdeas,
   knownLines,
   missingAreasForNumber,
@@ -13,7 +12,7 @@ import {
   type HealthSummary,
 } from './firstScore'
 import { emptyAnswers, emptyBaseline, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
-import { poundsToKg } from './weeklyReview'
+import { firstStepIdeaFor, poundsToKg } from './weeklyReview'
 
 const now = new Date(2026, 10, 29)
 const context = { now, country: 'AZ', health: null }
@@ -142,7 +141,7 @@ describe('first score reveal', () => {
   })
 })
 
-describe('first step and a low BMI (compliance 6.3, F3; RF-02, Malik B1)', () => {
+describe('first step and a low BMI (compliance 6.3, F3; RF-02, Malik B1; RF-33)', () => {
   const adult = (weightKg: number | null, heightCm: number | null = 175, birthYear: number | null = 1980) =>
     answers({
       tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
@@ -153,7 +152,9 @@ describe('first step and a low BMI (compliance 6.3, F3; RF-02, Malik B1)', () =>
   const firstStepFor = (change: OnboardingAnswers) => {
     const input = toScoringInput(change, context)
     const result = calculateScore(input)
-    return { result, firstStep: firstStepPillar(result, input) }
+    const offer = { wheelchair: false, smokeAtHome: false, hasRecentSteps: false, alcoholCaution: false, typicalDay: null, excludeAction: null }
+    const idea = firstStepIdeaFor(result, { ...offer, lowBmi: isLowBmiForIdeas(input.body?.bmi, input.ageYears) })
+    return { result, idea, firstStep: idea?.pillar ?? null }
   }
 
   it('an adult of 175 cm and 52 kg (BMI 17.0) gets a first step that is not Body, though Body has the most to gain', () => {

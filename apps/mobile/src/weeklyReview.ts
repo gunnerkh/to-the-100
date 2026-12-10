@@ -92,6 +92,8 @@ export type ReviewLocalState = {
   catchUp: { weekStart: string; offered: CatchUpQuestion[]; today: { day: string; question: CatchUpQuestion } | null } | null
   // H2 row written for this onboarding day.
   onboardingStrengthWritten: boolean
+  // RF-33: screen 8's "Make it my focus" was saved as a focus row (or is no longer due).
+  onboardingFocusWritten: boolean
 }
 
 export const emptyLocalState: ReviewLocalState = {
@@ -105,6 +107,7 @@ export const emptyLocalState: ReviewLocalState = {
   reached: null,
   catchUp: null,
   onboardingStrengthWritten: false,
+  onboardingFocusWritten: false,
 }
 
 export const parseLocalState = (json: string | null): ReviewLocalState => {
@@ -392,6 +395,11 @@ export const quitOfferFor = ({ answer, weekStart, weeks, onboardingPerDay, shown
 // ---- Focus (section 8; architecture 5.3.4 H8) --------------------------------------------------------------
 
 // Home's "this week's focus": the latest live row that started on or before today, at most 10 days back.
+// RF-33: the focus chosen on screen 8 becomes a row when the store first opens, unless a focus already runs or the
+// first focus week is over (a second phone restoring old answers, say).
+export const isOnboardingFocusDue = (rows: readonly FocusRecord[], today: string, onboardingDay: string): boolean =>
+  currentFocusFor(rows, today) === null && today >= onboardingDay && today < addDays(onboardingDay, 7)
+
 export const currentFocusFor = (rows: readonly FocusRecord[], today: string): FocusRecord | null =>
   [...rows]
     .filter((row) => row.weekStart <= today && daysBetween(row.weekStart, today) < weeklyReviewConfig.focusWeekMaxDays)
@@ -475,7 +483,35 @@ export const ideasFor = (pillar: PillarId, { typicalDay, excludeAction, ...offer
     .filter((entry) => !(typicalDay === 'shiftWork' && entry.afterLunch))
     .slice(0, 3)
 
-export type FocusChoice = { kind: 'idea'; idea: FocusIdea } | { kind: 'keep' } | { kind: 'none' }
+/**
+ * The one idea area detail offers as its next step for an area (pillar-detail 13), with every guard of `isOfferedIdea`.
+ * No Body idea with a low BMI (RF-02). Smoke-free offers only the smoke-free home idea, and only to someone who smokes
+ * at home (F8). Onboarding screen 8 uses the same rule (RF-33).
+ */
+export const firstIdeaForArea = (pillar: PillarId, filter: IdeaFilter): FocusIdea | null => {
+  if (pillar === 'body' && filter.lowBmi) return null
+  if (pillar === 'smokeFree') {
+    if (filter.smokeAtHome !== true) return null
+    return ideasFor('smokeFree', { ...filter, typicalDay: null }).find((idea) => idea.id === 'smokeFree.smokeFreeHome') ?? null
+  }
+  return ideasFor(pillar, filter)[0] ?? null
+}
+
+/**
+ * Onboarding screen 8's first step (RF-33): the first idea of the measured area with the most to gain, so "Make it my
+ * focus" saves a real focus that can count. An area with no idea for this person is passed over for the next one.
+ */
+export const firstStepIdeaFor = (result: ScoreResult, filter: IdeaFilter): FocusIdea | null => {
+  const passedOver: PillarId[] = filter.lowBmi ? ['body'] : []
+  for (let pillar = pickFocus(result, passedOver); pillar !== null; pillar = pickFocus(result, passedOver)) {
+    const idea = firstIdeaForArea(pillar, filter)
+    if (idea) return idea
+    passedOver.push(pillar)
+  }
+  return null
+}
+
+export type FocusChoice ={ kind: 'idea'; idea: FocusIdea } | { kind: 'keep' } | { kind: 'none' }
 
 // This week's focus may be kept or copied forward, except a Smoke-free focus while a quit plan is active: it finishes
 // its week and is never carried on (section 8; scoring spec 9). Nor an idea no longer offered to the person (Dr. Fatima

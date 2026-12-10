@@ -5,6 +5,8 @@
 // (email code), the `quota` and `ai-extract` functions in the edge runtime, the server's consent check and its
 // counting. Run with `pnpm --filter @tothe100/mobile test:ai-integration` (it starts `supabase functions serve`
 // with AI_VENDOR=fake; needs `supabase start` in apps/backend). Skipped in the normal test run.
+// First: Node's own web streams instead of the preset's polyfill, or undici can wait for ever on a response body.
+import './nodeWebStreams'
 import { createClient } from '@supabase/supabase-js'
 import {
   createAuthService,
@@ -33,6 +35,11 @@ jest.mock('expo-secure-store', () => ({}))
 const url = process.env.AI_TEST_SUPABASE_URL
 const anonKey = process.env.AI_TEST_ANON_KEY
 const serviceRoleKey = process.env.AI_TEST_SERVICE_ROLE_KEY
+// Skipped in `pnpm test` (no stack). CI runs it in the `integration` job (RF-25, .github/workflows/ci.yml) with
+// REQUIRE_STACK=1, which turns a missing stack into a failure so CI never passes by skipping.
+if (!(url && anonKey && serviceRoleKey) && process.env.REQUIRE_STACK === '1') {
+  throw new Error('REQUIRE_STACK=1 but AI_TEST_SUPABASE_URL, AI_TEST_ANON_KEY or AI_TEST_SERVICE_ROLE_KEY is not set')
+}
 const describeIfStack = url && anonKey && serviceRoleKey ? describe : describe.skip
 
 const realFetch = nodeFetch as unknown as typeof fetch

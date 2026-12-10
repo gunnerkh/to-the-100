@@ -1,0 +1,275 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { openMemoryDatabase } from '../testing/testDatabase'
+import { migrations } from './consts/migrations'
+import { exportLocalData } from './exportLocalData'
+import { eraseHealthData } from './healthErase'
+import { createHealthNumberSettingsRepository, defaultHealthNumberSettings } from './healthNumberSettingsRepository'
+import { createHealthNumbersRepository, type HealthNumberInput, type HealthNumberRowSyncRecord } from './healthNumbersRepository'
+import { runMigrations } from './runMigrations'
+import { createSyncOutboxRepository } from './syncOutboxRepository'
+import type { RecordChangeHook, SqlDatabase } from './types'
+
+// Architecture 5.3.7 (RF-20): the health number repositories queue every change for sync in the same transaction,
+// keep a reading as entered, and the settings row is one live row.
+
+let db: SqlDatabase
+let ids = 0
+const at = '2026-12-05T09:00:00.000Z'
+const later = '2026-12-05T10:00:00.000Z'
+const options = (updatedAt = at) => ({ updatedAt, newId: () => `hn-${(ids += 1)}`, deviceId: 'device-1' })
+
+const bloodPressure: HealthNumberInput = {
+  numberType: 'blood_pressure',
+  value: 128,
+  valueSecondary: 82,
+  unit: 'mmHg',
+  measuredOn: '2026-12-01',
+  inTargetRange: 'yes',
+  source: 'manual',
+}
+
+const glucose: HealthNumberInput = {
+  numberType: 'fasting_glucose',
+  value: 97,
+  valueSecondary: null,
+  unit: 'mg/dL',
+  measuredOn: '2026-11-20',
+  inTargetRange: 'not_sure',
+  source: 'lab_photo',
+}
+
+const outbox = () => createSyncOutboxRepository(db).peek(100)
+// As if the queued changes reached the server: a later change is then queued as an update, not folded into the insert.
+const pushed = () => db.run('DELETE FROM sync_outbox')
+
+beforeEach(async () => {
+  ids = 0
+  db = await openMemoryDatabase()
+  await runMigrations(db, migrations)
+})
+
+describe('createHealthNumbersRepository', () => {
+  it('stores a reading as entered and queues its insert in the wire shape', async () => {
+    const readings = createHealthNumbersRepository(db)
+    const stored = await readings.insertReading(glucose, options())
+    expect(stored).toEqual({ ...glucose, id: 'hn-1', savedAt: at, updatedAt: at })
+    expect(await readings.listReadings()).toEqual([stored])
+    expect(await outbox()).toMatchObject([
+      {
+        table: 'health_numbers',
+        id: 'hn-1',
+        operation: 'insert',
+        record: {
+          id: 'hn-1',
+          updatedAt: at,
+          deleted: false,
+          deviceId: 'device-1',
+          numberType: 'fasting_glucose',
+          value: 97,
+          valueSecondary: null,
+          unit: 'mg/dL',
+          measuredOn: '2026-11-20',
+          inTargetRange: 'not_sure',
+          source: 'lab_photo',
+          savedAt: at,
+        },
+      },
+    ])
+  })
+
+  it('refuses a unit of another type and queues nothing', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await expect(readings.insertReading({ ...glucose, numberType: 'hba1c' }, options())).rejects.toThrow(/CHECK/)
+    expect(await outbox()).toEqual([])
+    expect(await readings.listReadings()).toEqual([])
+  })
+
+  it('lists one number or all, newest measurement first', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(glucose, options())
+    await readings.insertReading(bloodPressure, options())
+    await readings.insertReading({ ...bloodPressure, value: 135, valueSecondary: 85, measuredOn: '2026-12-03' }, options())
+    expect((await readings.listReadings()).map(({ id }) => id)).toEqual(['hn-3', 'hn-2', 'hn-1'])
+    expect((await readings.listReadings('fasting_glucose')).map(({ id }) => id)).toEqual(['hn-1'])
+  })
+
+  it('orders same-day readings by save time, then by id, so every phone shows one order', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(bloodPressure, options(at))
+    await readings.insertReading({ ...bloodPressure, value: 131 }, options(later))
+    await readings.insertReading({ ...bloodPressure, value: 133 }, options(at))
+    expect((await readings.listReadings()).map(({ id }) => id)).toEqual(['hn-2', 'hn-3', 'hn-1'])
+  })
+
+  it('an edit keeps the first save time and queues an update', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(bloodPressure, options())
+    await pushed()
+    const edited = await readings.updateReading('hn-1', { ...bloodPressure, value: 130 }, { updatedAt: later, deviceId: 'device-2' })
+    expect(edited).toMatchObject({ value: 130, savedAt: at, updatedAt: later })
+    const entries = await outbox()
+    expect(entries.at(-1)).toMatchObject({ operation: 'update', record: { value: 130, savedAt: at, deviceId: 'device-2' } })
+  })
+
+  it('an edit of an unknown or deleted reading changes and queues nothing', async () => {
+    const readings = createHealthNumbersRepository(db)
+    expect(await readings.updateReading('nope', bloodPressure, { updatedAt: later })).toBeNull()
+    await readings.insertReading(bloodPressure, options())
+    await readings.deleteReading('hn-1', { updatedAt: later })
+    const before = (await outbox()).length
+    expect(await readings.updateReading('hn-1', bloodPressure, { updatedAt: later })).toBeNull()
+    expect(await outbox()).toHaveLength(before)
+  })
+
+  it('a delete is a tombstone that keeps no content, queued as an update', async () => {
+    const readings = createHealthNumbersRepository(db)
+    await readings.insertReading(bloodPressure, options())
+    await pushed()
+    await readings.deleteReading('hn-1', { updatedAt: later })
+    expect(await readings.listReadings()).toEqual([])
+    const [tombstone] = (await readings.getSyncRecords(['hn-1'])).values()
+    expect(tombstone).toEqual<HealthNumberRowSyncRecord>({
+      id: 'hn-1',
+      updatedAt: later,
+      deleted: true,
+      deviceId: 'device-1',
+      numberType: null,
+      value: null,
+      valueSecondary: null,
+      unit: null,
+      measuredOn: null,
+      inTargetRange: null,
+      source: null,
+      savedAt: null,
+    })
+    expect((await outbox()).at(-1)).toMatchObject({ operation: 'update', record: { deleted: true, value: null } })
+  })
+
+  it('stores a pulled reading without queueing it, and its tombstone over it', async () => {
+    const readings = createHealthNumbersRepository(db)
+    const pulled: HealthNumberRowSyncRecord = {
+      id: 'server-1',
+      updatedAt: at,
+      deleted: false,
+      deviceId: 'phone-b',
+      ...glucose,
+      savedAt: at,
+    }
+    await readings.putSyncRecords([pulled])
+    expect(await readings.listReadings()).toMatchObject([{ id: 'server-1', value: 97, unit: 'mg/dL' }])
+    await readings.putSyncRecords([{ ...pulled, updatedAt: later, deleted: true, numberType: null, value: null, unit: null, measuredOn: null, inTargetRange: null, source: null, savedAt: null }])
+    expect(await readings.listReadings()).toEqual([])
+    expect(await outbox()).toEqual([])
+  })
+
+  it('runs the change hook inside the write', async () => {
+    const changes: string[] = []
+    const onRecordChanged: RecordChangeHook = async (_tx, { table, operation }) => {
+      changes.push(`${table}:${operation}`)
+    }
+    const readings = createHealthNumbersRepository(db, { onRecordChanged })
+    await readings.insertReading(bloodPressure, options())
+    await readings.deleteReading('hn-1', { updatedAt: later })
+    expect(changes).toEqual(['health_numbers:insert', 'health_numbers:update'])
+  })
+})
+
+describe('createHealthNumberSettingsRepository', () => {
+  it('reads the defaults without creating a row', async () => {
+    const settings = createHealthNumberSettingsRepository(db)
+    expect(await settings.getSettings()).toEqual(defaultHealthNumberSettings)
+    expect(await settings.listIds()).toEqual([])
+  })
+
+  it('makes the row on the first change and queues an insert; a later change updates the same row', async () => {
+    const settings = createHealthNumberSettingsRepository(db)
+    await settings.saveSettings({ glucoseUnit: 'mg/dL' }, options())
+    expect(await settings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-05' }, options(later))).toEqual({
+      ...defaultHealthNumberSettings,
+      glucoseUnit: 'mg/dL',
+      bloodSugarLeftOut: true,
+      bloodSugarLeftOutOn: '2026-12-05',
+    })
+    expect(await settings.listIds()).toEqual(['hn-1'])
+    // Not pushed yet, so the change stays one insert with the latest content.
+    expect((await outbox()).map(({ operation, record }) => [operation, record])).toEqual([
+      [
+        'insert',
+        {
+          id: 'hn-1',
+          updatedAt: later,
+          deleted: false,
+          deviceId: 'device-1',
+          bloodSugarLeftOut: true,
+          bloodSugarLeftOutOn: '2026-12-05',
+          glucoseUnit: 'mg/dL',
+          hba1cUnit: null,
+          cholesterolUnit: null,
+        },
+      ],
+    ])
+  })
+
+  it('counting blood sugar again clears the date; there is no reason to store', async () => {
+    const settings = createHealthNumberSettingsRepository(db)
+    await settings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-05' }, options())
+    expect(await settings.saveSettings({ bloodSugarLeftOut: false }, options(later))).toMatchObject({
+      bloodSugarLeftOut: false,
+      bloodSugarLeftOutOn: null,
+    })
+    const columns = await db.getAll<{ name: string }>('PRAGMA table_info(health_number_settings)')
+    expect(columns.map(({ name }) => name).filter((name) => name.includes('reason'))).toEqual([])
+  })
+
+  it('a change that changes nothing writes and queues nothing', async () => {
+    const settings = createHealthNumberSettingsRepository(db)
+    await settings.saveSettings({ bloodSugarLeftOut: false }, options())
+    expect(await settings.listIds()).toEqual([])
+    await settings.saveSettings({ hba1cUnit: 'percent' }, options())
+    const before = await outbox()
+    await settings.saveSettings({ hba1cUnit: 'percent' }, options(later))
+    expect(await outbox()).toEqual(before)
+  })
+
+  it('a pulled row from another phone replaces the local one that has nothing unpushed', async () => {
+    const settings = createHealthNumberSettingsRepository(db)
+    await db.run(
+      "INSERT INTO health_number_settings (id, blood_sugar_left_out, updated_at) VALUES ('local', 0, '2026-12-01T00:00:00.000Z')",
+    )
+    await settings.putSyncRecords([
+      {
+        id: 'server',
+        updatedAt: at,
+        deleted: false,
+        deviceId: 'phone-b',
+        bloodSugarLeftOut: true,
+        bloodSugarLeftOutOn: '2026-12-04',
+        glucoseUnit: null,
+        hba1cUnit: 'mmol/mol',
+        cholesterolUnit: null,
+      },
+    ])
+    expect(await settings.getSettings()).toEqual({ ...defaultHealthNumberSettings, bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-04', hba1cUnit: 'mmol/mol' })
+    expect(await outbox()).toEqual([])
+  })
+})
+
+describe('health numbers in the export and the health erase', () => {
+  it('the export has the live reading and the settings; the erase removes both with their outbox entries', async () => {
+    const readings = createHealthNumbersRepository(db)
+    const settings = createHealthNumberSettingsRepository(db)
+    await readings.insertReading(glucose, options())
+    await readings.insertReading(bloodPressure, options())
+    await readings.deleteReading('hn-2', { updatedAt: later })
+    await settings.saveSettings({ bloodSugarLeftOut: true, bloodSugarLeftOutOn: '2026-12-05' }, options())
+
+    const exported = await exportLocalData(db)
+    expect(exported.health_numbers).toMatchObject([{ id: 'hn-1', value: 97, unit: 'mg/dL', source: 'lab_photo', saved_at: at }])
+    expect(exported.health_number_settings).toMatchObject([{ blood_sugar_left_out: 1, blood_sugar_left_out_on: '2026-12-05' }])
+
+    await eraseHealthData(db, { at: later, serverErasePending: false })
+    expect(await readings.listIds()).toEqual([])
+    expect(await settings.listIds()).toEqual([])
+    expect((await outbox()).filter(({ table }) => table.startsWith('health_number'))).toEqual([])
+  })
+})
