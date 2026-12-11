@@ -205,7 +205,7 @@ Strings for the yesterday wording (all **new**): `checkIn.food.questionYesterday
 ## 5. Changing answers after Done
 
 - Until the check-in day ends (04:00, section 4.3), the user can reopen the check-in by tapping the **Check-in row** on Home's Today card (value "Done ›"; screen reader "Check-in, done. Change answers, button"). The done message stays where it is; there is no second button. Day cards answered for yesterday can be changed until the morning window ends (12:00).
-- The sheet opens with every answer in place and one extra line under the date: **"You can change these until tomorrow morning."** (`checkIn.editHint` **new**). In the morning window it reads "You can change these until 12:00." (`checkIn.editHintMorning` **new**, `{time}` from `Intl`).
+- The sheet opens with every answer in place and one extra line under the date: **"You can change these until tomorrow morning."** (`checkIn.editHint` **new**). In the morning window it reads "You can change these until 12:00." (`checkIn.editHintMorning` **new**, `{time}` from `Intl`). On the onboarding day the line also shows when screen 8's answers are already in place, before any Done (MF-15, Halimat).
 - Reopened after 12:00 by a morning user, the sheet also shows today's day cards (unanswered). Answering them doesn't change Home's "Done" state.
 - Any change saves on tap, as before. Done closes the sheet with the toast **"Changes saved."** (`checkIn.changesSaved` **new**) instead of "Check-in done".
 - Clearing every answer after Done makes the day "not answered" again: the Today card goes back to "3 questions" and "Start check-in". No message about it.
