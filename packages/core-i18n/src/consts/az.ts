@@ -1400,6 +1400,12 @@ export const az: TranslationResource = {
       noDailyValues: 'Günlük dəyərlər daxil edilməyib.',
     },
   },
+  // The health-data consent screen's own button and tick-box line (MF-14), split from `aiConsent` with the same
+  // text, so either screen can change without the other. AZ and JA are the `aiConsent` translations.
+  healthConsent: {
+    tickBoxError: 'Davam etmək üçün xanaya işarə qoyun.',
+    agree: 'Razıyam, davam edin',
+  },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft. Seima reviewed them
   // (30 Nov 2026) and translated `saveError` and the `more` page; the `more` text goes into the privacy policy's AI section.

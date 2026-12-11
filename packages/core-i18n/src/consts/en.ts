@@ -1443,6 +1443,12 @@ export const en = {
       noDailyValues: 'Per-day values are not included.',
     },
   },
+  // The health-data consent screen's own button and tick-box line (MF-14), split from `aiConsent` with the same
+  // text, so either screen can change without the other. AZ and JA are the `aiConsent` translations.
+  healthConsent: {
+    tickBoxError: 'Tick the box to continue.',
+    agree: 'Agree and continue',
+  },
   // AI reading consent (docs/design/snap-confirm.md section 15, Dr. Fatima, 30 Nov 2026): English final pending
   // counsel (LEGAL on every line). Each paragraph's bold lead words are their own `lead` key. The {AI_…} and
   // {…_LINE…} placeholders wait for the vendor choice and counsel; until then the app shows the raw tokens

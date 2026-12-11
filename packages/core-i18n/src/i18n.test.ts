@@ -21,6 +21,13 @@ describe('translation resources', () => {
     expect(flattenKeys(translations[language]).sort()).toEqual(englishKeys)
   })
 
+  // MF-14: the health-data consent screen has its own keys, with the AI consent screen's text for now.
+  it.each(supportedLanguages)('%s: healthConsent.tickBoxError and agree match the aiConsent text', (language) => {
+    const strings = translations[language]
+    expect(valueAt(strings, 'healthConsent.tickBoxError')).toBe(valueAt(strings, 'aiConsent.tickBoxError'))
+    expect(valueAt(strings, 'healthConsent.agree')).toBe(valueAt(strings, 'aiConsent.agree'))
+  })
+
   it.each(supportedLanguages)('%s has no empty values', (language) => {
     for (const key of englishKeys) {
       const value = valueAt(translations[language], key)

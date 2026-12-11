@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo } from 'react'
 import { SnapScreen } from '../components'
+import { requestCheckInFoodCard } from '../checkInFoodFocus'
 import { useCheckIn } from '../hooks'
 import { createNeedHelpServices } from '../needHelpServices'
 import { createAppSnapServices } from '../snapServices'
@@ -22,7 +23,12 @@ const SnapRoute = () => {
       needHelpServices={needHelpServices}
       startWith={mode === 'voice' ? 'voice' : 'choose'}
       onClose={() => router.back()}
-      onChooseFoods={() => (isFromCheckIn ? router.back() : router.replace('/check-in'))}
+      // The check-in lands on the Food card, from Home and from the card itself (MF-13).
+      onChooseFoods={() => {
+        requestCheckInFoodCard()
+        if (isFromCheckIn) router.back()
+        else router.replace('/check-in')
+      }}
       // TODO(Sulaman): the paywall is not built; the stub says so.
       onSeePlus={() => router.replace(notBuiltHref('paywall'))}
       onSaved={() => {
