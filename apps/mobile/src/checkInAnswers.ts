@@ -137,6 +137,8 @@ export type CheckInPlan = {
   // Today's check-in day: mood, sleep and Extras record here, and Done marks it.
   checkInDay: string
   isMorning: boolean
+  // The check-in day onboarding finished on: no morning window, every card asks about today (4.3, MF-15).
+  isOnboardingDay: boolean
   cards: PlannedCard[]
   showsExtras: boolean
 }
@@ -153,6 +155,8 @@ export type CheckInPlanInput = {
   // Quit mode's quit date, "YYYY-MM-DD", or null when quit mode is off.
   quitDate: string | null
   extrasTurnedOn: boolean
+  // The check-in day onboarding finished on ("YYYY-MM-DD"), or null when not known. Default: null.
+  onboardingDay?: string | null
   // The check-in day start and morning window (scoring spec 5, RF-26). Default: scoringConfigV1.
   config?: ScoringConfig
 }
@@ -160,6 +164,8 @@ export type CheckInPlanInput = {
 // Daily check-in 4.3. Now cards (sleep, mood) always record today. Day cards (food, alcohol, smoke-free) record
 // today from 12:00; in the morning they ask about yesterday if yesterday's card is unanswered, and are left out
 // if it is answered. The plan is made when the sheet opens and stays the same while it is open.
+// Onboarding day (4.3, Kataoka 11 Dec, MF-15): on the day onboarding finished there is no morning window, so no card
+// records a day before it. From the next day the morning rule applies, and its "yesterday" is the onboarding day.
 export const planCheckIn = ({
   now,
   answersFor,
@@ -168,11 +174,13 @@ export const planCheckIn = ({
   hasScoreConsent,
   quitDate,
   extrasTurnedOn,
+  onboardingDay = null,
   config = scoringConfigV1,
 }: CheckInPlanInput): CheckInPlan => {
   const checkInDay = checkInDayFor(now, config)
   const yesterday = addDays(checkInDay, -1)
-  const isMorning = isMorningWindow(now, config)
+  const isOnboardingDay = checkInDay === onboardingDay
+  const isMorning = isMorningWindow(now, config) && !isOnboardingDay
 
   const dayCard = (card: CheckInCardId, appliesOn: (day: string) => boolean): PlannedCard[] => {
     if (!isMorning) return appliesOn(checkInDay) ? [{ card, day: checkInDay, isYesterday: false }] : []
@@ -186,6 +194,7 @@ export const planCheckIn = ({
   return {
     checkInDay,
     isMorning,
+    isOnboardingDay,
     cards: [
       ...(asksSleep ? [{ card: 'sleep' as const, day: checkInDay, isYesterday: false }] : []),
       { card: 'mood', day: checkInDay, isYesterday: false },

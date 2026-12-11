@@ -66,6 +66,8 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
   // Made once when the sheet opens: answers go to the day each card showed, even across 04:00 or 12:00.
   const [plan] = useState<CheckInPlan>(() => checkIn.planNow())
   const [wasDoneAtOpen] = useState(checkIn.isDone)
+  // On the onboarding day screen 8's answers are already in place and can be changed (4.3, MF-15).
+  const [hadOnboardingAnswersAtOpen] = useState(() => plan.isOnboardingDay && answeredCount(plan, checkIn.answersFor) > 0)
   const [showsNothingAnswered, setShowsNothingAnswered] = useState(false)
   const [footerHeight, setFooterHeight] = useState(0)
   const scrollRef = useRef<ScrollViewInstance | null>(null)
@@ -164,7 +166,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
     }
   }
 
-  const editHint = !wasDoneAtOpen
+  const editHint = !wasDoneAtOpen && !hadOnboardingAnswersAtOpen
     ? null
     : plan.isMorning
       ? t('checkIn.editHintMorning', { time: clockTimeLabel(i18n.language, scoringConfigV1.checkIn.morningUntil) })

@@ -227,8 +227,9 @@ export const useCheckInState = (
         hasScoreConsent,
         quitDate,
         extrasTurnedOn,
+        onboardingDay: completedAt ? checkInDayFor(new Date(completedAt)) : null,
       }),
-    [answers.alcohol, answersFor, checkInDay, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
+    [answers.alcohol, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
   )
 
   const doneAt = answersFor(checkInDay)?.doneAt ?? null

@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { SelectionMark, selectionFrame } from './SelectionMark'
 
 export type AnswerButtonProps = {
   label: string
@@ -15,19 +15,9 @@ export type AnswerButtonProps = {
   testID?: string
 }
 
-const tickSize = 22
-const borderWidths = { selected: 3, unselected: 1 } as const
-
-// The border thickens when selected; the padding gives the difference back, so border plus padding (the outer size)
-// is the same in both states (MF-16).
-const answerButtonFrame = (isSelected: boolean) => {
-  const borderWidth = isSelected ? borderWidths.selected : borderWidths.unselected
-  const inset = borderWidth - borderWidths.unselected
-  return { borderWidth, paddingHorizontal: spacing.card - inset, paddingVertical: spacing.item - inset }
-}
-
-// Selected state uses a tint, a thicker border and a tick icon, never colour alone (design README 3). The tick has
-// its own slot in both states, so ticking never widens a chip, re-wraps its label or moves the chips after it (MF-16).
+// Selected state uses a tint, a thicker border and a filled mark, never colour alone (design README 3). The mark shows
+// in both states at the same size (an empty circle or square until picked), and the border grows inward, so picking
+// never widens a chip, re-wraps its label or moves the chips after it (MF-16, Halimat).
 export const AnswerButton = ({
   label,
   isSelected,
@@ -49,7 +39,7 @@ export const AnswerButton = ({
       style={({ pressed }) => [
         styles.button,
         layout === 'fill' ? styles.fill : styles.chip,
-        answerButtonFrame(isSelected),
+        selectionFrame(isSelected, framePadding),
         {
           borderColor: isSelected ? themeColors.accent : themeColors.border,
           backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
@@ -57,15 +47,15 @@ export const AnswerButton = ({
         },
       ]}
     >
-      <View style={styles.tick} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID ? `${testID}.tick` : undefined}>
-        {isSelected ? <Ionicons name="checkmark-circle" size={tickSize} color={themeColors.accent} /> : null}
-      </View>
+      <SelectionMark kind={kind} isSelected={isSelected} testID={testID} />
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
         {label}
       </Text>
     </Pressable>
   )
 }
+
+const framePadding = { horizontal: spacing.card, vertical: spacing.item }
 
 const styles = StyleSheet.create({
   button: {
@@ -81,10 +71,6 @@ const styles = StyleSheet.create({
   chip: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
-  },
-  tick: {
-    width: tickSize,
-    height: tickSize,
   },
   label: {
     flexShrink: 1,
