@@ -157,6 +157,7 @@ export const createAppOnboardingServices = (): OnboardingServices => {
       return result === 'failed' ? 'unavailable' : result
     },
     emailSignIn: auth ? { sendCode: auth.sendEmailCode, verifyCode: auth.verifyEmailCode } : null,
+    hasBackend: auth !== null,
     isSignedIn: async () => (auth ? (await auth.current()).userId !== null : false),
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),

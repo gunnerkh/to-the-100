@@ -11,6 +11,9 @@ import { toSnapItems, type SnapItem, type SnapSource } from '../snapItems'
 // the phone only asks `quota` first so the limit sheet shows before the camera opens, never after the work.
 
 export type SnapServices = {
+  // AI reading exists in this build: a backend is configured, or a development build uses the fake client (MF-07).
+  // False: every tap shows the unavailable line, and neither consent screen is shown or recorded.
+  isAvailable: boolean
   client: AiExtractClient
   capture: SnapCapture
   // The AI reading consent (snap-confirm 15): check 1, before the offline check and before anything is captured.
@@ -310,13 +313,19 @@ export const useSnapFlow = ({ services, isOffline, locale, startWith = 'choose' 
     [askConsent, services],
   )
 
+  // A build without AI reading (MF-07, Hirao) stops before the consent check: no consent screen for a vendor this build
+  // doesn't have, and nothing recorded. With AI reading the order stays consent first, so it can be given offline.
   const start = useCallback(
     (next: SnapStart, voiceText = '') => {
+      if (!services.isAvailable) {
+        setPhase({ name: 'unavailable', reason: 'not_configured' })
+        return
+      }
       void (async () => {
         if (await hasConsent(next, voiceText)) await proceed(next, voiceText)
       })()
     },
-    [hasConsent, proceed],
+    [hasConsent, proceed, services],
   )
 
   const takePhoto = useCallback(() => start('camera'), [start])

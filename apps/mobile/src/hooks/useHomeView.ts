@@ -114,6 +114,7 @@ export const useHomeView = (): HomeData => {
       reviewSavedToday: reviewToday.review?.completed ?? false,
       lastActiveDay: lastActiveDayFor(today, (day) => checkIn.answersFor(day) !== null, onboardingDay),
       isOffline,
+      hasBackend: services.hasBackend ?? true,
       fontScale,
     },
     today,

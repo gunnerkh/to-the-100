@@ -9,6 +9,7 @@ import { accountRowFor } from '../../accountRow'
 import { canSignIn, isSignedIn, openAppSync } from '../../onboardingServices'
 import { PlaceholderScreen, PrivacySection, Toast } from '../../components'
 import { takeKeptToastRequest } from '../../pendingDeleteReminder'
+import { isAppAiReadingAvailable } from '../../snapServices'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useExportMyData, useExportRowFocus, useThemeColors } from '../../hooks'
 
@@ -93,6 +94,7 @@ const MeScreen = () => {
           exportMyData={exportMyData}
           focusExportRequest={focusExportRequest}
           onScrollTo={scrollTo}
+          isAiAvailable={isAppAiReadingAvailable()}
         />
         {accountRowFor(signedIn, canSignIn()) === 'signIn' ? (
           <Pressable

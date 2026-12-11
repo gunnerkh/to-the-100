@@ -77,6 +77,12 @@ export const createUnavailableAiExtractClient = (): AiExtractClient => ({
   extract: async () => ({ status: 'unavailable', reason: 'not_configured' }),
 })
 
+// Whether this build can read with AI at all (MF-07, Hirao): a backend is configured, or a development build uses the
+// fake client. False only for a build with no backend that is not a development build (the take-home release APK): there
+// nothing is read, so no AI consent is asked or recorded, and Me shows no AI reading row.
+export const isAiReadingAvailable = ({ backend, isDevelopment }: { backend: unknown; isDevelopment: boolean }): boolean =>
+  backend !== null || isDevelopment
+
 // Which AI client this build uses, by the same rule as sync: no backend configured means nothing is sent anywhere.
 // Development builds without a backend get the fake (fixed results, the server's counting rules); release builds
 // without one can't read at all. With a backend, the real client calls `quota` and `ai-extract` with the session,
@@ -91,5 +97,5 @@ export const chooseAppAiClient = ({
   hasAiConsent: () => Promise<boolean>
 }): AiExtractClient => {
   if (backend) return createSupabaseAiExtractClient({ call: backend.callFunction, hasAiConsent })
-  return isDevelopment ? createFakeAiExtractClient() : createUnavailableAiExtractClient()
+  return isAiReadingAvailable({ backend, isDevelopment }) ? createFakeAiExtractClient() : createUnavailableAiExtractClient()
 }
