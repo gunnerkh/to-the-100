@@ -66,6 +66,13 @@ export const healthEraseStateKeys = {
   vacuumPending: 'healthVacuumPending',
 } as const
 
+// Which rows of a health table the erase deletes, when not all of them: a WHERE clause. The typical day lives in `weekly_review_state` under `typicalDay` when no
+// profile row exists (weeklyReviewStateRepository.ts); it is profile data, and `kept.profile` promises it stays
+// (Dr. Fatima, #280). Everything else in that table (drafts, the review's local flags) is deleted.
+const healthTableEraseFilter: Readonly<Record<string, string>> = {
+  weekly_review_state: "key <> 'typicalDay'",
+}
+
 const cursorKeys = (table: string) => [`cursor.${table}`, `fullPull.${table}`]
 
 // The answers of onboarding that are health data (Dr. Fatima, 1 Dec 2026): reasons and "stay healthy for", main focus,
@@ -104,7 +111,10 @@ export type EraseHealthDataOptions = {
  */
 export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataOptions): Promise<void> => {
   await db.transaction(async (transaction) => {
-    for (const table of localHealthTables) await transaction.run(`DELETE FROM "${table}"`)
+    for (const table of localHealthTables) {
+      const filter = healthTableEraseFilter[table]
+      await transaction.run(`DELETE FROM "${table}"${filter ? ` WHERE ${filter}` : ''}`)
+    }
     const placeholders = localHealthTables.map(() => '?').join(', ')
     await transaction.run(`DELETE FROM sync_outbox WHERE table_name IN (${placeholders})`, [...localHealthTables])
     const eventPlaceholders = healthRevealingEventNames.map(() => '?').join(', ')

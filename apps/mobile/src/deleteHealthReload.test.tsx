@@ -19,12 +19,13 @@ import { addDays } from './checkInAnswers'
 import { createCheckInStore } from './checkInStore'
 import { CheckInProvider, HomeScreen, OnboardingProvider, QuitPlanProvider, WeeklyReviewProvider } from './components'
 import { healthConsentPurpose } from './consts'
-import { useCheckIn, useOnboarding, useOptionalWeeklyReview, type OnboardingServices } from './hooks'
+import { useCheckIn, useOnboarding, useOptionalWeeklyReview, useReviewToday, type OnboardingServices } from './hooks'
 import { emptyAnswers, emptyBaseline, emptyTobacco, parseAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeServices } from './onboardingTestHarness'
 import { createOnboardingStore } from './onboardingStore'
 import { createQuitPlanStore } from './quitPlanStore'
 import { openTestDatabase } from './sync/testDatabase'
+import { lastWeekValue, reviewWeekFor } from './weeklyReview'
 import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 // MF-20 and MF-21: "Delete my health information" on a real (sql.js) database, with the app's providers. Before the fix
@@ -65,6 +66,12 @@ const seedDatabase = async (db: SqlDatabase) => {
     updatedAt: '2026-11-26T10:00:00.000Z',
   })
   await onboarding.recordConsent({ id: newId(), purpose: healthConsentPurpose, version: 'v', granted: true, recordedAt: '2026-11-26T10:00:00.000Z' })
+  // Last week's review answers (the "Same as last week" source) and this week's review, saved.
+  const weeklyAnswers = createWeeklyAnswersRepository(db)
+  const thisWeek = reviewWeekFor(today)
+  await weeklyAnswers.saveAnswers(addDays(thisWeek.weekStart, -7), { strengthDays: 2, sittingHours: 6 }, { updatedAt: now.toISOString(), newId })
+  await weeklyAnswers.saveAnswers(thisWeek.weekStart, { strengthDays: 3 }, { updatedAt: now.toISOString(), newId })
+  await weeklyAnswers.markCompleted(thisWeek.weekStart, now.toISOString(), { updatedAt: now.toISOString(), newId })
   const checkIns = createCheckInRepository(db)
   for (const offset of [-3, -2, -1, 0]) {
     await checkIns.saveAnswers(
@@ -101,6 +108,9 @@ const Probe = () => {
   const { answers } = useOnboarding()
   const checkIn = useCheckIn()
   const weekly = useOptionalWeeklyReview()
+  const { review } = useReviewToday()
+  const weekStart = reviewWeekFor(today).weekStart
+  const sameAsLastWeek = weekly?.status === 'ready' ? [lastWeekValue(weekly.data.weeks, weekStart, 'strengthDays'), lastWeekValue(weekly.data.weeks, weekStart, 'sittingHours')] : null
   const pillar = (id: string) =>
     checkIn.score.status === 'ready' && checkIn.score.result.pillars.find((entry) => entry.id === id)?.measured ? 'measured' : 'not'
   return (
@@ -110,6 +120,9 @@ const Probe = () => {
       <Text testID="probe.family">{checkIn.score.status === 'ready' ? pillar('familyFriends') : 'loading'}</Text>
       <Text testID="probe.focus">{weekly?.status === 'ready' ? String(weekly.data.focus.length) : 'loading'}</Text>
       <Text testID="probe.tobacco">{answers.tobacco.status ?? 'none'}</Text>
+      <Text testID="probe.sameAsLastWeek">{sameAsLastWeek ? sameAsLastWeek.map(String).join(',') : 'loading'}</Text>
+      <Text testID="probe.review">{review ? `${review.completed ? 'saved' : 'due'}:${review.isFirst ? 'first' : 'normal'}` : 'none'}</Text>
+      <Text testID="probe.weeks">{weekly?.status === 'ready' ? String(weekly.data.weeks.length) : 'loading'}</Text>
     </>
   )
 }
@@ -168,6 +181,26 @@ const mount = async (db: SqlDatabase, bus: ReturnType<typeof createEraseBus>) =>
 const storedAnswers = async (db: SqlDatabase) => parseAnswers((await createOnboardingRepository(db).loadState())?.answers)
 
 describe('after "Delete my health information" (MF-20, MF-21)', () => {
+  // Halimat's rule (other-screens, "Weekly review after deleting"): the card shows as usual, and the review uses
+  // nothing saved before the delete. No "Same as last week · {value}", no saved weeks; no trend exists yet (WeekStep).
+  it('the weekly review: the card shows again, with no earlier answers to offer as "Same as last week"', async () => {
+    const db = await openTestDatabase()
+    await seedDatabase(db)
+    const bus = createEraseBus(db)
+    await mount(db, bus)
+    expect(screen.getByTestId('probe.sameAsLastWeek')).toHaveTextContent('2,6')
+    expect(screen.getByTestId('probe.review')).toHaveTextContent(/^saved:/)
+    expect(screen.queryByTestId('home.review')).toBeNull()
+
+    await act(async () => bus.erase())
+
+    await waitFor(() => expect(screen.getByTestId('probe.weeks')).toHaveTextContent('0'))
+    expect(screen.getByTestId('probe.sameAsLastWeek')).toHaveTextContent('null,null')
+    expect(screen.getByTestId('probe.review')).toHaveTextContent(/^due:/)
+    expect(screen.getByTestId('home.review')).toBeTruthy()
+  })
+
+
   it('Home rescores straight away: Smoke-free, Body and Family are no longer measured, and the focus is gone', async () => {
     const db = await openTestDatabase()
     await seedDatabase(db)

@@ -3,6 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { createHealthEraseStore, eraseHealthData, healthEraseStateKeys, localHealthTables, localTableClasses, runPendingVacuum } from './healthErase'
 import { runMigrations } from './runMigrations'
+import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase
@@ -115,6 +116,16 @@ describe('eraseHealthData', () => {
       wheelchair: null,
       hide_weight: 1,
     })
+  })
+
+  it('keeps the typical day stored without a profile row; the rest of the review state goes (Dr. Fatima, #280)', async () => {
+    await db.run('DELETE FROM profile')
+    const reviewState = createWeeklyReviewStateRepository(db)
+    await reviewState.setTypicalDay('mostlySitting', at)
+    expect(await db.getFirst("SELECT value FROM weekly_review_state WHERE key = 'typicalDay'")).toEqual({ value: 'mostlySitting' })
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await reviewState.getTypicalDay()).toBe('mostlySitting')
+    expect(await db.getAll('SELECT key FROM weekly_review_state')).toEqual([{ key: 'typicalDay' }])
   })
 
   it('clears the health answers of onboarding and keeps the rest', async () => {
