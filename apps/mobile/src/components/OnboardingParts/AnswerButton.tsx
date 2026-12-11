@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
 
@@ -15,7 +15,19 @@ export type AnswerButtonProps = {
   testID?: string
 }
 
-// Selected state uses a tint, a thicker border and a tick icon, never colour alone (design README 3).
+const tickSize = 22
+const borderWidths = { selected: 3, unselected: 1 } as const
+
+// The border thickens when selected; the padding gives the difference back, so border plus padding (the outer size)
+// is the same in both states (MF-16).
+const answerButtonFrame = (isSelected: boolean) => {
+  const borderWidth = isSelected ? borderWidths.selected : borderWidths.unselected
+  const inset = borderWidth - borderWidths.unselected
+  return { borderWidth, paddingHorizontal: spacing.card - inset, paddingVertical: spacing.item - inset }
+}
+
+// Selected state uses a tint, a thicker border and a tick icon, never colour alone (design README 3). The tick has
+// its own slot in both states, so ticking never widens a chip, re-wraps its label or moves the chips after it (MF-16).
 export const AnswerButton = ({
   label,
   isSelected,
@@ -37,17 +49,17 @@ export const AnswerButton = ({
       style={({ pressed }) => [
         styles.button,
         layout === 'fill' ? styles.fill : styles.chip,
+        answerButtonFrame(isSelected),
         {
           borderColor: isSelected ? themeColors.accent : themeColors.border,
-          borderWidth: isSelected ? 3 : 1,
           backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
     >
-      {isSelected ? (
-        <Ionicons name="checkmark-circle" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-      ) : null}
+      <View style={styles.tick} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID ? `${testID}.tick` : undefined}>
+        {isSelected ? <Ionicons name="checkmark-circle" size={tickSize} color={themeColors.accent} /> : null}
+      </View>
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
         {label}
       </Text>
@@ -59,8 +71,6 @@ const styles = StyleSheet.create({
   button: {
     minHeight: minTapTarget,
     borderRadius: radius.button,
-    paddingHorizontal: spacing.card,
-    paddingVertical: spacing.item,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
@@ -71,6 +81,10 @@ const styles = StyleSheet.create({
   chip: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
+  },
+  tick: {
+    width: tickSize,
+    height: tickSize,
   },
   label: {
     flexShrink: 1,

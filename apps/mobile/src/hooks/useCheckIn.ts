@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { addDays, answeredCount, emptyAnswers, isCheckInDone, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
+import { emptyCheckIn } from '../onboardingAnswers'
+import { writeOnboardingCheckIn } from '../onboardingCheckIn'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useExternalReload } from './useExternalReload'
@@ -94,7 +96,10 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, answers, healthConsent, services } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, healthConsent, services, update } = useOnboarding()
+  // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
+  const onboardingRef = useRef({ answers, healthConsent, completedAt })
+  onboardingRef.current = { answers, healthConsent, completedAt }
   const weekly = useOptionalWeeklyReview()
   const quitPlanState = useOptionalQuitPlan()
   // Card E asks only while a plan is active; a finished plan stops it (quit-plan 6.2, 6.3).
@@ -137,6 +142,12 @@ export const useCheckInState = (
       try {
         const store = await openStore()
         const now = services.now()
+        // Onboarding T9: screen 8's mood and drinks become day 1's check-in, then leave the onboarding answers.
+        const movedOnboardingAnswers = await writeOnboardingCheckIn(store, { ...onboardingRef.current, now }).catch((error: unknown) => {
+          logStorageFailure('checkIn', error)
+          return false
+        })
+        if (movedOnboardingAnswers) update((current) => ({ ...current, checkIn: emptyCheckIn }))
         const keys = historyFor(checkInDayFor(now))
         const loaded = await store.loadDays(keys)
         let report: HealthCoverageReport | null = null
@@ -164,7 +175,7 @@ export const useCheckInState = (
     return () => {
       isActive = false
     }
-  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll])
+  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, update])
 
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
   const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])
@@ -227,7 +238,9 @@ export const useCheckInState = (
     async (plan: CheckInPlan) => {
       const lookup = (day: string) => recordsRef.current.find((record) => record.day === day) ?? null
       if (answeredCount(plan, lookup) === 0) return false
-      const wasDone = isCheckInDone(plan, lookup, lookup(plan.checkInDay)?.doneAt ?? null)
+      // Only an earlier Done makes this an edit (MF-17). Every card answered also counts as done for Home (4.2), but
+      // the first Done of the day still says "Check-in done".
+      const wasDone = (lookup(plan.checkInDay)?.doneAt ?? null) !== null
       const doneTime = services.now().toISOString()
       await enqueue((store) => store.setDoneAt(plan.checkInDay, doneTime))
       setAll(recordsRef.current.map((record) => (record.day === plan.checkInDay ? { ...record, doneAt: doneTime } : record)))
