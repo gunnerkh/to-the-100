@@ -21,6 +21,8 @@ const answers = {
   baseline: { vegDays: 3, closePeople: 2, strengthDays: 1, bloodPressure: 'normal' },
   checkIn: { mood: 4, drinksToday: 1 },
   focusPillar: 'sleep',
+  // Screen 8's "Make it my focus" idea (RF-33): part of the main focus, deleted with it (MF-20).
+  focusAction: 'sleep.sameBedtime',
   rhythm: { checkInTime: '20:00', reviewDay: 'sun', appLock: true },
 }
 
@@ -124,6 +126,7 @@ describe('eraseHealthData', () => {
       reasonOther: '',
       mainFocus: null,
       focusPillar: null,
+      focusAction: null,
       alcohol: null,
       tobacco: { status: null, products: [] },
       baseline: { vegDays: null, bloodPressure: null },

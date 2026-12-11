@@ -324,6 +324,7 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
     onSaved: () => sync.request('checkInSaved'),
     onEvent: (name) => void sync.recordEvent(name),
     onExternalChange: sync.onCheckInsChanged,
+    onHealthErased: sync.onHealthErased,
   })
 }
 

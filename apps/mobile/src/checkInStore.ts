@@ -11,6 +11,9 @@ export type CheckInStore = {
   setDoneAt: (day: string, doneAt: string | null) => Promise<void>
   // Sync wrote check-ins from another phone. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
+  // "Delete my health information" ran, here or followed from another phone (MF-21): the check-in loads again from
+  // scratch, Health included (the import floor moved), so Home and the area pages rescore without a restart.
+  onHealthErased?: (listener: () => void) => () => void
 }
 
 export type CheckInStoreDependencies = {
@@ -23,11 +26,12 @@ export type CheckInStoreDependencies = {
   // A product event after a successful write (RF-22): `checkin_completed` when the day is marked done.
   onEvent?: (name: ProductEventName) => void
   onExternalChange?: CheckInStore['onExternalChange']
+  onHealthErased?: CheckInStore['onHealthErased']
 }
 
 export const createCheckInStore = (
   repository: CheckInRepository,
-  { now, newId, deviceId, onSaved, onEvent, onExternalChange }: CheckInStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased }: CheckInStoreDependencies,
 ): CheckInStore => {
   const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
   const andNotify = async (write: Promise<void>) => {
@@ -46,5 +50,6 @@ export const createCheckInStore = (
       if (doneAt !== null) onEvent?.('checkin_completed')
     },
     onExternalChange,
+    onHealthErased,
   }
 }

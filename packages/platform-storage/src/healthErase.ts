@@ -69,13 +69,16 @@ export const healthEraseStateKeys = {
 const cursorKeys = (table: string) => [`cursor.${table}`, `fullPull.${table}`]
 
 // The answers of onboarding that are health data (Dr. Fatima, 1 Dec 2026): reasons and "stay healthy for", main focus,
-// tobacco, alcohol, baseline answers, the first check-in, weight and wheelchair use. Birth year, sex, height, the
+// tobacco, alcohol, baseline answers, the first check-in, weight and wheelchair use. The main focus includes screen 8's
+// focus idea (`focusAction`, RF-33): left in place, the weekly review wrote the onboarding focus again on the next start
+// (MF-20). Birth year, sex, height, the
 // hide-weight flag, rhythm (check-in time, review day, app lock) and the Health connection choice stay.
 const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json_set(answers,
     '$.reasons', json('[]'),
     '$.reasonOther', '',
     '$.mainFocus', NULL,
     '$.focusPillar', NULL,
+    '$.focusAction', NULL,
     '$.tobacco', json('{"status":null,"stoppedAgo":null,"products":[],"perDay":null,"wantsQuitPlan":null,"smokeAtHome":null}'),
     '$.alcohol', NULL,
     '$.baseline', json('{"vegDays":null,"closePeople":null,"strengthDays":null,"bloodPressure":null}'),

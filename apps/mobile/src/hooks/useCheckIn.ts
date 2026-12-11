@@ -166,6 +166,13 @@ export const useCheckInState = (
     }
   }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll])
 
+  // MF-21: after a health erase, load again from scratch (records and the Health report under the new import floor).
+  const storeForErase = status === 'ready' ? storeRef.current : null
+  useEffect(() => {
+    if (!storeForErase?.onHealthErased) return undefined
+    return storeForErase.onHealthErased(() => setAttempt((value) => value + 1))
+  }, [storeForErase])
+
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
   const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHistory, apply: setAll })
