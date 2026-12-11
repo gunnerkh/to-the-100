@@ -1400,6 +1400,12 @@ export const ja: TranslationResource = {
       noDailyValues: '日ごとの値は含まれていません。',
     },
   },
+  // The health-data consent screen's own button and tick-box line (MF-14), split from `aiConsent` with the same
+  // text, so either screen can change without the other. AZ and JA are the `aiConsent` translations.
+  healthConsent: {
+    tickBoxError: '続けるには、チェックを入れてください。',
+    agree: '同意して続ける',
+  },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words (the full-width colon stays with the lead). `agree` is the button named
   // in her `statement` draft. Seima reviewed them (30 Nov 2026) and translated `saveError` and the `more` page; the

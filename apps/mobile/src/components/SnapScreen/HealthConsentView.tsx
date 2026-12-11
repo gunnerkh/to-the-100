@@ -45,7 +45,7 @@ export const HealthConsentView = ({ market, isSaving, hasSaveError, onAgree, onD
       footer={
         <>
           {hasSaveError ? <StatusMessage text={t('onboarding.consent.saveError')} testID="snap.healthConsent.saveError" /> : null}
-          {showTickError ? <StatusMessage text={t('aiConsent.tickBoxError')} testID="snap.healthConsent.tickBoxError" /> : null}
+          {showTickError ? <StatusMessage text={t('healthConsent.tickBoxError')} testID="snap.healthConsent.tickBoxError" /> : null}
           <ConsentCheckbox
             label={t(consentCheckboxKeys[market])}
             isChecked={isTicked}
@@ -56,7 +56,7 @@ export const HealthConsentView = ({ market, isSaving, hasSaveError, onAgree, onD
             }}
           />
           {/* The same words as the AI screen's button: "Agree and continue". */}
-          <PrimaryButton label={t('aiConsent.agree')} onPress={agree} testID="snap.healthConsent.agree" />
+          <PrimaryButton label={t('healthConsent.agree')} onPress={agree} testID="snap.healthConsent.agree" />
           <SecondaryButton
             label={t('common.notNow')}
             onPress={() => {

@@ -201,8 +201,10 @@ tothe100://debug/seed-home?scenario=sixAreas
 | `fiveAreas` | The same without food | "Building your score · add 1 more area" |
 | `checkInDone` | Onboarding with 4 areas, score consent given, today's mood answered and Done | The done state |
 | `reviewDay` | Review day Sunday and **the app's clock moved forward to the next Sunday** (0 to 6 days); onboarding moved to 6 days before that Sunday; 4 areas, non-smoker, drinker, score consent given; sleep 2 days ago, sleep and food yesterday (2 check-in days) | "Your weekly review is ready · about 1 minute" (the first review; "Fill in other days" lists 6 days) |
+| `monthlyReviewDue` | Like `reviewDay` (clock moved to the next Sunday), but onboarding moved to **35 days** before that Sunday: past the first review, the onboarding weight (75 kg) over 28 days old, the 13-week quarterly block not due. 4 areas, non-smoker, non-drinker, score consent given; sleep and food on the 5 days before Sunday | "Your weekly review is ready · about 1 minute"; the review has the monthly block with "Your weight" only (WHO-5 is off until the licence, WR5) and no "Fill in other days". For MT-WR-08 (Persona A). Run on a fresh install: a weight typed in an earlier review makes it not due |
+| `monthlyReviewDueHideWeight` | The same with "Hide my weight" on | The same; after entering a weight only "Saved" shows (MT-WR-08, Persona C) |
 
-**The `reviewDay` clock.** The weekly review runs only on the review day, and the iOS simulator follows the Mac's
+**The `reviewDay` clock** (also `monthlyReviewDue` and `monthlyReviewDueHideWeight`). The weekly review runs only on the review day, and the iOS simulator follows the Mac's
 clock, so this scenario moves the app's "now" (`services.now()`) forward by whole days, keeping the time of day
 (`apps/mobile/src/devClock.ts`). The offset is kept in a small key-value file (`tothe100-dev-clock.db`, the number
 only) so a restart keeps it; a fresh install (clearing the app's data) or any other seed scenario sets it back to the

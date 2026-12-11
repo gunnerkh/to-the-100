@@ -245,6 +245,22 @@ describe('a build without AI reading (MF-07)', () => {
     expect(status).not.toHaveBeenCalled()
   })
 
+  it('offline: never "Needs internet" (G-13); the buttons keep their names and both taps give the unavailable line', async () => {
+    mockIsOnline = false
+    await renderSnap({ isAvailable: false })
+    expect(screen.queryByTestId('snap.screen.takePhoto.offline')).toBeNull()
+    expect(screen.queryByTestId('snap.screen.sayIt.offline')).toBeNull()
+    expect(screen.queryByText('Needs internet')).toBeNull()
+    expect(screen.getByTestId('snap.screen.takePhoto').props.accessibilityLabel).toBe('Take a photo')
+    expect(screen.getByTestId('snap.screen.sayIt').props.accessibilityLabel).toBe('Say it')
+    await takePhoto()
+    expect(await screen.findByTestId('snap.screen.unavailableLine')).toBeTruthy()
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    expect(screen.getByTestId('snap.screen.unavailableLine')).toBeTruthy()
+    expect(screen.queryByTestId('snap.screen.offlineLine')).toBeNull()
+    expect(screen.queryByText('Needs internet')).toBeNull()
+  })
+
   it('with AI reading (a backend, or the development fake): consent first as before, offline included', async () => {
     mockIsOnline = false
     const { consent, status } = unconsentedGate()

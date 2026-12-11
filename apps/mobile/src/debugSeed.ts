@@ -41,17 +41,20 @@ export type SeedScenario = {
   // Stored as a new consent decision (score and health data). True for every scenario that shows a score.
   healthConsent: boolean
   days: SeedDay[]
-  // Only `reviewDay`: the user's review day; the app's clock moves forward to the next one (devClock.ts), and
-  // onboarding is moved back so that it finished `onboardingDaysAgo` days before that day. Every other scenario sets
-  // the clock back to the real time and leaves the onboarding day alone.
+  // Only the review scenarios (`reviewDay`, `monthlyReviewDue`, `monthlyReviewDueHideWeight`): the user's review day;
+  // the app's clock moves forward to the next one (devClock.ts), and onboarding is moved back so that it finished
+  // `onboardingDaysAgo` days before that day. Every other scenario sets the clock back to the real time and leaves the
+  // onboarding day alone.
   reviewDay?: { day: ReviewDay; onboardingDaysAgo: number }
 }
 
 // Tobacco, alcohol, body and family and friends from onboarding: 4 areas (same as apps/mobile/src/home.test.tsx).
+const fourAreasProfile: OnboardingAnswers['profile'] = { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false }
+
 const fourAreas: Partial<OnboardingAnswers> = {
   tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
   alcohol: 'noOrRarely',
-  profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
+  profile: fourAreasProfile,
   baseline: { ...emptyBaseline, closePeople: '3-5' },
 }
 
@@ -61,6 +64,13 @@ const lastFourDays = [3, 2, 1, 0]
 
 // The same 4 areas, but a drinker: the weekly review's "Fill in other days" then asks Alcohol too.
 const fourAreasDrinker: Partial<OnboardingAnswers> = { ...fourAreas, alcohol: 'yes' }
+
+const monthlyReviewDue = (hideWeight: boolean): SeedScenario => ({
+  onboarding: { ...fourAreas, profile: { ...fourAreasProfile, hideWeight } },
+  healthConsent: true,
+  days: [5, 4, 3, 2, 1].map((daysAgo) => ({ daysAgo, sleep: true, answers: foodAnswers, done: false })),
+  reviewDay: { day: 'sun', onboardingDaysAgo: 35 },
+})
 
 export const seedScenarios = {
   // 4 areas from onboarding, sleep on the last 4 mornings, food on the last 3 days: 6 of 11, the number shows.
@@ -95,6 +105,15 @@ export const seedScenarios = {
     ],
     reviewDay: { day: 'sun', onboardingDaysAgo: 6 },
   },
+  // MT-WR-08: a review past the first one with the monthly weight question due (weekly review 6, WR5). Onboarding
+  // finished 35 days before the review day: the first review is weeks behind, the onboarding weight (75 kg) is older
+  // than 28 days (weightDueAfterDays) and the 13-week quarterly block is not due yet. No smart scale is read, so the
+  // question is asked; WHO-5 stays off in every language until the licence. Five check-in days in the review week
+  // (sleep and food), so "Fill in other days" doesn't come first. Run on a fresh install: a weight typed in an earlier
+  // review on this phone would make it not due.
+  monthlyReviewDue: monthlyReviewDue(false),
+  // The same with "Hide my weight" on (Persona C): after entering, only "Saved" shows, never the number.
+  monthlyReviewDueHideWeight: monthlyReviewDue(true),
 } satisfies Record<string, SeedScenario>
 
 export type SeedScenarioName = keyof typeof seedScenarios

@@ -15,7 +15,16 @@ import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
 import { notBuiltTargetTestID } from './notBuiltTarget'
 import { parseAnswers } from './onboardingAnswers'
 import { openAppCheckInStore } from './onboardingServices'
-import { checkInDaysIn, isFirstReview, otherDaysFor, reviewWeekFor } from './weeklyReview'
+import {
+  checkInDaysIn,
+  emptyLocalState,
+  firstReviewDayFor,
+  isFirstReview,
+  monthlyDueFor,
+  otherDaysFor,
+  quarterlyDueFor,
+  reviewWeekFor,
+} from './weeklyReview'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // The seed link (tothe100://debug/seed-home?scenario=...) writes test data, so it must do nothing in a release
@@ -317,6 +326,85 @@ describe('reviewDay scenario', () => {
     await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
     expect(storage.value).toBeNull()
     expect(store.records.map((record) => record.day)).toEqual(['2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30'])
+  })
+})
+
+// MT-WR-08: the monthly weight question needs a user past the first review whose last weight is over 28 days old.
+describe('monthlyReviewDue scenarios', () => {
+  const dayMs = 24 * 60 * 60 * 1000
+
+  const seed = async (scenario: 'monthlyReviewDue' | 'monthlyReviewDueHideWeight') => {
+    // A Tuesday; the clock moves to Sunday 6 December and onboarding to 1 November (35 days before).
+    const realNow = new Date(2026, 11, 1, 15, 0)
+    const storage = memoryStorage()
+    const clock = createDevClock({ storage, realNow: () => realNow })
+    const harness = await setUpWeeklyReview({ completedAt: realNow.toISOString(), consent: false, services: { now: clock.now } })
+    const moveOnboardingFinish = jest.fn(async (completedAt: string) => {
+      const state = harness.onboardingRepository.state
+      if (!state) throw new Error('no onboarding state')
+      harness.onboardingRepository.state = { ...state, completedAt }
+    })
+    const onFinished = jest.fn()
+    await render(
+      <harness.Providers>
+        <DebugSeedScreen
+          scenario={scenario}
+          openCheckInStore={async () => harness.checkInStore}
+          onFinished={onFinished}
+          clock={clock}
+          moveOnboardingFinish={moveOnboardingFinish}
+        />
+      </harness.Providers>,
+    )
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1))
+    expect(storage.value).toBe(String(5 * dayMs))
+    expect(moveOnboardingFinish).toHaveBeenCalledWith(new Date(2026, 10, 1, 12, 0).toISOString())
+    return harness
+  }
+
+  it('monthlyReviewDue: past the first review, the weight question due, nothing quarterly, no "Fill in other days"', async () => {
+    const harness = await seed('monthlyReviewDue')
+    const answers = parseAnswers(harness.onboardingRepository.state?.answers)
+    expect(answers.rhythm.reviewDay).toBe('sun')
+    expect(answers.profile).toMatchObject({ weightKg: 75, hideWeight: false })
+    expect(harness.onboardingRepository.consents.at(-1)?.granted).toBe(true)
+    const reviewDay = '2026-12-06'
+    const onboardingDay = '2026-11-01'
+    expect(isFirstReview(reviewDay, onboardingDay, 'sun')).toBe(false)
+    const periodic = await harness.repositories.periodicAnswers.listAnswers('2020-01-01')
+    const monthly = monthlyDueFor({
+      isFirstReview: false,
+      reviewDay,
+      language: 'en',
+      periodic,
+      state: emptyLocalState,
+      onboardingWeightDay: onboardingDay,
+      hasSmartScale: false,
+    })
+    // Weight only: WHO-5 is off until the licence (WR5).
+    expect(monthly).toEqual({ who5: false, weight: true })
+    const quarterly = quarterlyDueFor({
+      reviewDay,
+      firstReviewDay: firstReviewDayFor(onboardingDay, 'sun'),
+      periodic,
+      state: emptyLocalState,
+      onboardingClosePeopleDay: onboardingDay,
+    })
+    expect(Object.values(quarterly).some(Boolean)).toBe(false)
+    const week = reviewWeekFor(reviewDay)
+    expect(harness.checkInStore.records.map((record) => record.day)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'])
+    expect(checkInDaysIn(week.days, harness.checkInStore.records)).toBe(5)
+  })
+
+  it('monthlyReviewDueHideWeight: the same, with "Hide my weight" on (Persona C)', async () => {
+    const harness = await seed('monthlyReviewDueHideWeight')
+    expect(parseAnswers(harness.onboardingRepository.state?.answers).profile).toMatchObject({ weightKg: 75, hideWeight: true })
+    expect(harness.checkInStore.records).toHaveLength(5)
+  })
+
+  it('are seed scenario names like the others', () => {
+    expect(isSeedScenarioName('monthlyReviewDue')).toBe(true)
+    expect(isSeedScenarioName('monthlyReviewDueHideWeight')).toBe(true)
   })
 })
 

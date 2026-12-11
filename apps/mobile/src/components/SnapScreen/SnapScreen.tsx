@@ -123,7 +123,9 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
     case 'unavailable':
       return (
         <ChooseView
-          isOffline={isOffline}
+          // G-13 (Hirao): a build without AI reading never says "Needs internet", since internet wouldn't help. The
+          // buttons keep their names and a tap shows the unavailable line, online or offline.
+          isOffline={isOffline && services.isAvailable}
           showsOfflineLine={phase.name === 'choose' && phase.showsOfflineLine}
           showsUnavailableLine={phase.name === 'unavailable'}
           onTakePhoto={flow.takePhoto}
