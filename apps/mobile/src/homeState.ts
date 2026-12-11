@@ -68,6 +68,9 @@ export type HomeInput = {
   // The last local date the user was active before today (opened Home or saved something).
   lastActiveDay: string | null
   isOffline: boolean
+  // False in a build with no backend (the take-home APK): nothing ever syncs, so "Offline · will sync" is not shown
+  // (MF-01 and MF-07, Hirao).
+  hasBackend: boolean
   fontScale: number
 }
 
@@ -118,7 +121,7 @@ export const homeViewFor = (input: HomeInput, today: string): HomeView => {
     layout,
     greeting: greetingFor(input.now, today, input.lastActiveDay),
     showDate: layout === 'default',
-    showOffline: input.isOffline,
+    showOffline: input.isOffline && input.hasBackend,
   }
 
   // H1 beats every row of the decision table and owns the review, focus and area slots.

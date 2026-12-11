@@ -1,5 +1,5 @@
 import type { EdgeFunctionCaller, EdgeFunctionReply } from '@tothe100/platform-auth'
-import { chooseAppAiClient, createSupabaseAiExtractClient, createUnavailableAiExtractClient } from './supabaseAiExtractClient'
+import { chooseAppAiClient, createSupabaseAiExtractClient, createUnavailableAiExtractClient, isAiReadingAvailable } from './supabaseAiExtractClient'
 
 const voiceRequest = { kind: 'voice' as const, transcript: 'Lentil soup and bread', timeZone: 'Asia/Baku', locale: 'en' as const }
 
@@ -96,5 +96,12 @@ describe('choosing the AI client for a build', () => {
     expect(await client.quota('Asia/Baku')).toEqual({ status: 'unavailable', reason: 'not_configured' })
     expect(await client.extract(voiceRequest, signal())).toEqual({ status: 'unavailable', reason: 'not_configured' })
     expect(await createUnavailableAiExtractClient().quota('Asia/Baku')).toEqual({ status: 'unavailable', reason: 'not_configured' })
+  })
+  it('AI reading is available with a backend or in a development build, never in a release build without one (MF-07)', () => {
+    const backend = { callFunction: caller(answered(200, {})).call }
+    expect(isAiReadingAvailable({ backend, isDevelopment: false })).toBe(true)
+    expect(isAiReadingAvailable({ backend, isDevelopment: true })).toBe(true)
+    expect(isAiReadingAvailable({ backend: null, isDevelopment: true })).toBe(true)
+    expect(isAiReadingAvailable({ backend: null, isDevelopment: false })).toBe(false)
   })
 })

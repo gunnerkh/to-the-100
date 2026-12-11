@@ -6,7 +6,7 @@ import { appAiConsentGate } from './aiConsentServices'
 import type { AiExtractClient } from './aiExtractClient'
 import { snapPhoto } from './consts'
 import { appBackend } from './onboardingServices'
-import { chooseAppAiClient } from './supabaseAiExtractClient'
+import { chooseAppAiClient, isAiReadingAvailable } from './supabaseAiExtractClient'
 import type { CaptureResult, SnapCapture } from './snapCapture'
 import type { SnapServices } from './hooks'
 
@@ -68,7 +68,12 @@ export const appAiClient = (): AiExtractClient => {
   return appClient
 }
 
+// MF-07: false in a release build with no backend (the take-home APK). Snap or say then shows its unavailable line
+// before any consent screen, and Me hides the AI reading row.
+export const isAppAiReadingAvailable = (): boolean => isAiReadingAvailable({ backend: appBackend(), isDevelopment: __DEV__ })
+
 export const createAppSnapServices = (): SnapServices => ({
+  isAvailable: isAppAiReadingAvailable(),
   client: appAiClient(),
   capture: createDeviceSnapCapture(),
   consent: appAiConsentGate(),
