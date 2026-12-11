@@ -485,6 +485,8 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
   })
 
   const tobaccoAnswer = { status: 'current' as const, quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-10', stoppedAgo: null }
+  // The copy is of the stored onboarding answer: a smoker's onboarding (the copy is refused once an erase cleared it, MF-20).
+  const smokerAnswers: OnboardingAnswers = { ...reinstallAnswers, tobacco: { ...reinstallAnswers.tobacco, status: 'yes', products: ['cigarettes'] } }
 
   it('consent off: a held profile copy sets the held flag, not stuck or pending; it would never go up (Malik, #273)', async () => {
     const server = profileServer()
@@ -498,7 +500,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
 
   it('consent off: the held tobacco copy sets the same flag, with no count', async () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: profileServer().rpc }, hasHealthConsent: async () => false })
-    await finishOnboarding(onboardingStoreOf(sync))
+    await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
 
     expect(await sync.signOut()).toEqual({ pending: 0, stuck: 0, heldOnPhone: true, healthErasePending: false })
@@ -508,7 +510,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
     const server = profileServer()
     server.control.unanswered = true
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
-    await finishOnboarding(onboardingStoreOf(sync))
+    await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
 
     expect(await sync.signOut()).toEqual({ pending: 2, stuck: 0, heldOnPhone: false, healthErasePending: false })
@@ -558,7 +560,7 @@ describe('sign-out count (RF-89, architecture 5.3.3)', () => {
         removeDeviceSettings: async () => undefined,
       },
     })
-    await finishOnboarding(onboardingStoreOf(sync))
+    await finishOnboarding(onboardingStoreOf(sync), smokerAnswers)
     await sync.tobacco.saveOnboardingCopy(tobaccoAnswer, { updatedAt: now().toISOString(), newId })
     expect(await countHeldOnboardingCopies(db)).toBe(2)
     expect(await sync.signOut()).toMatchObject({ heldOnPhone: true })

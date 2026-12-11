@@ -5,7 +5,7 @@ import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, consentVersionFor, healthConsentPurpose } from '../consts'
 import { emptyAnswers, type ConsentDecision, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
-import { firstStep, withSyncedProfile, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
+import { firstStep, withSyncedProfile, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
 import { logStorageFailure } from '../storageFailureLog'
 import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
@@ -196,18 +196,18 @@ export const useOnboardingState = (
 
   // A health-data grant or withdrawal outside onboarding (Me, Snap or say, the consent screens, another phone): read
   // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4). A pull
-  // of the profile, or a health erase, lays the synced profile over the answers the same way (RF-89).
-  const loadExternal = useCallback(
-    async (store: OnboardingStore) => ({ consent: await store.loadHealthConsent(), profile: await readSyncedProfile(store) }),
-    [],
-  )
-  const applyExternal = useCallback(({ consent, profile }: { consent: ConsentDecision | null; profile: SyncedProfile | null }) => {
+  // of the profile lays the synced profile over the answers the same way (RF-89). A health erase clears the stored
+  // onboarding health answers (tobacco, main focus, baseline, weight…): the answers are read again from the store too,
+  // so Home rescores at once (MF-21) and nothing writes the old answers back from memory (MF-20). Local writes are
+  // flushed first (useExternalReload), so the stored answers are never older than the ones on screen.
+  // `load` lays the synced profile over the stored answers already. Unchanged answers keep their object, so nothing
+  // downstream reloads for a consent change alone.
+  const loadExternal = useCallback(async (store: OnboardingStore) => store.load(), [])
+  const applyExternal = useCallback(({ healthConsent: consent, answers: stored }: LoadedOnboarding) => {
     setHealthConsent(consent)
-    if (!profile) return
     const current = snapshotRef.current
-    const answers = withSyncedProfile(current.answers, profile, current.completed)
-    if (answers === current.answers) return
-    snapshotRef.current = { ...current, answers }
+    if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
+    snapshotRef.current = { ...current, answers: stored }
     setSnapshot(snapshotRef.current)
   }, [])
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadExternal, apply: applyExternal })
