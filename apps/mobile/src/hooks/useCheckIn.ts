@@ -175,17 +175,20 @@ export const useCheckInState = (
         const store = await openStore()
         // After this screen's own writes, and again if one came in while reading: an answer given during a new day's
         // quiet reload stays on screen (the rule of useExternalReload; Hirao's review of MF-18, 4).
-        let now = services.now()
         const keys = historyFor(today)
-        let loaded: CheckInRecord[]
-        let writes: Promise<void>
-        do {
-          writes = writeQueue.current
-          await writes.catch(() => undefined)
-          now = services.now()
-          loaded = await store.loadDays(keys)
-          if (!isActive) return
-        } while (writeQueue.current !== writes)
+        let now = services.now()
+        let loaded: CheckInRecord[] = []
+        let writes: Promise<void> | null = null
+        const readDays = async () => {
+          do {
+            writes = writeQueue.current
+            await writes.catch(() => undefined)
+            now = services.now()
+            loaded = await store.loadDays(keys)
+          } while (isActive && writeQueue.current !== writes)
+        }
+        await readDays()
+        if (!isActive) return
         let report: HealthCoverageReport | null = null
         if (mayReadHealth) {
           try {
@@ -195,6 +198,8 @@ export const useCheckInState = (
             report = null
           }
         }
+        // The Health read is a wait too: an answer given during it means reading the days again (not Health).
+        if (isActive && writeQueue.current !== writes) await readDays()
         if (!isActive) return
         storeRef.current = store
         loadedDay.current = today
@@ -297,6 +302,7 @@ export const useCheckInState = (
     if (status !== 'ready' || isQuitPlanLoading) return { status: 'loading' }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
+    // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
     const isNewDayLoading = loadedDay.current !== today && loadedAt !== null
     const input = checkInScoringInputFor(answers, records, {
       now: isNewDayLoading ? loadedAt : services.now(),

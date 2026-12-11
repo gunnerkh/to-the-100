@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { AppState, Pressable, Text, type AppStateStatus } from 'react-native'
 import { checkInClockMaxWaitMs, msUntilCheckInChange } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
+import { emptyTobacco } from './onboardingAnswers'
+import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { ReminderSync } from './components'
 import { useCheckIn } from './hooks'
 
@@ -34,6 +36,7 @@ const Probe = () => {
     <>
       <Text testID="probe.day">{checkIn.checkInDay}</Text>
       <Text testID="probe.done">{checkIn.status === 'ready' ? String(checkIn.isDone) : 'loading'}</Text>
+      <Text testID="probe.score">{checkIn.score.status === 'ready' ? JSON.stringify(checkIn.score.result) : checkIn.score.status}</Text>
       <Text testID="probe.mood">{String(checkIn.answersFor(checkIn.checkInDay)?.mood ?? 'none')}</Text>
       <Pressable testID="probe.answer" onPress={() => checkIn.answer(checkIn.checkInDay, { mood: 5 })} />
       <Pressable
@@ -48,14 +51,21 @@ const Probe = () => {
   )
 }
 
-// Monday 30 Nov 2026, 22:00: today's check-in is done.
-const setUp = (withReminders = false) => {
+// Monday 30 Nov 2026, 22:00: today's check-in is done. With Health, the app reads Health data on every load.
+// With a quit plan the score also depends on the time: Monday is the quit date (no points yet), Tuesday scores as quit.
+const setUp = (withReminders = false, withHealth = false, withQuitPlan = false) => {
   const clock = { now: new Date(2026, 10, 30, 22, 0) }
   const notifier = createMemoryNotifier()
+  const healthAdapter = createFakeHealthAdapter('android', { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] })
   const { Providers, store } = setUpCheckIn({
-    onboarding: { rhythm: { checkInTime: '20:00', reviewDay: 'sun', appLock: false } },
+    onboarding: {
+      rhythm: { checkInTime: '20:00', reviewDay: 'sun', appLock: false },
+      ...(withHealth ? { healthConnection: 'connected' as const } : {}),
+      ...(withQuitPlan ? { tobacco: { ...emptyTobacco, status: 'yes' as const, products: ['cigarettes' as const], perDay: 10, smokeAtHome: false } } : {}),
+    },
+    ...(withQuitPlan ? { settings: { quitDate: '2026-11-30', extrasTurnedOn: false } } : {}),
     records: [checkInRecord('2026-11-30', { mood: 3, drinks: 0, doneAt: '2026-11-30T18:00:00.000Z' })],
-    services: { now: () => clock.now },
+    services: { now: () => clock.now, ...(withHealth ? { healthAdapter } : {}) },
   })
   const view = (
     <Providers>
@@ -63,7 +73,7 @@ const setUp = (withReminders = false) => {
       {withReminders ? <ReminderSync notifier={notifier} timeZone={() => 'Asia/Baku'} /> : null}
     </Providers>
   )
-  return { clock, notifier, store, view }
+  return { clock, healthAdapter, notifier, store, view }
 }
 
 const ids = (notifier: ReturnType<typeof createMemoryNotifier>) => notifier.waiting().map((reminder) => reminder.id)
@@ -140,6 +150,69 @@ describe('the check-in day while the app stays open (MF-18)', () => {
     await waitFor(() => expect(store.records.find((record) => record.day === '2026-12-01')?.mood).toBe(5))
     expect(screen.getByTestId('probe.mood')).toHaveTextContent('5')
     expect(screen.getByTestId('probe.done')).toHaveTextContent('false')
+  })
+
+  it("with Health, an answer given during the new day's Health read stays on screen (Hirao's review, 4)", async () => {
+    const { clock, healthAdapter, store, view } = setUp(false, true)
+    await render(view)
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('true'))
+    expect(healthAdapter.getPermissionStatus).toHaveBeenCalled()
+
+    // The next Health read starts now and returns when the test says; the days were read before the answer.
+    let releaseHealth = () => undefined as void
+    const healthStarted = jest.fn()
+    const getPermissionStatus = healthAdapter.getPermissionStatus
+    healthAdapter.getPermissionStatus = () => {
+      healthAdapter.getPermissionStatus = getPermissionStatus
+      healthStarted()
+      const read = getPermissionStatus()
+      return new Promise((resolve) => {
+        releaseHealth = () => void read.then(resolve)
+      })
+    }
+    clock.now = new Date(2026, 11, 1, 4, 30)
+    await sendForeground()
+    await waitFor(() => expect(healthStarted).toHaveBeenCalled())
+
+    await fireEvent.press(screen.getByTestId('probe.answer'))
+    expect(screen.getByTestId('probe.mood')).toHaveTextContent('5')
+    await act(async () => releaseHealth())
+
+    await waitFor(() => expect(store.records.find((record) => record.day === '2026-12-01')?.mood).toBe(5))
+    expect(screen.getByTestId('probe.mood')).toHaveTextContent('5')
+    expect(screen.getByTestId('probe.done')).toHaveTextContent('false')
+  })
+
+  it("while the new day's read is held, the score stays the one from before 04:00, then moves to the new day (Hirao's review, 5)", async () => {
+    const { clock, store, view } = setUp(false, false, true)
+    await render(view)
+    await waitFor(() => expect(screen.getByTestId('probe.score')).toHaveTextContent(/^\{/))
+    const beforeFour = screen.getByTestId('probe.score').props.children as string
+
+    let releaseRead = () => undefined as void
+    const readStarted = jest.fn()
+    const loadDays = store.loadDays
+    store.loadDays = (keys) => {
+      store.loadDays = loadDays
+      readStarted()
+      const read = loadDays(keys)
+      return new Promise((resolve) => {
+        releaseRead = () => void read.then(resolve)
+      })
+    }
+    clock.now = new Date(2026, 11, 1, 4, 30)
+    await sendForeground()
+    await waitFor(() => expect(readStarted).toHaveBeenCalled())
+    expect(screen.getByTestId('probe.day')).toHaveTextContent('2026-12-01')
+    expect(screen.getByTestId('probe.score').props.children).toBe(beforeFour)
+    // An answer scores again while the read is held; it still uses Monday's records with Monday's time.
+    await fireEvent.press(screen.getByTestId('probe.answer'))
+    expect(screen.getByTestId('probe.mood')).toHaveTextContent('5')
+    expect(screen.getByTestId('probe.score').props.children).toBe(beforeFour)
+
+    await act(async () => releaseRead())
+    await waitFor(() => expect(screen.getByTestId('probe.score').props.children).not.toBe(beforeFour))
+    expect(screen.getByTestId('probe.score')).toHaveTextContent(/^\{/)
   })
 
   it("reminders follow the new day: today's waits, and finishing it moves the reminder to tomorrow", async () => {
