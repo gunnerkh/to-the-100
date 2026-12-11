@@ -34,6 +34,8 @@ const Probe = () => {
     <>
       <Text testID="probe.day">{checkIn.checkInDay}</Text>
       <Text testID="probe.done">{checkIn.status === 'ready' ? String(checkIn.isDone) : 'loading'}</Text>
+      <Text testID="probe.mood">{String(checkIn.answersFor(checkIn.checkInDay)?.mood ?? 'none')}</Text>
+      <Pressable testID="probe.answer" onPress={() => checkIn.answer(checkIn.checkInDay, { mood: 5 })} />
       <Pressable
         testID="probe.finish"
         onPress={() => {
@@ -106,6 +108,37 @@ describe('the check-in day while the app stays open (MF-18)', () => {
     clock.now = new Date(2026, 11, 1, 8, 30)
     await sendForeground()
     await waitFor(() => expect(screen.getByTestId('probe.day')).toHaveTextContent('2026-12-01'))
+    expect(screen.getByTestId('probe.done')).toHaveTextContent('false')
+  })
+
+  it("an answer given during the new day's quiet reload stays on screen (Hirao's review, 4)", async () => {
+    const { clock, store, view } = setUp()
+    await render(view)
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('true'))
+
+    // The next read takes what is stored now, before the answer, and the test decides when it returns.
+    let releaseRead = () => undefined as void
+    const readStarted = jest.fn()
+    const loadDays = store.loadDays
+    store.loadDays = (keys) => {
+      store.loadDays = loadDays
+      readStarted()
+      const read = loadDays(keys)
+      return new Promise((resolve) => {
+        releaseRead = () => void read.then(resolve)
+      })
+    }
+    clock.now = new Date(2026, 11, 1, 4, 30)
+    await sendForeground()
+    await waitFor(() => expect(readStarted).toHaveBeenCalled())
+    expect(screen.getByTestId('probe.day')).toHaveTextContent('2026-12-01')
+
+    await fireEvent.press(screen.getByTestId('probe.answer'))
+    expect(screen.getByTestId('probe.mood')).toHaveTextContent('5')
+    await act(async () => releaseRead())
+
+    await waitFor(() => expect(store.records.find((record) => record.day === '2026-12-01')?.mood).toBe(5))
+    expect(screen.getByTestId('probe.mood')).toHaveTextContent('5')
     expect(screen.getByTestId('probe.done')).toHaveTextContent('false')
   })
 

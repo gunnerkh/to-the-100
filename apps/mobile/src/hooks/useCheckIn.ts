@@ -156,6 +156,9 @@ export const useCheckInState = (
   }, [services])
   // The day the records were last loaded for: a new day reloads them quietly, without the loading state.
   const loadedDay = useRef<string | null>(null)
+  // The time that load used. Until the new day's records are in, the score keeps it, so the old records are never
+  // scored as if they were the new day's (Hirao's review of MF-18, 5).
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null)
 
   const setAll = useCallback((next: CheckInRecord[]) => {
     recordsRef.current = next
@@ -170,9 +173,19 @@ export const useCheckInState = (
     const load = async () => {
       try {
         const store = await openStore()
-        const now = services.now()
+        // After this screen's own writes, and again if one came in while reading: an answer given during a new day's
+        // quiet reload stays on screen (the rule of useExternalReload; Hirao's review of MF-18, 4).
+        let now = services.now()
         const keys = historyFor(today)
-        const loaded = await store.loadDays(keys)
+        let loaded: CheckInRecord[]
+        let writes: Promise<void>
+        do {
+          writes = writeQueue.current
+          await writes.catch(() => undefined)
+          now = services.now()
+          loaded = await store.loadDays(keys)
+          if (!isActive) return
+        } while (writeQueue.current !== writes)
         let report: HealthCoverageReport | null = null
         if (mayReadHealth) {
           try {
@@ -185,6 +198,7 @@ export const useCheckInState = (
         if (!isActive) return
         storeRef.current = store
         loadedDay.current = today
+        setLoadedAt(now)
         setAll(loaded)
         setDateKeys(keys)
         setHealth(report)
@@ -283,8 +297,9 @@ export const useCheckInState = (
     if (status !== 'ready' || isQuitPlanLoading) return { status: 'loading' }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
+    const isNewDayLoading = loadedDay.current !== today && loadedAt !== null
     const input = checkInScoringInputFor(answers, records, {
-      now: services.now(),
+      now: isNewDayLoading ? loadedAt : services.now(),
       country: services.region ?? '',
       dateKeys,
       health,
@@ -293,7 +308,7 @@ export const useCheckInState = (
       tobaccoRow,
     })
     return { status: 'ready', result: calculateScore(input), input }
-  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData])
+  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
