@@ -33,6 +33,8 @@ export type OnboardingServices = {
   signIn: (provider: SignInProvider) => Promise<SignInResult>
   // null when this build has no backend: the email button then behaves like the other unavailable ones.
   emailSignIn: EmailSignIn | null
+  // False when this build has no backend: Home then shows no "Offline · will sync" note (MF-07). Left out: true.
+  hasBackend?: boolean
   // Whether a session is stored (any provider). Always false without a backend.
   isSignedIn: () => Promise<boolean>
   // True once after the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`

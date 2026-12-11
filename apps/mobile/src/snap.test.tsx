@@ -82,14 +82,23 @@ type Setup = {
   checkIn?: CheckInSetup
   // The AI reading consent; granted unless a test is about it.
   consent?: MemoryAiConsentGate
+  // False: a build without AI reading (MF-07, a release build with no backend).
+  isAvailable?: boolean
 }
 
-const renderSnap = async ({ client, capture = createCapture(), startWith = 'choose', checkIn = {}, consent = createMemoryAiConsentGate() }: Setup = {}) => {
+const renderSnap = async ({
+  client,
+  capture = createCapture(),
+  startWith = 'choose',
+  checkIn = {},
+  consent = createMemoryAiConsentGate(),
+  isAvailable = true,
+}: Setup = {}) => {
   const fake: FakeAiExtractClient = createFakeAiExtractClient({ delayMs: 0, now: () => new Date(2026, 10, 30, 15, 0) })
   const { Providers, store } = setUpCheckIn(checkIn)
   const mealStore = createMemoryMealLogStore()
   let ids = 0
-  const services: SnapServices = { client: client ?? fake, capture, consent, timeZone: 'Asia/Baku', newId: () => `item-${(ids += 1)}` }
+  const services: SnapServices = { isAvailable, client: client ?? fake, capture, consent, timeZone: 'Asia/Baku', newId: () => `item-${(ids += 1)}` }
   const handlers = { onClose: jest.fn(), onChooseFoods: jest.fn(), onSeePlus: jest.fn(), onSaved: jest.fn() }
   await render(
     <Providers>
@@ -186,6 +195,64 @@ describe('before the camera opens (snap-confirm 2.1, 6)', () => {
     await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
     expect(await screen.findByTestId('snap.voice')).toBeTruthy()
     expect(consent.beforeReadCalls).toBe(1)
+  })
+})
+
+// MF-07: the take-home APK has no backend. Before, "Take a photo" showed the AI consent screen with a raw
+// {AI_VENDOR_NAME}, and agreeing stored a consent for a vendor that doesn't exist.
+describe('a build without AI reading (MF-07)', () => {
+  const unconsentedGate = () => {
+    const consent = createMemoryAiConsentGate('needed')
+    const status = jest.spyOn(consent, 'status')
+    const hasHealthConsent = jest.spyOn(consent, 'hasHealthConsent')
+    const decide = jest.spyOn(consent, 'decide')
+    const grantHealth = jest.spyOn(consent, 'grantHealth')
+    return { consent, status, hasHealthConsent, decide, grantHealth }
+  }
+
+  it('"Take a photo" and "Say it": the unavailable line, never a consent screen; nothing read or recorded', async () => {
+    const { consent, status, hasHealthConsent, decide, grantHealth } = unconsentedGate()
+    const quota = jest.fn(async () => ({ status: 'unavailable' as const, reason: 'not_configured' as const }))
+    const extract = jest.fn(async () => ({ status: 'unavailable' as const, reason: 'not_configured' as const }))
+    const { capture, handlers } = await renderSnap({ client: { quota, extract }, consent, isAvailable: false })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.screen.unavailableLine')).toHaveTextContent(/Photo and voice logging aren't ready on this phone yet\./)
+    await fireEvent.press(screen.getByTestId('snap.screen.sayIt'))
+    expect(screen.getByTestId('snap.screen.unavailableLine')).toBeTruthy()
+    expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
+    expect(screen.queryByTestId('snap.healthConsent')).toBeNull()
+    expect(screen.queryByTestId('snap.voice')).toBeNull()
+    expect(status).not.toHaveBeenCalled()
+    expect(hasHealthConsent).not.toHaveBeenCalled()
+    expect(decide).not.toHaveBeenCalled()
+    expect(grantHealth).not.toHaveBeenCalled()
+    expect(consent.decisions).toStrictEqual([])
+    expect(quota).not.toHaveBeenCalled()
+    expect(extract).not.toHaveBeenCalled()
+    expect(capture.takePhoto).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('snap.screen.chooseFoods'))
+    expect(handlers.onChooseFoods).toHaveBeenCalled()
+  })
+
+  it('offline too: the unavailable line, not the offline line and not the consent screen', async () => {
+    mockIsOnline = false
+    const { consent, status } = unconsentedGate()
+    await renderSnap({ consent, isAvailable: false })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.screen.unavailableLine')).toBeTruthy()
+    expect(screen.queryByTestId('snap.screen.offlineLine')).toBeNull()
+    expect(screen.queryByTestId('snap.aiConsent')).toBeNull()
+    expect(status).not.toHaveBeenCalled()
+  })
+
+  it('with AI reading (a backend, or the development fake): consent first as before, offline included', async () => {
+    mockIsOnline = false
+    const { consent, status } = unconsentedGate()
+    await renderSnap({ consent, isAvailable: true })
+    await takePhoto()
+    expect(await screen.findByTestId('snap.aiConsent')).toBeTruthy()
+    expect(status).toHaveBeenCalled()
+    expect(screen.queryByTestId('snap.screen.unavailableLine')).toBeNull()
   })
 })
 

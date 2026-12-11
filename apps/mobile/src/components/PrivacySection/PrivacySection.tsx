@@ -27,6 +27,9 @@ export type PrivacySectionProps = {
   focusExportRequest?: number
   // Scrolls Me so that this y (within the section's parent) is in view.
   onScrollTo?: (y: number) => void
+  // False in a build without AI reading (MF-07, the take-home APK with no backend): no AI reading row, so no raw vendor
+  // placeholders and no way to a consent for a vendor this build doesn't have. Default true.
+  isAiAvailable?: boolean
 }
 
 type SettingRowProps = {
@@ -170,6 +173,7 @@ export const PrivacySection = ({
   exportMyData,
   focusExportRequest = 0,
   onScrollTo,
+  isAiAvailable = true,
 }: PrivacySectionProps) => {
   const { t, i18n } = useTranslation()
   const appLock = useOptionalAppLock()
@@ -214,13 +218,15 @@ export const PrivacySection = ({
             onPress={health.press}
             testID="me.privacy.healthData"
           />
-          <SettingRow
-            label={t('me.privacy.aiReading')}
-            helper={t('me.privacy.aiReadingHelper', aiConsentPlaceholders)}
-            isOn={ai.setting.isOn}
-            onPress={ai.press}
-            testID="me.privacy.aiReading"
-          />
+          {isAiAvailable ? (
+            <SettingRow
+              label={t('me.privacy.aiReading')}
+              helper={t('me.privacy.aiReadingHelper', aiConsentPlaceholders)}
+              isOn={ai.setting.isOn}
+              onPress={ai.press}
+              testID="me.privacy.aiReading"
+            />
+          ) : null}
           <ConfirmDialog visible={health.setting.isConfirmingOff} onCancel={health.cancelOff} testID="me.healthOff">
             <AppText variant="question" testID="me.healthOff.title">
               {t('me.privacy.healthOff.title')}
