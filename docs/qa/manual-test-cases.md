@@ -5,7 +5,7 @@
 | Owner | Malik (QA), 10 Dec 2026. Review: Hirao (build and behaviour), Kataoka (scope and stories), Dr. Fatima (safety, health wording, deletion), Halimat (screens and copy) |
 | Purpose | One catalogue of written manual test cases for what a person can do in the take-home build, so the emulator and device runs are repeatable and every result traces to a story, PRD feature, register row (RF) or decision. It is the detailed layer under the [device checklist](internal-test-device-checklist.md) (smoke run) and [Halimat's test script](internal-test-script.md) (first-week path) |
 | Not a copy | Where a test plan already covers an area in depth, this file has the key cases and links the plan for the rest: [app lock](app-lock-test-plan.md), [export](export-test-plan.md), [focus days](focus-days-test-plan.md), [quit plan](quit-plan-test-plan.md), [self-harm sheet](self-harm-sheet-test-plan.md), [F8 area detail](f8-test-plan.md), [F15 deletes](f15-test-plan.md), [delete-account receipt](delete-account-receipt-test-plan.md), [Need help screen reader](need-help-screen-reader-checklist.md) |
-| Case count | 125 cases: 54 P0, 63 P1, 8 P2. 117 run on the take-home APK (some steps on the in-room build, as marked); 8 (MT-BE) need a backend build. 3 are Blocked (not built): MT-ONB-19, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
+| Case count | 125 cases: 55 P0, 63 P1, 7 P2. 117 run on the take-home APK (some steps on the in-room build, as marked); 8 (MT-BE) need a backend build. 4 are Blocked: MT-ONB-19, MT-WR-08, MT-NOT-10, MT-NOT-11. Per area: section 18.1 |
 | Text source | Every quoted on-screen line is the English in `packages/core-i18n/src/consts/en.ts` at `main` 1a01557 (10 Dec 2026), with its key. If a design spec or story says something else, it is listed as a finding in section 17, not chosen here |
 
 ## 0. How to use this file
@@ -14,6 +14,7 @@
 
 - **The take-home build (decision 80):** a local **release-variant APK** (`assembleRelease`), app ID `com.tothe100.app`, signed with the debug key, JavaScript inside, built as in [internal-test-android-local-build.md](internal-test-android-local-build.md).
 - **Phone-only:** empty `.env`, so there is no backend: no sign-in, no sync, no AI. `__DEV__` is false: no developer links in Me, no "not verified" banner, no unverified crisis lines.
+- **Phones used for the in-room debug session:** uninstall the app first, then install the take-home APK fresh. Never install it over the debug build: an AI consent given on the fake AI would stay stored with no Me row to turn it off (Dr. Fatima, #276).
 - **Sections 1-15** run on this build. **Section 16** needs a backend build and is **not** run on the take-home APK.
 - **Where:** the Pixel_7 emulator first, then team Android phones (Android 9 or newer). iPhone cases wait for the iPhone build.
 
@@ -32,8 +33,8 @@ Write the case ID in the notes form's "Step" field (for example `MT-CHK-02 step 
 | Priority | Means |
 |---|---|
 | **P0** | Blocks the take-home APK and every later build. Safety (Need help, the self-harm sheet, crisis numbers), consent, deletion, data loss, a crash on a main flow, or a broken promise in health wording |
-| **P1** | Must pass before the 18 Jan beta (T-RS1) |
-| **P2** | Nice to have; fix when the area is next touched. A P2 case with its own due date says so in its title (MT-WR-09) |
+| **P1** | Must pass before the 18 Jan beta (T-RS1). A P1 case that no beta tester can reach during the beta carries its own due date in its title, no later than store submission (15 Feb) |
+| **P2** | Nice to have; fix when the area is next touched |
 
 ### 0.4 Result values
 
@@ -102,7 +103,7 @@ Coverage: the APK installs, opens with no laptop, updates in place, and a reinst
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| Local build doc 6.4; decision 74 | Onboarding finished with Persona A; one check-in done today. A newer APK built from the same debug key | — | No (needs two APKs) |
+| Local build doc 6.4; decision 74 | Onboarding finished with Persona A; one check-in done today. A newer APK built from the same debug key. Never over the in-room debug build (section 0.1) | — | No (needs two APKs) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -289,7 +290,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Give the consent, then tap Skip on each screen that has it | Every question screen has "Skip" (`common.skip`); the consent screen has "Not now" instead; screens 1, 8 and the Save screen have no Skip | |
+| 1 | Give the consent, then tap Skip on each screen that has it | Every question screen, the first check-in and "Your rhythm" have "Skip" (`common.skip`); the consent screen has "Not now"; screen 1, the first-score reveal and the Save screen have no Skip | |
 | 2 | Reach screen 8 | "Building your score", the ring "X of 11" (`buildingRing`), and "Add N more areas to see your number. Areas you haven't added don't lower your score." (`buildingHint`). No number out of 100 | |
 | 3 | Finish | Home in the building state (MT-HOME-01) | |
 
@@ -363,7 +364,7 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 |---|---|---|---|
 | 1 | Read the screen | "When would you like your daily check-in?" with "Morning (08:00)" and "Evening (20:00)"; "Choose a time"; "Which day for your weekly review?" (Sat, Sun, Mon); "Lock the app with Face ID, fingerprint or PIN?"; and the line "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (`onboarding.rhythm.notificationsPrimer`, new text T-RS7). Until it lands: Fail, known RF-10 (today it says "At most 1 gentle reminder a day. …", see MF-04) | |
 | 2 | Tap "Choose a time" (`common.pickTime`) | A "Check-in time" (`pickedTimeLabel`) stepper in 30-minute steps | |
-| 3 | Step past 23:30 | Wraps to 00:00 or stops; record which. No invalid time | |
+| 3 | Step past 23:30 | Stops at 23:30: "More" no longer changes the time. From 00:00, "Less" no longer changes it. No wrap, no invalid time (G-08 ruling) | |
 | 4 | Answer app lock **Yes** on a phone **without** a screen lock | "To use app lock, first set up a screen lock on your phone." (`appLock.needsScreenLock`); onboarding still continues | |
 
 #### MT-ONB-18 · Save screen in a build without sign-in · **P1**
@@ -395,13 +396,13 @@ Coverage: the 9-step path, the health-data consent (given, declined, given later
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| PRD F6; permissions 6.1 | Emulator with Health Connect holding made-up steps and sleep for each of the last 40 days (entered with the Health Connect toolbox app or `debug/health` on the debug build); fresh install of the APK | — | No |
+| PRD F6; permissions 6.1; `coverageDayCount = 30` (`packages/platform-health/src/consts/health.ts:8`) | The **emulator only**, with the Health Connect Toolbox app holding made-up steps and sleep for each of the last 40 days (`debug/health` cannot seed: `HealthDebugScreen.tsx:227-231` has only connect, install, settings, share and reload); fresh install of the APK | — | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Onboard with consent and allow Health Connect (MT-ONB-01 steps 1-5) | — | |
-| 2 | Open the Activity and Sleep areas | "Your data" shows the last days filled in from Health Connect, not "nothing recorded" | |
-| 3 | Export (MT-PRIV-01) and open the file | Steps and sleep for the **30 days** before onboarding are in the file; nothing older than 30 days | |
+| 2 | Open the Activity and Sleep areas | "Your data" shows only days inside the 30-day window filled in from Health Connect, not "nothing recorded". What it shows for days 31-40 is for Sulaman to confirm; record what you see | |
+| 3 | Export (MT-PRIV-01) and open the file | The file has no Health Connect step or sleep history beyond what the check-ins saved (`packages/platform-storage/src/healthErase.ts:15-37`) | |
 | 4 | Delete the file from the phone and the laptop | — | |
 
 ---
@@ -444,7 +445,7 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Home | "Your score is off · Turn it on" (`home.score.off`). No number, no ring, no weekly review card, no focus card, no areas list | |
+| 1 | Open Home | "Your score is off · Turn it on" (`home.score.off`). No number, no ring, no weekly review card, no focus card, no areas list. Today's Sleep and Steps rows are hidden; the check-in row and "Snap or say a meal" stay; the Family tab is still there | |
 | 2 | With TalkBack, focus it | "To-the-100 score is off. Turn it on" (`home.score.a11y.off`) | |
 | 3 | Tap it | The health-data consent screen "Your health data belongs to you" opens (MT-ME-03 continues from here) | |
 
@@ -492,11 +493,13 @@ Coverage: the score card in each state (building, baseline, number, off), the To
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Home at default text, without scrolling | The score card, the "Today" card with "Start check-in", and the focus card's title all show | |
+| 1 | Open Home at default text, without scrolling | Items 1-4 in full (header, score card, the review card on review day, Today with "Start check-in") and the focus card's **title fully visible**; the rest of the focus card may continue below | |
+| 1a | The worst case that passes: review day in the baseline week (move the clock, section 0.6), open Home | The same as step 1; the focus title ends at about 651 dp and is still fully visible | |
 | 2 | Look at the Today buttons at default text | "Start check-in" and "Snap or say a meal" sit side by side | |
 | 3 | Set text to 150% and open Home | They stack, one above the other; nothing cut off | |
-| 4 | Set text to 200% and open Home | "Start check-in" is still on the first screen | |
+| 4 | Set text to 200% and open Home | "Start check-in" is still on the first screen. Also run with 3-button navigation (648 dp tall): "Start check-in" must still be fully on the first screen; "Snap or say a meal" may sit on the fold | |
 | 5 | Put the screen size back (`adb shell wm size reset`, `wm density reset`) | — | |
+| — | Known, accepted gap (don't file) | AZ + review day + baseline + offline may cut the focus title (home-and-pillars open question 3) | |
 
 ---
 
@@ -508,7 +511,7 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| PRD F3; daily-check-in.md 1.0 | Persona A, Home, check-in not started, evening (after 12:00) | AZ, JA, 200%, TalkBack, Dark | Yes: `checkin-happy-path.yaml` |
+| PRD F3; daily-check-in.md 1.0 | Persona A, Home, check-in not started, evening (after 12:00). Step 6 only on a Sunday or with extras turned on; otherwise Not run | AZ, JA, 200%, TalkBack, Dark | Yes: `checkin-happy-path.yaml` |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -516,10 +519,10 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 | 2 | Answer the sleep card ("Last night", `checkIn.sleep.title`) | With Health Connect: "Did you sleep from about 23:10 to 06:40?" (`checkIn.sleep.confirm`) → after Yes "Slept 23:10 to 06:40" (`confirmed`) with "Change"; without it, "Fell asleep" / "Woke up". Optional "How rested do you feel?" faces from "Very tired" to "Very rested" | |
 | 3 | Answer the mood card "How do you feel today?" (`term.mood.question`) | Five faces "Very low" to "Very happy"; then "What's affecting your mood?" chips (Work, Sleep, Family, Health, Money, Other) | |
 | 4 | Answer "Alcohol today" (`checkIn.drinks.title`) with "None" | Counts as an answer; the helper "1 drink = a small beer (250 ml), a small glass of wine (100 ml) or a single shot (30 ml)" is shown | |
-| 5 | Answer "What did you eat today?" (`checkIn.food.question`): Vegetables, Fruit; then "Any of these today?": none | The answered card moves up; nothing jumps under the finger | |
+| 5 | Answer "What did you eat today?" (`checkIn.food.question`): Vegetables, Fruit; then "Any of these today?": none | Ticking food groups never moves the list; nothing jumps under the finger | |
 | 6 | Answer "Anything extra today?" (`checkIn.extras.question`): Water goal | Ticked | |
 | 7 | Tap Done | The sheet closes; the toast "Check-in done. See you tomorrow." (`checkIn.doneToast`) shows once; Home's row says "Done" | |
-| 8 | Separately, time a check-in with three answers (sleep, mood, alcohol) from "Start check-in" to Done | **Under 30 seconds** (PRD F3). Write the seconds | |
+| 8 | Separately, time a check-in with three answers (sleep, mood, alcohol) from "Start check-in" to Done | **Under 30 seconds** (PRD F3). Write the seconds. Also see [internal-test-script](internal-test-script.md) step 3 (whole check-in, 20 s target) | |
 
 #### MT-CHK-02 · Done with nothing answered · **P1**
 
@@ -627,7 +630,7 @@ Coverage: the sheet, every card and its condition, Done and its empty state, una
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Tap "Snap or say a meal" (`checkIn.food.snapOrSay`) | The Snap screen opens over the check-in (MT-SNAP-01 for what follows) | |
-| 2 | Tap "Choose foods instead" | Back on the check-in at the food card, answers kept | |
+| 2 | Tap "Choose foods instead" | Back on the check-in at the Food card, answers kept. Until the fix: Fail, known MF-13 | |
 
 #### MT-CHK-11 · Interruptions during a check-in · **P1**
 
@@ -841,11 +844,11 @@ Coverage: the review card, the path through the questions, other days, closing a
 | 4 | Look at the focus card | Last week's focus carried over as a copy, progress 0 | |
 | 5 | Next review day | The review is ready again; the monthly or quarterly block, if due, is still due | |
 
-#### MT-WR-08 · Monthly weight question · **P1**
+#### MT-WR-08 · Monthly weight question · **P1** · Blocked (no seed scenario yet)
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| WR5 (WHO-5 off until the licence; weight only); G-07 ruling | **In-room debug build**, run once before 18 Jan: `debug/seed-home` with a user past their first review and the first review of a new month due; Persona A (no smart scale), then Persona C (hide weight on) | AZ, JA | No |
+| WR5 (WHO-5 off until the licence; weight only); G-07 ruling | **In-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`**, run once before 18 Jan: `tothe100://debug/seed-home?scenario=monthlyReviewDue` (a user past their first review, the first review of a new month due); Persona A (no smart scale), then the hide-weight variant of the scenario (Persona C). **Blocked until the scenario exists**: `debug/seed-home` has only `sixAreas`, `fiveAreas`, `checkInDone` and `reviewDay` (`apps/mobile/src/debugSeed.ts:65-98`); Sulaman and Malik add `monthlyReviewDue` with a hide-weight variant before 18 Jan | AZ, JA | No |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
@@ -854,7 +857,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 | 3 | Persona C | After entering, only "Saved" shows; no weight number on screen | |
 | 4 | A first-ever review in a new month | No monthly block | |
 
-#### MT-WR-09 · Quarterly questions · **P2** · Due before the 15 Feb store submission
+#### MT-WR-09 · Quarterly questions · **P1** · Due before the 15 Feb store submission
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
@@ -864,6 +867,7 @@ Coverage: the review card, the path through the questions, other days, closing a
 |---|---|---|---|
 | 1 | Open the review | "Every 3 months · 1 of N" (`weeklyReview.step.quarterly`), "A few questions we ask every 3 months." with the two Purpose statements ("I have a clear sense of purpose in my life", "Most days I do things that feel meaningful to me"), "How many people could you count on if you had a problem?" and the club question | |
 | 2 | A week where the monthly and quarterly blocks are both due | Only the monthly block; the quarterly block comes the next week | |
+| 3 | Answer '0' people and the lowest choice on both Purpose statements | Saved like any answer. No 'low', no warning, no Need help sheet, no alert, no follow-up question. Only the score uses it | |
 
 ---
 
@@ -1187,10 +1191,10 @@ Coverage: the take-home APK has no AI. Snap must say so plainly **before** any c
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Home → "Snap or say a meal" | "Snap or say a meal" (`snap.screen.title`), "Take a photo", "Say it", "We'll pick out the foods. You check them." and "Choose foods instead" | |
-| 2 | Tap "Take a photo" | Straight to "Photo and voice logging aren't ready on this phone yet. You can still choose the foods." (`snap.unavailable.line`), with "Choose foods instead" as the main button. **No** AI consent screen, no raw `{AI_VENDOR_NAME}` or `{AI_REGION}`, the camera never opens. Until the fix: Fail, known MF-07 (today "Photo and voice logging uses AI", `aiConsent.title`, comes first, with the raw tokens) | |
+| 2 | Tap "Take a photo" | Straight to "Photo and voice logging aren't ready on this phone yet. You can still choose the foods." (`snap.unavailable.line`), with "Choose foods instead" as the main button. **No** AI consent screen, no raw `{AI_VENDOR_NAME}` or `{AI_REGION}`, the camera never opens | |
 | 3 | Tap "Say it" | The same line; no consent screen, no voice screen | |
-| 4 | Tap "Choose foods instead" | Today's check-in opens at the food card | |
-| 5 | Me → "Export my data"; pull the file and run `pnpm --filter @tothe100/e2e export:check <file>`; open it | No AI reading consent row in the file. Until the fix: if there is one, Fail, known MF-07 | |
+| 4 | Tap "Choose foods instead" | Today's check-in opens with the Food card at the top (before 12:00, yesterday's Food card if it is still open). Until the fix: Fail, known MF-13 | |
+| 5 | Me → "Export my data"; pull the file and run `pnpm --filter @tothe100/e2e export:check <file>`; open it | No AI reading consent row in the file | |
 | 6 | Delete the file from the phone and the laptop | — | |
 
 #### MT-SNAP-02 · Health-data consent off: still no consent screens · **P0**
@@ -1201,18 +1205,18 @@ Coverage: the take-home APK has no AI. Snap must say so plainly **before** any c
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Home → "Snap or say a meal" → "Take a photo" | Straight to `snap.unavailable.line` and "Choose foods instead". No health-data consent screen, no AI consent screen. Until the fix: Fail, known MF-07 (today "Your health data belongs to you" comes first) | |
+| 1 | Home → "Snap or say a meal" → "Take a photo" | Straight to `snap.unavailable.line` and "Choose foods instead". No health-data consent screen, no AI consent screen | |
 | 2 | Me → Privacy and data | "Health information for your score" is still Off; nothing was turned on or recorded | |
 
 #### MT-SNAP-03 · Snap offline · **P1**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| snap-confirm.md 2.1; F4; G-13 | Airplane mode on | AZ, JA, TalkBack | Yes on the in-room build: `snap-offline.yaml` |
+| snap-confirm.md 2.1; F4; G-13 ruling (a build without AI never says "need internet"; fix: `SnapScreen` passes `isOffline && services.isAvailable` to `ChooseView`, Sulaman) | Airplane mode on | AZ, JA, TalkBack | Yes on the in-room build: `snap-offline.yaml` |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Open Snap or say and tap "Take a photo" | One calm line, never an error and never a consent screen: either `snap.unavailable.line` or "Photo and voice logging need internet. You can still choose the foods." (`snap.offline.line`). **Record which**: which one a build without AI should show is open (G-13) | |
+| 1 | Open Snap or say and tap "Take a photo" | `snap.unavailable.line` ("Photo and voice logging aren't ready on this phone yet. You can still choose the foods."), never `snap.offline.line`, and no "Needs internet" on the buttons. No error, no consent screen. Until the fix: Fail, known G-13 (today both buttons say "Needs internet", and TalkBack reads "Take a photo. Needs internet. Unavailable.", seen on the #276 APK) | |
 | 2 | Tap "Choose foods instead" | The check-in food card works offline | |
 | 3 | In-room build only (AI on): open Snap or say offline | "Take a photo" and "Say it" each show "Needs internet" (`snap.offline.button`); TalkBack reads "Take a photo. Needs internet. Unavailable." (`snap.offline.a11yLabel`) | |
 
@@ -1244,7 +1248,7 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | 1 | Tap the "Health information for your score" row (On) | The dialog "Turn off use of your health information?" (`me.privacy.healthOff.title`) with "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Health Connect. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me." (`healthOff.bodyWithDelete`), then "Turn off" and "Keep on". The paragraph "AI reading of photos and voice will turn off too." (`healthOff.aiLine`) needs AI reading on, so it is checked on the in-room build | |
 | 2 | Tap "Keep on" | Nothing changes | |
 | 3 | Open the dialog again and tap "Turn off" | The row says "Off" | |
-| 4 | Go Home | "Your score is off · Turn it on"; no number, review card, focus card or areas | |
+| 4 | Go Home | "Your score is off · Turn it on"; no number, review card, focus card or areas. Today's Sleep and Steps rows are hidden; the check-in row and "Snap or say a meal" stay; the Family tab is still there | |
 | 5 | Open a check-in | The check-in still works; no Alcohol, Food or Smoke-free scoring shown | |
 | 6 | Swipe the app away and reopen | Still off | |
 
@@ -1257,18 +1261,18 @@ Coverage: what Me has in this build (Need help, How your score works, Privacy an
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Home → "Your score is off · Turn it on" | "Your health data belongs to you" with the unticked box | |
-| 2 | Tap "Agree and continue" without ticking | "Tick the box to continue." (`aiConsent.tickBoxError`). Checked in code: Home's "Turn it on" opens `/health-consent` → `HealthConsentView`, which uses `aiConsent.tickBoxError` (`HealthConsentView.tsx:48`). "Tick the box to connect Health." is `onboarding.consent.tickBoxError`, shown only on onboarding screen 3 (`ConsentStep.tsx:154`, MT-ONB-04) | |
+| 2 | Tap "Agree and continue" without ticking | "Tick the box to continue." (`aiConsent.tickBoxError`); ruled acceptable here (Dr. Fatima). Home's "Turn it on" opens `/health-consent` → `HealthConsentView` (`HealthConsentView.tsx:48`); "Tick the box to connect Health." is `onboarding.consent.tickBoxError`, onboarding screen 3 only (MT-ONB-04). When MF-14 lands the key becomes `healthConsent.tickBoxError` with the same English: only the key name changes | |
 | 3 | Tick and agree | Home shows the score (or the building state) again, from the answers saved before; AI reading is not turned on (consent ruling 3) | |
 
-#### MT-ME-04 · AI reading in a build without AI · **P1**
+#### MT-ME-04 · AI reading in a build without AI · **P0**
 
 | Source | Preconditions and test data | Variants | Maestro |
 |---|---|---|---|
-| Snap-confirm 15.4; consent ruling 3; MF-07 and the G-02 ruling | Take-home APK, health information on. Steps 2-4: in-room build with the fake AI | AZ, JA | Partly: `snap-ai-consent.yaml` (in-room build) |
+| Snap-confirm 15.4; consent ruling 3; MF-07 and the G-02 ruling | Take-home APK, health information on. Steps 2-4: in-room build with the fake AI; those steps alone are P1 | AZ, JA | Partly: `snap-ai-consent.yaml` (in-room build) |
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Me → Privacy and data | No offer to turn on AI reading: no row that opens the AI consent, no raw `{AI_VENDOR_NAME}`. Until the fix: Fail, known MF-07 (today "AI reading of photos and voice" shows "Meal photos, voice and lab reports are read by {AI_VENDOR_NAME}." and opens the consent) | |
+| 1 | Me → Privacy and data | No offer to turn on AI reading: no row that opens the AI consent, no raw `{AI_VENDOR_NAME}` (this step is P0) | |
 | 2 | In-room build: tap "AI reading of photos and voice" | The AI consent screen; agreeing sets the row to "On" | |
 | 3 | In-room build: tap it again | "Turn off AI reading?" with "Photos, voice and lab reports won't be sent for reading. What you've already saved stays. You can still choose foods and type numbers." and "Turn off" / "Keep on" (`me.privacy.aiOff.*`) | |
 | 4 | In-room build: tap "Turn off" | The row says "Off" | |
@@ -1418,7 +1422,7 @@ Coverage: Export my data; Delete my health information (health on, health off, c
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Delete my health information | Done | |
-| 2 | Open the Activity area | Activity is **not** scored on steps. It shows the gap with the wheelchair question until it is answered again (other-screens.md, "Wheelchair answer after deleting"). Until the fix: Fail, known MF-10 (today an unanswered answer counts as "No") | |
+| 2 | Open the Activity area | Activity is **not** scored on steps. It shows the gap with the wheelchair question until it is answered again (other-screens.md, "Wheelchair answer after deleting"): once signed off by Dr. Fatima, "Do you use a wheelchair?" (`pillar.activity.wheelchair.question`) with Yes and No as equal answers, and "We ask again because this answer was deleted with your health information. Activity counts steps or pushes depending on your answer, and isn't counted until you answer." (`pillar.activity.wheelchair.line`). Until the fix: Fail, known MF-10 | |
 | 3 | Export and check the file | `wheelchair` is null, not false; birth year, sex and height are kept | |
 
 #### MT-PRIV-07 · Delete my account, phone-only · **P0**
@@ -1589,7 +1593,7 @@ Coverage: the permission at onboarding, the daily and weekly reminders, neutral 
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| 1 | Me → Notifications | The daily check-in reminder (on or off, and its time) and the weekly review reminder, as NT7 lists | |
+| 1 | Me → Notifications | The notification permission state (on, off, or not asked yet), the daily check-in reminder (on or off, and its time), the weekly review reminder, and the "Show details in notifications" toggle (decision 65; other-screens "Me tab" item 6), as NT7 lists | |
 | 2 | Change the check-in time | The next reminder comes at the new time, once | |
 | 3 | Turn the daily reminder off | No more daily reminders | |
 | 4 | Run today | **Blocked (not built)**: Me has no Notifications row (MF-02, MF-05) | |
@@ -1610,7 +1614,7 @@ Coverage: the whole app in airplane mode, coming back online, background and rot
 |---|---|---|---|
 | 1 | Open the app | Home with today's data | |
 | 2 | Do a check-in, count a focus day, open an area, open Need help, export the file | All work; no error message | |
-| 3 | Look under the greeting | No "Offline · will sync" line: nothing syncs in this build (Hirao: `showOffline: isOffline && hasBackend`). Until the fix: Fail, known MF-01 | |
+| 3 | Look under the greeting | No "Offline · will sync" line: nothing syncs in this build (`showOffline: isOffline && hasBackend`, fixed in #276) | |
 | 4 | Turn airplane mode off and use the app for a minute | No error; the check-in is there once, not doubled | |
 
 #### MT-GEN-01 · Background, return and Android back · **P1**
@@ -1744,18 +1748,20 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 
 | # | Finding | Where | Owner and ruling |
 |---|---|---|---|
-| MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Ruled (G-04):** hide it without a backend, `showOffline: isOffline && hasBackend` |
+| MF-01 | **"Offline · will sync" in a build that never syncs.** Home shows `home.offline` whenever the phone is offline (`homeState.ts` `showOffline: input.isOffline`), also in the phone-only APK | `HomeHeader.tsx:28`; MT-OFF-01 step 3 | Hirao, Sulaman. **Fixed in #276** (`homeState.ts`: `showOffline: isOffline && hasBackend`; `homeState.test.ts`). Checked on the #276 release APK, airplane mode, 11 Dec |
 | MF-02 | **Me is missing rows the spec lists:** other-screens "Me tab" items 3 (Profile: birth year, sex, height, wheelchair, typical day), 5 (hide weight numbers, phone permissions), 6 (Notifications), 7 (Connected data) and 9 (Language and units) are not in `me.tsx` | `src/app/(tabs)/me.tsx`; MT-AREA-03 step 3, MT-ME-08 step 5, MT-NOT-11 | Sulaman. **Ruled (G-01):** all five before 18 Jan, in this order: Notifications and NT6, Language, Profile with hide weight, Connected data |
 | MF-03 | **Lines that send people to Me for something Me doesn't have yet:** "Your birth year, sex, height and typical day. You can change them in Me." (`me.privacy.deleteHealth.kept.profile`); "No problem. You can add things yourself and connect later in Me." (`onboarding.consent.permissionDenied`); "Add your height in Me" (`pillar.body.bmi.gapHeight`) | en.ts; MT-PRIV-03 step 2, MT-ONB-05 | Halimat, Seima. **Ruled (Dr. Fatima) for `kept.profile`:** drop "You can change them in Me." until the Profile row exists. The other two lines: open, true once MF-02 lands |
 | MF-04 | **Reminder copy: stories vs code.** NT1 says "Your 20-second check-in is ready"; `en.ts` has "Your check-in is ready when you are." (`notifications.checkIn.body`). NT6's rhythm line differs from `onboarding.rhythm.notificationsPrimer`, and today's "At most 1 gentle reminder a day" is untrue on review day | stories/notifications.md NT1, NT6; en.ts; MT-ONB-17, MT-NOT-03 | **Ruled (G-05):** `en.ts` reminder text is right; NT1 and NT6 are stale, Kataoka fixes the stories. The rhythm line becomes "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (T-RS7); until it lands, Fail, known RF-10 |
 | MF-05 | **NT6's "Turn on reminders?" card and NT7 (Me → Notifications) are not built**; no keys for them in `en.ts`. Someone who says no to the prompt has no way back in the app | NT6, NT7; MT-NOT-10, MT-NOT-11 (Blocked) | Sulaman, Halimat. In scope first under G-01 |
 | MF-06 | **F15 test plan DA1 quotes an old title** ("Delete everything?"); the screen says "Delete your account?" (`me.privacy.deleteAccount.title`) | f15-test-plan.md DA1 | Malik, own plan |
-| MF-07 | **Snap asks for consent in a build with no AI.** In the take-home APK, "Take a photo" shows the health consent (if off) and the AI consent with raw `{AI_VENDOR_NAME}` and records a consent (version 0.x) before saying AI isn't ready (`useSnapFlow.ts`: consent is checked before the backend). Me also offers AI reading | `useSnapFlow.ts:300-330`; MT-SNAP-01, 02, MT-ME-01, 04 | Hirao, Sulaman. **Ruled (G-02):** check "AI available" before any consent; fix before Monday |
+| MF-07 | **Snap asks for consent in a build with no AI.** In the take-home APK, "Take a photo" shows the health consent (if off) and the AI consent with raw `{AI_VENDOR_NAME}` and records a consent (version 0.x) before saying AI isn't ready (`useSnapFlow.ts`: consent is checked before the backend). Me also offers AI reading | `useSnapFlow.ts:300-330`; MT-SNAP-01, 02, MT-ME-01, 04 | Hirao, Sulaman. **Fixed in #276** (`snap.test.tsx:203`, `aiConsentScreens.test.tsx:40`). Checked on the #276 release APK, 11 Dec. Follow-on: the offline buttons (G-13) |
 | MF-08 | **The Save screen's sign-in buttons silently finish onboarding** under "So it's safe if you change or lose your phone." and "Your data is stored in the EU and encrypted." (RF-09). Nothing is saved anywhere but the phone | `SaveStep.tsx`; `onboardingServices.ts:155`; MT-ONB-18 | Sulaman, Halimat. **Ruled (G-03):** fixed in code before the next phone-only handout; for Monday, a line in the test script only |
 | MF-09 | Self-harm SF3: whether the onboarding "why" text is stored and exported when it matched | self-harm plan SF3; MT-SAFE-04 | **Closed. Ruled: SF3, 4 Dec** (the text is kept as typed, `reasonOther`; nothing records the sheet) |
 | MF-10 | **An unanswered wheelchair answer is scored as "No".** `wheelchair === true` turns `null` into `false` in `AreaDetailScreen.tsx:120` (also `:215`, `:231`), `firstScore.ts:73`, `useFirstScore.ts:49` and `useFocusOffer.ts:17`. After "Delete my health information" a wheelchair user is scored on steps. There is no Activity key for the wheelchair question yet. A wheelchair answer skipped at onboarding may hit the same default | MT-PRIV-06 step 2 | Hirao, Gunduz; Halimat for the wording. **Beta blocker** (Dr. Fatima) |
 | MF-11 | **The T7 language button on screen 1 is not in `WelcomeStep.tsx`.** It matters most for Azerbaijani users on iPhone (no Azerbaijani system language) | `components/OnboardingSteps/WelcomeStep.tsx`; MT-ONB-19 (Blocked) | Sulaman; second under G-01 |
-| MF-12 | **WR6 story vs `en.ts`:** the story asks "How many people could you call in a crisis?"; `en.ts` has "How many people could you count on if you had a problem?" (`weeklyReview.quarterly.closePeople`). MT-WR-09 quotes `en.ts` | stories/weekly-review.md WR6 | Kataoka (story), Halimat |
+| MF-12 | **WR6 story vs `en.ts`:** the story asks "How many people could you call in a crisis?"; `en.ts` has "How many people could you count on if you had a problem?" (`weeklyReview.quarterly.closePeople`). MT-WR-09 quotes `en.ts` | stories/weekly-review.md WR6 | Kataoka (story), Halimat. **Ruled:** `en.ts` is right ("How many people could you count on if you had a problem?", Dr. Fatima's F4 wording, RF-12); Kataoka updates WR6 and PRD F1. Still open: scoring spec 6.7 says this question is asked every 6 months, WR6 asks it quarterly; Hirao and Halimat to agree |
+| MF-13 | **"Choose foods instead" opens the check-in at the top, not at the Food card** (snap-confirm 2, lines 40 and 430; daily-check-in line 230). Seen on the #276 release APK: it opens on "Last night" | MT-SNAP-01 step 4, MT-CHK-10 step 2 | Sulaman (Halimat) |
+| MF-14 | **`HealthConsentView` borrows the AI consent's keys** `aiConsent.tickBoxError` and `aiConsent.agree`. Split them into `healthConsent.tickBoxError` and `healthConsent.agree` with the same English. P2 | `HealthConsentView.tsx:48`, `:59`; MT-ME-03 step 2 | Sulaman (Halimat) |
 
 ## 18. Traceability
 
@@ -1769,19 +1775,19 @@ Code and spec disagree, or the build says something that is not true for it. Cas
 | MT-CHK | 3 | 8 | 0 | 11 |
 | MT-AREA | 1 | 5 | 0 | 6 |
 | MT-SCORE | 1 | 1 | 0 | 2 |
-| MT-WR | 1 | 6 | 2 | 9 |
+| MT-WR | 1 | 7 | 1 | 9 |
 | MT-FOC | 1 | 3 | 0 | 4 |
 | MT-QP | 3 | 3 | 0 | 6 |
 | MT-HELP | 8 | 1 | 0 | 9 |
 | MT-SAFE | 4 | 0 | 0 | 4 |
 | MT-SNAP | 2 | 1 | 0 | 3 |
-| MT-ME | 4 | 4 | 1 | 9 |
+| MT-ME | 5 | 3 | 1 | 9 |
 | MT-PRIV | 6 | 2 | 1 | 9 |
 | MT-NOT | 2 | 8 | 1 | 11 |
 | MT-OFF | 1 | 0 | 0 | 1 |
 | MT-GEN | 0 | 2 | 0 | 2 |
 | MT-BE | 5 | 3 | 0 | 8 |
-| **All** | **54** | **63** | **8** | **125** |
+| **All** | **55** | **63** | **7** | **125** |
 
 ### 18.2 Stories and areas to cases
 
@@ -1792,7 +1798,7 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | PRD F1 Onboarding | MT-ONB-01 to 20 (19 Blocked, not built), MT-SAFE-01 to 04 |
 | PRD F2 Home | MT-HOME-01 to 07 |
 | PRD F3 Daily check-in | MT-CHK-01 to 11 |
-| PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready); MT-BE-08 (fake AI) |
+| PRD F4 Photo and voice logging | MT-SNAP-01 to 03 (not ready), MT-CHK-10, MT-ME-04; MT-BE-08 (fake AI) |
 | PRD F5 Weekly review and focus | MT-WR-01 to 09, MT-FOC-01 to 04, MT-AREA-04 |
 | PRD F6 Health data import | MT-ONB-01, 05, 06, 20; MT-HOME-04; MT-CHK-01 step 2 |
 | PRD F7 Health numbers | **none**: not built; only MT-AREA-06 step 4 (the area page) |
@@ -1823,8 +1829,8 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | WR2 See my week | MT-WR-01 |
 | WR3 One personal insight (Plus) | **none**: needs the paywall; only the teaser line in MT-WR-01 step 2 |
 | WR4 Answer this week's questions | MT-WR-01, 04, 05 |
-| WR5 Monthly questions (WHO-5 and weight) | MT-WR-08 (weight, in-room debug build); **WHO-5: none**, off until the licence |
-| WR6 Quarterly questions | MT-WR-09 (P2, due before the 15 Feb store submission) |
+| WR5 Monthly questions (WHO-5 and weight) | MT-WR-08 (weight, in-room debug build; Blocked until the `monthlyReviewDue` seed exists); **WHO-5: none**, off until the licence |
+| WR6 Quarterly questions | MT-WR-09 (P1, due before the 15 Feb store submission) |
 | WR7 Choose next week's focus | MT-WR-01, 06, MT-AREA-04 |
 | WR8 Stop and come back, or skip it | MT-WR-02, 07 |
 | WR9 First review | MT-WR-03 |
@@ -1841,16 +1847,16 @@ Story or area → cases. **Bold "none"** = no case runs in the take-home build; 
 | # | Question or gap | For | Status |
 |---|---|---|---|
 | G-01 | Me's missing rows (MF-02) | Kataoka | **Ruled:** all five in scope before 18 Jan, in this order: Notifications and NT6, then Language, then Profile with hide weight, then Connected data |
-| G-02 | Snap and consent in a build without AI (MF-07) | Dr. Fatima, Hirao | **Ruled:** Snap checks "AI available" before consent; the fix comes before Monday |
+| G-02 | Snap and consent in a build without AI (MF-07) | Dr. Fatima, Hirao | **Ruled and fixed in #276:** Snap checks "AI available" before consent. Dr. Fatima preferred, but did not require, a fix before Monday |
 | G-03 | Save screen sign-in buttons in the phone-only build (MF-08) | Kataoka, Dr. Fatima | **Ruled:** fixed in code before the next phone-only handout; for Monday, a script line only |
 | G-04 | "Offline · will sync" without sync (MF-01) | Hirao, Halimat | **Ruled:** hide the line when there is no backend |
 | G-05 | Reminder copy, NT1 vs `en.ts` (MF-04) | Kataoka, Dr. Fatima | **Ruled:** `en.ts` is right; NT1 and NT6 are stale (Kataoka fixes the stories) |
 | G-06 | SF3: is the onboarding "why" text stored and exported when it matched? | Dr. Fatima | **Closed. Ruled: SF3, 4 Dec** (MT-SAFE-04) |
-| G-07 | Monthly, quarterly and skipped reviews need weeks of clock moves | Hirao, Kataoka | **Ruled:** WR8 skip on the release APK on the emulator with the clock moved one week (MT-WR-07); WR5 weight once on the in-room debug build with `debug/seed-home` before 18 Jan (MT-WR-08); WR6 before the 15 Feb store submission (MT-WR-09) |
-| G-08 | The "Choose a time" picker past 23:30 (MT-ONB-17 step 3): wrap to 00:00 or stop? No spec line | Halimat | Open |
-| G-09 | What Activity shows after a health delete while the wheelchair answer is unanswered (MT-PRIV-06) | Halimat, Dr. Fatima | **Ruled:** not scored on steps; shows the gap with the wheelchair question until answered (other-screens.md, "Wheelchair answer after deleting"). Code differs: MF-10 |
+| G-07 | Monthly, quarterly and skipped reviews need weeks of clock moves | Hirao, Kataoka | **Ruled:** WR8 skip on the release APK on the emulator with the clock moved one week (MT-WR-07). WR5 weight: once on the in-room debug build bundled with `EXPO_PUBLIC_E2E_SEED=1`, after Sulaman and Malik add a `monthlyReviewDue` seed scenario with a hide-weight variant, before 18 Jan; MT-WR-08 is Blocked until then (Hirao). WR6 before the 15 Feb store submission (MT-WR-09, P1 with its due date) |
+| G-08 | The "Choose a time" picker past 23:30 (MT-ONB-17 step 3): wrap to 00:00 or stop? No spec line | Halimat | **Closed. Ruled (Halimat): stop.** At 23:30 "More" no longer changes the time; from 00:00 "Less" no longer changes it (MT-ONB-17 step 3) |
+| G-09 | What Activity shows after a health delete while the wheelchair answer is unanswered (MT-PRIV-06) | Halimat, Dr. Fatima | **Ruled:** not scored on steps; shows the gap with the wheelchair question until answered (other-screens.md, "Wheelchair answer after deleting"). Halimat drafted `pillar.activity.wheelchair.question` and `pillar.activity.wheelchair.line` (Yes and No as equal answers), pending Dr. Fatima's sign-off. Code differs: MF-10 |
 | G-10 | Android per-app language: does the APK declare its locales so Android 13+ lists To-the-100 (MT-ME-08 step 4)? | Sulaman | Open |
 | G-11 | Moving the phone clock on team phones | Hirao | **Ruled:** emulator or a spare test phone only, never a tester's daily phone |
 | G-12 | iPhone: every case here is Android. iOS variants (VoiceOver, Apple Health, Face ID) are added when the iPhone build exists | Malik | Open |
-| G-13 | Snap offline in a build without AI: should it show the "not ready" line or the "need internet" line (MT-SNAP-03)? Internet would not help in this build | Hirao, Halimat | Open |
-| G-14 | No priority means "before the store but not the beta". MT-WR-09 is P2 with a due date; should 0.3 get a store-only level? | Kataoka | Open |
+| G-13 | Snap offline in a build without AI: should it show the "not ready" line or the "need internet" line (MT-SNAP-03)? Internet would not help in this build | Hirao, Halimat | **Closed. Ruled (Halimat, Hirao, Dr. Fatima):** a build without AI never says "need internet": the unavailable line, never `snap.offline.line`, no "Needs internet" on the buttons. Fix: `SnapScreen` passes `isOffline && services.isAvailable` to `ChooseView` (Sulaman). MT-SNAP-03 records "Fail, known G-13" until then |
+| G-14 | No priority means "before the store but not the beta". MT-WR-09 is P2 with a due date; should 0.3 get a store-only level? | Kataoka | **Closed. Ruled (Kataoka): no new level.** A P1 case no beta tester can reach carries its own due date, no later than 15 Feb (section 0.3); MT-WR-09 is P1 |

@@ -104,7 +104,7 @@ Pass: the app opens on the first onboarding screen, not a red error screen and n
 For build B, start Metro first (`npx expo start --dev-client --port 8081`, then `adb reverse tcp:8081 tcp:8081`) and open the app from the dev launcher.
 
 > **Warning: build B on a tester's phone.**
-> - Build B has the same app ID (`com.tothe100.app`) and the same debug key as build A, so installing it on a tester's phone **replaces** their release APK. After the in-room session, reinstall the release APK with `adb -s <serial> install -r <path to the release APK>` (the data is kept), or use a spare phone for the session.
+> - Build B has the same app ID (`com.tothe100.app`) and the same debug key as build A, so installing it on a tester's phone **replaces** their release APK. Use a spare phone for the session where you can. If a tester's phone is used, after the session **uninstall the app first** (`adb -s <serial> uninstall com.tothe100.app`), then install the release APK fresh. Never install the release APK over build B: an AI consent given on build B's fake AI would stay stored, and the release APK has no Me row to turn it off (Dr. Fatima, #276). Uninstalling deletes everything on that phone, so run the in-room session before the tester starts using the take-home APK.
 > - `adb reverse` works only over a cable. On Wi-Fi, enter the Mac's LAN address (for example `http://192.168.1.20:8081`) in the dev launcher instead.
 
 ## 6. Put it on a team phone
