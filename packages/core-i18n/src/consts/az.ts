@@ -1557,7 +1557,7 @@ export const az: TranslationResource = {
         keptTitle: 'Nələr qalır',
         kept: {
           account: 'Hesabınız və varsa, ödənişli tarifiniz. Silmək tarifinizi ləğv etmir.',
-          profile: 'Doğum iliniz, cinsiniz, boyunuz və adi gününüz. Bunları Profil bölməsində dəyişə bilərsiniz.',
+          profile: 'Doğum iliniz, cinsiniz, boyunuz və adi gününüz',
           settings: 'Ayarlarınız, xatırlatmalarınız və sağlamlıq yoldaşlarınız',
           choices: 'Nəyə razılıq verdiyinizin və nəyi söndürdüyünüzün qeydi. Seçimlərinizə əməl etdiyimizi göstərmək üçün onu saxlayırıq.',
           healthApp: '{healthApp} tətbiqindəki hər şey. Biz yalnız öz nüsxəmizi silirik.',

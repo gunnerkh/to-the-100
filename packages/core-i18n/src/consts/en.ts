@@ -1602,7 +1602,7 @@ export const en = {
         keptTitle: 'What stays',
         kept: {
           account: "Your account, and your paid plan if you have one. Deleting doesn't cancel it.",
-          profile: 'Your birth year, sex, height and typical day. You can change them in Me.',
+          profile: 'Your birth year, sex, height and typical day',
           settings: 'Your settings, reminders and buddies',
           choices: 'A record of what you agreed to and turned off. We keep it to show we followed your choices.',
           healthApp: 'Everything in {healthApp}. We only delete our copy.',

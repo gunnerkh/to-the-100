@@ -258,7 +258,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Item | `me.privacy.deleteHealth.deleted.history` (new) | Your score history and focus history | Always |
 | Heading | `me.privacy.deleteHealth.keptTitle` (new) | What stays | Always |
 | Item | `me.privacy.deleteHealth.kept.account` (new; **changed by Dr. Fatima**: "paid plan", so it isn't read as the quit plan above) | Your account, and your paid plan if you have one. Deleting doesn't cancel it. | Always |
-| Item | `me.privacy.deleteHealth.kept.profile` (new; **changed by Dr. Fatima**: names exactly what stays) | Your birth year, sex, height and typical day. You can change them in Me. | Always |
+| Item | `me.privacy.deleteHealth.kept.profile` (new; **changed by Dr. Fatima**: names exactly what stays; MF-03: "You can change them in Me." dropped until Me has a Profile row, Dr. Fatima; no full stop as a single noun phrase, Halimat) | Your birth year, sex, height and typical day | Always |
 | Item | `me.privacy.deleteHealth.kept.settings` (new) | Your settings, reminders and buddies | Always |
 | Item | `me.privacy.deleteHealth.kept.choices` (new; **changed by Dr. Fatima**: no unconfirmed legal duty) | A record of what you agreed to and turned off. We keep it to show we followed your choices. | Always |
 | Item | `me.privacy.deleteHealth.kept.healthApp` (new) | Everything in {healthApp}. We only delete our copy. | Always |
