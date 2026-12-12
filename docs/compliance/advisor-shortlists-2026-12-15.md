@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | For founder review, Tue 15 Dec 2026. Goal: hire both advisors by **Fri 18 Dec 2026** |
+| Status | **Outreach approved by the founder on 12 Dec 2026 (decision 86):** M1, M2, P1 and the P3 Kolabtree post; P2 held. Drafts: [advisor-outreach-drafts-2026-12-15.md](advisor-outreach-drafts-2026-12-15.md). Goal: hire both advisors by **Fri 18 Dec 2026** |
 | Owner | Dr. Fatima (clinical and compliance); outreach: Kataoka; approval: founder |
 | Prepared | 12 Dec 2026, from public web sources only. Nobody on this list has been contacted |
 | Related | [advisor brief](advisor-brief.md) (roles 2, deliverables 5, budget 6.3), [decisions log](../product/decisions-log.md) rows 38 and 70, [need help 5.2](../design/need-help.md#52-verifying-the-two-azerbaijani-candidates), [review findings RF-04](../process/review-findings-2026-12-05.md) |
