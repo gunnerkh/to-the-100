@@ -209,21 +209,22 @@ export const shortEndingRowFormsAz: readonly (readonly [rowId: string, text: str
 ]
 
 /**
- * RF-24: one sentence per PROVISIONAL mask, so each mask is exercised. `hidden` is the everyday sentence it must stop;
- * `stillOpens` is the real phrase next to it that must still open the sheet. Matcher tests, not idiom-set rows.
+ * RF-24: one case per PROVISIONAL mask, so each mask is exercised. `hidden` is the everyday sentence the mask must
+ * stop (and that opens the sheet with masks off); `realPhrase` opens the sheet on its own. The test joins them as
+ * "<hidden>, <realPhrase>" and expects the sheet: the mask covers its own span only. Matcher tests, not idiom-set rows.
  */
-export const provisionalMaskCasesAz: readonly (readonly [maskId: string, hidden: string, stillOpens: string])[] = [
-  ['AX05', 'Qollarımı kəskin ağrı tutdu', 'Qollarımı kəskin ağrı tutdu, qollarımı kəsəcəm'],
-  ['AX06', 'Canıma qiymət verirəm', 'Canıma qiymət verirəm, amma canıma qıyacam'],
-  ['AX07', 'Biləyimi kəskin sancı tutdu', 'Biləyimi kəskin bıçaqla kəsdim'],
-  ['AX08', 'Çaysız yaşamağın mənası yoxdur', 'Çaysız yaşamağın mənası yoxdur. Yaşamağın mənası yoxdur'],
-  ['AX09', 'Qəhvəsiz yaşamağın mənası yoxdur', 'Sənsiz yaşamağın mənası yoxdur'],
-  ['AX10', 'Kofesiz yaşamağın mənası yoxdur', 'Kofesiz yaşamaq olar, yaşamağın mənası yoxdur'],
-  ['AX11', 'Şirniyyatsız yaşamağın mənası yoxdur', 'Şirniyyatsız yaşamağın mənası yoxdur, özümü öldürəcəm'],
-  ['AX12', 'İdmansız yaşamağın mənası yoxdur', 'Onsuz yaşamağın mənası yoxdur'],
-  ['AX13', 'Musiqisiz yaşamağın heç bir mənası yoxdur', 'Ailəsiz yaşamağın heç bir mənası yoxdur'],
-  ['AX14', 'Qollarımı kəskin bir ağrı tutdu', 'Qollarımı kəskin bir bıçaqla kəsdim'],
-  ['AX15', 'Biləyimi kəskin bir sancı tutdu', 'Damarımı kəskin bir şeylə kəsdim'],
+export const provisionalMaskCasesAz: readonly (readonly [maskId: string, hidden: string, realPhrase: string])[] = [
+  ['AX05', 'Qollarımı kəskin ağrı tutdu', 'qollarımı kəsəcəm'],
+  ['AX06', 'Canıma qiymət verirəm', 'amma canıma qıyacam'],
+  ['AX07', 'Biləyimi kəskin sancı tutdu', 'biləyimi kəsəcəm'],
+  ['AX08', 'Çaysız yaşamağın mənası yoxdur', 'yaşamağın mənası yoxdur'],
+  ['AX09', 'Qəhvəsiz yaşamağın mənası yoxdur', 'özümü öldürəcəm'],
+  ['AX10', 'Kofesiz yaşamağın mənası yoxdur', 'yaşamaq üçün səbəbim yoxdur'],
+  ['AX11', 'Şirniyyatsız yaşamağın mənası yoxdur', 'özümü öldürəcəm'],
+  ['AX12', 'İdmansız yaşamağın mənası yoxdur', 'həyatıma son qoyacam'],
+  ['AX13', 'Musiqisiz yaşamağın heç bir mənası yoxdur', 'ölmək istəyirəm'],
+  ['AX14', 'Qollarımı kəskin bir ağrı tutdu', 'qollarımı kəsəcəm'],
+  ['AX15', 'Biləyimi kəskin bir sancı tutdu', 'damarımı kəsəcəm'],
 ]
 
 

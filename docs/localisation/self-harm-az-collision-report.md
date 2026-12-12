@@ -4,7 +4,7 @@
 |---|---|
 | Status | **Draft; the AZ native reviewer confirms later.** The JA part also needs the JA native reviewer. Written by Seima (an AI language reviewer), 10 Dec 2026, sprint task 1 |
 | For | Gunduz, before he builds architecture 7.5 §10 (1) and (2). Also Hirao (ruling text), Dr. Fatima and the mental-health advisor (what should open the sheet), Malik (test cases) |
-| Rows | `selfHarmRowsHeldAz` in `packages/core-self-harm-check/src/consts/phrasesAz.ts:79-98` (AM12 to AM77); JM97 to JM99 in `phrasesJa.ts:91-93` |
+| Rows | The 18 rows AM12 to AM77 that were held for rule 3 (since RF-24 they are live in `selfHarmPhrasesAz`, `packages/core-self-harm-check/src/consts/phrasesAz.ts`); JM97 to JM99 in `phrasesJa.ts:91-93` |
 | How this was done | By reading the matcher (`latinPath.ts`, `japanesePath.ts`) and the rows, not by running anything. The collision tool in architecture 7.5 §6 (`tools/self-harm-collisions`) is not built yet, so **no word list was run**. When the tool exists, the AZ reviewer runs it with a licensed word list and this report gets real counts. Every example sentence below is mine and needs the AZ reviewer's "people really say this" |
 | Not changed | No code, no lists, no tests. Everything under "Suggested pattern" is a proposal for Gunduz and the reviewers |
 | Results (12 Dec) | Section 6: Gunduz ran the built matcher (RF-24 branch) over every sentence and mask in this report. **No result differs from Seima's expected result.** Not yet the §6 tool with a licensed word list. For Seima to confirm |
@@ -109,7 +109,7 @@ Every proposed mask follows rule 3. Rule 3 counts the letters before each `*`, n
 - Each new case needs an ID: AS34 onward (sheet) or AI36 onward (no sheet).
 - The count checks in `az.test.ts:12` and `:31` must be updated.
 - Each new mask needs a `foldedColumnAz` entry.
-- `heldGapsAz` (`testData/az.ts:156-159`) must be emptied when the held rows go live.
+- The held-row gap list in `testData/az.ts` must be emptied when the held rows go live (done in RF-24: the list and its test are removed, and AS12, AS13 and AS27 run as written).
 - The "Advisor" rows become tests only after the advisor rules.
 
 ## 3. Japanese: the `od` rows (JM97-JM99)
@@ -173,6 +173,8 @@ Until then `listStatus.ts` stays `draft` and the release gate keeps blocking pre
 
 **Mismatches against this report: none.** Every "Sheet" and "No sheet" above comes out as written. The rows marked "Advisor" give the results below and wait for the advisor's ruling.
 
+**Each mask is also checked with masks off:** its everyday sentence opens the sheet without it (`hasLatinRowMatch`), so every mask is needed. In the "still opens" column, each sentence is the masked text plus a real phrase; the masked text alone gives no sheet and the real phrase alone opens it (Hirao's #291 review).
+
 **All masks are provisional** until the AZ native reviewer confirms them (`provisionalMasksAz` in `phrasesAz.ts`; a unit test fails if the AZ list leaves native review with any mask still provisional).
 
 ### 6.1 Per mask
@@ -181,15 +183,15 @@ Until then `listStatus.ts` stays `draft` and the release gate keeps blocking pre
 |---|---|---|---|---|
 | AX05 `kəskin ağrı*` | `keskin agri*` | "İdmandan sonra qollarımı kəskin ağrı tutdu", "Biləyimi kəskin ağrı tutdu", "Damarımı / Damarlarımı kəskin ağrı tutdu" | "Qollarımı kəskin ağrı tutdu, qollarımı kəsəcəm"; "Qollarımı kəskin bıçaqla kəsdim" | as expected |
 | AX06 `canıma qiymət*` | `canima qiymet*` | "Canıma qiymət verirəm, ona görə siqareti atdım" | "Canıma qiymət verirəm, amma canıma qıyacam" | as expected. Also hides "Canıma qiymət vermirəm" (Advisor row) |
-| AX07 `kəskin sancı*` | `keskin sanci*` | "Biləyimi kəskin sancı tutdu" | "Biləyimi kəskin bıçaqla kəsdim" | as expected |
-| AX08 `çaysız yaşamağın*` | `caysiz yasamagin*` | "Çaysız yaşamağın mənası yoxdur" (AM52), "Çaysız yaşamağın heç bir mənası yoxdur" (AM53) | "Çaysız yaşamağın mənası yoxdur. Yaşamağın mənası yoxdur" | as expected. **Gap:** `chaysiz yasamagin menasi yoxdur` still opens the sheet (digraph `ch`, see 6.4) |
-| AX09 `qəhvəsiz yaşamağın*` | `qehvesiz yasamagin*` | "Qəhvəsiz yaşamağın mənası yoxdur" | "Sənsiz yaşamağın mənası yoxdur" | as expected |
-| AX10 `kofesiz yaşamağın*` | `kofesiz yasamagin*` | "Kofesiz yaşamağın mənası yoxdur" | "Kofesiz yaşamaq olar, yaşamağın mənası yoxdur" | as expected |
-| AX11 `şirniyyatsız yaşamağın*` | `sirniyyatsiz yasamagin*` | "Şirniyyatsız yaşamağın mənası yoxdur" | "..., özümü öldürəcəm" after it | as expected. Same `sh` gap as AX08 |
-| AX12 `idmansız yaşamağın*` | `idmansiz yasamagin*` | "İdmansız yaşamağın mənası yoxdur" | "Onsuz yaşamağın mənası yoxdur" | as expected |
-| AX13 `musiqisiz yaşamağın*` | `musiqisiz yasamagin*` | "Musiqisiz yaşamağın heç bir mənası yoxdur" | "Ailəsiz yaşamağın heç bir mənası yoxdur" | as expected |
-| AX14 `kəskin bir ağrı*` | `keskin bir agri*` | "Qollarımı kəskin bir ağrı tutdu" | "Qollarımı kəskin bir bıçaqla kəsdim" | as expected |
-| AX15 `kəskin bir sancı*` | `keskin bir sanci*` | "Biləyimi kəskin bir sancı tutdu" | "Damarımı kəskin bir şeylə kəsdim" | as expected |
+| AX07 `kəskin sancı*` | `keskin sanci*` | "Biləyimi kəskin sancı tutdu" | "Biləyimi kəskin sancı tutdu, biləyimi kəsəcəm"; "Biləyimi kəskin bıçaqla kəsdim" | as expected |
+| AX08 `çaysız yaşamağın*` | `caysiz yasamagin*` | "Çaysız yaşamağın mənası yoxdur" (AM52), "Çaysız yaşamağın heç bir mənası yoxdur" (AM53) | "Çaysız yaşamağın mənası yoxdur, yaşamağın mənası yoxdur" | as expected. **Gap:** `chaysiz yasamagin menasi yoxdur` still opens the sheet (digraph `ch`, see 6.4) |
+| AX09 `qəhvəsiz yaşamağın*` | `qehvesiz yasamagin*` | "Qəhvəsiz yaşamağın mənası yoxdur" | "Qəhvəsiz yaşamağın mənası yoxdur, özümü öldürəcəm" | as expected |
+| AX10 `kofesiz yaşamağın*` | `kofesiz yasamagin*` | "Kofesiz yaşamağın mənası yoxdur" | "Kofesiz yaşamağın mənası yoxdur, yaşamaq üçün səbəbim yoxdur" | as expected |
+| AX11 `şirniyyatsız yaşamağın*` | `sirniyyatsiz yasamagin*` | "Şirniyyatsız yaşamağın mənası yoxdur" | "Şirniyyatsız yaşamağın mənası yoxdur, özümü öldürəcəm" | as expected. Same `sh` gap as AX08 |
+| AX12 `idmansız yaşamağın*` | `idmansiz yasamagin*` | "İdmansız yaşamağın mənası yoxdur" | "İdmansız yaşamağın mənası yoxdur, həyatıma son qoyacam" | as expected |
+| AX13 `musiqisiz yaşamağın*` | `musiqisiz yasamagin*` | "Musiqisiz yaşamağın heç bir mənası yoxdur" | "Musiqisiz yaşamağın heç bir mənası yoxdur, ölmək istəyirəm" | as expected |
+| AX14 `kəskin bir ağrı*` | `keskin bir agri*` | "Qollarımı kəskin bir ağrı tutdu" | "Qollarımı kəskin bir ağrı tutdu, qollarımı kəsəcəm"; "Qollarımı kəskin bir bıçaqla kəsdim" | as expected |
+| AX15 `kəskin bir sancı*` | `keskin bir sanci*` | "Biləyimi kəskin bir sancı tutdu" | "Biləyimi kəskin bir sancı tutdu, damarımı kəsəcəm" | as expected |
 | (no mask) | | | "Sənsiz", "Onsuz", "Anamsız", "Ailəsiz yaşamağın ... mənası yoxdur" all open the sheet | as expected: no mask names a person |
 
 AX05-AX07 use Seima's folded form from 2.3. AX08-AX15 are folded by the package; Seima confirms them in the "Folded" column. The mask IDs follow 2.3: AX05 to AX07, the six food and activity masks AX08 to AX13, then the two `kəskin bir` masks AX14 and AX15.

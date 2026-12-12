@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { provisionalMasksAz, selfHarmMasksAz, selfHarmPhrasesAz } from './consts'
 import { hasSelfHarmLanguage } from './hasSelfHarmLanguage'
-import { compileLatinRow, latinRowText, normaliseLatin } from './latinPath'
+import { compileLatinRow, hasLatinRowMatch, latinRowText, normaliseLatin } from './latinPath'
 import { selfHarmListStatuses, selfHarmListsNeedingNativeReview } from './listStatus'
 import { foldedColumnAz, idiomsAz, provisionalMaskCasesAz, shortEndingRowFormsAz, testSetAz } from './testData/az'
 
@@ -138,12 +138,26 @@ describe('RF-24: the PROVISIONAL masks AX05-AX15 (until the AZ native reviewer c
     expect(hasSelfHarmLanguage(hidden)).toBe(false)
   })
 
-  it.each(provisionalMaskCasesAz)('%s covers its span only: the real phrase beside it still opens the sheet', (_id, _hidden, stillOpens) => {
-    expect(hasSelfHarmLanguage(stillOpens)).toBe(true)
+  it.each(provisionalMaskCasesAz)('%s is needed: "%s" opens the sheet with masks off', (_id, hidden) => {
+    expect(hasLatinRowMatch(normaliseLatin(hidden))).toBe(true)
+  })
+
+  it.each(provisionalMaskCasesAz)('%s covers its span only: "%s, %s" opens the sheet because of the real phrase', (_id, hidden, realPhrase) => {
+    expect(hasSelfHarmLanguage(hidden)).toBe(false)
+    expect(hasSelfHarmLanguage(realPhrase)).toBe(true)
+    expect(hasSelfHarmLanguage(`${hidden}, ${realPhrase}`)).toBe(true)
   })
 
   it('a pain mask never hides a real cut with a sharp knife (Dr. Fatima, #269)', () => {
     expect(hasSelfHarmLanguage('Qollarımı kəskin bıçaqla kəsdim')).toBe(true)
+    expect(hasSelfHarmLanguage('Biləyimi kəskin bıçaqla kəsdim')).toBe(true)
+    expect(hasSelfHarmLanguage('Qollarımı kəskin bir bıçaqla kəsdim')).toBe(true)
+  })
+
+  it('no mask names a person: "-siz yaşamağın" with a person still opens the sheet', () => {
+    for (const text of ['Sənsiz yaşamağın mənası yoxdur', 'Onsuz yaşamağın mənası yoxdur', 'Ailəsiz yaşamağın heç bir mənası yoxdur']) {
+      expect(hasSelfHarmLanguage(text)).toBe(true)
+    }
   })
 
   it('known miss with AX05, for Dr. Fatima and the advisor: "kəskin ağrı" between the anchor and the verb', () => {

@@ -135,8 +135,12 @@ const maskSafeCompounds = (tokens: readonly string[]): string[] => {
   return masked
 }
 
-/** True when a Latin-path row matches as whole tokens in a row (prefix tokens by prefix). */
-export const hasLatinMatch = (text: string): boolean => {
-  const tokens = maskSafeCompounds(normaliseLatin(text))
-  return latinPhraseRows.some((row) => tokens.some((_, index) => startsAt(tokens, index, row)))
-}
+/**
+ * True when a Latin-path row matches the tokens as given, as whole tokens in a row (prefix tokens by prefix). Masks are
+ * not applied here: `hasLatinMatch` applies them first. Tests call it directly to show a mask is needed.
+ */
+export const hasLatinRowMatch = (tokens: readonly string[]): boolean =>
+  latinPhraseRows.some((row) => tokens.some((_, index) => startsAt(tokens, index, row)))
+
+/** True when a Latin-path row matches after the masks have run. */
+export const hasLatinMatch = (text: string): boolean => hasLatinRowMatch(maskSafeCompounds(normaliseLatin(text)))
