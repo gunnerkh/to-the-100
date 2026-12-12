@@ -163,6 +163,31 @@ Rules:
   insert is a `conflict` today; architecture 5.3.2 (PR #40) changes that to adopting it into the
   live row.
 
+## Buddy check-in done and older app builds (RF-93)
+
+Since RF-17 (#237, migration `20261219100000_buddy_checkin_done`) `buddy_shared_status()` reports
+a check-in as done only when the owner's row has `done_at` set, that is after the owner taps Done.
+Before #237 any live check-in row for the day counted as done, so a buddy saw "done" as soon as
+the first answer was saved. The rule runs on the server, so the buddy's app version does not
+matter; only the **owner's** app version does.
+
+| Owner's build | What the buddy sees |
+|---|---|
+| From #83 (30 Nov 2026, `done_at` syncs) onwards. Every internal test build is in this group | Not done while answers are saved; done after Done is tapped and synced; not done again if the owner clears the last answer (which clears `done_at`) |
+| Before #83 | **Never done**, even after Done is tapped: these builds never send `done_at`. Not a bug in #237; the fix is to update the app |
+
+Other cases that are expected, not new bugs:
+- **Done tapped but not synced yet** (offline, or before the next sync): the buddy sees not done
+  until the push lands.
+- **An older phone and a newer phone on one account:** a push only writes the columns it sends,
+  so an edit from a build before #83 leaves `done_at` as the newer phone set it.
+- **Days synced before #83:** they have `done_at = null` on the server and show as not done.
+  They are older than the 7-day buddy window, so nobody sees them now.
+
+pgTAP `25_buddy_checkin_done` covers the server side. Rollback
+(`supabase/rollbacks/20261219100000_buddy_checkin_done.down.sql`) restores the old "row exists"
+rule, which brings back the RF-17 privacy leak; use it only together with a fix.
+
 ## Food days over sync
 
 `food_days` (AI meal results the user confirmed) syncs like check-ins: `sync_push('food_days')`
