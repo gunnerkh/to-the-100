@@ -211,7 +211,7 @@ env:
     text: 'Turn off use of your health information\?'
 - assertVisible:
     id: me.healthOff.aiLine
-    text: 'AI reading of photos and voice will turn off too\.'
+    text: 'AI reading of photos and text will turn off too\.'
 - takeScreenshot: snap-consent-03-health-off-${LANGUAGE}
 - tapOn:
     id: me.healthOff.confirm

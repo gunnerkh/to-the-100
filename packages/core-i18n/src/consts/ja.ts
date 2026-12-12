@@ -1494,8 +1494,11 @@ export const ja: TranslationResource = {
   me: {
     privacy: {
       title: 'プライバシーとデータ',
-      aiReading: 'AIによる写真・音声の読み取り',
-      aiReadingHelper: '食事の写真・音声・検査結果の用紙は、{AI_VENDOR_NAME}が読み取ります。',
+      // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 rows 9-10, LEGAL).
+      // 「テキスト」, never 「音声」: no audio is sent. The row name is repeated in `healthOff.aiLine` (G91).
+      aiReading: 'AIによる写真・テキストの読み取り',
+      aiReadingHelper:
+        '食事の写真、検査結果の用紙、話したり入力したりした内容のテキストは、{AI_VENDOR_NAME}が読み取ります。',
       on: 'オン',
       off: 'オフ',
       loadError: 'この設定を読み込めませんでした。',
@@ -1527,13 +1530,15 @@ export const ja: TranslationResource = {
         bodyWithDelete:
           'スコア、各項目のレベル、週のふりかえり、健康の数値はオフになり、{healthApp}から歩数と睡眠のデータを読み込むこともなくなります。共有している相手にも、スコアは表示されなくなります。すでに保存した記録はこのスマートフォンに残りますが、使われることはありません。マイページから、保存した記録を削除することも、またオンにすることもできます。',
         // Its own paragraph, only while AI reading is on.
-        aiLine: 'AIによる写真・音声の読み取りもオフになります。',
+        // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 row 11, LEGAL).
+        aiLine: 'AIによる写真・テキストの読み取りもオフになります。',
         confirm: 'オフにする',
         cancel: 'オンのままにする',
       },
       aiOff: {
         title: 'AIによる読み取りをオフにしますか？',
-        body: '写真・音声・検査結果の用紙は、読み取りのために送られなくなります。すでに保存した記録はそのまま残ります。食べ物を選んだり数値を入力したりして、これまでどおり記録できます。',
+        // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 row 8, LEGAL).
+        body: '写真、検査結果の用紙、話したり入力したりした内容のテキストは、読み取りのために送られなくなります。すでに保存した記録はそのまま残ります。食べ物を選んだり数値を入力したりして、これまでどおり記録できます。',
         confirm: 'オフにする',
         cancel: 'オンのままにする',
       },

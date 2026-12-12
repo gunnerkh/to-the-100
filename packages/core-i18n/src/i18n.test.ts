@@ -102,9 +102,6 @@ describe('translation resources', () => {
   it.each(supportedLanguages)('%s: no AI consent line speaks of voice recordings or a kept lab report file', (language) => {
     expect(aiReadingKeys.length).toBeGreaterThan(10)
     for (const key of aiReadingKeys) {
-      // Held (Dr. Fatima, #302): the AZ `aiOff.body` changes with the new English (no "voice") in a follow-up PR.
-      // Remove this skip in that PR.
-      if (language === 'az' && key === 'me.privacy.aiOff.body') continue
       expect(valueAt(translations[language], key) as string, `${language}:${key}`).not.toMatch(claimsRecordingOrKeptFile[language])
     }
   })

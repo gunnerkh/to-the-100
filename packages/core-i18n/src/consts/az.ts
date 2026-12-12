@@ -1412,7 +1412,7 @@ export const az: TranslationResource = {
   // RF-05 (consent text 0.2, Seima 12 Dec 2026, batch 11): `intro`, `what.body`, `kept.body`, `statement`,
   // `statementCheckbox`, `more.sent.body` and `more.howLong.body` redone from Dr. Fatima's signed English (rulings 2.1).
   // No "səs yazısı" in these keys: no audio is recorded or sent. Dr. Fatima's AZ changes applied (#302); then the
-  // native legal reader. `me.privacy.aiOff.body` is held until its new English lands (batch 11 row 8).
+  // native legal reader. `me.privacy.aiOff.body` follows Dr. Fatima's new English (#302, batch 11 row 8).
   aiConsent: {
     title: 'Şəkil və ya səslə qeyd süni intellektlə işləyir',
     intro:
@@ -1495,8 +1495,11 @@ export const az: TranslationResource = {
   me: {
     privacy: {
       title: 'Məxfilik və məlumatlar',
-      aiReading: 'Şəkil və səsin süni intellektlə oxunması',
-      aiReadingHelper: 'Yemək şəkillərini, səsi və analiz cavablarını {AI_VENDOR_NAME} şirkəti oxuyur.',
+      // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 rows 9-10, LEGAL).
+      // "mətn", never "səs": no audio is sent. The row name is repeated in `healthOff.aiLine` (G91).
+      aiReading: 'Şəkil və mətnin süni intellektlə oxunması',
+      aiReadingHelper:
+        'Yemək şəkillərini, analiz cavablarını və dediklərinizin və ya yazdıqlarınızın mətnini {AI_VENDOR_NAME} şirkəti oxuyur.',
       on: 'Açıq',
       off: 'Bağlı',
       loadError: 'Bu ayarı yükləmək mümkün olmadı.',
@@ -1528,13 +1531,16 @@ export const az: TranslationResource = {
         bodyWithDelete:
           'Balınız, sahələrin səviyyələri, həftəlik icmal və sağlamlıq göstəriciləri söndürüləcək, {healthApp} tətbiqindən addım və yuxu məlumatları da artıq oxunmayacaq. Məlumat paylaşdığınız insanlar balınızı görməyəcək. Artıq saxladıqlarınız bu telefonda qalır, amma istifadə olunmur. Profil bölməsində onları silə və ya bunu yenidən aça bilərsiniz.',
         // Its own paragraph, only while AI reading is on.
-        aiLine: 'Şəkil və səsin süni intellektlə oxunması da söndürüləcək.',
+        // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 row 11, LEGAL).
+        aiLine: 'Şəkil və mətnin süni intellektlə oxunması da söndürüləcək.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
       },
       aiOff: {
         title: 'Süni intellektlə oxuma söndürülsün?',
-        body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
+        // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 row 8, LEGAL).
+        // No "səs yazıları" any more. The text phrase is the one in `aiConsent.intro`.
+        body: 'Şəkillər, analiz cavabları və dediklərinizin və ya yazdıqlarınızın mətni oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
       },
