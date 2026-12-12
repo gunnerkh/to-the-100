@@ -34,6 +34,8 @@ appId: com.tothe100.app
     text: 'Change country'
     below:
       id: needHelp.directory
+    above:
+      id: needHelp.country.otherShowing.useRegion
 - assertVisible:
     id: needHelp.country.otherShowing.useRegion
     text: 'Use my phone.s region( \(.+\))?'

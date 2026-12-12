@@ -60,8 +60,6 @@ env:
     text: 'Etibar etdiyiniz biri ilə danışın'
     below:
       id: needHelp.emergency.call
-- assertVisible:
-    text: 'Etibar etdiyiniz biri ilə danışın'
     above:
       id: needHelp.trust.message
 - assertVisible:

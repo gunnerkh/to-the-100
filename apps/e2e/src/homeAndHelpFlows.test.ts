@@ -401,7 +401,7 @@ describe('T14: the saved Need help country', () => {
     const text = readFileSync(join(flowsDirectory, 'subflows', 'assert-need-help-another-country.yaml'), 'utf8')
     expect(text).toMatch(/assertVisible:\s*\n\s+id: needHelp\.country\.otherShowing\s*\n\s+text:/)
     expect(text).not.toMatch(/childOf:/)
-    expect(text).toMatch(/assertVisible:\s*\n\s+id: needHelp\.country\.change\s*\n\s+text: [^\n]+\n\s+below:\s*\n\s+id: needHelp\.directory\s*\n/)
+    expect(text).toMatch(/assertVisible:\s*\n\s+id: needHelp\.country\.change\s*\n\s+text: [^\n]+\n\s+below:\s*\n\s+id: needHelp\.directory\s+above:\s*\n\s+id: needHelp\.country\.otherShowing\.useRegion\s*\n/)
     expect(text).toMatch(
       /assertVisible:\s*\n\s+id: needHelp\.country\.otherShowing\.useRegion\s*\n\s+text: [^\n]+\n\s+below:\s*\n\s+id: needHelp\.country\.change\s*\n/,
     )
