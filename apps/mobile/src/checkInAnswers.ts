@@ -118,6 +118,19 @@ export const addDays = (day: string, days: number): string => {
 
 // The quit plan's "Today" (scoring spec 6.3, decision 54): the current check-in day, not the calendar date, so "Today"
 // at 02:00 is the day before. Day 1 then scores 0 and points start at 04:00 the next morning.
+// MF-18: the app can stay open across the check-in day start (04:00) and the end of the morning window (12:00). The
+// check-in reads the day again at the next of these, local time (the phone's time zone, like checkInDayFor), a second
+// after it. Never more than an hour ahead, so a timer paused in the background or a clock change catches up soon.
+export const checkInClockMaxWaitMs = 60 * 60 * 1000
+
+export const msUntilCheckInChange = (now: Date, config: ScoringConfig = scoringConfigV1): number => {
+  const boundaries = [config.checkIn.dayStartsAt, config.checkIn.morningUntil].flatMap(({ hour, minute }) =>
+    [0, 1].map((daysAhead) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, hour, minute).getTime()),
+  )
+  const next = Math.min(...boundaries.filter((time) => time > now.getTime()))
+  return Math.min(next - now.getTime() + 1000, checkInClockMaxWaitMs)
+}
+
 export const quitDateForToday = (now: Date, config: ScoringConfig = scoringConfigV1): string => checkInDayFor(now, config)
 
 // The start of the check-in day as a clock time in the app language ("04:00", "4:00 AM", 「4:00」), for the
