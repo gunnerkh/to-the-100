@@ -1291,8 +1291,9 @@ export const az: TranslationResource = {
       pickedTimeLabel: 'Gündəlik qeyd vaxtı',
       reviewDay: 'Həftəlik icmal hansı gün olsun?',
       lockApp: 'Tətbiqi Face ID, barmaq izi və ya PIN ilə kilidləyək?',
+      // NEEDS NATIVE REVIEW: Seima's draft of the signed RF-10 English; awaiting Dr. Fatima's AZ/JA check (batch 10 row 6).
       notificationsPrimer:
-        'Gündə ən çox 1 yumşaq xatırlatma. Mətn neytral qalır, kilid ekranınızda şəxsi heç nə görünmür.',
+        'Yalnız seçdiyiniz xatırlatmalar. Mətn neytral qalır, kilid ekranınızda şəxsi heç nə görünmür.',
     },
     save: {
       title: 'Balınızı yadda saxlayın',
@@ -1302,8 +1303,8 @@ export const az: TranslationResource = {
       email: 'E-poçt ilə davam edin',
       // LEGAL
       storageNote: 'Məlumatlarınız Aİ-də şifrələnmiş şəkildə saxlanılır.',
-      // TODO(Seima): English until Seima's text, which Dr. Fatima checks (RF-09, ruling 2.2). The Azerbaijan market only.
-      storageNoteAz: 'Your data is encrypted.',
+      // NEEDS NATIVE REVIEW: Dr. Fatima's AZ from ruling 2.2 (RF-09), the Azerbaijan market only; awaiting her AZ/JA check (batch 10 row 7).
+      storageNoteAz: 'Məlumatlarınız şifrələnmiş şəkildə saxlanılır.',
       finishError: 'Yadda saxlamağı başa çatdıra bilmədik. Cavablarınız bu telefondadır. Yenidən cəhd edin.',
     },
     signIn: {
