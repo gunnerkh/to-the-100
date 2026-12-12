@@ -46,12 +46,12 @@ Bottom tab bar, always visible on top-level screens:
 | Home | Score, Today, focus, areas, family preview, Extras |
 | Progress | Score history, why the score moved, past weekly reviews |
 | Family | Buddies, invites, cheers, sharing settings |
-| Me | Profile, plan, privacy, notifications, method and sources, language, Need help |
+| Me | Profile, plan, privacy, notifications, How your score works (renamed from "Method and sources", K3), language, Need help |
 
 - Check-in is a **button on Home**, not a tab. It opens as a full-screen sheet.
 - Pillar detail, How your score works, Areas to add flows, and the weekly review open as pushed screens with a back button.
 - Badges on tabs: a dot on Family when a buddy has news. No numbers on tabs.
-- Status bar: on every screen and sheet, the strip behind the status bar is solid, in the screen's background colour (light or dark), with status-bar icons in the matching contrast. Content never draws behind the clock or icons; scrolled content is cut off at the bottom edge of the status bar. No divider, no blur.
+- Status bar: on every screen and sheet, the strip behind the status bar is solid, in the screen's background colour (light or dark), with status-bar icons in the matching contrast. Content never draws behind the clock or icons; scrolled content is cut off at the bottom edge of the status bar. No divider, no blur. (MF-22; built on 12 screens in #286, test `statusBarInset.test.tsx`.)
 
 ## 3. Components
 
@@ -61,7 +61,7 @@ Bottom tab bar, always visible on top-level screens:
 | Card | Groups content on Home and in flows | One topic per card; 16 pt padding; 14 pt corner radius |
 | Level label | Pillar rows | Word plus tint: Getting started (neutral), Good (blue), Great (green); always with the word |
 | Checklist row | Today card | Tick circle + label + right-aligned value |
-| Choice chip | Check-in answers | Single or multi-select; selected state uses tint and a tick icon, not colour alone |
+| Choice chip | Check-in answers | Single or multi-select; selected state uses tint and a tick icon, not colour alone. **Picking never changes a chip's size** (MF-16, built in #283): the mark sits in a slot of the same size in both states (empty box or circle when not picked; the row of faces keeps an empty slot under the word), and the thicker picked border is taken back from the padding. The chips after it never move |
 | Answer button | Single choice with large targets (faces, yes/no) | Full-width or equal-width, at least 48 pt tall |
 | Stepper | Numbers (days, hours, drinks) | Minus and plus buttons with the value in the middle; replaces sliders |
 | Primary button | The one main action per screen | Full width, 52 pt tall |
