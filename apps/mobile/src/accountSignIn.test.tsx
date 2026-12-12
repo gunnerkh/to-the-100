@@ -28,7 +28,7 @@ describe('sign-in outside onboarding (RF-29)', () => {
   it('says what signing in is for, with the onboarding buttons (Google first on Android)', async () => {
     await renderSignIn()
     expect(screen.getByText('Sign in')).toBeOnTheScreen()
-    expect(screen.getByText('Sign in to back up your information and keep it the same on your phones.')).toBeOnTheScreen()
+    expect(screen.getByText('Sign in to back up your information to your account, so you can also use it on another phone.')).toBeOnTheScreen()
     expect(screen.getByTestId('account.signIn.google')).toBeOnTheScreen()
     expect(screen.getByTestId('account.signIn.apple')).toBeOnTheScreen()
     expect(screen.getByTestId('account.signIn.email')).toBeOnTheScreen()

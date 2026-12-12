@@ -1719,10 +1719,10 @@ export const en = {
   account: {
     signOutRow: 'Sign out',
     // Sign-in outside onboarding (RF-29, architecture 5.3.3): Me while signed out, the mismatch screen, a lost session.
-    // TODO(Halimat): confirm the English (the screen reuses onboarding's title and buttons); then Seima for AZ/JA.
+    // English confirmed by Halimat (#271, other-screens section 7) and approved by Dr. Fatima; AZ/JA drafts by Seima (batch 10).
     signInRow: 'Sign in',
     signIn: {
-      body: 'Sign in to back up your information and keep it the same on your phones.',
+      body: 'Sign in to back up your information to your account, so you can also use it on another phone.',
       unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
     },
     signOut: {

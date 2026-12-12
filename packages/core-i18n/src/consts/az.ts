@@ -1674,11 +1674,16 @@ export const az: TranslationResource = {
   // {healthApp} bare (G86): "{healthApp} tətbiqində". No suffix on `#` or on a closing "}}".
   account: {
     signOutRow: 'Hesabdan çıxın',
-    // TODO(Seima): English left for translation (RF-29, sign-in outside onboarding); Halimat confirms the English first.
-    signInRow: 'Sign in',
+    // RF-29, sign-in outside onboarding (Seima, 12 Dec 2026; batch 10 rows 1-3). AZ of Halimat's English in
+    // other-screens section 7 (#271, Dr. Fatima approved). `signIn.body` follows the CHANGED English there ("…to your
+    // account, so you can also use it on another phone"), not the old line still in en.ts (Sulaman updates en.ts).
+    // Row = the screen title `onboarding.signIn.title`. "Saxlamaq" as `signOut.checking`, not "ehtiyat nüsxə" (that is
+    // our 30-day backups in `deleteAccount`). `unavailable` opens as `onboarding.signIn.unavailable`. Waiting for
+    // Dr. Fatima's AZ check and native review.
+    signInRow: 'Daxil olun',
     signIn: {
-      body: 'Sign in to back up your information and keep it the same on your phones.',
-      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+      body: 'Məlumatlarınızı hesabınızda saxlamaq və onlardan başqa telefonda da istifadə etmək üçün daxil olun.',
+      unavailable: 'Hesaba daxil olmaq hələ mümkün deyil. Məlumatlarınız bu telefonda qalır.',
     },
     signOut: {
       title: 'Bu telefonda hesabdan çıxmaq istəyirsiniz?',
@@ -1708,12 +1713,15 @@ export const az: TranslationResource = {
       confirm: 'Yenə də hesabdan çıxın',
       cancel: 'Ləğv edin',
     },
-    // TODO(Seima): English left for translation (sign-out with a health delete not yet on the server; body is
-    // Dr. Fatima's wording from #261); then her AZ/JA check.
+    // Sign-out with a health delete not yet on the server (F15 E2; Seima, 12 Dec 2026; batch 10 rows 4-5). AZ of
+    // Dr. Fatima's English (#261), confirmed by Halimat (other-screens section 7). Button names match the buttons word
+    // for word: “Yenidən cəhd edin” (`unsynced.retry`), “Sağlamlıq məlumatlarınızı silin” (`deleteHealth.row`, G102).
+    // "nüsxə" = the server's copy; "yenidən quraşdırmaq" = reinstall. Second sentence = `unsynced.body`. Scrolls at 200%.
+    // HEALTH-ADJACENT (deletion, LEGAL until counsel): waiting for Dr. Fatima's AZ check, then native and legal review.
     erasePending: {
-      title: 'Your health information is still in your account',
+      title: 'Sağlamlıq məlumatlarınız hələ də hesabınızdadır',
       body:
-        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
+        'Sağlamlıq məlumatlarınızı bu telefonda sildiniz, amma bu silmə hələ serverlərimizə çatmayıb, ona görə orada hələ də onların nüsxəsi var. İnternet bağlantınızı yoxlayın, sonra “Yenidən cəhd edin” düyməsinə toxunun. İndi hesabdan çıxsanız, bu nüsxə siz bu hesabla bu telefonda yenidən daxil olana qədər serverlərimizdə qalacaq. Həmin vaxt, telefona heç nə qayıtmazdan əvvəl, nüsxə silinəcək. Başqa telefonda və ya tətbiqi yenidən quraşdırdıqdan sonra daxil olsanız, nüsxə oraya qayıda bilər. Onu silmək üçün “Sağlamlıq məlumatlarınızı silin” seçimindən yenidən istifadə edin.',
     },
     mismatch: {
       title: 'Bu telefonda başqa hesabın məlumatları var',

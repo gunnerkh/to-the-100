@@ -27,11 +27,13 @@
 | [7](native-review-batch-7.md) | 3-4 Dec | 19 | Need help country picker, delete-account receipt states, five sign-out lines | **Passed** for rows 6-19 ([delete-account AZ/JA check](../compliance/delete-account-azja-check-2026-12-04.md), 4 Dec); rows 1-5 no written check found | No | No | Yes | Yes as of 4 Dec | #175 (and earlier for rows 1-5) |
 | [8](native-review-batch-8.md) | 4 Dec, applied 6 Dec | 36 (+4 context) | Reminders, Need help sheet over an onboarding answer, focus detail, two focus ideas | **Waiting:** rows 1-2, 6-9, 21, 35, 36 (rulings 5.1 condition 3; review sprint rulings 1) | **No: send only after her check** | No | Rows 1-3, 6-7 and 10-36 (6 Dec, RF-46, RF-07). Rows 4-5 wait for the EN keys; rows 8-9 unchanged (row 8 AZ change waits for her). Row 6-7 AZ built from the current log lines, see batch 8 section 4 | Yes, apart from the row 6-7 AZ note | #201; applied in the RF-46 PR |
 | [9](native-review-batch-9.md) | 6 Dec (being prepared) | 62 | Alcohol safety note, 29 focus ideas, AZ/JA dish lists, iOS tab label | Not yet: most English isn't signed (D4 for the safety note; focus idea English still a draft) | No | No | No (review notes only) | Yes | RF-47 PR |
+| [10](native-review-batch-10.md) | 12 Dec | 5 | RF-29: sign in from Me (row, body, not-ready line) and the sign-out "health delete not sent" state (`erasePending`, deletion rows also LEGAL) | **Waiting:** rows 1-5 (rows 4-5 are HW); English signed (#271, #261) | **No: send only after her check** | No | Yes, as drafts (12 Dec). Row 2 follows the changed English, which `en.ts` takes in Sulaman's follow-up | Yes as of 12 Dec | Seima's RF-29 AZ/JA PR |
 
 ## What the founder can send now
 
 - **Batches 1-7**, as status founder item 4 says, but batches 1-4 need a re-check against the files first (columns "Applied" and "Current text"), or the reviewers will comment on old text. I can do batches 3 and 4 first (they're the most out of date).
 - **Batch 8** after Dr. Fatima's AZ/JA check of its HW rows.
+- **Batch 10** after Dr. Fatima's AZ/JA check of all five rows.
 - **Batch 9** after the English sign-offs listed in its section 1. The dish names and the tab label (no health wording) could go earlier as a small part.
 
 ## Open items that touch several batches
