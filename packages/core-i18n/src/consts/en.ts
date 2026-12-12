@@ -1454,20 +1454,23 @@ export const en = {
   // {…_LINE…} placeholders wait for the vendor choice and counsel; until then the app shows the raw tokens
   // (apps/mobile/src/consts/aiConsent.ts). New, not in the inventory yet: `saveError`, `more.title` (Sulaman's
   // English; Seima to confirm).
+  // RF-05 (consent text 0.2): `intro`, `what.body`, `kept.body`, `statement`, `statementCheckbox`, `more.sent.body` and
+  // `more.howLong.body` are Dr. Fatima's signed English word for word (review-sprint rulings 2.1, #224). No audio is
+  // recorded or sent (#210), and no lab report file is kept (decision 67). `title` stays.
   aiConsent: {
     title: 'Photo and voice logging uses AI',
-    intro: 'To read your meal photos, what you say and your lab reports, we send them to an AI service.',
+    intro: 'To read your meal photos and lab reports, and the text of what you say or type, we send them to an AI service.',
     who: {
       lead: 'Who reads it:',
       body: '{AI_VENDOR_NAME}, an AI company that works for us. It reads them in {AI_REGION}.',
     },
     what: {
       lead: 'What it reads:',
-      body: 'only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood or the sound of your voice.',
+      body: 'only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood and never receives a recording of your voice.',
     },
     kept: {
       lead: "What's kept:",
-      body: 'the photo, recording or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm.',
+      body: 'the photo, file or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm.',
     },
     lab: {
       lead: 'Lab reports:',
@@ -1480,10 +1483,10 @@ export const en = {
     readMore: 'Read more',
     // Consent ruling 2 and 4: names health information (UK ICO); sits in the sticky footer above the button.
     statement:
-      'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+      'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      'I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+      'I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
     tickBoxError: 'Tick the box to continue.',
     agree: 'Agree and continue',
     decline: {
@@ -1500,7 +1503,7 @@ export const en = {
       },
       sent: {
         lead: 'What is sent:',
-        body: 'the photo or file, or the voice recording, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
+        body: 'the photo or file, or the text you say or type for reading, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
       },
       whoWhere: {
         lead: 'Who and where:',
@@ -1508,7 +1511,7 @@ export const en = {
       },
       howLong: {
         lead: 'How long:',
-        body: 'the photo, recording or file is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. If you choose to keep a lab report file, it is stored encrypted in your account until you delete it. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.',
+        body: "the photo, file or text is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.",
       },
       rights: {
         lead: 'Your rights:',

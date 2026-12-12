@@ -1409,20 +1409,24 @@ export const az: TranslationResource = {
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft. Seima reviewed them
   // (30 Nov 2026) and translated `saveError` and the `more` page; the `more` text goes into the privacy policy's AI section.
+  // RF-05 (consent text 0.2, Seima 12 Dec 2026, batch 11): `intro`, `what.body`, `kept.body`, `statement`,
+  // `statementCheckbox`, `more.sent.body` and `more.howLong.body` redone from Dr. Fatima's signed English (rulings 2.1).
+  // No "səs yazısı" anywhere: no audio is recorded or sent. Waits for her AZ check, then the native legal reader.
   aiConsent: {
     title: 'Şəkil və ya səslə qeyd süni intellektlə işləyir',
-    intro: 'Yemək şəkillərinizi, dediklərinizi və analiz cavablarınızı oxumaq üçün onları süni intellekt xidmətinə göndəririk.',
+    intro:
+      'Yemək şəkillərinizi və analiz cavablarınızı, həmçinin dediklərinizin və ya yazdıqlarınızın mətnini oxumaq üçün onları süni intellekt xidmətinə göndəririk.',
     who: {
       lead: 'Kim oxuyur:',
       body: 'bizim üçün işləyən süni intellekt şirkəti, {AI_VENDOR_NAME}. Oxunma yeri: {AI_REGION}.',
     },
     what: {
       lead: 'Nəyi oxuyur:',
-      body: 'yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı və ya səsinizin tonunu heç vaxt qiymətləndirmir.',
+      body: 'yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı heç vaxt qiymətləndirmir və səsinizi audio kimi heç vaxt almır.',
     },
     kept: {
       lead: 'Nə saxlanılır:',
-      body: 'şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Onu nə biz saxlayırıq, nə də {AI_VENDOR_NAME} şirkəti. O, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.',
+      body: 'şəkil, fayl və ya mətn oxunandan dərhal sonra silinir. Onu nə biz saxlayırıq, nə də {AI_VENDOR_NAME} şirkəti. O, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.',
     },
     lab: {
       lead: 'Analiz cavabları:',
@@ -1436,11 +1440,11 @@ export const az: TranslationResource = {
     // Seima-reviewed, needs native legal reader (consent ruling 4, 1 Dec 2026). The brackets cover the whole list, so
     // "sağlamlıq məlumatları" applies to every item, not only lab reports.
     statement:
-      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
     // Seima-reviewed, needs native legal reader; AZ counsel to confirm the form (consent ruling 2, AZ lawyer question 7).
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      'To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
+      'To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
     tickBoxError: 'Davam etmək üçün xanaya işarə qoyun.',
     agree: 'Razıyam, davam edin',
     decline: {
@@ -1456,7 +1460,7 @@ export const az: TranslationResource = {
       },
       sent: {
         lead: 'Nə göndərilir:',
-        body: 'şəkil və ya fayl, yaxud səs yazısı və tətbiqin dili. Adınız, e-poçtunuz, balınız, Apple Health və ya Health Connect məlumatlarınız göndərilmir. Analiz cavabının şəklində kağızda yazılan hər şey görünür.',
+        body: 'şəkil və ya fayl, yaxud oxunmaq üçün dediyiniz və ya yazdığınız mətn, həmçinin tətbiqin dili. Adınız, e-poçtunuz, balınız, Apple Health və ya Health Connect məlumatlarınız göndərilmir. Analiz cavabının şəklində kağızda yazılan hər şey görünür.',
       },
       whoWhere: {
         lead: 'Kim və harada:',
@@ -1464,7 +1468,7 @@ export const az: TranslationResource = {
       },
       howLong: {
         lead: 'Nə qədər:',
-        body: 'şəkil, səs yazısı və ya fayl oxunandan dərhal sonra, adətən bir dəqiqə ərzində, həm serverlərimizdən, həm də {AI_VENDOR_NAME} şirkətində silinir. Hesabınızda yalnız təsdiqlədiyiniz məlumatlar saxlanılır. Analiz cavabının faylını saxlamağı seçsəniz, o, siz silənə qədər hesabınızda şifrələnmiş şəkildə qalır. Süni intellekt qeydlərinin sayını gündəlik limitlər və dəstək sualları üçün 35 gün saxlayırıq: tarix, növ, tarifiniz və oxumanın uğurlu olub-olmadığı. Məzmunu isə heç vaxt saxlamırıq.',
+        body: 'şəkil, fayl və ya mətn oxunandan dərhal sonra, adətən bir dəqiqə ərzində, həm serverlərimizdən, həm də {AI_VENDOR_NAME} şirkətində silinir. Hesabınızda yalnız təsdiqlədiyiniz məlumatlar saxlanılır. Analiz cavabının şəkli və ya faylı yalnız rəqəmlərini oxumaq üçün istifadə olunur, sonra silinir. Tətbiq onun nüsxəsini nə telefonunuzda, nə də hesabınızda saxlayır. Süni intellekt qeydlərinin sayını gündəlik limitlər və dəstək sualları üçün 35 gün saxlayırıq: tarix, növ, tarifiniz və oxumanın uğurlu olub-olmadığı. Məzmunu isə heç vaxt saxlamırıq.',
       },
       rights: {
         lead: 'Hüquqlarınız:',
@@ -1529,7 +1533,8 @@ export const az: TranslationResource = {
       },
       aiOff: {
         title: 'Süni intellektlə oxuma söndürülsün?',
-        body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
+        // RF-05: "səs" (voice), as the English and the JA 「音声」; was "səs yazıları" (recordings).
+        body: 'Şəkillər, səs və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
       },

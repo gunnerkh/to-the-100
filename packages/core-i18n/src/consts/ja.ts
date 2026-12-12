@@ -1410,20 +1410,23 @@ export const ja: TranslationResource = {
   // into `lead` and `body` at the bold words (the full-width colon stays with the lead). `agree` is the button named
   // in her `statement` draft. Seima reviewed them (30 Nov 2026) and translated `saveError` and the `more` page; the
   // `more` text goes into the privacy policy's AI section.
+  // RF-05 (consent text 0.2, Seima 12 Dec 2026, batch 11): `intro`, `what.body`, `kept.body`, `statement`,
+  // `statementCheckbox`, `more.sent.body` and `more.howLong.body` redone from Dr. Fatima's signed English (rulings 2.1).
+  // No 「録音」 anywhere: no audio is recorded or sent. Waits for her JA check, then the native legal reader.
   aiConsent: {
     title: '写真や声での記録にはAIを使います',
-    intro: '食事の写真、話した内容、検査結果の用紙を読み取るために、AIサービスに送ります。',
+    intro: '食事の写真や検査結果の用紙、話したり入力したりした内容のテキストを読み取るために、AIサービスに送ります。',
     who: {
       lead: '読み取る会社：',
       body: '当社が委託しているAI企業、{AI_VENDOR_NAME}です。読み取りは{AI_REGION}で行います。',
     },
     what: {
       lead: '読み取る内容：',
-      body: '送ったものだけです。食べ物、飲み物、活動、検査結果の用紙の数値を読み取ります。気分や声の調子を判断することはありません。',
+      body: '送ったものだけです。食べ物、飲み物、活動、検査結果の用紙の数値を読み取ります。気分を判断することはなく、音声そのものを受け取ることもありません。',
     },
     kept: {
       lead: '保存されるもの：',
-      body: '写真・録音・テキストは、読み取り後すぐに削除されます。当社も{AI_VENDOR_NAME}も保存せず、AIの学習にも使いません。保存するのは、ご自身で確認して確定した内容だけです。',
+      body: '写真・ファイル・テキストは、読み取り後すぐに削除されます。当社も{AI_VENDOR_NAME}も保存せず、AIの学習にも使いません。保存するのは、ご自身で確認して確定した内容だけです。',
     },
     lab: {
       lead: '検査結果の用紙：',
@@ -1437,11 +1440,11 @@ export const ja: TranslationResource = {
     // Seima-reviewed, needs native legal reader (consent ruling 4, 1 Dec 2026). 「いずれも」 makes the health
     // information phrase cover the whole list, not only lab reports.
     statement:
-      '「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
+      '「同意して続ける」をタップすると、上記のとおり、To-the-100が食事の写真、読み取り用に話したり入力したりしたテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
     // Seima-reviewed, needs native legal reader (consent ruling 2). Per market, not per language, so JA needs it too.
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      '上記のとおり、To-the-100が食事の写真、音声の録音、読み取り用に入力したテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
+      '上記のとおり、To-the-100が食事の写真、読み取り用に話したり入力したりしたテキスト、検査結果の用紙（いずれも健康情報が含まれる場合があります）を、読み取りのために{AI_VENDOR_NAME}に送ることに同意します。',
     tickBoxError: '続けるには、チェックを入れてください。',
     agree: '同意して続ける',
     decline: {
@@ -1457,7 +1460,7 @@ export const ja: TranslationResource = {
       },
       sent: {
         lead: '送られるもの：',
-        body: '写真またはファイル、あるいは録音した音声と、アプリの言語です。お名前、メールアドレス、スコア、ヘルスケアやヘルスコネクトのデータは送られません。検査結果の用紙の写真には、用紙に印刷されている内容がすべて写ります。',
+        body: '写真またはファイル、あるいは読み取り用に話したり入力したりしたテキストと、アプリの言語です。お名前、メールアドレス、スコア、ヘルスケアやヘルスコネクトのデータは送られません。検査結果の用紙の写真には、用紙に印刷されている内容がすべて写ります。',
       },
       whoWhere: {
         lead: '委託先と場所：',
@@ -1465,7 +1468,7 @@ export const ja: TranslationResource = {
       },
       howLong: {
         lead: '保存期間：',
-        body: '写真・録音・ファイルは、読み取り後すぐ（通常1分以内）に、当社のサーバーと{AI_VENDOR_NAME}の両方で削除されます。アカウントに保存されるのは、確定した内容だけです。検査結果の用紙のファイルを残すことを選んだ場合は、ご自身で削除するまで、暗号化してアカウントに保存します。AI記録の回数（日付、種類、ご利用のプラン、読み取れたかどうか。内容は含みません）は、1日の上限の管理とお問い合わせへの対応のため、35日間保存します。',
+        body: '写真・ファイル・テキストは、読み取り後すぐ（通常1分以内）に、当社のサーバーと{AI_VENDOR_NAME}の両方で削除されます。アカウントに保存されるのは、確定した内容だけです。検査結果の用紙の写真やファイルは、数値の読み取りだけに使い、そのあと削除します。アプリが、スマートフォンやアカウントにコピーを残すことはありません。AI記録の回数（日付、種類、ご利用のプラン、読み取れたかどうか。内容は含みません）は、1日の上限の管理とお問い合わせへの対応のため、35日間保存します。',
       },
       rights: {
         lead: '権利について：',
