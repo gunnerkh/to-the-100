@@ -246,7 +246,7 @@ Fixed English unless Halimat proposes a change; any change comes back to me. All
 | Asked by | Team decision T-SC4 (status check, 12 Dec 2026): sign before Kataoka's F7 stories, Seima's AZ/JA and Sulaman's F7 part 1 |
 | Covers | Every string marked **H** in [health numbers design 11](../design/health-numbers.md#11-strings) (Halimat, spec 1.1); the call-button placement (design 4.7); the two F7 lines on area detail ([pillar-detail F7](../design/pillar-detail.md#10-health-numbers)) |
 | Checked against | Section 3 (allowed and forbidden words), [compliance 2.2 and 2.3](compliance.md#22-product-rules-that-keep-the-app-in-the-wellness-lane), founder decision 67 (photo not kept), design rule 1 |
-| Result | **Signed 12 Dec 2026.** 48 strings as written, 2 with a change (rows marked **changed**), 1 debug-only string that needs no sign-off. Nothing is left unsigned in this list |
+| Result | **Signed 12 Dec 2026.** 47 strings as written; 8 with a change (rows marked **changed**: the six `needField.*` sentences that replace `needField`, `scan.aiLabel`, and `scan.deleted` replaced by `lab.notKept`); 1 debug-only string that needs no sign-off. Nothing is left unsigned in this list |
 
 This is guidance, not legal or medical advice. None of these strings shows a range, names a category or a disease, compares readings, or says what a value means. The safety lines, the bands and the confirm-sheet wording (sections 2, 4 and 8) are not part of this sign-off and still wait for the physician (open item 1).
 
@@ -257,7 +257,12 @@ This is guidance, not legal or medical advice. None of these strings shows a ran
 | Key | Signed English | Status |
 |---|---|---|
 | `healthNumbers.step` | {step} of {count} | Signed 12 Dec |
-| `healthNumbers.needField` | Fill in {field} to continue. | Signed 12 Dec, see note 1 |
+| `healthNumbers.needField.top` | Fill in the top number to continue. | **Changed** (one sentence per field, replaces "Fill in {field} to continue."), signed 12 Dec, see note 1 |
+| `healthNumbers.needField.bottom` | Fill in the bottom number to continue. | **Changed**, signed 12 Dec, see note 1 |
+| `healthNumbers.needField.value` | Fill in the number to continue. | **Changed**, signed 12 Dec, see note 1 |
+| `healthNumbers.needField.type` | Choose the test type to continue. | **Changed**, signed 12 Dec, see note 1 |
+| `healthNumbers.needField.unit` | Choose the unit to continue. | **Changed**, signed 12 Dec, see note 1 |
+| `healthNumbers.needField.date` | Choose the date to continue. | **Changed**, signed 12 Dec, see note 1 |
 | `healthNumbers.needAnswer` | Choose an answer to save. | Signed 12 Dec, see note 2 |
 | `healthNumbers.nextField` | Next field | Signed 12 Dec |
 | `healthNumbers.when.value` | {when} · Change | Signed 12 Dec |
@@ -325,7 +330,7 @@ This is guidance, not legal or medical advice. None of these strings shows a ran
 
 ### 11.5 Notes
 
-1. **`{field}`** is filled with the field's name in sentence form. Signed English for each: "the top number", "the bottom number", "the test type", "the number", "the unit", "the date" (keys `healthNumbers.field.top`, `.bottom`, `.type`, `.value`, `.unit`, `.date`; Halimat may rename them). If Seima finds that `{field}` breaks Azerbaijani or Japanese grammar, she may ask for one full sentence per field instead. Their English is then signed as well: "Fill in the top number to continue.", "Fill in the bottom number to continue.", "Choose the test type to continue.", "Fill in the number to continue.", "Choose the unit to continue.", "Choose the date to continue."
+1. **One full sentence per field, no `{field}` placeholder** (changed 12 Dec after Kataoka's #288 review). The design's single key `healthNumbers.needField` "Fill in {field} to continue." becomes the six `healthNumbers.needField.*` keys in 11.1, and there are no separate field-name keys. The verb follows the control: "Fill in" for a box the person types in, "Choose" for chips and the date picker. Why: a field name dropped into a sentence needs a different case ending in Azerbaijani and a different particle in Japanese, so a placeholder would make Seima write unnatural sentences. Six fixed sentences translate cleanly and get read out whole with the disabled button.
 2. **"Choose an answer to save."** follows section 5: an answer is needed to save, and "Not sure" is always there. Story HN3 still says the question can be skipped. That story line is out of date and Kataoka corrects it in her F7 stories PR; section 5 stands.
 3. **The delete promise** is true only if the delete is a tombstone that syncs and keeps no value (HN5; design 7). Malik's cases 35 and 36 test it. If the build differs, the line comes back to me.
 4. **"AI reads the report"** instead of "the photo": it is true whichever lab path is built (open item 8). If the phone reads the text, the AI only gets the text, never the photo. The AI label still says that AI is used (EU AI Act Art. 50).
