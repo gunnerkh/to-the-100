@@ -38,7 +38,7 @@ export type QuotaResult =
 export type AiExtractInput =
   | { kind: 'meal_photo'; image: { mimeType: ImageMimeType; base64: string } }
   // Text from the phone's keyboard (typed or dictated). The app never records or sends audio; only this text
-  // is sent (architecture 7.2). The keyboard's dictation may use Apple's or Google's servers; that is not ours.
+  // is sent (architecture 7.2). The keyboard's dictation may use Apple's or Google's servers; that is outside the app.
   | { kind: 'voice'; transcript: string }
 
 export type AiExtractRequest = AiExtractInput & {

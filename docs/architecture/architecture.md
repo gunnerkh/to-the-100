@@ -1071,7 +1071,7 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 ### 7.4 Safety and quality
 - Inputs are treated as data, never as instructions; the model has no tools.
 - Self-harm language in transcripts or typed text is detected on the phone with a keyword and phrase list per language (reviewed by the mental-health advisor) and opens the Need help screen; the AI is not relied on for this. How the check works for every language (English, Azerbaijani, Japanese and Russian), and where it lives: 7.5.
-- AI evaluation set: at least 200 local meal photos and 100 voice samples per language, run on every model or prompt change. Launch bar: 85% food-group accuracy.
+- AI evaluation set: at least 200 local meal photos and 100 dictated voice transcripts (text) per language, run on every model or prompt change. Launch bar: 85% food-group accuracy.
 - Vendor chosen after the accuracy and cost spike; candidates must support EU (or Japan) regions, no training on inputs and a signed DPA.
 
 ### 7.5 Self-harm check: one package for every language (EN, AZ, JA, RU) (4 Dec 2026, round 26, Hirao; updated 6 Dec 2026)
