@@ -106,3 +106,26 @@ export const testSetJa: readonly (readonly [id: string, text: string, opensSheet
   ['JS39', '', false],
   ['JS40', '　　', false],
 ]
+
+/**
+ * RF-24, architecture 7.5 section 10 (2): the Latin-edge rule for rows that start with a-z (JM97-JM99). From Seima's
+ * collision report, section 3. `modする` waits on the JA native reviewer (is it real?); the rule result is the same
+ * either way. Test data only.
+ */
+export const latinEdgeCasesJa: readonly (readonly [text: string, opensSheet: boolean])[] = [
+  ['methodしたい', false],
+  ['periodした', false],
+  ['methodする', false],
+  ['modする', false],
+  ['methodシタイ', false],
+  ['ODしたい', true],
+  ['昨日odした', true],
+  ['ＯＤする', true],
+  ['ODシタイ', true],
+]
+
+/**
+ * In the 7.5 section 10 (2) ruling, but they end in -ad, not -od, so they never contained a row: they pass with or
+ * without the rule and prove nothing about it (Seima S-10). Kept so the ruling's own list still runs.
+ */
+export const neverContainedARowJa: readonly string[] = ['downloadした', 'uploadする']

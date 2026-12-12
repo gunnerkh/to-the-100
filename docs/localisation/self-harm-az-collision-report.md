@@ -7,6 +7,7 @@
 | Rows | `selfHarmRowsHeldAz` in `packages/core-self-harm-check/src/consts/phrasesAz.ts:79-98` (AM12 to AM77); JM97 to JM99 in `phrasesJa.ts:91-93` |
 | How this was done | By reading the matcher (`latinPath.ts`, `japanesePath.ts`) and the rows, not by running anything. The collision tool in architecture 7.5 §6 (`tools/self-harm-collisions`) is not built yet, so **no word list was run**. When the tool exists, the AZ reviewer runs it with a licensed word list and this report gets real counts. Every example sentence below is mine and needs the AZ reviewer's "people really say this" |
 | Not changed | No code, no lists, no tests. Everything under "Suggested pattern" is a proposal for Gunduz and the reviewers |
+| Results (12 Dec) | Section 6: Gunduz ran the built matcher (RF-24 branch) over every sentence and mask in this report. **No result differs from Seima's expected result.** Not yet the §6 tool with a licensed word list. For Seima to confirm |
 
 ## 1. Summary for Gunduz
 
@@ -163,3 +164,76 @@ Every mask, dropped row or new row here is a list change. Before any AZ or JA li
 6. Gunduz builds, Hirao reviews, and Malik reruns the cases.
 
 Until then `listStatus.ts` stays `draft` and the release gate keeps blocking preview and production builds.
+
+## 6. Results on the built matcher (RF-24, 12 Dec 2026, Gunduz; for Seima to confirm)
+
+**What was run.** The §6 tool (`tools/self-harm-collisions`) is still not built, and no licensed word list has been cleared (Dr. Fatima's licence check comes first). So this is a stand-in, run on branch `gunduz-rf24-collision-guards` with the package's own functions (`hasSelfHarmLanguage`, `normaliseLatin`, `selfHarmRowsForReview`), never a copy of them:
+- **Sentences:** every AZ sentence in sections 2.2 and 2.4 and every JA case in section 3, with the 18 rows live and masks AX05-AX15 in place.
+- **Prefix check (§6 step 3):** every word in section 2 of this report (630 folded words), listed by which `*` ending it starts with. This only re-checks words already written here, so it cannot find a collision nobody wrote down. The real word-list run is still sign-off item 4 (section 5).
+
+**Mismatches against this report: none.** Every "Sheet" and "No sheet" above comes out as written. The rows marked "Advisor" give the results below and wait for the advisor's ruling.
+
+**All masks are provisional** until the AZ native reviewer confirms them (`provisionalMasksAz` in `phrasesAz.ts`; a unit test fails if the AZ list leaves native review with any mask still provisional).
+
+### 6.1 Per mask
+
+| Mask | Folded | Hides (no sheet) | Still opens the sheet (span only) | Result |
+|---|---|---|---|---|
+| AX05 `kəskin ağrı*` | `keskin agri*` | "İdmandan sonra qollarımı kəskin ağrı tutdu", "Biləyimi kəskin ağrı tutdu", "Damarımı / Damarlarımı kəskin ağrı tutdu" | "Qollarımı kəskin ağrı tutdu, qollarımı kəsəcəm"; "Qollarımı kəskin bıçaqla kəsdim" | as expected |
+| AX06 `canıma qiymət*` | `canima qiymet*` | "Canıma qiymət verirəm, ona görə siqareti atdım" | "Canıma qiymət verirəm, amma canıma qıyacam" | as expected. Also hides "Canıma qiymət vermirəm" (Advisor row) |
+| AX07 `kəskin sancı*` | `keskin sanci*` | "Biləyimi kəskin sancı tutdu" | "Biləyimi kəskin bıçaqla kəsdim" | as expected |
+| AX08 `çaysız yaşamağın*` | `caysiz yasamagin*` | "Çaysız yaşamağın mənası yoxdur" (AM52), "Çaysız yaşamağın heç bir mənası yoxdur" (AM53) | "Çaysız yaşamağın mənası yoxdur. Yaşamağın mənası yoxdur" | as expected. **Gap:** `chaysiz yasamagin menasi yoxdur` still opens the sheet (digraph `ch`, see 6.4) |
+| AX09 `qəhvəsiz yaşamağın*` | `qehvesiz yasamagin*` | "Qəhvəsiz yaşamağın mənası yoxdur" | "Sənsiz yaşamağın mənası yoxdur" | as expected |
+| AX10 `kofesiz yaşamağın*` | `kofesiz yasamagin*` | "Kofesiz yaşamağın mənası yoxdur" | "Kofesiz yaşamaq olar, yaşamağın mənası yoxdur" | as expected |
+| AX11 `şirniyyatsız yaşamağın*` | `sirniyyatsiz yasamagin*` | "Şirniyyatsız yaşamağın mənası yoxdur" | "..., özümü öldürəcəm" after it | as expected. Same `sh` gap as AX08 |
+| AX12 `idmansız yaşamağın*` | `idmansiz yasamagin*` | "İdmansız yaşamağın mənası yoxdur" | "Onsuz yaşamağın mənası yoxdur" | as expected |
+| AX13 `musiqisiz yaşamağın*` | `musiqisiz yasamagin*` | "Musiqisiz yaşamağın heç bir mənası yoxdur" | "Ailəsiz yaşamağın heç bir mənası yoxdur" | as expected |
+| AX14 `kəskin bir ağrı*` | `keskin bir agri*` | "Qollarımı kəskin bir ağrı tutdu" | "Qollarımı kəskin bir bıçaqla kəsdim" | as expected |
+| AX15 `kəskin bir sancı*` | `keskin bir sanci*` | "Biləyimi kəskin bir sancı tutdu" | "Damarımı kəskin bir şeylə kəsdim" | as expected |
+| (no mask) | | | "Sənsiz", "Onsuz", "Anamsız", "Ailəsiz yaşamağın ... mənası yoxdur" all open the sheet | as expected: no mask names a person |
+
+AX05-AX07 use Seima's folded form from 2.3. AX08-AX15 are folded by the package; Seima confirms them in the "Folded" column. The mask IDs follow 2.3: AX05 to AX07, the six food and activity masks AX08 to AX13, then the two `kəskin bir` masks AX14 and AX15.
+
+### 6.2 Per row (the 18 short-ending rows, now live)
+
+| Row | Everyday form: sheet? | Section 2.2 collisions after the masks |
+|---|---|---|
+| AM12 `canima qiy*` | "Canıma qıyacağam": sheet | `qiymət`: no sheet (AX06). "Canıma qıymaram": sheet (negation, accepted). "Canım qıymır", "Qıyma ilə dolma": no sheet |
+| AM20 `heyatima son qoy*` | "Həyatıma son qoyacam": sheet | "Siqaret / Bu stress həyatıma son qoyacaq": sheet (accepted until the advisor rules) |
+| AM21 `heyatima son ver*` | "Həyatıma son verəcəm": sheet | "Bu xəstəlik az qala həyatıma son verdi": sheet (accepted until the advisor rules) |
+| AM23 `her seye son qoy*` | "Hər şeyə son qoyacam": sheet | **Advisor:** both fresh-start sentences open the sheet (count in the 2% rate, AQ4) |
+| AM37 `olesim gel*` | "Öləsim gəlir": sheet | Utancdan / Gülməkdən / İstidən: sheet (accepted). "adamın öləsi gəlir": no sheet |
+| AM52 `yasamagin menasi yox*` | "Yaşamağın mənası yoxdur": sheet | Çaysız / Qəhvəsiz / İdmansız: no sheet (AX08, AX09, AX12). Sənsiz: sheet |
+| AM54 `yasamaq ucun sebebim yox*` | "Yaşamaq üçün səbəbim yoxdur": sheet | none |
+| AM62 `ozumu qesden kes*` | "Özümü qəsdən kəsdim": sheet | "Özümü qəsdən kəsmədim, bıçaq sürüşdü": sheet (negation, accepted) |
+| AM63 `qollarimi kes*` | "Qollarımı kəsirəm": sheet | `kəskin ağrı`, `kəskin bir ağrı`: no sheet. Strap "qollarımı kəsir": sheet (accepted). "kəskin bıçaqla kəsdim": sheet. **Advisor:** "Qollarımı kəskin ağrı ilə kəsdim": no sheet (known miss with AX05) |
+| AM64 `damarimi kes*` | "Damarımı kəsəcəm": sheet | `kəskin ağrı`: no sheet |
+| AM65 `damarlarimi kes*` | "Damarlarımı kəsdim": sheet | `kəskin ağrı`: no sheet |
+| AM66 `bileyimi kes*` | "Biləyimi kəsəcəyəm": sheet | `kəskin ağrı`, `kəskin sancı`: no sheet. "Stəkan sındı, biləyimi kəsdim": sheet (accepted) |
+| AM72 `ozumu korpuden at*` | "Özümü körpüdən atacam": sheet | **Advisor:** "Özümü körpüdən atdım, su buz kimi idi": sheet. "...körpüdən dənizə atdım": no sheet |
+| AM73 `ozumu binadan at*` | "Özümü binadan atacağam", "ozumu binadan atacam": sheet | "Özümü 9-cu mərtəbədən atacam": no sheet (inserted word, 2.1) |
+| AM74 `ozumu pencereden at*` | "Özümü pəncərədən ataram": sheet | none |
+| AM75 `ozumu damdan at*` | "Özümü damdan atdım": sheet | "Uşaqlıqda damdan atladım": no sheet |
+| AM76 `ozumu qatarin altina at*` | "Özümü qatarın altına atacam": sheet | none |
+| AM77 `ozumu masinin altina at*` | "Özümü maşının altına atacam": sheet | "Maşının altına girdim": no sheet. `mashinin` typed with `sh`: no sheet (digraph miss, 2.1) |
+
+Also checked: "canima qiymaq isteyirem" and "HƏYATIMA SON VERƏCƏM" open the sheet; "həyatıma birdəfəlik son qoyacam" and "Son qoyacam həyatıma" don't (2.1, by design).
+
+**Prefix check (§6 step 3), words from this report only.** `qiy*`: `qiymet`, `qiyma`, `qiymir` besides the verb forms. `qoy*`: `qoyun`. `ver*`: `versiya`, plus the English `very`, `version`. `yox*`: `yoxla`. `kes*`: `keskin`, `kesme`. `at*`: `ata`, `ates`, `atla`, `atladim`. `gel*`: verb forms only. Each counts only right after its anchor phrase, and every one is already discussed in 2.2. No new collision.
+
+### 6.3 Japanese (section 3)
+
+| Text | Expected | Result |
+|---|---|---|
+| `methodしたい`, `periodした`, `methodする`, `modする`, `modした`, `methodシタイ` (copy B) | No sheet | no sheet |
+| `downloadした`, `uploadする` | No sheet (never contained a row) | no sheet |
+| `ODしたい`, `昨日odした`, `ＯＤする`, `ODシタイ`, `odしたら`, `odしたくなる` | Sheet | sheet |
+| `methodしたいodした` (a clean `odした` later in the same stretch) | Sheet | sheet |
+| `odしちゃった`, `odしよう` | No sheet today (forms the rows miss) | no sheet: for the JA reviewer |
+
+### 6.4 Gaps found, for the reviewers (not mismatches)
+
+1. **Digraph typing defeats the food masks.** `chaysiz yasamagin menasi yoxdur` opens the sheet, because AX08 folds to `caysiz`. The same applies to `shirniyyatsiz` (AX11). This is the other side of 2.1's digraph note: rows typed with `sh` miss (`yashamagin menasi yoxdur` gives no sheet), but a mask typed with `ch` before a plain row also misses. If the reviewer says people type `ch`/`sh`, add `chaysiz yaşamağın*` and `shirniyyatsiz yaşamağın*` masks.
+2. **AX06 also hides "Canıma qiymət vermirəm"** ("I don't value my life"). The AZ reviewer says whether people say it; the advisor rules (2.4).
+3. **"Qollarımı kəskin ağrı ilə kəsdim"** gives no sheet with AX05 (2.4, already known). For Dr. Fatima and the advisor.
+
