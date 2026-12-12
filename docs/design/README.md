@@ -51,6 +51,7 @@ Bottom tab bar, always visible on top-level screens:
 - Check-in is a **button on Home**, not a tab. It opens as a full-screen sheet.
 - Pillar detail, How your score works, Areas to add flows, and the weekly review open as pushed screens with a back button.
 - Badges on tabs: a dot on Family when a buddy has news. No numbers on tabs.
+- Status bar: on every screen and sheet, the strip behind the status bar is solid, in the screen's background colour (light or dark), with status-bar icons in the matching contrast. Content never draws behind the clock or icons; scrolled content is cut off at the bottom edge of the status bar. No divider, no blur.
 
 ## 3. Components
 

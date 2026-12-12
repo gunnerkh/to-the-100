@@ -87,8 +87,8 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
   }
 
   return (
-    <View testID="quit.screen" style={[styles.screen, { backgroundColor: themeColors.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item, paddingBottom: insets.bottom + spacing.section * 2 }]}>
+    <View testID="quit.screen" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="quit.screen.scroll" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section * 2 }]}>
         <TopBar onBack={onBack} testID="quit.screen.back" />
         <View testID={phaseMarkers[phase.kind]} pointerEvents="none" style={styles.marker} />
         <AppText variant="title" accessibilityRole="header">

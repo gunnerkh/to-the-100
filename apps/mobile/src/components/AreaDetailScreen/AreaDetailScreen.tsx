@@ -166,8 +166,8 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
       : null
 
   return (
-    <View style={[styles.screen, { backgroundColor: themeColors.background }]}>
-      <ScrollView testID="area.detail" contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
+    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="area.detail" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
         <TopBar onBack={onBack} testID="area.back" />
         {/* For Maestro only: which area opened. Empty and not an accessibility element. */}
         <View testID={`area.detail.pillar.${pillarId}`} pointerEvents="none" style={styles.marker} />

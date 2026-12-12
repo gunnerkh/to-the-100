@@ -101,8 +101,8 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const pointsNoteKey = product === 'vape' ? 'pillar.smokeFree.pointsFromQuitVape' : 'pillar.smokeFree.pointsFromQuit'
 
   return (
-    <View testID="quit.setup" style={[styles.screen, { backgroundColor: themeColors.background }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item }]}>
+    <View testID="quit.setup" style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="quit.setup.scroll" contentContainerStyle={[styles.content, { paddingTop: spacing.item }]}>
         <TopBar onBack={onBack} testID="quit.setup.back" />
         {isChange ? <View testID="quit.setup.mode.change" pointerEvents="none" style={styles.marker} /> : null}
         <View style={styles.header}>

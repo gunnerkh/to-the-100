@@ -79,8 +79,8 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const savedAction = toast ? focusIdeaById(toast.action) : undefined
 
   const frame = (testID: string, children: ReactNode) => (
-    <View style={[styles.screen, { backgroundColor: themeColors.background }]}>
-      <ScrollView testID="focus.detail" contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
+    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="focus.detail" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section * 3 }]}>
         <TopBar onBack={onBack} testID="focus.detail.back" />
         <View testID={testID} style={styles.section}>
           {children}
