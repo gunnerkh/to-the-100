@@ -4,7 +4,7 @@
 |---|---|
 | Status | Approved by the founder (decision 73, 6 Dec 2026). Every value marked **(provisional)** stays provisional until the clinical advisors sign it (section 13) |
 | Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13 |
-| Last updated | 6 December 2026 |
+| Last updated | 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289). Before: 6 December 2026 |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
