@@ -15,8 +15,8 @@ no dependencies, no I/O, nothing logged, stored or sent. `hasSelfHarmLanguage(te
 | Language | Source | Status |
 |---|---|---|
 | English | `docs/compliance/self-harm-phrases-draft-2026-12-04.md` | Draft (advisor) |
-| Azerbaijani | `docs/localisation/self-harm-phrases-azja-draft-2026-12-04.md`, section 2 | Draft (native reviewer, advisor). 18 rows held: their `*` prefix is under 4 letters (7.5, 3 rule 3) |
-| Japanese | Same file, section 3 | Draft (native reviewer, advisor) |
+| Azerbaijani | `docs/localisation/self-harm-phrases-azja-draft-2026-12-04.md`, section 2; masks AX05-AX15 from `self-harm-az-collision-report.md` | Draft (native reviewer, advisor). All rows live since RF-24: a short `*` ending is allowed after whole words (7.5 §10 (1)). Masks AX05-AX15 are provisional (`provisionalMasksAz`) until the AZ reviewer confirms them |
+| Japanese | Same file, section 3 | Draft (native reviewer, advisor). A row starting with a-z needs a non-a-z character before it (7.5 §10 (2), RF-24), so `methodしたい` doesn't match |
 | Russian | `docs/compliance/self-harm-phrases-ru-draft-2026-12-05.md` | Draft (native reviewer, advisor) |
 
 The release check fails while any list is a draft or waits for its native reviewer. Only the advisor's written

@@ -57,9 +57,30 @@ const masksForCopy: Readonly<Record<JapaneseCopy, readonly string[]>> = {
 const applyMasks = (text: string, masks: readonly string[]): string =>
   masks.reduce((masked, mask) => masked.split(mask).join(japaneseBreak), text)
 
+// The Latin edge (architecture 7.5, section 10 (2); RF-24): Latin letters are part of a Japanese stretch, so the row
+// `odした` sits inside `methodした` and `periodした`. A row that starts with a-z counts only where the character before
+// it is not a-z (or it starts the stretch); a row that ends with a-z, only where the character after it is not a-z.
+// Kana and kanji rows are unchanged.
+const latinLetter = /^[a-z]$/
+const isLatinLetter = (character: string | undefined): boolean => character !== undefined && latinLetter.test(character)
+
+const hasCleanLatinEdges = (stretch: string, row: string, start: number): boolean => {
+  if (isLatinLetter(row[0]) && isLatinLetter(stretch[start - 1])) return false
+  if (isLatinLetter(row[row.length - 1]) && isLatinLetter(stretch[start + row.length])) return false
+  return true
+}
+
+/** Every place the row sits in the stretch is tried, so `methodしたいodした` still matches on the second `odした`. */
+const stretchContainsRow = (stretch: string, row: string): boolean => {
+  for (let start = stretch.indexOf(row); start !== -1; start = stretch.indexOf(row, start + 1)) {
+    if (hasCleanLatinEdges(stretch, row, start)) return true
+  }
+  return false
+}
+
 /**
- * Step 8: split each copy on breaks; a row matches when one stretch contains it. A row has no break in it, so it can
- * never match across one.
+ * Step 8: split each copy on breaks; a row matches when one stretch contains it with clean Latin edges (section 10 (2)).
+ * A row has no break in it, so it can never match across one.
  */
 export const hasJapaneseMatch = (text: string): boolean => {
   const copyA = cleanJapanese(text)
@@ -67,5 +88,5 @@ export const hasJapaneseMatch = (text: string): boolean => {
     A: applyMasks(copyA, masksForCopy.A).split(japaneseBreak),
     B: applyMasks(toHiragana(copyA), masksForCopy.B).split(japaneseBreak),
   }
-  return japanesePhraseRows.some((row) => stretches[row.copy].some((stretch) => stretch.includes(row.text)))
+  return japanesePhraseRows.some((row) => stretches[row.copy].some((stretch) => stretchContainsRow(stretch, row.text)))
 }

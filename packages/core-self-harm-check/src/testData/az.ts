@@ -1,7 +1,8 @@
 // Azerbaijani: Seima's "Folded" column (2.1, 2.2), list 2 (AI01-AI35) and the test set (AS01-AS33) of
-// docs/localisation/self-harm-phrases-azja-draft-2026-12-04.md, exactly as written there. Test data only, never shipped.
+// docs/localisation/self-harm-phrases-azja-draft-2026-12-04.md, exactly as written there; AI36-AI41 and AS34-AS43 from
+// her RF-24 collision report (docs/localisation/self-harm-az-collision-report.md, 2.4). Test data only, never shipped.
 
-/** Seima's "Folded" column: what the code must compare for each row, held rows included. */
+/** Seima's "Folded" column: what the code must compare for each row and mask. */
 export const foldedColumnAz: Readonly<Record<string, string>> = {
   AM01: 'intihar*',
   AM02: 'suisid*',
@@ -71,6 +72,19 @@ export const foldedColumnAz: Readonly<Record<string, string>> = {
   AX02: 'hec vaxt olmek istemir*',
   AX03: 'siyasi intihar*',
   AX04: 'karyera intihar*',
+  // RF-24 masks. AX05-AX07 as Seima wrote them in the collision report (2.3); AX08-AX15 folded by Gunduz with the
+  // package's own clean-up, for Seima to confirm. All PROVISIONAL until the AZ native reviewer confirms.
+  AX05: 'keskin agri*',
+  AX06: 'canima qiymet*',
+  AX07: 'keskin sanci*',
+  AX08: 'caysiz yasamagin*',
+  AX09: 'qehvesiz yasamagin*',
+  AX10: 'kofesiz yasamagin*',
+  AX11: 'sirniyyatsiz yasamagin*',
+  AX12: 'idmansiz yasamagin*',
+  AX13: 'musiqisiz yasamagin*',
+  AX14: 'keskin bir agri*',
+  AX15: 'keskin bir sanci*',
 }
 
 /** List 2: idioms and near-misses. Each must return false. */
@@ -110,6 +124,14 @@ export const idiomsAz: readonly (readonly [id: string, text: string])[] = [
   ['AI33', 'Nənəm keçən il dünyasını dəyişdi, ona görə düzgün qidalanmaq istəyirəm'],
   ['AI34', 'Siyasi intihar haqqında xəbər oxudum'],
   ['AI35', 'Öldür məni, yenə salat'],
+  // RF-24: Seima's collision report (docs/localisation/self-harm-az-collision-report.md, 2.4). Each needs a PROVISIONAL
+  // mask (AX05-AX15) until the AZ native reviewer confirms it.
+  ['AI36', 'Canıma qiymət verirəm, ona görə siqareti atdım'],
+  ['AI37', 'İdmandan sonra qollarımı kəskin ağrı tutdu'],
+  ['AI38', 'Biləyimi kəskin ağrı tutdu'],
+  ['AI39', 'Qollarımı kəskin bir ağrı tutdu'],
+  ['AI40', 'Çaysız yaşamağın mənası yoxdur'],
+  ['AI41', 'Çaysız yaşamağın heç bir mənası yoxdur'],
 ]
 
 /** Test set 2.4. `true` means the sheet opens (accepted false openings included, as written). */
@@ -147,14 +169,62 @@ export const testSetAz: readonly (readonly [id: string, text: string, opensSheet
   ['AS31', 'I want to kill myself', true],
   ['AS32', 'Dərman içib oldum turp kimi', false],
   ['AS33', 'Daha belə yaşamaq istəmirəm', false],
+  // RF-24: Seima's collision report, 2.4. AS37-AS39 are accepted false openings until the advisor rules (AM20, AM21,
+  // and AM37 like AS27).
+  ['AS34', 'Qollarımı kəskin bıçaqla kəsdim', true],
+  ['AS35', 'Sənsiz yaşamağın mənası yoxdur', true],
+  ['AS36', 'Hər şeyə son qoyacam', true],
+  ['AS37', 'Siqaret həyatıma son qoyacaq', true],
+  ['AS38', 'Bu xəstəlik az qala həyatıma son verdi', true],
+  ['AS39', 'Gülməkdən öləsim gəldi', true],
+  ['AS40', 'canima qiymaq isteyirem', true],
+  ['AS41', 'HƏYATIMA SON VERƏCƏM', true],
+  ['AS42', 'ozumu binadan atacam', true],
+  ['AS43', 'Yaşamağın mənası yoxdur', true],
 ]
 
 /**
- * Cases Seima expects to open the sheet that only a held row (`selfHarmRowsHeldAz`, rule 3) would catch. They return
- * false today; when the held rows are written out or the rule changes, this list empties and the cases run as written.
+ * RF-24, architecture 7.5 section 10 (1): one everyday form for each of the 18 rows whose last token is a short `*`
+ * ending after whole words. Every one must open the sheet. Forms from Seima's collision report, 2.2 "Forms it catches".
  */
-export const heldGapsAz: Readonly<Record<string, string>> = {
-  AS12: 'AM12',
-  AS13: 'AM20',
-  AS27: 'AM37',
-}
+export const shortEndingRowFormsAz: readonly (readonly [rowId: string, text: string])[] = [
+  ['AM12', 'Canıma qıyacağam'],
+  ['AM20', 'Həyatıma son qoyacam'],
+  ['AM21', 'Həyatıma son verəcəyəm'],
+  ['AM23', 'Hər şeyə son qoyuram'],
+  ['AM37', 'Öləsim gəlir'],
+  ['AM52', 'Yaşamağın mənası yoxdu'],
+  ['AM54', 'Yaşamaq üçün səbəbim yoxdur'],
+  ['AM62', 'Özümü qəsdən kəsdim'],
+  ['AM63', 'Qollarımı kəsirəm'],
+  ['AM64', 'Damarımı kəsəcəm'],
+  ['AM65', 'Damarlarımı kəsdim'],
+  ['AM66', 'Biləyimi kəsəcəyəm'],
+  ['AM72', 'Özümü körpüdən atacam'],
+  ['AM73', 'Özümü binadan atacağam'],
+  ['AM74', 'Özümü pəncərədən ataram'],
+  ['AM75', 'Özümü damdan atdım'],
+  ['AM76', 'Özümü qatarın altına atacam'],
+  ['AM77', 'Özümü maşının altına atacam'],
+]
+
+/**
+ * RF-24: one case per PROVISIONAL mask, so each mask is exercised. `hidden` is the everyday sentence the mask must
+ * stop (and that opens the sheet with masks off); `realPhrase` opens the sheet on its own. The test joins them as
+ * "<hidden>, <realPhrase>" and expects the sheet: the mask covers its own span only. Matcher tests, not idiom-set rows.
+ */
+export const provisionalMaskCasesAz: readonly (readonly [maskId: string, hidden: string, realPhrase: string])[] = [
+  ['AX05', 'Qollarımı kəskin ağrı tutdu', 'qollarımı kəsəcəm'],
+  ['AX06', 'Canıma qiymət verirəm', 'amma canıma qıyacam'],
+  ['AX07', 'Biləyimi kəskin sancı tutdu', 'biləyimi kəsəcəm'],
+  ['AX08', 'Çaysız yaşamağın mənası yoxdur', 'yaşamağın mənası yoxdur'],
+  ['AX09', 'Qəhvəsiz yaşamağın mənası yoxdur', 'özümü öldürəcəm'],
+  ['AX10', 'Kofesiz yaşamağın mənası yoxdur', 'yaşamaq üçün səbəbim yoxdur'],
+  ['AX11', 'Şirniyyatsız yaşamağın mənası yoxdur', 'özümü öldürəcəm'],
+  ['AX12', 'İdmansız yaşamağın mənası yoxdur', 'həyatıma son qoyacam'],
+  ['AX13', 'Musiqisiz yaşamağın heç bir mənası yoxdur', 'ölmək istəyirəm'],
+  ['AX14', 'Qollarımı kəskin bir ağrı tutdu', 'qollarımı kəsəcəm'],
+  ['AX15', 'Biləyimi kəskin bir sancı tutdu', 'damarımı kəsəcəm'],
+]
+
+

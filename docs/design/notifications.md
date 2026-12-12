@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Related | [PRD F16](../product/prd.md), [design foundations](README.md), [stories NT1-NT7](../product/stories/notifications.md) |
-| Status | 6 Dec 2026 (Halimat): **decision 71** applied (the app's own "one nudge a day" moves to Coming soon, so the focus, move and area-to-add nudges and the nudge limit and back-off are removed); **RF-10** (T-RS7) changes the permission line; **RF-36** adds the [Me → Notifications build spec (NT7)](#me--notifications-nt7-build-spec). The two reminder texts and the channel name were signed off by Dr. Fatima in her review report (F-08, 5 Dec 2026); the NT7 strings marked **new** go to her before Seima |
+| Status | **12 Dec 2026 (Dr. Fatima):** "Show details in notifications" label and helper signed, the helper changed; lock-screen rules for the setting ([sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026); my part of stories Open 3). 6 Dec 2026 (Halimat): **decision 71** applied (the app's own "one nudge a day" moves to Coming soon, so the focus, move and area-to-add nudges and the nudge limit and back-off are removed); **RF-10** (T-RS7) changes the permission line; **RF-36** adds the [Me → Notifications build spec (NT7)](#me--notifications-nt7-build-spec). The two reminder texts and the channel name were signed off by Dr. Fatima in her review report (F-08, 5 Dec 2026); the NT7 strings marked **new** go to her before Seima |
 
 ## Rules
 - **Version 1 sends only reminders the user chose** (decision 71): the daily check-in and the weekly review, each at a time the user set and can turn off. The app never picks a nudge by itself.
@@ -106,7 +106,7 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
    - Switch row: "Weekly review reminder" (`notifications.settings.review.switch`, **new**). On by default.
    - Time row: "Time", value "18:00" by default. Limited to 08:00-21:29, with the helper line "Any time between 08:00 and 21:30" (`notifications.weeklyReview.timeHelper`) and the Android rule in [Weekly review time](#weekly-review-time-limited-to-0800-2130-answers-nt3--open-1) above.
 5. **Quiet hours note**, secondary text: "No reminders between 21:30 and 08:00, unless you chose a check-in time then." (`notifications.settings.quietHours`, **new**; times formatted for the locale).
-6. **Switch row "Show details in notifications"** (`settings.notifications.showDetails`, **new key, Sulaman adds to en.ts**. Decision 65 and inventory string 357 treat it as an existing translated string, but it isn't in `en.ts`, so it needs Dr. Fatima's check and Seima's AZ and JA like the other new strings), off by default, with the helper "Your reminders stay neutral either way. Nothing personal shows on your lock screen." (`notifications.settings.detailsHelper`, **new**). It stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). The Version 1 reminders have no details, so it changes nothing a user can see, and the helper says so honestly.
+6. **Switch row "Show details in notifications"** (`settings.notifications.showDetails`, **new key, Sulaman adds to en.ts**. Decision 65 and inventory string 357 treat it as an existing translated string, but it isn't in `en.ts`, so it needed Dr. Fatima's check and needs Seima's AZ and JA like the other new strings; **signed by Dr. Fatima, 12 Dec 2026**, see [Show details sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)), off by default, with the helper "Your notifications stay neutral either way. Nothing about your health shows on your lock screen." (`notifications.settings.detailsHelper`, **new**; changed and signed by Dr. Fatima, 12 Dec 2026, see [Show details sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)). It stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). The Version 1 reminders have no details, so it changes nothing a user can see, and the helper says so honestly.
 
 **Off keeps the time.** Turning a switch off keeps its time (and the review day) on screen and in storage. The time row stays visible and can still be changed while off; changing it doesn't turn the switch on. Turning the switch on again uses the kept time (NT1, NT2).
 
@@ -158,8 +158,8 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | `notifications.settings.review.nextOn` | Your next review is on {date}. | After a day change that waits for the 4-day rule |
 | `notifications.settings.review.scoreOff` | The weekly review is off while your score is off. | Score off (H1) |
 | `notifications.settings.quietHours` | No reminders between {from} and {to}, unless you chose a check-in time then. | Secondary note |
-| `settings.notifications.showDetails` | Show details in notifications | **New key, Sulaman adds to en.ts.** Decision 65 and inventory string 357 call it existing, but it isn't in `en.ts` (checked 10 Dec 2026). Key name kept as decision 65 gave it |
-| `notifications.settings.detailsHelper` | Your reminders stay neutral either way. Nothing personal shows on your lock screen. | Helper under the switch |
+| `settings.notifications.showDetails` | Show details in notifications | **New key, Sulaman adds to en.ts.** Decision 65 and inventory string 357 call it existing, but it isn't in `en.ts` (checked 10 Dec 2026). Key name kept as decision 65 gave it. **Signed by Dr. Fatima, 12 Dec 2026**, only together with the helper below |
+| `notifications.settings.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | Helper under the switch, always shown with it. **Changed and signed by Dr. Fatima, 12 Dec 2026** (was "Your reminders stay neutral either way. Nothing personal shows on your lock screen."). See the sign-off below |
 | `notifications.settings.askBody` | Reminders need your OK to show on this phone. | Card body when the phone can still ask |
 | `notifications.settings.turnOn` | Turn on | Primary in that card |
 | `notifications.settings.blockedTitle` | Reminders are off in your phone's settings | **New key, Sulaman adds to en.ts.** Card title when the phone blocks reminders; permissions 6.2 uses the same line |
@@ -199,6 +199,28 @@ Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.no
 ### Answered (PR #245 review, 6 Dec 2026)
 
 - **"Show details in notifications"** stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). It uses `settings.notifications.showDetails` and keeps its honest helper. Correction (10 Dec 2026): that key is not in `en.ts`, so it is a new key that Sulaman adds, not a reuse.
+
+### "Show details in notifications": Dr. Fatima's sign-off (12 Dec 2026)
+
+Answers my part of [notifications stories Open 3](../product/stories/notifications.md#open) (decision 65: what may appear on the lock screen when the setting is on). Kataoka closes Open 3 in her stories PR. This is guidance, not legal advice.
+
+| Key | Signed English | Status |
+|---|---|---|
+| `settings.notifications.showDetails` | Show details in notifications | Signed 12 Dec, only with the helper below |
+| `notifications.settings.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | **Changed**, signed 12 Dec |
+
+**Why the change.** "Reminders" becomes "notifications" to match the switch label. The later Version 1 types (buddy cheer, free-month notice) are also neutral, so the promise stays true when they arrive. "Nothing personal" becomes "Nothing about your health" because that is the exact rule we keep (rule 2 above, NT4, compliance 3.6), and the person can check it. "Personal" is wider than what we can promise: a free-month notice, for example, tells someone looking at the screen that the person has a subscription.
+
+**What may appear on the lock screen when the setting is on, in Version 1:** exactly what appears when it is off. The switch is stored only (build note 6) and nothing reads it. The two reminder texts are signed and the same for everyone ([self-harm sheet rulings 5.1](../compliance/self-harm-sheet-rulings-2026-12-04.md), condition 1).
+
+**Rules for any later use of the setting** (each one needs a new ruling from me before it is built):
+- Never on the lock screen, whatever the setting: health numbers or any value; the words alcohol, drinks, smoking, vaping, quit plan, weight, food, mood, sleep or the score; a score or a change in it; a buddy's name; any date of a past entry; anything about Need help or the self-harm sheet.
+- The setting never changes the Need help path, the self-harm sheet, or what it schedules (nothing).
+- The setting stays off by default. Turning it on is the user's choice and is never suggested.
+- The helper is always shown with the switch, so the label never promises more than the app does.
+
+Seima may translate both strings now (string 357's existing AZ/JA draft in native review batch 1 is rechecked against this English).
+
 - **Buddy cheers and the free-month notice** are chosen by the user (their own switches; the free-month option is ticked and visible at trial start), so "Only the reminders you choose" holds. Rules and texts are in the [Types](#types) table.
 
 ## Localisation

@@ -9,7 +9,6 @@ import {
   selfHarmPhrasesJa,
   selfHarmPhrasesJaRomaji,
   selfHarmPhrasesRu,
-  selfHarmRowsHeldAz,
 } from './consts'
 import { hasSelfHarmLanguage } from './hasSelfHarmLanguage'
 import { normaliseLatin, prefixMark, splitRowToken } from './latinPath'
@@ -25,15 +24,23 @@ const latinPhrases = [...label(selfHarmPhrasesEn, 'en'), ...label(selfHarmPhrase
 const latinMasks = [...label(selfHarmMasksEn, 'en'), ...label(selfHarmMasksAz, 'az'), ...label(selfHarmMasksRu, 'ru')]
 const latinRows = [...latinPhrases, ...latinMasks]
 const japaneseRows = [...label(selfHarmPhrasesJa, 'ja'), ...label(selfHarmMasksJa, 'ja')]
-const everyRow = [...latinRows, ...label(selfHarmRowsHeldAz, 'az'), ...japaneseRows]
+const everyRow = [...latinRows, ...japaneseRows]
 
 /** The languages whose rows and masks may use `*`: Azerbaijani (7.5, 3 rule 2) and Russian (RU draft 2.2). */
 const prefixLanguages: readonly SelfHarmListLanguage[] = ['az', 'ru']
-const minimumPrefixLetters = 4
+// Rule 3 as changed by architecture 7.5 section 10 (1) (RF-24): a `*` token needs at least 4 letters after the fold,
+// except a token that is not first and comes only after whole words (no `*` before it), which needs at least 2. So a
+// one-token row like `öl*` stays impossible, and RX02 `политическ* самоубийств*` (a long second `*`) stays legal.
+const minimumLetters = 4
+const minimumLettersAfterWholeWords = 2
 
 const lettersBeforeMark = (token: string): number => normaliseLatin(splitRowToken(token).text).join('').length
-const breaksRuleThree = (row: SelfHarmListRow): boolean =>
-  row.phrase.split(' ').some((token) => token.endsWith(prefixMark) && lettersBeforeMark(token) < minimumPrefixLetters)
+const tokenBreaksRuleThree = (token: string, index: number, tokens: readonly string[]): boolean => {
+  if (!token.endsWith(prefixMark)) return false
+  const afterWholeWordsOnly = index > 0 && tokens.slice(0, index).every((before) => !before.endsWith(prefixMark))
+  return lettersBeforeMark(token) < (afterWholeWordsOnly ? minimumLettersAfterWholeWords : minimumLetters)
+}
+const breaksRuleThree = (row: SelfHarmListRow): boolean => row.phrase.split(' ').some(tokenBreaksRuleThree)
 
 describe('every list', () => {
   it('IDs are unique across all lists', () => {
@@ -63,7 +70,7 @@ describe('Latin rows: each token normalises to exactly one token', () => {
 })
 
 describe('the * rules (architecture 7.5, section 3)', () => {
-  it.each([...latinRows, ...label(selfHarmRowsHeldAz, 'az')])('$id: * only at the end of a token, one per token, never a token on its own', (row) => {
+  it.each(latinRows)('$id: * only at the end of a token, one per token, never a token on its own', (row) => {
     for (const token of row.phrase.split(' ')) {
       expect(token).toMatch(/^[^*]+\*?$/)
     }
@@ -73,26 +80,29 @@ describe('the * rules (architecture 7.5, section 3)', () => {
     expect(row.phrase).not.toContain(prefixMark)
   })
 
-  it.each(latinRows)('$id: at least 4 letters before every *, counted after the fold', (row) => {
+  it.each(latinRows)('$id: rule 3 (4 letters before a *, or 2 after whole words only), counted after the fold', (row) => {
     expect(breaksRuleThree(row)).toBe(false)
   })
 
-  it('the held AZ rows are exactly the draft rows that break the 4-letter rule', () => {
-    expect(selfHarmRowsHeldAz.every(breaksRuleThree)).toBe(true)
-    expect(selfHarmRowsHeldAz.map(({ id }) => id)).toEqual(['AM12', 'AM20', 'AM21', 'AM23', 'AM37', 'AM52', 'AM54', 'AM62', 'AM63', 'AM64', 'AM65', 'AM66', 'AM72', 'AM73', 'AM74', 'AM75', 'AM76', 'AM77'])
+  it('a one-token row with a short prefix stays impossible: öl* and as* are caught', () => {
+    expect(breaksRuleThree({ id: 'test', phrase: 'öl*' })).toBe(true)
+    expect(breaksRuleThree({ id: 'test', phrase: 'as*' })).toBe(true)
+    expect(breaksRuleThree({ id: 'test', phrase: 'öldür*' })).toBe(false)
   })
 
-  it('a too-short prefix such as öl* or as* is caught', () => {
-    expect(breaksRuleThree({ id: 'test', phrase: 'öl*' })).toBe(true)
-    expect(breaksRuleThree({ id: 'test', phrase: 'özümü as*' })).toBe(true)
-    expect(breaksRuleThree({ id: 'test', phrase: 'öldür*' })).toBe(false)
+  it('a short ending after whole words is allowed; one letter, or a short ending after a * token, is not', () => {
+    expect(breaksRuleThree({ id: 'test', phrase: 'özümü binadan at*' })).toBe(false)
+    expect(breaksRuleThree({ id: 'test', phrase: 'canıma qıy*' })).toBe(false)
+    expect(breaksRuleThree({ id: 'test', phrase: 'özümü a*' })).toBe(true)
+    expect(breaksRuleThree({ id: 'test', phrase: 'özümü öldür* at*' })).toBe(true)
+    expect(breaksRuleThree({ id: 'test', phrase: 'политическ* самоубийств*' })).toBe(false)
   })
 })
 
 describe('selfHarmRowsForReview (for the collision tool only)', () => {
   const review = selfHarmRowsForReview()
 
-  it('lists every shipped row and mask once, and none of the held rows', () => {
+  it('lists every shipped row and mask once', () => {
     expect(review.map(({ id }) => id).sort()).toEqual([...latinRows, ...japaneseRows].map(({ id }) => id).sort())
   })
 
