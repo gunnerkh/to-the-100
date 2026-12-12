@@ -1537,8 +1537,8 @@ export const en = {
   me: {
     privacy: {
       title: 'Privacy and data',
-      aiReading: 'AI reading of photos and voice',
-      aiReadingHelper: 'Meal photos, voice and lab reports are read by {AI_VENDOR_NAME}.',
+      aiReading: 'AI reading of photos and text',
+      aiReadingHelper: 'Meal photos, lab reports and the text of what you say or type are read by {AI_VENDOR_NAME}.',
       on: 'On',
       off: 'Off',
       loadError: "This setting couldn't be loaded.",
@@ -1570,13 +1570,13 @@ export const en = {
         bodyWithDelete:
           "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from {healthApp}. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
         // Its own paragraph, only while AI reading is on.
-        aiLine: 'AI reading of photos and voice will turn off too.',
+        aiLine: 'AI reading of photos and text will turn off too.',
         confirm: 'Turn off',
         cancel: 'Keep on',
       },
       aiOff: {
         title: 'Turn off AI reading?',
-        body: "Photos, voice and lab reports won't be sent for reading. What you've already saved stays. You can still choose foods and type numbers.",
+        body: "Photos, lab reports and the text of what you say or type won't be sent for reading. What you've already saved stays. You can still choose foods and type numbers.",
         confirm: 'Turn off',
         cancel: 'Keep on',
       },

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AiConsentGate } from '../aiConsent'
 
-// The "AI reading of photos and voice" row in Me → Privacy and data (snap-confirm 15.4). On only while the latest
+// The "AI reading of photos and text" row in Me → Privacy and data (snap-confirm 15.4). On only while the latest
 // decision is a grant at the current text's major; an older grant shows as Off (turning on asks again).
 export type AiReadingSetting =
   | { status: 'loading' }
