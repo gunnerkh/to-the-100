@@ -125,7 +125,7 @@ As a user who'd rather not have blood sugar in my score, I want to leave it out,
 
 Acceptance criteria (in Version 1, confirmed by Dr. Fatima, ruling 9; closes Open 2):
 - Offered to **everyone**, with no reason asked, as a switch at the bottom of the blood sugar entry screen and on the blood sugar row of area detail. Not in Areas to add, the chooser or the lab screen; never suggested from a reading. The app never asks about diabetes or medication (team decision 9, 28 Nov; compliance rule 7).
-- Signed wording: "Leave blood sugar out of my score", helper "Your score is then worked out without it. It won't go down." It acts at once, with no dialog or toast.
+- Signed wording: "Leave blood sugar out of my score", helper "Your score is then worked out without it." (Dr. Fatima removed "It won't go down." on 12 Dec: leaving sugar out can lower the score when the other numbers are worse; see the health numbers ruling note) It acts at once, with no dialog or toast.
 - Only `bloodSugarLeftOut = true` and its date are stored (architecture 5.3.7, `health_number_settings`); no reason or diagnosis field exists anywhere.
 - Blood sugar then shows "Left out of your score" (area detail row and the past readings list). Its points become **unmeasured, never zero**, so the score never goes down (scoring 6.5; `bloodSugarLeftOut` in `core-scoring`).
 - "Count it again" turns it back on in one tap; saved readings stay.
