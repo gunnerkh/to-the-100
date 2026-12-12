@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Plan for the first internal test (RF-85). Go or no-go is decided on the morning of Mon 14 Dec |
+| Status | Plan for the first internal test (RF-85). **Conditional go, decided Sat 12 Dec** (section "Go/no-go, 12 Dec"); the conditions are ticked at Mon 14 Dec, 10:00 |
 | Owner | Kataoka, with Hirao and Malik |
 | Based on | [Sprint planning minutes](../meetings/2026-12-10-sprint-planning.md) section 4; decisions 42, 57, 72, 74 and 80; team decisions T-SP5, T-SP6 and T-SP8 in the [decisions log](../product/decisions-log.md); register row RF-85 in the [findings register](../process/review-findings-2026-12-05.md) |
 | Dates | Smoke run Mon 14 Dec; daily use 14-24 Dec; readout Fri 18 Dec |
@@ -84,11 +84,73 @@ Malik runs the [device checklist](internal-test-device-checklist.md) on the phon
 | 3 | Every tester has received Dr. Fatima's tester notice and replied "read" | Kataoka (Dr. Fatima writes the notice) | [ ] | [ ] |
 | 4 | Malik's device checklist and Halimat's test script and notes form are ready | Malik and Halimat | [ ] | [ ] |
 | 5 | The Maestro suite has run on the Pixel_7 emulator from the same commit as the build, with the counts written down | Malik | [ ] | [ ] |
-| 6 | The build is from `main` with all CI jobs green | Hirao | [ ] | [ ] |
+| 6 | The build is from `main` with all CI jobs green. **While GitHub Actions is paused (T-SC1):** the 39 local checks are green on the build commit, run by Hirao. The Docker jobs are not part of this item (the take-home APK has no backend) | Hirao | [ ] | [ ] |
 
-Build commit: ________ Checked by: ________ Time: ________
+Build commit: `4b79e4f` (see "Go/no-go, 12 Dec") Checked by: Kataoka, Hirao, Malik Time: Sat 12 Dec; conditions ticked Mon 14 Dec, 10:00
 
 **No-go:** the test moves one working day at a time. Kataoka tells the founder the same day, with the reason and the new date.
+
+## Go/no-go, 12 Dec
+
+| | |
+|---|---|
+| Held | Sat 12 Dec 2026, brought forward from Mon 14 Dec 10:00 at the founder's request ("Yes, run the go/no-go") |
+| Chair | Kataoka, with Hirao (tech lead) and Malik (QA) |
+| Rules applied | Decisions 74 and 80 (local release APK at home), 81 (G1 for this team-only test = the 11 Dec manual run plus a Maestro run from the build commit), 82 (Docker during work hours); T-SC1 (item 6 = local checks), T-SC3 (no "read", no APK) |
+| **Decision** | **Conditional go.** The test runs on Mon 14 Dec only if all five conditions below are met by Mon 10:00. Kataoka ticks them with Hirao and Malik at 10:00 and tells the founder by 11:00 |
+
+### Build commit changed: 7cb96c3 / 2c4e0e3 to 4b79e4f
+
+- **Was:** T-SC3 set the build at `main` 7cb96c3; Malik's Maestro run and the Docker baseline used 2c4e0e3 (the same app code as the 11 Dec fixes).
+- **Now:** a release APK from `main` at **4b79e4f**.
+- **Why:** after five merges today the founder asked for a rebuild. They add safety fixes the testers should have: #288 (F7 "H" strings signed by Dr. Fatima), #289 (RF-92), #290 (RF-29 AZ/JA, approved by Dr. Fatima), #291 (RF-24 AZ/JA self-harm, approved by Hirao and Dr. Fatima) and #292 (delete-safety tests and the weekly review erase fix). This sets aside T-SC3's "no app code merges before the go/no-go" for these five PRs, at the founder's request.
+- **Re-checked on 4b79e4f:** gradle exit 0; bundle md5 `6a55c469bb630573157e3d44d2329ddc`; the new #290 EN, AZ and JA strings are in the bundle; 39 of 39 local checks pass on `main` after every merge.
+- **Not yet re-checked on 4b79e4f:** the emulator smoke check (condition C3) and Maestro (condition C4). Docker baseline is on 2c4e0e3 (pgTAP 784 pass, migrations and rollback OK, edge functions 80 pass, sync 8, AI 8). Under T-SC1 it is not a go item, because the take-home APK has no backend.
+- **Known and accepted for a team-only test:** every self-harm list is still a draft, so the release gate still fails; that is why there is no EAS build (decision 80). RF-101 (two narrow delete windows, P1, owner Hirao) stays open; it is not a P0.
+- **From now until Mon 10:00:** nothing that changes app code merges to `main`. Any new app code means a new build commit, and conditions C2-C4 run again on it.
+
+### The six items
+
+| # | Item | State | Evidence |
+|---|---|---|---|
+| 1 | G1 written, no new P0 | **Conditional** | Decision 81: the 11 Dec manual run (55 P0 cases on 8c0be03: 44 pass, 4 fail, 2 blocked, 5 not run; MF-15 to MF-22 raised) plus a Maestro run. Every MF fix (#280-#286) was rechecked on the Pixel_7 emulator with a fresh, bundle-verified release APK before merge (PR comments). No new P0 so far. Malik's verdict: enough for a team-only test **if** the Maestro counts are recorded (C4) and a short hand check is done on the final APK (C3). Still blocked: MT-SAFE-02 (AZ/JA/RU typed on a real phone; team run Tue 15, T-SC7) and MT-SAFE-04 |
+| 2 | APK on 2+ real Android phones, SM1 | **Not met** | No real Android phone is connected to the build machine; only the emulator. Closed by C2 |
+| 3 | Every tester replied "read" | **Unknown** | No replies counted yet. Closed by C1 (T-SC3: item 3 is met when every tester given an APK has replied) |
+| 4 | Checklist, script and notes form | **Met** | #270 (device checklist), #271 (test script and notes form) |
+| 5 | Maestro from the build commit, counts written | **Conditional** | Run on the 2c4e0e3 APK, still running. So far 24 finished: 13 passed, 11 failed; 39 skipped (need the development-build seed link). Malik's triage: none of the 11 is an app bug; they are stale flow checks (from #45, #46, #104; Android `childOf` and label reading) or tool limits. Need help shows what decision 80 intends: 112, "Talk to someone you trust" and the directory, no other number. Malik fixes the flow checks in a follow-up PR, removing no check. Not yet on 4b79e4f. Closed by C4 |
+| 6 | Build from `main`, local checks green (T-SC1) | **Met** | 4b79e4f is on `main`; 39 of 39 local checks pass after every merge (Hirao) |
+
+### Conditions for "go" (all five by Mon 14 Dec, 10:00)
+
+| # | Condition | Owner | By |
+|---|---|---|---|
+| C1 | Kataoka writes down one "read" reply per tester. A tester without a "read" gets no APK on Monday (T-SC3); they get it once they reply | Kataoka | List ready Sun 13, 20:00; final at Mon 09:30 |
+| C2 | SM1 passes on **2 real Android phones** with the 4b79e4f APK (md5 checked before install): unplug, airplane mode, force-stop, open twice, onboarding's first screen both times | Sulaman (runs), Malik (records) | Mon 14, 08:00-09:30 |
+| C3 | Emulator smoke check of 4b79e4f passes: onboarding, check-in, Delete my health information, and Need help in AZ (112, "Talk to someone you trust", directory, no other number). This is the hand check on the final APK that Malik asked for under item 1 | Malik | As soon as the emulator is free; at the latest Sun 13, 18:00 |
+| C4 | Maestro counts written in this section: the final 2c4e0e3 counts (passed, failed, skipped, each failure triaged), and a rerun of the same suite on the 4b79e4f APK with its counts (decision 81 says "from the build commit"). Any failure that is an app bug is a new P0 or P1 and is triaged the same day | Malik | 2c4e0e3 counts when the run ends; 4b79e4f counts by Mon 09:30 |
+| C5 | No new P0 from C2, C3 or C4. A failure on a safety path (Need help, self-harm, delete, consent) goes to Dr. Fatima and Hirao the same day | Malik (raises), Hirao (rules on P0) | Mon 09:30 |
+
+If the 4b79e4f Maestro rerun (C4) cannot finish by Mon 09:30, the founder is asked to accept the 2c4e0e3 counts plus a passed C3 for item 5. Kataoka's recommendation: accept, because the 4b79e4f changes are strings and the delete and weekly review fix, which C3 covers by hand. This is a founder call, not a team call, because it touches decision 81.
+
+### What "no-go" triggers
+
+- Any condition missed at Mon 10:00, or a new P0, means **no-go**.
+- The test moves one working day, to Tue 15 Dec, and the check runs again at 10:00 that day. Kataoka tells the founder by 11:00 Mon with the reason and the new date.
+- Fewer than 2 phones pass SM1: no-go, even if everything else is met.
+- A new P0: fixed, rechecked on a fresh bundle-verified APK, then C2-C4 run again on the new build commit before the next check.
+- The Tue 15 work (MT-SAFE-02, #255, shortlists) goes ahead as planned; only the install and smoke run move.
+
+### Results (filled in Mon 14 Dec, 10:00)
+
+| # | Condition | Result | Checked by |
+|---|---|---|---|
+| C1 | "Read" replies | | Kataoka |
+| C2 | SM1 on phone 1 / phone 2 | | Malik |
+| C3 | Emulator smoke on 4b79e4f | | Malik |
+| C4 | Maestro counts, 2c4e0e3 / 4b79e4f | | Malik |
+| C5 | No new P0 | | Hirao |
+
+Final: go / no-go ________ Founder told at ________
 
 ## 7. How notes become register rows
 
