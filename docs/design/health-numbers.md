@@ -466,7 +466,7 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 26. Save reading disabled until an answer; reason line read.
 
 **HN8**
-27. Blood sugar entry: switch on → area detail blood sugar row "Left out of your score" and "Count it again"; score not lower; list section shows the line. "Count it again" → flag cleared, readings unchanged.
+27. Blood sugar entry: switch on → area detail blood sugar row "Left out of your score" and "Count it again"; Health numbers is worked out from blood pressure and cholesterol only, so the score can go up or down (it matches scoring spec test case 19); list section shows the line. "Count it again" → flag cleared, readings unchanged.
 28. The switch is not on BP or cholesterol entry, the chooser, Areas to add or the lab screen. No diabetes question anywhere.
 
 **Past readings**
