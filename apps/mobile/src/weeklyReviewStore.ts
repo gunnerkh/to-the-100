@@ -37,6 +37,9 @@ export type WeeklyReviewStore = {
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
   // Sync wrote weekly answers, periodic answers or focus from another phone. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
+  // "Delete my health information" ran, here or followed from another phone. The first load listens, so a load that was
+  // already running never writes the onboarding answers back (MF-20). Returns an unsubscribe function.
+  onHealthErased?: (listener: () => void) => () => void
 }
 
 export type WeeklyReviewRepositories = {
@@ -54,6 +57,7 @@ export type WeeklyReviewStoreDependencies = {
   // A product event after a successful write (RF-22): `weekly_review_completed` when the review is marked done.
   onEvent?: (name: ProductEventName) => void
   onExternalChange?: WeeklyReviewStore['onExternalChange']
+  onHealthErased?: WeeklyReviewStore['onHealthErased']
 }
 
 const stateKey = 'review'
@@ -67,7 +71,7 @@ const isTypicalDay = (value: string | null): value is TypicalDay => typicalDayOp
 
 export const createWeeklyReviewStore = (
   { weeklyAnswers, periodicAnswers, focus, state }: WeeklyReviewRepositories,
-  { now, newId, deviceId, onSaved, onEvent, onExternalChange }: WeeklyReviewStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased }: WeeklyReviewStoreDependencies,
 ): WeeklyReviewStore => {
   const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
   const andNotify = async (write: Promise<void>) => {
@@ -95,5 +99,6 @@ export const createWeeklyReviewStore = (
     saveState: (next) => state.set(stateKey, JSON.stringify(next), now().toISOString()),
     setTypicalDay: (typicalDay) => state.setTypicalDay(typicalDay, now().toISOString()),
     onExternalChange,
+    onHealthErased,
   }
 }

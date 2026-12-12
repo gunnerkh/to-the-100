@@ -18,26 +18,31 @@ import {
   WhyMattersScreen,
 } from './components'
 import { LockScreen } from './components/AppLockProvider/LockScreen'
-import { spacing } from './consts'
+import { colors, spacing } from './consts'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
 import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 
 // MF-22 and design README 2 (Status bar): with Android edge-to-edge the status bar is transparent. The top inset must
-// sit on a view outside the scroll view, so scrolled content is cut off at the bottom of the status bar instead of
-// being drawn over the clock. Each screen's scroll content keeps only its own top padding.
+// sit on the screen's own wrapper view (the nearest view around the scroll view that paints the background), so
+// scrolled content is cut off at the bottom of a solid status-bar strip instead of being drawn over the clock. The
+// check stops at that wrapper: a top inset on a provider or harness view further out does not count. Each screen's
+// scroll content keeps only its own top padding.
 // The harnesses all use a 47 pt top inset (onboardingTestHarness); the plain providers below use the same.
 const statusBarHeight = 47
 
-const paddingTopOf = (style: unknown) => StyleSheet.flatten(style as Parameters<typeof StyleSheet.flatten>[0])?.paddingTop
+const styleOf = (style: unknown) => StyleSheet.flatten(style as Parameters<typeof StyleSheet.flatten>[0])
+const paddingTopOf = (style: unknown) => styleOf(style)?.paddingTop
 
 type RenderedNode = ReturnType<typeof screen.getByTestId>
 
-const hasAncestorWithTopInset = (node: RenderedNode) => {
+// The screen's wrapper: the nearest view around the scroll view with a background colour.
+const screenWrapperOf = (node: RenderedNode) => {
   for (let current = node.parent; current; current = current.parent) {
-    if (paddingTopOf(current.props.style) === statusBarHeight) return true
+    const style = styleOf(current.props.style)
+    if (style?.backgroundColor !== undefined) return style
   }
-  return false
+  return null
 }
 
 const PlainProviders = ({ children }: { children: ReactElement }) => (
@@ -187,6 +192,9 @@ describe('status bar stays clear when a screen scrolls (MF-22, design README 2)'
     await renderScreen()
     const scroll = screen.getByTestId(scrollTestID)
     expect(paddingTopOf(scroll.props.contentContainerStyle)).toBe(contentPaddingTop)
-    expect(hasAncestorWithTopInset(scroll)).toBe(true)
+    const wrapper = screenWrapperOf(scroll)
+    expect(wrapper?.paddingTop).toBe(statusBarHeight)
+    // The strip under the status bar is the screen's own background, so it reads as solid (light theme in tests).
+    expect(wrapper?.backgroundColor).toBe(colors.light.background)
   })
 })
