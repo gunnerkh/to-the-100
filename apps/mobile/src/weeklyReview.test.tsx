@@ -384,6 +384,33 @@ describe('step 1 focus result (MF-19)', () => {
     )
     expect(await screen.findByTestId('weeklyReview.week.focusDays')).toHaveTextContent('2 of 5 days')
   })
+
+  it('the same action re-chosen mid-week counts from counts_from: an earlier day of the week does not count', async () => {
+    const walk = 'activity.walkAfterLunch'
+    const setup = withFocus('2026-11-23', walk, [
+      tap('2026-11-23', '2026-11-24', walk),
+      tap('2026-11-23', '2026-11-25', walk),
+      tap('2026-11-23', '2026-11-26', walk),
+    ])
+    await renderReview({
+      ...setup,
+      seed: async (db) => {
+        await setup.seed?.(db)
+        // "Make it my focus" on Wednesday 25 November for the action already running: counting starts that day (K2).
+        await db.run("UPDATE focus SET counts_from = '2026-11-25' WHERE id = 'f'")
+      },
+    })
+    expect(await screen.findByTestId('weeklyReview.week.focusDays')).toHaveTextContent('2 of 5 days')
+  })
+
+  it('the focus days store fails to open: the review still opens, with the action only and no bar', async () => {
+    await renderReview({ ...personaA([tap('2026-11-27', '2026-11-27')]), focusDaysOpenFails: true })
+    const card = await screen.findByTestId('weeklyReview.week.focusResult')
+    expect(card).toHaveTextContent('Fill half your plate with vegetables', { exact: false })
+    expect(screen.queryByTestId('weeklyReview.week.focusBar')).toBeNull()
+    expect(screen.queryByTestId('weeklyReview.week.focusDays')).toBeNull()
+    expect(screen.getByTestId('weeklyReview.continue')).toBeOnTheScreen()
+  })
 })
 
 describe('skipped week (12.1)', () => {

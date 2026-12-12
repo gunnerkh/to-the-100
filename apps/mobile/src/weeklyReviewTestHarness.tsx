@@ -31,6 +31,8 @@ export type WeeklyReviewSetup = {
   seed?: (db: SqlDatabase) => Promise<void>
   // Replaces the real focus_days repository (a store that fails, for the error states).
   focusDaysStore?: FocusDaysStore
+  // The focus_days store can't be opened at all (the database fails to open for it).
+  focusDaysOpenFails?: boolean
 }
 
 // Sunday 29 November 2026, 15:00 (a review day for the default review day, Sunday). Onboarding on 20 November.
@@ -47,6 +49,7 @@ export const setUpWeeklyReview = async ({
   services: serviceOverrides = {},
   seed,
   focusDaysStore,
+  focusDaysOpenFails = false,
 }: WeeklyReviewSetup = {}) => {
   const db = await openTestDatabase()
   if (seed) await seed(db)
@@ -78,11 +81,15 @@ export const setUpWeeklyReview = async ({
   const store = createWeeklyReviewStore(repositories, { now: () => now, newId: () => `w-${(ids += 1)}`, onExternalChange })
   const focusDaysRepository = createFocusDaysRepository(db)
   const focusDays = focusDaysStore ?? createFocusDaysStore(focusDaysRepository, { now: () => now, newId: () => `d-${(ids += 1)}`, onExternalChange })
+  const openFocusDays = async () => {
+    if (focusDaysOpenFails) throw new Error('focus days store failed to open')
+    return focusDays
+  }
   const Providers = ({ children }: { children: ReactNode }) => (
     <OnboardingTestProviders repository={repository} services={services} language={language}>
       <WeeklyReviewProvider openStore={async () => store}>
         <CheckInProvider openStore={async () => checkInStore}>
-          <FocusDaysProvider openStore={async () => focusDays}>{children}</FocusDaysProvider>
+          <FocusDaysProvider openStore={openFocusDays}>{children}</FocusDaysProvider>
         </CheckInProvider>
       </WeeklyReviewProvider>
     </OnboardingTestProviders>

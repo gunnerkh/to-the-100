@@ -128,6 +128,8 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const result = checkIn.score.status === 'ready' ? checkIn.score.result : null
   // Quit mode: an active quit plan (quit-plan 7). The cigarettes question and its quit offer are left out then.
   const quitMode = (useOptionalQuitPlan()?.activeQuitDate ?? null) !== null
+  // The provider's rows are for the provider's focus week; if that ever differs from the review's focus week the count
+  // shows 0. Today that happens only when the focus row is more than 10 days old, which is acceptable (Hirao, MF-19).
   const focusDays = useOptionalFocusDays()?.days ?? noFocusDays
 
   const [session] = useState<ReviewSession>(() =>
