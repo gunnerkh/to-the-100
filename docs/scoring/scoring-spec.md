@@ -177,7 +177,7 @@ For each of blood pressure (4), blood sugar (3, HbA1c or fasting glucose) and ch
 - **Remaining points** from the user's answer to "Is this in the target range your doctor gave you?": Yes = full, No = 0, Not sure = 0 (with the suggestion "Ask your doctor what your target is").
 - The app never reads the number to decide the range and never shows "high", "low" or "abnormal".
 - People taking medication are scored the same way; their answer refers to the target their doctor set.
-- **"Leave blood sugar out of my score" (HN8).** Everyone is offered this choice, "with no reason asked". "Anyone may use it, for any reason." When it is on, the blood sugar component is "**unmeasured**, not zero" (principle 2), so leaving it out never lowers the score. "Turning it back on is one tap; saved readings stay." **(provisional: open item 8)**
+- **"Leave blood sugar out of my score" (HN8).** Everyone is offered this choice, "with no reason asked". "Anyone may use it, for any reason." When it is on, the blood sugar component is "**unmeasured**, not zero" (principle 2): it is not counted, and Health numbers is worked out from the other readings. This can still move the score either way (corrected 12 Dec 2026, Dr. Fatima: the earlier "never lowers the score" was inaccurate; ruling 9 note). "Turning it back on is one tap; saved readings stay." **(provisional: open item 8)**
   - The app never asks "Do you have diabetes?" and never suggests the choice from a reading. F7 must not add a diabetes question.
   - Only the flag and its date are stored, never a reason or a diagnosis. The flag is health data, covered by export and by "Delete my health information".
   - The input builder passes it as `healthNumbers.bloodSugarLeftOut`. Test case 19.
