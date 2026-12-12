@@ -118,10 +118,10 @@ export const WeekStep = ({ view, locale, onOpenTeaser }: WeekStepProps) => {
           {/* "0 of 5" is never shown in the review: with 0 days only the action is shown. */}
           {focus.done > 0 ? (
             <>
-              <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]}>
+              <View style={[styles.track, { backgroundColor: themeColors.ringTrack }]} testID="weeklyReview.week.focusBar">
                 <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${(Math.min(focus.done, focus.target) / focus.target) * 100}%` }]} />
               </View>
-              <AppText>
+              <AppText testID="weeklyReview.week.focusDays">
                 {focus.done >= focus.target
                   ? t('home.focus.reached', { done: Math.min(focus.done, focus.target), target: focus.target })
                   : t('home.focus.days', { done: focus.done, target: focus.target })}

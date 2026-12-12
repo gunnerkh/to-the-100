@@ -536,6 +536,7 @@ Closes weekly review H9 and the F5 gap "focus days are never counted" (gap check
 - `clock: FocusClock` = `{ today: checkInDayFor(refreshTime), inMorningWindow }`. Build it from the screen's last refresh time, not on every tap, so the buttons don't change under the finger at 04:00 or 12:00.
 - `measures`: one `{ day, steps, walkMinutes, sleepHours }` per check-in day. The Health total for date D counts for check-in day D, as the score does.
 - `days`: the live `focus_days` rows of that week.
+- **One source for the count (MF-19, 12 Dec 2026).** Home, focus detail and weekly review step 1 all count the same `focus_days` rows with this rule. Step 1 builds the review's focus week with `focusWeekFor` (the focus row live on review day, so a focus that started on onboarding day counts from that day) and calls `focusProgress`; it waits for the rows to load before the review opens. The phone never reads `focus.progress_days`: it still writes 0 and passes the field through sync for older phones until the column is dropped.
 
 **Focus library fields (Malik FD6, Halimat 13.9).** Each idea needs `check: FocusCheck` in the content file: `{ type: 'tap' }` or `{ type: 'automatic', measure: { kind: 'steps', atLeast: 7000 } }` (also `walkMinutes` and `sleepHours` with `atLeast`/`atMost`). This replaces the proposed `checkType` plus `minSteps`: one field covers steps, walks and nights, and a tap idea can't carry a step number by mistake. Today no idea has a check, so nothing counts automatically until Halimat and Dr. Fatima set them.
 

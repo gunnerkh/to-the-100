@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
+import { createFocusDaysRepository } from '@tothe100/platform-storage'
 import { AccessibilityInfo } from 'react-native'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
@@ -312,6 +313,103 @@ describe('Home review card (K1)', () => {
     await harness.db.run(`INSERT INTO weekly_answers (id, week_start, completed_at, updated_at) VALUES ('w', '${weekStart}', 't', 't')`)
     await act(async () => harness.pullFromOtherPhone())
     await waitFor(() => expect(screen.queryByTestId('home.review')).toBeNull())
+  })
+})
+
+// MF-19: the focus result on step 1 counts the same focus_days rows as Home and focus detail (architecture 5.3.6),
+// never the old focus.progress_days counter, which nothing on the phone updates.
+describe('step 1 focus result (MF-19)', () => {
+  const vegetables = 'body.halfPlateVegetables'
+  const tap = (weekStart: string, day: string, action = vegetables) => ({ weekStart, day, action, source: 'tap' as const, markedOn: day })
+  const withFocus = (
+    focusWeekStart: string,
+    action: string,
+    days: ReturnType<typeof tap>[],
+    extra: Partial<WeeklyReviewSetup> = {},
+  ): WeeklyReviewSetup => ({
+    ...known,
+    ...extra,
+    seed: async (db) => {
+      await known.seed?.(db)
+      await db.run(
+        `INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '${focusWeekStart}', '${action.split('.')[0]}', '${action}', 't')`,
+      )
+      if (days.length > 0) await createFocusDaysRepository(db).insertFocusDays(days, { updatedAt: 't', newId: (() => { let id = 0; return () => `fd-${(id += 1)}` })() })
+    },
+  })
+  // Persona A: onboarding on Friday 27 November with "Fill half your plate with vegetables" (its week starts that day),
+  // "Done today" on Friday, the first review on Sunday 29 November (onboarding day 3).
+  const personaA = (days: ReturnType<typeof tap>[]) =>
+    withFocus('2026-11-27', vegetables, days, { completedAt: new Date(2026, 10, 27, 10, 0).toISOString() })
+
+  it('one day counted on Friday, review on Sunday: the bar and "1 of 5 days"', async () => {
+    await renderReview(personaA([tap('2026-11-27', '2026-11-27')]))
+    const card = await screen.findByTestId('weeklyReview.week.focusResult')
+    expect(card).toHaveTextContent('Fill half your plate with vegetables', { exact: false })
+    expect(screen.getByTestId('weeklyReview.week.focusBar')).toBeOnTheScreen()
+    expect(screen.getByTestId('weeklyReview.week.focusDays')).toHaveTextContent('1 of 5 days')
+  })
+
+  it('Home shows the same count for the same rows on the review day', async () => {
+    const harness = await setUpWeeklyReview(personaA([tap('2026-11-27', '2026-11-27')]))
+    await render(
+      <harness.Providers>
+        <HomeScreen onOpen={jest.fn()} />
+      </harness.Providers>,
+    )
+    expect(await screen.findByTestId('home.focus.progress')).toHaveTextContent('1 of 5 days')
+  })
+
+  it('with no counted day: the action only, no bar and no count', async () => {
+    await renderReview(personaA([]))
+    const card = await screen.findByTestId('weeklyReview.week.focusResult')
+    expect(card).toHaveTextContent('Fill half your plate with vegetables', { exact: false })
+    expect(screen.queryByTestId('weeklyReview.week.focusBar')).toBeNull()
+    expect(screen.queryByTestId('weeklyReview.week.focusDays')).toBeNull()
+  })
+
+  it('counts only this focus week\'s days of this action: last week\'s days and an earlier action do not count', async () => {
+    const walk = 'activity.walkAfterLunch'
+    await renderReview(
+      withFocus('2026-11-23', walk, [
+        tap('2026-11-23', '2026-11-24', walk),
+        tap('2026-11-23', '2026-11-25', walk),
+        // The same day counted on two phones counts once.
+        tap('2026-11-23', '2026-11-25', walk),
+        // Last week's focus row, same action, before this week started.
+        tap('2026-11-16', '2026-11-22', walk),
+        // An action replaced earlier this week: its days stay stored but do not count.
+        tap('2026-11-23', '2026-11-23', vegetables),
+      ]),
+    )
+    expect(await screen.findByTestId('weeklyReview.week.focusDays')).toHaveTextContent('2 of 5 days')
+  })
+
+  it('the same action re-chosen mid-week counts from counts_from: an earlier day of the week does not count', async () => {
+    const walk = 'activity.walkAfterLunch'
+    const setup = withFocus('2026-11-23', walk, [
+      tap('2026-11-23', '2026-11-24', walk),
+      tap('2026-11-23', '2026-11-25', walk),
+      tap('2026-11-23', '2026-11-26', walk),
+    ])
+    await renderReview({
+      ...setup,
+      seed: async (db) => {
+        await setup.seed?.(db)
+        // "Make it my focus" on Wednesday 25 November for the action already running: counting starts that day (K2).
+        await db.run("UPDATE focus SET counts_from = '2026-11-25' WHERE id = 'f'")
+      },
+    })
+    expect(await screen.findByTestId('weeklyReview.week.focusDays')).toHaveTextContent('2 of 5 days')
+  })
+
+  it('the focus days store fails to open: the review still opens, with the action only and no bar', async () => {
+    await renderReview({ ...personaA([tap('2026-11-27', '2026-11-27')]), focusDaysOpenFails: true })
+    const card = await screen.findByTestId('weeklyReview.week.focusResult')
+    expect(card).toHaveTextContent('Fill half your plate with vegetables', { exact: false })
+    expect(screen.queryByTestId('weeklyReview.week.focusBar')).toBeNull()
+    expect(screen.queryByTestId('weeklyReview.week.focusDays')).toBeNull()
+    expect(screen.getByTestId('weeklyReview.continue')).toBeOnTheScreen()
   })
 })
 

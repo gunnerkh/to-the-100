@@ -1,4 +1,4 @@
-import { checkInDayFor } from '@tothe100/core-scoring'
+import { checkInDayFor, type FocusDay } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import { supportedLanguages } from '@tothe100/core-i18n'
 import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
@@ -12,6 +12,7 @@ import {
   useIsOffline,
   useMealLogs,
   useOnboarding,
+  useOptionalFocusDays,
   useOptionalQuitPlan,
   useReducedMotion,
   useReviewToday,
@@ -56,6 +57,8 @@ export type WeeklyReviewScreenProps = {
 const answerButtonScreens = (screen: ScreenId) =>
   screen === 'typicalDay' || screen.startsWith('who5') || screen.startsWith('purpose') || screen === 'closePeople' || screen === 'groups'
 
+const noFocusDays: readonly FocusDay[] = []
+
 const itemIndexOf = (screen: ScreenId) => Number(screen.split('.')[1] ?? 0)
 
 const languageOf = (language: string): SupportedLanguage =>
@@ -70,13 +73,16 @@ export const WeeklyReviewScreen = (props: WeeklyReviewScreenProps) => {
   const reviewToday = useReviewToday()
   const week = props.mode === 'edit' ? reviewToday.editable : (reviewToday.review?.week ?? null)
   const isUnavailable = weekly.status === 'ready' && checkIn.status === 'ready' && (!reviewToday.hasConsent || !week)
+  // Step 1 is fixed when the review opens, so its focus result waits for the counted days (MF-19). A failed read
+  // does not block the review: the card then shows the action only, as with 0 days.
+  const isFocusDaysLoading = useOptionalFocusDays()?.status === 'loading'
 
   // Section 14: with consent off (or no review today) a reminder tap or a stale link just goes back to Home.
   useEffect(() => {
     if (isUnavailable) props.onClose(null)
   }, [isUnavailable, props])
 
-  if (weekly.status === 'ready' && checkIn.status === 'ready' && week && reviewToday.onboardingDay) {
+  if (weekly.status === 'ready' && checkIn.status === 'ready' && week && reviewToday.onboardingDay && !isFocusDaysLoading) {
     return <ReviewContent {...props} week={week} onboardingDay={reviewToday.onboardingDay} isFirstReview={reviewToday.review?.isFirst ?? false} />
   }
   const failed = weekly.status === 'error' || checkIn.status === 'error'
@@ -122,6 +128,9 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
   const result = checkIn.score.status === 'ready' ? checkIn.score.result : null
   // Quit mode: an active quit plan (quit-plan 7). The cigarettes question and its quit offer are left out then.
   const quitMode = (useOptionalQuitPlan()?.activeQuitDate ?? null) !== null
+  // The provider's rows are for the provider's focus week; if that ever differs from the review's focus week the count
+  // shows 0. Today that happens only when the focus row is more than 10 days old, which is acceptable (Hirao, MF-19).
+  const focusDays = useOptionalFocusDays()?.days ?? noFocusDays
 
   const [session] = useState<ReviewSession>(() =>
     buildReviewSession({
@@ -139,6 +148,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
       language: languageOf(i18n.language),
       isOffline,
       quitMode,
+      focusDays,
     }),
   )
   const { screens } = session
