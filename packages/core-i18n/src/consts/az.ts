@@ -1411,7 +1411,8 @@ export const az: TranslationResource = {
   // (30 Nov 2026) and translated `saveError` and the `more` page; the `more` text goes into the privacy policy's AI section.
   // RF-05 (consent text 0.2, Seima 12 Dec 2026, batch 11): `intro`, `what.body`, `kept.body`, `statement`,
   // `statementCheckbox`, `more.sent.body` and `more.howLong.body` redone from Dr. Fatima's signed English (rulings 2.1).
-  // No "səs yazısı" anywhere: no audio is recorded or sent. Waits for her AZ check, then the native legal reader.
+  // No "səs yazısı" in these keys: no audio is recorded or sent. Dr. Fatima's AZ changes applied (#302); then the
+  // native legal reader. `me.privacy.aiOff.body` is held until its new English lands (batch 11 row 8).
   aiConsent: {
     title: 'Şəkil və ya səslə qeyd süni intellektlə işləyir',
     intro:
@@ -1422,7 +1423,7 @@ export const az: TranslationResource = {
     },
     what: {
       lead: 'Nəyi oxuyur:',
-      body: 'yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı heç vaxt qiymətləndirmir və səsinizi audio kimi heç vaxt almır.',
+      body: 'yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı heç vaxt qiymətləndirmir və səsinizin özünü heç vaxt almır.',
     },
     kept: {
       lead: 'Nə saxlanılır:',
@@ -1440,11 +1441,11 @@ export const az: TranslationResource = {
     // Seima-reviewed, needs native legal reader (consent ruling 4, 1 Dec 2026). The brackets cover the whole list, so
     // "sağlamlıq məlumatları" applies to every item, not only lab reports.
     statement:
-      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
     // Seima-reviewed, needs native legal reader; AZ counsel to confirm the form (consent ruling 2, AZ lawyer question 7).
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      'To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
+      'To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
     tickBoxError: 'Davam etmək üçün xanaya işarə qoyun.',
     agree: 'Razıyam, davam edin',
     decline: {
@@ -1533,8 +1534,7 @@ export const az: TranslationResource = {
       },
       aiOff: {
         title: 'Süni intellektlə oxuma söndürülsün?',
-        // RF-05: "səs" (voice), as the English and the JA 「音声」; was "səs yazıları" (recordings).
-        body: 'Şəkillər, səs və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
+        body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
       },
