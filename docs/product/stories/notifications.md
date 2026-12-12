@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | 0.2, 6 Dec 2026 (Kataoka): decision 71 (the one proactive nudge a day moves to Coming soon; user-set reminders stay). 0.1, 4 Dec 2026: first version for round 25 (decision 64: F16 now, in parallel with F5 and F13) |
+| Status | **0.3, 12 Dec 2026 (Kataoka):** Open 3 closed by Dr. Fatima's "Show details" sign-off ([notifications design](../../design/notifications.md#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026), #288) and Halimat's NT7 spec (build note 6); NT4 and NT7 updated. Open 1 closed as already answered by Halimat's spec (RF-77). Build spec is now [design/notifications.md](../../design/notifications.md) NT7. 0.2, 6 Dec 2026 (Kataoka): decision 71 (the one proactive nudge a day moves to Coming soon; user-set reminders stay). 0.1, 4 Dec 2026: first version for round 25 (decision 64: F16 now, in parallel with F5 and F13) |
 | Based on | [PRD F16](../prd.md#f16-notifications-p0), [notifications design](../../design/notifications.md), [permissions 1 and 6](../../design/permissions.md#6-notifications), [onboarding screen 9](../../design/onboarding.md#screen-9-your-rhythm-and-save-your-score), [Me tab item 6](../../design/other-screens.md#me-tab), [architecture 5.3.3 and 10](../../architecture/architecture.md#10-notifications), [weekly review story WR1](weekly-review.md#wr1-know-when-my-review-is-ready) |
-| Build spec | These stories describe **behaviour only**. There is no notifications build spec with states and test IDs yet; Halimat writes it (round 26). Her spec will win on layout, wording and test IDs; Hirao's review wins on how it is built. Tell Kataoka if either changes a behaviour below |
+| Build spec | These stories describe **behaviour only**. The build spec with states, strings and test IDs is [design/notifications.md](../../design/notifications.md) (Halimat; Me → Notifications in its NT7 section). Her spec wins on layout, wording and test IDs; Hirao's review wins on how it is built. Tell Kataoka if either changes a behaviour below |
 | Owners | Gunduz (`packages/platform-notifications`, round 25), Sulaman (wiring in `apps/mobile`, round 26), Halimat (Me → Notifications spec), Seima (AZ, JA), Dr. Fatima (neutral-text check), Malik (tests), Hirao (review) |
 
 **Why this matters.** The daily check-in and the weekly review are how people act each week; a reminder at a time they chose is the cheapest way to bring them back. It drives two success metrics: check-in completion and weekly acted users. Today nothing is scheduled: onboarding screen 9 stores the check-in time but no reminder ever fires (gap check F16).
@@ -54,7 +54,7 @@ As a user, I want no notifications late at night or early in the morning, so tha
 Acceptance criteria:
 - Nothing fires between 21:30 and 08:00 local time.
 - **One exception:** a check-in reminder the user set inside that window fires at that time (notifications rule 4). The user chose it.
-- The weekly review time can only be set between 08:00 and 21:30 (Halimat to confirm in her spec; see Open 1).
+- The weekly review time can only be set between 08:00 and 21:29 (Halimat's spec, notifications design NT7; closes Open 1). On Android a time outside it keeps the old time and says "Choose a time between 08:00 and 21:30."
 - Quiet hours are fixed in Version 1: no setting to change them.
 - Boundaries are tested: 21:29 fires, 21:30 does not; 07:59 does not, 08:00 fires.
 
@@ -69,7 +69,7 @@ Acceptance criteria:
 - Shown in the app's language (not the phone's): EN, AZ with formal "Siz", JA polite form. When the user changes the app language, the scheduled reminders are rescheduled in the new language.
 - Dr. Fatima signs off the English keys before Seima translates (the usual chain).
 - With app lock on, the text is still neutral, so it can show on the lock screen.
-- "Show details in notifications" stays in Version 1 (decision 65). These reminders have no details to show, so their text stays neutral whatever the setting is. What the setting changes is open (Open 3).
+- "Show details in notifications" stays in Version 1 (decision 65). **It changes nothing in Version 1** (Dr. Fatima, 12 Dec 2026, which closed Open 3): the switch is stored only, nothing reads it, and the lock screen shows exactly the same text whether it is on or off. Any later use needs a new ruling from Dr. Fatima before it is built, and even then never shows health numbers or values, the words alcohol, drinks, smoking, vaping, quit plan, weight, food, mood, sleep or the score, a score change, a buddy's name, a past entry's date, or anything about Need help or the self-harm sheet.
 
 ## NT5. Cancel everything on sign-out and wipe
 
@@ -89,7 +89,7 @@ Acceptance criteria:
 As a user, I want to be asked about notifications only when it makes sense, and not be nagged if I say no.
 
 Acceptance criteria:
-- Asked on onboarding screen 9, after the user has seen their first score (screen 8) and chosen a check-in time, with the line "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen." then "Continue", then the system prompt. Never at app launch (permissions 1 and 6.1).
+- Asked on onboarding screen 9, after the user has seen their first score (screen 8) and chosen a check-in time, with the line "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (the line signed for RF-09; "one a day at most" was untrue on review day) then "Continue", then the system prompt. Never at app launch (permissions 1 and 6.1).
 - Never two system prompts back to back (permissions rule 2): not right after the Health prompt or app lock's authentication.
 - Android 12 and lower: no prompt; the line still shows and the screen continues.
 - No iOS provisional (quiet) permission.
@@ -102,11 +102,12 @@ Acceptance criteria:
 As a user, I want one place to see and change my reminders.
 
 Acceptance criteria:
-- Me → Notifications shows: daily check-in reminder (on or off, time), weekly review reminder (on or off, day, time) and the permission state (on, off, not asked yet).
-- Changes save on the phone at once and reschedule at once. These settings are local only (not synced) and appear in the export under `phone.settings`.
+- Me → Notifications shows: daily check-in reminder (on or off, time), weekly review reminder (on or off, day, time), the permission state (on, off, not asked yet) and the switch "Show details in notifications".
+- "Show details in notifications": **off by default**, never suggested, always shown with its signed helper "Your notifications stay neutral either way. Nothing about your health shows on your lock screen." Turning it on or off stores `notificationDetails` and nothing else: no reminder is rescheduled and no text changes (NT4).
+- Changes save on the phone at once and reschedule at once. These settings are local only (not synced) and appear in the export under `phone.settings` (`checkInReminderOn`, `checkInTime`, `weeklyReviewReminderOn`, `weeklyReviewTime`, `notificationDetails`; names from design build note 1, Hirao confirms them in his review of Sulaman's PR).
 - Works offline and with health information off: reminders do not depend on the health consent.
 - Large text up to 200%, AZ and JA on 360 x 800: nothing cut off.
-- Screen spec, copy and test IDs: Halimat (round 26).
+- Screen spec, copy and test IDs: [notifications design NT7](../../design/notifications.md) (Halimat; test ID for the switch `me.notifications.details`). Malik's case: switch on, then the pending reminders' text is unchanged.
 
 ---
 
@@ -117,6 +118,6 @@ Acceptance criteria:
 - Strings in EN, AZ and JA, signed off by Dr. Fatima.
 
 ## Open
-1. **Halimat:** the weekly review time picker limited to 08:00-21:30, or allow a later time as with the check-in? My recommendation: limit it; the quiet-hours exception is for the check-in only.
+1. **Closed (Halimat, notifications design NT7).** The weekly review time is limited to 08:00-21:29; the quiet-hours exception is for the check-in only (NT3).
 2. **Closed (decision 65, 5 Dec 2026):** the founder declined moving "Show details in notifications" (notifications rule 3) to "Coming soon": "No, keep it". The setting stays in Version 1.
-3. **Halimat, Dr. Fatima, Hirao (from decision 65):** what does "Show details in notifications" change in Version 1? No document defines "details", and the Version 1 reminders are neutral and carry none. Halimat: what the toggle shows and does in Me → Notifications. Dr. Fatima: what may appear on the lock screen when it is on. Hirao: how it is built and stored. Until answered, reminder text stays neutral whatever the setting is (NT4).
+3. **Closed (12 Dec 2026).** What "Show details in notifications" changes in Version 1: **nothing the user can see.** Halimat: a switch in Me → Notifications, off by default, always with the helper line (design NT7 item 6). Dr. Fatima: the lock screen shows exactly the same with it on or off; label and helper signed, with the rules for any later use ([sign-off](../../design/notifications.md#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026), #288). How it is built (design build notes 1 and 6; Hirao confirms in review): stored only, as the local setting `notificationDetails` (default false, in the export under `phone.settings`); nothing reads it. Applied in NT4 and NT7. Sulaman adds both keys to `en.ts`; Seima translates them (string 357's draft rechecked). Decision 65 stands unchanged.
