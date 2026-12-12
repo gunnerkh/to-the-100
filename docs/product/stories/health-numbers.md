@@ -121,7 +121,7 @@ Acceptance criteria:
 
 ## HN8. Leave blood sugar out of my score
 
-As a user whose blood sugar is looked after by my doctor, I want to leave it out, so that I'm not scored on it.
+As a user who'd rather not have blood sugar in my score, I want to leave it out, so that I'm not scored on it.
 
 Acceptance criteria (in Version 1, confirmed by Dr. Fatima, ruling 9; closes Open 2):
 - Offered to **everyone**, with no reason asked, as a switch at the bottom of the blood sugar entry screen and on the blood sugar row of area detail. Not in Areas to add, the chooser or the lab screen; never suggested from a reading. The app never asks about diabetes or medication (team decision 9, 28 Nov; compliance rule 7).

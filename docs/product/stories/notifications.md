@@ -89,7 +89,7 @@ Acceptance criteria:
 As a user, I want to be asked about notifications only when it makes sense, and not be nagged if I say no.
 
 Acceptance criteria:
-- Asked on onboarding screen 9, after the user has seen their first score (screen 8) and chosen a check-in time, with the line "One gentle reminder a day at most. Neutral text, nothing personal on your lock screen." then "Continue", then the system prompt. Never at app launch (permissions 1 and 6.1).
+- Asked on onboarding screen 9, after the user has seen their first score (screen 8) and chosen a check-in time, with the line "Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen." (the line signed for RF-09; "one a day at most" was untrue on review day) then "Continue", then the system prompt. Never at app launch (permissions 1 and 6.1).
 - Never two system prompts back to back (permissions rule 2): not right after the Health prompt or app lock's authentication.
 - Android 12 and lower: no prompt; the line still shows and the screen continues.
 - No iOS provisional (quiet) permission.
