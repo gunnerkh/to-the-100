@@ -1674,11 +1674,16 @@ export const ja: TranslationResource = {
   // No plural forms in JA: one `other` branch; 「その変更」 covers one and many.
   account: {
     signOutRow: 'ログアウト',
-    // TODO(Seima): English left for translation (RF-29, sign-in outside onboarding); Halimat confirms the English first.
-    signInRow: 'Sign in',
+    // RF-29, sign-in outside onboarding (Seima, 12 Dec 2026; batch 10 rows 1-3). JA of Halimat's English in
+    // other-screens section 7 (#271, Dr. Fatima approved). `signIn.body` follows the CHANGED English there ("…to your
+    // account, so you can also use it on another phone"), the same line en.ts now has (this PR).
+    // Row = `signOutRow`'s form and the screen title `onboarding.signIn.title`. 「アカウントに保存」 as `signOut.checking`,
+    // not 「バックアップ」 (that is our 30-day backups in `deleteAccount`). `unavailable` opens as
+    // `onboarding.signIn.unavailable`. Waiting for Dr. Fatima's JA check and native review.
+    signInRow: 'ログイン',
     signIn: {
-      body: 'Sign in to back up your information and keep it the same on your phones.',
-      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+      body: 'ログインすると、情報がアカウントに保存され、別のスマートフォンでも使えるようになります。',
+      unavailable: 'ログインはまだご利用いただけません。情報は、このスマートフォンにそのまま残ります。',
     },
     signOut: {
       title: 'このスマートフォンでログアウトしますか？',
@@ -1708,12 +1713,16 @@ export const ja: TranslationResource = {
       confirm: 'それでもログアウトする',
       cancel: 'キャンセル',
     },
-    // TODO(Seima): English left for translation (sign-out with a health delete not yet on the server; body is
-    // Dr. Fatima's wording from #261); then her AZ/JA check.
+    // Sign-out with a health delete not yet on the server (F15 E2; Seima, 12 Dec 2026; batch 10 rows 4-5). JA of
+    // Dr. Fatima's English (#261), confirmed by Halimat (other-screens section 7). Button names match the buttons word
+    // for word: 「もう一度試す」 (`unsynced.retry`), 「健康情報を削除する」 (`deleteHealth.row`, G102; kept on one line).
+    // 「コピー」 = the server's copy (not 「控え」, the person's own export); 「入れ直す」 = reinstall. Second sentence =
+    // `unsynced.body`. Scrolls at 200%.
+    // HEALTH-ADJACENT (deletion, LEGAL until counsel): waiting for Dr. Fatima's JA check, then native and legal review.
     erasePending: {
-      title: 'Your health information is still in your account',
+      title: '健康情報が、まだアカウントに残っています',
       body:
-        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
+        'このスマートフォンで健康情報を削除しましたが、その削除がまだ当社のサーバーに届いていないため、サーバーにはコピーが残っています。インターネット接続を確認してから、「もう一度試す」をタップしてください。今ログアウトすると、このスマートフォンで同じアカウントにもう一度ログインするまで、コピーは当社のサーバーに残ります。そのときは、スマートフォンに何も戻らないうちに、コピーが削除されます。ほかのスマートフォンでログインした場合や、アプリを入れ直してからログインした場合は、そこにコピーが戻ることがあります。コピーを削除するには、もう一度「健康情報を削除する」を使ってください。',
     },
     mismatch: {
       title: 'このスマートフォンに、別のアカウントの情報があります',
