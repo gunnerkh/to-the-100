@@ -394,13 +394,17 @@ describe('T14: the saved Need help country', () => {
     ])
   })
 
-  it('(b) the "Another country" check: the otherShowing line, both links inside the links block, one "Change country"', () => {
+  // `childOf` is not used: on Android the links are not children of the block's plain view in Maestro's tree (the
+  // 2c4e0e3 run failed on it). The links are placed by IDs instead: "Change country" under the directory button,
+  // "Use my phone's region" (an ID that exists only inside the block) under it, both before any scroll.
+  it('(b) the "Another country" check: the otherShowing line, both links in the links block, one "Change country"', () => {
     const text = readFileSync(join(flowsDirectory, 'subflows', 'assert-need-help-another-country.yaml'), 'utf8')
     expect(text).toMatch(/assertVisible:\s*\n\s+id: needHelp\.country\.otherShowing\s*\n\s+text:/)
-    for (const link of ['needHelp.country.change', 'needHelp.country.otherShowing.useRegion']) {
-      const escaped = link.replaceAll('.', '\\.')
-      expect(text, link).toMatch(new RegExp(`id: ${escaped}\\s*\\n(\\s+text: [^\\n]+\\n)?\\s+childOf:\\s*\\n\\s+id: needHelp\\.country\\.otherShowing\\.links`))
-    }
+    expect(text).not.toMatch(/childOf:/)
+    expect(text).toMatch(/assertVisible:\s*\n\s+id: needHelp\.country\.change\s*\n\s+text: [^\n]+\n\s+below:\s*\n\s+id: needHelp\.directory\s*\n/)
+    expect(text).toMatch(
+      /assertVisible:\s*\n\s+id: needHelp\.country\.otherShowing\.useRegion\s*\n\s+text: [^\n]+\n\s+below:\s*\n\s+id: needHelp\.country\.change\s*\n/,
+    )
     // The links block sits under the directory button, and is checked before any scroll (visible without scrolling).
     expect(text).toMatch(/id: needHelp\.country\.otherShowing\.links\s*\n\s+below:\s*\n\s+id: needHelp\.directory/)
     expect(text.indexOf('scrollUntilVisible')).toBeGreaterThan(text.indexOf('id: needHelp.country.otherShowing.useRegion'))

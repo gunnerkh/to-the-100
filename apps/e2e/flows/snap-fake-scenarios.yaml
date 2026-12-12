@@ -19,6 +19,7 @@ name: Snap or say - failure states from the fake AI scenarios
 tags:
   - snap
   - seed
+  - ai
 env:
   LANGUAGE: en
   LOCALE: en_GB

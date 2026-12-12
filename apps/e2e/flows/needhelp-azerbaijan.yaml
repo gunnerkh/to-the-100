@@ -53,10 +53,17 @@ env:
     id: needHelp.trust
     below:
       id: needHelp.emergency.call
+# The heading has no ID and `needHelp.trust` is a plain view (NeedHelpScreen.tsx, TrustSection). On Android its
+# heading is not its child in Maestro's tree (2c4e0e3 run), so `childOf` fails there; the heading is placed by IDs:
+# under the 112 button and directly above the section's own button.
 - assertVisible:
     text: 'Etibar etdiyiniz biri ilə danışın'
-    childOf:
-      id: needHelp.trust
+    below:
+      id: needHelp.emergency.call
+- assertVisible:
+    text: 'Etibar etdiyiniz biri ilə danışın'
+    above:
+      id: needHelp.trust.message
 - assertVisible:
     id: needHelp.trust.message
     text: 'Etibar etdiyiniz birinə yazın'

@@ -55,8 +55,8 @@ env:
     visible:
       id: home.toast.checkInDone
     timeout: 5000
+# The toast ID is on a plain view (HomeScreen/Toast.tsx); its text is a child without an ID, checked on its own.
 - assertVisible:
-    id: home.toast.checkInDone
     text: 'Check-in done\. See you tomorrow\.'
 - assertNotVisible:
     id: checkIn.sheet
