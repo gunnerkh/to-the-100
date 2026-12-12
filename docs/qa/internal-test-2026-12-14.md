@@ -96,7 +96,7 @@ Build commit: `4b79e4f` (see "Go/no-go, 12 Dec") Checked by: Kataoka, Hirao, Mal
 |---|---|
 | Held | Sat 12 Dec 2026, brought forward from Mon 14 Dec 10:00 at the founder's request ("Yes, run the go/no-go") |
 | Chair | Kataoka, with Hirao (tech lead) and Malik (QA) |
-| Rules applied | Decisions 74 and 80 (local release APK at home), 81 (G1 for this team-only test = the 11 Dec manual run plus a Maestro run from the build commit), 82 (Docker during work hours); T-SC1 (item 6 = local checks), T-SC3 (no "read", no APK) |
+| Rules applied | Decisions 74 and 80 (local release APK at home), 81 (G1 for this team-only test = the 11 Dec manual run plus a Maestro run from the build commit), 82 (Docker during work hours); T-SC1 (item 6 = local checks), T-SC3 (no "read", no APK); 85 (iPhone simulator for C3; 2c4e0e3 counts accepted for C4) |
 | **Decision** | **Conditional go.** The test runs on Mon 14 Dec only if all five conditions below are met by Mon 10:00. Kataoka ticks them with Hirao and Malik at 10:00 and tells the founder by 11:00 |
 
 ### Build commit changed: 7cb96c3 / 2c4e0e3 to 4b79e4f
@@ -113,11 +113,11 @@ Build commit: `4b79e4f` (see "Go/no-go, 12 Dec") Checked by: Kataoka, Hirao, Mal
 
 | # | Item | State | Evidence |
 |---|---|---|---|
-| 1 | G1 written, no new P0 | **Conditional** | Decision 81: the 11 Dec manual run (55 P0 cases on 8c0be03: 44 pass, 4 fail, 2 blocked, 5 not run; MF-15 to MF-22 raised) plus a Maestro run. Every MF fix (#280-#286) was rechecked on the Pixel_7 emulator with a fresh, bundle-verified release APK before merge (PR comments). No new P0 so far. Malik's verdict: enough for a team-only test **if** the Maestro counts are recorded (C4) and a short hand check is done on the final APK (C3). Still blocked: MT-SAFE-02 (AZ/JA/RU typed on a real phone; team run Tue 15, T-SC7) and MT-SAFE-04 |
+| 1 | G1 written, no new P0 | **Met, subject to C5** | Decision 81: the 11 Dec manual run (55 P0 cases on 8c0be03: 44 pass, 4 fail, 2 blocked, 5 not run; MF-15 to MF-22 raised) plus a Maestro run. Every MF fix (#280-#286) was rechecked on the Pixel_7 emulator with a fresh, bundle-verified release APK before merge (PR comments). No new P0 so far. Malik's verdict: enough for a team-only test **if** the Maestro counts are recorded (C4) and a short hand check is done on the final APK (C3). Still blocked: MT-SAFE-02 (AZ/JA/RU typed on a real phone; team run Tue 15, T-SC7) and MT-SAFE-04. 12 Dec: C3 passed and C4 counts recorded (decision 85). |
 | 2 | APK on 2+ real Android phones, SM1 | **Not met** | No real Android phone is connected to the build machine; only the emulator. Closed by C2 |
 | 3 | Every tester replied "read" | **Unknown** | No replies counted yet. Closed by C1 (T-SC3: item 3 is met when every tester given an APK has replied) |
 | 4 | Checklist, script and notes form | **Met** | #270 (device checklist), #271 (test script and notes form) |
-| 5 | Maestro from the build commit, counts written | **Conditional** | Run on the 2c4e0e3 APK, still running. So far 24 finished: 13 passed, 11 failed; 39 skipped (need the development-build seed link). Malik's triage: none of the 11 is an app bug; they are stale flow checks (from #45, #46, #104; Android `childOf` and label reading) or tool limits. Need help shows what decision 80 intends: 112, "Talk to someone you trust" and the directory, no other number. Malik fixes the flow checks in a follow-up PR, removing no check. Not yet on 4b79e4f. Closed by C4 |
+| 5 | Maestro from the build commit, counts written | **Met (accepted by the founder, decision 85)** | 2c4e0e3 run finished: 15 pass, 21 fail, 39 skipped (39 need the development-build seed link). Malik's triage: no app bug (9 Snap flows fail because the release build has no AI, decision 80; the rest are stale flow checks or Android `childOf` and label reading). Not run on 4b79e4f (Maestro iOS driver not ready). Founder accepted these counts plus the passed C3 for this team-only test. Malik fixes the flow checks in a follow-up PR, removing no check. |
 | 6 | Build from `main`, local checks green (T-SC1) | **Met** | 4b79e4f is on `main`; 39 of 39 local checks pass after every merge (Hirao) |
 
 ### Conditions for "go" (all five by Mon 14 Dec, 10:00)
@@ -145,9 +145,9 @@ If the 4b79e4f Maestro rerun (C4) cannot finish by Mon 09:30, the founder is ask
 | # | Condition | Result | Checked by |
 |---|---|---|---|
 | C1 | "Read" replies | | Kataoka |
-| C2 | SM1 on phone 1 / phone 2 | | Malik |
-| C3 | Emulator smoke on 4b79e4f | | Malik |
-| C4 | Maestro counts, 2c4e0e3 / 4b79e4f | | Malik |
+| C2 | SM1 on phone 1 / phone 2 | **Open.** No Android phone at hand (founder, 12 Dec). See decision 85 | Malik |
+| C3 | Emulator smoke on 4b79e4f | **Pass, on the iPhone 16e simulator (iOS 18.4), release build of 4b79e4f, 12 Dec** (decision 85). Onboarding to Home; check-in ("Check-in done", sleep 7 h 30 min); Delete my health information (score back to 0 of 11, check-in cleared); Need help in AZ (112, "Etibar etdiyiniz biri ilə danışın" (Talk to someone you trust) with its button "Etibar etdiyiniz birinə yazın", the directory, no other number). Two notes, neither a P0: (a) ticking the consent box and then "Not now" stores a decline, so the app asks again later. This is by design (`apps/mobile/src/components/OnboardingSteps/ConsentStep.tsx:22`); Halimat to say whether the wording should make it clearer. (b) The "Your rhythm" screen still says "At most 1 gentle reminder a day"; #296 is the fix. This was not the take-home APK: the Android-only parts (the APK itself, Health Connect, the back button) are not covered here; C2 checks the APK on real phones | Malik |
+| C4 | Maestro counts, 2c4e0e3 / 4b79e4f | **2c4e0e3 (Android emulator): 15 pass, 21 fail, 39 skipped.** Malik's triage: no app bug. 9 Snap flows fail because the release build has no AI (decision 80); the rest are stale flow checks or Android `childOf` and label reading. **4b79e4f: not run.** Maestro 2.6.0 on iOS stops with "iOS driver not ready in time" on every flow (Xcode 26.4.1), so this is a tool problem, not an app one. **Accepted by the founder, 12 Dec: "Yes, accept"** (the 2c4e0e3 counts plus the passed C3 count for item 5) | Malik |
 | C5 | No new P0 | | Hirao |
 
 Final: go / no-go ________ Founder told at ________
