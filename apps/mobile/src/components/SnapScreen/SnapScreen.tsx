@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { useAutoHelpSheet, useCheckIn, useIsOffline, useMealLogs, useSnapFlow, useThemeColors, type SnapServices } from '../../hooks'
 import { snapLanguageOf } from '../../snapDrinks'
 import type { SnapItem, SnapSource } from '../../snapItems'
-import { AutoHelpSheet, type NeedHelpServices } from '../NeedHelpScreen'
+import { AutoHelpSheet, type NeedHelpServices, type ReturnFocusTarget } from '../NeedHelpScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { aiConsentUsesCheckbox } from '../../consts'
 import { AiConsentView } from './AiConsentView'
@@ -63,12 +63,17 @@ export const SnapScreen = (props: SnapScreenProps) => {
   )
 }
 
-// The automatic Need help sheet over the whole flow: "Back to my log" shows the flow exactly where it was.
+// The automatic Need help sheet over the whole flow: "Back to my log" shows the flow exactly where it was, and
+// screen-reader focus goes back to where the person was (RF-88): the voice field, or "Add an item" on the list.
 const SnapScreenContent = (props: SnapScreenProps) => {
   const helpSheet = useAutoHelpSheet()
+  const returnFocusRef = useRef<ReturnFocusTarget>(null)
+  const setReturnFocus = (node: ReturnFocusTarget) => {
+    returnFocusRef.current = node
+  }
   return (
-    <AutoHelpSheet services={props.needHelpServices} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close}>
-      <SnapFlowView {...props} checkText={helpSheet.check} />
+    <AutoHelpSheet services={props.needHelpServices} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close} returnFocusRef={returnFocusRef}>
+      <SnapFlowView {...props} checkText={helpSheet.check} setReturnFocus={setReturnFocus} />
     </AutoHelpSheet>
   )
 }
@@ -77,9 +82,11 @@ type SnapFlowViewProps = SnapScreenProps & {
   // need-help.md 4.1: the final voice transcript and "Type it" text, checked before the confirm sheet. True when it
   // opened the sheet now.
   checkText: (text: string) => boolean
+  // A ref for whichever element focus should go back to when the sheet closes.
+  setReturnFocus: (node: ReturnFocusTarget) => void
 }
 
-const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, onSeePlus, onSaved, checkText }: SnapFlowViewProps) => {
+const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, onSeePlus, onSaved, checkText, setReturnFocus }: SnapFlowViewProps) => {
   const { i18n } = useTranslation()
   const checkIn = useCheckIn()
   const mealLogs = useMealLogs()
@@ -113,6 +120,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
         }}
         onDiscard={onClose}
         onTypedText={checkText}
+        addButtonRef={setReturnFocus}
         startsAdding
       />
     )
@@ -179,6 +187,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
       return (
         <VoiceInputView
           initialText={phase.text}
+          fieldRef={setReturnFocus}
           // SF1 (self-harm sheet rulings, 4 Dec 2026): on a match nothing is sent, counted or queued, offline too. The
           // voice screen stays underneath with the text as it was; a later Continue is a normal read (the sheet has
           // already opened for this log, so the check lets it through).
@@ -219,6 +228,7 @@ const SnapFlowView = ({ services, startWith = 'choose', onClose, onChooseFoods, 
           onRedo={phase.source === 'photo' ? flow.takePhoto : flow.sayIt}
           onDiscard={onClose}
           onTypedText={checkText}
+          addButtonRef={setReturnFocus}
         />
       )
   }

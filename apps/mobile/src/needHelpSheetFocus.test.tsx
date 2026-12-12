@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native'
+import { act, render, screen, waitFor } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import { useRef, type ComponentRef, type ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -64,14 +64,20 @@ describe('the automatic Need help sheet and screen-reader focus', () => {
     expect(focus).not.toHaveBeenCalledWith('answer.field')
   })
 
-  it('closing it puts focus back on the text field', async () => {
+  it('closing it puts focus back on the text field, one frame after the field is shown again (RF-88)', async () => {
     const view = await render(<Sheet isOpen />, { wrapper: Providers })
     focus.mockClear()
+    // Holds the frame so the test can see focus is not set in the same commit that un-hides the field.
+    const frames: FrameRequestCallback[] = []
+    const frame = jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback))
     await act(async () => {
       view.rerender(<Sheet isOpen={false} />)
     })
     expect(screen.queryByTestId('needHelp.auto.line')).toBeNull()
-    expect(focus).toHaveBeenCalledWith('answer.field')
+    expect(focus).not.toHaveBeenCalledWith('answer.field')
+    frame.mockRestore()
+    act(() => frames.forEach((callback) => callback(0)))
+    await waitFor(() => expect(focus).toHaveBeenCalledWith('answer.field'))
   })
 
   it('never takes focus while it stays closed', async () => {

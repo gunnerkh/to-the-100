@@ -3,6 +3,9 @@ import { AccessibilityInfo, BackHandler, findNodeHandle, StyleSheet, View } from
 import { NeedHelpScreen } from './NeedHelpScreen'
 import type { AutoHelpKind, NeedHelpServices } from './types'
 
+// Anything screen-reader focus can go back to: a text field or a button.
+export type ReturnFocusTarget = Parameters<typeof findNodeHandle>[0]
+
 export type AutoHelpSheetProps = {
   services: NeedHelpServices
   isOpen: boolean
@@ -11,7 +14,7 @@ export type AutoHelpSheetProps = {
   // 'answer' over a free-text answer such as onboarding "Something else" (need-help.md 4.3.1). Default 'log'.
   kind?: AutoHelpKind
   // Where screen-reader focus goes back to when the sheet closes, such as the text field (need-help.md 4.3.1, C6).
-  returnFocusRef?: RefObject<Parameters<typeof findNodeHandle>[0]>
+  returnFocusRef?: RefObject<ReturnFocusTarget>
   children: ReactNode
 }
 
@@ -22,9 +25,14 @@ export const AutoHelpSheet = ({ services, isOpen, onBackToLog, kind = 'log', ret
   useEffect(() => {
     const hasClosed = wasOpen.current && !isOpen
     wasOpen.current = isOpen
-    if (!hasClosed || !returnFocusRef?.current) return
-    const node = findNodeHandle(returnFocusRef.current)
-    if (node) AccessibilityInfo.setAccessibilityFocus(node)
+    if (!hasClosed || !returnFocusRef) return undefined
+    // The content is un-hidden in this same commit; iOS can drop focus set on a view it still treats as hidden, so
+    // focus moves one frame later (RF-88).
+    const frame = requestAnimationFrame(() => {
+      const node = returnFocusRef.current ? findNodeHandle(returnFocusRef.current) : null
+      if (node) AccessibilityInfo.setAccessibilityFocus(node)
+    })
+    return () => cancelAnimationFrame(frame)
   }, [isOpen, returnFocusRef])
 
   useEffect(() => {
