@@ -21,6 +21,7 @@ appId: com.tothe100.app
 name: Snap or say - health-data then AI reading consent, decline, close, turn on and off in Me
 tags:
   - snap
+  - ai
 env:
   LANGUAGE: en
   LOCALE: en_GB

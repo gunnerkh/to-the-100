@@ -5,7 +5,7 @@
 | Author | Dr. Fatima, 4 Dec 2026, round 26 |
 | Answers | Malik's [self-harm sheet test plan](../qa/self-harm-sheet-test-plan.md) section 1: **SF1** (voice text sent to the AI vendor) and **SF3** (onboarding "Something else" text). SF2 stays with Halimat; SF4 follows from SF1 rule 2 below |
 | Based on | [need-help.md 4.1-4.4](../design/need-help.md#4-automatic-opening-on-explicit-self-harm-language), [compliance 3.3, 3.4, 5, 6.1](compliance.md), the [English draft list](self-harm-phrases-draft-2026-12-04.md) section 2, [F15 plan](../architecture/f15-privacy-and-account-plan.md) (onboarding answers are phone only), architecture 7.2, and the code on `main` at #190 |
-| Also | Section 5: sign-off of Halimat's round 26 reminder copy and focus-detail copy (PR #194), and her two questions (7,000 steps; alcohol-free day) |
+| Also | Section 5: sign-off of Halimat's round 26 reminder copy and focus-detail copy (PR #194), and her two questions (7,000 steps; alcohol-free day). Section 5.5 (added 12 Dec 2026): the alcohol safety note English signed with changes (D4 English, RF-14) |
 | Builders | Sulaman (`apps/mobile`), Gunduz (`ai-extract`, vendor set-up), Hirao reviews, Malik tests (SH-N4, SH-S3) |
 
 This is not legal or medical advice. Items marked **(counsel)** need a qualified lawyer; items marked **(advisor)** need the mental-health advisor (decision 38).
@@ -124,11 +124,42 @@ All of section 9 is signed off as written, including `focusDetail.howSteps` ("Co
 - **Ruling:**
   1. **Not offered automatically to the daily-drinking group.** If the person meets the condition that already shows the compliance 6.4 safety note, `alcohol.oneMoreFreeDay` is left out of the picker, "Keep" and the area-detail next step. That condition is drinks logged on 6 or 7 of the last 7 days, or "Yes" to the heavy-day onboarding question ([licence requests 6.2](licence-requests.md)). They see "Use a smaller glass" and "Water between drinks" first: cutting down step by step. Sulaman adds this as a filter input to `ideasFor`, like `hasRecentSteps`.
   2. **Already chosen, then the condition becomes true:** the focus keeps working (no removal, no warning), and focus detail shows the safety note once under the action line.
-  3. **The safety note (draft, advisor to confirm, compliance 6.4):** "If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely." It is shown as plain text, not red and not an alert. It never says "heavy", "dependent", "addiction" or "withdrawal" about the person. The same line goes in Alcohol area detail for that group, if it isn't there already.
+  3. **The safety note (draft, advisor to confirm, compliance 6.4; replaced by the signed English in 5.5, 12 Dec 2026):** "If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely." It is shown as plain text, not red and not an alert. It never says "heavy", "dependent", "addiction" or "withdrawal" about the person. The same line goes in Alcohol area detail for that group, if it isn't there already.
   4. Never offered to people who don't drink (compliance 6.4: non-drinkers are never asked why or nudged about alcohol).
 - **Needs the advisor and a physician:** the condition (6-7 days, the heavy-day answer) and the note wording, as advisor-brief item D4. Until then, use the above as the draft.
 
 Sources for 5.3-5.4: Paluch AE et al., Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts, *Lancet Public Health* 2022;7(3):e219-e228. Ding D et al., Daily steps and health outcomes in adults: a systematic review and dose-response meta-analysis, *Lancet Public Health* 2025 **(verify details)**. UK Chief Medical Officers' Low Risk Drinking Guidelines, 2016. NICE CG100 (alcohol-use disorders: physical complications; withdrawal management) **(verify edition)**.
+
+### 5.5 Sign-off: the alcohol safety note English (D4 English, RF-14), 12 Dec 2026
+
+| | |
+|---|---|
+| Asked by | Team decision T-SC4 (status check, 12 Dec 2026): D4 English signed by Tue 15 Dec 12:00, before Seima's RF-14 AZ/JA drafts |
+| Covers | `focusDetail.alcoholCaution` only, as shown on focus detail (5.4 item 2) and in Alcohol area detail (5.4 item 3). The condition (drinks on 6 or 7 of the last 7 days, or the heavy-day answer) is not part of this sign-off |
+| Checked against | 5.4 items 2-4, [compliance 2.3 and 6.4](compliance.md#64-alcohol-and-smoking), [focus detail 9](../design/focus-detail.md#9-english-copy-for-dr-fatimas-sign-off), current NHS advice on stopping drinking (below) |
+| Result | **Signed with changes, 12 Dec 2026** |
+
+This is guidance, not legal or medical advice.
+
+| Key | Old (draft, 4 Dec) | Signed English (12 Dec) |
+|---|---|---|
+| `focusDetail.alcoholCaution` | If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely. | If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day. |
+
+Why the changes:
+1. **"cutting out alcohol completely" → "stopping or cutting down suddenly, even for a day".** The note appears next to "An alcohol-free day". A person who reads "completely" as "giving up for good" can think a single day off is not covered, yet that day off is exactly the moment the risk applies: withdrawal can start within 6-24 hours (5.4). NHS advice also warns about a sudden reduction, not only a full stop. "Suddenly" keeps the gradual steps we offer this group ("Choose a smaller glass", "A glass of water between drinks") outside the warning. "Even for a day" makes it plain that one day counts, without naming the risk.
+2. **"a doctor or pharmacist" → "a doctor".** For smoking, a pharmacist is the right first contact (nicotine replacement, compliance 6.4). For alcohol, judging whether someone can stop safely and treating withdrawal is a doctor's job, and a pharmacist cannot prescribe that treatment. In Japan and Azerbaijan people do not usually take alcohol questions to a pharmacy. One contact is also simpler to translate and to act on.
+
+Kept, and why it passes (HW, NR):
+- "If you drink every day" is conditional and is about drinking, not about the person. It never says "heavy", "dependent", "addiction" or "withdrawal". It names no condition and makes no diagnosis (compliance 2.3).
+- No "should" or "must", no "danger", no exclamation mark. Plain secondary text, not red and not an alert (5.4 item 3). It tells the person what to do, not what might happen to them.
+- It is true whichever way the person qualifies. Someone who qualifies through the heavy-day answer but doesn't drink daily reads it as "not about me", and that is harmless.
+
+Conditions:
+1. **The physician advisor still confirms this wording and the condition (advisor-brief D4) before beta.** I signed the team's English so the build and the translations can move. It does not stand in for the physician. If the physician changes the English, it comes back to me, and Seima redoes AZ/JA.
+2. **Seima may now translate this line** (batch 9 row 1). Glossary G16 applies ("spirtli içki" / 「お酒」). The AZ/JA must keep both "stopping or cutting down" and "suddenly". In JA, avoid 断酒 or any treatment word. I check AZ/JA with back-translations before they go to the native reviewers.
+3. **Follow-ups for others:** Sulaman puts the English into `en.ts` and updates the two tests that compare the full text (`focusDetail.test.tsx`, `areaDetailScreen.test.tsx`). Malik updates MT-FOC-03 step 2 in `docs/qa/manual-test-cases.md` (it quotes the old text). Seima updates the English column of batch 9 row 1. The AZ/JA strings in the app stay marked `HW-UNCHECKED` until my AZ/JA check.
+
+Sources: NHS, "Alcohol support" (it can be dangerous to stop drinking suddenly if you are physically dependent), https://www.nhs.uk/live-well/alcohol-advice/alcohol-support/; NHS, "Alcohol misuse" (get medical help before you stop or cut down if you have withdrawal symptoms), https://www.nhs.uk/conditions/alcohol-misuse/; NICE CG100 and CG115 **(verify edition)**. **(physician)** confirms.
 
 ## 6. Open items
 
@@ -140,5 +171,5 @@ Sources for 5.3-5.4: Paluch AE et al., Daily steps and all-cause mortality: a me
 | 4 | Advisor confirms "Back to my log" returning to the voice text (not a confirm sheet) is right for the person | Mental-health advisor **(advisor)** |
 | 5 | Need-help 4.3 item 3 and 4.4 updated for voice and onboarding | Halimat |
 | 6 | Alcohol: filter `alcohol.oneMoreFreeDay` for the daily-drinking group; the note on focus detail and in area detail (5.4) | Sulaman, Halimat (spec line) |
-| 7 | Alcohol note wording and the 6-7-day condition confirmed | Mental-health advisor and physician **(advisor)** |
+| 7 | Alcohol note wording and the 6-7-day condition confirmed. Team English signed with changes on 12 Dec 2026 (5.5); physician confirmation still open (D4) | Mental-health advisor and physician **(advisor)** |
 | 8 | Optional: walk ideas before the 7,000-step idea for low step totals (5.3) | Halimat |

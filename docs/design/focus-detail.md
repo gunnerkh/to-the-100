@@ -2,18 +2,18 @@
 
 | | |
 |---|---|
-| Status | **1.1**, 4 Dec 2026, round 26 (Halimat): section 10 settled with Kataoka (WR12): Hirao's `check` field, the targets table, the step idea; the alcohol idea reworded; both wait for Dr. Fatima's check. **1.0 for build (round 26)**, 4 Dec 2026, round 25 (Halimat). **English copy waits for Dr. Fatima's written sign-off** (section 9, every row); Seima starts AZ/JA after that sign-off. The counting rule is Hirao's (round 25, H9); questions for him are in section 13 and the spec uses the interim answers written there until he confirms |
+| Status | **1.2**, 12 Dec 2026 (Halimat; RF-74, RF-56(c)): **Undo follows team decision T-SP1**: a tap can be undone only on the check-in day it was made, and yesterday's Undo ends at 12:00 inside Hirao's rule (5.2, 5.4, cases 8, 8a, 8b, 13.1). The progress bar colour matches the build (slot D, RF-56(c)). The alcohol safety line has its slot (C2). Hirao's answers to section 13 are marked. **1.1**, 4 Dec 2026, round 26 (Halimat): section 10 settled with Kataoka (WR12). **1.0 for build (round 26)**, 4 Dec 2026, round 25 (Halimat). **English copy signed off by Dr. Fatima on 4 Dec 2026** (section 9; [rulings 5.2-5.4](../compliance/self-harm-sheet-rulings-2026-12-04.md)); Seima's AZ/JA follow that sign-off. The counting rule is Hirao's (`core-scoring/src/focusDays.ts`, [architecture 5.3.6](../architecture/architecture.md)) |
 | Goal | Let someone mark this week's focus as done in one tap, see which days counted, fix a wrong tap, and change the focus, without ever feeling behind |
 | Entry points | Home focus card (`home.focus`); area detail "See your focus" (`area.detail.nextStep.seeFocus`); deep link `tothe100://focus` |
 | Related | [PRD F5](../product/prd.md), [story WR11](../product/stories/weekly-review.md#wr11-count-my-focus-days), [weekly review team decision K6](weekly-review.md#team-decisions), [weekly review 8 and 8.1](weekly-review.md#8-step-5-next-weeks-focus-the-focus-picker) (focus picker, one-off ideas), [Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e), [area detail 5.3 and 13](pillar-detail.md#13-make-it-my-focus), [daily check-in 4.3](daily-check-in.md) (04:00 day start, 12:00 morning window), [architecture 5 H8](../architecture/architecture.md) (latest live focus row) |
 | Data | `focus` rows (`week_start`, `pillar`, `action`, counted days from Hirao's H9 work); the focus library (`apps/mobile/src/consts/weeklyReview.ts` until `core-content`); daily step totals from Health |
-| Sign-off needed | **Dr. Fatima** (English copy, section 9), Seima (AZ/JA after that), Hirao (section 13), Malik (sections 11-12), Kataoka (section 14 items K-a to K-c) |
+| Sign-off needed | Dr. Fatima: done 4 Dec (section 9); the alcohol safety line's condition and wording still go to the advisor (D4). Seima (AZ/JA), Malik (sections 11-12, new cases 8, 8a, 8b). Hirao: answered (section 13). Kataoka: settled (section 14) |
 
 ## 1. Rules this screen never breaks
 
 1. **Never behind.** No "missed", no streak, no red, no count of days left, no "only 2 days to go". "0 of 5 days" is plain and neutral. Days not done are never listed.
 2. **One tap, once a day.** A check-in day (04:00-03:59 local) counts once, whatever the source (tap, steps, a second phone). Tapping twice can't count twice: after the tap the button is gone.
-3. **Counted days stay counted.** Step data that changes or disappears later never removes a day. Only Undo removes a day, and only a day counted by a tap, inside its Undo window.
+3. **Counted days stay counted.** Step data that changes or disappears later never removes a day. Only Undo removes a day, and only a day counted by a tap, inside its Undo window. **You can undo a tap only on the check-in day you made it** (T-SP1, story WR11): no next-morning Undo for last night's tap.
 4. **Focus never changes the score.** No recalculation, no points, no level, nothing about the score on this screen.
 5. **One primary button at most.** "Done today" is the only primary. "Done yesterday" and "Change focus" are secondary. When today is counted there is no primary.
 6. **No past days beyond yesterday, and yesterday only until 12:00** (K6). No reminders about days not done, no notification from this screen.
@@ -51,7 +51,8 @@ One scrolling column, no sticky footer (the buttons sit next to the count they c
 | A. Top bar | Back | `common.back` | `focus.detail.back` |
 | B. Area line (secondary, 15 pt+) | "This week's focus · Activity" | `home.focus.title` (exists) | `focus.detail.area` |
 | C. Action (heading, 22 pt, wraps, never truncated) | "Walk 20 minutes after lunch" | `focusIdea.<pillar>.<id>` (exists) | `focus.detail.action` |
-| D. Progress bar | 8 pt bar, neutral fill on a neutral track (as Home). Fill = `min(done, target) / target`. Hidden in S7 | — | `focus.detail.bar` |
+| C2. Alcohol safety line (secondary, plain text; only for `alcohol.oneMoreFreeDay` when the person drinks on 6 or 7 of the last 7 days) | "If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely." Under C, once. Never red, never an alert, no icon (Dr. Fatima, rulings 5.4) | `focusDetail.alcoholCaution` (exists) | `focus.detail.alcoholCaution` |
+| D. Progress bar | 8 pt bar, the same as Home's focus card: accent fill (`themeColors.accent`) on the light track (`ringTrack`). One colour in every state, never by value, no change when reached. Fill = `min(done, target) / target`. Hidden in S7. Contrast fill on track: 4.3:1 light, 5.4:1 dark (3:1 needed) | — | `focus.detail.bar` |
 | E. Progress line (body) | "3 of 5 days" · "0 of 5 days · starts today" · "5 of 5 days · done for this week" · "Starts tomorrow" | `home.focus.days`, `.startsToday`, `.reached`, `.startsTomorrow` (exist, ICU plurals on `target`) | `focus.detail.progress` |
 | F. Today block | One of: primary **"Done today"**; or the line "Counted for today" with a tick icon and the text link "Undo"; or "Counted for today from your steps" with a tick icon (no Undo). Rules in 5 | 9 | `focus.detail.doneToday`, `focus.detail.state.countedToday`, `focus.detail.undoToday`, `focus.detail.state.countedTodaySteps` |
 | G. Yesterday block (morning window only) | One of: secondary **"Done yesterday"**; or "Counted for yesterday" with a tick icon and "Undo"; or nothing. Rules in 5 | 9 | `focus.detail.doneYesterday`, `focus.detail.state.countedYesterday`, `focus.detail.undoYesterday` |
@@ -59,12 +60,13 @@ One scrolling column, no sticky footer (the buttons sit next to the count they c
 | I. How it counts (secondary) | Tap habit: "On each day you do it, tap Done today." · Automatic: "Counts by itself on days with {steps} steps or more. You can also tap Done today." · One-off: "When you've done it, tap Done today." | `focusDetail.howTap`, `.howSteps`, `.howOnce` | `focus.detail.howItCounts` |
 | J. Until (secondary) | "Until Sunday 6 December" (last day of the focus range) | `focusDetail.until` | `focus.detail.until` |
 | K. Days counted (secondary; only when at least 1 day is counted) | "Days counted: Monday, Tuesday, Thursday" (oldest first, full weekday names from `Intl`, `weekday: 'long'`) | `focusDetail.daysCounted`, `focusDetail.daySeparator` | `focus.detail.daysCounted` |
-| L. Change focus (secondary button, full width, at the end of the column) | "Change focus" | `home.focus.change` (inventory 237, not yet in `en.ts`) | `focus.detail.changeFocus` |
+| L. Change focus (secondary button, full width, at the end of the column) | "Change focus" | `home.focus.change` (inventory 237, exists) | `focus.detail.changeFocus` |
 
 - **Why the days line and not a 7-day strip:** a strip of 7 cells breaks at 200% text and in Azerbaijani, needs colour or icons per cell and invites reading the empty cells as "missed". A sentence of counted days wraps cleanly, reads well aloud, and never names a day not done.
 - **No "Why this matters", no score, no area level.** The area is one tap away on Home.
 - Buttons: full width, 52 pt tall, 8 pt apart; the Undo links are 48 pt tall touch targets even though the text is small.
 - Ticks in F and G are decorative (the words carry the meaning); no colour change for counted states beyond the neutral tick.
+- **Bar colour (RF-56(c), 12 Dec 2026).** The spec used to say "neutral fill"; the build uses the accent blue on Home and here. Accent is fine: it is the app's one calm colour, not a judging one (no red, amber or green), it never changes with progress, and it passes 3:1 on the track. The words in E always carry the value. If the accent changes with the brand (design/brand/hale), the fill must pass 3:1 on `ringTrack` again.
 
 ## 5. Today, yesterday and Undo: what F and G show
 
@@ -75,7 +77,7 @@ The screen asks Hirao's rule for the state (Q-H3); it never re-implements the ti
 | Today in the focus range is | F shows |
 |---|---|
 | Not counted | Primary "Done today" |
-| Counted by tap | "Counted for today" + "Undo" (until today's check-in day ends at 04:00) |
+| Counted by tap | "Counted for today" + "Undo" (until today's check-in day ends at 04:00; after that the tap can't be undone, 5.2) |
 | Counted by steps (whether or not a tap came first) | "Counted for today from your steps". No Undo |
 | One-off already counted on an earlier day of this range | Nothing (weekly review 8.1: a second day would count nothing). E shows the reached line |
 | S7 (Starts tomorrow) | Nothing |
@@ -92,14 +94,16 @@ G exists only in the morning window **and** only when yesterday is inside this f
 | Yesterday is | G shows |
 |---|---|
 | Not counted | Secondary "Done yesterday" |
-| Counted by tap | "Counted for yesterday" + "Undo" (until 12:00) |
+| Counted by a tap made this morning ("Done yesterday", today's check-in day) | "Counted for yesterday" + "Undo" (until 11:59) |
+| Counted by a tap made yesterday (for example "Done today" at 22:00) | Nothing (K lists it). **No next-morning Undo** (T-SP1) |
 | Counted by steps | Nothing (K lists it) |
 | One-off counted today, or on an earlier day | Nothing |
 
-- **Tap "Done yesterday":** stores yesterday (source `tap`); G changes to "Counted for yesterday" + "Undo". Announced "Counted. 4 of 5 days."
+- **The Undo rule (team decision T-SP1, 10 Dec 2026; RF-74).** A tap can be undone only on the check-in day it was made, and a day before today only in the morning window. Both limits live in Hirao's rule (`undoableFocusDays` in `core-scoring`), not in the screen: from 12:00 the rule returns nothing for yesterday, so the Undo can't come back on any screen or phone. "You can undo a tap on the day you made it." Undo is for a slip of the thumb; a wrong tap found the next morning costs one extra day in a count that never touches the score.
+- **Tap "Done yesterday":** stores yesterday (source `tap`, made today); G changes to "Counted for yesterday" + "Undo". Announced "Counted. 4 of 5 days."
 - **One-off, yesterday tapped:** E shows "1 of 1 day · done for this week" and **F shows nothing**, since a second day would count nothing. Undo on yesterday brings back "Done today" and "Done yesterday".
 - **Both today and yesterday** can be counted in one morning (habits). Each has its own Undo.
-- At 12:00 G disappears with its Undo (next time the screen appears or the app returns to the foreground; see 5.3).
+- At 12:00 G disappears with its Undo (next time the screen appears or the app returns to the foreground; see 5.3). A screen last refreshed at 11:58 keeps its G, and an Undo tapped there at 12:01 still applies, because the rule gets the last-refresh clock (5.3).
 
 ### 5.3 Crossing 04:00 or 12:00 while the screen is open
 
@@ -110,7 +114,8 @@ G exists only in the morning window **and** only when yesterday is inside this f
 ### 5.4 What Undo never does
 
 - Never removes a day counted by steps.
-- Never reaches a day before yesterday, or yesterday after 12:00, or today after 04:00 the next morning.
+- Never reaches a day before yesterday, or yesterday from 12:00, or today from 04:00 the next morning.
+- Never takes back a tap made on an earlier check-in day (last night's "Done today" is not undoable this morning).
 - Never asks "Are you sure?" and never shows a toast.
 
 ## 6. States
@@ -167,7 +172,7 @@ All states use the layout in 4; only the slots named change.
 
 **Large text (150% and up):** one column as at default; nothing truncates; C wraps to as many lines as needed. Order is fixed so the **"Done today" button is fully visible on the first screen at 200% on 360 x 800 in Azerbaijani**; if it isn't on a device, I, J and K are what move below (they already sit below F and G).
 
-**Screen reader order:** Back · B and C as one heading ("This week's focus, Activity. Walk 20 minutes after lunch.", `focusDetail.headerA11y`) · E (the bar is hidden; E carries its value) · F · G · H · I · J · K · L.
+**Screen reader order:** Back · B and C as one heading ("This week's focus, Activity. Walk 20 minutes after lunch.", `focusDetail.headerA11y`) · C2 when shown · E (the bar is hidden; E carries its value) · F · G · H · I · J · K · L.
 - "Done today. Button." · "Counted for today." · "Undo today. Button." (`focusDetail.undoTodayA11y`) · "Undo yesterday. Button." (`focusDetail.undoYesterdayA11y`).
 - Announcements after a tap (5.1, 5.2) use `AccessibilityInfo.announceForAccessibility` and are the only spoken feedback (no toast).
 - Reduced motion: no animation of the bar filling.
@@ -178,9 +183,9 @@ All states use the layout in 4; only the slots named change.
 
 **Colour:** no red or amber anywhere; ticks are neutral; every state has words.
 
-## 9. English copy (for Dr. Fatima's sign-off)
+## 9. English copy (signed off by Dr. Fatima, 4 Dec 2026)
 
-All strings are new unless marked "exists". None makes a health claim; please check tone (never behind, no praise, no guilt) and the steps line.
+All strings are in `en.ts` (signed 4 Dec, [rulings 5.2-5.4](../compliance/self-harm-sheet-rulings-2026-12-04.md)). None makes a health claim. The alcohol safety line is her draft: its condition and wording go to the advisor (D4) before release.
 
 | Key | English | Notes |
 |---|---|---|
@@ -204,13 +209,14 @@ All strings are new unless marked "exists". None makes a health claim; please ch
 | `focusDetail.saveError` | Couldn't save that. Try again. | |
 | `focusDetail.loadError` | Couldn't load your focus. Try again. | |
 | `focusDetail.nextSavedToast` | Next week's focus: {action} | S7 change |
-| `home.focus.change` | Change focus | Inventory 237 (G41); not yet in `en.ts` |
+| `focusDetail.alcoholCaution` | If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day. | **Signed with changes by Dr. Fatima, 12 Dec 2026** ([rulings 5.5](../compliance/self-harm-sheet-rulings-2026-12-04.md#55-sign-off-the-alcohol-safety-note-english-d4-english-rf-14-12-dec-2026)). Was "If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely." Slot C2: plain secondary text under the action line, and in Alcohol area detail (pillar detail 3), only for the daily-drinking group (5.4). Physician still confirms (advisor-brief D4); any change comes back to Dr. Fatima |
+| `home.focus.change` | Change focus | Inventory 237 (G41); exists |
 | `weeklyReview.focus.changeTitle` | Change this week's focus | Picker, change mode |
 | `weeklyReview.focus.changeTitleNext` | Change next week's focus | Picker, change mode in S7 |
 | `weeklyReview.focus.changeHelper` | Your new focus starts today. Days already counted stay counted. | Same message as `pillar.changeFocus.body` without the action name |
 | `weeklyReview.focus.changeHelperTomorrow` | Your new focus starts tomorrow. | Same as `pillar.changeFocus.bodyTomorrow` |
-| `focusIdea.activity.steps` | 7,000 steps or more in a day | **New** (section 10.2 row 2; WR12). Automatic, target 5. Please check the wording and the 7,000 number. Plain string, number written per language (10.4) |
-| `focusIdea.alcohol.oneMoreFreeDay` | An alcohol-free day | **Changed** from "One more alcohol-free day this week" (10.2 row 9), target 2. Please check: is "An alcohol-free day" on 2 days a week safe wording for someone who drinks heavily every day (any advice to add elsewhere, e.g. area detail), or should this idea not be offered to them? |
+| `focusIdea.activity.steps` | 7,000 steps or more in a day | Section 10.2 row 2 (WR12). Automatic, target 5. Signed (rulings 5.3). Plain string, number written per language (10.4) |
+| `focusIdea.alcohol.oneMoreFreeDay` | An alcohol-free day | Changed from "One more alcohol-free day this week" (10.2 row 9), target 2. Signed (rulings 5.4), with a guard: not offered to someone who drinks on 6 or 7 of the last 7 days; if already chosen, C2 shows |
 
 Reused, unchanged (exist): `home.focus.title`, `.titleNone`, `.days`, `.startsToday`, `.reached`, `.startsTomorrow`, `.pick`, `.choose`, `pillar.detail.focusSavedToast`, `weeklyReview.focus.otherArea`, `.saveFocus`, `common.back`, `common.loading`, `common.tryAgain`.
 
@@ -218,7 +224,7 @@ Reused, unchanged (exist): `home.focus.title`, `.titleNone`, `.days`, `.startsTo
 
 ## 10. Focus library: check field and targets (settled 4 Dec 2026, round 26)
 
-**Status:** agreed by Halimat and Kataoka (story [WR12](../product/stories/weekly-review.md)). **Waits for Dr. Fatima's check** of the new and changed wording, the 7,000 number and the alcohol row (rows 2 and 9 below). Sulaman applies the table to `apps/mobile/src/consts/weeklyReview.ts` in round 26 with focus detail; strings go into `en.ts` only after the sign-off.
+**Status:** agreed by Halimat and Kataoka (story [WR12](../product/stories/weekly-review.md)). **Checked by Dr. Fatima on 4 Dec 2026** ([rulings 5.3, 5.4](../compliance/self-harm-sheet-rulings-2026-12-04.md)): rows 2 and 9 signed; row 9 is not offered to the daily-drinking group, and the safety line shows on focus detail (C2) and Alcohol area detail. Sulaman applies the table to `apps/mobile/src/consts/weeklyReview.ts` in round 26 with focus detail; strings go into `en.ts` only after the sign-off.
 
 ### 10.1 The check field
 
@@ -281,6 +287,7 @@ Format per [e2e 3](../qa/e2e.md#3-test-id-convention). Screen root `focus.detail
 | Screen root | `focus.detail` |
 | Back | `focus.detail.back` |
 | Area line, action, bar, progress line | `focus.detail.area`, `focus.detail.action`, `focus.detail.bar`, `focus.detail.progress` |
+| Alcohol safety line (C2) | `focus.detail.alcoholCaution` |
 | "Done today" button | `focus.detail.doneToday` |
 | "Counted for today" line | `focus.detail.state.countedToday` |
 | "Counted for today from your steps" line | `focus.detail.state.countedTodaySteps` |
@@ -313,7 +320,9 @@ Time rules (04:00, 12:00) are unit and screen tests with a fixed clock (`service
 5. 14:00, 2 days counted: "Done today" → "Counted for today" + Undo; E "3 of 5 days"; K lists today; announcement "Counted. 3 of 5 days." Home card shows "3 of 5 days".
 6. Undo → "Done today" again, E "2 of 5 days", K without today; Home "2 of 5 days".
 7. Tap "Done today", leave, reopen: still counted, no button (counts once). Second phone taps the same day: still 1 day after sync.
-8. Today counted by tap at 22:00; at 03:30 Undo still shows; at 04:01 (screen reopened) today's tap is yesterday's and Undo shows under G until 12:00; at 12:00 no Undo anywhere.
+8. **No next-morning Undo (T-SP1).** Today counted by tap at 22:00; at 03:30 Undo still shows. At 04:01 (screen reopened): no Undo anywhere, G shows nothing for yesterday, K lists it, E unchanged. `undoableFocusDays` returns nothing at 04:01.
+8a. **Yesterday's Undo ends at 12:00.** 10:00, "Done yesterday" → "Counted for yesterday" + Undo. Reopened at 11:59: Undo still shows and works. Reopened at 12:00: no G, no Undo; K lists yesterday. Rule check with a fixed clock: `undoableFocusDays` includes yesterday at 11:59 and returns nothing for it at 12:00 (Hirao's PR B tests).
+8b. **Stale screen across 12:00 (5.3).** Screen opened at 11:58 with "Counted for yesterday" + Undo; Undo tapped at 12:01 without leaving → yesterday is removed ("Not counted. …" announced). Leave and reopen at 12:02 → no G.
 9. Score unchanged after Done today and after Undo (score value and `ScoreResult` timestamp unchanged; no recalculation).
 
 **Yesterday**
@@ -358,21 +367,23 @@ Time rules (04:00, 12:00) are unit and screen tests with a fixed clock (`service
 
 ## 13. Questions for Hirao (counting rule, round 25)
 
-Interim answers are what this spec assumes until he confirms.
+**Answered by Hirao's rule and architecture 5.3.6 (marked 12 Dec 2026).** The last column is the built answer.
 
-| # | Question | Interim |
+| # | Question | Answer (built) |
 |---|---|---|
-| Q-H1 | **Source per counted day.** The screen needs to know whether a day was counted by tap or by steps (Undo only for tap days; different lines in F). Does the stored counted day keep its source? | Yes: each counted day has `source` `tap` or `steps`; a day with both shows as `steps` |
-| Q-H2 | **Undo vs sync.** If counted dates merge as a union across phones (weekly review H9 proposal), an Undo on one phone comes back from the other. And `focus` syncs last write wins per row (architecture H7), which loses a tick made on the other phone. How are a removed tap day and two phones' ticks both kept right (per-day rows with a deleted flag, or per-day tombstones)? | Undo wins over an older tap of the same day; ticks from two phones both count |
-| Q-H3 | **One rule for the screen.** Can the package give one pure function the screen calls with the focus row, its range, today's check-in day, `now` (the screen's last refresh, 5.3), steps per day and the idea (`checkType`, `minSteps`, `targetDays`), and get back: counted days with source, done count, and `canMarkToday`, `canMarkYesterday`, `canUndoToday`, `canUndoYesterday`? Then the screen holds no time rules | As described |
-| Q-H4 | **Steps date.** Health gives one total per calendar date. Does the total for date D count for check-in day D (steps between 00:00 and 03:59 go with the calendar date, not the check-in day)? | Yes, calendar date D = check-in day D |
-| Q-H5 | **Focus range end and review day.** Range = start day to the day before the next live row's start, else the next review day. On review day after "Save my week", today is still the old focus's: does it still count automatically from steps (the screen offers no hand mark, S7)? | Yes, automatic still counts; no hand mark |
-| Q-H6 | **Health off, then on again.** No Health reads while off, so no automatic days. When it's turned back on and steps for earlier days of the same focus range are imported, do those days count? | Yes, inside the current focus range only; never for a finished focus |
-| Q-H7 | **Count cap.** K6 says never above 7; architecture H8 widened `progress_days` to 0-10 for 10-day focus weeks. The screen caps the shown count at the target anyway. Is 10 the cap? | 10 |
-| Q-H8 | **"Delete my health information".** Are counted focus days (some come from steps) inside its scope? Dr. Fatima may need to say | Ask Dr. Fatima; the screen needs nothing either way |
+| Q-H1 | **Source per counted day.** The screen needs to know whether a day was counted by tap or by steps (Undo only for tap days; different lines in F). Does the stored counted day keep its source? | **Yes.** Each `focus_days` row has `source` `tap` or `automatic` and `marked_on`; a day with an automatic row shows as steps and can't be undone |
+| Q-H2 | **Undo vs sync.** If counted dates merge as a union across phones (weekly review H9 proposal), an Undo on one phone comes back from the other. And `focus` syncs last write wins per row (architecture H7), which loses a tick made on the other phone. How are a removed tap day and two phones' ticks both kept right (per-day rows with a deleted flag, or per-day tombstones)? | **One row per counted day; Undo is a tombstone and delete wins.** A tap on the other phone not yet synced is a real second tap and stays counted |
+| Q-H3 | **One rule for the screen.** Can the package give one pure function the screen calls with the focus row, its range, today's check-in day, `now` (the screen's last refresh, 5.3), steps per day and the idea (`checkType`, `minSteps`, `targetDays`), and get back: counted days with source, done count, and `canMarkToday`, `canMarkYesterday`, `canUndoToday`, `canUndoYesterday`? Then the screen holds no time rules | **Yes:** `focusDayView(week, days, clock)` returns `done`, `target`, `reached`, `countedDays`, `markableDays`, `undoableDays`; `clock` is built from the last refresh |
+| Q-H4 | **Steps date.** Health gives one total per calendar date. Does the total for date D count for check-in day D (steps between 00:00 and 03:59 go with the calendar date, not the check-in day)? | **Yes**, calendar date D = check-in day D, as the score does |
+| Q-H5 | **Focus range end and review day.** Range = start day to the day before the next live row's start, else the next review day. On review day after "Save my week", today is still the old focus's: does it still count automatically from steps (the screen offers no hand mark, S7)? | **Yes**: review day still counts for the ending focus; no hand mark (S7) |
+| Q-H6 | **Health off, then on again.** No Health reads while off, so no automatic days. When it's turned back on and steps for earlier days of the same focus range are imported, do those days count? | **Yes**, days earlier in the current focus range count; never for a finished focus |
+| Q-H7 | **Count cap.** K6 says never above 7; architecture H8 widened `progress_days` to 0-10 for 10-day focus weeks. The screen caps the shown count at the target anyway. Is 10 the cap? | **10** (range at most 10 days). `progress_days` is no longer read (MF-19) |
+| Q-H8 | **"Delete my health information".** Are counted focus days (some come from steps) inside its scope? Dr. Fatima may need to say | **Yes**: `focus_days` is a health table, erased by the delete (architecture 5.3.6) |
 | Q-H9 | **Library fields.** ~~`checkType` and `minSteps`~~ Answered by #187: one `check` field in the `FocusCheck` shape (section 10.1) | Closed |
 
 ### 13.1 Next-morning Undo: my answer for Hirao (round 27, 5 Dec 2026)
+
+> **Decided: team decision T-SP1 (10 Dec 2026).** Hirao's rule wins, with the 12:00 cap inside `undoableFocusDays` (his PR B, with 11:59 and 12:00 tests). 5.2, 5.4 and cases 8, 8a and 8b now say this. Kept below as the record.
 
 **The clash.** Case 8 (section 12) says a tap on today made at 22:00 can still be undone the next morning, under G, until 12:00. Hirao's rule (`undoableFocusDays`, architecture "Undo removes only taps") allows Undo only for a tap made **in the same check-in day** (`markedOn === today`). There is a second, smaller gap: under his rule a "Done yesterday" tapped at 10:00 stays undoable until 04:00 the next day, but G (and its Undo) disappears at 12:00.
 
@@ -401,7 +412,7 @@ No founder decision is needed for this spec.
 2. All counting through Hirao's rule (Q-H3); no time windows in the screen. Refresh on appear and on `AppState` active; taps use the last refresh time.
 3. Done and Undo write on the phone at once, through Hirao's repository function; no score recalculation.
 4. Focus picker: `mode=change` (title, helper, no Keep, returns to focus detail, toasts); standalone title fix (7).
-5. Home's focus card reads the same counted days (it shows 0 today: `focus.progress_days` is never written, gap check F5).
+5. Home's focus card, focus detail and weekly review step 1 count the same `focus_days` rows with the same rule (MF-19, #284); none reads `focus.progress_days`.
 6. Close to Home on consent off (as `FocusPickerScreen`).
 7. Strings in `en.ts` only after Dr. Fatima's sign-off; AZ/JA from Seima.
 8. Wireframes: not drawn; this page is the spec. I'll add frames to `wireframes/home-score.html` if the usability round needs them.

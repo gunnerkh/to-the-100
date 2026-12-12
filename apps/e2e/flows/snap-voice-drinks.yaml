@@ -12,6 +12,7 @@ appId: com.tothe100.app
 name: Snap or say - two beers by voice from the check-in Drinks card
 tags:
   - snap
+  - ai
 env:
   LANGUAGE: en
   LOCALE: en_GB

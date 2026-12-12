@@ -42,9 +42,14 @@ env:
 - assertVisible:
     id: area.detail.level
     text: 'Quit plan'
+# `area.detail.nextStep` is a plain view around the card (NextStepCard.tsx): it has no text of its own, and on
+# Android its lines are not its children in Maestro's tree, so the line is found by its text, above the button.
 - assertVisible:
     id: area.detail.nextStep
-    text: '.*When you''re ready, a quit plan helps one day at a time\..*'
+- assertVisible:
+    text: 'When you''re ready, a quit plan helps one day at a time\.'
+    above:
+      id: area.detail.nextStep.startQuit
 - assertVisible:
     id: area.detail.nextStep.startQuit
 - assertVisible:
@@ -53,8 +58,10 @@ env:
 - scrollUntilVisible:
     element:
       id: area.detail.weight
+# `area.detail.weight` is a plain view around the line (PointsSection.tsx, Line): the text is checked on its own.
 - assertVisible:
     id: area.detail.weight
+- assertVisible:
     text: 'Smoke-free is worth up to 13 of the 100 points in your score\.'
 # K5 with Dr. Fatima's wording (#94); the old "rise each year after" must be gone.
 - assertVisible:
@@ -93,6 +100,11 @@ env:
     visible:
       id: area.detail.pillar.smokeFree
     timeout: 5000
+# Area detail keeps its scroll position; the back button is in the scroll view's first row.
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
 - tapOn:
     id: area.back
 
