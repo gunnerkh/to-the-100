@@ -62,7 +62,8 @@ import { createWeeklyReviewStore } from './weeklyReviewStore'
 
 // MF-23 (emulator run, 12 Dec): a smoker from the real onboarding ("Yes", cigarettes) deletes their health
 // information. Home must drop every onboarding area at once, and after a restart nothing may count Smoke-free again.
-// Everything is the app's own wiring (onboardingServices.ts and app/_layout.tsx): the real onboarding screens, Home,
+// The providers below are a hand-made copy of onboardingServices.ts and app/_layout.tsx, so this test does not
+// catch a change to that wiring (for example dropping onHealthErased in onboardingServices.ts). Real: the onboarding screens, Home,
 // area detail and the delete screen, over the app's sync (no backend, as in the phone-only APK) and the expo-sqlite
 // adapter, so database calls queue the way they do on the phone. Only the database file (sql.js) and Health are stand-ins.
 
