@@ -40,6 +40,10 @@ export const ja: TranslationResource = {
     done: '完了',
     changesSaved: '変更を保存しました。',
     clear: '消す',
+    // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
+    next: '次へ',
+    today: '今日',
+    yesterday: '昨日',
     stepper: {
       decrease: '減らす：{label}',
       increase: '増やす：{label}',
@@ -928,11 +932,14 @@ export const ja: TranslationResource = {
     },
     healthNumbers: {
       why: '血圧・血糖値・コレステロールを知っておくと、ご自身と医師が健康を見守るのに役立ちます。アプリが数値を判断することはありません。医師から言われた範囲内かどうかは、ご自身で入力します。',
-      bloodPressure: { name: '血圧' },
+      // NEEDS NATIVE REVIEW: `nameInSentence` is new for F7 (`healthNumbers.check.blocked`); the name in sentence form.
+      bloodPressure: { name: '血圧', nameInSentence: '血圧' },
       bloodSugar: { name: '血糖値', nameInSentence: '血糖値' },
       cholesterol: { name: 'コレステロール', nameInSentence: 'コレステロール' },
       measured: '{date}に測定',
       targetLine: '医師から言われた範囲内：{answer}',
+      // String inventory 268, Seima's draft (NEEDS NATIVE REVIEW; G60, no 「目標」).
+      targetRange: '医師から言われた範囲内ですか？',
       askDoctor: 'どの範囲が目安になるか、医師に相談してみてください。',
       addReading: '数値を追加',
       addReadingA11y: '数値を追加：{number}',
@@ -1750,6 +1757,87 @@ export const ja: TranslationResource = {
       wipeFailed:
         '以前のアカウントの情報の一部が、まだこのスマートフォンに残っています。「もう一度試す」をタップすると、削除が完了します。アプリを閉じた場合は、次に開いたときに完了します。',
       doneNotice: '以前のアカウントの情報を、このスマートフォンから削除しました。',
+    },
+  },
+  // TODO(Seima): F7 part 1 keys, still in ENGLISH. Dr. Fatima signed this English (ruling 8, ruling 11, 12 Dec
+  // 2026) and said Seima may translate it now; replace each line with the reviewed translation. Not to ship as is.
+  healthNumbers: {
+    step: '{step} of {count}',
+    entry: {
+      bp: {
+        title: 'Blood pressure',
+        top: 'Top number (systolic)',
+        bottom: 'Bottom number (diastolic)',
+      },
+      sugar: {
+        title: 'Blood sugar',
+        which: 'Which test is it?',
+        hba1c: 'HbA1c',
+        fasting: 'Fasting blood sugar',
+        helper: "Only HbA1c or a fasting test counts here. Readings after eating aren't used.",
+      },
+      chol: {
+        title: 'Cholesterol',
+        which: 'Which value is it?',
+        ldl: 'LDL cholesterol',
+        nonHdl: 'Non-HDL cholesterol',
+        helper: "Use the LDL or non-HDL value from your report. Total and HDL cholesterol aren't used.",
+      },
+      unit: 'Unit',
+      date: 'Date measured',
+      save: 'Save reading',
+      saved: 'Reading saved.',
+    },
+    check: {
+      blocked: "This doesn't look like a {number} reading. Check the number and the unit.",
+      unit: "This looks like it's in {unit}.",
+      unitButton: 'Change to {unit}',
+      bpOrder: 'The top number should be larger than the bottom number. Check both.',
+      futureDate: "The date can't be in the future.",
+      confirmTitle: 'Please check this reading',
+      confirmBody: 'You entered {value} {unit}. Is that right?',
+      confirmYes: 'Yes, save it',
+      confirmChange: 'Change it',
+    },
+    safety: {
+      urgent: 'If you feel unwell now, call {emergencyNumber}.',
+      callButton: 'Call {emergencyNumber}',
+      remeasure: 'If you measured it just now, rest for 5 minutes and measure again.',
+      doctor: 'If you have questions about this reading, talk to your doctor.',
+    },
+    needField: {
+      top: 'Fill in the top number to continue.',
+      bottom: 'Fill in the bottom number to continue.',
+      value: 'Fill in the number to continue.',
+      type: 'Choose the test type to continue.',
+      unit: 'Choose the unit to continue.',
+      date: 'Choose the date to continue.',
+    },
+    needAnswer: 'Choose an answer to save.',
+    nextField: 'Next field',
+    when: {
+      value: '{when} · Change',
+    },
+    unitA11y: {
+      percent: 'percent',
+      mmolPerMol: 'millimoles per mole',
+      mmolPerL: 'millimoles per litre',
+      mgPerDl: 'milligrams per decilitre',
+      mmHg: 'millimetres of mercury',
+    },
+    saveError: "Couldn't save that. Try again.",
+    discard: {
+      title: 'Discard this reading?',
+      keep: 'Keep editing',
+      confirm: 'Discard',
+    },
+  },
+  settings: {
+    notifications: {
+      // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
+      showDetails: '通知に詳細を表示する',
+      // TODO(Seima): still in English (signed by Dr. Fatima 12 Dec 2026, notifications.md item 6).
+      detailsHelper: 'Your notifications stay neutral either way. Nothing about your health shows on your lock screen.',
     },
   },
   // Seima's batch 8 rows 1-3 (applied 6 Dec 2026, RF-46). EN signed by Dr. Fatima, 4 Dec (self-harm-sheet rulings

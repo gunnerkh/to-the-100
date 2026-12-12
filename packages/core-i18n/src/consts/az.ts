@@ -40,6 +40,10 @@ export const az: TranslationResource = {
     done: 'Hazırdır',
     changesSaved: 'Dəyişikliklər yadda saxlanıldı.',
     clear: 'Silin',
+    // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
+    next: 'Növbəti',
+    today: 'Bu gün',
+    yesterday: 'Dünən',
     stepper: {
       decrease: 'Azaldın: {label}',
       increase: 'Artırın: {label}',
@@ -924,11 +928,14 @@ export const az: TranslationResource = {
     },
     healthNumbers: {
       why: 'Qan təzyiqinizi, qan şəkərinizi və xolesterininizi bilmək sizə və həkiminizə sağlamlığınıza qayğı göstərməyə kömək edir. Tətbiq rəqəmləri heç vaxt qiymətləndirmir: onların həkiminizin dediyi aralıqda olub-olmadığını özünüz bildirirsiniz.',
-      bloodPressure: { name: 'Qan təzyiqi' },
+      // NEEDS NATIVE REVIEW: `nameInSentence` is new for F7 (`healthNumbers.check.blocked`); the name in sentence form.
+      bloodPressure: { name: 'Qan təzyiqi', nameInSentence: 'qan təzyiqi' },
       bloodSugar: { name: 'Qan şəkəri', nameInSentence: 'qan şəkəri' },
       cholesterol: { name: 'Xolesterin', nameInSentence: 'xolesterin' },
       measured: 'Ölçülüb: {date}',
       targetLine: 'Həkiminizin dediyi aralıqda: {answer}',
+      // String inventory 268, Seima's draft (NEEDS NATIVE REVIEW; G60, no "norma").
+      targetRange: 'Həkiminizin dediyi aralıqdadırmı?',
       askDoctor: 'Sizin üçün hansı aralığın uyğun olduğunu həkiminizdən soruşun.',
       addReading: 'Nəticə əlavə edin',
       addReadingA11y: 'Nəticə əlavə edin: {number}',
@@ -1748,6 +1755,87 @@ export const az: TranslationResource = {
       wipeFailed:
         'Əvvəlki hesabın məlumatlarının bir hissəsi hələ də bu telefondadır. Silməni başa çatdırmaq üçün “Yenidən cəhd edin” düyməsinə toxunun. Tətbiqi bağlasanız, silmə onu növbəti dəfə açanda başa çatacaq.',
       doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
+    },
+  },
+  // TODO(Seima): F7 part 1 keys, still in ENGLISH. Dr. Fatima signed this English (ruling 8, ruling 11, 12 Dec
+  // 2026) and said Seima may translate it now; replace each line with the reviewed translation. Not to ship as is.
+  healthNumbers: {
+    step: '{step} of {count}',
+    entry: {
+      bp: {
+        title: 'Blood pressure',
+        top: 'Top number (systolic)',
+        bottom: 'Bottom number (diastolic)',
+      },
+      sugar: {
+        title: 'Blood sugar',
+        which: 'Which test is it?',
+        hba1c: 'HbA1c',
+        fasting: 'Fasting blood sugar',
+        helper: "Only HbA1c or a fasting test counts here. Readings after eating aren't used.",
+      },
+      chol: {
+        title: 'Cholesterol',
+        which: 'Which value is it?',
+        ldl: 'LDL cholesterol',
+        nonHdl: 'Non-HDL cholesterol',
+        helper: "Use the LDL or non-HDL value from your report. Total and HDL cholesterol aren't used.",
+      },
+      unit: 'Unit',
+      date: 'Date measured',
+      save: 'Save reading',
+      saved: 'Reading saved.',
+    },
+    check: {
+      blocked: "This doesn't look like a {number} reading. Check the number and the unit.",
+      unit: "This looks like it's in {unit}.",
+      unitButton: 'Change to {unit}',
+      bpOrder: 'The top number should be larger than the bottom number. Check both.',
+      futureDate: "The date can't be in the future.",
+      confirmTitle: 'Please check this reading',
+      confirmBody: 'You entered {value} {unit}. Is that right?',
+      confirmYes: 'Yes, save it',
+      confirmChange: 'Change it',
+    },
+    safety: {
+      urgent: 'If you feel unwell now, call {emergencyNumber}.',
+      callButton: 'Call {emergencyNumber}',
+      remeasure: 'If you measured it just now, rest for 5 minutes and measure again.',
+      doctor: 'If you have questions about this reading, talk to your doctor.',
+    },
+    needField: {
+      top: 'Fill in the top number to continue.',
+      bottom: 'Fill in the bottom number to continue.',
+      value: 'Fill in the number to continue.',
+      type: 'Choose the test type to continue.',
+      unit: 'Choose the unit to continue.',
+      date: 'Choose the date to continue.',
+    },
+    needAnswer: 'Choose an answer to save.',
+    nextField: 'Next field',
+    when: {
+      value: '{when} · Change',
+    },
+    unitA11y: {
+      percent: 'percent',
+      mmolPerMol: 'millimoles per mole',
+      mmolPerL: 'millimoles per litre',
+      mgPerDl: 'milligrams per decilitre',
+      mmHg: 'millimetres of mercury',
+    },
+    saveError: "Couldn't save that. Try again.",
+    discard: {
+      title: 'Discard this reading?',
+      keep: 'Keep editing',
+      confirm: 'Discard',
+    },
+  },
+  settings: {
+    notifications: {
+      // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
+      showDetails: 'Bildirişlərdə təfərrüatları göstərmək',
+      // TODO(Seima): still in English (signed by Dr. Fatima 12 Dec 2026, notifications.md item 6).
+      detailsHelper: 'Your notifications stay neutral either way. Nothing about your health shows on your lock screen.',
     },
   },
   // Seima's batch 8 rows 1-3 (applied 6 Dec 2026, RF-46). EN signed by Dr. Fatima, 4 Dec (self-harm-sheet rulings

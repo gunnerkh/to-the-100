@@ -1,0 +1,20 @@
+import type { HealthNumberType } from '@tothe100/core-health-numbers'
+import type { HealthNumberInput, HealthNumberSettings, HealthNumberSettingsChange } from '@tothe100/platform-storage'
+import type { HealthNumberId } from '../../areaDetail'
+
+/** What the entry starts from: the remembered units (ruling 1) and the test type last used per number (design 4.3 C). */
+export type HealthNumberEntryPreferences = {
+  settings: HealthNumberSettings
+  lastTypes: Partial<Record<HealthNumberId, HealthNumberType>>
+}
+
+// The number pad entry's storage and phone services, injected so tests can pass fakes (as NeedHelpServices).
+export type HealthNumberEntryServices = {
+  loadPreferences: () => Promise<HealthNumberEntryPreferences>
+  /** Stores the reading on the phone (queued for sync in the same transaction) and records `reading_saved`. Rejects on a failed write. */
+  saveReading: (reading: HealthNumberInput) => Promise<void>
+  /** Remembers the unit chosen for a number (design 4.5). */
+  rememberUnit: (change: HealthNumberSettingsChange) => Promise<void>
+  /** Opens the dialler with the number filled in; never dials by itself (ruling 4, 11.6). */
+  openDialler: (phoneNumber: string) => Promise<void>
+}

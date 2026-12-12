@@ -7,6 +7,7 @@ import {
   AppLockProvider,
   CheckInProvider,
   FocusDaysProvider,
+  HealthNumbersToastHost,
   MealLogProvider,
   OnboardingProvider,
   PendingDeleteReminder,
@@ -144,8 +145,12 @@ const RootLayout = () => {
                       {/* The quit plan: pushed with Back and the edge swipe, no tab bar (quit-plan 2.3). */}
                       <Stack.Screen name="quit-plan/index" />
                       <Stack.Screen name="quit-plan/date" />
+                      {/* Health numbers entry (health-numbers 3, 5.1 E8): pushed, no tab bar. Back asks before
+                          discarding typed values, so the edge swipe is off. */}
+                      <Stack.Screen name="health-numbers/add" options={{ gestureEnabled: false }} />
                     </Stack>
                     <QuitPlanToastHost />
+                    <HealthNumbersToastHost />
                   </MealLogProvider>
                   </FocusDaysProvider>
                 </CheckInProvider>

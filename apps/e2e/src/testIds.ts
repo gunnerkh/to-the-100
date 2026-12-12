@@ -15,6 +15,8 @@ export const testIdFeatures = [
   'progress',
   'weeklyReview',
   'focus',
+  // F7 health numbers screens (Hirao, F7Q2 on PR #299; docs/design/health-numbers.md 12)
+  'healthNumbers',
   'family',
   'me',
   'paywall',

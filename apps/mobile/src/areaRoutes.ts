@@ -24,6 +24,8 @@ export const hrefForAreaLink = (link: AreaLink): Href => {
       return '/quit-plan'
     case 'focusDetail':
       return '/focus'
+    case 'healthNumberEntry':
+      return link.number ? { pathname: '/health-numbers/add', params: { number: link.number } } : '/health-numbers/add'
     case 'areasToAdd':
     case 'connectedData':
       return notBuiltHref(link.to)

@@ -11,23 +11,32 @@ export type ButtonProps = {
   testID?: string
 }
 
+export type PrimaryButtonProps = ButtonProps & {
+  // Dimmed and read as "dimmed"; the screen says why next to it (health-numbers 4.3: the reason line under "Next").
+  disabled?: boolean
+}
+
 // The one filled button per screen (design README 1 and 3): full width, 52 pt tall.
-export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, testID }: ButtonProps) => {
+export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, disabled = false, testID }: PrimaryButtonProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={disabled ? { disabled: true } : undefined}
+      disabled={disabled}
       onPress={onPress}
       testID={testID}
       style={({ pressed }) => [
         styles.button,
         styles.primary,
-        { backgroundColor: themeColors.accent, borderColor: themeColors.accent, opacity: pressed ? 0.8 : 1 },
+        disabled
+          ? { backgroundColor: themeColors.surface, borderColor: themeColors.border }
+          : { backgroundColor: themeColors.accent, borderColor: themeColors.accent, opacity: pressed ? 0.8 : 1 },
       ]}
     >
-      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.onAccent }]}>
+      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: disabled ? themeColors.secondaryText : themeColors.onAccent }]}>
         {label}
       </Text>
     </Pressable>

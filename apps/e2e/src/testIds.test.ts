@@ -12,6 +12,8 @@ describe('isValidTestId', () => {
     'onboarding.checkIn.mood.4',
     'onboarding.baseline.vegetables.6to7',
     'needHelp.sheet.callEmergency',
+    'healthNumbers.add.next',
+    'healthNumbers.check.confirm.button.yes',
   ])('accepts %s', (testId) => {
     expect(isValidTestId(testId)).toBe(true)
   })

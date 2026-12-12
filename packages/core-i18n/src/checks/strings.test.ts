@@ -122,6 +122,14 @@ describe('notification text on the lock screen', () => {
     expect([...messages[language].keys()].filter((key) => key.startsWith('notifications.') && key.endsWith('.body')).length).toBeGreaterThanOrEqual(2)
   })
 
+  // F7Q1 option a (Hirao, PR #299): in-app settings text lives under `settings.notifications.*`, so the check above can
+  // keep covering every `notifications.*` key. Anything else under `notifications.` fails here (F7 test plan NH-02).
+  it.each(supportedLanguages)('%s: `notifications.*` holds only reminder bodies and channel names', (language) => {
+    const lockScreenKey = /^notifications\.([a-zA-Z0-9]+\.body|channel\.[a-zA-Z0-9]+)$/
+    const others = [...messages[language].keys()].filter((key) => key.startsWith('notifications.') && !lockScreenKey.test(key))
+    expect(others).toEqual([])
+  })
+
   it.each(supportedLanguages)('%s: no topic word, number, "!" or emoji; bodies are one short sentence', (language) => {
     const terms = topicTermsFor(language, areaNamesOf(language))
     const problems = [...messages[language]]
