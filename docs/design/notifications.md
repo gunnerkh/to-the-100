@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Related | [PRD F16](../product/prd.md), [design foundations](README.md), [stories NT1-NT7](../product/stories/notifications.md) |
-| Status | **12 Dec 2026 (Dr. Fatima):** "Show details in notifications" label and helper signed, the helper changed; lock-screen rules for the setting ([sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026); my part of stories Open 3). 6 Dec 2026 (Halimat): **decision 71** applied (the app's own "one nudge a day" moves to Coming soon, so the focus, move and area-to-add nudges and the nudge limit and back-off are removed); **RF-10** (T-RS7) changes the permission line; **RF-36** adds the [Me → Notifications build spec (NT7)](#me--notifications-nt7-build-spec). The two reminder texts and the channel name were signed off by Dr. Fatima in her review report (F-08, 5 Dec 2026); the NT7 strings marked **new** go to her before Seima |
+| Status | **12 Dec 2026 (Halimat), F7Q1 ruled by Hirao (PR #299):** the in-app Me → Notifications strings move from `notifications.settings.*` to `settings.notifications.*` (next to `settings.notifications.showDetails`), and the two weekly review time lines from `notifications.weeklyReview.timeHelper` / `.timeOutside` to `settings.notifications.review.timeHelper` / `.timeOutside`. Key names only; every English text, signed or not, is unchanged. Rule: **everything under `notifications.*` is lock-screen text**, only `notifications.<type>.body` and `notifications.channel.*`. **12 Dec 2026 (Dr. Fatima):** "Show details in notifications" label and helper signed, the helper changed; lock-screen rules for the setting ([sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026); my part of stories Open 3). 6 Dec 2026 (Halimat): **decision 71** applied (the app's own "one nudge a day" moves to Coming soon, so the focus, move and area-to-add nudges and the nudge limit and back-off are removed); **RF-10** (T-RS7) changes the permission line; **RF-36** adds the [Me → Notifications build spec (NT7)](#me--notifications-nt7-build-spec). The two reminder texts and the channel name were signed off by Dr. Fatima in her review report (F-08, 5 Dec 2026); the NT7 strings marked **new** go to her before Seima |
 
 ## Rules
 - **Version 1 sends only reminders the user chose** (decision 71): the daily check-in and the weekly review, each at a time the user set and can turn off. The app never picks a nudge by itself.
@@ -67,9 +67,9 @@ Both are choices the user makes, so the onboarding line "Only the reminders you 
 
 For the Me → Notifications spec (time row of the weekly review reminder):
 - Allowed: **08:00 up to 21:29**. 21:30 is quiet hours (NT3 boundary: 21:29 fires, 21:30 does not).
-- A helper line always shows under the time: **"Any time between {from} and {to}"** (`notifications.weeklyReview.timeHelper`, **new key, Sulaman adds to en.ts**; `{from}` 08:00 and `{to}` 21:30, formatted with the locale's time format).
+- A helper line always shows under the time: **"Any time between {from} and {to}"** (`settings.notifications.review.timeHelper`, **new key, Sulaman adds to en.ts**; `{from}` 08:00 and `{to}` 21:30, formatted with the locale's time format).
 - iPhone: the native time wheel gets a minimum of 08:00 and a maximum of 21:29, so a time outside can't be picked.
-- Android: the clock dialog can't be limited. If a time outside is picked, the old time stays, and the helper line is replaced by **"Choose a time between {from} and {to}."** (`notifications.weeklyReview.timeOutside`, **new key, Sulaman adds to en.ts**), announced by the screen reader. No colour change, no red; the words carry it. The line goes back to the helper after a valid pick.
+- Android: the clock dialog can't be limited. If a time outside is picked, the old time stays, and the helper line is replaced by **"Choose a time between {from} and {to}."** (`settings.notifications.review.timeOutside`, **new key, Sulaman adds to en.ts**), announced by the screen reader. No colour change, no red; the words carry it. The line goes back to the helper after a valid pick.
 - The default 18:00 is inside the window. Onboarding doesn't ask for the review time.
 - `outsideQuietHours` in the package (moves a review time in quiet hours to 08:00 the same day) stays as a safety net for a stored value that didn't come from this picker.
 - The two keys above (`timeHelper`, `timeOutside`) still need Dr. Fatima's check; F-08 covered only the reminder texts and the channel name.
@@ -88,7 +88,7 @@ Asked at the end of onboarding, after the user has seen their first score, with 
 
 ### 1. Entry and route
 
-- **Me row 6 "Notifications"** (`notifications.settings.title`, **new**; test ID `tabs.me.notifications`). Under the label, secondary text, a one-line summary: "Check-in at 20:00 · Review on Sunday" (`notifications.settings.summary`, **new**), or "Reminders are off" (`notifications.settings.summaryOff`, **new**) when both are off or the phone blocks them.
+- **Me row 6 "Notifications"** (`settings.notifications.title`, **new**; test ID `tabs.me.notifications`). Under the label, secondary text, a one-line summary: "Check-in at 20:00 · Review on Sunday" (`settings.notifications.summary`, **new**), or "Reminders are off" (`settings.notifications.summaryOff`, **new**) when both are off or the phone blocks them.
 - Route `/notifications` (`app/notifications.tsx`), deep link `tothe100://notifications`. Pushed screen without the tab bar, with Back (same as area detail 2.2). Back returns to Me.
 - Onboarding not finished: onboarding first. App lock: unlock first.
 
@@ -96,17 +96,17 @@ Asked at the end of onboarding, after the user has seen their first score, with 
 
 One column. Every row is at least 48 pt tall. No Save button: **every change saves at once** and reschedules at once (NT7).
 
-1. **Title** "Notifications" (`notifications.settings.title`).
+1. **Title** "Notifications" (`settings.notifications.title`).
 2. **Phone permission card** (only when reminders can't show; section 3). This is the only place a primary button can be.
-3. **Section "Daily check-in"** (`notifications.settings.checkIn.heading`, **new**)
-   - Switch row: "Check-in reminder" (`notifications.settings.checkIn.switch`, **new**). On by default after onboarding.
-   - Time row: "Time" (`notifications.settings.time`, **new**) with the value at the end ("20:00", in the locale's time format). Tapping it opens the phone's own time picker in a sheet. Any time of day is allowed: a check-in time inside quiet hours still fires (rule 3).
-4. **Section "Weekly review"** (`notifications.settings.review.heading`, **new**)
-   - Day row: "Review day" (`notifications.settings.review.day`, **new**), then three answer buttons with full day names: Saturday · Sunday · Monday (the selected one has a tick and `selected` state). Not short names, so screen readers and older readers get the whole word.
-   - Switch row: "Weekly review reminder" (`notifications.settings.review.switch`, **new**). On by default.
-   - Time row: "Time", value "18:00" by default. Limited to 08:00-21:29, with the helper line "Any time between 08:00 and 21:30" (`notifications.weeklyReview.timeHelper`) and the Android rule in [Weekly review time](#weekly-review-time-limited-to-0800-2130-answers-nt3--open-1) above.
-5. **Quiet hours note**, secondary text: "No reminders between 21:30 and 08:00, unless you chose a check-in time then." (`notifications.settings.quietHours`, **new**; times formatted for the locale).
-6. **Switch row "Show details in notifications"** (`settings.notifications.showDetails`, **new key, Sulaman adds to en.ts**. Decision 65 and inventory string 357 treat it as an existing translated string, but it isn't in `en.ts`, so it needed Dr. Fatima's check and needs Seima's AZ and JA like the other new strings; **signed by Dr. Fatima, 12 Dec 2026**, see [Show details sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)), off by default, with the helper "Your notifications stay neutral either way. Nothing about your health shows on your lock screen." (`notifications.settings.detailsHelper`, **new**; changed and signed by Dr. Fatima, 12 Dec 2026, see [Show details sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)). It stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). The Version 1 reminders have no details, so it changes nothing a user can see, and the helper says so honestly.
+3. **Section "Daily check-in"** (`settings.notifications.checkIn.heading`, **new**)
+   - Switch row: "Check-in reminder" (`settings.notifications.checkIn.switch`, **new**). On by default after onboarding.
+   - Time row: "Time" (`settings.notifications.time`, **new**) with the value at the end ("20:00", in the locale's time format). Tapping it opens the phone's own time picker in a sheet. Any time of day is allowed: a check-in time inside quiet hours still fires (rule 3).
+4. **Section "Weekly review"** (`settings.notifications.review.heading`, **new**)
+   - Day row: "Review day" (`settings.notifications.review.day`, **new**), then three answer buttons with full day names: Saturday · Sunday · Monday (the selected one has a tick and `selected` state). Not short names, so screen readers and older readers get the whole word.
+   - Switch row: "Weekly review reminder" (`settings.notifications.review.switch`, **new**). On by default.
+   - Time row: "Time", value "18:00" by default. Limited to 08:00-21:29, with the helper line "Any time between 08:00 and 21:30" (`settings.notifications.review.timeHelper`) and the Android rule in [Weekly review time](#weekly-review-time-limited-to-0800-2130-answers-nt3--open-1) above.
+5. **Quiet hours note**, secondary text: "No reminders between 21:30 and 08:00, unless you chose a check-in time then." (`settings.notifications.quietHours`, **new**; times formatted for the locale).
+6. **Switch row "Show details in notifications"** (`settings.notifications.showDetails`, **new key, Sulaman adds to en.ts**. Decision 65 and inventory string 357 treat it as an existing translated string, but it isn't in `en.ts`, so it needed Dr. Fatima's check and needs Seima's AZ and JA like the other new strings; **signed by Dr. Fatima, 12 Dec 2026**, see [Show details sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)), off by default, with the helper "Your notifications stay neutral either way. Nothing about your health shows on your lock screen." (`settings.notifications.detailsHelper`, **new**; changed and signed by Dr. Fatima, 12 Dec 2026, see [Show details sign-off](#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)). It stays in Version 1 (decision 65; the founder declined moving it to Coming soon on 5 Dec). The Version 1 reminders have no details, so it changes nothing a user can see, and the helper says so honestly.
 
 **Off keeps the time.** Turning a switch off keeps its time (and the review day) on screen and in storage. The time row stays visible and can still be changed while off; changing it doesn't turn the switch on. Turning the switch on again uses the kept time (NT1, NT2).
 
@@ -117,11 +117,11 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 | State | What shows |
 |---|---|
 | **Allowed** (permission granted; Android 12 and lower by default) | No card. Sections as above |
-| **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (`notifications.settings.blockedTitle`, **new key, Sulaman adds to en.ts**; the same line is used in permissions 6.2), body with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
-| **Phone can still ask** (Android 13 and later, refused once; or never asked) | Card: "Reminders need your OK to show on this phone." (`notifications.settings.askBody`, **new**) and primary "Turn on" (`notifications.settings.turnOn`, **new**), which opens the system prompt. If the prompt is refused, the card changes to the row above. Never shown right after another system prompt (permissions rule 2) |
-| **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`notifications.settings.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7) |
+| **Off in the phone's settings** (denied, or turned off later) | Card at the top: title "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; the same line is used in permissions 6.2), body with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications"), primary "Open settings". Sections stay visible and editable, so times are ready when reminders come back (permissions 6.2) |
+| **Phone can still ask** (Android 13 and later, refused once; or never asked) | Card: "Reminders need your OK to show on this phone." (`settings.notifications.askBody`, **new**) and primary "Turn on" (`settings.notifications.turnOn`, **new**), which opens the system prompt. If the prompt is refused, the card changes to the row above. Never shown right after another system prompt (permissions rule 2) |
+| **Score off** (health information off, H1) | The weekly review doesn't run (weekly review 14), so the Weekly review section shows only one line: "The weekly review is off while your score is off." (`settings.notifications.review.scoreOff`, **new**). No day, switch or time. The check-in section works as normal: reminders don't need health consent (NT7) |
 | **Both switches off** | Nothing extra. Me's summary says "Reminders are off" |
-| **Review day changed** | If the new day starts later than the next review (the 4-day rule, [weekly review 2](weekly-review.md#2-weeks-days-and-when-the-review-runs)), a line under the day buttons: "Your next review is on {date}." (`notifications.settings.review.nextOn`, **new**; local long date, "Sunday 14 December"). Shown until that date. The reminder follows the same date (`reviewDayInEffect` in `apps/mobile/src/reminders.ts`) |
+| **Review day changed** | If the new day starts later than the next review (the 4-day rule, [weekly review 2](weekly-review.md#2-weeks-days-and-when-the-review-runs)), a line under the day buttons: "Your next review is on {date}." (`settings.notifications.review.nextOn`, **new**; local long date, "Sunday 14 December"). Shown until that date. The reminder follows the same date (`reviewDayInEffect` in `apps/mobile/src/reminders.ts`) |
 | **Offline** | Works the same: everything is on the phone |
 
 - The permission state is read when the screen opens and again when the app comes back to the front (the user may come back from the phone's settings). A change updates the card in place, with no message.
@@ -137,41 +137,43 @@ One column. Every row is at least 48 pt tall. No Save button: **every change sav
 ### 5. Screen reader
 
 - Reading order: title, permission card (if shown), check-in section, weekly review section, quiet hours note, Show details.
-- Switch: "Check-in reminder, on, switch" (native switch role and state). Time row: "Check-in time, 20:00, button" (`notifications.settings.checkIn.timeA11y`, **new**: "Check-in time, {time}"), and the same for the review ("Review time, {time}", `notifications.settings.review.timeA11y`, **new**). Day buttons: "Sunday, selected" with the native selected state.
+- Switch: "Check-in reminder, on, switch" (native switch role and state). Time row: "Check-in time, 20:00, button" (`settings.notifications.checkIn.timeA11y`, **new**: "Check-in time, {time}"), and the same for the review ("Review time, {time}", `settings.notifications.review.timeA11y`, **new**). Day buttons: "Sunday, selected" with the native selected state.
 - After a time is picked, the new value is announced by the row itself (it re-reads its label). No toast.
 
 ### 6. Strings
 
 | Key | English | Notes |
 |---|---|---|
-| `notifications.settings.title` | Notifications | Me row and screen title |
-| `notifications.settings.summary` | Check-in at {time} · Review on {day} | Me row, secondary. Shows only the parts that are on: "Check-in at 20:00" or "Review on Sunday" alone. `{day}` full name |
-| `notifications.settings.summaryOff` | Reminders are off | Me row, both off or the phone blocks them |
-| `notifications.settings.checkIn.heading` | Daily check-in | Section heading |
-| `notifications.settings.checkIn.switch` | Check-in reminder | Switch label |
-| `notifications.settings.time` | Time | Row label, both sections |
-| `notifications.settings.checkIn.timeA11y` | Check-in time, {time} | Screen reader |
-| `notifications.settings.review.heading` | Weekly review | Section heading |
-| `notifications.settings.review.day` | Review day | Row label above the day buttons |
-| `notifications.settings.review.switch` | Weekly review reminder | Switch label |
-| `notifications.settings.review.timeA11y` | Review time, {time} | Screen reader |
-| `notifications.settings.review.nextOn` | Your next review is on {date}. | After a day change that waits for the 4-day rule |
-| `notifications.settings.review.scoreOff` | The weekly review is off while your score is off. | Score off (H1) |
-| `notifications.settings.quietHours` | No reminders between {from} and {to}, unless you chose a check-in time then. | Secondary note |
+| `settings.notifications.title` | Notifications | Me row and screen title |
+| `settings.notifications.summary` | Check-in at {time} · Review on {day} | Me row, secondary. Shows only the parts that are on: "Check-in at 20:00" or "Review on Sunday" alone. `{day}` full name |
+| `settings.notifications.summaryOff` | Reminders are off | Me row, both off or the phone blocks them |
+| `settings.notifications.checkIn.heading` | Daily check-in | Section heading |
+| `settings.notifications.checkIn.switch` | Check-in reminder | Switch label |
+| `settings.notifications.time` | Time | Row label, both sections |
+| `settings.notifications.checkIn.timeA11y` | Check-in time, {time} | Screen reader |
+| `settings.notifications.review.heading` | Weekly review | Section heading |
+| `settings.notifications.review.day` | Review day | Row label above the day buttons |
+| `settings.notifications.review.switch` | Weekly review reminder | Switch label |
+| `settings.notifications.review.timeA11y` | Review time, {time} | Screen reader |
+| `settings.notifications.review.nextOn` | Your next review is on {date}. | After a day change that waits for the 4-day rule |
+| `settings.notifications.review.scoreOff` | The weekly review is off while your score is off. | Score off (H1) |
+| `settings.notifications.quietHours` | No reminders between {from} and {to}, unless you chose a check-in time then. | Secondary note |
 | `settings.notifications.showDetails` | Show details in notifications | **New key, Sulaman adds to en.ts.** Decision 65 and inventory string 357 call it existing, but it isn't in `en.ts` (checked 10 Dec 2026). Key name kept as decision 65 gave it. **Signed by Dr. Fatima, 12 Dec 2026**, only together with the helper below |
-| `notifications.settings.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | Helper under the switch, always shown with it. **Changed and signed by Dr. Fatima, 12 Dec 2026** (was "Your reminders stay neutral either way. Nothing personal shows on your lock screen."). See the sign-off below |
-| `notifications.settings.askBody` | Reminders need your OK to show on this phone. | Card body when the phone can still ask |
-| `notifications.settings.turnOn` | Turn on | Primary in that card |
-| `notifications.settings.blockedTitle` | Reminders are off in your phone's settings | **New key, Sulaman adds to en.ts.** Card title when the phone blocks reminders; permissions 6.2 uses the same line |
-| `notifications.weeklyReview.timeHelper` | Any time between {from} and {to} | **New key, Sulaman adds to en.ts.** Helper under the review time |
-| `notifications.weeklyReview.timeOutside` | Choose a time between {from} and {to}. | **New key, Sulaman adds to en.ts.** Android, time outside the window |
+| `settings.notifications.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | Helper under the switch, always shown with it. **Changed and signed by Dr. Fatima, 12 Dec 2026** (was "Your reminders stay neutral either way. Nothing personal shows on your lock screen."). See the sign-off below |
+| `settings.notifications.askBody` | Reminders need your OK to show on this phone. | Card body when the phone can still ask |
+| `settings.notifications.turnOn` | Turn on | Primary in that card |
+| `settings.notifications.blockedTitle` | Reminders are off in your phone's settings | **New key, Sulaman adds to en.ts.** Card title when the phone blocks reminders; permissions 6.2 uses the same line |
+| `settings.notifications.review.timeHelper` | Any time between {from} and {to} | **New key, Sulaman adds to en.ts.** Helper under the review time |
+| `settings.notifications.review.timeOutside` | Choose a time between {from} and {to}. | **New key, Sulaman adds to en.ts.** Android, time outside the window |
 | Reused | "Open settings" (already in `en.ts` as an `openSettings` value, as on the camera-off sheet), day names | Exist in `en.ts` |
 
 All **new** strings go to Dr. Fatima (neutral wording) before Seima writes AZ and JA. AZ uses formal "Siz"; JA polite form.
 
+**Key prefix (F7Q1, Hirao, 12 Dec 2026):** every string on this screen and on the Me row uses `settings.notifications.*`. `notifications.*` holds only what can reach the lock screen or the phone's notification settings: `notifications.<type>.body` and `notifications.channel.*` (Strings under Reminder copy). The lock-screen check in `strings.test.ts` runs on all of `notifications.*`, so an in-app string must never be added there.
+
 ### 7. Test IDs
 
-Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.notifications.back`; `me.notifications.state.allowed`, `.state.blocked`, `.state.canAsk` (one, on the card or an empty marker view); `me.notifications.openSettings`, `me.notifications.turnOn`; `me.notifications.checkIn.switch`, `me.notifications.checkIn.time`; `me.notifications.review.day.saturday`, `.review.day.sunday`, `.review.day.monday`; `me.notifications.review.switch`, `me.notifications.review.time`, `me.notifications.review.timeHelper`, `me.notifications.review.nextOn`, `me.notifications.review.scoreOff`; `me.notifications.details`. Me row: `tabs.me.notifications`. The strings use the prefix `notifications.settings.*` and the IDs `me.notifications.*`, so no test ID equals a translation key (e2e 3).
+Root `me.notifications` (first segment `me`, already in e2e 3). Elements: `me.notifications.back`; `me.notifications.state.allowed`, `.state.blocked`, `.state.canAsk` (one, on the card or an empty marker view); `me.notifications.openSettings`, `me.notifications.turnOn`; `me.notifications.checkIn.switch`, `me.notifications.checkIn.time`; `me.notifications.review.day.saturday`, `.review.day.sunday`, `.review.day.monday`; `me.notifications.review.switch`, `me.notifications.review.time`, `me.notifications.review.timeHelper`, `me.notifications.review.nextOn`, `me.notifications.review.scoreOff`; `me.notifications.details`. Me row: `tabs.me.notifications`. The strings use the prefix `settings.notifications.*` (F7Q1) and the IDs `me.notifications.*`, so no test ID equals a translation key (e2e 3).
 
 ### 8. Build notes (Sulaman, reviewed by Hirao)
 
@@ -207,7 +209,7 @@ Answers my part of [notifications stories Open 3](../product/stories/notificatio
 | Key | Signed English | Status |
 |---|---|---|
 | `settings.notifications.showDetails` | Show details in notifications | Signed 12 Dec, only with the helper below |
-| `notifications.settings.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | **Changed**, signed 12 Dec |
+| `settings.notifications.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | **Changed**, signed 12 Dec |
 
 **Why the change.** "Reminders" becomes "notifications" to match the switch label. The later Version 1 types (buddy cheer, free-month notice) are also neutral, so the promise stays true when they arrive. "Nothing personal" becomes "Nothing about your health" because that is the exact rule we keep (rule 2 above, NT4, compliance 3.6), and the person can check it. "Personal" is wider than what we can promise: a free-month notice, for example, tells someone looking at the screen that the person has a subscription.
 

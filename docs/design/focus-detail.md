@@ -209,7 +209,7 @@ All strings are in `en.ts` (signed 4 Dec, [rulings 5.2-5.4](../compliance/self-h
 | `focusDetail.saveError` | Couldn't save that. Try again. | |
 | `focusDetail.loadError` | Couldn't load your focus. Try again. | |
 | `focusDetail.nextSavedToast` | Next week's focus: {action} | S7 change |
-| `focusDetail.alcoholCaution` | If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely. | Slot C2; also on Alcohol area detail (pillar detail 3). Draft, advisor D4 |
+| `focusDetail.alcoholCaution` | If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day. | **Signed with changes by Dr. Fatima, 12 Dec 2026** ([rulings 5.5](../compliance/self-harm-sheet-rulings-2026-12-04.md#55-sign-off-the-alcohol-safety-note-english-d4-english-rf-14-12-dec-2026)). Was "If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely." Slot C2: plain secondary text under the action line, and in Alcohol area detail (pillar detail 3), only for the daily-drinking group (5.4). Physician still confirms (advisor-brief D4); any change comes back to Dr. Fatima |
 | `home.focus.change` | Change focus | Inventory 237 (G41); exists |
 | `weeklyReview.focus.changeTitle` | Change this week's focus | Picker, change mode |
 | `weeklyReview.focus.changeTitleNext` | Change next week's focus | Picker, change mode in S7 |
