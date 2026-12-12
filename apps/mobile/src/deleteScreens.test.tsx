@@ -95,7 +95,10 @@ describe('Delete my health information', () => {
     expect(deleted).toHaveTextContent('Your answer about using a wheelchair', { exact: false })
     expect(deleted).toHaveTextContent('Your main focus and what you want to stay healthy for', { exact: false })
     const kept = screen.getByTestId('me.deleteHealth.keptList')
-    expect(kept).toHaveTextContent('Your birth year, sex, height and typical day. You can change them in Me.', { exact: false })
+    expect(kept).toHaveTextContent('Your birth year, sex, height and typical day', { exact: false })
+    // MF-03 (Dr. Fatima): Me has no Profile row yet, so the line must not send people there.
+    expect(kept).not.toHaveTextContent('You can change them in Me', { exact: false })
+    expect(kept).not.toHaveTextContent('typical day.', { exact: false })
     expect(kept).toHaveTextContent('A record of what you agreed to and turned off.', { exact: false })
     expect(screen.getByTestId('me.deleteHealth.undoLine')).toHaveTextContent("This can't be undone.")
     // The health app's name, never the raw placeholder.
