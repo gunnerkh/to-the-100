@@ -3,6 +3,7 @@ import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
 import { createHealthEraseStore, eraseHealthData, healthEraseStateKeys, localHealthTables, localTableClasses, runPendingVacuum } from './healthErase'
 import { runMigrations } from './runMigrations'
+import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 import type { SqlDatabase } from './types'
 
 let db: SqlDatabase
@@ -21,6 +22,8 @@ const answers = {
   baseline: { vegDays: 3, closePeople: 2, strengthDays: 1, bloodPressure: 'normal' },
   checkIn: { mood: 4, drinksToday: 1 },
   focusPillar: 'sleep',
+  // Screen 8's "Make it my focus" idea (RF-33): part of the main focus, deleted with it (MF-20).
+  focusAction: 'sleep.sameBedtime',
   rhythm: { checkInTime: '20:00', reviewDay: 'sun', appLock: true },
 }
 
@@ -115,6 +118,16 @@ describe('eraseHealthData', () => {
     })
   })
 
+  it('keeps the typical day stored without a profile row; the rest of the review state goes (Dr. Fatima, #280)', async () => {
+    await db.run('DELETE FROM profile')
+    const reviewState = createWeeklyReviewStateRepository(db)
+    await reviewState.setTypicalDay('mostlySitting', at)
+    expect(await db.getFirst("SELECT value FROM weekly_review_state WHERE key = 'typicalDay'")).toEqual({ value: 'mostlySitting' })
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await reviewState.getTypicalDay()).toBe('mostlySitting')
+    expect(await db.getAll('SELECT key FROM weekly_review_state')).toEqual([{ key: 'typicalDay' }])
+  })
+
   it('clears the health answers of onboarding and keeps the rest', async () => {
     await eraseHealthData(db, { at, serverErasePending: false })
     const row = await db.getFirst<{ answers: string; completed_at: string }>('SELECT answers, completed_at FROM onboarding_state')
@@ -124,6 +137,7 @@ describe('eraseHealthData', () => {
       reasonOther: '',
       mainFocus: null,
       focusPillar: null,
+      focusAction: null,
       alcohol: null,
       tobacco: { status: null, products: [] },
       baseline: { vegDays: null, bloodPressure: null },

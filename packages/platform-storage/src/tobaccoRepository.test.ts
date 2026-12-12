@@ -206,6 +206,24 @@ describe('the onboarding copy waits for the first complete pull (Hirao, #167 rev
     expect(await repository.load()).toMatchObject({ id: 't-1', status: 'current' })
   })
 
+  it('never copies an onboarding answer a health erase cleared, even from an old copy in memory (MF-20)', async () => {
+    const onboarding = (tobacco: unknown) =>
+      db.run(
+        `INSERT INTO onboarding_state (id, current_step, answers, completed_at, updated_at) VALUES (1, 'done', ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET answers = excluded.answers`,
+        [JSON.stringify({ version: 1, tobacco }), '2026-11-20T10:00:00.000Z', '2026-11-20T10:00:00.000Z'],
+      )
+    const repository = createTobaccoRepository(db)
+    await onboarding({ status: null, products: [] })
+    expect(await repository.saveOnboardingCopy(smoker, options())).toBe(false)
+    expect(await repository.load()).toBeNull()
+    expect(await pendingMark(db)).toBeNull()
+    // Answered again (onboarding not yet erased): the copy is made as before.
+    await onboarding({ status: 'yes', products: ['cigarettes'] })
+    expect(await repository.saveOnboardingCopy(smoker, options())).toBe(true)
+    expect(await repository.load()).toMatchObject({ status: 'current' })
+  })
+
   it('no server row: settling queues the copy as an insert and clears the mark', async () => {
     const repository = createTobaccoRepository(db)
     await repository.saveOnboardingCopy(smoker, options())

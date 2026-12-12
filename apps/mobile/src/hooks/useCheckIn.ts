@@ -2,7 +2,8 @@ import { calculateScore, checkInDayFor, type ScoreResult, type ScoringInput } fr
 import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { addDays, answeredCount, emptyAnswers, isCheckInDone, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
+import { AppState } from 'react-native'
+import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { emptyCheckIn } from '../onboardingAnswers'
@@ -129,6 +130,41 @@ export const useCheckInState = (
   const mayReadHealth = canReadHealth(healthConsent, answers)
   const hasScoreConsent = canCalculateScore(healthConsent)
 
+  // MF-18: today's check-in day, read again when the app comes to the foreground and at the next 04:00 or 12:00 while it
+  // is open. Before, it was read once at load, so an app left open overnight showed yesterday's check-in as done.
+  const [today, setToday] = useState(() => checkInDayFor(services.now()))
+  const [, setClockTick] = useState(0)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const refresh = () => {
+      setToday(checkInDayFor(services.now()))
+      // The morning window can end on the same day: render again so the plan (and Done) is worked out afresh.
+      setClockTick((tick) => tick + 1)
+    }
+    const schedule = () => {
+      if (timer !== undefined) clearTimeout(timer)
+      timer = setTimeout(() => {
+        refresh()
+        schedule()
+      }, msUntilCheckInChange(services.now()))
+    }
+    schedule()
+    const subscription = AppState.addEventListener('change', (appState) => {
+      if (appState !== 'active') return
+      refresh()
+      schedule()
+    })
+    return () => {
+      if (timer !== undefined) clearTimeout(timer)
+      subscription.remove()
+    }
+  }, [services])
+  // The day the records were last loaded for: a new day reloads them quietly, without the loading state.
+  const loadedDay = useRef<string | null>(null)
+  // The time that load used. Until the new day's records are in, the score keeps it, so the old records are never
+  // scored as if they were the new day's (Hirao's review of MF-18, 5).
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null)
+
   const setAll = useCallback((next: CheckInRecord[]) => {
     recordsRef.current = next
     setRecords(next)
@@ -137,19 +173,37 @@ export const useCheckInState = (
   useEffect(() => {
     if (!isReadyToLoad) return undefined
     let isActive = true
-    setStatus('loading')
+    const isNewDay = loadedDay.current !== null && loadedDay.current !== today
+    if (!isNewDay) setStatus('loading')
     const load = async () => {
       try {
         const store = await openStore()
-        const now = services.now()
-        // Onboarding T9: screen 8's mood and drinks become day 1's check-in, then leave the onboarding answers.
-        const movedOnboardingAnswers = await writeOnboardingCheckIn(store, { ...onboardingRef.current, now }).catch((error: unknown) => {
-          logStorageFailure('checkIn', error)
-          return false
-        })
+        // Onboarding T9: screen 8's mood and drinks become day 1's check-in, then leave the onboarding answers. Only ever
+        // writes onboarding day 1, and only while that day has no record (onboardingCheckInStep), so a new `today`, an
+        // erase reload or a restart never writes them twice or brings them back.
+        const movedOnboardingAnswers = await writeOnboardingCheckIn(store, { ...onboardingRef.current, now: services.now() }).catch(
+          (error: unknown) => {
+            logStorageFailure('checkIn', error)
+            return false
+          },
+        )
         if (movedOnboardingAnswers) update((current) => ({ ...current, checkIn: emptyCheckIn }))
-        const keys = historyFor(checkInDayFor(now))
-        const loaded = await store.loadDays(keys)
+        // After this screen's own writes, and again if one came in while reading: an answer given during a new day's
+        // quiet reload stays on screen (the rule of useExternalReload; Hirao's review of MF-18, 4).
+        const keys = historyFor(today)
+        let now = services.now()
+        let loaded: CheckInRecord[] = []
+        let writes: Promise<void> | null = null
+        const readDays = async () => {
+          do {
+            writes = writeQueue.current
+            await writes.catch(() => undefined)
+            now = services.now()
+            loaded = await store.loadDays(keys)
+          } while (isActive && writeQueue.current !== writes)
+        }
+        await readDays()
+        if (!isActive) return
         let report: HealthCoverageReport | null = null
         if (mayReadHealth) {
           try {
@@ -159,8 +213,12 @@ export const useCheckInState = (
             report = null
           }
         }
+        // The Health read is a wait too: an answer given during it means reading the days again (not Health).
+        if (isActive && writeQueue.current !== writes) await readDays()
         if (!isActive) return
         storeRef.current = store
+        loadedDay.current = today
+        setLoadedAt(now)
         setAll(loaded)
         setDateKeys(keys)
         setHealth(report)
@@ -175,13 +233,21 @@ export const useCheckInState = (
     return () => {
       isActive = false
     }
-  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, update])
+  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, today, update])
+
+  // MF-21: after a health erase, load again from scratch (records and the Health report under the new import floor).
+  const storeForErase = status === 'ready' ? storeRef.current : null
+  useEffect(() => {
+    if (!storeForErase?.onHealthErased) return undefined
+    return storeForErase.onHealthErased(() => setAttempt((value) => value + 1))
+  }, [storeForErase])
 
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
   const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])
   useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHistory, apply: setAll })
 
-  const checkInDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
+  // The current day straight away; its records arrive with the quiet reload above.
+  const checkInDay = today
   const answersFor = useCallback((day: string) => records.find((record) => record.day === day) ?? null, [records])
 
   // Each write waits for the one before. After a failure the screen shows what is really stored.
@@ -259,18 +325,21 @@ export const useCheckInState = (
   const score = useMemo((): CheckInScoreState => {
     if (!hasScoreConsent) return { status: 'noConsent' }
     if (status !== 'ready' || isQuitPlanLoading) return { status: 'loading' }
-    const today = dateKeys.at(-1) ?? checkInDayFor(services.now())
+    // The day the loaded history ends on (the same as `today` once a new day's reload is in).
+    const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
+    // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
+    const isNewDayLoading = loadedDay.current !== today && loadedAt !== null
     const input = checkInScoringInputFor(answers, records, {
-      now: services.now(),
+      now: isNewDayLoading ? loadedAt : services.now(),
       country: services.region ?? '',
       dateKeys,
       health,
-      weekly: weeklyData ? weeklyScoringSources(weeklyData, today, answers.profile.heightCm) : undefined,
+      weekly: weeklyData ? weeklyScoringSources(weeklyData, scoreDay, answers.profile.heightCm) : undefined,
       quitPlan,
       tobaccoRow,
     })
     return { status: 'ready', result: calculateScore(input), input }
-  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData])
+  }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
