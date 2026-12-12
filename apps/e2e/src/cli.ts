@@ -1,17 +1,19 @@
 // Runs or syntax-checks the Maestro flows in apps/e2e/flows. How to use it: docs/qa/e2e.md.
-//   pnpm e2e --platform ios|android [--device <id>] [--dev-server <url>] [--flow <part of name>] [--include-pending]
+//   pnpm e2e --platform ios|android [--device <id>] [--dev-server <url>] [--ai-backend] [--flow <part of name>] [--include-pending]
 //   pnpm e2e:check
 // Without Maestro installed it prints "skipped" and exits 0, unless E2E_REQUIRE_MAESTRO=1 is set.
 // Flows tagged `language`, `needHelp` or `largeText` get the app locale (Android) and `largeText` the 200% text size
 // set around them. Flows tagged `offline` run on Android only and get airplane mode switched off after them.
+// Without --dev-server, flows tagged `seed` are skipped, and so are flows tagged `ai` unless --ai-backend says the
+// release build was made with a backend (decision 80: the take-home APK has no AI reading).
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { appId, isRunnableByDefault, listFlows, listSubflows, needsAirplaneMode, needsSeedLink, setsAndroidAppLocale } from './flows'
-import type { FlowFile } from './flows'
+import { appId, isRunnableByDefault, listFlows, listSubflows, needsAirplaneMode, setsAndroidAppLocale, skipReasonFor } from './flows'
+import type { FlowFile, RunTarget } from './flows'
 import {
   airplaneModeAdbArgs,
   androidFontScaleArgs,
@@ -30,7 +32,7 @@ const flowsDirectory = join(packageRoot, 'flows')
 const outputRoot = join(packageRoot, 'output')
 
 const usage = `Usage:
-  pnpm e2e --platform ios|android [--device <id>] [--dev-server <url>] [--flow <name>] [--include-pending]
+  pnpm e2e --platform ios|android [--device <id>] [--dev-server <url>] [--ai-backend] [--flow <name>] [--include-pending]
   pnpm e2e:check`
 
 const { positionals, values } = parseArgs({
@@ -39,6 +41,7 @@ const { positionals, values } = parseArgs({
     platform: { type: 'string' },
     device: { type: 'string' },
     'dev-server': { type: 'string' },
+    'ai-backend': { type: 'boolean', default: false },
     flow: { type: 'string' },
     'include-pending': { type: 'boolean', default: false },
   },
@@ -160,14 +163,8 @@ const runFlows = (maestro: string): number => {
   const matching = listFlows(flowsDirectory)
     .filter((flow) => values['include-pending'] || isRunnableByDefault(flow))
     .filter((flow) => !nameFilter || flow.name.includes(nameFilter))
-  // The seed link does nothing in a release build, so those flows need a development build (--dev-server).
-  const hasDevServer = Boolean(values['dev-server'])
-  const skipReason = (flow: FlowFile): string | undefined => {
-    if (!hasDevServer && needsSeedLink(flow)) return 'needs a development build bundled with EXPO_PUBLIC_E2E_SEED=1 and --dev-server'
-    // Maestro can switch airplane mode only on Android.
-    if (platform === 'ios' && needsAirplaneMode(flow)) return 'switches airplane mode, Android only'
-    return undefined
-  }
+  const target: RunTarget = { platform, hasDevServer: Boolean(values['dev-server']), hasAiBackend: values['ai-backend'] === true }
+  const skipReason = (flow: FlowFile): string | undefined => skipReasonFor(flow, target)
   const skipped = matching.filter((flow) => skipReason(flow) !== undefined)
   const flows = matching.filter((flow) => !skipped.includes(flow))
   for (const flow of skipped) console.warn(`SKIPPED (not passed) ${flow.name}: ${skipReason(flow)}.`)
