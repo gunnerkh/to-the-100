@@ -11,7 +11,7 @@
 1. Send only through the public professional route in the [shortlist](advisor-shortlists-2026-12-15.md): M1 by formal letter to the National Mental Health Centre; M2 by LinkedIn message or through the Azerbaijan Psychiatric Association; P1 through the Whole Heart Cardiology contact form; P3 as a Kolabtree project. No private phone numbers or personal email addresses.
 2. Replace `[Founder name]` before sending. Add no contact details to the text; replies come back through the same route.
 3. Until a mutual NDA is signed, only the cover note and the [advisor brief](advisor-brief.md) go out. No spec files, roadmap, pricing, screenshots or unreleased copy.
-4. M1 and M2 get the Azerbaijani version together with the English one. The Azerbaijani text is a **draft, Seima to check** before it goes out.
+4. M1 and M2 get the Azerbaijani version together with the English one. The Azerbaijani text is **checked by Seima (AI reviewer), 12 Dec; a native speaker reads before sending**.
 5. When a note is sent, Kataoka writes the sent date in `docs/process/status.md` (T-SP10). Replies go to Dr. Fatima for the licence check; calls run Wed 16-Thu 17 Dec with her on every call. The founder signs one advisor per role by Fri 18 Dec.
 
 ## M1: Prof. Fuad Ismayilov (mental-health advisor)
@@ -36,19 +36,19 @@ With respect,
 [Founder name]
 Founder, To-the-100
 
-### Azerbaijani (draft, Seima to check)
+### Azerbaijani (checked by Seima (AI reviewer), 12 Dec; a native speaker reads before sending)
 
-**Mövzu:** Ödənişli məsləhətçi vəzifəsi: sağlam həyat tərzi tətbiqində psixi sağlamlıq təhlükəsizliyinin yoxlanması
+**Mövzu:** Ödənişli məsləhətçilik: sağlam həyat tərzi tətbiqinin psixi sağlamlıq baxımından təhlükəsizlik yoxlanışı
 
-Hörmətli professor İsmayılov,
+Hörmətli professor Fuad İsmayılov,
 
-Mən [Founder name], To-the-100 layihəsinin təsisçisiyəm. Kiçik komandamız gündəlik vərdişləri 100 ballıq bir göstəriciyə çevirən sağlam həyat tərzi tətbiqi hazırlayır. Tətbiq tibbi cihaz deyil və diaqnoz qoymur. O, ingilis, Azərbaycan və yapon dillərində istifadəyə veriləcək.
+Mən [Founder name], To-the-100 layihəsinin təsisçisiyəm. Gündəlik vərdişləri 100 ballıq şkala üzrə vahid bir bala çevirən sağlam həyat tərzi tətbiqi hazırlayırıq. Tətbiq tibbi cihaz deyil və diaqnoz qoymur. İngilis, Azərbaycan və yapon dillərində istifadəyə veriləcək.
 
-Biz ödənişli psixi sağlamlıq məsləhətçisi axtarırıq. Məsləhətçi tətbiqdəki böhran anında dəstək bölməsini yoxlayacaq və Azərbaycan, Yaponiya və ingilisdilli ölkələr üçün böhran xətlərini təsdiqləyəcək. İş ilk altı həftədə təxminən 15-20 saat, sonra ayda 3-5 saat təşkil edir. Təxmini ödəniş saatda 110-150 ABŞ dollarıdır.
+Tətbiqdəki böhran anında dəstək bölməsini nəzərdən keçirmək, həmçinin Azərbaycan, Yaponiya və ingilisdilli ölkələr üçün böhran yardım xətlərinin düzgünlüyünü yoxlamaq üçün ödənişli psixi sağlamlıq məsləhətçisi axtarırıq. İş altı həftə ərzində təxminən 15-20 saat, sonra isə ayda 3-5 saat təşkil edir. Təklif etdiyimiz təxmini saatlıq ödəniş 110-150 ABŞ dollarıdır.
 
-Vəzifəniz ödənişli kənar işə icazə verirsə və maraqlanırsınızsa, xahiş edirik 16 dekabr, çərşənbə gününədək cavab verəsiniz: təklif etdiyiniz qiymət, lisenziyanızın reyestrdəki qeydi, psixi sağlamlıq tətbiqləri və ya onlayn terapiya şirkətləri ilə hər hansı əlaqəniz və 16-17 dekabrda 30 dəqiqəlik görüş üçün uyğun vaxt. Razılaşmanı 18 dekabr, cümə gününədək bağlamaq istəyirik. Bu işi öhdənizə götürə bilməsəniz, bir həmkarınızı tövsiyə edə bilərsinizmi?
+Tutduğunuz vəzifə əsas işdən kənar ödənişli fəaliyyətə icazə verirsə, xahiş edirik, 16 dekabr, çərşənbə gününədək aşağıdakıları bildirəsiniz: saatlıq ödəniş tarifiniz, lisenziyanızın reyestrdəki qeydi, psixi sağlamlıq tətbiqləri və ya onlayn terapiya şirkətləri ilə hər hansı əlaqəniz və 16-17 dekabr tarixlərində 30 dəqiqəlik zəng üçün sizə uyğun vaxt. Şərtləri 18 dekabr, cümə gününədək razılaşdırmağa ümid edirik. Bu işi öhdənizə götürə bilməsəniz, bir həmkarınızı tövsiyə edə bilərsinizmi?
 
-Məsləhətçi üçün hazırladığımız tapşırıq sənədini indi göndərə bilərəm. Məhsul barədə hər hansı təfərrüatı paylaşmazdan əvvəl qarşılıqlı məxfilik razılaşması (NDA) imzalayırıq.
+Məsləhətçi rolunun qısa təsvirini indi göndərə bilərəm. Məhsul barədə hər hansı təfərrüatı paylaşmazdan əvvəl qarşılıqlı məxfilik razılaşması (NDA) imzalayırıq.
 
 Hörmətlə,
 [Founder name]
@@ -78,19 +78,19 @@ Kind regards,
 [Founder name]
 Founder, To-the-100
 
-### Azerbaijani (draft, Seima to check)
+### Azerbaijani (checked by Seima (AI reviewer), 12 Dec; a native speaker reads before sending)
 
-**Mövzu:** Ödənişli məsləhətçi vəzifəsi: sağlam həyat tərzi tətbiqində psixi sağlamlıq təhlükəsizliyinin yoxlanması
+**Mövzu:** Ödənişli məsləhətçilik: sağlam həyat tərzi tətbiqinin psixi sağlamlıq baxımından təhlükəsizlik yoxlanışı
 
-Hörmətli doktor Əliyeva,
+Hörmətli doktor Roya Əliyeva,
 
-Mən [Founder name], To-the-100 layihəsinin təsisçisiyəm. Kiçik komandamız gündəlik vərdişləri 100 ballıq bir göstəriciyə çevirən sağlam həyat tərzi tətbiqi hazırlayır. Tətbiq tibbi cihaz deyil və diaqnoz qoymur. O, ingilis, Azərbaycan və yapon dillərində istifadəyə veriləcək.
+Mən [Founder name], To-the-100 layihəsinin təsisçisiyəm. Gündəlik vərdişləri 100 ballıq şkala üzrə vahid bir bala çevirən sağlam həyat tərzi tətbiqi hazırlayırıq. Tətbiq tibbi cihaz deyil və diaqnoz qoymur. İngilis, Azərbaycan və yapon dillərində istifadəyə veriləcək.
 
-Biz böhran anında müdaxilə təcrübəsi olan ödənişli psixi sağlamlıq məsləhətçisi axtarırıq. Məsləhətçi tətbiqdəki böhran anında dəstək bölməsini yoxlayacaq və Azərbaycan, Yaponiya və ingilisdilli ölkələr üçün böhran xətlərini təsdiqləyəcək. İş ilk altı həftədə təxminən 15-20 saat, sonra ayda 3-5 saat təşkil edir. Təxmini ödəniş saatda 110-150 ABŞ dollarıdır.
+Tətbiqdəki böhran anında dəstək bölməsini nəzərdən keçirmək, həmçinin Azərbaycan, Yaponiya və ingilisdilli ölkələr üçün böhran yardım xətlərinin düzgünlüyünü yoxlamaq üçün böhran vəziyyətlərində müdaxilə təcrübəsi olan ödənişli psixi sağlamlıq məsləhətçisi axtarırıq. İş altı həftə ərzində təxminən 15-20 saat, sonra isə ayda 3-5 saat təşkil edir. Təklif etdiyimiz təxmini saatlıq ödəniş 110-150 ABŞ dollarıdır.
 
-Maraqlanırsınızsa, xahiş edirik 16 dekabr, çərşənbə gününədək cavab verəsiniz: təklif etdiyiniz qiymət, lisenziyanızın reyestrdəki qeydi, psixi sağlamlıq tətbiqləri və ya onlayn terapiya şirkətləri ilə hər hansı əlaqəniz və 16-17 dekabrda 30 dəqiqəlik görüş üçün uyğun vaxt. Razılaşmanı 18 dekabr, cümə gününədək bağlamaq istəyirik.
+Maraqlanırsınızsa, xahiş edirik, 16 dekabr, çərşənbə gününədək aşağıdakıları bildirəsiniz: saatlıq ödəniş tarifiniz, lisenziyanızın reyestrdəki qeydi, psixi sağlamlıq tətbiqləri və ya onlayn terapiya şirkətləri ilə hər hansı əlaqəniz və 16-17 dekabr tarixlərində 30 dəqiqəlik zəng üçün sizə uyğun vaxt. Şərtləri 18 dekabr, cümə gününədək razılaşdırmağa ümid edirik.
 
-Məsləhətçi üçün hazırladığımız tapşırıq sənədini indi göndərə bilərəm. Məhsul barədə hər hansı təfərrüatı paylaşmazdan əvvəl qarşılıqlı məxfilik razılaşması (NDA) imzalayırıq.
+Məsləhətçi rolunun qısa təsvirini indi göndərə bilərəm. Məhsul barədə hər hansı təfərrüatı paylaşmazdan əvvəl qarşılıqlı məxfilik razılaşması (NDA) imzalayırıq.
 
 Hörmətlə,
 [Founder name]
