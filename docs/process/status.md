@@ -86,7 +86,7 @@ The review sprint's plan, P0s and founder answers (decisions 68-73) are in the [
 
 **Open items (owners):**
 - **Halimat and Hirao:** next-morning Undo on focus detail.
-- **Halimat and Dr. Fatima:** what "Show details in notifications" shows (decision 65; notifications stories Open 3). Hirao joins on how it is built.
+- ~~**Halimat and Dr. Fatima:** what "Show details in notifications" shows (decision 65; notifications stories Open 3). Hirao joins on how it is built.~~ **Answered 12 Dec 2026:** nothing in Version 1; the switch is stored only and the lock screen is the same either way (Dr. Fatima, #288; notifications stories 0.3).
 - **Gunduz and Hirao:** about 60 reminder cancels per sync, and a rollback for phone migration 13.
 - **Halimat:** add RU to need-help 4.2 (decision 66).
 - **Russian reviewer (decision 66):** Seima owns finding one and writes the message (#205); the founder sends it.
@@ -143,7 +143,7 @@ The review sprint's plan, P0s and founder answers (decisions 68-73) are in the [
 **After round 26:** F7 health numbers entry (decision 64).
 
 **Founder decisions, round 26:**
-- **(a) Answered (decision 65, 5 Dec): "No, keep it".** "Show details in notifications" stays in Version 1; PRD, design rule 3 and string 357 unchanged. Open: what the setting changes in Version 1, since the reminders carry no details (notifications stories, Open 3; owners Halimat, Dr. Fatima, Hirao).
+- **(a) Answered (decision 65, 5 Dec): "No, keep it".** "Show details in notifications" stays in Version 1; PRD, design rule 3 and string 357 unchanged. What the setting changes in Version 1: nothing the user can see (answered 12 Dec 2026, Dr. Fatima #288; notifications stories Open 3 closed in 0.3).
 - **(b) Answered (decision 66, 5 Dec): "Yes, add it".** A short Russian list of explicit self-harm phrases goes into the on-phone check only; the app's interface language stays EN, AZ and JA. Same release gate as the AZ/JA lists: a draft until a native Russian reviewer and the mental-health advisor check it, and the release check keeps failing until then. Owners:
   - **Dr. Fatima:** drafts the phrases in `docs/compliance/self-harm-phrases-ru-draft-2026-12-05.md`, marked draft.
   - **Native Russian reviewer:** checks them before release. Not named yet. **Seima owns finding one** (founder, 5 Dec: "Ask Seima to"): she writes the reviewer brief and the message to send (`docs/localisation/russian-reviewer-brief.md`, PR #205); the founder or an agency makes the contact. The mental-health advisor has the final word.
