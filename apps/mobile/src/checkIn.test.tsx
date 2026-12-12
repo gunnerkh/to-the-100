@@ -249,6 +249,25 @@ describe('toast after Done', () => {
     await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
     expect(await screen.findByTestId('home.toast.changesSaved')).toBeTruthy()
   })
+
+  // MF-17: every card answered already counts as done for Home (4.2), but it is still the day's first Done.
+  it('says "Check-in done" on the first Done with every card answered', async () => {
+    await renderBoth({ records: [checkInRecord(today, { mood: 4, rested: 3, drinks: 0 })] })
+    await fireEvent.press(screen.getByTestId('checkIn.food.option.fruit'))
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+    expect(await screen.findByTestId('home.toast.checkInDone')).toBeTruthy()
+    expect(screen.getByText('Check-in done. See you tomorrow.')).toBeTruthy()
+    expect(screen.queryByTestId('home.toast.changesSaved')).toBeNull()
+  })
+
+  it('says "Changes saved." on a later Done after an edit, with every card answered', async () => {
+    const all = { mood: 4, rested: 3, drinks: 0, goodGroups: ['fruit'], doneAt: 'done' }
+    await renderBoth({ records: [checkInRecord(today, all)] })
+    await fireEvent.press(screen.getByTestId('checkIn.mood.answer.5'))
+    await fireEvent.press(screen.getByTestId('checkIn.footer.done'))
+    expect(await screen.findByTestId('home.toast.changesSaved')).toBeTruthy()
+    expect(screen.queryByTestId('home.toast.checkInDone')).toBeNull()
+  })
 })
 
 describe('"Saved to today." after a Snap or say log', () => {

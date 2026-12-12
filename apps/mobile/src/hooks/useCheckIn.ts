@@ -6,6 +6,8 @@ import { AppState } from 'react-native'
 import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
+import { emptyCheckIn } from '../onboardingAnswers'
+import { writeOnboardingCheckIn } from '../onboardingCheckIn'
 import { canCalculateScore, canReadHealth } from '../onboardingFlow'
 import { weeklyScoringSources } from '../weeklyReviewScore'
 import { useExternalReload } from './useExternalReload'
@@ -95,7 +97,10 @@ export const useCheckInState = (
   openStore: () => Promise<CheckInStore>,
   { quitDate: settingsQuitDate, extrasTurnedOn }: CheckInSettings = defaultCheckInSettings,
 ): CheckInContextValue => {
-  const { status: onboardingStatus, completed, answers, healthConsent, services } = useOnboarding()
+  const { status: onboardingStatus, completed, completedAt, answers, healthConsent, services, update } = useOnboarding()
+  // Read once at load, for screen 8's answers (onboarding T9); a change to them must not reload the check-in.
+  const onboardingRef = useRef({ answers, healthConsent, completedAt })
+  onboardingRef.current = { answers, healthConsent, completedAt }
   const weekly = useOptionalWeeklyReview()
   const quitPlanState = useOptionalQuitPlan()
   // Card E asks only while a plan is active; a finished plan stops it (quit-plan 6.2, 6.3).
@@ -173,6 +178,16 @@ export const useCheckInState = (
     const load = async () => {
       try {
         const store = await openStore()
+        // Onboarding T9: screen 8's mood and drinks become day 1's check-in, then leave the onboarding answers. Only ever
+        // writes onboarding day 1, and only while that day has no record (onboardingCheckInStep), so a new `today`, an
+        // erase reload or a restart never writes them twice or brings them back.
+        const movedOnboardingAnswers = await writeOnboardingCheckIn(store, { ...onboardingRef.current, now: services.now() }).catch(
+          (error: unknown) => {
+            logStorageFailure('checkIn', error)
+            return false
+          },
+        )
+        if (movedOnboardingAnswers) update((current) => ({ ...current, checkIn: emptyCheckIn }))
         // After this screen's own writes, and again if one came in while reading: an answer given during a new day's
         // quiet reload stays on screen (the rule of useExternalReload; Hirao's review of MF-18, 4).
         const keys = historyFor(today)
@@ -218,7 +233,7 @@ export const useCheckInState = (
     return () => {
       isActive = false
     }
-  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, today])
+  }, [isReadyToLoad, mayReadHealth, openStore, services, attempt, setAll, today, update])
 
   // MF-21: after a health erase, load again from scratch (records and the Health report under the new import floor).
   const storeForErase = status === 'ready' ? storeRef.current : null
@@ -278,8 +293,9 @@ export const useCheckInState = (
         hasScoreConsent,
         quitDate,
         extrasTurnedOn,
+        onboardingDay: completedAt ? checkInDayFor(new Date(completedAt)) : null,
       }),
-    [answers.alcohol, answersFor, checkInDay, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
+    [answers.alcohol, answersFor, checkInDay, completedAt, extrasTurnedOn, hasScoreConsent, health, quitDate, services],
   )
 
   const doneAt = answersFor(checkInDay)?.doneAt ?? null
@@ -289,7 +305,9 @@ export const useCheckInState = (
     async (plan: CheckInPlan) => {
       const lookup = (day: string) => recordsRef.current.find((record) => record.day === day) ?? null
       if (answeredCount(plan, lookup) === 0) return false
-      const wasDone = isCheckInDone(plan, lookup, lookup(plan.checkInDay)?.doneAt ?? null)
+      // Only an earlier Done makes this an edit (MF-17). Every card answered also counts as done for Home (4.2), but
+      // the first Done of the day still says "Check-in done".
+      const wasDone = (lookup(plan.checkInDay)?.doneAt ?? null) !== null
       const doneTime = services.now().toISOString()
       await enqueue((store) => store.setDoneAt(plan.checkInDay, doneTime))
       setAll(recordsRef.current.map((record) => (record.day === plan.checkInDay ? { ...record, doneAt: doneTime } : record)))

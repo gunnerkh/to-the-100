@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { SelectionMark, selectionFrame } from './SelectionMark'
 
 export type AnswerButtonProps = {
   label: string
@@ -15,7 +15,9 @@ export type AnswerButtonProps = {
   testID?: string
 }
 
-// Selected state uses a tint, a thicker border and a tick icon, never colour alone (design README 3).
+// Selected state uses a tint, a thicker border and a filled mark, never colour alone (design README 3). The mark shows
+// in both states at the same size (an empty circle or square until picked), and the border grows inward, so picking
+// never widens a chip, re-wraps its label or moves the chips after it (MF-16, Halimat).
 export const AnswerButton = ({
   label,
   isSelected,
@@ -37,17 +39,15 @@ export const AnswerButton = ({
       style={({ pressed }) => [
         styles.button,
         layout === 'fill' ? styles.fill : styles.chip,
+        selectionFrame(isSelected, framePadding),
         {
           borderColor: isSelected ? themeColors.accent : themeColors.border,
-          borderWidth: isSelected ? 3 : 1,
           backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
     >
-      {isSelected ? (
-        <Ionicons name="checkmark-circle" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-      ) : null}
+      <SelectionMark kind={kind} isSelected={isSelected} testID={testID} />
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
         {label}
       </Text>
@@ -55,12 +55,12 @@ export const AnswerButton = ({
   )
 }
 
+const framePadding = { horizontal: spacing.card, vertical: spacing.item }
+
 const styles = StyleSheet.create({
   button: {
     minHeight: minTapTarget,
     borderRadius: radius.button,
-    paddingHorizontal: spacing.card,
-    paddingVertical: spacing.item,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
