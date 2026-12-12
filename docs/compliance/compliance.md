@@ -178,6 +178,7 @@ In-app: export my data (machine-readable), delete my health information (two-ste
 - Least-privilege access to the backend; access logs; two-factor authentication for all admin accounts.
 - **No third-party advertising or analytics SDKs** in the app. Product metrics come from the app's own database with neutral event names (no "quit_mode_opened", "drinks_logged").
 - Crash reporting configured to strip screen content and user input.
+- **Notifications show nothing about health on the lock screen.** Reminder text is neutral and the same for everyone. "Show details in notifications" (decision 65) stays in Version 1 but changes nothing a user can see. Any future use of it needs a new ruling, and it may never add health values, area words, the score, buddy names or anything about Need help ([notifications, Show details sign-off, 12 Dec 2026](../design/notifications.md#show-details-in-notifications-dr-fatimas-sign-off-12-dec-2026)).
 - Regular dependency and security updates; a basic penetration test before launch.
 
 ### 3.7 Breach response

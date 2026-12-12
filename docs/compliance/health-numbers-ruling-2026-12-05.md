@@ -5,7 +5,7 @@
 | For | Round 27, F7 health numbers entry (number pad) and lab photo import |
 | Asked by | Kataoka (PM) |
 | Builds on | [PRD F7](../product/prd.md), [scoring spec 6.5](../scoring/scoring-spec.md), [area detail 10](../design/pillar-detail.md#10-health-numbers), [Home: Areas to add flows](../design/home-and-pillars.md#areas-to-add-flows), [compliance 2.2, 2.3, 3, 5](compliance.md), [intended purpose](intended-purpose.md), [advisor brief item 8](advisor-brief.md), `packages/core-ai-extraction/src/lab.ts` and `taxonomy.ts`, `packages/core-scoring` (`scoreHealthNumbers`) |
-| Status | Ruling for the build. Items marked **(physician)** need the clinical advisor; **(counsel)** need a qualified lawyer; **(verify)** needs a source check |
+| Status | Ruling for the build. Items marked **(physician)** need the clinical advisor; **(counsel)** need a qualified lawyer; **(verify)** needs a source check. **12 Dec 2026:** section 11 signs the design's **H** strings, the call-button placement and the two area-detail F7 lines (T-SC4) |
 
 This is guidance, not legal or medical advice. The entry bands in section 2 are data-quality and safety bands, not clinical ranges, and a licensed physician must sign them off before an external beta.
 
@@ -237,3 +237,106 @@ Fixed English unless Halimat proposes a change; any change comes back to me. All
 | 5 | APPI Cabinet Order item for check-up results; Washington MHMDA applicability | **Counsel** |
 | 6 | "Leave blood sugar out of my score" (section 9) replaces the diabetes rule once advisor item 8 is signed off | Advisors; Kataoka updates scoring spec 6.5 |
 | 7 | One AI consent for meals and lab reports (section 9) | **Counsel** |
+| 8 | **Where the lab photo goes.** Section 6 and design rule 4 say the photo goes to the AI vendor and is deleted on the server. [Architecture 7.3](../architecture/architecture.md#73-lab-reports) says the phone reads the text and the image never leaves the phone. Hirao confirms which one is built, and section 6 and design rule 4 are corrected to match. The strings signed in section 11 are true either way | Hirao; Dr. Fatima corrects section 6 |
+
+## 11. Sign-off: design "H" strings, call button, area-detail lines (12 Dec 2026)
+
+| | |
+|---|---|
+| Asked by | Team decision T-SC4 (status check, 12 Dec 2026): sign before Kataoka's F7 stories, Seima's AZ/JA and Sulaman's F7 part 1 |
+| Covers | Every string marked **H** in [health numbers design 11](../design/health-numbers.md#11-strings) (Halimat, spec 1.1); the call-button placement (design 4.7); the two F7 lines on area detail ([pillar-detail F7](../design/pillar-detail.md#10-health-numbers)) |
+| Checked against | Section 3 (allowed and forbidden words), [compliance 2.2 and 2.3](compliance.md#22-product-rules-that-keep-the-app-in-the-wellness-lane), founder decision 67 (photo not kept), design rule 1 |
+| Result | **Signed 12 Dec 2026.** 48 strings as written, 2 with a change (rows marked **changed**), 1 debug-only string that needs no sign-off. Nothing is left unsigned in this list |
+
+This is guidance, not legal or medical advice. None of these strings shows a range, names a category or a disease, compares readings, or says what a value means. The safety lines, the bands and the confirm-sheet wording (sections 2, 4 and 8) are not part of this sign-off and still wait for the physician (open item 1).
+
+**Seima may now translate every string in this section.** Sulaman may put the English into `en.ts`. Any later change to the English comes back to me.
+
+### 11.1 Entry, date and errors
+
+| Key | Signed English | Status |
+|---|---|---|
+| `healthNumbers.step` | {step} of {count} | Signed 12 Dec |
+| `healthNumbers.needField` | Fill in {field} to continue. | Signed 12 Dec, see note 1 |
+| `healthNumbers.needAnswer` | Choose an answer to save. | Signed 12 Dec, see note 2 |
+| `healthNumbers.nextField` | Next field | Signed 12 Dec |
+| `healthNumbers.when.value` | {when} · Change | Signed 12 Dec |
+| `healthNumbers.when.otherDay` | Another day | Signed 12 Dec |
+| `healthNumbers.when.noTime` | No time | Signed 12 Dec |
+| `healthNumbers.unitA11y.percent` | percent | Signed 12 Dec |
+| `healthNumbers.unitA11y.mmolPerMol` | millimoles per mole | Signed 12 Dec |
+| `healthNumbers.unitA11y.mmolPerL` | millimoles per litre | Signed 12 Dec |
+| `healthNumbers.unitA11y.mgPerDl` | milligrams per decilitre | Signed 12 Dec |
+| `healthNumbers.unitA11y.mmHg` | millimetres of mercury | Signed 12 Dec |
+| `healthNumbers.saveError` | Couldn't save that. Try again. | Signed 12 Dec |
+| `healthNumbers.discard.title` | Discard this reading? | Signed 12 Dec |
+| `healthNumbers.discard.keep` | Keep editing | Signed 12 Dec |
+| `healthNumbers.discard.confirm` | Discard | Signed 12 Dec |
+
+### 11.2 Past readings, change and delete
+
+| Key | Signed English | Status |
+|---|---|---|
+| `healthNumbers.list.fromLab` | From a lab report | Signed 12 Dec |
+| `healthNumbers.list.helper` | Readings from the last 12 months count in your score. Older ones are kept here. | Signed 12 Dec |
+| `healthNumbers.list.showOlder` | Show older | Signed 12 Dec |
+| `healthNumbers.list.loadError` | Couldn't load your readings. Try again. | Signed 12 Dec |
+| `healthNumbers.a11y.bp` | {top} over {bottom} | Signed 12 Dec |
+| `healthNumbers.edit.title` | Change reading | Signed 12 Dec |
+| `healthNumbers.edit.delete` | Delete this reading | Signed 12 Dec |
+| `healthNumbers.edit.gone` | This reading was deleted. | Signed 12 Dec |
+| `healthNumbers.delete.title` | Delete this reading? | Signed 12 Dec |
+| `healthNumbers.delete.body` | It will be removed from your score and from all your phones. | Signed 12 Dec, see note 3 |
+| `healthNumbers.delete.keep` | Keep it | Signed 12 Dec |
+| `healthNumbers.delete.confirm` | Delete | Signed 12 Dec |
+| `healthNumbers.deletedToast` | Reading deleted. | Signed 12 Dec |
+| `pillar.healthNumbers.seeAll` | See all readings | Signed 12 Dec |
+
+### 11.3 Lab report photo
+
+| Key | Signed English | Status |
+|---|---|---|
+| `healthNumbers.scan.open` | Scan a lab report | Signed 12 Dec |
+| `healthNumbers.scan.title` | Scan a lab report | Signed 12 Dec |
+| `healthNumbers.scan.aiLabel` | AI reads the report. You check it. | **Changed**, signed 12 Dec (was "AI reads the photo. You check it."), see note 4 |
+| `healthNumbers.scan.howTo` | Take a photo of the page with your results. Lay it flat, in good light. | Signed 12 Dec |
+| `healthNumbers.scan.take` | Take a photo | Signed 12 Dec |
+| `healthNumbers.scan.choose` | Choose a photo | Signed 12 Dec |
+| `healthNumbers.scan.retake` | Retake photo | Signed 12 Dec |
+| `healthNumbers.scan.reading` | Reading your report… | Signed 12 Dec |
+| `healthNumbers.scan.deleted` | **Not used.** Slot D of design 8.5 shows the signed `lab.notKept` (section 8): "The photo is deleted once the numbers are read." | **Changed**, signed 12 Dec (was "Photo deleted after reading."), see note 5 |
+| `healthNumbers.scan.confirmed` | Confirmed | Signed 12 Dec |
+| `healthNumbers.scan.removed` | Removed. Undo | Signed 12 Dec |
+| `healthNumbers.scan.bpHalf` | Add the other number from the report, or remove this one. | Signed 12 Dec |
+| `healthNumbers.scan.needAnswer` | Answer the question for each number to save. | Signed 12 Dec |
+| `healthNumbers.scan.nothing` | Nothing to save from this photo. | Signed 12 Dec |
+| `healthNumbers.scan.discardTitle` | Discard this report? | Signed 12 Dec |
+| `healthNumbers.scan.discardBody` | Nothing from this photo will be saved. | Signed 12 Dec |
+| `healthNumbers.scan.error` | Couldn't read this report. Try again in better light, or type the numbers. | Signed 12 Dec |
+| `healthNumbers.scan.offline` | Reading a report needs internet. You can type the numbers. | Signed 12 Dec |
+| `healthNumbers.scan.fakeBanner` | Test reader: results are made up | Debug builds only, not translated; no sign-off needed. The release check must keep it out of production (design 13, case 52) |
+
+### 11.4 Area detail (pillar-detail open item F7, stories Open 1(d))
+
+| Key | Signed English | Status |
+|---|---|---|
+| `pillar.healthNumbers.askDoctor` | Ask your doctor what your target is. | Signed 12 Dec |
+| `pillar.healthNumbers.gapExpired` | Last added {monthYear}. Add a reading from the last 12 months. | Signed 12 Dec |
+
+### 11.5 Notes
+
+1. **`{field}`** is filled with the field's name in sentence form. Signed English for each: "the top number", "the bottom number", "the test type", "the number", "the unit", "the date" (keys `healthNumbers.field.top`, `.bottom`, `.type`, `.value`, `.unit`, `.date`; Halimat may rename them). If Seima finds that `{field}` breaks Azerbaijani or Japanese grammar, she may ask for one full sentence per field instead. Their English is then signed as well: "Fill in the top number to continue.", "Fill in the bottom number to continue.", "Choose the test type to continue.", "Fill in the number to continue.", "Choose the unit to continue.", "Choose the date to continue."
+2. **"Choose an answer to save."** follows section 5: an answer is needed to save, and "Not sure" is always there. Story HN3 still says the question can be skipped. That story line is out of date and Kataoka corrects it in her F7 stories PR; section 5 stands.
+3. **The delete promise** is true only if the delete is a tombstone that syncs and keeps no value (HN5; design 7). Malik's cases 35 and 36 test it. If the build differs, the line comes back to me.
+4. **"AI reads the report"** instead of "the photo": it is true whichever lab path is built (open item 8). If the phone reads the text, the AI only gets the text, never the photo. The AI label still says that AI is used (EU AI Act Art. 50).
+5. **One deletion line, not two.** `lab.notKept` is already signed and says the same thing, so a second key would mean two translations of one privacy promise. The signed line also describes the rule ("is deleted once the numbers are read"). It does not claim that a deletion has already finished, which may not yet be true when the screen opens (the server target is "under 1 minute", section 6). The meal screen's `snap.photoDeleted` uses the same past-tense wording. It is out of scope here and not a safety issue; I will look at it with the compliance PR (22 Dec).
+6. **For Kataoka's F7 stories PR** (the stories must match this ruling and the signed strings): HN3 bullet 4 says the target question can be skipped (section 5: it can't; "Not sure" is always there). HN2's last bullet says people who leave blood sugar out "are not asked for blood sugar" (design 5.1 E11: entry works the same and the switch stays on). HN6 says "Type it in instead" (signed: "Type the numbers instead", `lab.none.button`). HN8 says "pending Dr. Fatima's confirmation, Open 2" (answered in section 9). HN6's on-phone reading versus section 6 is open item 8.
+
+### 11.6 Call button placement (design 4.7): signed as designed
+
+The call button stays **outline**, full width, directly under the urgent line. "Yes, save it" stays the only primary. Why: most confirm sheets open for a typing mistake or an old value. A primary "Call {emergencyNumber}" would push every one of those people toward emergency services. That would cause alarm and come close to triage, which the app does not do (section 4: a safety net, not an interpretation). Being the first button in reading order is enough. Conditions:
+- The button opens the dialler with the number filled in and never dials by itself (as section 4).
+- At 200% text in Azerbaijani, the urgent line and the button are on the sheet's first screen (design case 53).
+- Nothing is focused or pre-selected for the user except the title, which is announced when the sheet opens.
+
+The wording of the urgent line itself still waits for the physician (open item 1).
