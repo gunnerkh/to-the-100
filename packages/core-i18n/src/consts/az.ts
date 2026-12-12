@@ -1302,6 +1302,8 @@ export const az: TranslationResource = {
       email: 'E-poçt ilə davam edin',
       // LEGAL
       storageNote: 'Məlumatlarınız Aİ-də şifrələnmiş şəkildə saxlanılır.',
+      // TODO(Seima): English until Seima's text, which Dr. Fatima checks (RF-09, ruling 2.2). The Azerbaijan market only.
+      storageNoteAz: 'Your data is encrypted.',
       finishError: 'Yadda saxlamağı başa çatdıra bilmədik. Cavablarınız bu telefondadır. Yenidən cəhd edin.',
     },
     signIn: {

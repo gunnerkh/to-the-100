@@ -1302,6 +1302,8 @@ export const ja: TranslationResource = {
       email: 'メールアドレスで続ける',
       // LEGAL
       storageNote: 'データはEU内で暗号化して保存されます。',
+      // TODO(Seima): English until Seima's text, which Dr. Fatima checks (RF-09, ruling 2.2). The Azerbaijan market only.
+      storageNoteAz: 'Your data is encrypted.',
       finishError: '保存を完了できませんでした。回答はこのスマートフォンに残っています。もう一度お試しください。',
     },
     signIn: {
