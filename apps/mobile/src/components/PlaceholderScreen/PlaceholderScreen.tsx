@@ -1,7 +1,7 @@
 import type { TranslationKey } from '@tothe100/core-i18n'
 import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ScrollView, StyleSheet, Text, type ScrollViewInstance } from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { maxFontSizeMultiplier, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -22,28 +22,31 @@ export const PlaceholderScreen = ({ titleKey, testID, children, scrollRef }: Pla
   const themeColors = useThemeColors()
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      testID={testID}
-      style={{ backgroundColor: themeColors.background }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.screenPadding }]}
-    >
-      <Text
-        accessibilityRole="header"
-        testID={`${testID}.title`}
-        maxFontSizeMultiplier={maxFontSizeMultiplier}
-        style={[styles.title, { color: themeColors.text }]}
-      >
-        {t(titleKey)}
-      </Text>
-      {children}
-    </ScrollView>
+    // The top inset is on this view, not inside the scroll view, so scrolled content stops below the transparent
+    // status bar (Android edge-to-edge) instead of being drawn over the clock (MF-22).
+    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView ref={scrollRef} testID={testID} contentContainerStyle={styles.content}>
+        <Text
+          accessibilityRole="header"
+          testID={`${testID}.title`}
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
+          style={[styles.title, { color: themeColors.text }]}
+        >
+          {t(titleKey)}
+        </Text>
+        {children}
+      </ScrollView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   content: {
     paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.screenPadding,
   },
   title: {
     fontSize: typography.screenTitle,

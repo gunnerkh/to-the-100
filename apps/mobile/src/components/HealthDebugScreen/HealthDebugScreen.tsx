@@ -207,8 +207,9 @@ const StatusView = ({ children }: StatusViewProps) => (
 const useScreenStyles = (themeColors: ThemeColors) => {
   const insets = useSafeAreaInsets()
   return {
-    container: { backgroundColor: themeColors.background },
-    content: [styles.content, { paddingTop: insets.top + spacing.screenPadding, paddingBottom: insets.bottom + spacing.section }],
+    // The top inset is outside the scroll view: the status-bar strip stays solid and clear (design README 2, MF-22).
+    container: { flex: 1, backgroundColor: themeColors.background, paddingTop: insets.top },
+    content: [styles.content, { paddingTop: spacing.screenPadding, paddingBottom: insets.bottom + spacing.section }],
   }
 }
 
@@ -232,41 +233,43 @@ export const HealthDebugScreen = ({ adapter, timeZone, meta }: HealthDebugScreen
   })
 
   return (
-    <ScrollView style={screenStyles.container} contentContainerStyle={screenStyles.content}>
-      <Text
-        accessibilityRole="header"
-        maxFontSizeMultiplier={maxFontSizeMultiplier}
-        style={[styles.title, { color: themeColors.text }]}
-      >
-        {t('debugHealth.title')}
-      </Text>
-      <BodyText secondary>{t('debugHealth.intro')}</BodyText>
+    <View style={screenStyles.container}>
+      <ScrollView testID="debugHealth.screen" contentContainerStyle={screenStyles.content}>
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={maxFontSizeMultiplier}
+          style={[styles.title, { color: themeColors.text }]}
+        >
+          {t('debugHealth.title')}
+        </Text>
+        <BodyText secondary>{t('debugHealth.intro')}</BodyText>
 
-      {state.status === 'loading' ? (
-        <StatusView>
-          <ActivityIndicator color={themeColors.accent} />
-          <BodyText>{t('debugHealth.loading')}</BodyText>
-        </StatusView>
-      ) : null}
+        {state.status === 'loading' ? (
+          <StatusView>
+            <ActivityIndicator color={themeColors.accent} />
+            <BodyText>{t('debugHealth.loading')}</BodyText>
+          </StatusView>
+        ) : null}
 
-      {state.status === 'error' ? (
-        <StatusView>
-          <Text
-            accessibilityRole="header"
-            maxFontSizeMultiplier={maxFontSizeMultiplier}
-            style={[styles.sectionTitle, { color: themeColors.text }]}
-          >
-            {t('debugHealth.errorTitle')}
-          </Text>
-          <BodyText>{t('debugHealth.errorBody')}</BodyText>
-          <View style={styles.actions}>
-            <ActionButton isPrimary label={t('debugHealth.buttons.retry')} onPress={() => void reload()} />
-          </View>
-        </StatusView>
-      ) : null}
+        {state.status === 'error' ? (
+          <StatusView>
+            <Text
+              accessibilityRole="header"
+              maxFontSizeMultiplier={maxFontSizeMultiplier}
+              style={[styles.sectionTitle, { color: themeColors.text }]}
+            >
+              {t('debugHealth.errorTitle')}
+            </Text>
+            <BodyText>{t('debugHealth.errorBody')}</BodyText>
+            <View style={styles.actions}>
+              <ActionButton isPrimary label={t('debugHealth.buttons.retry')} onPress={() => void reload()} />
+            </View>
+          </StatusView>
+        ) : null}
 
-      {state.status === 'ready' ? <ReportView report={state.report} actions={actionsFor(state.report)} /> : null}
-    </ScrollView>
+        {state.status === 'ready' ? <ReportView report={state.report} actions={actionsFor(state.report)} /> : null}
+      </ScrollView>
+    </View>
   )
 }
 
