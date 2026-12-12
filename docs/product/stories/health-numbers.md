@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | 0.4, 6 Dec 2026 (Kataoka): team decision T-RS6 (RF-38): no Me → Health numbers row in Version 1; "See all readings" from area detail opens the past readings list (HN1, HN4, HN5). RF-39: stored source values are `manual` and `lab_photo` (HN6). 0.3, 6 Dec 2026: decision 71 (lab reports as PDF files move to Coming soon; photo import stays). 0.2, 5 Dec 2026: decision 67 (lab photo discarded after reading; keeping it is Coming soon). 0.1: first version for round 27 (decision 64: F7 after F5, F13 and F16) |
+| Status | **0.5, 12 Dec 2026 (Kataoka):** matched to [design spec 1.1](../../design/health-numbers.md), [Dr. Fatima's ruling of 5 Dec](../../compliance/health-numbers-ruling-2026-12-05.md) and her sign-off of 12 Dec ([ruling 11](../../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026), #288). Open 1, 2 and 5 closed (5 leaves one part with Hirao: ruling open item 8); Open 3 and 6 closed as already answered (RF-77). The five corrections in ruling 11.5 note 6 are made: the target question can't be skipped (HN3), blood sugar entry works the same when left out (HN2), "Type the numbers instead" (HN6), HN8 confirmed, the lab path question moved to ruling open item 8. Also: the two kinds of entry check and the confirm sheet (HN1), voice is keyboard dictation in Version 1 (HN1), dates back to 5 years (HN1, design K-c), and the analytics table now follows ruling 6 (`reading_saved` only, no fields). Dr. Fatima reviews (T-SC6). 0.4, 6 Dec 2026 (Kataoka): team decision T-RS6 (RF-38): no Me → Health numbers row in Version 1; "See all readings" from area detail opens the past readings list (HN1, HN4, HN5). RF-39: stored source values are `manual` and `lab_photo` (HN6). 0.3, 6 Dec 2026: decision 71 (lab reports as PDF files move to Coming soon; photo import stays). 0.2, 5 Dec 2026: decision 67 (lab photo discarded after reading; keeping it is Coming soon). 0.1: first version for round 27 (decision 64: F7 after F5, F13 and F16) |
 | Based on | [PRD F7](../prd.md#f7-health-numbers-and-lab-report-import-p0), [scoring spec 6.5](../../scoring/scoring-spec.md#65-health-numbers-10), [area detail 10](../../design/pillar-detail.md#10-health-numbers), [Home "Areas to add" card and flows](../../design/home-and-pillars.md#areas-to-add-flows), [compliance 2.2 rules 1-2 and 7](../../compliance/compliance.md), [architecture 7.3](../../architecture/architecture.md#73-lab-reports), [F15 plan H5](../../architecture/f15-privacy-and-account-plan.md), [gap check F7 row](../v1-gap-check-2026-12-04.md) |
-| Build spec | These stories describe **behaviour only**. There is no build spec with states and test IDs for the entry screens yet; Halimat writes it (round 27). Her spec wins on layout, wording and test IDs; Dr. Fatima's ruling wins on which numbers, units, input limits and every health word; Hirao's review wins on how it is built. Tell Kataoka if any of them changes a behaviour below |
-| Owners | Dr. Fatima (numbers, limits, wording), Halimat (build spec), Hirao (storage and the counting rule), Sulaman (screens, after the round 26 merges), Gunduz (lab path in `ai-extract` on the fake vendor, with Hirao), Seima (AZ, JA), Malik (tests) |
+| Build spec | These stories describe **behaviour only**. The build spec with states, strings, test IDs and test cases is [design/health-numbers.md](../../design/health-numbers.md) 1.1 (Halimat; **H** strings signed by Dr. Fatima 12 Dec 2026). Her spec wins on layout, wording and test IDs; Dr. Fatima's ruling wins on which numbers, units, input limits and every health word; Hirao's review wins on how it is built. Tell Kataoka if any of them changes a behaviour below |
+| Owners | Dr. Fatima (numbers, limits, wording), Halimat (build spec), Hirao (storage and the counting rule), Sulaman (screens, F7 part 1 from Wed 16 Dec, T-SC9), Gunduz (lab path in `ai-extract` on the fake vendor, with Hirao), Seima (AZ, JA), Malik (tests) |
 
 **Why this matters.** Health numbers are 10 of the 100 points and the only area nobody can fill today: area detail and Home show the rows, but "Add a reading" opens the "not built" stub and nothing is stored on the phone (gap check F7; TODOs in `WhatCountsSection.tsx` and `AreasSection.tsx`). Every user without readings is capped at "10 of 11 areas measured". A pharmacy blood pressure reading is also one of the easiest real actions we can suggest, so it feeds weekly acted users.
 
@@ -13,7 +13,9 @@
 
 **In these stories (round 27-28):** number-pad entry for blood pressure, blood sugar and cholesterol; the target question; storing, syncing, exporting and deleting readings; showing them on area detail and Home; correcting or deleting a reading; the lab report photo flow on the **fake AI vendor** (the real vendor waits for the Vertex AI signup, decision 46).
 
-**Later in Version 1, not in these stories:** blood pressure read from Apple Health and Health Connect (F6; Hirao writes down how these readings will be stored, because the database allows only `manual` and `lab_photo` today, RF-39); voice entry of numbers (Open 6); the real AI vendor for lab photos and its accuracy check (decision 46). Each gets its own story when it is next.
+**Voice in Version 1 (ruling 1):** the phone keyboard's dictation into the same number fields, with the same checks, stored as `manual`. No AI voice read for numbers.
+
+**Later in Version 1, not in these stories:** blood pressure read from Apple Health and Health Connect (F6; Hirao writes down how these readings will be stored, because the database allows only `manual` and `lab_photo` today, RF-39); the real AI vendor for lab photos and its accuracy check (decision 46). Each gets its own story when it is next.
 
 **Coming soon (decision 67, 5 Dec 2026):** keeping the lab report photo, encrypted, on the phone. In Version 1 the photo is used only to read the values, then discarded.
 
@@ -27,32 +29,38 @@ As a user who just had my blood pressure taken at a pharmacy, I want to type it 
 
 Acceptance criteria:
 - Opened from "Add a reading" on Home's Areas to add card, from area detail (section 10, the reading row and the next-step button), from "Add a reading" on the past readings list (HN4), and nowhere else in Version 1. There is **no Me → Health numbers row** in Version 1 (team decision T-RS6, RF-38).
-- Two number fields, upper and lower number (mmHg), each a number pad; no free text. Then the date, set to today, changeable to any earlier date; never a future date.
-- Input limits from Dr. Fatima (Open 1) only catch typing mistakes (for example a missing digit, or the lower number above the upper one). Outside them, a neutral line asks the user to check the number and Save stays off. The limits are never shown as a range and never explained.
-- Then the target question (HN3), then "Save". Saved readings appear at once on area detail and Home, and the score recalculates once (no animation of the number).
-- Works offline. Large text to 200%, AZ and JA on 360 x 800: nothing cut off. Screen reader reads each field with its unit.
-- A user who leaves before Save keeps nothing; no draft is stored.
+- Two steps (design 4.2): **step 1** the reading, **step 2** the target question (HN3), then "Save reading".
+- Step 1: "Top number (systolic)" and "Bottom number (diastolic)", mmHg in every market, whole numbers, the phone's number pad; no free text, no pulse (ruling 1). Keyboard dictation into the same fields works and gets the same checks. Then the date: today by default; Today, Yesterday or another day from the native calendar, back to **5 years** ago (design K-c); never a future date. Time is optional.
+- "Next" stays off until every required field has a value; one signed line under it names the first missing field (`healthNumbers.needField.*`, ruling 11.1).
+- **Two kinds of check** (ruling 2; bands in `healthNumberRules.ts`, never shown, named or scored):
+  - **Blocked** (a typing or unit mistake, the bottom number not below the top, a future date): a neutral line and "Next" stays off until the value changes. If the value fits the other unit, "Change to {unit}" switches the unit and keeps the digits.
+  - **Confirm** (possible but unusual): on "Save reading" a sheet asks "Please check this reading". For blood pressure or fasting blood sugar **measured today** it adds the urgent line and an outline "Call {emergencyNumber}" button that opens the dialler and never dials (ruling 11.6); blood pressure today also gets the re-measure line; every confirm sheet has the doctor line. "Yes, save it" saves the value unchanged and it scores like any other; the sheet never changes the score or the answer, is never repeated anywhere and stores nothing about itself. The bands and the safety wording still need the physician before any external beta (ruling open item 1, RF-04).
+- After saving: the toast "Reading saved." (no value), the screen it came from shows the new state at once, the score recalculates once (no animation of the number).
+- Works offline. Large text to 200%, AZ and JA on 360 x 800: nothing cut off; at 200% in AZ the urgent line and call button are on the sheet's first screen. Screen reader reads each field with its unit in words and the blood pressure as "{top} over {bottom}".
+- A user who leaves step 1 with a value typed is asked "Discard this reading?"; nothing is kept unless saved, and no draft is stored.
 
 ## HN2. Add blood sugar and cholesterol
 
 As a user with a recent blood test, I want to add my blood sugar and cholesterol, so that the whole area counts.
 
 Acceptance criteria:
-- Blood sugar: the user picks which test it was, then the value with its unit. Cholesterol: the same. Which tests and units are offered per language comes from Dr. Fatima (Open 1); the stored types are those already in the server table (`hba1c`, `fasting_glucose`, `ldl_cholesterol`, `non_hdl_cholesterol`) and units (`percent`, `mmol/mol`, `mmol/L`, `mg/dL`).
-- The value is saved **as entered, with its unit**, and shown that way ("5.6 mmol/L", area detail 10). No conversion is shown to the user.
-- Same date, input-limit, target-question, offline and large-text rules as HN1.
-- Users who chose "Leave blood sugar out of my score" (HN8) are not asked for blood sugar.
+- Blood sugar: the user first picks the test, **HbA1c** or **Fasting blood sugar**; cholesterol: **LDL** or **non-HDL** (ruling 1). Nothing is preselected the first time; afterwards the last type used. Random or after-meal sugar, total and HDL cholesterol and triglycerides are not offered, and non-HDL is never worked out from total minus HDL (ruling open item 3, physician).
+- Units: HbA1c `%` or `mmol/mol`; fasting sugar, LDL and non-HDL `mmol/L` or `mg/dL`. The default follows the **app's market, not the language** (ruling 1 table: Azerbaijan mmol/L and %, Japan mg/dL and %, EN-US mg/dL and %, EN-UK mmol/L and mmol/mol, other EN mmol/L and %); the user's last unit per number wins over the default. AZ and UK defaults are still to be verified by Seima's native reviewer (ruling open item 4).
+- The value is saved **as entered, with its unit**, and shown that way ("5.6 mmol/L", area detail 10). Switching the unit keeps the digits; nothing is ever converted for the user (conversion happens in code only, for the checks). Decimals: mmol/L and % one place; mg/dL and mmol/mol whole numbers; "," and "." both accepted.
+- Same date, check, confirm-sheet, target-question, offline and large-text rules as HN1. Fasting sugar measured today gets the urgent line in the confirm sheet; HbA1c and cholesterol never do (ruling 4).
+- A user who left blood sugar out (HN8) can still add a blood sugar reading the same way, target question included; the switch stays on and saving does not turn it back on (design 5.1 E11).
 
 ## HN3. Answer "Is it in the target range your doctor gave you?"
 
 As a user, I want to say whether my number is in my doctor's target range, so that the app scores me without judging my number itself.
 
 Acceptance criteria:
-- Asked after each new reading: Yes · No · Not sure. Fixed wording ("Is it in the target range your doctor gave you?", glossary G60, inventory 268).
+- Asked with **every new reading**: Yes · No · Not sure, **nothing preselected**, never copied from an earlier reading (ruling 5). Fixed wording ("Is it in the target range your doctor gave you?", glossary G60, inventory 268).
+- **An answer is needed to save** (ruling 5; ruling 11.5 note 2). "Save reading" stays off with "Choose an answer to save." until one is chosen. There is no Skip: "Not sure" is always there.
 - Scoring (scoring 6.5, already in `core-scoring`): 1 point for a reading from the last 12 months; the rest only for "Yes". "No" and "Not sure" give the remaining points 0.
-- "Not sure" shows "Ask your doctor what your target is." on area detail. Nothing else is added.
-- The user can skip the question; the reading still saves and earns its 1 point. Area detail then shows the target line as unanswered and tappable.
-- Changing the answer later: the bottom sheet on area detail (section 10); saves on tap and recalculates.
+- "Not sure" shows "Ask your doctor what your target is." on area detail (signed, ruling 11.4). Nothing else is added.
+- HbA1c and fasting sugar share one target answer, and so do LDL and non-HDL: the answer on the reading that counts is the one used (ruling 5).
+- Changing the answer later: the bottom sheet on area detail (section 10), or "Change" on the reading (HN5, where its own stored answer is preselected); saves and recalculates.
 - People on medication answer the same question (their answer refers to the target their doctor set). The app never asks about medication or a diagnosis.
 
 ## HN4. See my readings where I expect them
@@ -73,8 +81,10 @@ Acceptance criteria:
 As a user who typed a wrong number, I want to fix it or remove it, so that my score is right.
 
 Acceptance criteria:
-- From the latest reading on area detail, or from any reading on the past readings list (HN4): "Change" opens the same entry screen filled in; "Delete this reading" asks once, then deletes.
-- A delete is a tombstone that syncs (architecture tombstone rules); the value is not kept in the tombstone.
+- From the latest reading on area detail, or from any reading on the past readings list (HN4): the reading opens as "Change reading", the entry steps filled in, with the same checks and confirm sheet (HN1) and its own stored answer preselected.
+- "Delete this reading" asks once: "Delete this reading?" / "It will be removed from your score and from all your phones." with "Keep it" and "Delete"; then the toast "Reading deleted." No Undo.
+- A delete is a tombstone that syncs and keeps no value (architecture 5.3.7). This is what makes the signed "from all your phones" line true; if the build differs, the line goes back to Dr. Fatima (ruling 11.5 note 3). A reading deleted on another phone while open closes with "This reading was deleted."
+- A changed `lab_photo` reading keeps its source.
 - After a delete, the next latest reading (if any) shows and counts by its own date.
 - Score recalculates once after either action.
 
@@ -83,17 +93,20 @@ Acceptance criteria:
 As a user with a printed blood test, I want to take a photo and confirm the values, so that I don't type them.
 
 Acceptance criteria:
-- "Scan a lab report" on the entry screen. The photo is read on the phone (on-device text recognition, architecture 7.3); **the image never leaves the phone** and is never saved to the gallery or the database. Only the text goes to `ai-extract`.
+- "Scan a lab report" on the chooser and the entry screen. A how-to screen ("AI reads the report. You check it."; "You can cover your name before you take the photo.") offers "Take a photo", "Choose a photo" and "Type the numbers instead". One page per photo.
+- **Where the photo is read is open** (ruling open item 8, Hirao): architecture 7.3 reads the text on the phone and sends only the text to `ai-extract`; ruling 6 describes the image going to the vendor and being deleted there within a minute. Hirao confirms which is built and Dr. Fatima corrects her ruling to match. The signed strings are true either way. Whichever it is, the photo is never saved to the gallery, a file or the database.
 - In round 27-28 `ai-extract` answers from the **fake vendor**; the flow, the confirm screen and every error state are built and tested against it. Switching to Vertex needs no screen change (decision 46).
 - The result is checked against the strict lab schema already in `packages/core-ai-extraction/src/lab.ts` (values, units, test date; no interpretation field).
-- Confirm screen: one row per value found, with its unit and the test date; the user confirms, edits or removes **each** value before anything is saved. Then the target question (HN3) for each number saved.
-- Values are stored with source `lab_photo` (typed readings use `manual`; these are the only two values the database and `core-health-numbers` allow, RF-39). Unit handling is done in code, never by the model (architecture 7.3; Open 3).
+- "Check what AI read": one card per value with its name, value and unit **as printed**, and "Looks right", "Edit" or "Remove". Nothing is pre-confirmed; a value read with low confidence says "Please check this one carefully." (never a number or a colour). A blocked value can't be confirmed until edited (HN1 checks). One test date for the report: **if it wasn't read it stays empty, never today**, and must be added. Once a number has a confirmed card, its target question (HN3) appears, once per number.
+- "Save readings" is on only when every card is confirmed or removed, the date is set and every confirmed number has an answer. Confirm-band values then get the HN1 sheet one by one, with the urgent line **only if the test date is today** (ruling 7.7). All rows are written in one go.
+- Values are stored with source `lab_photo` (typed and dictated readings use `manual`; these are the only two values the database and `core-health-numbers` allow, RF-39). Unit handling is done in code, never by the model (architecture 7.3). A printed unit we don't accept means the value isn't read; "Other values on the report aren't read or kept."
 - A lab read **never counts toward the 3 free AI logs a day** or the Plus cap (PRD F4, F7).
-- Nothing found, unreadable photo, lost connection, vendor error: a neutral message and "Type it in instead", which opens the number pad (HN1, HN2). Nothing is saved.
-- **The photo is used only to read the values, then discarded** (decision 67): never written to a file, the gallery or the database, never synced, and dropped from memory when the flow closes, whether the read succeeds, fails or is closed. There is no "keep the photo" choice. The OCR text is not kept on the phone or the server.
+- Nothing found: "We couldn't find blood pressure, blood sugar or cholesterol on this report…" with **"Type the numbers instead"** (opens the number pad, HN1, HN2) and "Retake photo". Unreadable photo, vendor error or 15 seconds: "Couldn't read this report…" with "Try again" and "Type the numbers instead". Offline: "Needs internet" on the button; typing still works. Nothing is saved in any of these.
+- Closing with values read asks "Discard this report?" first.
+- **The photo is used only to read the values, then discarded** (decision 67): never written to a file, the gallery or the database, never synced, released from memory as soon as the values arrive, and never shown again (no thumbnail, no "view photo"). The check screen says "The photo is deleted once the numbers are read." (`lab.notKept`, ruling 11.5 note 5). There is no "keep the photo" choice. The OCR text is not kept on the phone or the server.
 - **Only confirmed values are kept** (Dr. Fatima's ruling, PR #207): a value the user removes, or any value when the user closes before saving, is never stored.
-- Labelled as AI-powered (EU AI Act Art. 50), as on Snap or say.
-- Needs the AI reading consent as well as the health consent (Open 5).
+- Labelled as AI-powered (EU AI Act Art. 50): "AI read this. Check it looks right."
+- **Consent (ruling 9, closes Open 5):** health consent first, then the existing AI reading consent (`ai_logging`, which already names lab reports). A user who agreed for meals is **not asked again**. A user who hasn't sees the same consent on the first tap; its secondary button "Type the numbers instead" opens the number pad. Turning AI reading off stops lab photos too. One consent for meals and lab reports is subject to counsel (ruling open item 7).
 
 ## HN7. My readings stay private and under my control
 
@@ -101,47 +114,53 @@ As a user, I want my health numbers handled like the rest of my health data.
 
 Acceptance criteria:
 - Stored in the phone's encrypted database; synced to the account like other health tables (the server table `health_numbers` already exists); in "Export my data" (PD4) as stored.
-- "Delete my health information" (PD1) and "Delete my account" (PD3) remove every reading, live rows and tombstones (H1-H4). No lab files exist in Version 1 (decision 67), so H5 has nothing to delete.
-- Never in a notification, a widget, an analytics event or a buddy view in Version 1.
-- No interpretation text anywhere: Malik's string check covers every new F7 string in EN, AZ and JA.
+- "Delete my health information" (PD1) and "Delete my account" (PD3) remove every reading, live rows and tombstones (H1-H4), the "leave blood sugar out" flag and the remembered units (`health_number_settings`, ruling 6). No lab files exist in Version 1 (decision 67), so H5 has nothing to delete.
+- The export holds each reading's type, value, unit as entered, date, source, target answer and date saved, and the flag; nothing the user can't see in the app (no bands, no check results, no AI confidence).
+- Never in a notification, a widget, a toast, an analytics event, a crash log, the app switcher or a buddy view in Version 1. No readings are ever written to Apple Health or Health Connect.
+- No interpretation text anywhere: Malik's string check covers every new F7 string in EN, AZ and JA (ruling 3 words, no "!", no red or amber).
 
 ## HN8. Leave blood sugar out of my score
 
-As a user whose blood sugar is looked after by my doctor, I want to leave it out, so that I'm not scored on it.
+As a user who'd rather not have blood sugar in my score, I want to leave it out, so that I'm not scored on it.
 
-Acceptance criteria (pending Dr. Fatima's confirmation, Open 2):
-- A choice on the blood sugar entry and on area detail: "Leave blood sugar out of my score" (wording by Halimat and Dr. Fatima). No disease is named and no diagnosis is stored (team decision 9, 28 Nov; compliance rule 7).
-- Blood sugar then shows "Not counted in your score" and its points are not available (area unmeasured for that part), as `hasDiabetes` does in `core-scoring` today. The stored flag has a neutral name (Hirao).
-- It can be undone at any time.
+Acceptance criteria (in Version 1, confirmed by Dr. Fatima, ruling 9; closes Open 2):
+- Offered to **everyone**, with no reason asked, as a switch at the bottom of the blood sugar entry screen and on the blood sugar row of area detail. Not in Areas to add, the chooser or the lab screen; never suggested from a reading. The app never asks about diabetes or medication (team decision 9, 28 Nov; compliance rule 7).
+- Signed wording: "Leave blood sugar out of my score", helper "Your score is then worked out without it." (Dr. Fatima removed "It won't go down." on 12 Dec: leaving sugar out can lower the score when the other numbers are worse; see the health numbers ruling note) It acts at once, with no dialog or toast.
+- Only `bloodSugarLeftOut = true` and its date are stored (architecture 5.3.7, `health_number_settings`); no reason or diagnosis field exists anywhere.
+- Blood sugar then shows "Left out of your score" (area detail row and the past readings list). Its points become **unmeasured, never zero**, so the score never goes down (scoring 6.5; `bloodSugarLeftOut` in `core-scoring`).
+- "Count it again" turns it back on in one tap; saved readings stay.
+- It is health data: in the export and in "Delete my health information" (HN7).
+- The advisors still sign the rule with advisor brief item 8 (updated in #289, RF-92); until then it is fine for internal builds (ruling open item 6).
 
 ---
 
 ## Analytics events
 
-Our own `events` table only, pseudonymous, neutral names (architecture, product metrics). **No value, unit, number type, target answer or date in any event.** Hirao names them in his storage design.
+Our own `events` table only, pseudonymous. **One event, with no fields** (ruling 6; design rule 8): no value, unit, marker, number type, target answer, date, source or "from a lab report" fact.
 
 | Event | Properties | For |
 |---|---|---|
-| `health_number_saved` | `source`: `manual` or `lab` | Weekly acted users (adding a reading is an action); how many readings come from lab photos |
-| `lab_read_finished` | `result`: `ok`, `nothing_found` or `failed` | Lab flow quality on the fake vendor now, on Vertex later |
-| `lab_read_confirmed` | `count`: how many values were saved (0-6) | How much users trust the read; 0 means they removed everything |
+| `reading_saved` | none | Weekly acted users (adding a reading is an action) |
+
+Changed in 0.5: the earlier saved-reading event with a `source` field, `lab_read_finished` and `lab_read_confirmed` are dropped, because ruling 6 forbids sending the lab-import fact to analytics. What we lose: we can't count lab photo use or lab read quality from events. Lab read quality is measured instead by Malik's fake-vendor cases now and the Vertex accuracy check later (decision 46); lab use is a question for the usability test (design 16).
 
 Metric to watch after launch: the share of weekly active users with at least one counted health number (from the phone's area count, not from the readings).
 
 ## Done for the feature (this part)
-- **Dr. Fatima (round 27):** written ruling on Open 1, 2 and 5.
-- **Halimat (round 27):** F7 build spec: entry screens, target question, change and delete, lab photo and confirm, every state, test IDs and test cases, after Dr. Fatima's ruling.
-- **Hirao (round 27):** local `health_numbers` table design and migration, which reading counts, the pure rule that builds the scoring input, sync, export and erase; Open 3 and 4.
-- **Sulaman (after the round 26 merges and the phrase checker):** the screens from Halimat's spec; Hirao reviews; local checks pass.
-- **Malik:** F7 test plan covering HN1-HN8, the 12-month edge (day 365 counts, day 366 does not, at 03:59 and 04:00), the no-interpretation string check, lab reads not counted, and two phones after a delete.
-- **Seima:** AZ and JA for the F7 strings after Dr. Fatima's English sign-off; glossary G92.
+- **Dr. Fatima: done.** Ruling of 5 Dec 2026 (Open 1, 2, 5) and sign-off of every **H** string, the call button and the two area-detail lines on 12 Dec (ruling 11, #288). Still hers: correct ruling 6 after Hirao answers open item 8; review this file (T-SC6).
+- **Halimat: done.** Build spec 1.1 (design/health-numbers.md).
+- **Hirao: done.** Architecture 5.3.7 (storage, checks, sync, export, erase, which reading counts) and the migrations. Still his: ruling open item 8 (where the lab photo is read) and Open 4.
+- **Sulaman:** F7 part 1 (number-pad entry, HN1-HN5, HN8) from the spec on a branch from Wed 16 Dec, opened after #255 merges, in 2-3 small PRs; target 21 Dec (T-SC8, T-SC9). Then the lab flow (HN6). Hirao reviews; local checks pass.
+- **Malik:** F7 test plan (opens Tue 15 Dec) covering HN1-HN8 and design cases 1-57: the 12-month edge (day 365 counts, day 366 does not, at 03:59 and 04:00), every band edge, the confirm sheet per country, the no-interpretation string check, lab reads not counted, `reading_saved` with no fields, and two devices after a delete (iPhone simulators until real phones exist).
+- **Seima:** AZ and JA for the ruling 8, 9 and 11 strings, from Tue 15 Dec (the English is signed); glossary G92; ruling open item 4 (AZ and UK default units) with the native reviewer.
+- **Before any external beta:** the physician signs the bands and safety wording (ruling open item 1; RF-04), and counsel answers open items 2, 5 and 7.
 
 ## Open
-1. **Dr. Fatima:** which numbers we show and how. (a) Blood sugar: HbA1c, fasting glucose or both; cholesterol: LDL, non-HDL or both. (b) Which units per language (AZ, JA, EN). (c) Input limits that catch typing mistakes only, per number and unit, and the neutral "check this number" wording. (d) Sign-off of the F7 health words (her open item F7 in the area detail spec, including `pillar.healthNumbers.askDoctor` and `gapExpired`). My recommendation: offer both tests for each, with the most common unit per language first.
-2. **Dr. Fatima:** is "Leave blood sugar out of my score" (HN8, team decision 9 of 28 Nov) in Version 1, and its wording? Scoring spec 6.5 marks the rule provisional (advisor item 8). My recommendation: yes, it replaces the diabetes question and stores no diagnosis.
-3. **Hirao:** units. Store as entered (as the server table allows) or convert lab values to one unit per number? My recommendation: store as entered; the score never reads the value, so conversion adds risk and no benefit in Version 1.
-4. **Hirao, with Gunduz:** on-device text recognition under Expo (Apple Vision, ML Kit), and how it is faked on simulators until real phones exist.
-5. **Dr. Fatima:** lab text may hold the person's name, date of birth or clinic. Does the lab read need the AI reading consent, and should the phone drop lines that are not values before sending? My recommendation: yes to both.
-6. **Halimat, Hirao:** voice entry of numbers (PRD F7 says "manual or voice"). The keyboard microphone works on text fields, not on a number pad. Later in Version 1; propose how in the build spec or tell me if it needs a scope change.
+1. **Closed (Dr. Fatima, ruling 1, 2, 8 of 5 Dec and ruling 11 of 12 Dec 2026).** (a) Both tests for each: HbA1c or fasting blood sugar; LDL or non-HDL cholesterol. No random sugar, total or HDL cholesterol, triglycerides or pulse. (b) Units by the **app's market, not the language** (ruling 1 table), the user's last choice remembered per number; AZ and UK defaults still to verify (ruling open item 4, Seima). (c) Two kinds of check: blocked bands (typing and unit mistakes) and confirm bands (the "Please check this reading" sheet with safety lines), in `healthNumberRules.ts`, never shown; neutral wording signed in ruling 8. The bands and safety wording wait for the physician (ruling open item 1). (d) All **H** strings, `pillar.healthNumbers.askDoctor` and `gapExpired` signed 12 Dec (ruling 11.4). Applied in HN1-HN3.
+2. **Closed (Dr. Fatima, ruling 9).** Yes, "Leave blood sugar out of my score" is in Version 1, offered to everyone, with no reason asked; only the flag and its date are stored; unmeasured, not zero. Signed wording in HN8. The advisors still sign the rule (ruling open item 6; advisor brief item 8, #289), then I update scoring spec 6.5's provisional note.
+3. **Closed (ruling 1; architecture 5.3.7).** Store as entered, in the person's unit; convert in code only for the checks.
+4. **Hirao, with Gunduz:** on-device text recognition under Expo (Apple Vision, ML Kit), and how it is faked on simulators until real phones exist. Answer together with 5(b).
+5. **Closed in part (Dr. Fatima, ruling 9).** (a) Yes, the lab read needs the AI reading consent, and the existing `ai_logging` consent already covers it: not asked again after meals; "Type the numbers instead" on decline (HN6). Subject to counsel (ruling open item 7). (b) **Still open, moved to ruling open item 8 (Hirao, then Dr. Fatima):** whether the phone reads the text and sends only text (architecture 7.3) or the image goes to the vendor (ruling 6). If the text path is built, my recommendation stays: the phone sends only lines that hold a value, unit or date, so names and clinics don't leave the phone. Hirao answers before Sulaman starts the lab flow (HN6), not before F7 part 1.
+6. **Closed (ruling 1).** Voice for numbers in Version 1 is the keyboard's dictation into the same fields, with the same checks (`manual`). No scope change.
 7. **Seima:** glossary G92, the AZ word for the printed lab report ("analiz cavabı" or another).
 8. **Closed (decision 67, 5 Dec 2026):** the founder said "Yes, move it". Keeping the lab report photo, encrypted, on the phone is in Coming soon; in Version 1 the photo is discarded after the values are read (HN6, HN7).
