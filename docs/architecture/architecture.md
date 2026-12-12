@@ -1058,7 +1058,7 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 5. The phone shows the confirm sheet; only the confirmed result is saved.
 
 ### 7.2 Voice
-1. The person types or uses the phone keyboard's dictation. The app never records or sends audio (the keyboard's dictation may use Apple's or Google's servers; that is outside the app). An EU cloud speech-to-text fallback is not built and out of scope for Version 1; building it needs a new safety review ([SF1](../compliance/self-harm-sheet-rulings-2026-12-04.md)) and counsel sign-off.
+1. The person types or uses the phone keyboard's dictation. The app never records or sends audio (the keyboard's dictation may use its maker's servers (Apple, Google or another keyboard maker); that is outside the app). An EU cloud speech-to-text fallback is not built and out of scope for Version 1; building it needs a new safety review ([SF1](../compliance/self-harm-sheet-rulings-2026-12-04.md)) and counsel sign-off.
 2. The transcript (text only) goes to `ai-extract` with a schema for food groups, drinks, activities (with MET), social moments and sleep times.
 3. No emotion or mood fields exist in the schema.
 
