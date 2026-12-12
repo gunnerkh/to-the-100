@@ -363,6 +363,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       onSaved: () => sync.request('recordSaved'),
       onEvent: (name) => void sync.recordEvent(name),
       onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
+      onHealthErased: sync.onHealthErased,
     },
   )
 }

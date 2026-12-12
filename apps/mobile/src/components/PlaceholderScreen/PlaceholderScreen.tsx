@@ -22,8 +22,7 @@ export const PlaceholderScreen = ({ titleKey, testID, children, scrollRef }: Pla
   const themeColors = useThemeColors()
 
   return (
-    // The top inset is on this view, not inside the scroll view, so scrolled content stops below the transparent
-    // status bar (Android edge-to-edge) instead of being drawn over the clock (MF-22).
+    // The top inset is outside the scroll view: the status-bar strip stays solid and clear (design README 2, MF-22).
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
       <ScrollView ref={scrollRef} testID={testID} contentContainerStyle={styles.content}>
         <Text
