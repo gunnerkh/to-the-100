@@ -13,7 +13,7 @@ Last updated: 12 December 2026, status check and 3-day plan for 14-16 Dec (found
 - **Tue 15:** advisor shortlists to the founder (Kataoka, Dr. Fatima); D4 English signed; RF-44 and MT-SAFE-02 run by the team (T-SC7); #255 updated and TalkBack checked (T-SC5); Hirao's 12:00 Undo cap and checklist PRs.
 - **Wed 16:** #255, RF-24, RF-10/09 English, RF-29 AZ/JA and the Undo cap merged; 5 safety and deletion rows verified; RF-23 plan agreed; F7 part 1 branch started.
 - **Team decisions T-SC1 to T-SC10** are in the [decisions log](../product/decisions-log.md#status-check-team-decisions-12-dec-2026). Main ones: go item 6 means local checks (T-SC1); backend PRs run the three Docker jobs locally with counts in the PR (T-SC2); Dr. Fatima signs before anyone translates (T-SC4). T-SP3 (two open PRs each) and T-SP7 (never rebase) stand.
-- **Founder decisions needed (5, minutes section 5):** (1) the 11 Dec run plus a Sun/Mon Maestro run counts as G1 for this team-only test, by Mon 09:00; (2) Docker Desktop on during work hours, by Mon 09:00; (3) record the Actions pause as decision 81, Actions back by 4 Jan, by Wed 16; (4) the usability thank-you amount, by Fri 18; (5) staging moves to January if no password by Fri 18. Kataoka recommends yes to each.
+- **Founder decisions needed (5, minutes section 5):** (1) **answered, decision 81: yes, the 11 Dec run plus a Sun/Mon Maestro run counts as G1 for this team-only test**; (2) **answered, decision 82: yes, Docker Desktop on during work hours**; (3) record the Actions pause as decision 83, Actions back by 4 Jan, by Wed 16; (4) the usability thank-you amount, by Fri 18; (5) staging moves to January if no password by Fri 18. Kataoka recommends yes to each.
 - **Founder, please confirm the "sent" state** of items 1, 3-8 and 13 in the table below (minutes section 5).
 - **End of Wed 16 check and what rolls to Thu 17:** minutes section 7.
 
@@ -54,8 +54,8 @@ Last updated: 12 December 2026, status check and 3-day plan for 14-16 Dec (found
 | 12 | **RF-49 answers:** controller details; the first 50 meal photos (needed by 8 Jan); team test phones | Tue 15 Dec | |
 | 13 | **Staging database password**: the project exists (decision 75). Reset it in the Supabase dashboard (Project Settings, Database) and send it to Gunduz outside chat. **12 Dec:** if it has not arrived by Fri 18 Dec, staging moves to January (founder decision 5 of the status check, pending) | Tue 15 Dec recommended; Fri 18 Dec at the latest | Project created 10 Dec |
 | 14 | **Google Play developer account** (closed test and store products) | Mon 4 Jan | |
-| 15 | **Docker Desktop on during work hours** (status check decision 2): the three backend jobs run locally before backend merges (T-SC2) | **Mon 14 Dec, 09:00** | |
-| 16 | **Record the Actions pause as decision 81** (status check decision 3): required checks removed, review still required, local checks and Docker jobs before merge, Actions back by 4 Jan | Wed 16 Dec | |
+| 15 | **Docker Desktop on during work hours** (status check decision 2): the three backend jobs run locally before backend merges (T-SC2) | **Mon 14 Dec, 09:00** | Agreed 12 Dec (decision 82); Docker must be running from Mon 09:00 |
+| 16 | **Record the Actions pause as decision 83** (status check decision 3): required checks removed, review still required, local checks and Docker jobs before merge, Actions back by 4 Jan | Wed 16 Dec | |
 | 17 | **Approve the usability thank-you amount** (decision 77; status check decision 4): Halimat's proposal arrives Tue 15 Dec | Fri 18 Dec | |
 | — | Done: required checks on `main` (decision 69); physician budget (70); V1 cut and dates (71, 72); scoring sign-off (73) | 6 Dec | done |
 

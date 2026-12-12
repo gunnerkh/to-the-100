@@ -82,11 +82,11 @@ Recorded in the decisions log as T-SC1 to T-SC10. The founder may overrule any o
 
 ## 5. Founder decisions needed (5, ranked)
 
-1. **G1 for the 14 Dec team-only test.** May Malik's 11 Dec manual run (55 P0 cases, every finding fixed and rechecked), plus a Maestro run on the Pixel_7 emulator from the build commit on Sun 13 or Mon 14 morning with the counts written down, count as the G1 result for this team-only test? The full quiet-evening G1 run (decision 50) still happens before any build leaves the team.
+1. **Answered, decision 81 (founder, 12 Dec: "Yes to both"): yes.** **G1 for the 14 Dec team-only test.** May Malik's 11 Dec manual run (55 P0 cases, every finding fixed and rechecked), plus a Maestro run on the Pixel_7 emulator from the build commit on Sun 13 or Mon 14 morning with the counts written down, count as the G1 result for this team-only test? The full quiet-evening G1 run (decision 50) still happens before any build leaves the team.
    **Recommendation: yes.** The 11 Dec run tested more P0 cases on the take-home APK than G1 would. Without it, the test moves day by day while we wait for an evening "go". **By Mon 14 Dec, 09:00.**
-2. **Docker Desktop on during work hours** on the team machine, so the Database, Edge function and Sync/AI jobs run locally before backend merges (T-SC2) while Actions is paused.
+2. **Answered, decision 82 (founder, 12 Dec: "Yes to both"): yes.** **Docker Desktop on during work hours** on the team machine, so the Database, Edge function and Sync/AI jobs run locally before backend merges (T-SC2) while Actions is paused.
    **Recommendation: yes.** It is free and is the only way backend changes get tested now. If no, backend and sync merges pause until Actions is back. **By Mon 14 Dec, 09:00.**
-3. **Record the Actions pause as decision 81.** Proposed wording: "GitHub Actions is paused and the required checks on `main` are removed (amends decision 69). PR review is still required. Before every merge the 39 local checks run; backend and sync PRs also run the three Docker jobs locally, with counts in the PR. Actions comes back before beta build work starts, by Mon 4 Jan."
+3. **Record the Actions pause as decision 83.** Proposed wording: "GitHub Actions is paused and the required checks on `main` are removed (amends decision 69). PR review is still required. Before every merge the 39 local checks run; backend and sync PRs also run the three Docker jobs locally, with counts in the PR. Actions comes back before beta build work starts, by Mon 4 Jan."
    **Recommendation: yes, with the 4 Jan date**, so the pause has an end and the beta builds get CI back. **By Wed 16 Dec.**
 4. **Usability thank-you amount (decision 77).** Halimat sends the amount, form and recruiting channels on Tue 15.
    **Recommendation: approve her proposal, a small fixed voucher, the same in every country.** Recruiting for 18 Jan has to start before the holidays. **By Fri 18 Dec.**
