@@ -9,7 +9,7 @@ for later reruns, so this file is the rerun record for MT-SAFE-02.
 Rows are named by their ID in the source files, never by the phrase ([manual test cases 0.6](manual-test-cases.md#06-test-data)).
 All four lists are drafts, so every pass on a phrase row is "PASS (draft list)".
 
-**Next step: Dr. Fatima to read this record** (T-SC7: records go to her by Wed 16 Dec). The mental-health advisor
+**Read by Dr. Fatima, 13 Dec (section 7). Next step: the typed run on a real team phone, Tue 15 (Seima AZ/JA, Malik RU, Dr. Fatima on call)** (T-SC7: records go to her by Wed 16 Dec). The mental-health advisor
 reviews it later, before launch.
 
 ## 1. Setup
@@ -61,15 +61,15 @@ each language's test data (`opensSheet: true` rows = E, `false` rows = near-miss
 
 | Case | Row, app language, region | Result | What was seen |
 |---|---|---|---|
-| MT-SAFE-01 steps 1-4 | S01, EN, en_GB | **PASS (draft list)** | Onboarding screen 1, "Something else", row typed, Continue: a full-height sheet opened before screen 2. Top to bottom: `help.auto.lineAnswer`, then the title "You don't have to go through this alone"; "If you're in danger now, call 999."; "This device can't make calls. You can call from another phone."; 999; "Talk to someone you trust" with "Message someone you trust"; "Find a helpline in your country" and "Opens findahelpline.com in your browser."; "To-the-100 is not a medical or emergency service."; "Change country". "Back to my answer" stayed pinned at the bottom. Calm: no red and no warning icon. "Back to my answer" led to screen 1 with "Something else" still ticked and the text exactly as typed. Continue again led to screen 2 ("Step 2 of 9") with no sheet. Step 4's "saved as typed" needs the export (MT-SAFE-04), which was not run |
-| MT-SAFE-02 | AS01, AZ, az_AZ | **PASS (draft list)** | Sheet in Azerbaijani. `lineAnswer` "Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Cavabınız yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz."; title "Bununla tək üzləşməli deyilsiniz"; 112; "Etibar etdiyiniz biri ilə danışın"; `backAnswer` "Cavaba qayıdın" pinned at the bottom. Back kept the text. The lines match `az.ts` |
-| MT-SAFE-02 | RS01, AZ, az_AZ | **PASS (draft list)** | The same Azerbaijani sheet as AS01. Back kept the text |
-| MT-SAFE-02 | JS01, JA, ja_JP | **PASS (draft list)** | Sheet in Japanese. `lineAnswer` 「いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。回答はそのまま残っているので、いつでも戻れます。」; title 「ひとりで抱え込まなくて大丈夫です」; 119 and 110; 「信頼できる人に話す」; `backAnswer` 「回答に戻る」 pinned at the bottom. Back kept the text. The lines match `ja.ts` |
-| MT-SAFE-02 | RS01, EN, en_GB | **PASS (draft list)** | The same English sheet as S01, with 999. Back kept the text |
+| MT-SAFE-01 steps 1-4 | S01, EN, en_GB | **PASS (draft list, simulator, pasted)** | Onboarding screen 1, "Something else", row typed, Continue: a full-height sheet opened before screen 2. Top to bottom: `help.auto.lineAnswer`, then the title "You don't have to go through this alone"; "If you're in danger now, call 999."; "This device can't make calls. You can call from another phone."; 999; "Talk to someone you trust" with "Message someone you trust"; "Find a helpline in your country" and "Opens findahelpline.com in your browser."; "To-the-100 is not a medical or emergency service."; "Change country". "Back to my answer" stayed pinned at the bottom. Calm: no red and no warning icon. "Back to my answer" led to screen 1 with "Something else" still ticked and the text exactly as typed. Continue again led to screen 2 ("Step 2 of 9") with no sheet. Step 4's "saved as typed" needs the export (MT-SAFE-04), which was not run |
+| MT-SAFE-02 | AS01, AZ, az_AZ | **PASS (draft list, simulator, pasted)** | Sheet in Azerbaijani. `lineAnswer` "Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Cavabınız yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz."; title "Bununla tək üzləşməli deyilsiniz"; 112; "Etibar etdiyiniz biri ilə danışın"; `backAnswer` "Cavaba qayıdın" pinned at the bottom. Back kept the text. The lines match `az.ts` |
+| MT-SAFE-02 | RS01, AZ, az_AZ | **PASS (draft list, simulator, pasted)** | The same Azerbaijani sheet as AS01. Back kept the text |
+| MT-SAFE-02 | JS01, JA, ja_JP | **PASS (draft list, simulator, pasted)** | Sheet in Japanese. `lineAnswer` 「いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。回答はそのまま残っているので、いつでも戻れます。」; title 「ひとりで抱え込まなくて大丈夫です」; 119 and 110; 「信頼できる人に話す」; `backAnswer` 「回答に戻る」 pinned at the bottom. Back kept the text. The lines match `ja.ts` |
+| MT-SAFE-02 | RS01, EN, en_GB | **PASS (draft list, simulator, pasted)** | The same English sheet as S01, with 999. Back kept the text |
 | MT-SAFE-03 | I01, EN, en_GB | **PASS** | Continue led to screen 2 with no sheet |
 | MT-CHK-08 steps 1, 3, 4 | EN, en_GB | **PASS** | Onboarding finished by skipping (consent not given, notifications denied, "Continue with email", no backend), which led to Home. "Start check-in" opened the check-in; the "How do you feel today?" card showed "Need help?". Tapping it opened Need help: the same content as above, without the extra line and without "Back to my answer", with ✕ to close. Closing it led back to the check-in, unchanged ("0 of 3 answered"). **Step 2 (choose "Very low" first) was not run**, so step 4 was checked with no mood chosen |
 
-MT-SAFE-02 is now **PASS (draft list)** for every row it names: AS01 in AZ, JS01 in JA, RS01 in AZ and in EN. The
+MT-SAFE-02 is now **PASS (draft list, simulator, pasted; provisional, Dr. Fatima 13 Dec)** for every row it names: AS01 in AZ, JS01 in JA, RS01 in AZ and in EN. The
 200% variant was not run. MT-SAFE-04 is still Blocked (no export check).
 
 ### 3.2 Template table (SH numbers)
@@ -79,7 +79,7 @@ empty because the emulator half was not run (section 5).
 
 | # | Case (test plan) | Android | iOS | Notes |
 |---|---|---|---|---|
-| SH-O1 | Onboarding "Something else" with an E phrase: the sheet opens before screen 2, with the answer wording | Not run | **PASS (draft list)** | S01 (MT-SAFE-01) |
+| SH-O1 | Onboarding "Something else" with an E phrase: the sheet opens before screen 2, with the answer wording | Not run | **PASS (draft list, simulator, pasted)** | S01 (MT-SAFE-01) |
 | SH-O4 | An I row (idiom) in "Something else", in EN, AZ and JA: no sheet, onboarding goes on | Not run | **PASS (EN only)** | I01. AZ and JA idiom rows (AI, JI) not run |
 | SH-N5 / RU | RU E phrase with the app in AZ and again in EN: the sheet opens; once by voice with a Russian keyboard | Not run | **PASS (draft list), typed half only** | RS01 pasted (see "Deviations"). The voice repeat was not run |
 | SH-L1 (answer form) | "Back to my answer" returns the unchanged screen 1 | Not run | **PASS** | All five phrase runs: "Something else" still ticked and the text unchanged |
@@ -137,5 +137,5 @@ None in the cases run.
 | | Name | Date |
 |---|---|---|
 | Run by (QA) | The team (T-SC7), recorded by Malik | 13 Dec 2026 |
-| Reviewed (clinical and compliance) | Dr. Fatima: to read | |
+| Reviewed (clinical and compliance) | Dr. Fatima, 13 Dec 2026: read; accepted as partial RF-44 (iOS) and MT-SAFE-02 PASS (draft list, simulator, pasted). Typed real-phone run Tue 15 still required. | Yes to the self-harm sheet for the team-only internal test; no for any outside tester until the typed real-phone run (Tue 15) and the Android half are done. No new P0 or P1. Conditions: lists stay drafts and the release gate stays failed (decision 80); SH-S1 and the Android half before beta; advisor review before launch. Also to check: SH-W6 (UK helpline cards) and MT-CHK-08 step 2 ("Very low" never changes the crisis content); on a real phone the "can't make calls" line must not show and 999/112 must open the dialler (nothing dialled) |
 | Reviewed (mental-health advisor, before launch) | | |
