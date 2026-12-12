@@ -1676,7 +1676,7 @@ export const ja: TranslationResource = {
     signOutRow: 'ログアウト',
     // RF-29, sign-in outside onboarding (Seima, 12 Dec 2026; batch 10 rows 1-3). JA of Halimat's English in
     // other-screens section 7 (#271, Dr. Fatima approved). `signIn.body` follows the CHANGED English there ("…to your
-    // account, so you can also use it on another phone"), not the old line still in en.ts (Sulaman updates en.ts).
+    // account, so you can also use it on another phone"), the same line en.ts now has (this PR).
     // Row = `signOutRow`'s form and the screen title `onboarding.signIn.title`. 「アカウントに保存」 as `signOut.checking`,
     // not 「バックアップ」 (that is our 30-day backups in `deleteAccount`). `unavailable` opens as
     // `onboarding.signIn.unavailable`. Waiting for Dr. Fatima's JA check and native review.
