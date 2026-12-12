@@ -20,7 +20,11 @@ import type { SessionLookup } from '../_shared/supabaseRest.ts'
  * connection after the server deleted everything then moves on to its wipe on "Try again" instead of failing on a
  * sign-in that no longer works (Halimat's account-delete spec, section 3).
  *
- * As the service role (the hourly retry job), body `{"retryPending": true}`: finishes unfinished deletions.
+ * Body `{"retryPending": true}`: finishes unfinished deletions. Allowed with the retry-only secret in the
+ * `x-account-deletion-retry-secret` header (the hourly job; the Authorization header then holds a public gateway key,
+ * for the gateway's JWT check), or with the service role key (an operator by hand). The retry-only secret is accepted
+ * for that exact body and nothing else: any other body with it is 403, so it can never delete an account or act as a
+ * user. It is never read from the query string and never logged.
  *
  * Responses and logs carry step names, codes and counts, never user data.
  */
@@ -60,8 +64,10 @@ export class DeletionStepError extends Error {
 export type DeleteAccountDeps = {
   /** The session token checked with Supabase Auth: a user, an account that no longer exists, or invalid. */
   lookUpSession: (req: Request) => Promise<SessionLookup>
-  /** True only for a request carrying the service role key (the retry job). */
+  /** True only for a request carrying the service role key (an operator's manual retry). */
   isServiceRequest: (req: Request) => boolean
+  /** True only for a request carrying the retry-only secret in its header (the hourly job, RF-19). */
+  isRetrySecretRequest: (req: Request) => boolean
   store: AccountDeletionStore
   /** Null when RevenueCat is not configured on this project: the step stays pending with a code. */
   revenueCat: { deleteSubscriber: (appUserId: string) => Promise<void> } | null
@@ -134,6 +140,10 @@ const parseBody = (text: string): Record<string, unknown> | null => {
   }
 }
 
+/** A refused retry (wrong or missing secret, or the secret with another body). Neutral: no header value, no body. */
+const logRetryRejected = (deps: DeleteAccountDeps): void =>
+  deps.log({ event: 'account_deletion_retry', ok: false, code: 'retry_secret_rejected' })
+
 const retryPending = async (deps: DeleteAccountDeps): Promise<Response> => {
   const due = await deps.store.due(retryBatch)
   let finished = 0
@@ -158,10 +168,21 @@ export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (re
   const text = await readBodyWithLimit(req, 4096)
   if (text === null) return json(413, { status: 'too_large' })
   const body = parseBody(text)
+  if (deps.isRetrySecretRequest(req)) {
+    const keys = body ? Object.keys(body) : []
+    if (!body || keys.length !== 1 || keys[0] !== 'retryPending' || body.retryPending !== true) {
+      logRetryRejected(deps)
+      return json(403, { status: 'forbidden' })
+    }
+    return retryPending(deps)
+  }
   if (!body) return json(400, { status: 'bad_request', field: 'body', problem: 'is not a JSON object' })
 
   if (body.retryPending === true) {
-    if (!deps.isServiceRequest(req)) return json(401, { status: 'unauthorized' })
+    if (!deps.isServiceRequest(req)) {
+      logRetryRejected(deps)
+      return json(401, { status: 'unauthorized' })
+    }
     return retryPending(deps)
   }
 

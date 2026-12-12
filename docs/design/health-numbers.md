@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | **1.1 for build (round 27)**, 6 Dec 2026 (Halimat): review sprint fixes RF-38 (team decision T-RS6: no Me → Health numbers row; "See all readings" stays) and RF-39 (source values `manual` and `lab_photo` only, as the database allows). 1.0 was 5 Dec 2026. Built on **Dr. Fatima's F7 ruling of 5 Dec 2026** ([health-numbers-ruling-2026-12-05.md](../compliance/health-numbers-ruling-2026-12-05.md), "the ruling"): numbers and units (ruling 1), block and confirm checks (2), allowed words (3), very high or low readings (4), lab photo (7), her final English strings (8) and "Leave blood sugar out of my score" (9, HN8) are used as written, except ruling 7.10 (keep a copy of the report), replaced by **founder decision 67** (5 Dec 2026: the photo is read, then discarded; keeping it is Coming soon). Her open items stay open: the bands and safety wording wait for the physician, the safety line for counsel (ruling 10). New strings of mine (section 11, marked **H**) go back to her before Seima starts AZ/JA |
+| Status | **12 Dec 2026 (Dr. Fatima):** section 11 **H** strings and the 4.7 call button signed ([ruling 11](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)). Changed: `needField` becomes six `needField.*` sentences (4.3), `scan.aiLabel` (8.3), and slot D of 8.5 uses `lab.notKept`. **1.1 for build (round 27)**, 6 Dec 2026 (Halimat): review sprint fixes RF-38 (team decision T-RS6: no Me → Health numbers row; "See all readings" stays) and RF-39 (source values `manual` and `lab_photo` only, as the database allows). 1.0 was 5 Dec 2026. Built on **Dr. Fatima's F7 ruling of 5 Dec 2026** ([health-numbers-ruling-2026-12-05.md](../compliance/health-numbers-ruling-2026-12-05.md), "the ruling"): numbers and units (ruling 1), block and confirm checks (2), allowed words (3), very high or low readings (4), lab photo (7), her final English strings (8) and "Leave blood sugar out of my score" (9, HN8) are used as written, except ruling 7.10 (keep a copy of the report), replaced by **founder decision 67** (5 Dec 2026: the photo is read, then discarded; keeping it is Coming soon). Her open items stay open: the bands and safety wording wait for the physician, the safety line for counsel (ruling 10). New strings of mine (section 11, marked **H**) go back to her before Seima starts AZ/JA |
 | Goal | Let someone add a blood pressure, blood sugar or cholesterol reading in under 20 seconds, say whether it is in the range their doctor gave them, fix or delete it later, and read numbers off a lab report photo, checking each one before it is saved |
 | Entry points | Home "Areas to add" card ("Add a reading"); area detail Health numbers ("Add a reading" in the next step card and in each reading row; target line; "See all readings"); deep links (3). No row on Me (team decision T-RS6, RF-38) |
 | Related | [PRD F7](../product/prd.md), [gap check F7](../product/v1-gap-check-2026-12-04.md), [the ruling](../compliance/health-numbers-ruling-2026-12-05.md), [Home: Areas to add](home-and-pillars.md#areas-to-add-flows), [area detail 10](pillar-detail.md#10-health-numbers), [scoring spec 6.5](../scoring/scoring-spec.md), [snap-confirm](snap-confirm.md) (AI label, consent, offline), [need help 5](need-help.md) (emergency numbers per country), [permissions 4](permissions.md), [glossary G48, G59-G61](../process/glossary.md), [focus detail](focus-detail.md) (patterns) |
 | Data | `health_numbers` rows (migration `20261128100300_answers_and_scores.sql`: `number_type`, `value`, `value_secondary`, `unit`, `measured_on`, `in_target_range`, `source`; `source` is `manual` or `lab_photo` only, migration `20261217100000_health_numbers_entry.sql`); `HealthNumberInput` in `core-scoring`; lab extraction `packages/core-ai-extraction/src/lab.ts` (markers `bpSystolic`, `bpDiastolic`, `hba1c`, `fastingGlucose`, `ldl`, `nonHdl`); entry checks `healthNumbers.entryChecks` (ruling 2) |
-| Sign-off needed | Dr. Fatima (the **H** strings in 11; the call button placement in 4.7), Seima (AZ/JA after that), Hirao (section 14), Malik (12-13), Kataoka (15) |
+| Sign-off needed | ~~Dr. Fatima (the **H** strings in 11; the call button placement in 4.7)~~ **Signed by Dr. Fatima, 12 Dec 2026** ([ruling 11](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)): all **H** strings, with three changes (`healthNumbers.needField` becomes six fixed sentences `healthNumbers.needField.*`; `healthNumbers.scan.aiLabel` reworded; `healthNumbers.scan.deleted` replaced by `lab.notKept`), and the call button as designed. Seima (AZ/JA, may start now), Hirao (section 14), Malik (12-13), Kataoka (15) |
 
 ## 1. Rules these screens never break
 
@@ -86,7 +86,7 @@ Title "Add a reading" (`pillar.healthNumbers.addReading`, exists). Three full-wi
 | I. Secondary (outline, full width) | "Scan a lab report" | `healthNumbers.scan.open` **H** | `healthNumbers.add.scan` |
 | J. Blood sugar only, at the bottom | HN8 switch row (5.2) | ruling 9 | `healthNumbers.add.sugarLeaveOut` |
 
-- **"Next" is enabled once the required fields have a value** (BP: both numbers; sugar and cholesterol: test type, value, unit; all: a date). While disabled, a line under it says why: "Fill in {field} to continue." (`healthNumbers.needField` **H**), read with the button.
+- **"Next" is enabled once the required fields have a value** (BP: both numbers; sugar and cholesterol: test type, value, unit; all: a date). While disabled, a line under it says why, for the first missing field: "Fill in the top number to continue." and so on (`healthNumbers.needField.<field>` **H**, one fixed sentence per field, section 11; changed by Dr. Fatima 12 Dec 2026, ruling 11.5 note 1), read with the button.
 - **The pad opens on the first empty field** when the screen appears (BP: the top number; sugar and cholesterol: only after the test type is chosen, so the pad doesn't cover the chips).
 - H and I sit above the pad (`KeyboardAvoidingView`) at default text; from 150% they are reached by scrolling, and scrolling closes the pad (`keyboardDismissMode="on-drag"`).
 
@@ -121,7 +121,7 @@ Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: 
 - Dates in the user's locale (AZ "23 noy, b.e."; JA 「11/23（月）」, area detail 7); 24-hour times in AZ and JA, the phone's setting in EN.
 - The date is the **calendar date** of the reading, not the 04:00 check-in day (Q-H2); "measured today" (ruling 4) uses it.
 - Storage today has `measured_on date` only; time needs a nullable column (Q-H1). If Hirao says no, the time part goes and F shows the date only; nothing else changes.
-- A date older than 12 months saves normally and doesn't count; area detail shows its existing "Last added {monthYear}…" line (`pillar.healthNumbers.gapExpired`). No extra message here.
+- A date older than 12 months saves normally and doesn't count; area detail shows its "Last added {monthYear}…" line (`pillar.healthNumbers.gapExpired`, **new key, Sulaman adds to en.ts**; English in [pillar-detail.md](pillar-detail.md), "Changed English (1 Dec 2026)"). No extra message here.
 
 ### 4.7 Checks: blocked and confirm (ruling 2)
 
@@ -150,7 +150,7 @@ The bands live in `healthNumbers.entryChecks` (ruling 2 table), never in `scorin
 | Secondary | "Change it": closes the sheet and goes to step 1 with focus on the value; the target answer is kept | `healthNumbers.check.confirmChange` | Always |
 
 - `{emergencyNumber}` comes from the same per-country config as Need help (need help 3.1 and 5: phone region, then SIM; saved Need help country choice not used here): 112 Azerbaijan and EU, 119 Japan, 911 US, 999 UK. Unknown country: 112.
-- **Design call for Dr. Fatima:** the call button is outline, not primary, so the sheet keeps one primary ("Yes, save it", the action most people need after a typo check). It sits at the top, under the urgent line, so it is the first button read and reached. If she wants it primary, "Yes, save it" becomes the outline one.
+- **Design call, signed by Dr. Fatima 12 Dec 2026 as designed (ruling 11.6):** the call button is outline, not primary, so the sheet keeps one primary ("Yes, save it", the action most people need after a typo check). It sits at the top, under the urgent line, so it is the first button read and reached. If she wants it primary, "Yes, save it" becomes the outline one.
 - Close (✕), swipe down or Back = "Change it". The sheet never opens Need help, never stores that it opened, and the saved reading looks like any other.
 - A confirm-band value saved with "Yes, save it" scores like any other (ruling 5). The user's target answer is never overridden.
 - Screen reader: title, body, urgent line, call button, re-measure line, doctor line, Yes, Change. Announced on open: the title.
@@ -249,7 +249,7 @@ Runs on the **fake vendor in round 27** (decision 46). The fake returns fixed `L
 
 ### 8.3 How-to screen
 
-Title "Scan a lab report" (`healthNumbers.scan.title` **H**). AI tag and line "AI reads the photo. You check it." (`healthNumbers.scan.aiLabel` **H**). Body: "Take a photo of the page with your results. Lay it flat, in good light." (`healthNumbers.scan.howTo` **H**). "You can cover your name before you take the photo." (`lab.coverName`). Primary "Take a photo" (`healthNumbers.scan.take` **H**), secondary "Choose a photo" (`.choose` **H**), text button "Type the numbers instead" (`lab.none.button`) → entry. One page per photo in V1; PDF is K-b.
+Title "Scan a lab report" (`healthNumbers.scan.title` **H**). AI tag and line "AI reads the report. You check it." (`healthNumbers.scan.aiLabel` **H**; changed by Dr. Fatima 12 Dec 2026, ruling 11.5 note 4). Body: "Take a photo of the page with your results. Lay it flat, in good light." (`healthNumbers.scan.howTo` **H**). "You can cover your name before you take the photo." (`lab.coverName`). Primary "Take a photo" (`healthNumbers.scan.take` **H**), secondary "Choose a photo" (`.choose` **H**), text button "Type the numbers instead" (`lab.none.button`) → entry. One page per photo in V1; PDF is K-b.
 
 ### 8.4 Reading
 
@@ -264,7 +264,7 @@ One scrolling screen (ruling 7: one card per value; Save off until each is handl
 | A. Top bar | Close (✕, 48 pt) | `common.close` | `healthNumbers.scan.close` |
 | B. Title | "Check what AI read" | `lab.confirm.title` | `healthNumbers.scan.confirm` |
 | C. AI label box | "AI read this. Check it looks right." (G48) | `snap.aiLabel` (exists) | `healthNumbers.scan.aiLabel` |
-| D. Photo line (secondary) | "Photo deleted after reading." **No thumbnail and no way to view the photo** (decision 67; unlike snap-confirm 3, which keeps a meal thumbnail) | `healthNumbers.scan.deleted` **H** | `healthNumbers.scan.photoDeleted` |
+| D. Photo line (secondary) | "The photo is deleted once the numbers are read." **No thumbnail and no way to view the photo** (decision 67; unlike snap-confirm 3, which keeps a meal thumbnail) | `lab.notKept` (ruling 8; replaces `healthNumbers.scan.deleted`, Dr. Fatima 12 Dec 2026, ruling 11.5 note 5) | `healthNumbers.scan.photoDeleted` |
 | E. Test date | Label "Test date", the date as read, "Change" (4.6 sheet, date only). **Not read: empty, never today**, with "Add the test date from the report." (`lab.confirm.dateMissing`) and an "Add" button. One date for all values | `lab.confirm.date` | `healthNumbers.scan.testDate` |
 | F. Cards, grouped by number (BP, blood sugar, cholesterol) | 8.6 | — | `healthNumbers.scan.card.<numberType>` |
 | G. Target question per number | Shown under a number's cards **once at least one of its cards is "Looks right"**: "Is it in the target range your doctor gave you?" with Yes · No · Not sure (radio group, nothing preselected). One answer per number, stored on every reading of that number from this report | `pillar.healthNumbers.targetRange` | `healthNumbers.scan.target.<number>.<answer>` |
@@ -346,48 +346,56 @@ Open in her ruling and not decided here: the bands and safety wording (physician
 
 **From the ruling (fixed English; Seima after her sign-off):** all keys in ruling 8 (`healthNumbers.entry.*`, `healthNumbers.check.*`, `healthNumbers.safety.*`, `lab.*`) and ruling 9 (`healthNumbers.sugar.*`).
 
-**New from design (H), for Dr. Fatima's check:**
+**New from design (H): signed by Dr. Fatima, 12 Dec 2026** ([ruling 11](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026), one row per key there). Seima may translate; Sulaman may add the English to `en.ts`. Any change to the English goes back to Dr. Fatima.
 
-| Key | English |
-|---|---|
-| `healthNumbers.step` | {step} of {count} |
-| `healthNumbers.needField` | Fill in {field} to continue. |
-| `healthNumbers.needAnswer` | Choose an answer to save. |
-| `healthNumbers.nextField` | Next field |
-| `healthNumbers.when.value` | {when} · Change |
-| `healthNumbers.when.otherDay` | Another day |
-| `healthNumbers.when.noTime` | No time |
-| `healthNumbers.unitA11y.<unit>` | percent · millimoles per mole · millimoles per litre · milligrams per decilitre · millimetres of mercury |
-| `healthNumbers.saveError` | Couldn't save that. Try again. |
-| `healthNumbers.discard.title` / `.keep` / `.confirm` | Discard this reading? / Keep editing / Discard |
-| `healthNumbers.list.fromLab` | From a lab report |
-| `healthNumbers.list.helper` | Readings from the last 12 months count in your score. Older ones are kept here. |
-| `healthNumbers.list.showOlder` | Show older |
-| `healthNumbers.list.loadError` | Couldn't load your readings. Try again. |
-| `healthNumbers.a11y.bp` | {top} over {bottom} |
-| `healthNumbers.edit.title` | Change reading |
-| `healthNumbers.edit.delete` | Delete this reading |
-| `healthNumbers.edit.gone` | This reading was deleted. |
-| `healthNumbers.delete.title` / `.body` / `.keep` / `.confirm` | Delete this reading? / It will be removed from your score and from all your phones. / Keep it / Delete |
-| `healthNumbers.deletedToast` | Reading deleted. |
-| `healthNumbers.scan.open` / `.title` | Scan a lab report |
-| `healthNumbers.scan.aiLabel` | AI reads the photo. You check it. |
-| `healthNumbers.scan.howTo` | Take a photo of the page with your results. Lay it flat, in good light. |
-| `healthNumbers.scan.take` / `.choose` / `.retake` | Take a photo / Choose a photo / Retake photo |
-| `healthNumbers.scan.reading` | Reading your report… |
-| `healthNumbers.scan.deleted` | Photo deleted after reading. |
-| `healthNumbers.scan.confirmed` | Confirmed |
-| `healthNumbers.scan.removed` | Removed. Undo |
-| `healthNumbers.scan.bpHalf` | Add the other number from the report, or remove this one. |
-| `healthNumbers.scan.needAnswer` | Answer the question for each number to save. |
-| `healthNumbers.scan.nothing` | Nothing to save from this photo. |
-| `healthNumbers.scan.discardTitle` / `.discardBody` | Discard this report? / Nothing from this photo will be saved. |
-| `healthNumbers.scan.error` | Couldn't read this report. Try again in better light, or type the numbers. |
-| `healthNumbers.scan.offline` | Reading a report needs internet. You can type the numbers. |
-| `healthNumbers.scan.fakeBanner` | Test reader: results are made up (debug only, not translated) |
-| `pillar.healthNumbers.seeAll` | See all readings |
+| Key | English | Sign-off |
+|---|---|---|
+| `healthNumbers.step` | {step} of {count} | Signed 12 Dec |
+| ~~`healthNumbers.needField`~~ | ~~Fill in {field} to continue.~~ Not used: replaced by the six keys below | **Changed** 12 Dec (ruling 11.5 note 1). Not added to `en.ts` |
+| `healthNumbers.needField.top` | Fill in the top number to continue. | **Changed**, signed 12 Dec |
+| `healthNumbers.needField.bottom` | Fill in the bottom number to continue. | **Changed**, signed 12 Dec |
+| `healthNumbers.needField.value` | Fill in the number to continue. | **Changed**, signed 12 Dec |
+| `healthNumbers.needField.type` | Choose the test type to continue. | **Changed**, signed 12 Dec |
+| `healthNumbers.needField.unit` | Choose the unit to continue. | **Changed**, signed 12 Dec |
+| `healthNumbers.needField.date` | Choose the date to continue. | **Changed**, signed 12 Dec |
+| `healthNumbers.needAnswer` | Choose an answer to save. | Signed 12 Dec |
+| `healthNumbers.nextField` | Next field | Signed 12 Dec |
+| `healthNumbers.when.value` | {when} · Change | Signed 12 Dec |
+| `healthNumbers.when.otherDay` | Another day | Signed 12 Dec |
+| `healthNumbers.when.noTime` | No time | Signed 12 Dec |
+| `healthNumbers.unitA11y.<unit>` | percent · millimoles per mole · millimoles per litre · milligrams per decilitre · millimetres of mercury | Signed 12 Dec |
+| `healthNumbers.saveError` | Couldn't save that. Try again. | Signed 12 Dec |
+| `healthNumbers.discard.title` / `.keep` / `.confirm` | Discard this reading? / Keep editing / Discard | Signed 12 Dec |
+| `healthNumbers.list.fromLab` | From a lab report | Signed 12 Dec |
+| `healthNumbers.list.helper` | Readings from the last 12 months count in your score. Older ones are kept here. | Signed 12 Dec |
+| `healthNumbers.list.showOlder` | Show older | Signed 12 Dec |
+| `healthNumbers.list.loadError` | Couldn't load your readings. Try again. | Signed 12 Dec |
+| `healthNumbers.a11y.bp` | {top} over {bottom} | Signed 12 Dec |
+| `healthNumbers.edit.title` | Change reading | Signed 12 Dec |
+| `healthNumbers.edit.delete` | Delete this reading | Signed 12 Dec |
+| `healthNumbers.edit.gone` | This reading was deleted. | Signed 12 Dec |
+| `healthNumbers.delete.title` / `.body` / `.keep` / `.confirm` | Delete this reading? / It will be removed from your score and from all your phones. / Keep it / Delete | Signed 12 Dec |
+| `healthNumbers.deletedToast` | Reading deleted. | Signed 12 Dec |
+| `healthNumbers.scan.open` / `.title` | Scan a lab report | Signed 12 Dec |
+| `healthNumbers.scan.aiLabel` | AI reads the report. You check it. | **Changed** and signed 12 Dec (was "AI reads the photo. You check it."; ruling 11.5 note 4) |
+| `healthNumbers.scan.howTo` | Take a photo of the page with your results. Lay it flat, in good light. | Signed 12 Dec |
+| `healthNumbers.scan.take` / `.choose` / `.retake` | Take a photo / Choose a photo / Retake photo | Signed 12 Dec |
+| `healthNumbers.scan.reading` | Reading your report… | Signed 12 Dec |
+| ~~`healthNumbers.scan.deleted`~~ | ~~Photo deleted after reading.~~ Not used: 8.5 slot D uses `lab.notKept` "The photo is deleted once the numbers are read." | **Changed** 12 Dec (ruling 11.5 note 5). Not added to `en.ts`; Seima doesn't translate it |
+| `healthNumbers.scan.confirmed` | Confirmed | Signed 12 Dec |
+| `healthNumbers.scan.removed` | Removed. Undo | Signed 12 Dec |
+| `healthNumbers.scan.bpHalf` | Add the other number from the report, or remove this one. | Signed 12 Dec |
+| `healthNumbers.scan.needAnswer` | Answer the question for each number to save. | Signed 12 Dec |
+| `healthNumbers.scan.nothing` | Nothing to save from this photo. | Signed 12 Dec |
+| `healthNumbers.scan.discardTitle` / `.discardBody` | Discard this report? / Nothing from this photo will be saved. | Signed 12 Dec |
+| `healthNumbers.scan.error` | Couldn't read this report. Try again in better light, or type the numbers. | Signed 12 Dec |
+| `healthNumbers.scan.offline` | Reading a report needs internet. You can type the numbers. | Signed 12 Dec |
+| `healthNumbers.scan.fakeBanner` | Test reader: results are made up (debug only, not translated) | No sign-off needed (debug only) |
+| `pillar.healthNumbers.seeAll` | See all readings | Signed 12 Dec |
 
-Reused (exist): `pillar.healthNumbers.*.name`, `.nameInSentence`, `.targetRange`, `.targetLine`, `.addReading`, `.gapExpired`, `pillar.detail.notAddedYet`, `.addPart`, `snap.aiLabel`, `snap.reading.slow`, `snap.offline.*`, `aiConsent.decline.lab`, `common.*`.
+Reused (exist): `pillar.healthNumbers.*.name`, `.nameInSentence`, `.targetRange`, `.targetLine`, `.addReading`, `pillar.detail.notAddedYet`, `.addPart`, `snap.aiLabel`, `snap.reading.slow`, `snap.offline.*`, `aiConsent.decline.lab`, `common.*`.
+
+Not yet in `en.ts` (checked 10 Dec 2026): `pillar.healthNumbers.gapExpired`, **new key, Sulaman adds to en.ts**.
 
 **Never used here:** the ruling 3 list, any disease name, "great", "well done", any exclamation mark.
 
@@ -541,5 +549,5 @@ Ask after: did anything feel like the app was judging your numbers?
 3. Storage through Hirao's repository after Q-H1, Q-H5, Q-H6 (migration if needed); area detail and Home TODOs (`WhatCountsSection.tsx`, `AreasSection.tsx`) read through Q-H3.
 4. Lab: the fake adapter, `validateLab` output only; no AI-log count for lab reads (Gunduz checks the server). Release the photo from memory as soon as the values arrive; no thumbnail on the check screen; nothing about the photo written anywhere (decision 67).
 5. `{emergencyNumber}` from the Need help country config (verified entries only in production).
-6. Strings: ruling 8 and 9 strings into `en.ts` now (they are signed); the **H** strings after Dr. Fatima's check; AZ/JA from Seima.
+6. Strings: ruling 8 and 9 strings into `en.ts` now (they are signed); the **H** strings too (signed 12 Dec 2026, ruling 11, with the two changes in section 11 here); AZ/JA from Seima.
 7. No analytics beyond `reading_saved` with no fields; crash reporting must not capture the entry screens' state.

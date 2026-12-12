@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | **1.2**, 2 Dec 2026, round 22 (Halimat): Smoke-free quit-mode rows split into smoker and vaper rows (Day 1 lines for both, no "smoke-free days" for a vaper, section 11); the pre-approved 3-of-7 sentence placed with its test ID (section 14.3); the plan ends at the first anniversary (decision 61). **1.1**, 1 Dec 2026 (Halimat): founder decisions 54 (quit day 1) and 55 ("Turn it on"), and answers to Sulaman's three F8 questions (S1-S3, below). 1.0 for build, 30 Nov 2026. Scope approved by the founder on 30 Nov 2026. Replaces the short "How your score works" and "Pillar detail" sections in [Home, pillars and Progress](home-and-pillars.md) |
+| Status | **12 Dec 2026** (Dr. Fatima): open item F7 resolved, `pillar.healthNumbers.askDoctor` and `gapExpired` signed ([F7 ruling 11.4](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)). **1.2**, 2 Dec 2026, round 22 (Halimat): Smoke-free quit-mode rows split into smoker and vaper rows (Day 1 lines for both, no "smoke-free days" for a vaper, section 11); the pre-approved 3-of-7 sentence placed with its test ID (section 14.3); the plan ends at the first anniversary (decision 61). **1.1**, 1 Dec 2026 (Halimat): founder decisions 54 (quit day 1) and 55 ("Turn it on"), and answers to Sulaman's three F8 questions (S1-S3, below). 1.0 for build, 30 Nov 2026. Scope approved by the founder on 30 Nov 2026. Replaces the short "How your score works" and "Pillar detail" sections in [Home, pillars and Progress](home-and-pillars.md) |
 | Goal | Show one area plainly: where you are, what counts, what's missing (without blame), and one small next step. Explain the score honestly: what it is, what it isn't, and how strong the research behind each area is |
 | Entry points | Home: Your areas rows, Health numbers row, Today's Sleep and Steps rows, score card ("How it works"). Me: "How your score works". Progress: Why my score moved (when Progress is built). Deep links (section 2.3) |
 | Related | [PRD F8, F2, F5, F7, F9, F13](../product/prd.md), [scoring spec 3-10](../scoring/scoring-spec.md), [score display rules](score-display-rules.md), [Home build spec 6](home-and-pillars.md#6-your-areas-the-pillar-row-slot-f), [weekly review 8 (focus picker) and K6 (focus days)](weekly-review.md), [Need help 2](need-help.md#2-how-to-reach-it), [compliance 2.2, 2.3, 6.3, 6.4](../compliance/compliance.md), [glossary](../process/glossary.md) (G03, G04, G24-G27, G42, G46, G53, G59-G63), [string inventory 252-268](../localisation/string-inventory.md), [e2e test IDs](../qa/e2e.md#3-test-id-convention) |
 | Data | `ScoreResult` and `PillarResult` from `@tothe100/core-scoring` (per-component `earned`/`max`), the input builder's windows, `focus`, `weekly_answers`, `periodic_answers`, `checkins`, `health_daily`, health number readings, profile (hide weight numbers, quit mode), score consent |
-| Sign-off needed | Dr. Fatima (F4, F7, F9 before release, and every string marked HW), Seima (all strings; AZ and JA), Malik (sections 19 and 22), Hirao (build note 20.3, progress counts). Kataoka's K1-K6 and Dr. Fatima's F1, F2, F3, F5, F6, F8: resolved, see below |
+| Sign-off needed | Dr. Fatima (F4, F9 before release, and every string marked HW), Seima (all strings; AZ and JA), Malik (sections 19 and 22), Hirao (build note 20.3, progress counts). Kataoka's K1-K6 and Dr. Fatima's F1, F2, F3, F5, F6, F7 (12 Dec 2026), F8: resolved, see below |
 
 > **Founder decisions K1-K6, 30 Nov 2026** (Kataoka's questions, section 23):
 > - **K1:** area detail shows the area's weight ("worth up to 15 of the 100 points") and the user's points in the area ("11 of 15"); never the area's contribution to today's total (section 8).
@@ -66,7 +66,7 @@
 | Area detail | "How your score works" | How your score works |
 | Progress, Why my score moved (later build) | Each area change line | Area detail |
 
-Not entry points in v1: notifications (none opens an area; "Area to add" opens Areas to add), the focus card (opens focus detail), the weekly review (its score card is not a button).
+Not entry points in v1: notifications (none opens an area; the "Area to add" nudge is Coming soon, decision 71), the focus card (opens focus detail), the weekly review (its score card is not a button).
 
 ### 2.2 Screen type and Back
 
@@ -236,7 +236,7 @@ Area exceptions:
 | Never added, can add now | "Not added yet" (`pillar.detail.notAddedYet`) | "Add" (`pillar.detail.addPart`), to the same target as 5.1 for that part |
 | Comes from the weekly review | "Asked in your weekly review" (`pillar.detail.gapWeeklyReview`) | None (review day brings it) |
 | Comes from Health and nothing arrived | "Comes from your phone or watch" (`pillar.detail.gapDevice`) | "Check settings" (`home.checkSettings`) |
-| Expired (scoring spec 5) | "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`) | "Add" |
+| Expired (scoring spec 5) | "Last added {monthYear}. Add a new one." (`pillar.detail.gapExpired`, **new key, Sulaman adds to en.ts**) | "Add" |
 | Optional part the user didn't use | Section 9 line for that part | As listed |
 
 - **Under the last row of E, when any gap shows:** "Parts you haven't added don't lower this area." (`pillar.detail.gapHelper`), secondary.
@@ -721,7 +721,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 
 1. All **N** and **C** keys above and in sections 5, 9-14 (about 150 strings with the 11 why lines).
 2. **High:** the evidence words (must not reuse level words, 14.2); the gap helper "part" word in JA (not 項目); `pillar.detail.weight` and `buildingLine` with `{area}` (AZ suffix rule); `pillar.healthNumbers.targetLine` (AZ never "norma"; JA never 目標).
-3. **Dr. Fatima first (HW), then Seima:** the 11 why lines (F9), `pillar.healthNumbers.askDoctor` (F7), `pillar.alcohol.pattern.nonDrinker`.
+3. **Dr. Fatima first (HW), then Seima:** the 11 why lines (F9), `pillar.alcohol.pattern.nonDrinker`. `pillar.healthNumbers.askDoctor` and `pillar.healthNumbers.gapExpired` (F7) were signed on 12 Dec 2026 (F7 below), so Seima may translate them now.
    - **Approved English (Dr. Fatima, 1 Dec 2026), ready for Seima:** `scoreInfo.smokeFreeQuit` (new, K5 condition, inventory 585) and `pillar.smokeFree.pointsFromQuit` (changed, inventory 523). Both were superseded by F10 (same day) and `smokeFreeQuit` again on 2 Dec 2026; the current English is in sections 11 and 14.3.
    - **Ruled (Dr. Fatima, 1 Dec 2026), ready for Seima and Sulaman:** `pillar.smokeFree.risesEachYear` (inventory 517) "Your points go up at 1, 5 and 15 years after quitting. Nothing else to add here." and `pillar.smokeFree.why` (inventory 538) "Being smoke-free is the habit most strongly linked to a longer, healthier life. After quitting, the points go up at 1, 5 and 15 years." Not "over the years": this line is shown to everyone who quit, including people who quit 15 or more years ago, whose points no longer rise. The key name stays `risesEachYear` (renaming costs more than it saves); the text is what counts. The AZ and JA drafts say "hər il" / 「毎年」 and must be redrafted. HW: the 1, 5 and 15 follow the `smokeFree` config bands.
    - **Decision 54, approved (F10), then changed and re-signed by Dr. Fatima on 2 Dec 2026, ready for Seima:** `pillar.smokeFree.quitDayOne` "Day 1 of your quit plan. Your Smoke-free points start on day 2, from {time}." and `pillar.smokeFree.pointsStartTomorrow` "Points start on day 2 of your quit plan, from {time}." (section 11; `{time}` = check-in day start via `Intl`). Redo the AZ and JA from #110, which said "tomorrow". `pillar.smokeFree.pointsFromQuit` and `scoreInfo.smokeFreeQuit` as in sections 11 and 14.3, including the new third sentence of `smokeFreeQuit` (pre-approved, 2 Dec 2026).
@@ -837,7 +837,7 @@ Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://are
 | F4 | **Mood:** no mood history on area detail (only counts and practice days); and the Mood source is a depression study (Cuijpers 2014). Is that citation acceptable on the sources list, or should Mood cite a wellbeing study instead? | Dr. Fatima, before release |
 | F5 | **Resolved (Dr. Fatima, 1 Dec 2026).** Agreed. Never "safe", "within limits" or "moderate drinking"; the weekly number is "the score's weekly line". Section 9.7 | — |
 | F6 | **Resolved (Dr. Fatima, 1 Dec 2026).** Agreed: no personal data on area detail with consent off. Home's Today Sleep and Steps rows are hidden too ([score display rules H1](score-display-rules.md#priority-table)). Sections 2.1, 22 test 24 | — |
-| F7 | **Health numbers:** the "Not sure" helper "Ask your doctor what your target is." and the expired line "Last added {month year}. Add a reading from the last 12 months." (English changed 1 Dec 2026 from "from this year", Seima) | Dr. Fatima, before release |
+| F7 | **Resolved (Dr. Fatima, 12 Dec 2026; [F7 ruling 11.4](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)).** Signed as written: `pillar.healthNumbers.askDoctor` "Ask your doctor what your target is." and `pillar.healthNumbers.gapExpired` "Last added {monthYear}. Add a reading from the last 12 months." Seima may translate | — |
 | F8 | **Resolved (Dr. Fatima, 1 Dec 2026).** Home lines "Your answer: someone smokes inside your home" / "Your answer: no one smokes inside your home"; focus idea "Talk with the people you live with about smoking outside" (tap, target 1 day, so it works with focus-day counting). Section 11 | — |
 | F9 | **The 11 why lines** in section 12 | Dr. Fatima, before release |
 | F10 | **Resolved (Dr. Fatima, 1 Dec 2026; day-1 lines re-signed 2 Dec 2026).** `quitDayOne` and `pointsStartTomorrow` now name day 2 and `{time}` instead of "tomorrow"; `scoreInfo.smokeFreeQuit` gains the 3-of-7 sentence, the condition for `pointsPaused`; placed as its last sentence with test ID `scoreInfo.screen.smokeFreeQuit` (round 22). Sections 11, 14.3 | Dr. Fatima (AZ/JA check of the third sentence) |

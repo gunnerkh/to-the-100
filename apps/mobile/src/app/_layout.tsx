@@ -126,6 +126,7 @@ const RootLayout = () => {
                       <Stack.Screen name="health-consent" options={{ presentation: 'fullScreenModal' }} />
                       {/* Sign out from Me, and "This phone has data from another account" (architecture 5.3.3). */}
                       <Stack.Screen name="sign-out" options={{ presentation: 'fullScreenModal' }} />
+                      <Stack.Screen name="sign-in" options={{ presentation: 'fullScreenModal' }} />
                       <Stack.Screen name="account-mismatch" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
                       {/* Pushed screens without the tab bar (weekly review section 3). Back is handled inside, step by
                           step, so the edge swipe is off rather than leaving the whole review. */}

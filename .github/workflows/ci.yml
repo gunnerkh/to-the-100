@@ -76,3 +76,69 @@ jobs:
       - name: Stop local database
         if: always()
         run: supabase stop --no-backup
+
+  # RF-97: the edge-function tests (deno check, lint and test of supabase/functions, fake AI vendor, no database,
+  # no keys). Deno is pinned here; "Typecheck and test" has no Deno, so its `pnpm test` still prints SKIPPED for them.
+  # REQUIRE_DENO=1 turns that skip into a failure, so this job can never pass without running them.
+  edge-functions:
+    name: Edge function tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Third-party action pinned to a commit; the Deno version is pinned too.
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: 2.9.8
+
+      - name: Edge function check, lint and tests
+        run: bash apps/backend/scripts/test-functions.sh
+        env:
+          REQUIRE_DENO: '1'
+
+  # RF-25: the real phone-to-server tests (two phones on one account, the AI client against the edge functions with
+  # the fake vendor). They are skipped in `pnpm test` because they need the full local stack. Keys are the local
+  # stack's own development keys, read from `supabase status` by the scripts; no secrets or remote project.
+  integration:
+    name: Sync and AI integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+
+      # Database, Auth, PostgREST and the gateway are needed; the services below are not.
+      - name: Start the local stack
+        working-directory: apps/backend
+        run: supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,supavisor,postgres-meta
+
+      - name: Sync integration tests (two phones)
+        working-directory: apps/mobile
+        run: pnpm test:sync-integration --ci
+        env:
+          REQUIRE_STACK: '1'
+
+      - name: AI integration tests (fake vendor)
+        working-directory: apps/mobile
+        run: pnpm test:ai-integration --ci
+        env:
+          REQUIRE_STACK: '1'
+
+      - name: Stop the local stack
+        if: always()
+        working-directory: apps/backend
+        run: supabase stop --no-backup

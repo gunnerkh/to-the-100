@@ -11,6 +11,7 @@ import type {
   WeeklyReviewStateRepository,
 } from '@tothe100/platform-storage'
 import { addDays } from './checkInAnswers'
+import type { ProductEventName } from './sync'
 import { typicalDayOptions, type TypicalDay } from './consts'
 import { parseLocalState, type ReviewLocalState } from './weeklyReview'
 
@@ -36,6 +37,9 @@ export type WeeklyReviewStore = {
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
   // Sync wrote weekly answers, periodic answers or focus from another phone. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
+  // "Delete my health information" ran, here or followed from another phone. The first load listens, so a load that was
+  // already running never writes the onboarding answers back (MF-20). Returns an unsubscribe function.
+  onHealthErased?: (listener: () => void) => () => void
 }
 
 export type WeeklyReviewRepositories = {
@@ -50,7 +54,10 @@ export type WeeklyReviewStoreDependencies = {
   newId: () => string
   deviceId?: string
   onSaved?: () => void
+  // A product event after a successful write (RF-22): `weekly_review_completed` when the review is marked done.
+  onEvent?: (name: ProductEventName) => void
   onExternalChange?: WeeklyReviewStore['onExternalChange']
+  onHealthErased?: WeeklyReviewStore['onHealthErased']
 }
 
 const stateKey = 'review'
@@ -64,7 +71,7 @@ const isTypicalDay = (value: string | null): value is TypicalDay => typicalDayOp
 
 export const createWeeklyReviewStore = (
   { weeklyAnswers, periodicAnswers, focus, state }: WeeklyReviewRepositories,
-  { now, newId, deviceId, onSaved, onExternalChange }: WeeklyReviewStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased }: WeeklyReviewStoreDependencies,
 ): WeeklyReviewStore => {
   const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
   const andNotify = async (write: Promise<void>) => {
@@ -83,11 +90,15 @@ export const createWeeklyReviewStore = (
       return { weeks, periodic, focus: focusRows, state: parseLocalState(stored), typicalDay: isTypicalDay(typicalDay) ? typicalDay : null }
     },
     saveWeeklyAnswers: (weekStart, answers) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options())),
-    markCompleted: (weekStart) => andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), options())),
+    markCompleted: async (weekStart) => {
+      await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), options()))
+      onEvent?.('weekly_review_completed')
+    },
     savePeriodic: (answer) => andNotify(periodicAnswers.saveAnswer(answer, options())),
     saveFocus: (input) => andNotify(focus.saveFocus(input, options())),
     saveState: (next) => state.set(stateKey, JSON.stringify(next), now().toISOString()),
     setTypicalDay: (typicalDay) => state.setTypicalDay(typicalDay, now().toISOString()),
     onExternalChange,
+    onHealthErased,
   }
 }

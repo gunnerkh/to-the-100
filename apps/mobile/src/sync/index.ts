@@ -5,11 +5,14 @@ export {
   createAppSync,
   healthEraseSyncTables,
   HealthErasePendingError,
+  countHeldOnboardingCopies,
   localOnlyRecordTables,
   mealLogSyncTables,
   onAnyTableChanged,
   parkedEventName,
   parkedEvents,
+  productEventNames,
+  profileSyncTables,
   quitPlanSyncTables,
   readBoundOwner,
   readSyncedProvider,
@@ -17,7 +20,17 @@ export {
   unparkAfterUpdate,
   weeklyReviewSyncTables,
 } from './appSync'
-export type { AccountBinding, AccountDeletionDeps, AppDeletionReceipts, AppSync, AppSyncBackend, AppSyncDependencies, ExportSources, SignOutCheck } from './appSync'
+export type {
+  AccountBinding,
+  AccountDeletionDeps,
+  AppDeletionReceipts,
+  AppSync,
+  AppSyncBackend,
+  AppSyncDependencies,
+  ExportSources,
+  ProductEventName,
+  SignOutCheck,
+} from './appSync'
 export {
   appLockSettingKey,
   deletedNoticeKey,

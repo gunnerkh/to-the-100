@@ -2,9 +2,10 @@ import { strengthDaysForOnboardingAnswer, checkInDayFor } from '@tothe100/core-s
 import type { FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { dateKey } from '../checkInAnswers'
-import type { TypicalDay } from '../consts'
+import { focusIdeaById, type TypicalDay } from '../consts'
+import { focusSlotFor } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
-import { emptyLocalState, onboardingStrengthWeekStart, type ReviewLocalState } from '../weeklyReview'
+import { emptyLocalState, isOnboardingFocusDue, onboardingStrengthWeekStart, type ReviewLocalState } from '../weeklyReview'
 import type { WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
@@ -83,6 +84,7 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   const hasConsent = canCalculateScore(healthConsent)
   const onboardingStrength = answers.baseline.strengthDays
   const reviewDay = answers.rhythm.reviewDay
+  const onboardingFocusAction = answers.focusAction
 
   const setAll = useCallback((next: WeeklyReviewSnapshot) => {
     dataRef.current = next
@@ -92,22 +94,51 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
   useEffect(() => {
     if (!isReadyToLoad) return undefined
     let isActive = true
+    // MF-20: health erases heard during this load. The onboarding answers this load holds are from before an erase
+    // (the erase clears them and the next load decides again), so after one this load writes nothing.
+    let erases = 0
+    let unsubscribeErase: (() => void) | undefined
     setStatus('loading')
     const load = async () => {
       try {
         const store = await openStore()
+        if (!isActive) return
+        unsubscribeErase = store.onHealthErased?.(() => {
+          erases += 1
+        })
+        const mayWrite = () => isActive && erases === 0
+        const write = async (save: () => Promise<void>) => {
+          if (mayWrite()) await save()
+        }
         const today = checkInDayFor(services.now())
-        let snapshot = await store.load(today)
+        let erasesRead = erases
+        const read = async () => {
+          erasesRead = erases
+          return store.load(today)
+        }
+        let snapshot = await read()
         // H2: the onboarding strength answer counts as one answered week, stored once (health consent only).
         const onboardingDay = completedAt ? dateKey(new Date(completedAt)) : null
-        if (hasConsent && onboardingDay && !snapshot.state.onboardingStrengthWritten && onboardingStrength && onboardingStrength !== 'notSure') {
+        if (mayWrite() && hasConsent && onboardingDay && !snapshot.state.onboardingStrengthWritten && onboardingStrength && onboardingStrength !== 'notSure') {
           const weekStart = onboardingStrengthWeekStart(onboardingDay, reviewDay)
           if (!snapshot.weeks.some((week) => week.weekStart === weekStart && week.strengthDays !== null)) {
-            await store.saveWeeklyAnswers(weekStart, { strengthDays: strengthDaysForOnboardingAnswer(onboardingStrength) })
+            await write(() => store.saveWeeklyAnswers(weekStart, { strengthDays: strengthDaysForOnboardingAnswer(onboardingStrength) }))
           }
-          await store.saveState({ ...snapshot.state, onboardingStrengthWritten: true })
-          snapshot = await store.load(today)
+          await write(() => store.saveState({ ...snapshot.state, onboardingStrengthWritten: true }))
+          snapshot = await read()
         }
+        // RF-33: "Make it my focus" on screen 8 becomes a real focus row, once, the same way area detail saves one.
+        const onboardingIdea = onboardingFocusAction ? focusIdeaById(onboardingFocusAction) : undefined
+        if (mayWrite() && onboardingDay && onboardingIdea && !snapshot.state.onboardingFocusWritten) {
+          if (isOnboardingFocusDue(snapshot.focus, today, onboardingDay)) {
+            const { weekStart, countsFrom } = focusSlotFor(snapshot.focus, today)
+            await write(() => store.saveFocus({ weekStart, pillar: onboardingIdea.pillar, action: onboardingIdea.id, progressDays: 0, dismissedPillars: [], countsFrom }))
+          }
+          await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }))
+          snapshot = await read()
+        }
+        // An erase after the last read: read again, so the rows it removed are never shown.
+        while (isActive && erasesRead !== erases) snapshot = await read()
         if (!isActive) return
         storeRef.current = store
         setAll(snapshot)
@@ -121,8 +152,9 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
     void load()
     return () => {
       isActive = false
+      unsubscribeErase?.()
     }
-  }, [isReadyToLoad, openStore, services, attempt, setAll, hasConsent, completedAt, onboardingStrength, reviewDay])
+  }, [isReadyToLoad, openStore, services, attempt, setAll, hasConsent, completedAt, onboardingStrength, reviewDay, onboardingFocusAction])
 
   // Sync pulled weekly answers, periodic answers or focus from another phone: the review and Home's focus card
   // reload quietly, after any answer still being saved here.

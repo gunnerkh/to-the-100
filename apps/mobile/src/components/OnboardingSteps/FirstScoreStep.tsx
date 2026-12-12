@@ -1,11 +1,13 @@
-import type { PillarId, ScoreResult } from '@tothe100/core-scoring'
+import type { ScoreResult } from '@tothe100/core-scoring'
+import { useRouter } from 'expo-router'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { baselineDays, levelLabelKeys, pillarLabelKeys, radius, spacing, typography } from '../../consts'
-import { useFirstScore, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
+import { baselineDays, levelLabelKeys, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
 import { knownLines, missingAreasForNumber, type KnownLine } from '../../firstScore'
-import { AppText, OnboardingScreen, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { useFirstScore, useOnboarding, useOnboardingNavigation, useThemeColors } from '../../hooks'
+import { lateConsentParam, stepPaths } from '../../onboardingFlow'
+import { AppText, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 
 const ringSize = 120
 
@@ -82,7 +84,7 @@ const knownLineText = (t: TFunction, line: KnownLine): string => {
     : t('onboarding.firstScore.knownLevel', { area, level: t(levelLabelKeys[line.level]) })
 }
 
-type RevealProps = { result: ScoreResult; firstStep: PillarId | null }
+type RevealProps = { result: ScoreResult; firstStep: FocusIdea | null }
 
 const Reveal = ({ result, firstStep }: RevealProps) => {
   const { t } = useTranslation()
@@ -102,8 +104,8 @@ const Reveal = ({ result, firstStep }: RevealProps) => {
       {firstStep ? (
         <View style={styles.section} testID="onboarding.firstScore.firstStep">
           <AppText variant="question">{t('onboarding.firstScore.firstStepTitle')}</AppText>
-          {/* TODO(Halimat, Dr. Fatima): the action text comes from core-content, which is not built; the area name stands in. */}
-          <AppText>{t(pillarLabelKeys[firstStep])}</AppText>
+          {/* The idea area detail would offer first, so Home shows what was chosen here (RF-33). */}
+          <AppText>{t(firstStep.labelKey)}</AppText>
         </View>
       ) : null}
     </>
@@ -113,18 +115,34 @@ const Reveal = ({ result, firstStep }: RevealProps) => {
 // Screen 8, part 2: the first score and one first step. No trend, no "higher/lower" (score display rules row 1).
 export const FirstScoreStep = () => {
   const { t } = useTranslation()
-  const { update } = useOnboarding()
+  const { update, goToStep } = useOnboarding()
+  const router = useRouter()
   const { goNext } = useOnboardingNavigation('firstScore')
   const state = useFirstScore()
   const firstStep = state.status === 'ready' ? state.firstStep : null
 
-  const chooseFocus = (focusPillar: PillarId | null) => {
-    update((current) => ({ ...current, focusPillar }))
+  // "Make it my focus" keeps the idea; the weekly review store saves it as a real focus row once onboarding is
+  // finished, so Home and focus detail show the idea, as after area detail (RF-33).
+  const chooseFocus = (idea: FocusIdea | null) => {
+    update((current) => ({ ...current, focusPillar: idea?.pillar ?? null, focusAction: idea?.id ?? null }))
     goNext()
   }
 
+  // T8: screen 3 again, in its "late consent" mode. A "yes" goes on to screens 5-7, then back here with a score.
+  const turnOnHealthData = () => {
+    goToStep('consent')
+    router.push({ pathname: stepPaths.consent, params: lateConsentParam })
+  }
+
+  const noConsentFooter = (
+    <>
+      <PrimaryButton label={t('onboarding.firstScore.turnOnHealth')} onPress={turnOnHealthData} testID="onboarding.firstScore.turnOnHealth" />
+      <SecondaryButton label={t('common.notNow')} onPress={() => chooseFocus(null)} testID="onboarding.firstScore.notNow" />
+    </>
+  )
+
   const footer =
-    firstStep !== null ? (
+    state.status === 'noConsent' ? noConsentFooter : firstStep !== null ? (
       <>
         <PrimaryButton
           label={t('common.makeItMyFocus')}
@@ -142,9 +160,19 @@ export const FirstScoreStep = () => {
     )
 
   return (
-    <OnboardingScreen step="firstScore" testID="onboarding.firstScore" footer={state.status === 'loading' ? null : footer}>
+    <OnboardingScreen
+      step="firstScore"
+      testID="onboarding.firstScore"
+      title={state.status === 'noConsent' ? t('onboarding.firstScore.noConsentTitle') : undefined}
+      footer={state.status === 'loading' ? null : footer}
+    >
       {state.status === 'loading' ? <StatusMessage text={t('onboarding.firstScore.loading')} /> : null}
-      {state.status === 'noConsent' ? <StatusMessage text={t('onboarding.firstScore.noConsentBody')} testID="onboarding.firstScore.state.noConsent" /> : null}
+      {/* T8: no ring, no number, no "X of 11", no first step: nothing is measured without consent. */}
+      {state.status === 'noConsent' ? (
+        <View testID="onboarding.firstScore.state.noConsent">
+          <AppText>{t('onboarding.firstScore.noConsentBody')}</AppText>
+        </View>
+      ) : null}
       {state.status === 'ready' ? <Reveal result={state.result} firstStep={firstStep} /> : null}
     </OnboardingScreen>
   )

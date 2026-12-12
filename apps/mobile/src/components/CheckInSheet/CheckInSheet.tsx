@@ -1,4 +1,4 @@
-import { createRef, useMemo, useRef, useState, type RefObject } from 'react'
+import { createRef, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, findNodeHandle, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -17,6 +17,9 @@ export type CheckInSheetProps = {
   onNeedHelp: () => void
   // Snap or say from the Food card ("choose") or the Drinks card microphone ("voice").
   onSnapOrSay?: (mode: 'choose' | 'voice') => void
+  // Goes up by one for each "Choose foods instead" on Snap or say (MF-13): the sheet lands on the Food card, the one
+  // the plan shows (yesterday's before 12:00 while it is still open, otherwise today's). Answers are untouched.
+  focusFoodRequest?: number
 }
 
 const formatDay = (language: string, day: string) =>
@@ -52,7 +55,7 @@ export const CheckInSheet = (props: CheckInSheetProps) => {
   )
 }
 
-const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetProps) => {
+const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodRequest = 0 }: CheckInSheetProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
@@ -63,6 +66,8 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
   // Made once when the sheet opens: answers go to the day each card showed, even across 04:00 or 12:00.
   const [plan] = useState<CheckInPlan>(() => checkIn.planNow())
   const [wasDoneAtOpen] = useState(checkIn.isDone)
+  // On the onboarding day screen 8's answers are already in place and can be changed (4.3, MF-15).
+  const [hadOnboardingAnswersAtOpen] = useState(() => plan.isOnboardingDay && answeredCount(plan, checkIn.answersFor) > 0)
   const [showsNothingAnswered, setShowsNothingAnswered] = useState(false)
   const [footerHeight, setFooterHeight] = useState(0)
   const scrollRef = useRef<ScrollViewInstance | null>(null)
@@ -87,6 +92,34 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
     const top = cardTops.current[next]
     if (top !== undefined) scrollRef.current?.scrollTo({ y: top, animated: !isReducedMotion })
   }
+
+  // MF-13: land on the Food card. Its top may not be known yet (the sheet just opened), so the request waits for the
+  // card's layout. A jump, not an animation: the user asked to be there. With a screen reader, focus goes to its title.
+  const foodIndex = plan.cards.findIndex((planned) => planned.card === 'food')
+  const isFoodFocusPending = useRef(false)
+  const showFoodCard = () => {
+    if (!isFoodFocusPending.current) return
+    if (foodIndex < 0) {
+      isFoodFocusPending.current = false
+      return
+    }
+    if (isScreenReaderOn) {
+      const ref = headerRefs[foodIndex]
+      if (ref) focusOn(ref)
+      isFoodFocusPending.current = false
+      return
+    }
+    const top = cardTops.current[foodIndex]
+    if (top === undefined) return
+    scrollRef.current?.scrollTo({ y: top, animated: false })
+    isFoodFocusPending.current = false
+  }
+  useEffect(() => {
+    if (focusFoodRequest <= 0) return
+    isFoodFocusPending.current = true
+    showFoodCard()
+    // Only a new request starts this; showFoodCard reads the latest refs.
+  }, [focusFoodRequest])
 
   const onDone = async () => {
     try {
@@ -114,6 +147,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
       dayTag: planned.isYesterday ? t('checkIn.dayTag.yesterday', { date: formatDay(i18n.language, planned.day) }) : undefined,
       onLayout: (event) => {
         cardTops.current[index] = event.nativeEvent.layout.y
+        if (index === foodIndex) showFoodCard()
       },
       headerRef: headerRefs[index],
       onSnapOrSay,
@@ -132,7 +166,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay }: CheckInSheetP
     }
   }
 
-  const editHint = !wasDoneAtOpen
+  const editHint = !wasDoneAtOpen && !hadOnboardingAnswersAtOpen
     ? null
     : plan.isMorning
       ? t('checkIn.editHintMorning', { time: clockTimeLabel(i18n.language, scoringConfigV1.checkIn.morningUntil) })

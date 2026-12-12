@@ -497,7 +497,8 @@ export const ja: TranslationResource = {
       stepsDays: '7日中{count}日、{steps}歩以上',
       alcoholFreeDays: '今週お酒を飲まなかった日：{count, plural, other {#日}}',
       vegetableDays: '野菜を食べた日：{count, plural, other {#日}}',
-      sleepNights: '7〜9時間眠れた夜：{count, plural, other {#日}}',
+      // RF-58: nights take 「晩」, as `pillar.sleep.duration.status` 「1晩平均」
+      sleepNights: '7〜9時間眠れた夜：{count, plural, other {#晩}}',
       checkInDays: '今日のチェックをした日：{count, plural, other {#日}}',
     },
     typicalDay: {
@@ -599,18 +600,21 @@ export const ja: TranslationResource = {
       title: '来週の目標',
       ideasFor: '{area}のアイデア',
       keep: '今週の目標を続ける',
-      otherArea: 'ほかの分野を選ぶ',
+      // G04 (RF-58): area is 「項目」, never 「分野」
+      otherArea: 'ほかの項目を選ぶ',
       save: '保存して終了',
       saveFocus: '保存',
-      changeTitle: '今週の目標を変更',
-      changeTitleNext: '来週の目標を変更',
-      changeHelper: '新しい目標は今日から始まります。すでに記録した日はそのまま残ります。',
+      // Batch 8 rows 31-33
+      changeTitle: '今週の目標を変更する',
+      changeTitleNext: '来週の目標を変更する',
+      changeHelper: '新しい目標は今日から始まります。すでに数えた日は、そのまま残ります。',
       changeHelperTomorrow: '新しい目標は明日から始まります。',
       savedToast: { sat: '1週間を保存しました。来週の土曜日にまた。', sun: '1週間を保存しました。来週の日曜日にまた。', mon: '1週間を保存しました。来週の月曜日にまた。' },
     },
     areaPicker: {
-      title: '分野を選ぶ',
-      helper: 'データのある分野だけが表示されます。ホームから追加できます。',
+      // G04 (RF-58)
+      title: '項目を選ぶ',
+      helper: 'データのある項目だけが表示されます。ホームから追加できます。',
     },
     edit: {
       open: '回答を変更',
@@ -629,35 +633,40 @@ export const ja: TranslationResource = {
       cigarettes: '先週は1日に何本くらい吸いましたか？',
     },
   },
-  // NEEDS NATIVE REVIEW: Sulaman's drafts for focus detail (round 26), for Seima after Dr. Fatima's EN sign-off.
+  // Seima's batch 8 rows 10-29 (applied 6 Dec 2026, RF-46). NEEDS NATIVE REVIEW; row 21 (`howSteps`) also needs Dr.
+  // Fatima's JA check. One verb for "counted" (G113: 数える, as `pillar.changeFocus.body`), one for Undo (G114: 元に戻す,
+  // as snap confirm).
   focusDetail: {
-    doneToday: '今日できた',
-    doneYesterday: '昨日できた',
-    countedToday: '今日の分を記録しました',
-    countedTodaySteps: '歩数から今日の分を記録しました',
-    countedYesterday: '昨日の分を記録しました',
-    undo: '取り消す',
-    undoTodayA11y: '今日の分を取り消す',
-    undoYesterdayA11y: '昨日の分を取り消す',
-    announceCounted: '記録しました。{progress}',
-    announceUndone: '取り消しました。{progress}',
-    howTap: 'できた日は「今日できた」をタップしてください。',
-    howSteps: '{steps}歩以上の日は自動で記録されます。「今日できた」をタップしても記録できます。',
-    howOnce: 'できたら「今日できた」をタップしてください。',
+    doneToday: '今日やりました',
+    doneYesterday: '昨日やりました',
+    countedToday: '今日の分を数えました',
+    countedTodaySteps: '歩数から今日の分を数えました',
+    countedYesterday: '昨日の分を数えました',
+    undo: '元に戻す',
+    undoTodayA11y: '今日の分を元に戻す',
+    undoYesterdayA11y: '昨日の分を元に戻す',
+    announceCounted: '数えました。{progress}',
+    announceUndone: '元に戻しました。{progress}',
+    howTap: 'やった日は、「今日やりました」をタップしてください。',
+    howSteps: '{steps}歩以上歩いた日は、自動で数えます。「今日やりました」をタップすることもできます。',
+    howOnce: 'やったら、「今日やりました」をタップしてください。',
     until: '{date}まで',
-    daysCounted: '記録した日：{days}',
+    daysCounted: '数えた日：{days}',
     daySeparator: '、',
     headerA11y: '今週の目標、{area}。{action}。',
     saveError: '保存できませんでした。もう一度お試しください。',
-    loadError: '目標を読み込めませんでした。もう一度お試しください。',
+    loadError: '今週の目標を読み込めませんでした。もう一度お試しください。',
     nextSavedToast: '来週の目標：{action}',
+    // HW-UNCHECKED (RF-14): Sulaman's draft. The EN is Dr. Fatima's draft safety note, waiting for the physician
+    // advisor (advisor brief D4), so Seima hasn't translated it yet. Batch 9 priority 1.
     alcoholCaution: '毎日お酒を飲む場合は、完全にやめる前に医師か薬剤師に相談してください。',
   },
-  // NEEDS NATIVE REVIEW: focus library drafts (Sulaman).
+  // NEEDS NATIVE REVIEW: focus library drafts (Sulaman), batch 9 (RF-47). `activity.steps` and
+  // `alcohol.oneMoreFreeDay` are Seima's batch 8 rows 35-36 (applied 6 Dec 2026; need Dr. Fatima's JA check).
   focusIdea: {
     activity: {
       walkAfterDinner: '夕食後に10分歩く',
-      steps: '1日7,000歩以上',
+      steps: '1日7,000歩以上歩く',
       walkAfterLunch: '昼食後に20分歩く',
       moveEveryHour: '1時間ごとに数分立って体を動かす',
     },
@@ -682,7 +691,7 @@ export const ja: TranslationResource = {
       trySomething: 'クラブや教室、サークルに参加してみる',
     },
     alcohol: {
-      oneMoreFreeDay: 'お酒を飲まない日',
+      oneMoreFreeDay: 'お酒を飲まない日をつくる',
       smallerGlass: '小さめのグラスを選ぶ',
       waterBetween: 'お酒の合間に水を1杯',
     },
@@ -713,7 +722,7 @@ export const ja: TranslationResource = {
       tellSomeone: 'たばこを吸わないでいることを誰かに伝える',
     },
   },
-  // String inventory 7a (Seima's drafts, not native-approved). TODO(Seima) marks English left for translation.
+  // String inventory 7a (Seima's drafts, not native-approved).
   pillar: {
     detail: {
       nextStepTitle: '次の一歩',
@@ -1050,11 +1059,11 @@ export const ja: TranslationResource = {
     auto: {
       line: 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。',
       back: '記録に戻る',
-      // TODO(Seima): English left for translation (RF-07). Dr. Fatima signed the EN 6 Dec; Seima drafts JA from batch 8
-      // rows 6-7 (「記録」 becomes 「回答」, her call; need-help.md 4.3.1), then Dr. Fatima's HW check and native review.
-      // While these equal the English, the sheet shows line and back above instead (NeedHelpScreen autoText, RF-07).
-      lineAnswer: "If things feel very hard right now, you can talk to someone. Your answer will be here when you're ready.",
-      backAnswer: 'Back to my answer',
+      // RF-07 (Seima, 6 Dec 2026): EN signed by Dr. Fatima (review-sprint-rulings 1). Batch 8 rows 6-7: word for word
+      // `line` and `back` above with 「記録」 → 「回答」 (need-help 4.3.1; A3 asks the reviewer about 「回答」). NEEDS Dr.
+      // Fatima's HW check and native review.
+      lineAnswer: 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。回答はそのまま残っているので、いつでも戻れます。',
+      backAnswer: '回答に戻る',
     },
     emergency: {
       text: '身の危険が迫っているときは、{number}に電話してください。',
@@ -1270,7 +1279,9 @@ export const ja: TranslationResource = {
       knownFromSteps: '{area}：歩数から',
       firstStepTitle: '今週の最初の一歩',
       chooseLater: 'あとで選ぶ',
-      noConsentBody: 'スコアの計算には、健康情報の取り扱いへの同意が必要です。あとでマイページからオンにできます。',
+      noConsentTitle: '健康情報をオンにすると、スコアが表示されます',
+      noConsentBody: 'スコアの計算には、健康情報の取り扱いへの同意が必要です。いま同意することも、あとでマイページから同意することもできます。',
+      turnOnHealth: '健康情報をオンにする',
     },
     rhythm: {
       title: '毎日のリズム',
@@ -1388,6 +1399,12 @@ export const ja: TranslationResource = {
       title: 'To-the-100 ヘルスデータの確認',
       noDailyValues: '日ごとの値は含まれていません。',
     },
+  },
+  // The health-data consent screen's own button and tick-box line (MF-14), split from `aiConsent` with the same
+  // text, so either screen can change without the other. AZ and JA are the `aiConsent` translations.
+  healthConsent: {
+    tickBoxError: '続けるには、チェックを入れてください。',
+    agree: '同意して続ける',
   },
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words (the full-width colon stays with the lead). `agree` is the button named
@@ -1523,8 +1540,10 @@ export const ja: TranslationResource = {
         rowHelper: 'アカウントと設定は残ります。',
         title: '健康情報を削除しますか？',
         intro: 'この操作で、健康情報がこのスマートフォンから削除されます。アカウントは残るので、アプリはこれまでどおり使えます。',
-        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
-        introSignedIn: "This deletes your health information from this phone, your other phones and our servers. Your account stays, so you can keep using the app.",
+        // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's signed EN (#233). Needs her JA check, then a native and legal
+        // reader. 「お使いのほかのスマートフォン」 stays only while the health erase reaches other phones (F15 checklist 9).
+        introSignedIn:
+          'この操作で、健康情報がこのスマートフォン、お使いのほかのスマートフォン、当社のサーバーから削除されます。アカウントは残るので、アプリはこれまでどおり使えます。',
         deletedTitle: '削除されるもの',
         deleted: {
           answers: '今日のチェック、週のふりかえり、その他の質問への回答',
@@ -1539,7 +1558,7 @@ export const ja: TranslationResource = {
         keptTitle: '残るもの',
         kept: {
           account: 'アカウントと、ご利用中の有料プラン。削除しても、有料プランは解約されません。',
-          profile: '生まれた年、性別、身長、ふだんの1日。マイページで変更できます。',
+          profile: '生まれた年、性別、身長、ふだんの1日',
           settings: '設定、お知らせ、仲間',
           choices: '同意したことと、オフにしたことの記録。ご希望どおりに対応したことを示すために保管します。',
           healthApp: '{healthApp}のデータすべて。削除するのは、このアプリに取り込んだ分だけです。',
@@ -1553,15 +1572,18 @@ export const ja: TranslationResource = {
         cancel: 'キャンセル',
         confirmTitle: '健康情報を今すぐ削除しますか？',
         confirmBody: 'このスマートフォンからすぐに削除されます。この操作は取り消せません。',
-        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
-        confirmBodySignedIn: "It's deleted straight away. Backup copies are removed within 30 days. This can't be undone.",
+        // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's wording in compliance 3.3 item 8. Needs her JA check, then a
+        // native and legal reader. 「バックアップからも」 as in `deleteAccount.confirmBodySignedIn`.
+        confirmBodySignedIn: 'すぐに削除されます。バックアップからも、30日以内に削除されます。この操作は取り消せません。',
         confirm: '削除する',
         keep: '残しておく',
         working: '健康情報を削除しています…',
         doneTitle: '健康情報を削除しました',
         doneBody: 'アカウントと設定はそのまま残っています。いつでも、また記録をはじめられます。',
-        // TODO(Seima): English left for translation (RF-08); then a native and legal check.
-        doneServerPending: "Your health information is deleted from this phone. It will be deleted from our servers the next time this phone is online, and from backup copies within 30 days after that.",
+        // RF-08 (Seima, 6 Dec 2026): JA of Dr. Fatima's signed EN (#233). Needs her JA check, then a native and legal
+        // reader.
+        doneServerPending:
+          '健康情報をこのスマートフォンから削除しました。次にこのスマートフォンがインターネットにつながったときに、当社のサーバーから削除され、その後30日以内に、バックアップからも削除されます。',
         doneOffLine: 'スコアはオフのままです。マイページから、またオンにできます。',
         done: '完了',
         failedTitle: '健康情報は削除されませんでした',
@@ -1652,6 +1674,17 @@ export const ja: TranslationResource = {
   // No plural forms in JA: one `other` branch; 「その変更」 covers one and many.
   account: {
     signOutRow: 'ログアウト',
+    // RF-29, sign-in outside onboarding (Seima, 12 Dec 2026; batch 10 rows 1-3). JA of Halimat's English in
+    // other-screens section 7 (#271, Dr. Fatima approved). `signIn.body` follows the CHANGED English there ("…to your
+    // account, so you can also use it on another phone"), the same line en.ts now has (this PR).
+    // Row = `signOutRow`'s form and the screen title `onboarding.signIn.title`. 「アカウントに保存」 as `signOut.checking`,
+    // not 「バックアップ」 (that is our 30-day backups in `deleteAccount`). `unavailable` opens as
+    // `onboarding.signIn.unavailable`. Waiting for Dr. Fatima's JA check and native review.
+    signInRow: 'ログイン',
+    signIn: {
+      body: 'ログインすると、情報がアカウントに保存され、別のスマートフォンでも使えるようになります。',
+      unavailable: 'ログインはまだご利用いただけません。情報は、このスマートフォンにそのまま残ります。',
+    },
     signOut: {
       title: 'このスマートフォンでログアウトしますか？',
       body: 'アカウントの情報はすべて当社のサーバーに残り、もう一度ログインすると、このスマートフォンに戻ります。このスマートフォンからは情報が取り除かれ、アプリは最初の画面からはじまります。',
@@ -1674,9 +1707,22 @@ export const ja: TranslationResource = {
       stuckTitle: 'アカウントに届かない変更があります',
       stuckLine:
         '{count, plural, other {#件の変更}}を、アカウントに保存できませんでした。もう一度試しても解決しませんが、アプリを更新すると解決することがあります。今ログアウトすると、その変更はこのスマートフォンから削除されます。この操作は取り消せません。',
+      heldLine:
+        '一部の情報は、このスマートフォンにだけ保存されています。マイページの「スコアに使う健康情報」がオフになっているためです。今ログアウトすると、その情報はこのスマートフォンから削除されます。この操作は取り消せません。',
       retry: 'もう一度試す',
       confirm: 'それでもログアウトする',
       cancel: 'キャンセル',
+    },
+    // Sign-out with a health delete not yet on the server (F15 E2; Seima, 12 Dec 2026; batch 10 rows 4-5). JA of
+    // Dr. Fatima's English (#261), confirmed by Halimat (other-screens section 7). Button names match the buttons word
+    // for word: 「もう一度試す」 (`unsynced.retry`), 「健康情報を削除する」 (`deleteHealth.row`, G102; kept on one line).
+    // 「コピー」 = the server's copy (not 「控え」, the person's own export); 「入れ直す」 = reinstall. Second sentence =
+    // `unsynced.body`. Scrolls at 200%.
+    // HEALTH-ADJACENT (deletion, LEGAL until counsel): waiting for Dr. Fatima's JA check, then native and legal review.
+    erasePending: {
+      title: '健康情報が、まだアカウントに残っています',
+      body:
+        'このスマートフォンで健康情報を削除しましたが、その削除がまだ当社のサーバーに届いていないため、サーバーにはコピーが残っています。インターネット接続を確認してから、「もう一度試す」をタップしてください。今ログアウトすると、このスマートフォンで同じアカウントにもう一度ログインするまで、コピーは当社のサーバーに残ります。そのときは、スマートフォンに何も戻らないうちに、コピーが削除されます。ほかのスマートフォンでログインした場合や、アプリを入れ直してからログインした場合は、そこにコピーが戻ることがあります。コピーを削除するには、もう一度「健康情報を削除する」を使ってください。',
     },
     mismatch: {
       title: 'このスマートフォンに、別のアカウントの情報があります',
@@ -1706,11 +1752,12 @@ export const ja: TranslationResource = {
       doneNotice: '以前のアカウントの情報を、このスマートフォンから削除しました。',
     },
   },
-  // NEEDS NATIVE REVIEW, DRAFT: Sulaman's drafts of Halimat's reminder copy (PR #194), until Dr. Fatima's English
-  // sign-off and Seima's translations replace them.
+  // Seima's batch 8 rows 1-3 (applied 6 Dec 2026, RF-46). EN signed by Dr. Fatima, 4 Dec (self-harm-sheet rulings
+  // 5.1); she checks the JA before the batch goes out. NEEDS NATIVE REVIEW. Lock screen: neutral, at most 30
+  // characters, ends in 「。」. The weekly line avoids 「今週」: the review can come on a Monday.
   notifications: {
-    checkIn: { body: '準備ができたら、今日のチェックをどうぞ。' },
-    weeklyReview: { body: '今週をふりかえる準備ができました。' },
+    checkIn: { body: '今日のチェックは、いつでも始められます。' },
+    weeklyReview: { body: '週のふりかえりの準備ができました。' },
     channel: { reminders: 'お知らせ' },
   },
 }

@@ -22,7 +22,7 @@ These rules apply to every screen. The screen specs in this folder describe layo
 | [Family, quit mode and Me](other-screens.md) | Family tab, buddy invite, quit mode, Me |
 | [Paywall and plans](paywall.md) | Limit sheet, paywall, free month (the store's 1-month trial, decision 26), restore, family plan, subscription states in Me |
 | [Need help?](need-help.md) | Safety screen, entry points, automatic sheet on explicit self-harm language, crisis lines per market |
-| [Permission screens](permissions.md) | Apple Health, Health Connect and its rationale screen, camera, microphone, notifications; denied states; Me → Phone permissions |
+| [Permission screens](permissions.md) | Apple Health, Health Connect and its rationale screen, camera, notifications (no microphone: voice uses the keyboard's dictation); denied states; Me → Phone permissions |
 | [Notifications](notifications.md) | All notification types and copy |
 | [Score display rules](score-display-rules.md) | Which score-card line wins (baseline, building, review day, scoring update), and which Home state wins when several are true (consent off, offline, done, quit mode, large text, buddy view) |
 | [Wireframes](wireframes/README.md) | HTML wireframes of Home and onboarding, first-screen fit verdict; check-in, confirm sheet and weekly review ([check-in-and-review.html](wireframes/check-in-and-review.html)); paywall, Need help and permissions ([paywall-help-permissions.html](wireframes/paywall-help-permissions.html)); snap or say confirm screen ([snap-confirm.html](wireframes/snap-confirm.html)); Home with a score build frames ([home-score.html](wireframes/home-score.html)) |
@@ -51,6 +51,7 @@ Bottom tab bar, always visible on top-level screens:
 - Check-in is a **button on Home**, not a tab. It opens as a full-screen sheet.
 - Pillar detail, How your score works, Areas to add flows, and the weekly review open as pushed screens with a back button.
 - Badges on tabs: a dot on Family when a buddy has news. No numbers on tabs.
+- Status bar: on every screen and sheet, the strip behind the status bar is solid, in the screen's background colour (light or dark), with status-bar icons in the matching contrast. Content never draws behind the clock or icons; scrolled content is cut off at the bottom edge of the status bar. No divider, no blur.
 
 ## 3. Components
 

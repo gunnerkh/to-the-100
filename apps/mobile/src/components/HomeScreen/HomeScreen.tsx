@@ -44,12 +44,9 @@ export const HomeScreen = ({ onOpen }: HomeScreenProps) => {
   const review = home.showReviewCard ? <ReviewCard onOpen={onOpen} isStarted={home.reviewStarted} /> : null
 
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        testID="tabs.home"
-        style={{ backgroundColor: themeColors.background }}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.screenPadding }]}
-      >
+    // The top inset is outside the scroll view: the status-bar strip stays solid and clear (design README 2, MF-22).
+    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="tabs.home" contentContainerStyle={styles.content}>
         <HomeHeader
           greeting={home.greeting}
           date={home.showDate ? formatHomeDate(home.now, i18n.language, services.region) : null}
@@ -81,6 +78,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.screenPadding,
+    paddingTop: spacing.screenPadding,
     paddingBottom: spacing.section * 2,
     gap: spacing.card,
   },

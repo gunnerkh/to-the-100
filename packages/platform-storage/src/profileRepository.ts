@@ -1,0 +1,298 @@
+import { isUuid, randomUuidSql } from './consts/uuid'
+import { createSyncedTable, queueRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
+import type { ProfileInput, ProfileRow, RecordChangeHook, SqlDatabase, WriteOptions } from './types'
+import type { RepositoryHooks } from './weeklyAnswersRepository'
+
+/**
+ * The profile (architecture 5.1; RF-21, RF-89): one live row, the local copy of the server's `public.profile`. Synced in
+ * `edit` mode with natural key `{}` (one live row per user, like `tobacco`). It syncs only under the health-data
+ * consent but is a `setting`, not health data: "Delete my health information" keeps the row and sets `wheelchair` back
+ * to null (healthErase.ts).
+ *
+ * Pull before copying, the tobacco rule (architecture 6.3, Hirao's #167 review), so a second phone or a reinstall gets
+ * the account's profile back instead of overwriting it with a fresh onboarding:
+ * - The onboarding answers (`OnboardingRepository.saveProfile`) are an untouched copy: stored on the phone, not queued,
+ *   and marked (`profileCopyPendingKey`). A row stored before profile sync (migration 15) is marked the same way.
+ * - A real write (`save`, the weekly review's typical day) on the held copy changes the row but keeps the hold and
+ *   queues nothing: its values are kept in `profileCopyEditedKey` as JSON `{ field: value }`, the latest value per field
+ *   (Hirao's ruling on #272). So a reinstalled phone never sends its whole copy over the account's profile.
+ * - `settleOnboardingCopy` runs after a complete pull of `profile`:
+ *   - no server row: the copy (edits included) is queued as an insert (`queued`);
+ *   - a server row and edits: only the edited values are applied to the server row, queued as an update under its id,
+ *     and the copy is dropped (`merged`; the app should push soon);
+ *   - a server row and no edits: the copy is dropped (`dropped`).
+ *   Every path drops both keys, in one transaction.
+ * - Any other real write (on a row that is not the held copy, or an onboarding answer on a pulled row) is queued at
+ *   once, last write wins.
+ */
+export const profileSyncTable = 'profile'
+
+/** `sync_state` key: the id of the untouched onboarding copy that waits for the first complete pull of `profile`. */
+export const profileCopyPendingKey = 'profile.copyPending'
+
+/**
+ * `sync_state` key: JSON `{ field: value }` of the real writes made on the held copy (field names of `ProfileFields`).
+ * Always cleared together with `profileCopyPendingKey`.
+ */
+export const profileCopyEditedKey = 'profile.copyEdited'
+
+export type SettleOnboardingCopyOutcome = 'queued' | 'merged' | 'dropped' | 'none'
+
+/** **null = not answered**, never "no". */
+export type ProfileFields = {
+  birthYear: number | null
+  sex: ProfileRow['sex']
+  heightCm: number | null
+  wheelchair: boolean | null
+  /** A stable id (`desk`, `onFeet`, ...), never translated text. Written by the weekly review. */
+  typicalDay: string | null
+  region: string | null
+  language: string | null
+  hideWeight: boolean
+}
+
+export type ProfileRecord = ProfileFields & {
+  id: string
+  updatedAt: string
+}
+
+/** The wire record (backend `profile`, camelCase; platform-sync's `ProfileSyncRecord` has the same shape). */
+export type ProfileRowSyncRecord = ProfileFields & {
+  id: string
+  updatedAt: string
+  deleted: boolean
+  deviceId: string | null
+}
+
+export type ProfileRepository = SyncedTable<ProfileRowSyncRecord> & {
+  /** The live row, or null when there is none yet. */
+  load: () => Promise<ProfileRecord | null>
+  /**
+   * A real write (an edit in Me): changes only the given fields of the live row, or creates it with `newId` (other
+   * fields unanswered). Queued for sync in the same transaction.
+   */
+  save: (changes: Partial<ProfileFields>, options: WriteOptions) => Promise<void>
+  /**
+   * After a complete pull of `profile`: `queued` (no server row, the copy goes up as an insert), `merged` (a server row;
+   * the edits made on the copy are applied to it and queued as an update: push soon), `dropped` (a server row and no
+   * edits; the copy and its outbox entry are gone) or `none` (no held copy).
+   */
+  settleOnboardingCopy: () => Promise<SettleOnboardingCopyOutcome>
+}
+
+const columnOf: Readonly<Record<keyof ProfileFields, string>> = {
+  birthYear: 'birth_year',
+  sex: 'sex',
+  heightCm: 'height_cm',
+  wheelchair: 'wheelchair',
+  typicalDay: 'typical_day',
+  region: 'region',
+  language: 'language',
+  hideWeight: 'hide_weight',
+}
+
+const fieldNames = Object.keys(columnOf) as (keyof ProfileFields)[]
+
+const selectColumns = `id, ${fieldNames.map((field) => columnOf[field]).join(', ')}, updated_at, deleted, device_id`
+
+const flagOrNull = (value: boolean | null) => (value === null ? null : value ? 1 : 0)
+
+const sqlValueOf = <K extends keyof ProfileFields>(field: K, value: ProfileFields[K]) => {
+  if (field === 'wheelchair') return flagOrNull(value as boolean | null)
+  if (field === 'hideWeight') return value ? 1 : 0
+  return value as string | number | null
+}
+
+const unanswered: ProfileFields = {
+  birthYear: null,
+  sex: null,
+  heightCm: null,
+  wheelchair: null,
+  typicalDay: null,
+  region: null,
+  language: null,
+  hideWeight: false,
+}
+
+const toFields = (row: ProfileRow): ProfileFields => ({
+  birthYear: row.birth_year,
+  sex: row.sex,
+  heightCm: row.height_cm,
+  wheelchair: row.wheelchair === null ? null : row.wheelchair === 1,
+  typicalDay: row.typical_day,
+  region: row.region,
+  language: row.language,
+  hideWeight: row.hide_weight === 1,
+})
+
+export const toProfileRowSyncRecord = (row: ProfileRow): ProfileRowSyncRecord => ({
+  id: row.id,
+  updatedAt: row.updated_at,
+  deleted: row.deleted === 1,
+  deviceId: row.device_id,
+  ...toFields(row),
+})
+
+const spec: SyncedTableSpec<ProfileRow, ProfileRowSyncRecord> = {
+  table: profileSyncTable,
+  selectColumns,
+  toSyncRecord: toProfileRowSyncRecord,
+  columns: fieldNames.map((field) => columnOf[field]),
+  values: (record) => fieldNames.map((field) => sqlValueOf(field, record[field])),
+  naturalKey: 'singleRow',
+}
+
+const liveProfileId = async (db: SqlDatabase): Promise<string | null> =>
+  (await db.getFirst<{ id: string }>('SELECT id FROM profile WHERE deleted = 0 LIMIT 1'))?.id ?? null
+
+const heldCopyId = async (db: SqlDatabase): Promise<string | null> =>
+  (await db.getFirst<{ value: string | null }>('SELECT value FROM sync_state WHERE key = ?', [profileCopyPendingKey]))?.value ?? null
+
+// The two keys always go together.
+const clearHeldCopy = (db: SqlDatabase) =>
+  db.run('DELETE FROM sync_state WHERE key IN (?, ?)', [profileCopyPendingKey, profileCopyEditedKey])
+
+const isProfileField = (name: string): name is keyof ProfileFields => (fieldNames as string[]).includes(name)
+
+const readCopyEdits = async (db: SqlDatabase): Promise<Partial<ProfileFields>> => {
+  const stored = (await db.getFirst<{ value: string | null }>('SELECT value FROM sync_state WHERE key = ?', [profileCopyEditedKey]))?.value
+  if (!stored) return {}
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(stored)
+  } catch {
+    return {}
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
+  return Object.fromEntries(Object.entries(parsed).filter(([name]) => isProfileField(name))) as Partial<ProfileFields>
+}
+
+const recordCopyEdits = async (db: SqlDatabase, changes: Partial<ProfileFields>) => {
+  const given = Object.fromEntries(fieldNames.filter((field) => changes[field] !== undefined).map((field) => [field, changes[field]]))
+  await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [
+    profileCopyEditedKey,
+    JSON.stringify({ ...(await readCopyEdits(db)), ...given }),
+  ])
+}
+
+const markHeldCopy = (db: SqlDatabase, id: string) =>
+  db.run('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [profileCopyPendingKey, id])
+
+const updateFields = (db: SqlDatabase, id: string, changes: Partial<ProfileFields>, updatedAt: string, deviceId?: string | null) => {
+  const fields = fieldNames.filter((field) => changes[field] !== undefined)
+  const assignments = [...fields.map((field) => `${columnOf[field]} = ?`), 'updated_at = ?', ...(deviceId === undefined ? [] : ['device_id = ?'])]
+  return db.run(`UPDATE profile SET ${assignments.join(', ')} WHERE id = ?`, [
+    ...fields.map((field) => sqlValueOf(field, changes[field] as ProfileFields[typeof field])),
+    updatedAt,
+    ...(deviceId === undefined ? [] : [deviceId]),
+    id,
+  ])
+}
+
+const insertRow = (db: SqlDatabase, id: string, fields: ProfileFields, updatedAt: string, deviceId: string | null) =>
+  db.run(
+    `INSERT INTO profile (id, ${fieldNames.map((field) => columnOf[field]).join(', ')}, updated_at, device_id)
+     VALUES (?, ${fieldNames.map(() => '?').join(', ')}, ?, ?)`,
+    [id, ...fieldNames.map((field) => sqlValueOf(field, fields[field])), updatedAt, deviceId],
+  )
+
+/**
+ * After a real write of `changes` to the live profile `id`, in the caller's transaction. On the held copy nothing is
+ * queued: the values are merged into `profileCopyEditedKey` and `settleOnboardingCopy` decides. Any other row is queued
+ * as an update. For the other writers in this package (the weekly review's typical day, onboarding), not exported from
+ * the package.
+ */
+export const queueProfileWrite = async (
+  transaction: SqlDatabase,
+  id: string,
+  changes: Partial<ProfileFields>,
+  onRecordChanged?: RecordChangeHook,
+) => {
+  const held = await heldCopyId(transaction)
+  if (held === id) {
+    await recordCopyEdits(transaction, changes)
+    return
+  }
+  // A mark for a row that is no longer live is stale.
+  if (held !== null) await clearHeldCopy(transaction)
+  await queueRow(transaction, spec, id, 'update', onRecordChanged)
+}
+
+/**
+ * The onboarding answers (birth year, sex, height, wheelchair, region, language, hide weight; never the typical day).
+ * No live row: a new held copy, not queued. The held copy: updated, still held. Any other live row (pulled from the
+ * account, or already queued): a real write, queued.
+ */
+export const saveOnboardingProfileIn = async (
+  transaction: SqlDatabase,
+  { id: givenId, ...answers }: ProfileInput,
+  updatedAt: string,
+  onRecordChanged?: RecordChangeHook,
+) => {
+  const liveId = await liveProfileId(transaction)
+  if (liveId !== null) {
+    await updateFields(transaction, liveId, answers, updatedAt)
+    // On the held copy an onboarding answer is part of the copy, not an edit: not recorded in `profileCopyEditedKey`.
+    if ((await heldCopyId(transaction)) !== liveId) await queueProfileWrite(transaction, liveId, answers, onRecordChanged)
+    return
+  }
+  // The server's id is a uuid: an old fixed id (`local-profile`) gets a random one.
+  const id = isUuid(givenId) ? givenId : ((await transaction.getFirst<{ id: string }>(`SELECT ${randomUuidSql} AS id`))?.id ?? givenId)
+  await insertRow(transaction, id, { ...unanswered, ...answers }, updatedAt, null)
+  await markHeldCopy(transaction, id)
+}
+
+export const createProfileRepository = (db: SqlDatabase, { onRecordChanged }: RepositoryHooks = {}): ProfileRepository => ({
+  ...createSyncedTable(db, spec),
+
+  load: async () => {
+    const row = await db.getFirst<ProfileRow>(`SELECT ${selectColumns} FROM profile WHERE deleted = 0 LIMIT 1`)
+    return row ? { id: row.id, updatedAt: row.updated_at, ...toFields(row) } : null
+  },
+
+  save: (changes, { updatedAt, newId, deviceId }) =>
+    db.transaction(async (transaction) => {
+      const liveId = await liveProfileId(transaction)
+      if (liveId !== null) {
+        await updateFields(transaction, liveId, changes, updatedAt, deviceId)
+        await queueProfileWrite(transaction, liveId, changes, onRecordChanged)
+        return
+      }
+      const id = newId()
+      await insertRow(transaction, id, { ...unanswered, ...changes }, updatedAt, deviceId ?? null)
+      await clearHeldCopy(transaction)
+      await queueRow(transaction, spec, id, 'insert', onRecordChanged)
+    }),
+
+  settleOnboardingCopy: () => {
+    let outcome: SettleOnboardingCopyOutcome = 'none'
+    return db
+      .transaction(async (transaction) => {
+        const copyId = await heldCopyId(transaction)
+        const edits = await readCopyEdits(transaction)
+        await clearHeldCopy(transaction)
+        if (copyId === null) return
+        const liveId = await liveProfileId(transaction)
+        if (liveId === copyId) {
+          await queueRow(transaction, spec, copyId, 'insert', onRecordChanged)
+          outcome = 'queued'
+          return
+        }
+        // A server row took the slot (the pull tombstoned the copy) or the copy is gone: nothing of the copy may go up,
+        // except the values the person really wrote on it, applied to the server row under its id.
+        const copy = await transaction.getFirst<{ updated_at: string }>('SELECT updated_at FROM profile WHERE id = ?', [copyId])
+        await transaction.run('DELETE FROM profile WHERE id = ? AND deleted = 1', [copyId])
+        await transaction.run("DELETE FROM sync_outbox WHERE table_name = 'profile' AND record_id = ?", [copyId])
+        if (liveId !== null && Object.keys(edits).length > 0) {
+          // The server stamps the time on push; the local time is provisional and never compared (architecture 5.3).
+          const updatedAt = copy?.updated_at ?? (await transaction.getFirst<{ updated_at: string }>('SELECT updated_at FROM profile WHERE id = ?', [liveId]))?.updated_at
+          await updateFields(transaction, liveId, edits, updatedAt ?? '')
+          await queueRow(transaction, spec, liveId, 'update', onRecordChanged)
+          outcome = 'merged'
+          return
+        }
+        outcome = 'dropped'
+      })
+      .then(() => outcome)
+  },
+})

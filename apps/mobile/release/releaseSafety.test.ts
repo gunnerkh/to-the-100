@@ -4,13 +4,17 @@ import { aiConsentStatusFor } from '../src/aiConsent'
 import { deviceAuthFor } from '../src/appLockFake'
 import { supportedLanguages } from '@tothe100/core-i18n'
 import { selfHarmListLanguages } from '@tothe100/core-self-harm-check'
-import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl } from '../src/consts'
+import { aiConsentPlaceholders, aiConsentText, crisisCountries, crisisLines, helplineDirectoryUrl, supportEmailFrom, supportEmailPlaceholder } from '../src/consts'
 import { isDebugSeedEnabled } from '../src/debugSeed'
 import { createDevClock, withDevClock } from '../src/devClock'
 import { helpContentFor } from '../src/needHelp'
+import { notBuiltTargets } from '../src/notBuiltTarget'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
 import { appVariantFrom } from './appIdentity'
+import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
+import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
+import { supportEmailReleaseProblem } from './supportEmailGate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
 // Runs in `pnpm test`, alone with `pnpm --filter @tothe100/mobile release:check`, and on EAS after install.
@@ -355,6 +359,47 @@ describe('self-harm phrase lists (need-help 4.2, architecture 7.5)', () => {
   })
 })
 
+// The deletion-claim gate (Dr. Fatima's review of #233, RF-08; other-screens 3, G3). EAS runs this file after install
+// with the profile's APP_VARIANT and EXPO_PUBLIC_SUPABASE_* values, so a hosted preview or production build fails here
+// until G3 has passed: the signed-in wording would otherwise claim deletions from servers and backups that aren't tested.
+describe('signed-in deletion wording needs G3 (RF-08)', () => {
+  it('this build is not a hosted preview or production build before G3', () => {
+    const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+    expect(deletionClaimReleaseProblem(appVariantFrom(process.env.APP_VARIANT), isHosted)).toBeNull()
+  })
+
+  it('G3 has not passed yet: only a PR with the G3 test record may change this', () => {
+    expect(g3Passed).toBe(false)
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('hosted %s build before G3: refused %s', (variant, isRefused) => {
+    expect(deletionClaimReleaseProblem(variant, true, false) !== null).toBe(isRefused)
+  })
+
+  it.each(['preview', 'production'] as const)('a phone-only %s build, or a hosted one after G3, may ship', (variant) => {
+    expect(deletionClaimReleaseProblem(variant, false, false)).toBeNull()
+    expect(deletionClaimReleaseProblem(variant, true, true)).toBeNull()
+  })
+
+  it('the refusal names the variant, the flag and the way out', () => {
+    expect(deletionClaimReleaseProblem('production', true, false)).toMatch(
+      /A production build with hosted sign-in .* G3 has not passed \(g3Passed is false .*\)\. Build without EXPO_PUBLIC_SUPABASE_URL, or pass G3 first\./,
+    )
+  })
+
+  it('hosted means both backend values are set, as the app reads them', () => {
+    expect(isHostedBuild('https://project.supabase.co', 'anon-key')).toBe(true)
+    expect(isHostedBuild('https://project.supabase.co', undefined)).toBe(false)
+    expect(isHostedBuild(undefined, 'anon-key')).toBe(false)
+    expect(isHostedBuild('', '')).toBe(false)
+  })
+})
+
 // Architecture 7.5 section 5: the matcher and its lists live only in the package, which the app imports by name. The
 // linter (boundaries, no deep imports) enforces the import; this keeps a second, drifting copy out of the app.
 describe('self-harm check boundary (architecture 7.5)', () => {
@@ -374,5 +419,82 @@ describe('self-harm check boundary (architecture 7.5)', () => {
 
   it('the automatic sheet uses the package matcher', () => {
     expect(read(join(srcRoot, 'hooks', 'useAutoHelpSheet.ts'))).toContain("import { hasSelfHarmLanguage } from '@tothe100/core-self-harm-check'")
+  })
+})
+
+// RF-31 (Sulaman S-05): "We'll delete it for you" and "Email us" offer the support address, so a build for anyone
+// outside the team needs a real one. EAS runs this file with the profile's APP_VARIANT and environment.
+describe('support email (RF-31)', () => {
+  it('a preview or production build refuses while the support address is empty or the placeholder', () => {
+    expect(supportEmailReleaseProblem(appVariantFrom(process.env.APP_VARIANT), process.env.EXPO_PUBLIC_SUPPORT_EMAIL)).toBeNull()
+  })
+
+  it.each([
+    ['local', undefined, false],
+    ['development', '', false],
+    ['preview', undefined, true],
+    ['preview', '   ', true],
+    ['production', '', true],
+    ['production', 'support@tothe100.invalid', true],
+    ['production', 'help@anything.invalid', true],
+    ['production', 'not an address', true],
+    ['production', 'support@', true],
+    ['preview', 'support@tothe100.app', false],
+    ['production', ' support@tothe100.app ', false],
+  ] as const)('%s build, address %j: refused %s', (variant, address, isRefused) => {
+    expect(supportEmailReleaseProblem(variant, address) !== null).toBe(isRefused)
+  })
+
+  // The gate trims the address, so the app must too: otherwise ' help@x.app ' passes the gate and ships with spaces.
+  it.each([
+    [' support@tothe100.app ', 'support@tothe100.app'],
+    ['support@tothe100.app\n', 'support@tothe100.app'],
+    ['   ', supportEmailPlaceholder],
+    ['', supportEmailPlaceholder],
+    [undefined, supportEmailPlaceholder],
+  ] as const)('the app offers address %j as %j', (configured, offered) => {
+    expect(supportEmailFrom(configured)).toBe(offered)
+  })
+})
+
+// RF-30 (Sulaman S-04, Halimat H-07): links that still open the "not built yet" stub. Every route to it goes through
+// `notBuiltHref`, so `notBuiltTargets` is the whole list; EAS runs this file with the profile's APP_VARIANT, so a preview
+// or production build fails while one is live and not on Kataoka's allowed list.
+describe('"not built yet" links (RF-30)', () => {
+  it('every route to the stub goes through notBuiltHref, so the list of live links is complete', () => {
+    const direct = shippedSources
+      .filter((path) => !path.endsWith('notBuiltTarget.ts'))
+      // Any string that starts with the route: '/not-built', '/not-built?target=x', 'not-built' or a template literal.
+      .filter((path) => /['"`]\/?not-built\b/.test(read(path)))
+      .map(shortPath)
+    expect(direct).toEqual([])
+  })
+
+  it('a preview or production build refuses while a stub link is live and not allowed', () => {
+    expect(notBuiltReleaseProblem(appVariantFrom(process.env.APP_VARIANT), notBuiltTargets)).toBeNull()
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('a live stub link, %s build: refused %s', (variant, isRefused) => {
+    expect(notBuiltReleaseProblem(variant, ['areasToAdd'], []) !== null).toBe(isRefused)
+  })
+
+  it('the refusal names the links that are not allowed, and only those', () => {
+    const refusal = notBuiltReleaseProblem('production', ['areasToAdd', 'paywall'], ['paywall'])
+    expect(refusal).toMatch(/: areasToAdd\./)
+    expect(refusal).not.toMatch(/paywall,/)
+  })
+
+  it('no live link, or every live link allowed: a release build may go', () => {
+    expect(notBuiltReleaseProblem('production', [], [])).toBeNull()
+    expect(notBuiltReleaseProblem('preview', ['paywall'], ['paywall'])).toBeNull()
+  })
+
+  it('the allowed list names only real stub links', () => {
+    expect(notBuiltAllowedInReleaseBuilds.filter((target) => !(notBuiltTargets as readonly string[]).includes(target))).toEqual([])
   })
 })

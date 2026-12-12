@@ -5,8 +5,9 @@ import type { NeedHelpServices } from '../components/NeedHelpScreen/types'
 import { consentMarketFor, consentVersionFor, healthConsentPurpose } from '../consts'
 import { emptyAnswers, type ConsentDecision, type OnboardingAnswers } from '../onboardingAnswers'
 import { withoutHealthAnswers, type OnboardingStep } from '../onboardingFlow'
-import { firstStep, type OnboardingSnapshot, type OnboardingStore } from '../onboardingStore'
+import { firstStep, withSyncedProfile, type LoadedOnboarding, type OnboardingSnapshot, type OnboardingStore, type SyncedProfile } from '../onboardingStore'
 import { logStorageFailure } from '../storageFailureLog'
+import type { ProductEventName } from '../sync'
 import { useExternalReload } from './useExternalReload'
 
 export type SignInProvider = 'apple' | 'google' | 'email'
@@ -32,6 +33,8 @@ export type OnboardingServices = {
   signIn: (provider: SignInProvider) => Promise<SignInResult>
   // null when this build has no backend: the email button then behaves like the other unavailable ones.
   emailSignIn: EmailSignIn | null
+  // False when this build has no backend: Home then shows no "Offline · will sync" note (MF-07). Left out: true.
+  hasBackend?: boolean
   // Whether a session is stored (any provider). Always false without a backend.
   isSignedIn: () => Promise<boolean>
   // True once after the start-up wipe finished an account deletion: onboarding screen 1 shows `deletedNotice`
@@ -42,6 +45,9 @@ export type OnboardingServices = {
   // Once after a sign-out (`signedOut`) or the account mismatch delete (`mismatchDone`): onboarding screen 1 shows that
   // notice (other-screens, "Sign out and the account mismatch screen"). Reading it clears it. Left out: never shown.
   takeWelcomeNotice?: () => Promise<'signedOut' | 'mismatchDone' | null>
+  // A product event (RF-22): the first score reveal sends `first_score_seen`, at most once per install, only with the
+  // product-improvement consent. Left out: nothing is recorded (tests).
+  recordProductEvent?: (name: ProductEventName) => void
 }
 
 export type OnboardingStatus = 'loading' | 'error' | 'ready'
@@ -76,6 +82,10 @@ export const useOnboarding = (): OnboardingContextValue => {
 }
 
 const initialSnapshot: OnboardingSnapshot = { answers: emptyAnswers, currentStep: firstStep, completed: false }
+
+// The synced profile row, or null without one (or when it cannot be read: the answers then stay as they are).
+const readSyncedProfile = async (store: OnboardingStore | null): Promise<SyncedProfile | null> =>
+  (await store?.loadProfile?.().catch(() => null)) ?? null
 
 // Loads the saved answers once, keeps them in memory, and writes every change to the store in order.
 export const useOnboardingState = (
@@ -171,11 +181,13 @@ export const useOnboardingState = (
     [commit, enqueueStrict, services.region],
   )
 
-  // Onboarding counts as done only once the profile and the finished state are both stored.
+  // Onboarding counts as done only once the profile and the finished state are both stored. From then on the synced
+  // profile row is what the screens show (RF-89): it may have kept the account's values for what was left unanswered.
   const complete = useCallback(async () => {
     const answers = snapshotRef.current.answers
     await enqueueStrict((store) => store.saveProfile(answers))
-    const finished = { ...snapshotRef.current, completed: true }
+    const synced = await readSyncedProfile(storeRef.current)
+    const finished = { ...snapshotRef.current, answers: withSyncedProfile(snapshotRef.current.answers, synced, true), completed: true }
     await enqueueStrict((store) => store.save(finished))
     snapshotRef.current = finished
     setSnapshot(finished)
@@ -183,9 +195,22 @@ export const useOnboardingState = (
   }, [enqueueStrict, services])
 
   // A health-data grant or withdrawal outside onboarding (Me, Snap or say, the consent screens, another phone): read
-  // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4).
-  const loadHealthConsent = useCallback((store: OnboardingStore) => store.loadHealthConsent(), [])
-  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHealthConsent, apply: setHealthConsent })
+  // the decision from the consents table again, so Home, the check-in and meal logs follow it at once (bug A4). A pull
+  // of the profile lays the synced profile over the answers the same way (RF-89). A health erase clears the stored
+  // onboarding health answers (tobacco, main focus, baseline, weight…): the answers are read again from the store too,
+  // so Home rescores at once (MF-21) and nothing writes the old answers back from memory (MF-20). Local writes are
+  // flushed first (useExternalReload), so the stored answers are never older than the ones on screen.
+  // `load` lays the synced profile over the stored answers already. Unchanged answers keep their object, so nothing
+  // downstream reloads for a consent change alone.
+  const loadExternal = useCallback(async (store: OnboardingStore) => store.load(), [])
+  const applyExternal = useCallback(({ healthConsent: consent, answers: stored }: LoadedOnboarding) => {
+    setHealthConsent(consent)
+    const current = snapshotRef.current
+    if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
+    snapshotRef.current = { ...current, answers: stored }
+    setSnapshot(snapshotRef.current)
+  }, [])
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadExternal, apply: applyExternal })
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 

@@ -37,6 +37,19 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   sync_state: 'syncInternal',
 }
 
+/**
+ * Product event names that show the person stored health data (server: private.event_names.reveals_health, RF-18).
+ * The erase drops them from the outbox, so a queued one is never sent after the erase (the server would refuse it with
+ * an old epoch anyway, RF-18 review). The app's names and the server's list are compared in a drift test.
+ */
+export const healthRevealingEventNames: readonly string[] = [
+  'first_score_seen',
+  'checkin_completed',
+  'weekly_review_completed',
+  'focus_day_counted',
+  'reading_saved',
+]
+
 export const localHealthTables: readonly string[] = Object.entries(localTableClasses)
   .filter(([, tableClass]) => tableClass === 'health')
   .map(([table]) => table)
@@ -53,16 +66,26 @@ export const healthEraseStateKeys = {
   vacuumPending: 'healthVacuumPending',
 } as const
 
+// Which rows of a health table the erase deletes, when not all of them: a WHERE clause. The typical day lives in `weekly_review_state` under `typicalDay` when no
+// profile row exists (weeklyReviewStateRepository.ts); it is profile data, and `kept.profile` promises it stays
+// (Dr. Fatima, #280). Everything else in that table (drafts, the review's local flags) is deleted.
+const healthTableEraseFilter: Readonly<Record<string, string>> = {
+  weekly_review_state: "key <> 'typicalDay'",
+}
+
 const cursorKeys = (table: string) => [`cursor.${table}`, `fullPull.${table}`]
 
 // The answers of onboarding that are health data (Dr. Fatima, 1 Dec 2026): reasons and "stay healthy for", main focus,
-// tobacco, alcohol, baseline answers, the first check-in, weight and wheelchair use. Birth year, sex, height, the
+// tobacco, alcohol, baseline answers, the first check-in, weight and wheelchair use. The main focus includes screen 8's
+// focus idea (`focusAction`, RF-33): left in place, the weekly review wrote the onboarding focus again on the next start
+// (MF-20). Birth year, sex, height, the
 // hide-weight flag, rhythm (check-in time, review day, app lock) and the Health connection choice stay.
 const clearOnboardingHealthAnswers = `UPDATE onboarding_state SET answers = json_set(answers,
     '$.reasons', json('[]'),
     '$.reasonOther', '',
     '$.mainFocus', NULL,
     '$.focusPillar', NULL,
+    '$.focusAction', NULL,
     '$.tobacco', json('{"status":null,"stoppedAgo":null,"products":[],"perDay":null,"wantsQuitPlan":null,"smokeAtHome":null}'),
     '$.alcohol', NULL,
     '$.baseline', json('{"vegDays":null,"closePeople":null,"strengthDays":null,"bloodPressure":null}'),
@@ -88,14 +111,28 @@ export type EraseHealthDataOptions = {
  */
 export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataOptions): Promise<void> => {
   await db.transaction(async (transaction) => {
-    for (const table of localHealthTables) await transaction.run(`DELETE FROM "${table}"`)
+    for (const table of localHealthTables) {
+      const filter = healthTableEraseFilter[table]
+      await transaction.run(`DELETE FROM "${table}"${filter ? ` WHERE ${filter}` : ''}`)
+    }
     const placeholders = localHealthTables.map(() => '?').join(', ')
     await transaction.run(`DELETE FROM sync_outbox WHERE table_name IN (${placeholders})`, [...localHealthTables])
+    const eventPlaceholders = healthRevealingEventNames.map(() => '?').join(', ')
+    await transaction.run(
+      `DELETE FROM sync_outbox WHERE table_name = 'events' AND json_extract(record, '$.name') IN (${eventPlaceholders})`,
+      [...healthRevealingEventNames],
+    )
     // The untouched tobacco copy's mark goes with the row (tobaccoRepository.ts).
     const keys = [...localHealthTables.flatMap(cursorKeys), 'tobacco.copyPending']
     await transaction.run(`DELETE FROM sync_state WHERE key IN (${keys.map(() => '?').join(', ')})`, keys)
     // Back to unanswered, never "No": Activity asks again before it scores steps.
     await transaction.run('UPDATE profile SET wheelchair = NULL WHERE wheelchair IS NOT NULL')
+    // A profile change still waiting to upload carries the old answer: it goes up without it (RF-89). Nothing new is
+    // queued: the server's erase clears the answer and stamps the row, so the other phones pull it (#249).
+    await transaction.run("UPDATE sync_outbox SET record = json_set(record, '$.wheelchair', NULL) WHERE table_name = 'profile' AND json_valid(record)")
+    // The same for an edit made on the held onboarding copy (profile.copyEdited, profileRepository.ts): settling it
+    // must not bring the answer back.
+    await transaction.run("UPDATE sync_state SET value = json_remove(value, '$.wheelchair') WHERE key = 'profile.copyEdited' AND json_valid(value)")
     await transaction.run(clearOnboardingHealthAnswers, [options.at])
 
     const write = (key: string, value: string) =>

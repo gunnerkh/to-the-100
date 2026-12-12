@@ -1,0 +1,323 @@
+import { createI18n } from '@tothe100/core-i18n'
+import {
+  createExpoSqlDatabase,
+  createOnboardingRepository,
+  createWeeklyReviewStateRepository,
+  migrations,
+  runMigrations,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
+import { Stack, router } from 'expo-router'
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library'
+import { useState, type ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import initSqlJs from 'sql.js'
+import type * as Timers from 'timers'
+import HomeRoute from './app/(tabs)/index'
+import AreaRoute from './app/area/[pillar]/index'
+import FocusRoute from './app/focus'
+import OnboardingLayout from './app/onboarding/_layout'
+import AlcoholRoute from './app/onboarding/alcohol'
+import BaselineRoute from './app/onboarding/baseline'
+import CheckInRoute from './app/onboarding/check-in'
+import ConsentRoute from './app/onboarding/consent'
+import MainFocusRoute from './app/onboarding/focus'
+import OnboardingIndexRoute from './app/onboarding/index'
+import ProfileRoute from './app/onboarding/profile'
+import RhythmRoute from './app/onboarding/rhythm'
+import SaveRoute from './app/onboarding/save'
+import FirstScoreRoute from './app/onboarding/score'
+import SignInRoute from './app/onboarding/sign-in'
+import TobaccoRoute from './app/onboarding/tobacco'
+import WelcomeRoute from './app/onboarding/welcome'
+import { createCheckInStore } from './checkInStore'
+import {
+  CheckInProvider,
+  DeleteHealthScreenLoader,
+  FocusDaysProvider,
+  MealLogProvider,
+  OnboardingProvider,
+  QuitPlanProvider,
+  WeeklyReviewProvider,
+} from './components'
+import { healthConsentPurpose } from './consts'
+import { createFocusDaysStore } from './focusDaysStore'
+import { createFlooredHealthAdapter } from './healthImportFloor'
+import { createMealLogStore } from './mealLogStore'
+import { createOnboardingStore } from './onboardingStore'
+import { createFakeHealthAdapter, createFakeServices } from './onboardingTestHarness'
+import { createAppDeleteHealthData, createAppHasHealthServerCopy } from './privacyDeletionServices'
+import { createQuitPlanStore } from './quitPlanStore'
+import {
+  createAppSync,
+  mealLogSyncTables,
+  onAnyTableChanged,
+  profileSyncTables,
+  quitPlanSyncTables,
+  weeklyReviewSyncTables,
+  type AppSync,
+} from './sync'
+import { createWeeklyReviewStore, type WeeklyReviewStore } from './weeklyReviewStore'
+
+// The app as the "Delete my health information" tests run it: the real onboarding screens, Home, area detail, focus
+// detail and the delete screen, over the app's sync (no backend, as in the phone-only APK) and the expo-sqlite adapter,
+// so database calls queue the way they do on the phone. Only the database file (sql.js) and Health are stand-ins.
+// The providers are a hand-made copy of onboardingServices.ts and app/_layout.tsx, kept here once: a change to that
+// wiring (for example a store losing onHealthErased) must be copied here too, or these tests will not see it.
+//
+// Each test file still mocks `expo-secure-store` and `useWindowDimensions` itself (jest.mock is hoisted per file).
+
+export const now = new Date(2026, 11, 12, 10, 0, 0)
+const safeAreaMetrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }
+let ids = 0
+export const newId = () => `00000000-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`
+
+// expo-sqlite's connection over in-memory SQLite. Each call answers on a later turn of the event loop, as the native
+// module does, so React renders between the database calls the way it does on the phone.
+type SqlConnection = Parameters<typeof createExpoSqlDatabase>[0]
+
+const openPhoneDatabase = async (): Promise<SqlDatabase> => {
+  const sqlJs = await initSqlJs()
+  const database = new sqlJs.Database()
+  const { setImmediate: nextTurn } = jest.requireActual<typeof Timers>('timers')
+  const later = () => new Promise<void>((resolve) => nextTurn(resolve))
+  const select = (sql: string, params: readonly unknown[] = []) => {
+    const statement = database.prepare(sql, params as never)
+    const rows: unknown[] = []
+    while (statement.step()) rows.push(statement.getAsObject())
+    statement.free()
+    return rows
+  }
+  const connection = {
+    execAsync: async (sql: string) => {
+      await later()
+      database.exec(sql)
+    },
+    runAsync: async (sql: string, params: readonly unknown[] = []) => {
+      await later()
+      database.run(sql, params as never)
+      return { lastInsertRowId: 0, changes: database.getRowsModified() }
+    },
+    getAllAsync: async (sql: string, params: readonly unknown[] = []) => {
+      await later()
+      return select(sql, params)
+    },
+    getFirstAsync: async (sql: string, params: readonly unknown[] = []) => {
+      await later()
+      return select(sql, params)[0] ?? null
+    },
+    closeAsync: async () => database.close(),
+  } as unknown as SqlConnection
+  const db = createExpoSqlDatabase(connection)
+  await runMigrations(db, migrations)
+  return db
+}
+
+const openPhoneSync = (db: SqlDatabase) =>
+  createAppSync({
+    db,
+    backend: null,
+    hasHealthConsent: () => createOnboardingRepository(db).hasHealthConsent(),
+    allowsProductEvents: async () => false,
+    appVersion: '1.0.0',
+    newId,
+    now: () => now,
+    localData: {
+      marker: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
+      deleteDatabase: async () => undefined,
+      cancelNotifications: async () => undefined,
+      removeDeviceSettings: async () => undefined,
+    },
+  })
+
+export type Phone = { db: SqlDatabase; sync: AppSync }
+
+/** A new phone: an empty, migrated database and the app's sync on it. */
+export const openPhone = async (): Promise<Phone> => {
+  const db = await openPhoneDatabase()
+  return { db, sync: await openPhoneSync(db) }
+}
+
+// A test may put a stand-in around the weekly review store (for example to hold its first load).
+export type AppOptions = {
+  wrapWeeklyReviewStore?: (store: WeeklyReviewStore) => WeeklyReviewStore
+}
+
+const asOpened = (store: WeeklyReviewStore) => store
+
+// The root layout's providers, each store opened the way onboardingServices.ts opens it.
+// Health Connect: connected, 9,000 steps a day, read only from the Health import floor on (decision 53), as in the app.
+const servicesFor = (sync: AppSync) =>
+  createFakeServices({ now: () => now, healthAdapter: createFlooredHealthAdapter(createFakeHealthAdapter(), () => sync.healthImportFloor()) })
+
+type AppProvidersProps = { phone: Phone; options: AppOptions; children: ReactNode }
+
+const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = asOpened }, children }: AppProvidersProps) => (
+  <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+    <I18nextProvider i18n={createI18n({ language: 'en' })}>
+      <OnboardingProvider
+        openStore={async () =>
+          createOnboardingStore(createOnboardingRepository(db, { onRecordChanged: sync.onRecordChanged }), {
+            consentPurpose: healthConsentPurpose,
+            now: () => now,
+            newId,
+            region: 'GB',
+            language: 'en',
+            onHealthConsentChanged: (listener) => {
+              const unsubscribes = [sync.onTableChanged('consents', listener), sync.onHealthErased(listener)]
+              return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+            },
+            profile: sync.profile,
+            onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+          })
+        }
+        services={servicesFor(sync)}
+      >
+        <WeeklyReviewProvider
+          openStore={async () =>
+            wrapWeeklyReviewStore(
+              createWeeklyReviewStore(
+                {
+                  weeklyAnswers: sync.weeklyAnswers,
+                  periodicAnswers: sync.periodicAnswers,
+                  focus: sync.focus,
+                  state: createWeeklyReviewStateRepository(db, { onRecordChanged: sync.onRecordChanged }),
+                },
+                {
+                  now: () => now,
+                  newId,
+                  deviceId: sync.deviceId,
+                  onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
+                  onHealthErased: sync.onHealthErased,
+                },
+              ),
+            )
+          }
+        >
+          <QuitPlanProvider
+            openStore={async () =>
+              createQuitPlanStore(sync.tobacco, sync.checkIns, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, quitPlanSyncTables) })
+            }
+          >
+            <CheckInProvider
+              openStore={async () =>
+                createCheckInStore(sync.checkIns, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: sync.onCheckInsChanged, onHealthErased: sync.onHealthErased })
+              }
+            >
+              <FocusDaysProvider
+                openStore={async () => createFocusDaysStore(sync.focusDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, ['focus_days']) })}
+              >
+                <MealLogProvider
+                  openStore={async () => createMealLogStore(sync.foodDays, { now: () => now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })}
+                >
+                  {children}
+                </MealLogProvider>
+              </FocusDaysProvider>
+            </CheckInProvider>
+          </QuitPlanProvider>
+        </WeeklyReviewProvider>
+      </OnboardingProvider>
+    </I18nextProvider>
+  </SafeAreaProvider>
+)
+
+// app/delete-health.tsx with this phone's sync in place of openAppSync. App lock is off.
+const deleteHealthRouteFor = (sync: AppSync) => {
+  const openSync = async () => sync
+  const deleteHealthData = createAppDeleteHealthData(openSync)
+  const hasServerCopy = createAppHasHealthServerCopy(openSync)
+  const DeleteHealthRoute = () => (
+    <DeleteHealthScreenLoader
+      hasServerCopy={hasServerCopy}
+      deleteHealthData={deleteHealthData}
+      confirmIdentity={async () => true}
+      isHealthOn
+      onClose={() => router.back()}
+      onOpenExport={() => router.back()}
+    />
+  )
+  return DeleteHealthRoute
+}
+
+// A restart throws away every provider and screen. Each opens its store again from the same database, so nothing the
+// app held in memory survives. (The router stays: a second renderRouter in one test draws nothing.)
+let restartLaunch: () => void = () => undefined
+
+/** Restarts the app started by `startApp`. Call inside `act`. */
+export const restartApp = () => restartLaunch()
+
+export const startApp = (phone: Phone, initialUrl: string, options: AppOptions = {}) => {
+  const RootLayout = () => {
+    const [launch, setLaunch] = useState(0)
+    restartLaunch = () => setLaunch((value) => value + 1)
+    return (
+      <AppProviders key={launch} phone={phone} options={options}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </AppProviders>
+    )
+  }
+  return renderRouter(
+    {
+      _layout: RootLayout,
+      index: HomeRoute,
+      'area/[pillar]/index': AreaRoute,
+      focus: FocusRoute,
+      'delete-health': deleteHealthRouteFor(phone.sync),
+      'onboarding/_layout': OnboardingLayout,
+      'onboarding/index': OnboardingIndexRoute,
+      'onboarding/welcome': WelcomeRoute,
+      'onboarding/focus': MainFocusRoute,
+      'onboarding/consent': ConsentRoute,
+      'onboarding/profile': ProfileRoute,
+      'onboarding/tobacco': TobaccoRoute,
+      'onboarding/alcohol': AlcoholRoute,
+      'onboarding/baseline': BaselineRoute,
+      'onboarding/check-in': CheckInRoute,
+      'onboarding/score': FirstScoreRoute,
+      'onboarding/rhythm': RhythmRoute,
+      'onboarding/save': SaveRoute,
+      'onboarding/sign-in': SignInRoute,
+    },
+    { initialUrl },
+  )
+}
+
+// The router runs on fake timers and the database on the real event loop, so each wait moves both on by 10 ms, lets
+// React render, and tries again, for up to five seconds.
+const { setTimeout: realTimeout } = jest.requireActual<typeof Timers>('timers')
+const tick = () =>
+  act(async () => {
+    jest.advanceTimersByTime(10)
+    await new Promise((resolve) => realTimeout(resolve, 10))
+  })
+
+export const eventually = async <T,>(attempt: () => T | Promise<T>): Promise<T> => {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await attempt()
+    } catch (error) {
+      if (tries >= 500) throw error
+      await tick()
+    }
+  }
+}
+
+// Lets every load and write that is still running finish (about 200 ms), so a check cannot pass on a screen that
+// has not loaded yet.
+export const settle = async () => {
+  for (let step = 0; step < 20; step += 1) await tick()
+}
+
+export const press = async (testId: string) => {
+  await fireEvent.press(await eventually(() => screen.getByTestId(testId)))
+}
+
+// Me → Delete my health information → Continue → Delete → Done, back on Home.
+export const deleteHealthInformation = async () => {
+  await act(async () => router.push('/delete-health'))
+  await press('me.deleteHealth.continue')
+  await press('me.deleteHealthConfirm.confirm')
+  await press('me.deleteHealth.done.close')
+  await eventually(() => screen.getByTestId('home.today'))
+}

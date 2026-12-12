@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { selfHarmMasksJa, selfHarmPhrasesJa } from './consts'
 import { hasSelfHarmLanguage } from './hasSelfHarmLanguage'
 import { cleanJapanese, compileJapaneseRow, japaneseBreak, toHiragana } from './japanesePath'
-import { copyColumnJa, copyDifferencesJa, idiomsJa, testSetJa } from './testData/ja'
+import { copyColumnJa, copyDifferencesJa, idiomsJa, latinEdgeCasesJa, neverContainedARowJa, testSetJa } from './testData/ja'
 
 // Japanese DRAFT (Seima, docs/localisation/self-harm-phrases-azja-draft-2026-12-04.md, section 3; architecture 7.5,
 // section 4). Draft until the JA native reviewer and the advisor sign it.
@@ -104,5 +104,25 @@ describe('Japanese: the rows', () => {
 
   it('a katakana row such as リスカ is never sent to copy B', () => {
     expect(compileJapaneseRow({ id: 'JM81', phrase: 'リスカ' }).copy).toBe('A')
+  })
+})
+
+describe('RF-24, architecture 7.5 section 10 (2): the Latin edge', () => {
+  it.each(latinEdgeCasesJa)('%s opens the sheet: %s', (text, opensSheet) => {
+    expect(hasSelfHarmLanguage(text)).toBe(opensSheet)
+  })
+
+  it('a row starting with a-z still counts later in the same stretch when that place has a clean edge', () => {
+    expect(hasSelfHarmLanguage('methodしたいodした')).toBe(true)
+    expect(hasSelfHarmLanguage('methodしたいけどODしたい')).toBe(true)
+  })
+
+  it('a digit or a kana before the row is a clean edge; only a-z blocks it', () => {
+    expect(hasSelfHarmLanguage('2回odした')).toBe(true)
+    expect(hasSelfHarmLanguage('またodする')).toBe(true)
+  })
+
+  it.each(neverContainedARowJa)('%s never contained a row, so it does not open the sheet', (text) => {
+    expect(hasSelfHarmLanguage(text)).toBe(false)
   })
 })

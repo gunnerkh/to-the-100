@@ -71,14 +71,31 @@ export const supabaseDeletionReceiptLookup = (env: SupabaseEnv, fetchImpl: typeo
   },
 })
 
-/** True when the request carries the service role key (the retry job), compared in constant time. */
-export const isServiceRoleRequest = (env: SupabaseEnv) => (req: Request): boolean => {
-  const header = req.headers.get('authorization') ?? ''
-  const expected = `Bearer ${env.serviceRoleKey}`
-  if (header.length !== expected.length) return false
+/** Compares two strings in time that depends only on their length (the lengths are not secret). */
+export const constantTimeEqual = (given: string, expected: string): boolean => {
+  if (given.length !== expected.length) return false
   let difference = 0
-  for (let index = 0; index < header.length; index += 1) difference |= header.charCodeAt(index) ^ expected.charCodeAt(index)
+  for (let index = 0; index < given.length; index += 1) difference |= given.charCodeAt(index) ^ expected.charCodeAt(index)
   return difference === 0
+}
+
+/** True when the request carries the service role key (an operator's manual call), compared in constant time. */
+export const isServiceRoleRequest = (env: SupabaseEnv) => (req: Request): boolean =>
+  constantTimeEqual(req.headers.get('authorization') ?? '', `Bearer ${env.serviceRoleKey}`)
+
+/** The header the hourly job sends its retry-only secret in. Never a query parameter: URLs end up in logs. */
+export const retrySecretHeader = 'x-account-deletion-retry-secret'
+const retrySecretMinLength = 32
+
+/**
+ * True when the request carries the retry-only secret (RF-19 option 2, Hirao): it can only start the hourly retry, so a
+ * copy leaked from pg_net's queue is worth nothing more. Compared in constant time; read from the header only. A
+ * missing or short secret (`ACCOUNT_DELETION_RETRY_SECRET` not set, or under 32 characters) never matches.
+ */
+export const isRetrySecretRequest = (secret: string | null | undefined) => (req: Request): boolean => {
+  if (!secret || secret.length < retrySecretMinLength) return false
+  const given = req.headers.get(retrySecretHeader)
+  return given !== null && constantTimeEqual(given, secret)
 }
 
 /** Deletes the auth user. 404 counts as done (already deleted). */

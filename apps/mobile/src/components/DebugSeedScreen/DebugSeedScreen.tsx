@@ -18,7 +18,8 @@ export type DebugSeedScreenProps = {
   // The dev clock behind `services.now()` (devClock.ts). Without it, a scenario that moves the clock (`reviewDay`)
   // fails and the others leave the clock alone.
   clock?: Pick<DevClock, 'realNow' | 'offsetMs' | 'setOffsetMs'>
-  // Rewrites when onboarding finished (debugSeedServices.ts). Needed by `reviewDay` only.
+  // Rewrites when onboarding finished (debugSeedServices.ts). Needed by the review scenarios only (`reviewDay`,
+  // `monthlyReviewDue`, `monthlyReviewDueHideWeight`).
   moveOnboardingFinish?: (completedAt: string) => Promise<void>
 }
 

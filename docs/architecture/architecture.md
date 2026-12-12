@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 10 December 2026, RF-97 (section 12 CI: new "Edge function tests" job with a pinned Deno). 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -47,6 +47,8 @@ flowchart LR
 ## 3. Repository layout
 
 A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `apps → feature → platform → core`. Every package is reached through its `index.ts`; named exports only.
+
+**Version 1 (T-RS3, 3.2):** the `feature-*` packages in the tree below are not built for Version 1. Features live as folders in `apps/mobile/src/features/`.
 
 Built so far: `apps/mobile`, `apps/backend`, `apps/e2e` (first Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/core-health-numbers`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge and outbox only) and `tools/ai-eval`. Everything else in the tree below is planned.
 
@@ -94,6 +96,7 @@ One ESLint flat config at the repo root (`eslint.config.mjs`); each package runs
 | Rule | Enforced by |
 |---|---|
 | Dependency direction `apps/tools → feature → platform → core`; `core` may use other `core` packages | `eslint-plugin-boundaries` (`boundaries/dependencies`, default disallow) |
+| No imports between feature folders in `apps/mobile/src/features/`; the rest of the app reaches a feature folder only through its `index.ts` (3.2) | `boundaries/dependencies`, element `app-feature` |
 | Another package only through its `index.ts` (no deep imports) | `boundaries/dependencies` (only `index.ts` is an allowed target) plus `no-restricted-imports` for `@tothe100/<name>/...` paths |
 | Named exports only | `no-restricted-syntax`; exceptions: Expo Router route files in `apps/mobile/src/app/` and tool config files (`*.config.*`), which need a default export |
 | `type` over `interface` | `@typescript-eslint/consistent-type-definitions` (module augmentation that needs declaration merging uses an inline disable with a reason) |
@@ -101,6 +104,28 @@ One ESLint flat config at the repo root (`eslint.config.mjs`); each package runs
 | No `any` | `@typescript-eslint/no-explicit-any` |
 
 Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm typecheck` covers types.
+
+### 3.2 Features as folders in the app (Version 1; 6 Dec 2026, Hirao; team decision T-RS3, RF-28)
+
+**Decision.** For Version 1, features stay in `apps/mobile`. Each one gets its own folder, `apps/mobile/src/features/<name>/`, and a lint rule stops one feature folder importing another. 5.3.1 decision 4 (feature packages) is amended to match.
+
+- **Why.** About 44,000 lines across about 390 files in `apps/mobile/src` are organised by kind (`components/`, `hooks/`, `consts/`, flat logic files), not by feature. Moving them into `feature-*` packages before launch means new `package.json`s, Jest set-ups and import rewrites across nearly every file, plus conflicts with every open mobile PR. It costs more than the boundary saves while one developer writes the app.
+- **Trade-off.** A folder is a weaker boundary than a package: there is no separate build or version, and a feature can still import shared app code. The lint rule enforces the boundary that matters, which is no feature-to-feature coupling.
+
+**The rules (`eslint.config.mjs`, element `app-feature`):**
+
+| From | May import |
+|---|---|
+| A feature folder | Its own files; shared app code (`components/`, `hooks/`, `consts/`, `i18n.ts`, `sync/` and the other files outside `features/`); packages through their `index.ts`, as the app may |
+| Shared app code and route files (`src/app/`) | A feature folder only through its `index.ts` |
+| A feature folder | **Never** another feature folder, not even through its `index.ts`. Anything two features share moves to shared app code, or to a `core-*` or `platform-*` package if it is pure or a device adapter |
+
+**Status.** The rule is in place but matches nothing yet, because no `features/` folder exists. It applies from the first file that moves into one. The move is not a big-bang PR: a feature moves into its folder the next time it is touched for real work, in its own PR with no behaviour change. The order follows the fix sprint: check-in, weekly review, quit plan, snap, then the rest.
+
+- **Pure rules go to `core-*` as they are touched** (5.3.1 decision 4: scoring rules to `core-scoring`, health number rules to `core-health-numbers`).
+- **Route files stay in `src/app/`** (Expo Router) and import the screen from the feature's `index.ts`.
+- **Tested.** A temporary `features/alpha` and `features/beta` with cross-imports gave 3 errors: beta to alpha's file, beta to alpha's `index.ts`, and an app file to alpha's internal file. App to alpha's `index.ts`, a feature to shared `consts`, and a feature to `@tothe100/core-scoring` passed. The fixture was not committed.
+- **Revisit after launch.** If a second app, such as web, needs a feature, or a second developer works in `apps/mobile` full time, promote the busiest folders to `feature-*` packages along the plan in 5.3.1 decision 4.
 
 ## 4. Mobile app
 
@@ -198,6 +223,8 @@ The server enforces the same rule, so a client that skips it cannot bring a row 
 Two things are unchanged: append-only tables (`consents`, `events`) never update or delete over sync, and account deletion (5.4) removes rows rather than writing tombstones.
 
 **4. Move onboarding out of `apps/mobile` before the check-in screens start.** That move is now the first task of the next mobile feature, not "later".
+
+> **Amended for Version 1 (6 Dec 2026, team decision T-RS3, RF-28).** The move below never happened, and about 44,000 lines now live in `apps/mobile/src`. Features stay in the app for Version 1, as folders under `apps/mobile/src/features/<name>`, with a lint rule that blocks imports between feature folders. Pure rules still move to `core-*` as they are touched. The rules are in 3.2. The plan below is kept for after launch and is not a task now.
 - Trigger: the second feature that needs the same parts. Check-in will reuse `AnswerButton`, `ChoiceGroup`, `Stepper`, `Toggles`, `AppText`, `Disclosure` and the theme tokens. `feature-check-in` cannot import from `apps/mobile` (dependency direction), so these parts have to be in a package before check-in is built. Otherwise they get copied.
 - Order, each step a pure move with no behaviour change, in its own PR, after Sulaman's in-flight onboarding changes are merged:
   1. `platform-ui` (about 1 day): `components/OnboardingParts/*` with generic names, plus `consts/theme.ts`, `useThemeColors` and `useReducedMotion`. No i18n keys and no domain types inside.
@@ -509,6 +536,7 @@ Closes weekly review H9 and the F5 gap "focus days are never counted" (gap check
 - `clock: FocusClock` = `{ today: checkInDayFor(refreshTime), inMorningWindow }`. Build it from the screen's last refresh time, not on every tap, so the buttons don't change under the finger at 04:00 or 12:00.
 - `measures`: one `{ day, steps, walkMinutes, sleepHours }` per check-in day. The Health total for date D counts for check-in day D, as the score does.
 - `days`: the live `focus_days` rows of that week.
+- **One source for the count (MF-19, 12 Dec 2026).** Home, focus detail and weekly review step 1 all count the same `focus_days` rows with this rule. Step 1 builds the review's focus week with `focusWeekFor` (the focus row live on review day, so a focus that started on onboarding day counts from that day) and calls `focusProgress`; it waits for the rows to load before the review opens. The phone never reads `focus.progress_days`: it still writes 0 and passes the field through sync for older phones until the column is dropped.
 
 **Focus library fields (Malik FD6, Halimat 13.9).** Each idea needs `check: FocusCheck` in the content file: `{ type: 'tap' }` or `{ type: 'automatic', measure: { kind: 'steps', atLeast: 7000 } }` (also `walkMinutes` and `sleepHours` with `atLeast`/`atMost`). This replaces the proposed `checkType` plus `minSteps`: one field covers steps, walks and nights, and a tap idea can't carry a step number by mistake. Today no idea has a check, so nothing counts automatically until Halimat and Dr. Fatima set them.
 
@@ -569,6 +597,33 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 - Fix in `platform-notifications` (Gunduz, about 0.5 day): `LocalNotifier` gains `listScheduled(): Promise<ScheduledReminder[]>` (`getAllScheduledNotificationsAsync`, one call). Cancel only scheduled ids that are not planned; schedule only planned ids that are missing or whose day, time or text changed (compare a fingerprint stored in the notification's `data`). A normal pass makes 1 call; a change makes a handful. `memoryNotifier` and the tests follow.
 - Call site (Sulaman, about 0.25 day, `apps/mobile`): call `syncReminders` on the triggers listed in its comment, not after every sync pass; after a sync pass only when a pulled check-in or weekly review changes today's or this week's state.
 - Trade-off: we trust the OS list of scheduled notifications. If the OS drops one, the next pass schedules it again, which is the behaviour we want.
+
+### 5.3.9 Writes only through `sync_push`, and how to change it later (RF-15; 6 Dec 2026, Hirao)
+
+**What RF-15 did** (migration `20261224100000_writes_through_sync_only`, PR #236):
+- `authenticated` keeps SELECT on synced tables but loses INSERT, UPDATE, DELETE and TRUNCATE, so the Data API can only read.
+- A new role, `sync_writer` (no login, not BYPASSRLS, a member of `authenticated`), holds the INSERT and UPDATE grants. Every policy written `to authenticated` applies to it unchanged, including owner checks, decision 44 and the events consent check.
+- `public.sync_push` is `security definer`, owned by `sync_writer`.
+- `postgres` is a member of `sync_writer` with `INHERIT FALSE, SET TRUE`. It can act as `sync_writer` only by switching to it explicitly; it does not hold its rights by default.
+
+**Rule for every later migration: a `create or replace function public.sync_push` must run as `sync_writer`.** Since RF-15, `postgres` is not the owner of `sync_push`. Because its membership has no INHERIT, Postgres does not treat it as the owner either. A plain `create or replace` therefore fails with "must be owner of function public.sync_push" (SQLSTATE 42501). That is the error CI showed on #236 before the reorder. The pattern:
+
+```sql
+grant create on schema public to sync_writer;   -- CREATE OR REPLACE needs CREATE on the schema
+set role sync_writer;
+create or replace function public.sync_push(...)  -- same signature, security definer, search_path as now
+  ...;
+reset role;
+revoke create on schema public from sync_writer;
+-- Grants and the comment: run while still `sync_writer` (before `reset role`), or as postgres with a
+-- temporary `grant sync_writer to postgres with inherit true` that is then set back to inherit false.
+```
+
+- **The same applies to** `alter function public.sync_push ...`, `comment on function public.sync_push` and `grant`/`revoke` on it.
+- **Rollbacks** that hand `sync_push` back to `postgres` first run `grant sync_writer to postgres with inherit true` (see `rollbacks/20261224100000_writes_through_sync_only.down.sql`).
+- **Do not "fix" the error** by making `postgres` a superuser-like owner again or by turning INHERIT on permanently. The point of INHERIT FALSE is that a migration or a service-role session cannot pick up `sync_writer`'s write grants by accident.
+- **Other functions that write synced tables** (`erase_my_health_data`, `delete_user_data`, the account-deletion functions) keep their current owners. They are called as `service_role` or are `security definer` as `postgres`, and RF-15 did not change them.
+- **pgTAP guards:** `05_sync_push_pull` checks that `sync_push` is security definer and owned by `sync_writer`. `24_writes_through_sync_only` checks that `authenticated` has no write grant on any registered table. A replacement that forgets the role fails CI at migration time; one that changes the owner fails 05.
 
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
@@ -944,7 +999,16 @@ A slip is any day with any tobacco or nicotine use. The check-in's "I slipped" d
     6. Any real write (quit date set or moved, Stop, "Yes", "No, not right now", the anniversary end, a Me change) is a normal synced write under last write wins, even before the first pull. Only the untouched copy is held back.
   - **How it is marked.** A `sync_state` key, `tobacco.copyPending = <rowId>`, is set when the untouched copy is written. The first complete `tobacco` pull resolves it (step 2 or 3) and deletes it. A real write to the row deletes it as well. While it is set, the outbox holds no entry for that row.
   - **Migration 12 (`queue_tobacco`, #167)** does not queue the existing row. It sets `tobacco.copyPending` for it, and the first pull decides. Rows from #166 exist only on dev phones; a dev phone may lose a local plan to a server row once. Testers are told.
+  - **After a health erase (MF-20, 11 Dec 2026).** The erase clears `onboarding_state.$.tobacco`, so there is nothing left to copy. `saveOnboardingCopy` checks the stored answer in its own transaction and stores nothing while `onboarding_state` holds no tobacco status. The app may still hold the old answer in memory for a moment after the erase (the tobacco table's listeners fire first), and before this check that stale answer was copied back as a new row. The app's onboarding provider also reads the answers again after an erase, so nothing scores from the old copy.
   - **Tests (Malik, Sulaman):** phone B with no row and a server row holding an active plan: after B's first pull B shows the plan, and nothing B pushes changes it. Server with no row: B copies, then pushes. Migration 12 with a pending copy and a server row: the server row wins. A quit date set offline before the first pull is pushed and wins by the normal rule.
+- **The profile follows the same rule** (RF-89; Hirao's rulings on #272). `profile` is one live row per user too, so a reinstall or a second phone must get the account's profile back, not overwrite it with a fresh onboarding.
+  - **Storage (Gunduz, #272):** onboarding's `saveProfile` stores a held copy (`profile.copyPending`), not queued. A real write on the held copy before the first pull (the weekly review's typical day, an edit) changes the row and records only its values in `profile.copyEdited`. `settleOnboardingCopy()` returns `queued` (no server row: the copy goes up as an insert), `merged` (a server row: only the edited values are applied to it and queued as an update), `dropped` (a server row, no edits) or `none`. Migration 15 gives the old id `local-profile` a uuid and holds the existing row.
+  - **App (Sulaman):** `profile` is pulled right after `consents`, under the health-data consent like the health tables, but it is a setting: "Delete my health information" keeps the row and sets `wheelchair` to null. After a complete pass with the health-data consent the app settles the copy and asks for a push on `queued` and `merged`. Onboarding and the typical day ask for a pass when a profile change is queued.
+  - **What the screens read:** every screen reads the profile through the onboarding answers (`answers.profile`). The onboarding store lays the synced row over them (`withSyncedProfile`): after onboarding the row is the answer; before it, the row only fills what is unanswered, so typing is never replaced. A `profile` pull, a merge or a health erase reloads them; a `profile` pull also reloads the weekly review's typical day. Finishing onboarding on a phone that already pulled the account's profile ("I already have an account") keeps the account's values for what was left unanswered, so Skip never blanks the account's profile; a value the person typed wins by last write. Weight stays in the answers only.
+  - **Sign-out count:** a queued profile change is counted in `pending`. A held copy (profile or tobacco) whose row is still live is counted too (`countHeldOnboardingCopies`, Malik on #273), because it is in neither the outbox nor `localOnlyRecordTables`. With the health-data consent **off** no pass ever releases it, so `SignOutCheck.heldOnPhone` is set (a flag, no count) and the warning shows `account.unsynced.heldLine` (Dr. Fatima's English, Halimat's placement; other-screens, sign-out). With the consent **on** (no complete pass yet, say offline) it counts in `pending`, since Try again settles it. The mismatch screen doesn't show the held line.
+  - **The two settles are independent:** a throw in the tobacco settle still lets the profile settle finish and ask for its push, and the other way round; the first error is then rethrown so the pass reports it.
+  - **`device_id`:** informational only. A `merged` settle keeps the server row's value. The app's profile writes (onboarding, the typical day) do not stamp this phone's id today; `ProfileRepository.save` takes one when a Me edit is built.
+  - **Never widen a `profile` enum or limit on the server** (`sex`, `language`, the birth-year or height range, the text lengths) without a minimum app version first (Hirao, ruling (c) on #272): an older phone skips a pulled row it cannot read, and its held copy would then go up as an insert over the account's row (platform-storage README, profile section).
 - **Score base from the row** (3 Dec 2026, Hirao, review of #167). Once `tobacco` syncs, the row can hold another phone's answer, which may differ from this phone's onboarding answer (for example cigarettes on one phone, vape only on the other). So whenever a live row exists, every tobacco scoring input comes from it: `status`, `products`, `smoking_at_home`, and the years since quitting from `stopped_ago` (or from `quit_date` for a finished plan, section 2). The onboarding answer is used only when there is no row: before the first pull, with the health consent off, or for the first score. Required in the same PR that makes `tobacco` sync (#167), not as a follow-up. Test: a pulled row with a vape-only answer scores 3 on a phone whose onboarding said cigarettes.
 - **Local "Delete my health information"** (`healthErase.ts`) clears the local `tobacco` row in the same transaction that resets `onboarding_state.$.tobacco`. The server side is already covered.
 - **Never shared** (decision 62): the plan, its day count and its slips are not in `shared_status`, and there is no buddy prompt anywhere in the flow. Event names stay neutral (quit-plan 1.6).
@@ -1216,6 +1280,21 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 - Admin access with two-factor authentication; audit logs on.
 - Dependency scanning in CI; penetration test before launch.
 
+### 11.1 Accepted risk: the pg_net request queue (RF-99; 10 Dec 2026, Hirao)
+
+The hourly account-deletion retry (5.4.1; RF-19, #248 and #262) calls `delete-account` through pg_net. The full facts are in the [backend README](../../apps/backend/README.md#delete-my-health-information-and-account-deletion-f15) ("The queue") and [compliance launch checklist row 19](../compliance/compliance.md#11-launch-checklist).
+
+| | |
+|---|---|
+| Risk | pg_net keeps each request, headers included, in `net.http_request_queue` until its worker sends it (normally within a second). Any database role can read that queue. |
+| Why we cannot close it | pg_net's install script grants all on its tables to PUBLIC, and Supabase grants execute on `net.http_post` to `anon` and `authenticated`. Both are owned by `supabase_admin`, so our migrations (run as `postgres`) cannot revoke them. |
+| What is in the queue | Only the public gateway key (the legacy anon JWT by default) and the retry-only secret from #262. That secret can only start the retry that runs every hour anyway. No personal data and no service-role key. |
+| Conditions (Dr. Fatima, #262) | (a) Every hosted project exposes only `public` and `graphql_public` in the Data API. (b) No direct database login or connection string for any outside tool, or for any person outside the core team. |
+| Rules for every PR | Never put another key in a pg_net request. Never put personal data (user ids, emails, health or account data) in a pg_net request URL, header or body. Never expose the `net` schema. Never add a view or function over it. (PR checklist, section L.) |
+| Detection | pgTAP 28 has KNOWN GAP assertions that fail if Supabase closes the gap. Then we flip them and review this entry. |
+| Review | At each launch checklist review (row 19). |
+| Owner | Hirao. Sign-off: Dr. Fatima. |
+
 ## 12. Testing and quality
 
 | Level | Tooling | Scope |
@@ -1227,11 +1306,15 @@ Region: EU (Frankfurt) by default. The data layer reads the backend URL from the
 | AI evaluation | Script with the evaluation set | Accuracy, latency, cost per log |
 | Accessibility | Manual and automated checks | 200% text, screen readers, contrast |
 
-CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in two jobs:
+CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, in four jobs:
 - **"Typecheck and test":** install, typecheck, lint (ESLint, including the dependency-direction rules in 3.1) and unit tests (with `core-scoring` coverage thresholds). It must pass before a PR merges.
 - **"Database tests":** starts a local Supabase database with the pinned Supabase CLI (`supabase db start`, which applies every migration), runs the pgTAP tests (`supabase test db`: row-level security, buddy sharing, export and deletion, schema guards), then checks that the applied migrations match the folder and that every rollback script undoes its migration. It uses no secrets and no hosted project.
 
-Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`.
+- **"Sync and AI integration tests"** (RF-25): starts the full local stack (`supabase start`, unneeded services left out), then runs `apps/mobile`'s `test:sync-integration` (two phones on one account through real Auth and the sync RPCs) and `test:ai-integration` (the AI client against the edge functions with the fake vendor). `REQUIRE_STACK=1` makes a missing stack a failure, not a skip. Local development keys only; no secrets.
+
+- **"Edge function tests"** (RF-97): installs a pinned Deno (`denoland/setup-deno` at a commit, Deno 2.9.8) and runs `apps/backend/scripts/test-functions.sh`: `deno check` of every function's `index.ts`, `deno lint`, and `deno test` of all `*.test.ts` under `supabase/functions` (fake AI vendor, no database, no keys). `REQUIRE_DENO=1` makes a missing Deno a failure, not a skip. On a laptop without Deno the script still prints SKIPPED and exits 0, and so does `pnpm test` in "Typecheck and test", which has no Deno. To move Deno: change `deno-version` here and check that it still reads the version 3 `deno.lock` (apps/backend README, "Lock file").
+
+Both "Typecheck and test" and "Database tests" are required status checks in branch protection on `main`; the integration job and "Edge function tests" should be added once they have passed a few runs (a founder setting).
 
 EAS build profiles are set up (13.1); builds run by hand, not from CI.
 
@@ -1364,6 +1447,39 @@ As-built row 1 and the first version of this plan said `user_settings` goes **af
 **Answered by Dr. Fatima (compliance 3.3, ruling of 1 Dec 2026, answers 5 and 6):** the `user_settings` row may sync without the health consent, carrying only `consent_market` plus the sync columns (allow-list test above); `uk` and `us` are their own markets now, before any `1.0` text.
 
 **Order.** Server first (done, #105; it fails closed and changes nothing for the phone-only beta). The phone's `language` column and `user_settings` push (pushed first of all, before `consents`; see "Sync order as built (#113)") must land before the first hosted project, or every health sync would be refused there (no settings row, C2). Before real users: texts `1.0-{market}` reviewed by counsel, floors raised to 1, launch check green.
+
+### 13.5 Staging run of RF-15 before the first hosted build (6 Dec 2026, Hirao; not run yet)
+
+**Why.** RF-15 changes roles and function ownership. CI's Supabase CLI image has a non-superuser `postgres`, like hosted Supabase, and the migration and rollback both pass there. But no hosted project has run it. The things only hosted Supabase can prove are:
+- `postgres` may `grant authenticated to sync_writer` (it needs ADMIN OPTION on `authenticated`);
+- the hosted major version accepts `with inherit false, set true` (Postgres 16 or later);
+- the Data API really refuses direct writes;
+- the phone still syncs.
+
+**When.** Once, before the first preview or production build that points at a hosted project (G3 gate, `apps/mobile/release/deletionClaimGate.ts`), and again only if a later migration touches roles or `sync_push`'s owner.
+
+**Who.** Gunduz runs it and Hirao checks the results. It needs the staging project's database password and the founder's go-ahead to change staging.
+
+**Steps (staging project only, never production):**
+1. **Snapshot.** Supabase dashboard, Database, Backups: note the latest backup time, or take a manual one if the plan allows. Staging holds test accounts only; confirm that before starting.
+2. **Version.** `select version();` must say PostgreSQL 16 or later. If it says 15, stop: the `grant ... with inherit false, set true` syntax fails, and the migration needs a PG15 variant.
+3. **Pre-flight as `postgres`** (SQL editor):
+   - `select rolsuper from pg_roles where rolname = current_user;` is expected to be false.
+   - `select admin_option from pg_auth_members m join pg_roles r on r.oid = m.roleid where r.rolname = 'authenticated' and m.member = 'postgres'::regrole;` must return true. If it returns false or nothing, stop and switch to the fallback, which adds `sync_writer` to each policy.
+4. **Apply** with `supabase link --project-ref <staging ref>`, then `supabase db push`. Applying migrations through the API or the dashboard does not record them the same way. The migrations before 20261224100000 must already be on staging; `supabase migration list` shows the state. (#248 and #249 are being renamed to sort after 20261224100000; this note goes once their names are settled.)
+5. **Checks as `postgres`:**
+   - `select pg_get_userbyid(proowner), prosecdef from pg_proc where oid = 'public.sync_push(text, jsonb, integer)'::regprocedure;` must return `sync_writer` and true.
+   - `select has_table_privilege('authenticated', 'public.checkins', 'insert');` must be false.
+   - `select has_table_privilege('sync_writer', 'public.checkins', 'insert');` must be true.
+6. **Checks through the Data API**, with a test user's access token, using `curl` with the anon key and the user's bearer token:
+   - `POST /rest/v1/checkins` answers 403 with code 42501.
+   - `POST /rest/v1/rpc/sync_push` with one check-in answers 200, with the row in `accepted`.
+   - `GET /rest/v1/checkins` returns only that user's rows.
+7. **Checks from the phone:** a development build pointed at staging signs in, completes a check-in, and syncs. After the pass the outbox is empty and no change is parked.
+8. **Rollback rehearsal:** run `supabase/rollbacks/20261224100000_writes_through_sync_only.down.sql` in the SQL editor. Step 5 now shows `postgres` and false, and `authenticated` has insert again. Then apply the migration again with `supabase db push` after removing its row from `supabase_migrations.schema_migrations`, or with `supabase migration repair --status reverted 20261224100000` followed by `push`. Repeat step 5.
+9. **Record** the results in the PR that first sets the hosted `EXPO_PUBLIC_SUPABASE_*` values: the version, the pre-flight answers, and pass or fail for steps 5 to 8.
+
+**If step 3 fails** (no ADMIN OPTION on `authenticated`), use the fallback Gunduz proposed on #236. Do not grant `authenticated` to `sync_writer`. Instead, recreate every `to authenticated` write policy as `to authenticated, sync_writer`, in a new migration with its own pgTAP. That is about 1 day for Gunduz.
 
 ## 14. Effort estimate (rough)
 

@@ -1,9 +1,10 @@
-import { stepGoalFor, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import { focusProgress, stepGoalFor, type FocusDay, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInAnswers, CheckInRecord, FoodDayRecord } from '@tothe100/platform-storage'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import { nightlyHours } from '../../checkInScore'
 import { focusIdeaById } from '../../consts'
+import { focusWeekFor } from '../../focusDays'
 import { focusPillarFor, missingAreasForNumber } from '../../firstScore'
 import type { OnboardingAnswers } from '../../onboardingAnswers'
 import {
@@ -40,6 +41,8 @@ export type ReviewSessionInput = {
   language: SupportedLanguage
   isOffline: boolean
   quitMode: boolean
+  // The live focus_days rows of the review's focus week (architecture 5.3.6): the same rows Home and focus detail count.
+  focusDays: readonly FocusDay[]
 }
 
 export type ReviewSession = {
@@ -127,6 +130,11 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
   const focusIdea = currentFocus ? focusIdeaById(currentFocus.action) : undefined
   const onboardingFocus = !currentFocus && answers.focusPillar ? answers.focusPillar : null
   const focusPillar = currentFocus ? currentFocus.pillar : onboardingFocus
+  // Counted with Home's rule over the focus week (MF-19), never focus.progress_days, which the phone does not update.
+  const focusDone =
+    currentFocus && focusIdea
+      ? focusProgress(focusWeekFor(currentFocus, data.focus, answers.rhythm.reviewDay, focusIdea), input.focusDays).done
+      : 0
 
   const nextState: ReviewLocalState = {
     ...data.state,
@@ -151,7 +159,7 @@ export const buildReviewSession = (input: ReviewSessionInput): ReviewSession => 
         ? {
             pillar: focusPillar as PillarId,
             actionKey: focusIdea ? focusIdea.labelKey : null,
-            done: currentFocus?.progressDays ?? 0,
+            done: focusDone,
             target: focusIdea?.targetDays ?? 5,
           }
         : null,

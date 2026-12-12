@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
@@ -13,6 +12,7 @@ import {
   type LabelledOption,
 } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { SelectionMark, selectionFrame } from '../OnboardingParts'
 
 type Face = 1 | 2 | 3 | 4 | 5
 
@@ -50,9 +50,9 @@ export const FaceScale = <Value extends Face>({ question, options, selected, onS
             onPress={() => onSelect(option.value)}
             style={({ pressed }) => [
               isList ? styles.listButton : styles.faceButton,
+              selectionFrame(isSelected, isList ? listPadding : facePadding),
               {
                 borderColor: isSelected ? themeColors.accent : themeColors.border,
-                borderWidth: isSelected ? 3 : 1,
                 backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
                 opacity: pressed ? 0.8 : 1,
               },
@@ -67,15 +67,23 @@ export const FaceScale = <Value extends Face>({ question, options, selected, onS
             >
               {label}
             </Text>
-            {isSelected ? (
-              <Ionicons name="checkmark-circle" size={20} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-            ) : null}
+            {/* MF-16: the list shows a radio mark in both states; the row of faces keeps an empty 20 pt slot under the
+                word until picked, so the picked face never grows taller. */}
+            <SelectionMark
+              kind={isList ? 'radio' : 'tickOnly'}
+              isSelected={isSelected}
+              size={isList ? 22 : 20}
+              testID={`${testIDPrefix}.${option.id}`}
+            />
           </Pressable>
         )
       })}
     </View>
   )
 }
+
+const facePadding = { horizontal: 2, vertical: spacing.item }
+const listPadding = { horizontal: spacing.card, vertical: spacing.item }
 
 const styles = StyleSheet.create({
   row: {
@@ -90,16 +98,12 @@ const styles = StyleSheet.create({
     minWidth: minTapTarget,
     minHeight: minTapTarget + 24,
     borderRadius: radius.button,
-    paddingVertical: spacing.item,
-    paddingHorizontal: 2,
     alignItems: 'center',
     gap: 4,
   },
   listButton: {
     minHeight: largeFaceButtonHeight,
     borderRadius: radius.button,
-    paddingHorizontal: spacing.card,
-    paddingVertical: spacing.item,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,

@@ -1317,8 +1317,10 @@ export const en = {
       knownFromSteps: '{area}: based on your steps',
       firstStepTitle: 'Your first step this week',
       chooseLater: 'Choose later',
-      // new: health-data consent was not given on screen 3, so no score is calculated
-      noConsentBody: 'Your score needs your agreement to use your health information. You can turn this on later in Me.',
+      // Screen 8 without the health-data consent (team decision T8, onboarding.md screen 8; RF-34).
+      noConsentTitle: 'Turn on health information to see your score',
+      noConsentBody: 'Your score needs your OK to use your health information. You can give it now, or later in Me.',
+      turnOnHealth: 'Turn on health information',
     },
     rhythm: {
       // new: screen 9a title (spec heading)
@@ -1440,6 +1442,12 @@ export const en = {
       title: 'To-the-100 health data check',
       noDailyValues: 'Per-day values are not included.',
     },
+  },
+  // The health-data consent screen's own button and tick-box line (MF-14), split from `aiConsent` with the same
+  // text, so either screen can change without the other. AZ and JA are the `aiConsent` translations.
+  healthConsent: {
+    tickBoxError: 'Tick the box to continue.',
+    agree: 'Agree and continue',
   },
   // AI reading consent (docs/design/snap-confirm.md section 15, Dr. Fatima, 30 Nov 2026): English final pending
   // counsel (LEGAL on every line). Each paragraph's bold lead words are their own `lead` key. The {AI_…} and
@@ -1594,7 +1602,7 @@ export const en = {
         keptTitle: 'What stays',
         kept: {
           account: "Your account, and your paid plan if you have one. Deleting doesn't cancel it.",
-          profile: 'Your birth year, sex, height and typical day. You can change them in Me.',
+          profile: 'Your birth year, sex, height and typical day',
           settings: 'Your settings, reminders and buddies',
           choices: 'A record of what you agreed to and turned off. We keep it to show we followed your choices.',
           healthApp: 'Everything in {healthApp}. We only delete our copy.',
@@ -1710,6 +1718,13 @@ export const en = {
   // when `sync_state.syncedProvider` is known.
   account: {
     signOutRow: 'Sign out',
+    // Sign-in outside onboarding (RF-29, architecture 5.3.3): Me while signed out, the mismatch screen, a lost session.
+    // English confirmed by Halimat (#271, other-screens section 7) and approved by Dr. Fatima; AZ/JA drafts by Seima (batch 10).
+    signInRow: 'Sign in',
+    signIn: {
+      body: 'Sign in to back up your information to your account, so you can also use it on another phone.',
+      unavailable: "Signing in isn't ready yet. Your information stays on this phone.",
+    },
     signOut: {
       title: 'Sign out on this phone?',
       body: 'Everything in your account stays on our servers, and comes back to this phone when you sign in again. On this phone, the app removes your information and starts again from the welcome screen.',
@@ -1732,9 +1747,20 @@ export const en = {
       stuckTitle: "Some changes can't reach your account",
       stuckLine:
         "{count, plural, one {# change couldn't} other {# changes couldn't}} be saved to your account. Trying again won't help, but updating the app may. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone.",
+      // RF-89 (#273): held onboarding copies with the health-data consent off; no count. Dr. Fatima's English (LEGAL until
+      // counsel, like the other deletion lines), Halimat's placement (other-screens, sign-out). Sign-out only.
+      heldLine:
+        "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone.",
       retry: 'Try again',
       confirm: 'Sign out anyway',
       cancel: 'Cancel',
+    },
+    // Sign-out with a health delete not yet on the server (F15 E2). Body: Dr. Fatima's wording (review on #261).
+    // TODO(Halimat): new state of the sign-out screen; polish the wording if needed; buttons reuse account.unsynced.
+    erasePending: {
+      title: 'Your health information is still in your account',
+      body:
+        "You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it.",
     },
     mismatch: {
       title: 'This phone has information from another account',

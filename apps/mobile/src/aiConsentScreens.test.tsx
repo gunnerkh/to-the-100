@@ -37,6 +37,25 @@ describe('Me → Privacy and data: AI reading', () => {
     expect(row.props.accessibilityState).toMatchObject({ checked: true })
   })
 
+  it('a build without AI reading (MF-07): no AI reading row; the health-data row and the rest stay', async () => {
+    await render(
+      <PrivacySection
+        gate={createMemoryAiConsentGate('needed')}
+        onTurnOnAiReading={jest.fn()}
+        onTurnOnHealthData={jest.fn()}
+        reloadKey={0}
+        exportMyData={jest.fn()}
+        onDeleteHealth={jest.fn()}
+        onDeleteAccount={jest.fn()}
+        isAiAvailable={false}
+      />,
+    )
+    expect(await screen.findByTestId('me.privacy.healthData')).toBeTruthy()
+    expect(screen.queryByTestId('me.privacy.aiReading')).toBeNull()
+    expect(screen.queryByText(/\{AI_VENDOR_NAME\}/)).toBeNull()
+    expect(screen.getByTestId('me.privacy.deleteAccount')).toBeTruthy()
+  })
+
   it('turning off asks first; "Keep on" changes nothing', async () => {
     const { gate } = await renderSection()
     await fireEvent.press(screen.getByTestId('me.privacy.aiReading'))

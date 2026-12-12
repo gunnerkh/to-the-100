@@ -65,8 +65,8 @@ export const ScoreInfoScreen = ({ onOpen, onBack }: ScoreInfoScreenProps) => {
   })()
 
   return (
-    <View style={[styles.screen, { backgroundColor: themeColors.background }]}>
-      <ScrollView testID="scoreInfo.screen" contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
+    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="scoreInfo.screen" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
         <TopBar onBack={onBack} testID="scoreInfo.back" />
         <AppText variant="title" testID="scoreInfo.screen.title">
           {t('scoreInfo.title')}

@@ -59,7 +59,7 @@ Moved to its own spec: **[paywall.md](paywall.md)** (when it appears, free vs Pl
 3. Profile and main focus (birth year, sex, height, wheelchair, typical day, main focus, your why).
 4. Plan and family (see [paywall 5.3 and 5.4](paywall.md#53-me--plan-and-family)).
 5. Privacy and data: consents (health data, AI features, buddy sharing) with toggles; app lock; hide weight numbers; **Phone permissions** ([permissions 7](permissions.md#7-turning-things-on-later-me)); **Export my data** ([below](#export-my-data-pd4-2-dec-2026)); **delete my health information** (F15, [below](#health-off-and-deleting-health-information-decision-51-1-dec-2026)); delete my account. The two delete rows are last, in that order.
-6. Notifications: daily check-in time, weekly review day, nudge on or off, quit reminders. Shows "Reminders are off in your phone's settings" when the permission is off.
+6. Notifications: daily check-in reminder (on or off, time), weekly review (day, reminder on or off, time), "Show details in notifications". Shows "Reminders are off in your phone's settings" when the permission is off. Build spec: [notifications, NT7](notifications.md#me--notifications-nt7-build-spec). No nudge setting (the app's own nudge is Coming soon, decision 71). Quit-plan and sleep reminders, buddy cheers (off until turned on) and the free-month notice get a switch here when they are built.
 7. Connected data: Apple Health / Health Connect status per item and "Fix connection" ([permissions 2 and 3](permissions.md#2-apple-health-ios)).
 8. How your score works (G46): opens the in-app method screen, which opens every area's detail ([pillar detail 2.1 and 14](pillar-detail.md#21-entry-points); renamed from "Method and sources", K3 decided by the founder on 30 Nov 2026). No link to a public method page in v1: that page is Coming soon (K4).
 9. Language and units.
@@ -166,9 +166,11 @@ Halimat, round 22, for Sulaman's Export PR (#147). Story [PD4](../product/storie
 
 From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) ("Required changes" 3 and 4), approved by the founder. Sulaman takes the English from here; Seima does AZ and JA (ruling change 5). All lines are LEGAL: final wording waits for counsel, like the rest of [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026). Kataoka: snap-confirm 15.2's `aiConsent.statement` row needs the same new text.
 
-**1. AI consent agreement line (changed).** Key `aiConsent.statement` (exists in `en.ts`, replace the value). The quotes are the curly ones already in `en.ts`:
+> **SUPERSEDED (6 Dec 2026, Halimat; RF-06, ruling 2.1).** The two English lines in 1 and 1a below still say "voice recordings, text I type". The app records no audio (permissions 5). Don't build them. Build `aiConsent.statement` and `aiConsent.statementCheckbox` from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (15.2, ruling 2.1), which is now the only source for this English. Placement, the tick-box behaviour and the test IDs below still apply.
 
-> By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.
+**1. AI consent agreement line (changed; English SUPERSEDED, see the note above).** Key `aiConsent.statement` (exists in `en.ts`, replace the value). The quotes are the curly ones already in `en.ts`:
+
+> **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.
 
 - Placement (ruling 2): in the **sticky footer, directly above "Agree and continue"**, so it is visible whenever the button can be tapped, at every text size. At 200% the footer grows (line, then button, then the secondary button); the paragraphs above scroll. The line is body text (17 pt), not secondary size.
 - Test ID unchanged: `snap.aiConsent.statement`.
@@ -177,7 +179,7 @@ From Dr. Fatima's [consent ruling](../compliance/consent-ruling-2026-11-30.md) (
 
 | Key | English |
 |---|---|
-| `aiConsent.statementCheckbox` (new) | I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
+| `aiConsent.statementCheckbox` (new) | **SUPERSEDED: build the English from [snap-confirm 15](snap-confirm.md#15-ai-reading-consent-dr-fatima-30-nov-2026) (ruling 2.1).** Old draft, don't build: I agree that To-the-100 sends my meal photos, voice recordings, text I type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above. |
 | `aiConsent.tickBoxError` (new) | Tick the box to continue. |
 
 - One unticked box in the sticky footer, the label as its text, whole row 48 pt tall and tappable. The button is never disabled; tapping it unticked shows `aiConsent.tickBoxError` under the box (announced). Ticked, then the secondary action: stored as declined (ruling 2).
@@ -256,7 +258,7 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 | Item | `me.privacy.deleteHealth.deleted.history` (new) | Your score history and focus history | Always |
 | Heading | `me.privacy.deleteHealth.keptTitle` (new) | What stays | Always |
 | Item | `me.privacy.deleteHealth.kept.account` (new; **changed by Dr. Fatima**: "paid plan", so it isn't read as the quit plan above) | Your account, and your paid plan if you have one. Deleting doesn't cancel it. | Always |
-| Item | `me.privacy.deleteHealth.kept.profile` (new; **changed by Dr. Fatima**: names exactly what stays) | Your birth year, sex, height and typical day. You can change them in Me. | Always |
+| Item | `me.privacy.deleteHealth.kept.profile` (new; **changed by Dr. Fatima**: names exactly what stays; MF-03: "You can change them in Me." dropped until Me has a Profile row, Dr. Fatima; no full stop as a single noun phrase, Halimat) | Your birth year, sex, height and typical day | Always |
 | Item | `me.privacy.deleteHealth.kept.settings` (new) | Your settings, reminders and buddies | Always |
 | Item | `me.privacy.deleteHealth.kept.choices` (new; **changed by Dr. Fatima**: no unconfirmed legal duty) | A record of what you agreed to and turned off. We keep it to show we followed your choices. | Always |
 | Item | `me.privacy.deleteHealth.kept.healthApp` (new) | Everything in {healthApp}. We only delete our copy. | Always |
@@ -304,9 +306,11 @@ Same dialog, same keys and test IDs as consent ruling copy 2 above; only the bod
 - **After deleting, health information on:** the score is rebuilt from nothing. Home shows the fewer-than-6 state (H3) or the areas that have data again; areas with no data show "—" and sit in Areas to add (never 0). Health reads start again from the moment of deletion only (`healthImportSince`, Hirao's F15 plan 5.2); past days are not copied back, which `restartLine` says. **Decision 58:** steps for the day of the delete are dropped as a whole day, so Activity's steps come back from the next day; sleep comes back from the moment of deletion. The delete day counts as missing for steps, never as 0 steps (Hirao and Malik to check in scoring). The baseline (first 7 days) starts again. Smoke-free becomes "Not added yet" until the tobacco question is answered again.
 - **Wheelchair answer after deleting (Dr. Fatima):** never treat the deleted answer as "No". Activity shows its gap with the one wheelchair question (Halimat to word) until it is answered again; an Apple Health value may pre-fill it, but the user confirms it. Scoring a wheelchair user on steps by default would be wrong and hurtful.
 - **After deleting, health information off:** Home stays H1 (score off). Turning health back on later starts from nothing, as above.
+- **Weekly review after deleting (MF-20; Halimat, Dr. Fatima agreed):** this week has no saved review, so on review day "Your weekly review is ready" shows as usual. The card is not hidden: the review is where the person picks next week's focus, and hiding it would feel like a penalty for deleting. The review itself uses only what was saved after the delete: no "compared with last week", no "Same as last week · {value}" from an earlier answer, no old numbers, days or levels, and no trend anywhere. If nothing has been saved since the delete, the week screen shows "A quiet week. That's okay." (`weeklyReview.week.quiet`). With health information off after the delete, there is no review card (H1), as before. For Malik: delete on the day before review day, then on review day the card shows, and no screen in the review shows anything from before the delete.
 - **Buddies:** see the score only if it's on and shared, as before; they're never told anything was deleted.
 - ~~**The profile question (Dr. Fatima to rule):** height, sex and wheelchair use are in `profile`, are used for scoring, and could count as health information. I keep them, because they're shown and editable in Me → Profile and the screen says so (`kept.profile`). If she rules they must go, move them to the deleted list and the copy changes.~~ **Ruled (Dr. Fatima, 1 Dec 2026):** birth year, sex, height and typical day stay (ordinary personal data; height alone reveals no health status, and the waist and weight that would make it one are deleted). **Wheelchair use is deleted**: it reveals a disability, which is health data (GDPR Art. 4(15), 9; APPI special-care-required information, verify). The main focus and the "stay healthy for" answers are deleted too ("Quit smoking", "Drink less" and free text can reveal health facts). Copy: `deleted.wheelchair`, `deleted.focusAndWhy`, `kept.profile` above.
 - **Before any hosted backend:** server copies are deleted at once, hard delete, on this action, whatever counsel says on Q28 (Dr. Fatima, compliance 3.3 ruling of 1 Dec 2026; Hirao's F15 plan 5.3). Then `intro` and `confirmBody` change from "from this phone" to the wording in that ruling. "From this phone" is deliberate until then.
+- **"Other phones" in the signed-in health delete (Dr. Fatima, 6 Dec 2026; RF-08, #233):** the signed-in wording may name the person's other phones only once **H-S3** passes (the health epoch makes other phones erase too; [F15 checklist 9.2 rule 3](../compliance/f15-consent-checklist.md)). It does not wait for A13, which is the account-delete rule in section 3 below.
 
 **Accessibility and languages:**
 - All text 17 pt body, headings 20 pt; 200% text scrolls the body, the footer grows; no text truncates.
@@ -557,8 +561,10 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 | Unsynced | Body | `account.unsynced.body` | {count, plural, one {# change hasn't} other {# changes haven't}} reached your account yet. Check your internet connection, then tap Try again. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **Changed** (says how to fix it, and that it is final) |
 | Unsynced | Line | `account.unsynced.stuckLine` | {count, plural, one {# change couldn't} other {# changes couldn't}} be saved to your account. Trying again won't help, but updating the app may. If you sign out now, {count, plural, one {it is} other {they are}} deleted from this phone. This can't be undone. | **New** (Hirao, 4 Dec: replaces Halimat's `phoneOnlyLine`; Halimat confirmed 4 Dec with one edit: "won't help, but updating the app may" ends on what the person can do). Shown when `stuck` > 0 (parked changes). Meals sync, so they are not here. When both counts are above 0, body and line each say what happens to their own changes; that repeat is deliberate. Sign-out screen only (the mismatch screen has its own, section 3). See finding 2 |
 | Unsynced, stuck only | Title | `account.unsynced.stuckTitle` | Some changes can't reach your account | **New** (Hirao, 4 Dec: replaces `phoneOnlyTitle`; confirmed as is). Replaces `unsynced.title` when `pending` is 0 and `stuck` > 0; then `body` and Try again are hidden (retrying can't help) |
-| Unsynced | Primary | `account.unsynced.retry` | Try again | Same. Hidden in the stuck-only case |
-| Unsynced | Secondary | `account.unsynced.confirm` | Sign out anyway | Same (secondary style, not destructive; primary in the stuck-only case, normal style) |
+| Unsynced | Line | `account.unsynced.heldLine` | Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone. | **New** (RF-89, #273, 10 Dec). English by **Dr. Fatima**, LEGAL until counsel like the other deletion lines; no "turn it on" sentence (she ruled it out). Placement by Halimat. Shown only when onboarding copies are held on this phone **because the health-data consent is off** (`SignOutCheck.heldOnPhone`): a flag, no count, no plural. Held copies with the consent on (no complete pass yet, say offline) count in `pending` instead, since Try again settles them. Order: body, stuck line, held line. Sign-out screen only; the mismatch screen doesn't get it. AZ and JA: **translated by Seima (10 Dec)**, awaiting Dr. Fatima's check and a native review. The quoted setting name matches `me.privacy.healthData`, "Me" matches the tab name, and the deletion sentences match `body` and `stuckLine` in each language |
+| Unsynced, held only | Title | `account.unsynced.stuckTitle` | Some changes can't reach your account | When `pending` and `stuck` are 0 and held copies exist: the stuck title, only the held line, no Try again, "Sign out anyway" primary in normal style, Cancel stays (Halimat, #273) |
+| Unsynced | Primary | `account.unsynced.retry` | Try again | Same. Hidden in the stuck-only and held-only cases |
+| Unsynced | Secondary | `account.unsynced.confirm` | Sign out anyway | Same (secondary style, not destructive; primary in the stuck-only and held-only cases, normal style) |
 | Unsynced | Secondary | `account.unsynced.cancel` | Cancel | Same. Back to ask |
 | Working | Line + spinner | `account.signOut.working` | Signing out and removing your information from this phone… | **Changed** |
 | Failed | Status line | `account.signOut.failed` | Signing out didn't finish. Nothing was deleted from this phone. You can try again. | **Changed**. **Dr. Fatima, 4 Dec (W9):** "nothing was changed" was not strictly true (the check's sync pass may already have saved some changes to the account); what is true is that nothing was deleted here |
@@ -569,7 +575,8 @@ Frame as built (`SnapFrame`: title, scrolling body, sticky footer, ✕ top left)
 
 - Checking and working: show the line only after 300 ms, so a fast pass doesn't flash; busy state, ✕ hidden (as built). The line is the spinner's label and is announced once (polite).
 - Screen reader order (ask): title, body, settings line, {healthApp} line, Sign out, Cancel. Focus on the title on every state change; failed and wipe-failed lines are announced.
-- `{count}` in `body` is `pending`, in `stuckLine` it is `stuck` (architecture 5.3.3, decided 4 Dec, item 2); the state shows only when one of them is above 0. AZ: ICU plural kept for the count; JA has no plural, Seima uses one form.
+- `{count}` in `body` is `pending`, in `stuckLine` it is `stuck` (architecture 5.3.3, decided 4 Dec, item 2); the state shows only when one of them is above 0, or held copies exist (`heldLine`, no count).
+- **Dr. Fatima's conditions for `heldLine` (#273):** (1) a test shows that signing out anyway really deletes held copies from the phone: `apps/mobile/src/sync/profileSync.test.ts`, "signing out anyway deletes the held copies from this phone (Dr. Fatima, condition 1)", with platform-storage `openEncryptedDatabase.test.ts`, "deleteEncryptedDatabase closes the open connection, deletes the file, then removes the key"; (2) the line shows only when held items exist, and only for the health-consent cause: `heldOnPhone` is set only when the consent is off (`appSync.ts` `countHeldOnboardingCopies`); with it on they count in `pending` (tests in `profileSync.test.ts` and `signOutScreen.test.tsx`). AZ: ICU plural kept for the count; JA has no plural, Seima uses one form.
 
 #### 3. "This phone has information from another account" (mismatch)
 
@@ -621,6 +628,7 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 |---|---|
 | Ask lines | `me.signOut.settingsLine`, `me.signOut.healthAppLine`; `me.accountMismatch.methodHint` (rendered only when the method is known) |
 | Stuck line | `me.signOut.stuckLine`, `me.accountMismatch.stuckLine` (the mismatch one shows `account.mismatch.stuckLine`) |
+| Held line (RF-89, #273) | `me.signOut.heldLine` (sign-out only) |
 | Cancel on failed | `me.signOut.failedCancel`, `me.accountMismatch.failedCancel` |
 | Wipe-failed line and button | `me.signOut.wipeFailed`, `me.signOut.wipeFailedRetry`; `me.accountMismatch.wipeFailed`, `me.accountMismatch.wipeFailedRetry` |
 | Mismatch unsynced primary (replaces `me.accountMismatch.retry`) | `me.accountMismatch.unsyncedSignIn` |
@@ -639,10 +647,38 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 5. **"The earlier account" is unnamed.** The phone stores only the user id, so the person may not know which account to sign in with. If Gunduz can keep the earlier account's sign-in method (Apple, Google, email) at binding time, a line like "You used Sign in with Apple before." would help 40-70 users a lot. **Resolved 4 Dec:** Dr. Fatima approved with conditions; the copy is `account.mismatch.methodHint` (section 3, worded so it never says "you"). Build (Gunduz, Sulaman): store `syncedProvider` in `sync_state` at binding, phone only, removed by every wipe.
 6. **5.3.3's draft line "Your data stays in your account" is only true for what reached the account.** The new body says "Everything in your account stays", and the unsynced state covers the rest.
 
+#### 7. Sign in outside onboarding (RF-29) and the "health delete not sent" state (F15 E2)
+
+**Status: English checked by Halimat, 11 Dec 2026, against the build on `main` (#256, #261).** One line changes (`account.signIn.body`); the rest is confirmed as is. **Dr. Fatima, review of #271:** the new `account.signIn.body` is approved as English, on one condition: **no build with a backend reaches anyone outside the team before RF-89's phone half lands.** Sulaman changes `packages/core-i18n/src/consts/en.ts` line 1719 and its test, `apps/mobile/src/accountSignIn.test.tsx` line 31 (which checks the English text), in the same PR or in a named follow-up PR. Then Seima translates the whole of this section (AZ, JA) and removes the `TODO(Halimat)` and `TODO(Seima)` notes. The `erasePending` lines are Dr. Fatima's own wording (her review on #261), so they need no new sign-off in English.
+
+**Sign in outside onboarding.** Built screen: `apps/mobile/src/components/AccountSignInScreen/AccountSignInScreen.tsx`, which reuses onboarding's `SignInPanel`. Reached from the Me row (only while signed out, in a build with a backend: `apps/mobile/src/accountRow.ts`), from the mismatch screen's "Sign in with the earlier account", and after a lost session. The phone-only build shows neither the Sign in row nor the Sign out row.
+
+| Part | Key | English | Result |
+|---|---|---|---|
+| Me row | `account.signInRow` | Sign in | **Confirmed.** Same form as `account.signOutRow`; plain row, 48 pt, icon hidden from the screen reader (as built) |
+| Screen title | `onboarding.signIn.title` (reused) | Sign in | **Confirmed.** Reuse is fine: it is the same screen title in both places |
+| Body | `account.signIn.body` | Sign in to back up your information to your account, so you can also use it on another phone. | **Changed** from "Sign in to back up your information and keep it the same on your phones." Reasons: most people have one phone, so "your phones" reads as if they should have more; "keep it the same" is vague and hard to translate. The new line says what happens (a backup in the account) and the one extra it gives (another phone) |
+| Buttons | `onboarding.save.apple`, `.google`, `.email` (reused) | Continue with Apple · Continue with Google · Continue with email | **Confirmed.** Apple first on iPhone, Google first on Android (as built). The mismatch method hint says "Sign in with Apple" (the provider's own name for the method); that is fine next to "Continue with Apple" |
+| Not ready | `account.signIn.unavailable` | Signing in isn't ready yet. Your information stays on this phone. | **Confirmed.** True: nothing is changed or deleted when sign-in can't run. Different from onboarding's line on purpose (no "Go back and tap Continue" here) |
+
+- **Open question for Hirao (does not block Seima):** onboarding's `SaveStep` notes that nothing syncs without the health-data consent. If someone with the consent off signs in from Me, is their information (answers, settings, consents) still backed up? If nothing at all is backed up, the body is not true for them, and I will write a second line for that case. If the non-health information is backed up, the body stays as above.
+
+**Sign out while a health delete hasn't reached the server (`erasePending`).** Built in `apps/mobile/src/components/SignOutScreen/SignOutScreen.tsx` on `signOutFlow.ts`: after the check, when a "Delete my health information" is still waiting to reach the server. Sign-out only: the mismatch screen never shows it. Buttons reuse the unsynced state's keys.
+
+| Part | Key | English | Result |
+|---|---|---|---|
+| Title | `account.erasePending.title` | Your health information is still in your account | **Confirmed.** True, calm, no warning words |
+| Body | `account.erasePending.body` | You deleted your health information on this phone, but the delete hasn't reached our servers yet, so they still have a copy. Check your internet connection, then tap Try again. If you sign out now, the copy stays on our servers until you sign in with this account on this phone again. It's deleted then, before anything comes back to the phone. If you sign in on another phone, or after reinstalling the app, the copy may come back there. Use Delete my health information again to delete it. | **Confirmed as is** (Dr. Fatima's wording). Long, but each sentence is needed to be honest about where the copy is. It scrolls at 200%; the footer must not cover the last line |
+| Primary | `account.unsynced.retry` (reused) | Try again | **Confirmed.** Runs the check (and the delete) again |
+| Secondary | `account.unsynced.confirm` (reused) | Sign out anyway | **Confirmed.** Secondary style, not destructive |
+| Secondary | `account.unsynced.cancel` (reused) | Cancel | **Confirmed.** Back to ask; ✕ and Android Back do the same (as built) |
+
+- **For Seima:** "Try again" and "Delete my health information" inside the body must match the translated button (`account.unsynced.retry`) and the Me row (`me.privacy.deleteHealth.row`) word for word, so people can find them; in AZ and JA put the row name in quotes if the sentence needs it. Use the same words for "our servers", "this phone" and "account" as the delete screens and section 2 (glossary). AZ: the body will be longer than the English and scrolls at 200%, which is fine; JA: keep "Delete my health information" on one line if you can.
+
 ## Need help?
 
 Moved to its own spec: **[need-help.md](need-help.md)** (entry points including Me and the app-lock screen, layout, the automatic sheet on explicit self-harm language only, per-market crisis lines marked verify, offline and large-text states, test cases).
 
 ## Permission screens
 
-See **[permissions.md](permissions.md)** (Apple Health, Health Connect and its rationale screen, camera, microphone, notifications; what happens on "no"; Me → Phone permissions).
+See **[permissions.md](permissions.md)** (Apple Health, Health Connect and its rationale screen, camera, notifications; what happens on "no"; Me → Phone permissions). There is no microphone permission: voice uses the keyboard's own dictation (permissions 5).

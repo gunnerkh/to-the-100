@@ -198,13 +198,14 @@ The rule is applied **to each day card on its own** (team decision, Kataoka, 29 
 - Each answer stores its own local date ([scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history)); answers for yesterday trigger the past-date recalculation (scoring spec 10). Travelling never creates a duplicate or missing day.
 - If the sheet is open across 04:00 or 12:00, nothing changes under the user's eyes: answers go to the day each card showed when the sheet opened.
 - Two days ago or earlier is never asked in the check-in. Those days are caught up in the weekly review ("Any days we missed?").
+- **Onboarding day (team decision, Kataoka, 11 Dec 2026; MF-15).** On the check-in day on which onboarding finished, there is no morning window: Food, Alcohol and Smoke-free always ask about **today** and are stored as today, at any time of day. Answers given on onboarding screen 8 are that day's answers, so those cards show as already answered and can be changed as in section 5 (the hint is `checkIn.editHint`). No card ever records a date before the onboarding day. From the next check-in day (04:00) the morning rule above applies as usual; that morning, "yesterday" is the onboarding day.
 
 Strings for the yesterday wording (all **new**): `checkIn.food.questionYesterday` "What did you eat yesterday?", `checkIn.food.limitQuestionYesterday` "Any of these yesterday?", `checkIn.drinks.titleYesterday` "Alcohol yesterday", `checkIn.smokeFree.questionYesterday` "Smoke-free yesterday?", `checkIn.dayTag.yesterday` "Yesterday · {date}". Seima: please line these up with your list in PR #43 (`docs/localisation/check-in-strings.md`, not in my branch yet).
 
 ## 5. Changing answers after Done
 
 - Until the check-in day ends (04:00, section 4.3), the user can reopen the check-in by tapping the **Check-in row** on Home's Today card (value "Done ›"; screen reader "Check-in, done. Change answers, button"). The done message stays where it is; there is no second button. Day cards answered for yesterday can be changed until the morning window ends (12:00).
-- The sheet opens with every answer in place and one extra line under the date: **"You can change these until tomorrow morning."** (`checkIn.editHint` **new**). In the morning window it reads "You can change these until 12:00." (`checkIn.editHintMorning` **new**, `{time}` from `Intl`).
+- The sheet opens with every answer in place and one extra line under the date: **"You can change these until tomorrow morning."** (`checkIn.editHint` **new**). In the morning window it reads "You can change these until 12:00." (`checkIn.editHintMorning` **new**, `{time}` from `Intl`). On the onboarding day the line also shows when screen 8's answers are already in place, before any Done (MF-15, Halimat).
 - Reopened after 12:00 by a morning user, the sheet also shows today's day cards (unanswered). Answering them doesn't change Home's "Done" state.
 - Any change saves on tap, as before. Done closes the sheet with the toast **"Changes saved."** (`checkIn.changesSaved` **new**) instead of "Check-in done".
 - Clearing every answer after Done makes the day "not answered" again: the Today card goes back to "3 questions" and "Start check-in". No message about it.
@@ -292,17 +293,17 @@ Opens from Home or from the Food card. One screen with two large buttons, "Take 
 5. The photo is deleted on the server right after reading. Small text: "Photo deleted after reading."
 
 ### Voice
-1. Large microphone button; "Tell us what you ate, drank or did" with examples: "Lentil soup, bread and a salad" · "2 beers with friends" · "Walked for 40 minutes".
-2. Live transcript shown while speaking.
+1. "Say it" opens a text field with the keyboard ready, under "Tell us what you ate, drank or did" and the examples: "Lentil soup, bread and a salad" · "2 beers with friends" · "Walked for 40 minutes". The app shows no microphone button of its own and asks for no microphone permission ([permissions 5](permissions.md#5-voice-no-microphone-permission)).
+2. The person taps the keyboard's own dictation (microphone) key and speaks, or just types. The words appear in the field as the phone's dictation writes them; the person can correct them, then sends. Only this text is read by the AI. If dictation is off on the phone, typing works the same and the app shows nothing special.
 3. **Confirm screen:** sections Food · Drinks · Activity · Time with people, only those with items ([snap-confirm 3](snap-confirm.md#3-confirm-screen-layout)).
-4. Audio deleted after reading.
+4. No line about audio. "Audio deleted after reading." was removed (RF-06, 6 Dec 2026). The app never records audio. Your phone's own dictation turns speech into text.
 
 ### AI rules (shown or enforced)
 - Label on the sheet: "AI read this. Check it looks right." ([glossary G48](../process/glossary.md#7-logging-and-ai)), at the top under the title, wraps to 2-3 lines in Azerbaijani, never truncated.
 - One primary button, "Looks right". Secondary: "Retake photo" (photo) or "Say it again" (voice).
 - Never calories, portion sizes or nutrition advice. Food items show only their food groups (yes or no per group, team decision 29 Nov 2026); drinks show size and drink count ([snap-confirm 5](snap-confirm.md#5-drinks)).
 - Never suggests or records a mood from the voice.
-- **Free plan counter:** on the 4th AI log of the day, **before** the camera or microphone opens, the limit sheet shows ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached)). **Team decision (Kataoka, 29 Nov 2026): a free AI read counts as soon as the server returns a result, even if the user then discards it.** Errors, time-outs, "no food found" and Cancel before the result arrives don't count. Lab report photos never count. The counter is no longer "saved logs only". The exact wording is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day) (Kataoka's PR #41); where they differ, build from that page.
+- **Free plan counter:** on the 4th AI log of the day, **before** the camera or the "Say it" text field opens, the limit sheet shows ([paywall 3.1](paywall.md#31-limit-sheet-ai-limit-reached)). **Team decision (Kataoka, 29 Nov 2026): a free AI read counts as soon as the server returns a result, even if the user then discards it.** Errors, time-outs, "no food found" and Cancel before the result arrives don't count. Lab report photos never count. The counter is no longer "saved logs only". The exact wording is in [snap-confirm 6](snap-confirm.md#6-free-plan-counter-3-ai-logs-a-day) (Kataoka's PR #41); where they differ, build from that page.
 - Errors and offline: [snap-confirm 7](snap-confirm.md#7-states).
 
 ## 12. Test cases (for Malik)

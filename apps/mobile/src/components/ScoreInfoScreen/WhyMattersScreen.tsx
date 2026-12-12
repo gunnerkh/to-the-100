@@ -24,8 +24,8 @@ export const WhyMattersScreen = ({ pillar, onOpen, onBack }: WhyMattersScreenPro
   const evidence = useEvidenceLine()(pillar)
 
   return (
-    <View style={[styles.screen, { backgroundColor: themeColors.background }]}>
-      <ScrollView testID="area.why" contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
+    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="area.why" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
         <TopBar onBack={onBack} testID="area.why.back" />
         <AppText variant="title" testID="area.why.title">
           {t('pillar.why.title', { area: t(pillarLabelKeys[pillar]) })}

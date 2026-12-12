@@ -136,5 +136,5 @@ export const setUpCheckIn = ({
       </OnboardingTestProviders>
     )
   }
-  return { store, quitPlanStore, Providers }
+  return { store, quitPlanStore, repository, Providers }
 }

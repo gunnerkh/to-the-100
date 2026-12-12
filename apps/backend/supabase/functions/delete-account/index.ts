@@ -1,6 +1,7 @@
 import {
   appleConfigFrom,
   appleRevoker,
+  isRetrySecretRequest,
   isServiceRoleRequest,
   revenueCatClient,
   supabaseAccountDeletionStore,
@@ -22,6 +23,7 @@ Deno.serve(
   createDeleteAccountHandler({
     lookUpSession: lookUpSessionWithSupabase(supabase),
     isServiceRequest: isServiceRoleRequest(supabase),
+    isRetrySecretRequest: isRetrySecretRequest(env('ACCOUNT_DELETION_RETRY_SECRET')),
     store: supabaseAccountDeletionStore(supabase),
     revenueCat: revenueCatKey ? revenueCatClient(revenueCatKey) : null,
     apple: apple ? appleRevoker(apple) : null,

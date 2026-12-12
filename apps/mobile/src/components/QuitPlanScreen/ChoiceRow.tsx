@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { SelectionMark, selectionFrame } from '../OnboardingParts'
 
 export type ChoiceRowProps = {
   label: string
@@ -27,17 +27,16 @@ export const ChoiceRow = ({ label, detail, role, isSelected = false, onPress, te
       testID={testID}
       style={({ pressed }) => [
         styles.row,
+        selectionFrame(isSelected, framePadding),
         {
           borderColor: isSelected ? themeColors.accent : themeColors.border,
-          borderWidth: isSelected ? 3 : 1,
           backgroundColor: isSelected ? themeColors.selectedBackground : themeColors.background,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
     >
-      {isSelected ? (
-        <Ionicons name="checkmark-circle" size={22} color={themeColors.accent} accessibilityElementsHidden importantForAccessibility="no" />
-      ) : null}
+      {/* Radio rows show the mark in both states (MF-16); button rows are never chosen and have no slot. */}
+      {role === 'radio' ? <SelectionMark kind="radio" isSelected={isSelected} testID={testID} /> : null}
       <View style={styles.text}>
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
           {label}
@@ -52,14 +51,14 @@ export const ChoiceRow = ({ label, detail, role, isSelected = false, onPress, te
   )
 }
 
+const framePadding = { horizontal: spacing.card, vertical: spacing.item }
+
 const styles = StyleSheet.create({
   row: {
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.item,
-    paddingHorizontal: spacing.card,
-    paddingVertical: spacing.item,
     borderRadius: radius.button,
   },
   text: {

@@ -33,31 +33,36 @@ export const LockScreen = ({ isStillLocked, onUnlock, onNeedHelp }: LockScreenPr
   }, [isStillLocked, t])
 
   return (
-    <ScrollView
-      testID="lock.screen"
-      style={{ backgroundColor: themeColors.background }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.section, paddingBottom: insets.bottom + spacing.section }]}
-    >
-      <View style={styles.column}>
-        <AppText variant="secondary">{t('app.name')}</AppText>
-        <View ref={titleRef} accessible>
-          <AppText variant="title" testID="lock.title">
-            {t('appLock.title')}
-          </AppText>
-        </View>
-        {isStillLocked ? (
-          <View accessibilityLiveRegion="polite">
-            <AppText testID="lock.stillLocked">{t('appLock.stillLocked')}</AppText>
+    // The top inset is outside the scroll view: the status-bar strip stays solid and clear (design README 2, MF-22).
+    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView
+        testID="lock.screen"
+        contentContainerStyle={[styles.content, { paddingTop: spacing.section, paddingBottom: insets.bottom + spacing.section }]}
+      >
+        <View style={styles.column}>
+          <AppText variant="secondary">{t('app.name')}</AppText>
+          <View ref={titleRef} accessible>
+            <AppText variant="title" testID="lock.title">
+              {t('appLock.title')}
+            </AppText>
           </View>
-        ) : null}
-        <PrimaryButton label={t('appLock.unlock')} onPress={onUnlock} testID="lock.unlock" />
-        <TextLink label={t('help.link')} onPress={onNeedHelp} testID="lock.needHelp" />
-      </View>
-    </ScrollView>
+          {isStillLocked ? (
+            <View accessibilityLiveRegion="polite">
+              <AppText testID="lock.stillLocked">{t('appLock.stillLocked')}</AppText>
+            </View>
+          ) : null}
+          <PrimaryButton label={t('appLock.unlock')} onPress={onUnlock} testID="lock.unlock" />
+          <TextLink label={t('help.link')} onPress={onNeedHelp} testID="lock.needHelp" />
+        </View>
+      </ScrollView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
     justifyContent: 'center',

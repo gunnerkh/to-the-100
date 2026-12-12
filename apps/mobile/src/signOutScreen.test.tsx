@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { BackHandler } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SignOutScreen, type SignOutScreenProps } from './components'
+import { colors } from './consts'
 import type { SignInMethod, SignOutSync, UnsyncedChanges } from './signOutFlow'
 
 // Other-screens, "Sign out and the account mismatch screen" (Halimat, Dr. Fatima 4 Dec); architecture 5.3.3 decided
@@ -21,12 +22,12 @@ const Providers = ({ children }: { children: ReactNode }) => (
 
 const render = (element: ReactElement) => renderView(element, { wrapper: Providers })
 
-type FakeOptions = { changes?: UnsyncedChanges; checkFails?: boolean; wipeFailures?: number }
+type FakeOptions = { changes?: UnsyncedChanges & { healthErasePending?: boolean; heldOnPhone?: boolean }; checkFails?: boolean; wipeFailures?: number }
 
 const fakeSync = ({ changes = { pending: 0, stuck: 0 }, checkFails = false, wipeFailures = 0 }: FakeOptions = {}) => {
   let failuresLeft = wipeFailures
   return {
-    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : changes)),
+    signOut: jest.fn(async () => (checkFails ? Promise.reject(new Error('offline')) : { healthErasePending: false, heldOnPhone: false, ...changes })),
     wipe: jest.fn(async () => {
       if (failuresLeft === 0) return
       failuresLeft -= 1
@@ -123,6 +124,47 @@ describe('Sign out', () => {
     expect(screen.getByTestId('me.signOut.title')).toHaveTextContent("Some changes aren't in your account yet")
     expect(screen.getByTestId('me.signOut.body')).toHaveTextContent("3 changes haven't reached", { exact: false })
     expect(screen.getByTestId('me.signOut.stuckLine')).toHaveTextContent("1 change couldn't be saved", { exact: false })
+    expect(screen.queryByTestId('me.signOut.heldLine')).toBeNull()
+  })
+
+  // RF-89 (#273): onboarding copies held because the health-data consent is off. Halimat's placement, Dr. Fatima's line.
+  const heldLine =
+    "Some of your details are saved only on this phone, because “Health information for your score” is off in Me. If you sign out now, they are deleted from this phone. This can't be undone."
+
+  it('held only: the stuck title, only the held line, no Try again, Sign out anyway is the primary, Cancel stays', async () => {
+    const sync = fakeSync({ changes: { pending: 0, stuck: 0, heldOnPhone: true } })
+    const props = await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.title')).toHaveTextContent("Some changes can't reach your account")
+    expect(screen.getByTestId('me.signOut.heldLine')).toHaveTextContent(heldLine)
+    expect(screen.queryByTestId('me.signOut.body')).toBeNull()
+    expect(screen.queryByTestId('me.signOut.stuckLine')).toBeNull()
+    expect(screen.queryByTestId('me.signOut.retry')).toBeNull()
+    // The app's normal accent fill (the primary button), never a destructive style.
+    expect(screen.getByTestId('me.signOut.anyway')).toHaveStyle({ backgroundColor: colors.light.accent })
+    expect(screen.getByTestId('me.signOut.unsyncedCancel')).toBeTruthy()
+    await pressAndWait('me.signOut.anyway')
+    expect(props.onWiped).toHaveBeenCalledTimes(1)
+  })
+
+  it('held plus pending: the body and the held line show, and Try again is the primary', async () => {
+    await renderScreen('signOut', fakeSync({ changes: { pending: 2, stuck: 0, heldOnPhone: true } }))
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.title')).toHaveTextContent("Some changes aren't in your account yet")
+    expect(screen.getByTestId('me.signOut.body')).toHaveTextContent("2 changes haven't reached", { exact: false })
+    expect(screen.getByTestId('me.signOut.heldLine')).toHaveTextContent(heldLine)
+    expect(screen.getByTestId('me.signOut.retry')).toHaveStyle({ backgroundColor: colors.light.accent })
+    expect(screen.getByTestId('me.signOut.anyway')).not.toHaveStyle({ backgroundColor: colors.light.accent })
+  })
+
+  it('held plus stuck plus pending: body, stuck line, then the held line', async () => {
+    await renderScreen('signOut', fakeSync({ changes: { pending: 1, stuck: 1, heldOnPhone: true } }))
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getAllByTestId(/^me\.signOut\.(body|stuckLine|heldLine)$/).map((line) => line.props.testID)).toEqual([
+      'me.signOut.body',
+      'me.signOut.stuckLine',
+      'me.signOut.heldLine',
+    ])
   })
 
   it('failed check: the failed line, nothing deleted, Try again checks again, Cancel leaves', async () => {
@@ -258,6 +300,14 @@ describe('This phone has information from another account', () => {
     expect(screen.getByTestId('me.accountMismatch.anyway')).toBeTruthy()
   })
 
+  it('never shows the held line (RF-89, #273)', async () => {
+    await renderScreen('accountMismatch', fakeSync({ changes: { pending: 0, stuck: 1, heldOnPhone: true } }))
+    await pressAndWait('me.accountMismatch.deleteData')
+    await pressAndWait('me.accountMismatch.deleteConfirm')
+    expect(screen.getByTestId('me.accountMismatch.stuckLine')).toBeTruthy()
+    expect(screen.queryByTestId('me.signOut.heldLine')).toBeNull()
+  })
+
   it('failed check: its own line, nothing deleted, Cancel returns to ask', async () => {
     const sync = fakeSync({ checkFails: true })
     await renderScreen('accountMismatch', sync)
@@ -281,5 +331,36 @@ describe('This phone has information from another account', () => {
     await pressAndWait('me.accountMismatch.wipeFailedRetry')
     expect(sync.wipe).toHaveBeenNthCalledWith(2, 'keepSession')
     expect(props.onWiped).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Sign out with a health delete not yet on the server (F15 E2)', () => {
+  it('says the copy is still on the servers and when it goes; Try again, Sign out anyway and Cancel', async () => {
+    const sync = fakeSync({ changes: { pending: 0, stuck: 0, healthErasePending: true } })
+    const props = await renderScreen('signOut', sync)
+    await pressAndWait('me.signOut.confirm')
+
+    expect(screen.getByTestId('me.signOut.title')).toHaveTextContent('Your health information is still in your account')
+    const body = screen.getByTestId('me.signOut.erasePending.body')
+    expect(body).toHaveTextContent("the delete hasn't reached our servers yet, so they still have a copy", { exact: false })
+    expect(body).toHaveTextContent('until you sign in with this account on this phone again', { exact: false })
+    // Honest about other phones and reinstalls (Dr. Fatima, #261).
+    expect(body).toHaveTextContent('If you sign in on another phone, or after reinstalling the app, the copy may come back there.', { exact: false })
+    expect(screen.getByTestId('me.signOut.erasePending.retry')).toHaveTextContent('Try again')
+    expect(sync.wipe).not.toHaveBeenCalled()
+
+    // Back and Cancel return to the first step; nothing is deleted.
+    await act(async () => void pressAndroidBack())
+    expect(screen.getByTestId('me.signOut.confirm')).toBeTruthy()
+    await pressAndWait('me.signOut.confirm')
+    await pressAndWait('me.signOut.erasePending.cancel')
+    expect(screen.getByTestId('me.signOut.confirm')).toBeTruthy()
+    expect(props.onClose).not.toHaveBeenCalled()
+
+    await pressAndWait('me.signOut.confirm')
+    expect(screen.getByTestId('me.signOut.erasePending.anyway')).toHaveTextContent('Sign out anyway')
+    await pressAndWait('me.signOut.erasePending.anyway')
+    expect(sync.wipe).toHaveBeenCalledWith('signOut')
+    expect(props.onWiped).toHaveBeenCalled()
   })
 })

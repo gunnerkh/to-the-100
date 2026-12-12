@@ -22,6 +22,7 @@ const input = (change: Partial<HomeInput> = {}): HomeInput => ({
   reviewSavedToday: false,
   lastActiveDay: addDays(today, -1),
   isOffline: false,
+  hasBackend: true,
   fontScale: 1,
   ...change,
 })
@@ -91,6 +92,12 @@ describe('other slots', () => {
     expect(view({ isOffline: true, fontScale: 2 })).toMatchObject({ showOffline: true, showDate: false, layout: 'large' })
     expect(view({ fontScale: 1.49 })).toMatchObject({ showDate: true, layout: 'default' })
     expect(view({ fontScale: 1.5 }).layout).toBe('large')
+  })
+
+  it('no offline note in a build without a backend, where nothing ever syncs (MF-07)', () => {
+    expect(view({ isOffline: true, hasBackend: false }).showOffline).toBe(false)
+    expect(view({ isOffline: false, hasBackend: false }).showOffline).toBe(false)
+    expect(view({ isOffline: true, hasBackend: true }).showOffline).toBe(true)
   })
 })
 

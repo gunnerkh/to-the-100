@@ -1,5 +1,7 @@
+import { createI18n } from '@tothe100/core-i18n'
 import { router } from 'expo-router'
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library'
+import { focusIdeaById } from './consts'
 import { emptyAnswers, parseAnswers, serializeAnswers, type ConsentDecision, type OnboardingAnswers } from './onboardingAnswers'
 import type { OnboardingStep } from './onboardingFlow'
 import {
@@ -70,6 +72,8 @@ const press = async (testId: string) => {
 }
 
 const storedAnswers = (repository: MemoryRepository) => parseAnswers(repository.state?.answers)
+
+const en = createI18n({ language: 'en' })
 
 describe('onboarding flow', () => {
   it('walks all screens in order and finishes on Home with the profile saved', async () => {
@@ -342,11 +346,54 @@ describe('consent and Health (compliance 3.3)', () => {
 })
 
 describe('first score', () => {
-  it('shows no score without the health-data consent', async () => {
+  // RF-34 (team decision T8, onboarding.md screen 8): no ring, no number, no first step; "Turn on health information" and "Not now".
+  it('without the health-data consent: the T8 title and body, "Turn on health information" and "Not now", and no score', async () => {
     await start({ step: 'firstScore', consent: 'declined' })
 
-    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toHaveTextContent(
+      'Your score needs your OK to use your health information. You can give it now, or later in Me.',
+    )
+    expect(screen.getByText('Turn on health information to see your score')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.firstScore.turnOnHealth')).toHaveTextContent('Turn on health information')
+    expect(screen.getByTestId('onboarding.firstScore.notNow')).toHaveTextContent('Not now')
     expect(screen.queryByTestId('onboarding.firstScore.score')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.building')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.firstStep')).toBeNull()
+    expect(screen.queryByTestId('onboarding.firstScore.continue')).toBeNull()
+  })
+
+  it('without consent, "Not now" goes on to screen 9', async () => {
+    await start({ step: 'firstScore', consent: 'declined' })
+    await press('onboarding.firstScore.notNow')
+    expect(await screen.findByTestId('onboarding.rhythm')).toBeOnTheScreen()
+  })
+
+  it('without consent, "Turn on health information" opens screen 3; agreeing goes on to screens 5-7 (tobacco first)', async () => {
+    const unknown = { state: 'deniedOrUnknown' as const, canRequest: true, grantedDataTypes: [] }
+    const { repository } = await start({
+      step: 'firstScore',
+      consent: 'declined',
+      services: { healthAdapter: createFakeHealthAdapter('ios', unknown, unknown) },
+    })
+    await press('onboarding.firstScore.turnOnHealth')
+    await screen.findByTestId('onboarding.consent')
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.connectHealth')
+
+    expect(await screen.findByTestId('onboarding.tobacco')).toBeOnTheScreen()
+    expect(repository.consents.at(-1)).toMatchObject({ purpose: 'healthProcessing', granted: true })
+  })
+
+  it('without consent, "Turn on health information" then "Not now" on screen 3 comes back to screen 8 with nothing turned on', async () => {
+    const { repository } = await start({ step: 'firstScore', consent: 'declined' })
+    await press('onboarding.firstScore.turnOnHealth')
+    await screen.findByTestId('onboarding.consent')
+    await press('onboarding.consent.notNow')
+    await screen.findByTestId('onboarding.consent.continue')
+    await press('onboarding.consent.continue')
+
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(repository.consents.every((consent) => !consent.granted)).toBe(true)
   })
 
   it('shows a number when Health adds enough areas, and reads it out', async () => {
@@ -383,10 +430,11 @@ describe('first score', () => {
     await press('onboarding.firstScore.chooseLater')
 
     await screen.findByTestId('onboarding.rhythm')
-    expect(storedAnswers(repository).focusPillar).toBeNull()
+    expect(storedAnswers(repository)).toMatchObject({ focusPillar: null, focusAction: null })
   })
 
   // Compliance 6.3 and F3 (RF-02, Malik B1): Body is never the first step with a low BMI; the next area is.
+  // RF-33: the first step is a library idea, and "Make it my focus" keeps it for the focus row (useWeeklyReview).
   describe('"Make it my focus" and a low BMI', () => {
     const makeFocusWith = async (weightKg: number) => {
       const { repository } = await start({
@@ -402,20 +450,25 @@ describe('first score', () => {
       const firstStep = await screen.findByTestId('onboarding.firstScore.firstStep')
       await press('onboarding.firstScore.makeFocus')
       await screen.findByTestId('onboarding.rhythm')
-      return { firstStep, focusPillar: storedAnswers(repository).focusPillar }
+      const { focusPillar, focusAction } = storedAnswers(repository)
+      return { firstStep, focusPillar, idea: focusAction ? focusIdeaById(focusAction) : undefined }
     }
 
-    it('175 cm and 52 kg: the first step is not Body, and "Make it my focus" saves another area', async () => {
-      const { firstStep, focusPillar } = await makeFocusWith(52)
+    it('175 cm and 52 kg: the first step is not a Body idea, and "Make it my focus" keeps an idea from another area', async () => {
+      const { firstStep, focusPillar, idea } = await makeFocusWith(52)
       expect(firstStep).not.toHaveTextContent(/Body/)
       expect(focusPillar).not.toBe('body')
       expect(focusPillar).toEqual(expect.any(String))
+      expect(idea?.pillar).toBe(focusPillar)
+      expect(firstStep).toHaveTextContent(en.t(idea!.labelKey), { exact: false })
     })
 
-    it('175 cm and 100 kg: Body is still offered and saved', async () => {
-      const { firstStep, focusPillar } = await makeFocusWith(100)
-      expect(firstStep).toHaveTextContent(/Body/)
+    it('175 cm and 100 kg: a Body idea is shown and kept for the focus row', async () => {
+      const { firstStep, focusPillar, idea } = await makeFocusWith(100)
       expect(focusPillar).toBe('body')
+      expect(idea?.pillar).toBe('body')
+      // The screen shows the idea it keeps, not the area name.
+      expect(firstStep).toHaveTextContent(en.t(idea!.labelKey), { exact: false })
     })
   })
 })
@@ -501,7 +554,7 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
   })
 
-  it('skips tobacco, alcohol and baseline, and the bar counts 6 steps', async () => {
+  it('skips tobacco, alcohol, baseline and the mood question (T8), and the bar counts 6 steps', async () => {
     const { repository } = await start({ step: 'consent' })
 
     await press('onboarding.consent.notNow')
@@ -511,9 +564,12 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 4, max: 6 })
     await press('onboarding.profile.continue')
 
-    await screen.findByTestId('onboarding.checkIn')
+    await screen.findByTestId('onboarding.firstScore.state.noConsent')
+    expect(screen.queryByTestId('onboarding.checkIn')).toBeNull()
     expect(screen.getByTestId('onboarding.progress')).toHaveAccessibilityValue({ now: 5, max: 6 })
-    await waitFor(() => expect(repository.state?.currentStep).toBe('checkIn'))
+    await waitFor(() => expect(repository.state?.currentStep).toBe('firstScore'))
+    // No check-in answer is stored for day 1 without consent.
+    expect(JSON.parse(repository.state?.answers ?? '{}').checkIn).toEqual({ mood: null, drinksToday: null })
 
     await press('onboarding.back')
     await screen.findByTestId('onboarding.profile')
@@ -560,7 +616,22 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     repository.consents.push({ id: 'c1', purpose: 'healthProcessing', version: 'v', granted: false, recordedAt: 't0' })
     await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding' })
 
-    expect(await screen.findByTestId('onboarding.checkIn')).toBeOnTheScreen()
+    expect(await screen.findByTestId('onboarding.firstScore.state.noConsent')).toBeOnTheScreen()
+    expect(screen.queryByTestId('onboarding.checkIn')).toBeNull()
+  })
+
+  it('a mood answered before declining is not kept (T8)', async () => {
+    const repository = createMemoryRepository({
+      currentStep: 'consent',
+      answers: serializeAnswers({ ...emptyAnswers, checkIn: { mood: 4, drinksToday: null } }),
+      completedAt: null,
+      updatedAt: 't0',
+    })
+    await renderRouter(createRouteMap(repository, createFakeServices()), { initialUrl: '/onboarding' })
+    await press('onboarding.consent.notNow')
+    await screen.findByTestId('onboarding.consent.state.noConsent')
+
+    await waitFor(() => expect(JSON.parse(repository.state?.answers ?? '{}').checkIn).toEqual({ mood: null, drinksToday: null }))
   })
 })
 
@@ -776,11 +847,11 @@ describe('onboarding screen 1: the automatic Need help sheet', () => {
     expect(screen.queryByText('Back to my log')).toBeNull()
   })
 
-  // RF-07 (Malik on #231): until Seima's AZ and JA answer lines land, those languages keep their own log lines rather
-  // than show English on the crisis sheet. When the translations land, this test changes with them.
+  // RF-07 (Seima, #247; Dr. Fatima approved 6 Dec): AZ and JA have their own answer lines, word for word the log line
+  // apart from the noun (Qeydiniz -> Cavabınız, 記録 -> 回答). Never the English placeholder, never the log wording.
   it.each([
-    ['az', 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Qeydiniz yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.', 'Qeydə qayıdın'],
-    ['ja', 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。記録はそのまま残っているので、いつでも戻れます。', '記録に戻る'],
+    ['az', 'Özünüzü indi çox çətin hiss edirsinizsə, kiminləsə danışa bilərsiniz. Cavabınız yerindədir, istədiyiniz vaxt ona qayıda bilərsiniz.', 'Cavaba qayıdın'],
+    ['ja', 'いま、とても苦しいと感じているなら、話を聞いてくれる人がいます。回答はそのまま残っているので、いつでも戻れます。', '回答に戻る'],
   ])('in %s, the sheet over "Something else" is in that language, never the English placeholder', async (language, line, back) => {
     await start({ language, services: { needHelp: fakeNeedHelpServices() } })
     await typeOther("I don't want to live anymore")
