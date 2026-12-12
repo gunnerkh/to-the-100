@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **1.0 for build**, 29 Nov 2026 (Halimat). Final English copy, answer states, Done rules, edit after Done, missed day, quit mode, offline, consent off, 200% text and AZ/JA length risks. What changed since the last version is listed in [Changes for Sulaman](#changes-for-sulaman) |
+| Status | **12 Dec 2026** (Halimat): the 11 Dec run outcomes as built, MF-15 to MF-18 (sections 4.2, 4.3, Card D), and the quit-day morning confirmed (4.3). **1.0 for build**, 29 Nov 2026 (Halimat). Final English copy, answer states, Done rules, edit after Done, missed day, quit mode, offline, consent off, 200% text and AZ/JA length risks. What changed since the last version is listed in [Changes for Sulaman](#changes-for-sulaman) |
 | Goal | Keep the score current in about 20 seconds a day |
 | Entry points | Home "Start check-in" or "Finish check-in"; the Check-in row on Home's Today card; the daily reminder; Home "Snap or say a meal" |
 | Related | [PRD F3, F4](../product/prd.md), [scoring spec 6.2, 6.6, 6.8, 6.10](../scoring/scoring-spec.md), [glossary](../process/glossary.md), [string inventory 143-210](../localisation/string-inventory.md), [snap-confirm](snap-confirm.md), [score display rules H9-H13](score-display-rules.md#priority-table), [Home](home-and-pillars.md) |
@@ -128,6 +128,7 @@ Food is **yes or no per food group, no portions**. The user taps the groups they
 | Button inside the card (G47) | Snap or say a meal | `checkIn.food.snapOrSay` |
 
 Answer rules:
+- **Ticking a chip changes its look in place; it never grows, and the chips after it never move** (MF-16, #283; [design README, choice chip](README.md)). The same holds for the onboarding tobacco product chips and the face rows.
 - **Question 1** is answered when at least one chip is on, or "None of these" is on. "None of these" turns the other chips off; tapping any other chip turns "None of these" off. Turning every chip off makes question 1 unanswered again.
 - **Question 2** is answered by "No", or by "Yes" plus at least one chip. "Yes" with no chip is not an answer yet: the line "Tap the ones you had." shows, and the card counts as answered only if question 1 is. "No" hides the chips and clears any that were on.
 - **The two questions are separate.** If only question 1 is answered, the day counts for good groups and is unmeasured for limit foods. If only question 2 is answered, the reverse. An unanswered question 2 is never read as "No" (which would raise the score).
@@ -170,10 +171,10 @@ Once a card has an answer, a text button **"Clear"** (`checkIn.clear` **new**, 4
 | Some answered, then closed with ✕, swipe down or Android back | Answers are kept. Check-in row "1 question left" / "2 questions left"; primary button **"Finish check-in"** |
 | Done tapped with at least one answer | Check-in row "Done" with a tick; the done message replaces the button ([H9](score-display-rules.md#priority-table)) |
 | Every card answered, then closed any way | Same as Done |
-| Day 1: mood (and drinks) answered on onboarding screen 8 | Those answers are today's check-in answers. Check-in row "1 question left"; "Finish check-in" |
+| Day 1: mood (and drinks) answered on onboarding screen 8 | Those answers are today's check-in answers, stored once as the onboarding day's check-in (MF-15, #283). Check-in row "1 question left"; "Finish check-in". "Delete my health information" removes them like any check-in; they never come back |
 
 - Done with some cards unanswered is fine. Those cards stay "not answered"; nothing on Home or in a notification mentions them.
-- After Done: the sheet closes, Home's Today ticks update, and a toast says **"Check-in done. See you tomorrow."** (`checkIn.done.toast`, G39). No confetti. No food, drink, mood or smoking words in the toast (it can show over other apps' notifications).
+- After Done: the sheet closes, Home's Today ticks update, and a toast says **"Check-in done. See you tomorrow."** (`checkIn.done.toast`, G39). This is the toast for the day's **first** Done, also when every card was already answered before it (MF-17, #283). Only an earlier Done that day makes a later Done an edit ("Changes saved.", section 5). No confetti. No food, drink, mood or smoking words in the toast (it can show over other apps' notifications).
 - The score is recalculated on the phone right after each save, and Home shows the new number when the sheet closes ([score display rules, rule 8](score-display-rules.md#rules-for-ties)).
 
 ### 4.3 Which day each card records
@@ -194,9 +195,11 @@ The rule is applied **to each day card on its own** (team decision, Kataoka, 29 
 - **The check-in day runs from 04:00 to 03:59** (config `checkIn.dayStartsAt`, default 04:00), so someone who checks in at 00:30 is still finishing the evening they started. The noon end of the morning window is config `checkIn.morningUntil`, default 12:00.
 - **Yesterday's cards are marked.** Each day card that asks about yesterday shows a small secondary-text line above its title: **"Yesterday · Saturday 28 November"** (`checkIn.dayTag.yesterday` **new**, `{date}` from `Intl`; AZ "Dünən · {date}", no suffix on the date; JA 「昨日・{date}」). The sheet header keeps today's date. The screen reader reads the tag first.
 - **Smoke-free in quit mode:** the "yesterday" version only appears if yesterday was on or after the quit date.
+- **Morning of the quit day (confirmed, Halimat, 12 Dec 2026; Malik's 11 Dec run note):** before 12:00 there is no Smoke-free card, since yesterday was before the quit date and today's card waits for 12:00. "Smoke-free today?" / "Vape-free today?" appears from 12:00. This is intended: the person is asked about a smoke-free day once it is under way, not at breakfast. Area detail shows "Day 1" all day either way (decision 54).
 - **Day 1 and Home:** the Today card's count and "Finish check-in" count only the cards shown right now ([Home 4.1](home-and-pillars.md#4-today-card)). A morning user who answers Mood and yesterday's day cards and taps Done is "Done" for today. In the afternoon, today's day cards don't reopen the Done state on Home; they show inside the check-in when it's reopened from the "Done ›" row, and tomorrow morning as "yesterday".
 - Each answer stores its own local date ([scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history)); answers for yesterday trigger the past-date recalculation (scoring spec 10). Travelling never creates a duplicate or missing day.
 - If the sheet is open across 04:00 or 12:00, nothing changes under the user's eyes: answers go to the day each card showed when the sheet opened.
+- **Home and reminders follow the clock (MF-18, #281).** With the app left open or in memory, Home works out the check-in day again at 04:00 and 12:00 and whenever the app returns to the foreground. So the morning after a Done, Home shows today's "Start check-in", never yesterday's "Done", and the reminder logic reads today's state.
 - Two days ago or earlier is never asked in the check-in. Those days are caught up in the weekly review ("Any days we missed?").
 - **Onboarding day (team decision, Kataoka, 11 Dec 2026; MF-15).** On the check-in day on which onboarding finished, there is no morning window: Food, Alcohol and Smoke-free always ask about **today** and are stored as today, at any time of day. Answers given on onboarding screen 8 are that day's answers, so those cards show as already answered and can be changed as in section 5 (the hint is `checkIn.editHint`). No card ever records a date before the onboarding day. From the next check-in day (04:00) the morning rule above applies as usual; that morning, "yesterday" is the onboarding day.
 
