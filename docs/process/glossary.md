@@ -57,7 +57,7 @@ Rule since 14 Dec 2026 (Seima, from Halimat's interim note of the same day). It 
 **If the AZ reviewer prefers a space** (batch 8 F4): that needs a small shared formatter in `packages/core-i18n` (a no-break space instead of "." for `az`) and a change to `focusIdea.activity.steps`. Raise it as a new finding; don't edit strings by hand.
 
 **Still to do outside the glossary (RF-59 stays open):**
-- Spec text, Halimat's wording PR: [focus detail](../design/focus-detail.md) (Azerbaijani notes and open point 1 say "7 000") and [health numbers](../design/health-numbers.md) (Azerbaijani notes say "thousands with a space") become "thousands with a dot, as `Intl` writes them ('7.000')".
+- Spec text: **done in #323** (14 Dec). Focus detail 8 and 10.4, health numbers 9, weekly review 4.1, home and pillars, pillar detail and three wireframes now say "7.000" and "5,6", marked provisional.
 - Sulaman: the `{steps}` placeholder for the step idea label, and the content test that checks AZ and JA numbers.
 - Device check (Malik or Sulaman): focus detail for the step idea in Azerbaijani on one Android phone and the iPhone; the title and the "how" line both show "7.000".
 
