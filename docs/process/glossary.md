@@ -49,7 +49,7 @@ Interim note so the specs can be aligned in Halimat's wording PR. Seima's batche
 - **Decision (provisional).** **AZ uses what `Intl` gives: dot for thousands ("7.000"), comma for decimals ("5,6").** No custom formatter. Why: one source for every number, the plain-string idea label already matches it, and a space could wrap "7" and "000" onto two lines at 200% text unless every string used a no-break space.
 - **If the AZ reviewer prefers a space,** that needs a small shared formatter in `packages/core-i18n` (replacing "." with a no-break space for `az`) and a change to the `focusIdea.activity.steps` string. Raise it as a new finding; don't edit strings by hand.
 - **English** "7,000" and **Japanese** "7,000" (歩 after the number) are unchanged.
-- **Spec text to change in the wording PR:** [focus detail](../design/focus-detail.md) (Azerbaijani notes and open point 1 say "7 000") and [health numbers](../design/health-numbers.md) (Azerbaijani notes say "thousands with a space"). Both become "thousands with a dot, as `Intl` writes them ('7.000')".
+- **Spec text changed in #323:** [focus detail](../design/focus-detail.md) (Azerbaijani notes and open point 1 say "7 000") and [health numbers](../design/health-numbers.md) (Azerbaijani notes say "thousands with a space"). Both become "thousands with a dot, as `Intl` writes them ('7.000')".
 - **To check on a device (Malik or Sulaman):** focus detail for the step idea in Azerbaijani on one Android phone and the iPhone; the title and the "how" line both show "7.000".
 
 ---
