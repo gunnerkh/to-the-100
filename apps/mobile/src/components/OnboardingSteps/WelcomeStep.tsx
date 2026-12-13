@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TextInput, View, type ViewInstance } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, radius, reasonOptions, spacing, typography } from '../../consts'
@@ -33,6 +33,7 @@ export const WelcomeStep = () => {
   }
   const [notice, setNotice] = useState<WelcomeNoticeShown | null>(null)
   const noticeRef = useRef<ViewInstance | null>(null)
+  const otherFieldRef = useRef<ComponentRef<typeof TextInput> | null>(null)
   const noticeText = notice ? t(welcomeNotices[notice].key) : null
   useAnnounceOnShow(noticeRef, noticeText, notice)
 
@@ -88,6 +89,7 @@ export const WelcomeStep = () => {
         <View style={styles.field}>
           <AppText>{t('onboarding.why.otherInputLabel')}</AppText>
           <TextInput
+            ref={otherFieldRef}
             accessibilityLabel={t('onboarding.why.otherInputLabel')}
             testID="onboarding.welcome.why.otherText"
             value={answers.reasonOther}
@@ -102,7 +104,7 @@ export const WelcomeStep = () => {
   )
   if (!services.needHelp) return welcome
   return (
-    <AutoHelpSheet services={services.needHelp} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close} kind="answer">
+    <AutoHelpSheet services={services.needHelp} isOpen={helpSheet.isOpen} onBackToLog={helpSheet.close} kind="answer" returnFocusRef={otherFieldRef}>
       {welcome}
     </AutoHelpSheet>
   )
