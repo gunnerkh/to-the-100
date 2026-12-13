@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Version | 0.1 (14 Dec 2026, F7 part 1 and RF-84). **Rows 1-49 applied as drafts; R1 drafted only. Send only after Dr. Fatima's AZ/JA check** |
+| Version | 0.2 (14 Dec 2026, F7 part 1 and RF-84). **Rows 1-49 applied as drafts; R1 drafted only. Dr. Fatima's AZ/JA check done (14 Dec, #331); rows 23-30 still wait for the physician** |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 14 December 2026 |
 | Strings | **49 rows + 1.** Rows 1-49: every F7 part 1 key in `en.ts` that had an English placeholder in `az.ts` / `ja.ts` (all of `healthNumbers.*` except `healthNumbers.entry.sugar.hba1c`, which reads "HbA1c" in every language, plus `settings.notifications.detailsHelper`). Row R1 (section 5): the new `pillar.smokeFree.why` (RF-84), **drafted here only, not in the files** |
 | English | Rows 1-48: **signed** by Dr. Fatima ([health-numbers ruling 8](../compliance/health-numbers-ruling-2026-12-05.md#8-final-english-strings-for-halimat-seima-after-this-sign-off) and [ruling 11](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)); checked key by key against `en.ts` on `main` after #320 on 14 Dec, no wording differs. Rows 23-30 (confirm sheet and safety lines) **still wait for the physician** (ruling 10 open item 1; ruling 11 says they are outside its sign-off). Row 49: signed 12 Dec (notifications.md item 6). R1: signed 14 Dec on #323 |
-| Status | Rows 1-49 in `az.ts` / `ja.ts` as drafts; HW rows marked `HW-UNCHECKED (F7)`. `untranslatedKeys` is now empty, so the release gate lets preview builds through with these drafts. **Waiting for Dr. Fatima's AZ/JA check** of the HW rows, then the native reviewers. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
+| Status | Rows 1-49 in `az.ts` / `ja.ts` as drafts. **Dr. Fatima checked the AZ/JA health wording on 14 Dec (#331):** rows 3, 4, 7, 8, 11-13, 18, 19, 21, 31, 32, 37, 49 and R1 approved as written, now marked "HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW". Rows 23-30: meaning approved, but they stay physician-pending and keep `HW-UNCHECKED (F7)`. No AZ/JA preview build goes outside the team until the HW-UNCHECKED release gate exists (Dr. Fatima, 14 Dec); Hirao is adding it. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Replaces | Seima's 12 Dec drafts (branch `seima-f7-az-ja-drafts`, file `native-review-batch-12.md`, never merged). That number went to RF-14 (#325). Its part 1 rows are reused here; its part 2 and 3 rows are held in section 6 until the keys reach `en.ts` |
 | Related | [Design 9](../design/health-numbers.md#9-large-text-languages-accessibility-ages-40-70), [glossary](../process/glossary.md) G13, G48, G59-G61, G75, G109, G114, number format rule (RF-59), [review findings](../process/review-findings-2026-12-05.md) RF-84 |
 
@@ -19,9 +19,10 @@ These are the screens where someone types in their blood pressure, blood sugar o
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | AZ/JA check of the **HW** rows (3, 4, 7, 8, 11-13, 18, 19, 21, 23-32, 37, 49, R1) with the back-translations below; approve or change, in writing | Dr. Fatima | Sending; removing `HW-UNCHECKED` |
+| 1 | ~~AZ/JA check of the **HW** rows~~ **Done 14 Dec (#331):** all approved as written; rows 23-30 meaning approved, still physician-pending. R1: 電子たばこ is right, because heated tobacco counts as smoking (scoring 6.3) | Dr. Fatima | Done |
+| 1a | The HW-UNCHECKED release gate, so no AZ/JA preview build with rows 23-30 goes outside the team | Hirao | AZ/JA preview builds outside the team |
 | 2 | Physician sign-off of the English for rows 23-30 (ruling 10, open item 1). If the English changes, Seima redoes those rows and Dr. Fatima re-checks them | Physician, Dr. Fatima, Seima | Rows 23-30 |
-| 3 | `en.ts` takes the new `pillar.smokeFree.why` (Sulaman, RF-84); then Seima applies R1 after Dr. Fatima's check | Sulaman, Seima | R1 in the files |
+| 3 | `en.ts` takes the new `pillar.smokeFree.why` (Sulaman, RF-84); then Seima applies R1 (Dr. Fatima approved it 14 Dec) | Sulaman, Seima | R1 in the files |
 | 4 | Founder sends the batch | Founder | Answers |
 
 ## 2. Brief for the reviewers
@@ -43,7 +44,7 @@ Flags: **HW** health wording (Dr. Fatima checks); **PHYS** English still waits f
 
 | # | Key | English (signed) | AZ (draft, applied) | AZ back-translation | JA (draft, applied) | JA back-translation | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `healthNumbers.step` | {step} of {count} | Addım {step}, cəmi {count} | Step {step}, {count} in total | ステップ{step}（全{count}） | Step {step} (of {count} in all) | PH, LEN, CHG | 2 |
+| 1 | `healthNumbers.step` | {step} of {count} | Addım {step}, cəmi {count} | Step {step}, {count} in total | 全{count}ステップ中{step}ステップ目 | Step number {step} of {count} steps in all | PH, LEN, CHG | 2 |
 | 2 | `healthNumbers.entry.bp.title` | Blood pressure | Qan təzyiqi | Blood pressure | 血圧 | Blood pressure | NEW, GL G59 | 3 |
 | 3 | `healthNumbers.entry.bp.top` | Top number (systolic) | Üst rəqəm (sistolik) | Top number (systolic) | 上の血圧（収縮期） | Upper blood pressure (systolic) | HW, NEW | 1 |
 | 4 | `healthNumbers.entry.bp.bottom` | Bottom number (diastolic) | Alt rəqəm (diastolik) | Bottom number (diastolic) | 下の血圧（拡張期） | Lower blood pressure (diastolic) | HW, NEW | 1 |
@@ -113,11 +114,11 @@ Notes for Dr. Fatima (rows 18-30):
 | 49 | `settings.notifications.detailsHelper` | Your notifications stay neutral either way. Nothing about your health shows on your lock screen. | Hər iki halda bildirişləriniz neytral qalır. Kilid ekranınızda sağlamlığınızla bağlı heç nə görünmür. | In both cases your notifications stay neutral. Nothing related to your health appears on your lock screen. | どちらの設定でも、通知の内容は控えめなままです。健康に関することは、ロック画面に表示されません。 | Whichever setting, notifications stay low-key in content. Things about your health aren't shown on the lock screen. | HW, NEW | 1 |
 
 Changes from the 12 Dec drafts:
-- **Row 1 (both):** was "{step}/{count}". Screen readers say "1/2" as a fraction (AZ "bir bölü iki", JA 「2分の1」), and this label is read aloud. AZ now uses the glossary's "{count}, cəmi {total}" pattern; JA 「ステップ{step}（全{count}）」.
+- **Row 1 (both):** was "{step}/{count}". Screen readers say "1/2" as a fraction (AZ "bir bölü iki", JA 「2分の1」), and this label is read aloud. Both now use the same words as onboarding's `progressA11yLabel`: AZ "Addım {step}, cəmi {count}", JA 「全{count}ステップ中{step}ステップ目」 (JA aligned after Hirao's #331 nit). JA is long for a header label; check it at 200%.
 - **Row 44, JA:** was 「ミリメートル水銀柱」. The JIS reading of mmHg is 「水銀柱ミリメートル」.
 - **Row 45, AZ:** was "Yadda saxlamaq mümkün olmadı…". Now the same words as `focusDetail.saveError`, which has the same English.
 
-Note on row 49 (new): JA 「中立的」 would sound like taking no side in a debate, so "neutral" is 「控えめ」 (low-key, discreet). AZ "neytral" is the everyday word. Dr. Fatima: does "low-key" keep the promise of "neutral"?
+Note on row 49 (new): JA 「中立的」 would sound like taking no side in a debate, so "neutral" is 「控えめ」 (low-key, discreet). AZ "neytral" is the everyday word. Dr. Fatima approved both on 14 Dec; the JA reading goes to the native reviewer (section 4, question 7).
 
 **Words checked (glossary section 15):** none of AZ "norma", "normal", "yüksək", "aşağı", "hədəf" or JA 「正常」「高い」「低い」「目標」「最高」「最低」「悪玉」「善玉」 appear in rows 1-49. Every placeholder matches the English; no AZ ending is glued to one.
 
@@ -131,17 +132,17 @@ Note on row 49 (new): JA 「中立的」 would sound like taking no side in a de
 ## 4. Strings that most need the native reviewer
 
 1. **Rows 3-4, 21, 31-32, AZ:** "üst rəqəm" / "alt rəqəm" for the two blood pressure numbers. Is it natural, or do people say "böyük/kiçik təzyiq"? We can't use "yuxarı/aşağı təzyiq". **JA:** 「上の血圧」「下の血圧」 with 「（収縮期）」「（拡張期）」. Natural on an entry form?
-2. **Rows 27-28, both:** the urgent line and call button. JA: should the number be 「{emergencyNumber}番」 (as in 「119番」)? Need help uses the bare number today, so a change would touch both screens.
+2. **Rows 27-28, both:** the urgent line and call button. **JA: 「119番」?** For now we keep the bare `{emergencyNumber}`, as in Need help. If you prefer 「{emergencyNumber}番」, Need help (`help.emergency.*`) and rows 27-28 change together in one PR, and the change goes back to Dr. Fatima.
 3. **Rows 7-8, AZ:** "acqarına qan şəkəri" and "acqarına verilən analiz". Is this how a clinic says "fasting blood sugar"?
 4. **Rows 11-13, AZ:** "LDL xolesterin", "qeyri-HDL xolesterin", "ümumi xolesterin". Is this what Azerbaijani lab reports print? **JA:** do reports print 「non-HDLコレステロール」 in Latin letters?
 5. **Rows 40-44, both:** how units are said aloud. AZ "bölü" (divided by) vs "millimol litrə"; JA 毎 vs 「ミリグラム・パー・デシリットル」, and 「水銀柱ミリメートル」 vs 「ミリエイチジー」.
-6. **Row 1, both:** the step label (see changes above).
-7. **Row 49, JA:** 「控えめ」 for "neutral".
+6. **Row 1, both:** the step label (see changes above), now the same words as onboarding's progress label.
+7. **Row 49, JA:** does 「通知の内容は控えめなままです」 read as "the content stays discreet", and not as "fewer notifications"? If not, use 「どちらの設定でも、通知の文面は一般的な内容のままです。」 (Dr. Fatima's fallback, 14 Dec).
 8. **Rows 46-48, both:** "Discard" turned into "don't save" (AZ "Saxlamayın", JA 「保存しない」). It is clearer for older people than a literal "discard", but check the dialog reads as one question and one answer.
 
 ## 5. RF-84: `pillar.smokeFree.why` (drafted only, not in the files)
 
-English signed by Dr. Fatima, 14 Dec 2026, on #323. **Not applied:** `en.ts` still has the old line until Sulaman's change, and the AZ/JA wait for Dr. Fatima's check. Then Seima replaces `az.ts` and `ja.ts` `pillar.smokeFree.why` in one PR.
+English signed by Dr. Fatima, 14 Dec 2026, on #323. **Not applied:** `en.ts` still has the old line until Sulaman's change. Dr. Fatima approved the AZ/JA on 14 Dec (#331). Once `en.ts` changes, Seima replaces `az.ts` and `ja.ts` `pillar.smokeFree.why` in one PR.
 
 | # | Key | English (signed 14 Dec) | AZ (draft) | AZ back-translation | JA (draft) | JA back-translation | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|
@@ -152,7 +153,8 @@ Notes for Dr. Fatima:
 - **"Vapes count here too":** AZ "Burada elektron siqaret də nəzərə alınır" (e-cigarettes are also taken into account here); JA 「電子たばこも、ここに含まれます」 (are also included here). Like the English, both say the area covers vapes, not that vaping is fine. Tell me if you want it plainer, for example AZ "Elektron siqaret çəkmək də bu sahəyə aiddir" (vaping also belongs to this area).
 - **Not added:** nicotine pouches or other products (RF-83), as in the signed English.
 - **The third sentence** is word for word the current AZ/JA, which matches `risesEachYear`.
-- **JA question for you and Halimat:** heated tobacco (加熱式たばこ, IQOS and similar) is very common in Japan. In Japanese, 「たばこ」 covers it, but 「電子たばこ」 usually means liquid vapes only. Is that what the area scores? If heated tobacco counts as smoking, the JA is right as it is.
+- **Heated tobacco (JA):** 「電子たばこ」 usually means liquid vapes only. **Answered by Dr. Fatima, 14 Dec:** 電子たばこ is right, because heated tobacco (加熱式たばこ) counts as smoking in scoring 6.3, and 「たばこ」 covers it.
+- **Checked by Dr. Fatima, 14 Dec (#331): approved as written.** Applied once `en.ts` has the new English.
 - Length: EN 152, AZ about 185 (+22%), JA 82. Area detail body text; wraps.
 
 ## 6. Held for F7 parts 2 and 3 (keys not in `en.ts` yet)

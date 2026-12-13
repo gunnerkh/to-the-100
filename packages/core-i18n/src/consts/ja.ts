@@ -1777,39 +1777,41 @@ export const ja: TranslationResource = {
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
-  // NEEDS NATIVE REVIEW, every line. Lines marked HW-UNCHECKED wait for Dr. Fatima's AZ/JA check (back-translations in
+  // NEEDS NATIVE REVIEW, every line. Dr. Fatima checked the HW lines on 14 Dec (#331); the confirm sheet and safety
+  // lines stay HW-UNCHECKED until the physician signs the English (back-translations in
   // docs/localisation/native-review-batch-13.md). No 「正常」「高い」「低い」「目標」 (G60), no 最高/最低血圧 and no
   // 悪玉/善玉 (both judge the number). 「上の血圧」「下の血圧」 for the two numbers; 「数値」 = a reading (G13 note).
   // "HbA1c", "LDL", "non-HDL" in Latin letters, as Japanese reports print them (design 9).
   healthNumbers: {
-    // Batch 13 row 1. Not 「{step}/{count}」: a screen reader says 「1/2」 as a fraction (2分の1).
-    step: 'ステップ{step}（全{count}）',
+    // Batch 13 row 1. Not 「{step}/{count}」: a screen reader says 「1/2」 as a fraction (2分の1). The same words as
+    // `onboarding` `progressA11yLabel` (Hirao's #331 nit).
+    step: '全{count}ステップ中{step}ステップ目',
     entry: {
       bp: {
         title: '血圧',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 3. Back-translation: "Upper blood pressure (systolic)".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 3. Back-translation: "Upper blood pressure (systolic)".
         top: '上の血圧（収縮期）',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 4. Back-translation: "Lower blood pressure (diastolic)".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 4. Back-translation: "Lower blood pressure (diastolic)".
         bottom: '下の血圧（拡張期）',
       },
       sugar: {
         title: '血糖値',
         which: 'どの検査ですか？',
         hba1c: 'HbA1c',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 7. Back-translation: "Fasting blood glucose".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 7. Back-translation: "Fasting blood glucose".
         fasting: '空腹時血糖値',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 8. Back-translation: "What is used here is only the number from HbA1c
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 8. Back-translation: "What is used here is only the number from HbA1c
         // or a fasting test. Numbers measured after eating aren't used."
         helper: 'ここで使うのは、HbA1cか空腹時の検査の数値だけです。食後に測った数値は使いません。',
       },
       chol: {
         title: 'コレステロール',
         which: 'どの数値ですか？',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 11. Back-translation: "LDL cholesterol".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 11. Back-translation: "LDL cholesterol".
         ldl: 'LDLコレステロール',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 12. Back-translation: "Non-HDL cholesterol".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 12. Back-translation: "Non-HDL cholesterol".
         nonHdl: 'non-HDLコレステロール',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 13. Back-translation: "Use the LDL or non-HDL number on the lab report
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 13. Back-translation: "Use the LDL or non-HDL number on the lab report
         // sheet. Total cholesterol and HDL cholesterol aren't used."
         helper: '検査結果の用紙にある、LDLかnon-HDLの数値を使ってください。総コレステロールとHDLコレステロールは使いません。',
       },
@@ -1819,13 +1821,13 @@ export const ja: TranslationResource = {
       saved: '数値を保存しました。',
     },
     check: {
-      // HW-UNCHECKED (F7): DRAFT, batch 13 row 18. Back-translation: "This doesn't seem to be a {number} measurement.
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 18. Back-translation: "This doesn't seem to be a {number} measurement.
       // Please check the number and the unit."
       blocked: '{number}の測定値ではないようです。数値と単位を確認してください。',
-      // HW-UNCHECKED (F7): DRAFT, batch 13 row 19. Back-translation: "This seems to be a number entered in {unit}."
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 19. Back-translation: "This seems to be a number entered in {unit}."
       unit: '{unit}で入力された数値のようです。',
       unitButton: '{unit}に変更',
-      // HW-UNCHECKED (F7): DRAFT, batch 13 row 21. Back-translation: "The upper blood pressure should be a bigger number
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 21. Back-translation: "The upper blood pressure should be a bigger number
       // than the lower blood pressure. Please check both."
       bpOrder: '上の血圧は、下の血圧より大きい数値になるはずです。両方を確認してください。',
       futureDate: '未来の日付は選べません。',
@@ -1848,7 +1850,7 @@ export const ja: TranslationResource = {
       doctor: 'この数値について気になることがあれば、医師に相談してみてください。',
     },
     needField: {
-      // HW-UNCHECKED (F7): DRAFT, batch 13 rows 31-32. Back-translations: "To continue, please enter the upper blood
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 rows 31-32. Back-translations: "To continue, please enter the upper blood
       // pressure." · "To continue, please enter the lower blood pressure."
       top: '続けるには、上の血圧を入力してください。',
       bottom: '続けるには、下の血圧を入力してください。',
@@ -1857,7 +1859,7 @@ export const ja: TranslationResource = {
       unit: '続けるには、単位を選んでください。',
       date: '続けるには、日付を選んでください。',
     },
-    // HW-UNCHECKED (F7): DRAFT, batch 13 row 37. Back-translation: "To save, please choose an answer."
+    // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 37. Back-translation: "To save, please choose an answer."
     needAnswer: '保存するには、回答を選んでください。',
     nextField: '次の項目',
     when: {
@@ -1884,7 +1886,7 @@ export const ja: TranslationResource = {
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
       showDetails: '通知に詳細を表示する',
-      // HW-UNCHECKED (F7): DRAFT, batch 13 row 49 (EN signed 12 Dec 2026, notifications.md item 6). NEEDS NATIVE REVIEW.
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 49 (EN signed 12 Dec 2026, notifications.md item 6). 「控えめ」: native question 7.
       // Back-translation: "Whichever setting, notifications stay low-key in content. Things about your health aren't
       // shown on the lock screen."
       detailsHelper: 'どちらの設定でも、通知の内容は控えめなままです。健康に関することは、ロック画面に表示されません。',

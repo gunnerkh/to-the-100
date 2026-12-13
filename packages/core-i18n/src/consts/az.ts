@@ -1778,39 +1778,41 @@ export const az: TranslationResource = {
     },
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
-  // NEEDS NATIVE REVIEW, every line. Lines marked HW-UNCHECKED wait for Dr. Fatima's AZ/JA check (back-translations in
+  // NEEDS NATIVE REVIEW, every line. Dr. Fatima checked the HW lines on 14 Dec (#331); the confirm sheet and safety
+  // lines stay HW-UNCHECKED until the physician signs the English (back-translations in
   // docs/localisation/native-review-batch-13.md). No "norma", "hədəf", "yüksək", "aşağı" (G60); "üst/alt rəqəm" for the
   // two blood pressure numbers, because "aşağı təzyiq" also means low blood pressure. "Nəticə" = a reading (G13 note).
   // No ending on any placeholder: "{number} nəticəsinə", "{unit} vahidinə", "{emergencyNumber} nömrəsinə".
   healthNumbers: {
-    // Batch 13 row 1. Not "{step}/{count}": a screen reader says "1/2" as a fraction ("bir bölü iki").
+    // Batch 13 row 1. Not "{step}/{count}": a screen reader says "1/2" as a fraction ("bir bölü iki"). The same words as
+    // `onboarding` `progressA11yLabel`.
     step: 'Addım {step}, cəmi {count}',
     entry: {
       bp: {
         title: 'Qan təzyiqi',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 3. Back-translation: "Top number (systolic)".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 3. Back-translation: "Top number (systolic)".
         top: 'Üst rəqəm (sistolik)',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 4. Back-translation: "Bottom number (diastolic)".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 4. Back-translation: "Bottom number (diastolic)".
         bottom: 'Alt rəqəm (diastolik)',
       },
       sugar: {
         title: 'Qan şəkəri',
         which: 'Hansı analizdir?',
         hba1c: 'HbA1c',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 7. Back-translation: "Blood sugar on an empty stomach".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 7. Back-translation: "Blood sugar on an empty stomach".
         fasting: 'Acqarına qan şəkəri',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 8. Back-translation: "Only HbA1c or a test given on an empty stomach is
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 8. Back-translation: "Only HbA1c or a test given on an empty stomach is
         // taken into account here. Results measured after eating aren't used."
         helper: 'Burada yalnız HbA1c və ya acqarına verilən analiz nəzərə alınır. Yeməkdən sonra ölçülən nəticələr istifadə olunmur.',
       },
       chol: {
         title: 'Xolesterin',
         which: 'Hansı göstəricidir?',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 11. Abbreviation kept: the full AZ name has "aşağı" in it.
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 11. Abbreviation kept: the full AZ name has "aşağı" in it.
         ldl: 'LDL xolesterin',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 12. Back-translation: "Non-HDL cholesterol".
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 12. Back-translation: "Non-HDL cholesterol".
         nonHdl: 'Qeyri-HDL xolesterin',
-        // HW-UNCHECKED (F7): DRAFT, batch 13 row 13. Back-translation: "Write the LDL or non-HDL value from your lab
+        // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 13. Back-translation: "Write the LDL or non-HDL value from your lab
         // report. Total cholesterol and HDL cholesterol aren't used."
         helper: 'Analiz cavabınızdakı LDL və ya qeyri-HDL göstəricisini yazın. Ümumi xolesterin və HDL xolesterin istifadə olunmur.',
       },
@@ -1820,13 +1822,13 @@ export const az: TranslationResource = {
       saved: 'Nəticə yadda saxlanıldı.',
     },
     check: {
-      // HW-UNCHECKED (F7): DRAFT, batch 13 row 18. Back-translation: "This doesn't look like a {number} reading. Check
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 18. Back-translation: "This doesn't look like a {number} reading. Check
       // the number and the unit of measurement."
       blocked: 'Bu, {number} nəticəsinə oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
-      // HW-UNCHECKED (F7): DRAFT, batch 13 row 19. Back-translation: "It seems this number is in {unit}."
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 19. Back-translation: "It seems this number is in {unit}."
       unit: 'Deyəsən, bu rəqəm {unit} vahidindədir.',
       unitButton: '{unit} vahidinə keçin',
-      // HW-UNCHECKED (F7): DRAFT, batch 13 row 21. Back-translation: "The top number must be bigger than the bottom
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 21. Back-translation: "The top number must be bigger than the bottom
       // number. Check both of them."
       bpOrder: 'Üst rəqəm alt rəqəmdən böyük olmalıdır. Hər ikisini yoxlayın.',
       futureDate: 'Tarix gələcəkdə ola bilməz.',
@@ -1849,7 +1851,7 @@ export const az: TranslationResource = {
       doctor: 'Bu nəticə ilə bağlı sualınız olsa, həkiminizlə danışın.',
     },
     needField: {
-      // HW-UNCHECKED (F7): DRAFT, batch 13 rows 31-32. Back-translations: "To continue, write the top number." · "To
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 rows 31-32. Back-translations: "To continue, write the top number." · "To
       // continue, write the bottom number."
       top: 'Davam etmək üçün üst rəqəmi yazın.',
       bottom: 'Davam etmək üçün alt rəqəmi yazın.',
@@ -1858,7 +1860,7 @@ export const az: TranslationResource = {
       unit: 'Davam etmək üçün ölçü vahidini seçin.',
       date: 'Davam etmək üçün tarixi seçin.',
     },
-    // HW-UNCHECKED (F7): DRAFT, batch 13 row 37. Back-translation: "To save, choose an answer."
+    // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 37. Back-translation: "To save, choose an answer."
     needAnswer: 'Yadda saxlamaq üçün cavab seçin.',
     nextField: 'Növbəti xana',
     when: {
@@ -1884,7 +1886,7 @@ export const az: TranslationResource = {
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
       showDetails: 'Bildirişlərdə təfərrüatları göstərmək',
-      // HW-UNCHECKED (F7): DRAFT, batch 13 row 49 (EN signed 12 Dec 2026, notifications.md item 6). NEEDS NATIVE REVIEW.
+      // HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW. Batch 13 row 49 (EN signed 12 Dec 2026, notifications.md item 6).
       // Back-translation: "In both cases your notifications stay neutral. Nothing related to your health appears on your
       // lock screen."
       detailsHelper: 'Hər iki halda bildirişləriniz neytral qalır. Kilid ekranınızda sağlamlığınızla bağlı heç nə görünmür.',
