@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AiConsentGate } from '../aiConsent'
 
 // The "Health information for your score" row in Me → Privacy and data (consent ruling 3). `isAiOn` decides whether
-// the turn-off dialog adds "AI reading of photos and voice will turn off too."
+// the turn-off dialog adds "AI reading of photos and text will turn off too."
 export type HealthDataSetting =
   | { status: 'loading' }
   | { status: 'error' }

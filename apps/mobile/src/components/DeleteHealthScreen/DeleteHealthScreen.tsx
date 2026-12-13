@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { deleteHealthDeletedItems, deleteHealthKeptItems, deletingLineDelayMs, spacing } from '../../consts'
 import { createDeleteHealthFlow, type DeleteHealthData, type DeleteHealthPhase } from '../../deleteHealthFlow'
-import { useDelayedFlag, useThemeColors } from '../../hooks'
+import { useAnnounceOnShow, useDelayedFlag, useThemeColors } from '../../hooks'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { BulletList, DeletionFrame, ExportLine } from '../DeletionParts'
 import { AppText, PrimaryButton, SecondaryButton } from '../OnboardingParts'
@@ -38,6 +38,12 @@ export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealth
   const isWorking = phase.kind === 'working'
   const showsWorkingLine = useDelayedFlag(isWorking, deletingLineDelayMs)
   const healthApp = t(Platform.OS === 'ios' ? 'pillar.source.appleHealth' : 'pillar.source.healthConnect')
+  // RF-35: the live region alone is Android-only. The done and failed titles get focus and are announced on iOS too,
+  // again after a "Try again" that fails the same way (as delete account does).
+  const titleRef = useRef<ViewInstance | null>(null)
+  const announcedTitle =
+    phase.kind === 'done' ? t('me.privacy.deleteHealth.doneTitle') : phase.kind === 'failed' ? t('me.privacy.deleteHealth.failedTitle') : null
+  useAnnounceOnShow(titleRef, announcedTitle, phase)
 
   if (phase.kind === 'done') {
     return (
@@ -49,9 +55,11 @@ export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealth
       >
         {/* Announced when it appears: no toast, it goes too fast for many readers. */}
         <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteHealth.state.done">
-          <AppText variant="title" testID="me.deleteHealth.done.title">
-            {t('me.privacy.deleteHealth.doneTitle')}
-          </AppText>
+          <View ref={titleRef} accessible accessibilityRole="header">
+            <AppText variant="title" testID="me.deleteHealth.done.title">
+              {t('me.privacy.deleteHealth.doneTitle')}
+            </AppText>
+          </View>
           {/* Offline or the server call failed: the phone's copy is gone, the server's goes on the next sync (E2). */}
           {phase.server === 'pending' ? (
             <AppText testID="me.deleteHealth.done.serverPending">{t('me.privacy.deleteHealth.doneServerPending')}</AppText>
@@ -79,9 +87,11 @@ export const DeleteHealthScreen = ({ deleteHealthData, confirmIdentity, isHealth
       >
         {/* No red, no warning icon, no "error" word. */}
         <View accessibilityLiveRegion="polite" style={styles.state} testID="me.deleteHealth.state.failed">
-          <AppText variant="title" testID="me.deleteHealth.failed.title">
-            {t('me.privacy.deleteHealth.failedTitle')}
-          </AppText>
+          <View ref={titleRef} accessible accessibilityRole="header">
+            <AppText variant="title" testID="me.deleteHealth.failed.title">
+              {t('me.privacy.deleteHealth.failedTitle')}
+            </AppText>
+          </View>
           <AppText testID="me.deleteHealth.failed.body">{t('me.privacy.deleteHealth.failedBody')}</AppText>
         </View>
       </DeletionFrame>

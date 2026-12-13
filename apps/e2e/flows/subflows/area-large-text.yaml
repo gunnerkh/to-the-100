@@ -80,6 +80,12 @@ appId: com.tothe100.app
     element:
       id: area.detail.howScoreWorks
 - takeScreenshot: area-large-text-03-fitness-end-${LANGUAGE}
+# The back button is in the scroll view's first row (AreaDetailScreen.tsx, TopBar), so at 200% it scrolls off the
+# top; back up to it first (2c4e0e3 run: "Element not found: area.back").
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
 - tapOn:
     id: area.back
 
@@ -102,6 +108,11 @@ appId: com.tothe100.app
     element:
       id: area.detail.reading.cholesterol
 - takeScreenshot: area-large-text-05-health-numbers-readings-${LANGUAGE}
+# Back up to the back button first, as above.
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
 - tapOn:
     id: area.back
 

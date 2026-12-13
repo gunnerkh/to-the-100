@@ -68,6 +68,58 @@ describe('translation resources', () => {
     }
   })
 
+  // RF-05 (consent text 0.2): Dr. Fatima's signed English, word for word (review-sprint rulings 2.1, #224). Any change
+  // to these lines goes back to her and is a new consent version (snap-confirm 15.5).
+  it('en: the AI consent lines are the signed RF-05 English', () => {
+    const signed: Record<string, string> = {
+      'aiConsent.intro':
+        'To read your meal photos and lab reports, and the text of what you say or type, we send them to an AI service.',
+      'aiConsent.what.body':
+        'only what you send, to pick out foods, drinks, activities or the numbers on a lab report. It never judges your mood and never receives a recording of your voice.',
+      'aiConsent.kept.body':
+        'the photo, file or text is deleted straight after reading. Neither we nor {AI_VENDOR_NAME} keep it, and it is never used to train AI. We save only what you check and confirm.',
+      'aiConsent.statement':
+        'By tapping “Agree and continue”, I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+      'aiConsent.statementCheckbox':
+        'I agree that To-the-100 sends my meal photos, text I say or type for reading and lab reports, which can show health information, to {AI_VENDOR_NAME} to be read, as described above.',
+      'aiConsent.more.sent.body':
+        'the photo or file, or the text you say or type for reading, and the app language. Not your name, email, score or Apple Health or Health Connect data. A lab report photo shows whatever is printed on it.',
+      'aiConsent.more.howLong.body':
+        "the photo, file or text is deleted from our servers and by {AI_VENDOR_NAME} straight after reading, usually within a minute. Only the items you confirm are saved to your account. A lab report photo or file is used only to read its numbers, then deleted. The app doesn't keep a copy on your phone or in your account. We keep a count of AI logs (date, kind, your plan and whether it worked, never the content) for 35 days, for the daily limits and support questions.",
+    }
+    for (const [key, text] of Object.entries(signed)) expect(valueAt(translations.en, key), key).toBe(text)
+    expect(valueAt(translations.en, 'aiConsent.title')).toBe('Photo and voice logging uses AI')
+  })
+
+  // RF-05: the app records no audio (#210) and keeps no lab report file (decision 67), so no AI consent or AI-off line
+  // may say so in any language. EN "a recording of your voice" stays: it says the AI never receives one.
+  const aiReadingKeys = englishKeys.filter((key) => key.startsWith('aiConsent.') || key.startsWith('me.privacy.ai'))
+  const claimsRecordingOrKeptFile = {
+    en: /voice recording|photo, recording|keep a lab report file|stored encrypted in your account/i,
+    az: /səs yazı|faylını saxlamağı/i,
+    ja: /録音|ファイルを残すことを選んだ/,
+  }
+  it.each(supportedLanguages)('%s: no AI consent line speaks of voice recordings or a kept lab report file', (language) => {
+    expect(aiReadingKeys.length).toBeGreaterThan(10)
+    for (const key of aiReadingKeys) {
+      expect(valueAt(translations[language], key) as string, `${language}:${key}`).not.toMatch(claimsRecordingOrKeptFile[language])
+    }
+  })
+
+  // The agreement line names the button word for word (G109), so people can find it.
+  it.each(supportedLanguages)('%s: aiConsent.statement quotes the agree button exactly', (language) => {
+    const strings = translations[language]
+    const quoted = language === 'ja' ? `「${valueAt(strings, 'aiConsent.agree')}」` : `“${valueAt(strings, 'aiConsent.agree')}”`
+    expect(valueAt(strings, 'aiConsent.statement') as string).toContain(quoted)
+  })
+
+  // EN and JA: the checkbox label is the statement without its "By tapping …" opening, so the two can't drift apart.
+  // (AZ ends the two differently, "razılıq verirəm" vs "razıyam", so it is checked by the native legal reader.)
+  it.each(['en', 'ja'] as const)('%s: aiConsent.statementCheckbox is the statement without the button opening', (language) => {
+    const strings = translations[language]
+    expect((valueAt(strings, 'aiConsent.statement') as string).endsWith(valueAt(strings, 'aiConsent.statementCheckbox') as string)).toBe(true)
+  })
+
   it('marks Azerbaijani and Japanese as needing native review', () => {
     expect(localeInfo.az.reviewStatus).toBe('needsNativeReview')
     expect(localeInfo.ja.reviewStatus).toBe('needsNativeReview')

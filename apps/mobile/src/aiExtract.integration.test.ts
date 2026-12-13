@@ -175,7 +175,7 @@ describeIfStack('AI client against the local edge functions (fake vendor)', () =
 
 // The consent screen's decision as the app stores it: a local row, queued in the outbox and pushed with the app's own
 // sync (sync_push into public.consents) before the read; the server's version check then accepts it. Development
-// builds record major 0 ("0.1-en"), so the script serves the functions with AI_CONSENT_REQUIRED_MAJOR=0.
+// builds record major 0 ("0.2-en"), so the script serves the functions with AI_CONSENT_REQUIRED_MAJOR=0.
 describeIfStack('AI consent from the phone, through the sync outbox, to ai-extract (snap-confirm 15)', () => {
   const email = `ai-consent-${randomUUID()}@example.test`
   let userId = ''
@@ -220,7 +220,7 @@ describeIfStack('AI consent from the phone, through the sync outbox, to ai-extra
     await gate.beforeRead()
     expect((await sync.outbox.pendingIds('consents')).size).toBe(0)
     const { data: stored } = await admin().from('consents').select('purpose, consent_version, granted').eq('user_id', userId).eq('purpose', 'ai_logging')
-    expect(stored).toEqual([{ purpose: 'ai_logging', consent_version: '0.1-en', granted: true }])
+    expect(stored).toEqual([{ purpose: 'ai_logging', consent_version: '0.2-en', granted: true }])
     // The fake vendor finds no food in this text: a real answer from ai-extract, not a refusal.
     expect(await ai.extract(voice, new AbortController().signal)).toEqual({ status: 'not_found' })
 

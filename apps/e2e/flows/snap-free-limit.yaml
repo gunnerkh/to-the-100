@@ -14,6 +14,7 @@ appId: com.tothe100.app
 name: Snap or say - Free limit sheet before the camera after 3 counted reads
 tags:
   - snap
+  - ai
 env:
   LANGUAGE: en
   LOCALE: en_GB

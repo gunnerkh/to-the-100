@@ -474,14 +474,45 @@ describe('first score', () => {
 })
 
 describe('rhythm and save', () => {
-  it('shows the notification primer and asks for permission on Continue', async () => {
+  it('asks for notification permission on Continue', async () => {
     const { services } = await start({ step: 'rhythm' })
 
-    expect(screen.getByText(/At most 1 gentle reminder a day/)).toBeOnTheScreen()
     await press('onboarding.rhythm.continue')
 
     await screen.findByTestId('onboarding.save')
     expect(services.requestNotificationPermission).toHaveBeenCalledTimes(1)
+  })
+
+  // RF-10, T-RS7: on review day two reminders can come, so the primer promises no number (Dr. Fatima's line).
+  it('makes no promise about how many reminders come', async () => {
+    await start({ step: 'rhythm' })
+
+    expect(
+      screen.getByText('Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen.'),
+    ).toBeOnTheScreen()
+    expect(screen.queryByText(/At most 1/)).toBeNull()
+  })
+
+  // RF-09, T-RS8, ruling 2.2: the storage line follows the market (the consent market), not the app language.
+  it.each([
+    ['AZ', 'en', 'Your data is encrypted.'],
+    ['az', 'en', 'Your data is encrypted.'],
+    ['GB', 'en', 'Your data is stored in the EU and encrypted.'],
+    ['DE', 'en', 'Your data is stored in the EU and encrypted.'],
+    ['JP', 'en', 'Your data is stored in the EU and encrypted.'],
+  ])('shows the storage line for market %s with the app in %s', async (region, language, line) => {
+    await start({ step: 'save', services: { region }, language })
+
+    expect(screen.getByTestId('onboarding.save.storage')).toHaveTextContent(line)
+  })
+
+  it('shows the Azerbaijan line in Japanese too, not the EU line', async () => {
+    const ja = createI18n({ language: 'ja' })
+    await start({ step: 'save', services: { region: 'AZ' }, language: 'ja' })
+
+    const storage = screen.getByTestId('onboarding.save.storage')
+    expect(storage).toHaveTextContent(ja.t('onboarding.save.storageNoteAz'))
+    expect(storage).not.toHaveTextContent(ja.t('onboarding.save.storageNote'))
   })
 
   it('reads full weekday names to screen readers', async () => {

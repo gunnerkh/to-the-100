@@ -166,6 +166,15 @@ export const consentCheckboxKeys: Record<ConsentMarket, TranslationKey> = {
   az: 'onboarding.consent.checkbox.az',
 }
 
+// RF-09, T-RS8 (onboarding 9b): the storage line under the sign-in buttons, by market and not by app language. Azerbaijan
+// names no place until counsel answers (Dr. Fatima's ruling 2.2, founder decision 30).
+export const storageNoteKeys: Record<ConsentMarket, TranslationKey> = {
+  default: 'onboarding.save.storageNote',
+  eu: 'onboarding.save.storageNote',
+  jp: 'onboarding.save.storageNote',
+  az: 'onboarding.save.storageNoteAz',
+}
+
 export const consentVersionFor = (market: ConsentMarket): string => `${healthConsentTextVersion}-${market}`
 
 // Scoring spec 8: the baseline is the first 7 days.

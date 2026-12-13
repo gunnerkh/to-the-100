@@ -19,6 +19,7 @@ name: Journey - from onboarding to deleting my health information
 tags:
   - journey
   - seed
+  - ai
 env:
   LANGUAGE: en
   LOCALE: en_GB

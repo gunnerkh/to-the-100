@@ -5,7 +5,8 @@
 # Then drinks "None" and limit foods "No" are chosen on purpose, and after reopening they are kept as answers.
 # The score effect (blank vs "no") is covered by the core-scoring tests; this flow checks what is stored and shown.
 # Not pending (T-RS4): the check-in is on main (IDs: apps/e2e/src/checkInTestIds.ts). The answered-count
-# text is the spec's English ("2 of 3 answered"); switch to the core-i18n key once it exists.
+# text is core-i18n `checkIn.progress` ("{answered} of {total} answered"), read by screen readers as
+# `checkIn.progressA11yLabel` ("{answered} of {total} questions answered").
 appId: com.tothe100.app
 name: Check-in - unanswered is not no
 tags:
@@ -30,9 +31,15 @@ env:
       id: checkIn.mood.answer.3
 - tapOn:
     id: checkIn.mood.answer.3
+# The footer line's ID is on a view that is one element for screen readers (CheckInSheet.tsx): iOS reads it as
+# "N of M questions answered"; on Android the ID has no text and the line is its child (2c4e0e3 run), so the
+# count is checked by its text, under Done.
 - assertVisible:
     id: checkIn.footer.answeredCount
-    text: "1 of [0-9]+ answered"
+- assertVisible:
+    text: '1 of [0-9]+ (questions )?answered'
+    below:
+      id: checkIn.footer.done
 - runFlow:
     file: subflows/check-in-done.yaml
 
@@ -47,7 +54,10 @@ env:
     selected: true
 - assertVisible:
     id: checkIn.footer.answeredCount
-    text: "1 of [0-9]+ answered"
+- assertVisible:
+    text: '1 of [0-9]+ (questions )?answered'
+    below:
+      id: checkIn.footer.done
 - assertVisible:
     id: checkIn.sleep.answer.yes
     selected: false
@@ -97,7 +107,10 @@ env:
     id: checkIn.food.limit.answer.no
 - assertVisible:
     id: checkIn.footer.answeredCount
-    text: "3 of [0-9]+ answered"
+- assertVisible:
+    text: '3 of [0-9]+ (questions )?answered'
+    below:
+      id: checkIn.footer.done
 - runFlow:
     file: subflows/check-in-done.yaml
 
