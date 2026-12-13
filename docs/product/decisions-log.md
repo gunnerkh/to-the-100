@@ -312,6 +312,14 @@ The founder answered review sprint questions 1 and 2 ([minutes](../meetings/2026
 | T-SC9 | F7 part 1 date | **F7 part 1 keeps 21 Dec, in 2-3 small PRs, only if the F7 "H" strings are signed Mon and Malik's F7 plan is open Tue.** If either slips past Tue, Kataoka tells the founder on Wed that part 1 moves to January. | Sulaman's and Halimat's risk: a late, single large PR with rushed design review. |
 | T-SC10 | Check-in "Clear" link (~168 px shift) | **Halimat's ruling is adopted: "Clear" sits in the Food card header row, right-aligned, always in the layout (hidden means invisible, not removed).** | Not a 14 Dec blocker. Sulaman fixes it in the next check-in PR; Malik adds a "chips do not move" check. |
 
+## Go/no-go: team decisions (14 Dec 2026)
+
+**Team decision, not a founder decision.** Made by Kataoka, Hirao and Malik at the Mon 14 Dec go/no-go ([results](../qa/internal-test-2026-12-14.md#results-filled-in-mon-14-dec-1000)). The founder may overrule it. The founder question from the same meeting (end the app-code freeze now; Kataoka recommends yes) is open and gets a number when answered.
+
+| # | Topic | Decision | Notes |
+|---|---|---|---|
+| T-GN1 | 14 Dec internal test (RF-85) | **No-go for the take-home Android test. It does not move one working day at a time; it waits until 2 Android phones are available (founder item 18 in [status](../process/status.md)). Then the release APK is rebuilt from the then-current `main` and C2-C4 run again on that commit.** | C2 (SM1 on 2 real Android phones) is not met: no Android phone exists (decision 85). C3 and C4 were met on 4b79e4f (no app code changed since); C5 met (Hirao); C1 unknown. The day-by-day rule assumes a fix; here the blocker is hardware. |
+
 ## Version 1 scope
 
 **Version 1 (build now)**
