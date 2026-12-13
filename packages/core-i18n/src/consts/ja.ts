@@ -1291,8 +1291,9 @@ export const ja: TranslationResource = {
       pickedTimeLabel: 'チェックの時間',
       reviewDay: '週のふりかえりは何曜日にしますか？',
       lockApp: 'Face ID、指紋、またはPINでアプリをロックしますか？',
+      // NEEDS NATIVE REVIEW: Seima's draft of the signed RF-10 English; awaiting Dr. Fatima's AZ/JA check (batch 10 row 6).
       notificationsPrimer:
-        'お知らせは1日1回まで。文面は控えめで、ロック画面に個人的な内容は表示されません。',
+        'お知らせは、ご自身で選んだものだけが届きます。文面は控えめで、ロック画面に個人的な内容は表示されません。',
     },
     save: {
       title: 'スコアを保存する',
@@ -1302,6 +1303,8 @@ export const ja: TranslationResource = {
       email: 'メールアドレスで続ける',
       // LEGAL
       storageNote: 'データはEU内で暗号化して保存されます。',
+      // NEEDS NATIVE REVIEW: Seima's draft (RF-09, ruling 2.2), the Azerbaijan market only; awaiting Dr. Fatima's AZ/JA check (batch 10 row 7).
+      storageNoteAz: 'データは暗号化して保存されます。',
       finishError: '保存を完了できませんでした。回答はこのスマートフォンに残っています。もう一度お試しください。',
     },
     signIn: {

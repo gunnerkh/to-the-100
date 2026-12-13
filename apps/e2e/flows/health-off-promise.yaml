@@ -21,6 +21,7 @@ name: Home - health information turned off in Me turns the score, areas and week
 tags:
   - home
   - seed
+  - ai
 env:
   LANGUAGE: en
   LOCALE: en_GB

@@ -27,6 +27,12 @@ export const appId = 'com.tothe100.app'
  * keep the tag, each for a named reason that `pnpm test` checks is still true.
  * `journey` flows follow one person across several features with nothing reset in between (RF-42); `focus` flows
  * cover the focus detail screen (docs/design/focus-detail.md). Both are checked in journeyFlows.test.ts.
+ * `ai` flows need AI reading (they agree to it in Me, subflows/ai-consent-agree.yaml). A development build has it
+ * through the fake client; a release build has it only when it was built with a backend. The take-home release APK
+ * (decision 80) has none: Me hides the AI reading row and Snap or say shows "unavailable"
+ * (`isAiReadingAvailable` in apps/mobile/src/supabaseAiExtractClient.ts). So without --dev-server the runner skips
+ * them with that reason, unless --ai-backend says the release build has a backend. flows.test.ts checks that every
+ * flow reaching ai-consent-agree.yaml carries the tag.
  */
 export const knownTags = [
   'smoke',
@@ -48,6 +54,7 @@ export const knownTags = [
   'seed',
   'offline',
   'backend',
+  'ai',
   'pending',
 ] as const
 
@@ -178,6 +185,29 @@ export const needsSeedLink = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tag
 
 /** The flow switches airplane mode (`setAirplaneMode`), which Maestro supports on Android only. */
 export const needsAirplaneMode = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.includes('offline')
+
+/** The flow needs AI reading, which a release build without a backend does not have (decision 80). */
+export const needsAiReading = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.includes('ai')
+
+export type RunTarget = {
+  platform: 'ios' | 'android'
+  /** The runner got --dev-server: a development build with Metro (seed links and the fake AI client work). */
+  hasDevServer: boolean
+  /** The runner got --ai-backend: a release build made with a backend, so AI reading is there. */
+  hasAiBackend: boolean
+}
+
+/** Why the runner skips this flow on this target (printed as SKIPPED, never counted as passed), or undefined. */
+export const skipReasonFor = (flow: Pick<FlowFile, 'tags'>, target: RunTarget): string | undefined => {
+  // The seed link does nothing in a release build, so those flows need a development build (--dev-server).
+  if (!target.hasDevServer && needsSeedLink(flow)) return 'needs a development build bundled with EXPO_PUBLIC_E2E_SEED=1 and --dev-server'
+  if (!target.hasDevServer && !target.hasAiBackend && needsAiReading(flow)) {
+    return 'needs AI reading, which a release build without a backend does not have (decision 80: Snap or say shows "unavailable"); use --dev-server, or --ai-backend for a release build made with a backend'
+  }
+  // Maestro can switch airplane mode only on Android.
+  if (target.platform === 'ios' && needsAirplaneMode(flow)) return 'switches airplane mode, Android only'
+  return undefined
+}
 
 /** On Android, the runner sets the per-app locale (language and region) before this flow and resets it after. */
 export const setsAndroidAppLocale = (flow: Pick<FlowFile, 'tags'>): boolean => flow.tags.some((tag) => androidLocaleTags.includes(tag))

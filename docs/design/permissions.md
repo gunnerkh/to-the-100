@@ -161,7 +161,7 @@ Shown when the user taps "Take a photo" and the camera permission is denied:
 ### 6.2 If the user says no
 - Nothing right away. The app works fully.
 - **Once**, after the first week, Home shows a small card (existing rule in [notifications](notifications.md)): "Turn on reminders?" with "Turn on" and "Not now". "Not now" removes it for good.
-- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`notifications.settings.blockedTitle`, **new key, Sulaman adds to en.ts**; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications") and "Open settings".
+- "Turn on": Android, if the system can still ask (denied once) → system prompt. Otherwise (iOS, or Android denied twice) → sheet "Reminders are off in your phone's settings" (`settings.notifications.blockedTitle`, **new key, Sulaman adds to en.ts**; renamed from `notifications.settings.blockedTitle` 12 Dec 2026, F7Q1; [notifications 6](notifications.md#6-strings)) with the path in words (iOS "Settings → To-the-100 → Notifications"; Android "Settings → Apps → To-the-100 → Notifications") and "Open settings".
 - Me → Notifications shows "Reminders are off in your phone's settings" above the time settings, with "Turn on". The time settings stay editable so they're ready when reminders come back.
 - The free month reminder ([paywall 5.5](paywall.md#55-free-month-reminder)) can't be delivered if notifications are off; Me → Plan and family shows the end date instead, and the store's own email still applies under the store trial.
 

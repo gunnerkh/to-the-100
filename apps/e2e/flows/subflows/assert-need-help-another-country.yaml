@@ -26,16 +26,21 @@ appId: com.tothe100.app
     id: needHelp.country.otherShowing.links
     below:
       id: needHelp.directory
+# The block is a plain view (NeedHelpScreen.tsx); on Android its links are not its children in Maestro's tree
+# (2c4e0e3 run), so `childOf` fails there. The two links are placed by IDs instead: under the directory button,
+# in this order, and the second one's ID exists only inside this block.
 - assertVisible:
     id: needHelp.country.change
     text: 'Change country'
-    childOf:
-      id: needHelp.country.otherShowing.links
+    below:
+      id: needHelp.directory
+    above:
+      id: needHelp.country.otherShowing.useRegion
 - assertVisible:
     id: needHelp.country.otherShowing.useRegion
     text: 'Use my phone.s region( \(.+\))?'
-    childOf:
-      id: needHelp.country.otherShowing.links
+    below:
+      id: needHelp.country.change
 # Only one "Change country": nothing under the footer (the usual link there is replaced by the block above).
 - scrollUntilVisible:
     element:

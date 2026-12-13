@@ -71,16 +71,18 @@ env:
 - assertVisible:
     id: checkIn.drinks.answer.1
     selected: false
-# Assumption to confirm with Sulaman: the stepper starts at 3, so one tap on More gives 4.
+# The stepper starts at 3, so one tap on More gives 4 (seen on the 2c4e0e3 Android run's screen dump).
 - extendedWaitUntil:
     visible:
       id: checkIn.drinks.count.increase
     timeout: 3000
 - tapOn:
     id: checkIn.drinks.count.increase
+# The value is an adjustable control (Stepper.tsx): Android reads it as one label, "Number of drinks, 4" (2c4e0e3
+# run), and iOS keeps 4 as its value; the 4 itself is a child text without an ID.
 - assertVisible:
     id: checkIn.drinks.count.value
-    text: "4"
+    text: "(Number of drinks, )?4"
 - runFlow:
     file: subflows/check-in-done.yaml
 
@@ -101,7 +103,7 @@ env:
     selected: true
 - assertVisible:
     id: checkIn.drinks.count.value
-    text: "4"
+    text: "(Number of drinks, )?4"
 - takeScreenshot: checkin-edited-${LANGUAGE}
 - tapOn:
     id: checkIn.sheet.close

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Plan for the first internal test (RF-85). **Conditional go, decided Sat 12 Dec** (section "Go/no-go, 12 Dec"); the conditions are ticked at Mon 14 Dec, 10:00 |
+| Status | Plan for the first internal test (RF-85). **Conditional go, decided Sat 12 Dec** (section "Go/no-go, 12 Dec"). **Mon 14 Dec, 10:00: no-go** (no Android phone for C2); the at-home test waits for 2 Android phones (section "Results") |
 | Owner | Kataoka, with Hirao and Malik |
 | Based on | [Sprint planning minutes](../meetings/2026-12-10-sprint-planning.md) section 4; decisions 42, 57, 72, 74 and 80; team decisions T-SP5, T-SP6 and T-SP8 in the [decisions log](../product/decisions-log.md); register row RF-85 in the [findings register](../process/review-findings-2026-12-05.md) |
 | Dates | Smoke run Mon 14 Dec; daily use 14-24 Dec; readout Fri 18 Dec |
@@ -96,7 +96,7 @@ Build commit: `4b79e4f` (see "Go/no-go, 12 Dec") Checked by: Kataoka, Hirao, Mal
 |---|---|
 | Held | Sat 12 Dec 2026, brought forward from Mon 14 Dec 10:00 at the founder's request ("Yes, run the go/no-go") |
 | Chair | Kataoka, with Hirao (tech lead) and Malik (QA) |
-| Rules applied | Decisions 74 and 80 (local release APK at home), 81 (G1 for this team-only test = the 11 Dec manual run plus a Maestro run from the build commit), 82 (Docker during work hours); T-SC1 (item 6 = local checks), T-SC3 (no "read", no APK) |
+| Rules applied | Decisions 74 and 80 (local release APK at home), 81 (G1 for this team-only test = the 11 Dec manual run plus a Maestro run from the build commit), 82 (Docker during work hours); T-SC1 (item 6 = local checks), T-SC3 (no "read", no APK); 85 (iPhone simulator for C3; 2c4e0e3 counts accepted for C4) |
 | **Decision** | **Conditional go.** The test runs on Mon 14 Dec only if all five conditions below are met by Mon 10:00. Kataoka ticks them with Hirao and Malik at 10:00 and tells the founder by 11:00 |
 
 ### Build commit changed: 7cb96c3 / 2c4e0e3 to 4b79e4f
@@ -113,11 +113,11 @@ Build commit: `4b79e4f` (see "Go/no-go, 12 Dec") Checked by: Kataoka, Hirao, Mal
 
 | # | Item | State | Evidence |
 |---|---|---|---|
-| 1 | G1 written, no new P0 | **Conditional** | Decision 81: the 11 Dec manual run (55 P0 cases on 8c0be03: 44 pass, 4 fail, 2 blocked, 5 not run; MF-15 to MF-22 raised) plus a Maestro run. Every MF fix (#280-#286) was rechecked on the Pixel_7 emulator with a fresh, bundle-verified release APK before merge (PR comments). No new P0 so far. Malik's verdict: enough for a team-only test **if** the Maestro counts are recorded (C4) and a short hand check is done on the final APK (C3). Still blocked: MT-SAFE-02 (AZ/JA/RU typed on a real phone; team run Tue 15, T-SC7) and MT-SAFE-04 |
+| 1 | G1 written, no new P0 | **Met, subject to C5** | Decision 81: the 11 Dec manual run (55 P0 cases on 8c0be03: 44 pass, 4 fail, 2 blocked, 5 not run; MF-15 to MF-22 raised) plus a Maestro run. Every MF fix (#280-#286) was rechecked on the Pixel_7 emulator with a fresh, bundle-verified release APK before merge (PR comments). No new P0 so far. Malik's verdict: enough for a team-only test **if** the Maestro counts are recorded (C4) and a short hand check is done on the final APK (C3). Still blocked: MT-SAFE-02 (AZ/JA/RU typed on a real phone; team run Tue 15, T-SC7) and MT-SAFE-04. 12 Dec: C3 passed and C4 counts recorded (decision 85). |
 | 2 | APK on 2+ real Android phones, SM1 | **Not met** | No real Android phone is connected to the build machine; only the emulator. Closed by C2 |
 | 3 | Every tester replied "read" | **Unknown** | No replies counted yet. Closed by C1 (T-SC3: item 3 is met when every tester given an APK has replied) |
 | 4 | Checklist, script and notes form | **Met** | #270 (device checklist), #271 (test script and notes form) |
-| 5 | Maestro from the build commit, counts written | **Conditional** | Run on the 2c4e0e3 APK, still running. So far 24 finished: 13 passed, 11 failed; 39 skipped (need the development-build seed link). Malik's triage: none of the 11 is an app bug; they are stale flow checks (from #45, #46, #104; Android `childOf` and label reading) or tool limits. Need help shows what decision 80 intends: 112, "Talk to someone you trust" and the directory, no other number. Malik fixes the flow checks in a follow-up PR, removing no check. Not yet on 4b79e4f. Closed by C4 |
+| 5 | Maestro from the build commit, counts written | **Met (accepted by the founder, decision 85)** | 2c4e0e3 run finished: 15 pass, 21 fail, 39 skipped (39 need the development-build seed link). Malik's triage: no app bug (9 Snap flows fail because the release build has no AI, decision 80; the rest are stale flow checks or Android `childOf` and label reading). Not run on 4b79e4f (Maestro iOS driver not ready). Founder accepted these counts plus the passed C3 for this team-only test. Malik fixes the flow checks in a follow-up PR, removing no check. |
 | 6 | Build from `main`, local checks green (T-SC1) | **Met** | 4b79e4f is on `main`; 39 of 39 local checks pass after every merge (Hirao) |
 
 ### Conditions for "go" (all five by Mon 14 Dec, 10:00)
@@ -144,13 +144,23 @@ If the 4b79e4f Maestro rerun (C4) cannot finish by Mon 09:30, the founder is ask
 
 | # | Condition | Result | Checked by |
 |---|---|---|---|
-| C1 | "Read" replies | | Kataoka |
-| C2 | SM1 on phone 1 / phone 2 | | Malik |
-| C3 | Emulator smoke on 4b79e4f | | Malik |
-| C4 | Maestro counts, 2c4e0e3 / 4b79e4f | | Malik |
-| C5 | No new P0 | | Hirao |
+| C1 | "Read" replies | **Unknown.** The repo has no record of any tester reply; the founder sends the notice. Moot while no APK can go out | Kataoka |
+| C2 | SM1 on phone 1 / phone 2 | **Not met.** No Android phone exists (founder: "i do not have andoid yet"; decision 85), and `adb devices` shows none on 14 Dec. Fewer than 2 phones is a no-go even if everything else is met | Malik |
+| C3 | Emulator smoke on 4b79e4f | **Pass, on the iPhone 16e simulator (iOS 18.4), release build of 4b79e4f, 12 Dec** (decision 85). Onboarding to Home; check-in ("Check-in done", sleep 7 h 30 min); Delete my health information (score back to 0 of 11, check-in cleared); Need help in AZ (112, "Etibar etdiyiniz biri ilə danışın" (Talk to someone you trust) with its button "Etibar etdiyiniz birinə yazın", the directory, no other number). Two notes, neither a P0: (a) ticking the consent box and then "Not now" stores a decline, so the app asks again later. This is by design (`apps/mobile/src/components/OnboardingSteps/ConsentStep.tsx:22`); Halimat to say whether the wording should make it clearer. (b) The "Your rhythm" screen still says "At most 1 gentle reminder a day"; #296 is the fix. This was not the take-home APK: the Android-only parts (the APK itself, Health Connect, the back button) are not covered here; C2 checks the APK on real phones | Malik |
+| C4 | Maestro counts, 2c4e0e3 / 4b79e4f | **2c4e0e3 (Android emulator): 15 pass, 21 fail, 39 skipped.** Malik's triage: no app bug. 9 Snap flows fail because the release build has no AI (decision 80); the rest are stale flow checks or Android `childOf` and label reading. **4b79e4f: not run.** Maestro 2.6.0 on iOS stops with "iOS driver not ready in time" on every flow (Xcode 26.4.1), so this is a tool problem, not an app one. **Accepted by the founder, 12 Dec: "Yes, accept"** (the 2c4e0e3 counts plus the passed C3 count for item 5) | Malik |
+| C5 | No new P0 | **Met.** Since 12 Dec: RF-44 and MT-SAFE-02 ran on the iPhone simulator on 13 Dec (#312); Dr. Fatima: "No new P0 or P1". The only new rows are RF-102 and RF-103, both P2. RF-101 (P1, Hirao) stays open and is not a P0. Hirao rules: no new P0 | Hirao |
 
-Final: go / no-go ________ Founder told at ________
+**Build still valid.** The build commit is 4b79e4f. At the 10:00 go/no-go, `git diff 4b79e4f origin/main -- apps/mobile packages` was empty: every merge from #293 to #318 is docs, plans or e2e flows. With the freeze ended (decision 87), app code merges again, so the next take-home APK is a new build. So C3 and C4 need no rerun for this build. 39 of 39 local checks green on `main` after each merge (Hirao).
+
+Final: go / no-go **No-go** (for the take-home Android test on 14 Dec). Founder told at **14 Dec, in chat**
+
+**Why, and what happens next:**
+
+- **The blocker is hardware, not a fix.** The plan's rule "the test moves one working day at a time" does not fit: a new date each day would mean nothing until phones exist. So the test does not move to Tue 15.
+- **The at-home test waits until 2 Android phones are available** (founder action; new row in the [status](../process/status.md) founder table, date set by the founder). The team's own Android phones count.
+- **When the phones arrive:** Sulaman rebuilds the release APK from the then-current `main` (md5 checked), and C2-C4 run again on that commit (C2 SM1 on both phones, C3 hand smoke, C4 Maestro counts). C1 and C5 are checked again at that go/no-go.
+- **Goes ahead regardless:** the iPhone simulator checks (decision 85) and the rest of the sprint plan.
+- **Founder question, answered 14 Dec: decision 87, the app-code freeze ends** (founder: "Yes, end the freeze"). Kataoka had recommended yes. The freeze (T-SC3, decision 84) only protected the build commit for this test. With the test waiting for phones, it holds six reviewed PRs (#255, #296, #297, #302, #307, #311) and blocks F7 part 1 for no gain; we rebuild from `main` when phones arrive anyway. Merges keep the normal rules: review, 39 local checks, one at a time, `origin/main` merged in first. Alternative: keep the freeze until the phones arrive (date unknown).
 
 ## 7. How notes become register rows
 

@@ -40,6 +40,18 @@ The draft was written by an AI language reviewer (Seima). **None of it should sh
 | Separators | " · " | " · " | Use 「・」 or a line break; 「・」 also appears inside terms (家族・友人), so Halimat to confirm the visual |
 | Calques to avoid | — | Literal English or Russian calques, and **Turkish forms** that machine translation often slips in (sağlık, mutlu, düşük, uygulama). Use sağlamlıq, şad, aşağı/az, tətbiq | Literal English word order; katakana English where a plain Japanese word exists (フォーカス, エクストラ) |
 
+### Number format note (RF-59, Halimat, 14 Dec 2026, provisional)
+
+Interim note so the specs can be aligned in Halimat's wording PR. Seima's batches PR turns it into the glossary rule; the AZ native reviewer confirms it (batch 8 question F4). Until then it is **provisional**.
+
+- **What Azerbaijan uses.** Both are seen: a dot ("7.000", the CLDR standard for `az`) and a space ("7 000", also common in print and on price tags). The AZ reviewer tells us which reads more easily for people aged 40-70. Both read correctly; nobody misreads either as a decimal. The decimal mark is a comma ("5,6").
+- **What the app does today.** Every number in a sentence comes from `Intl.NumberFormat(language)` (check-in, onboarding, drinks, focus detail, weekly review, area detail). For `az`, CLDR gives group "." and decimal ",", with grouping from 4 digits (minimum grouping digits 1): 7000 → "7.000", 12500 → "12.500", 5.6 → "5,6". Hermes uses the phone's own ICU data (iOS: Apple's number formatter; Android: Android's ICU), which follows CLDR, so both should show "7.000". The one exception is the hard-coded `focusIdea.activity.steps` string, which Seima already wrote as "7.000" to match.
+- **Decision (provisional).** **AZ uses what `Intl` gives: dot for thousands ("7.000"), comma for decimals ("5,6").** No custom formatter. Why: one source for every number, the plain-string idea label already matches it, and a space could wrap "7" and "000" onto two lines at 200% text unless every string used a no-break space.
+- **If the AZ reviewer prefers a space,** that needs a small shared formatter in `packages/core-i18n` (replacing "." with a no-break space for `az`) and a change to the `focusIdea.activity.steps` string. Raise it as a new finding; don't edit strings by hand.
+- **English** "7,000" and **Japanese** "7,000" (歩 after the number) are unchanged.
+- **Spec text to change in the wording PR:** [focus detail](../design/focus-detail.md) (Azerbaijani notes and open point 1 say "7 000") and [health numbers](../design/health-numbers.md) (Azerbaijani notes say "thousands with a space"). Both become "thousands with a dot, as `Intl` writes them ('7.000')".
+- **To check on a device (Malik or Sulaman):** focus detail for the step idea in Azerbaijani on one Android phone and the iPhone; the title and the "how" line both show "7.000".
+
 ---
 
 ## 2. Product and score
