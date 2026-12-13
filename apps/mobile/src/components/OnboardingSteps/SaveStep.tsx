@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { consentMarketFor, storageNoteKeys } from '../../consts'
 import { useOnboarding, type SignInProvider } from '../../hooks'
 import { AppText, OnboardingScreen, PrimaryButton, SecondaryButton, StatusMessage } from '../OnboardingParts'
 import { EmailSignInForm } from './EmailSignInForm'
@@ -74,7 +75,9 @@ export const SaveStep = () => {
           ) : showEmailForm ? null : (
             providerButtons
           )}
-          <AppText variant="secondary">{t('onboarding.save.storageNote')}</AppText>
+          <AppText variant="secondary" testID="onboarding.save.storage">
+            {t(storageNoteKeys[consentMarketFor(services.region)])}
+          </AppText>
         </>
       }
     >
