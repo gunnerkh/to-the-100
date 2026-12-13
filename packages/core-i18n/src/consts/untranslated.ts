@@ -1,0 +1,62 @@
+// Keys whose Azerbaijani or Japanese value is still the English placeholder (TODO(Seima) in az.ts and ja.ts).
+// checks/f7Strings.test.ts fails when an AZ or JA value equals the English and is not listed here, and when a listed key
+// has been translated (take it off the list). apps/mobile/release/untranslatedGate.ts refuses a preview or production
+// build while either list is not empty. Local and development builds may show the English.
+
+// F7 part 1: Dr. Fatima signed the English (health-numbers ruling 8 and 11, notifications sign-off 12 Dec 2026).
+const f7Part1EnglishPlaceholders = [
+  'healthNumbers.step',
+  'healthNumbers.entry.bp.title',
+  'healthNumbers.entry.bp.top',
+  'healthNumbers.entry.bp.bottom',
+  'healthNumbers.entry.sugar.title',
+  'healthNumbers.entry.sugar.which',
+  'healthNumbers.entry.sugar.fasting',
+  'healthNumbers.entry.sugar.helper',
+  'healthNumbers.entry.chol.title',
+  'healthNumbers.entry.chol.which',
+  'healthNumbers.entry.chol.ldl',
+  'healthNumbers.entry.chol.nonHdl',
+  'healthNumbers.entry.chol.helper',
+  'healthNumbers.entry.unit',
+  'healthNumbers.entry.date',
+  'healthNumbers.entry.save',
+  'healthNumbers.entry.saved',
+  'healthNumbers.check.blocked',
+  'healthNumbers.check.unit',
+  'healthNumbers.check.unitButton',
+  'healthNumbers.check.bpOrder',
+  'healthNumbers.check.futureDate',
+  'healthNumbers.check.confirmTitle',
+  'healthNumbers.check.confirmBody',
+  'healthNumbers.check.confirmYes',
+  'healthNumbers.check.confirmChange',
+  'healthNumbers.safety.urgent',
+  'healthNumbers.safety.callButton',
+  'healthNumbers.safety.remeasure',
+  'healthNumbers.safety.doctor',
+  'healthNumbers.needField.top',
+  'healthNumbers.needField.bottom',
+  'healthNumbers.needField.value',
+  'healthNumbers.needField.type',
+  'healthNumbers.needField.unit',
+  'healthNumbers.needField.date',
+  'healthNumbers.needAnswer',
+  'healthNumbers.nextField',
+  'healthNumbers.when.value',
+  'healthNumbers.unitA11y.percent',
+  'healthNumbers.unitA11y.mmolPerMol',
+  'healthNumbers.unitA11y.mmolPerL',
+  'healthNumbers.unitA11y.mgPerDl',
+  'healthNumbers.unitA11y.mmHg',
+  'healthNumbers.saveError',
+  'healthNumbers.discard.title',
+  'healthNumbers.discard.keep',
+  'healthNumbers.discard.confirm',
+  'settings.notifications.detailsHelper',
+] as const
+
+export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
+  az: f7Part1EnglishPlaceholders,
+  ja: f7Part1EnglishPlaceholders,
+}

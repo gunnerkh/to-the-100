@@ -47,6 +47,8 @@ export const createHealthNumberEntryServices = ({
   saveReading: async (reading) => {
     await readings.insertReading(reading, { updatedAt: now().toISOString(), newId, deviceId })
     recordEvent?.('reading_saved')
+    // Not redundant: recordEvent asks for a pass only when the event is queued, and it skips the event when product
+    // events are off or health consent is missing. The reading still has to sync then.
     onSaved?.()
   },
   rememberUnit: async (change) => {

@@ -1,7 +1,9 @@
 import { forwardRef } from 'react'
-import { StyleSheet, Text, TextInput, View, type KeyboardTypeOptions, type TextInputInstance } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { InputAccessoryView, Keyboard, Platform, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions, type TextInputInstance } from 'react-native'
 import { maxFontSizeMultiplier, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
+import { TextLink } from '../OnboardingParts'
 
 export type ValueBoxProps = {
   label: string
@@ -16,6 +18,10 @@ export type ValueBoxProps = {
   onSubmitEditing?: () => void
   returnKeyType?: 'next' | 'done'
   autoFocus?: boolean
+  // iOS toolbar "Next field": the box it moves to. Without it the toolbar has only "Done".
+  onNextField?: () => void
+  // Side by side with another box (blood pressure below 150% text): share the row.
+  isInRow?: boolean
   testID: string
 }
 
@@ -23,11 +29,20 @@ const valueSize = 28
 
 // One number box (design 4.4): label above, digits at 28 pt with tabular figures, the unit inside at the end. No
 // placeholder digits. The phone's own pad, so dictation, VoiceOver and a hardware keyboard all work.
+// iOS `number-pad` has no Next or Done key, so on iOS a toolbar above the pad (`InputAccessoryView`) has "Next field" and
+// "Done", each 48 pt (design 4.4, case 55). Android uses the pad's own Next. InputAccessoryView is marked deprecated in
+// React Native 0.88 (a one-time dev warning) but still works; swap it when React Native ships the replacement.
 export const ValueBox = forwardRef<TextInputInstance, ValueBoxProps>(
-  ({ label, value, unitSymbol, unitA11y, keyboardType, isOutlined, onChangeText, onSubmitEditing, returnKeyType, autoFocus, testID }, ref) => {
+  (
+    { label, value, unitSymbol, unitA11y, keyboardType, isOutlined, onChangeText, onSubmitEditing, returnKeyType, autoFocus, onNextField, isInRow, testID },
+    ref,
+  ) => {
+    const { t } = useTranslation()
     const themeColors = useThemeColors()
+    const hasToolbar = Platform.OS === 'ios'
+    const toolbarId = `${testID}.toolbar`
     return (
-      <View style={styles.field}>
+      <View style={[styles.field, isInRow && styles.fieldInRow]}>
         <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]} importantForAccessibility="no" accessibilityElementsHidden>
           {label}
         </Text>
@@ -41,6 +56,7 @@ export const ValueBox = forwardRef<TextInputInstance, ValueBoxProps>(
             returnKeyType={returnKeyType}
             keyboardType={keyboardType}
             autoFocus={autoFocus}
+            inputAccessoryViewID={hasToolbar ? toolbarId : undefined}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             style={[styles.input, { color: themeColors.text }]}
             testID={testID}
@@ -49,6 +65,14 @@ export const ValueBox = forwardRef<TextInputInstance, ValueBoxProps>(
             {unitSymbol}
           </Text>
         </View>
+        {hasToolbar ? (
+          <InputAccessoryView nativeID={toolbarId} backgroundColor={themeColors.background}>
+            <View style={[styles.toolbar, { borderColor: themeColors.border }]}>
+              {onNextField ? <TextLink label={t('healthNumbers.nextField')} onPress={onNextField} testID={`${toolbarId}.next`} /> : <View />}
+              <TextLink label={t('common.done')} onPress={() => Keyboard.dismiss()} testID={`${toolbarId}.done`} />
+            </View>
+          </InputAccessoryView>
+        ) : null}
       </View>
     )
   },
@@ -58,9 +82,10 @@ ValueBox.displayName = 'ValueBox'
 
 const styles = StyleSheet.create({
   field: {
-    flexGrow: 1,
-    flexBasis: 140,
     gap: spacing.item,
+  },
+  fieldInRow: {
+    flex: 1,
   },
   label: {
     fontSize: typography.body,
@@ -83,5 +108,11 @@ const styles = StyleSheet.create({
   },
   unit: {
     fontSize: typography.secondary,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.screenPadding,
+    borderTopWidth: 1,
   },
 })

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { Keyboard, TextInput } from 'react-native'
 import type { HealthNumberType } from '@tothe100/core-health-numbers'
 import { defaultHealthNumberSettings, type HealthNumberInput, type HealthNumberSettingsChange } from '@tothe100/platform-storage'
 import type { HealthNumberId } from './areaDetail'
@@ -7,6 +8,13 @@ import { HealthNumberEntryScreen, healthNumbersToast, type HealthNumberEntryServ
 
 // Number pad entry (docs/design/health-numbers.md 4, 5; F7 test plan NF-03 to NF-11; design 13 cases 6, 11-19, 25).
 // The harness clock is Monday 30 November 2026, 15:00, so "today" is 2026-11-30.
+
+// Text size: 1 is default; 1.5 and up stacks the blood pressure boxes (design 4.4).
+let mockFontScale = 1
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}))
 
 type FakeServices = HealthNumberEntryServices & {
   saved: HealthNumberInput[]
@@ -70,6 +78,8 @@ const fillBp = async (top: string, bottom: string) => {
 // No toast host is mounted here, so clearing the shared toast needs no act().
 afterEach(() => {
   healthNumbersToast.dismiss()
+  mockFontScale = 1
+  jest.restoreAllMocks()
 })
 
 describe('the reason line under "Next" (design 4.3; NF-03 to NF-07, NF-10)', () => {
@@ -138,10 +148,17 @@ describe('test types and units (design 4.3 C, 4.5; case 9)', () => {
     expect(isSelected('healthNumbers.add.unit.mmolPerMol')).toBe(true)
   })
 
-  it('after a reading, the last type used for the number is chosen', async () => {
+  it('after a reading, the last type used for the number is chosen and the pad opens on the value (4.3)', async () => {
     await renderEntry({ number: 'cholesterol', lastTypes: { cholesterol: 'non_hdl_cholesterol' } })
     await screen.findByTestId('healthNumbers.add.value')
     expect(isSelected('healthNumbers.add.type.nonHdlCholesterol')).toBe(true)
+    expect(screen.getByTestId('healthNumbers.add.value').props.autoFocus).toBe(true)
+  })
+
+  it('no remembered type: the value box does not take focus by itself once a type is chosen', async () => {
+    await renderEntry({ number: 'bloodSugar' })
+    await press((await screen.findByTestId('healthNumbers.add.type.hba1c')).props.testID)
+    expect(screen.getByTestId('healthNumbers.add.value').props.autoFocus).toBe(false)
   })
 
   it('a switched unit keeps the digits and is remembered when the reading is saved', async () => {
@@ -234,6 +251,10 @@ describe('blocked values (design 4.7; cases 11, 12)', () => {
       "This doesn't look like a blood pressure reading. Check the number and the unit.",
     )
     expect(isDisabled('healthNumbers.add.next')).toBe(true)
+    // The disabled Next says why to a screen reader, as the missing-field hint does (SR-01).
+    expect(screen.getByTestId('healthNumbers.add.next').props.accessibilityHint).toBe(
+      "This doesn't look like a blood pressure reading. Check the number and the unit.",
+    )
     expect(screen.getByTestId('healthNumbers.add.step')).toHaveTextContent('1 of 2')
     await type('healthNumbers.add.top', '128')
     expect(screen.queryByTestId('healthNumbers.add.state.blocked')).toBeNull()
@@ -380,5 +401,46 @@ describe('the chooser (design 4.1)', () => {
     await press('healthNumbers.add.choose.cholesterol')
     expect(await screen.findByTestId('healthNumbers.add.type.ldlCholesterol')).toBeTruthy()
     expect(screen.getByTestId('healthNumbers.add.title')).toHaveTextContent('Cholesterol')
+  })
+})
+
+describe('the blood pressure boxes and the iOS toolbar (design 4.4; case 55)', () => {
+  it('default text: side by side with "/" between them, hidden from the screen reader', async () => {
+    await renderEntry()
+    await screen.findByTestId('healthNumbers.add.top')
+    expect(screen.queryByTestId('healthNumbers.add.slash')).toBeNull()
+    const slash = screen.getByTestId('healthNumbers.add.slash', { includeHiddenElements: true })
+    expect(slash).toHaveTextContent('/')
+    expect(slash.props.importantForAccessibility).toBe('no')
+    expect(slash.props.accessibilityElementsHidden).toBe(true)
+  })
+
+  it('from 150% text: stacked, no "/"', async () => {
+    mockFontScale = 1.5
+    await renderEntry()
+    await screen.findByTestId('healthNumbers.add.top')
+    expect(screen.queryByTestId('healthNumbers.add.slash', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('"Next field" on the top box focuses the bottom box', async () => {
+    const focus = jest.spyOn(TextInput.prototype, 'focus')
+    await renderEntry()
+    await screen.findByTestId('healthNumbers.add.top')
+    expect(screen.getByTestId('healthNumbers.add.top').props.inputAccessoryViewID).toBe('healthNumbers.add.top.toolbar')
+    expect(screen.getByTestId('healthNumbers.add.top.toolbar.next')).toHaveTextContent('Next field')
+    focus.mockClear()
+    await press('healthNumbers.add.top.toolbar.next')
+    expect(focus).toHaveBeenCalledTimes(1)
+    expect((focus.mock.contexts[0] as { props: { testID: string } }).props.testID).toBe('healthNumbers.add.bottom')
+  })
+
+  it('"Done" closes the pad; the last box has no "Next field"', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss')
+    await renderEntry()
+    await screen.findByTestId('healthNumbers.add.bottom')
+    expect(screen.queryByTestId('healthNumbers.add.bottom.toolbar.next')).toBeNull()
+    expect(screen.getByTestId('healthNumbers.add.bottom.toolbar.done')).toHaveTextContent('Done')
+    await press('healthNumbers.add.bottom.toolbar.done')
+    expect(dismiss).toHaveBeenCalledTimes(1)
   })
 })

@@ -509,6 +509,8 @@ export const en = {
       stepsDays: 'Over {steps} steps on {count} of 7 days',
       alcoholFreeDays: '{count, plural, one {# alcohol-free day this week} other {# alcohol-free days this week}}',
       vegetableDays: 'Vegetables on {count, plural, one {# day} other {# days}}',
+      // "7 to 9 hours" differs from the daily sleep line on purpose (RF-75, weekly-review.md 4.1, Dr. Fatima's F-12(c)).
+      // Don't align the two.
       sleepNights: '7 to 9 hours of sleep on {count, plural, one {# night} other {# nights}}',
       checkInDays: 'Check-ins on {count, plural, one {# day} other {# days}}',
     },
@@ -939,7 +941,7 @@ export const en = {
     healthNumbers: {
       why: "Knowing your blood pressure, blood sugar and cholesterol helps you and your doctor look after your health. The app never judges the numbers: you tell us if they're in the range your doctor gave you.",
       // `nameInSentence` for blood pressure is new: `healthNumbers.check.blocked` needs it ({number}). Not in ruling 8 or
-      // design 11. TODO(Halimat, Dr. Fatima): confirm; the same words as `name`, lower case.
+      // design 11; confirmed by Dr. Fatima 14 Dec 2026 (the same words as `name`, lower case).
       bloodPressure: { name: 'Blood pressure', nameInSentence: 'blood pressure' },
       bloodSugar: { name: 'Blood sugar', nameInSentence: 'blood sugar' },
       cholesterol: { name: 'Cholesterol', nameInSentence: 'cholesterol' },

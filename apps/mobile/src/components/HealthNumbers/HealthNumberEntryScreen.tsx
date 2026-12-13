@@ -12,13 +12,15 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Text,
+  useWindowDimensions,
   View,
   type TextInputInstance,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { HealthNumberId } from '../../areaDetail'
 import { addDays, dateKey } from '../../checkInAnswers'
-import { spacing } from '../../consts'
+import { largeTextFontScale, maxFontSizeMultiplier, spacing } from '../../consts'
 import {
   checkStepOne,
   cleanNumberText,
@@ -164,6 +166,9 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
+  const { fontScale } = useWindowDimensions()
+  // 4.4: the BP boxes sit side by side with "/" between them at default text, stacked from 150%.
+  const isStacked = fontScale >= largeTextFontScale
   const { services: onboardingServices } = useOnboarding()
   const language = i18n.language
   const separator = decimalSeparatorFor(language)
@@ -198,7 +203,7 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
     setBlocked(null)
   }
 
-  const focusField = (field: CheckedField | undefined) => {
+  const focusField = (field: CheckedField) => {
     const ref = field === 'bottom' ? bottomRef : field === 'top' ? topRef : valueRef
     ref.current?.focus()
   }
@@ -216,7 +221,10 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
     if (!result.ok) {
       setBlocked({ message: result.message, fields: result.fields })
       AccessibilityInfo.announceForAccessibility(blockedText(result.message))
-      focusField(result.fields[0])
+      // A future date names no box: the message is announced and focus stays where it is.
+      const [firstField] = result.fields
+      if (firstField === undefined) return
+      focusField(firstField)
       return
     }
     Keyboard.dismiss()
@@ -320,7 +328,7 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
       )}
 
       {number === 'bloodPressure' ? (
-        <View style={styles.boxes}>
+        <View style={isStacked ? styles.group : styles.boxesInRow}>
           <ValueBox
             ref={topRef}
             label={t('healthNumbers.entry.bp.top')}
@@ -332,9 +340,22 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
             onChangeText={(text) => update({ value: cleanNumberText(text, 'mmHg', separator) })}
             returnKeyType="next"
             onSubmitEditing={() => bottomRef.current?.focus()}
+            onNextField={() => bottomRef.current?.focus()}
+            isInRow={!isStacked}
             autoFocus
             testID="healthNumbers.add.top"
           />
+          {isStacked ? null : (
+            <Text
+              maxFontSizeMultiplier={maxFontSizeMultiplier}
+              style={[styles.slash, { color: themeColors.secondaryText }]}
+              importantForAccessibility="no"
+              accessibilityElementsHidden
+              testID="healthNumbers.add.slash"
+            >
+              /
+            </Text>
+          )}
           <ValueBox
             ref={bottomRef}
             label={t('healthNumbers.entry.bp.bottom')}
@@ -345,12 +366,13 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
             isOutlined={blocked?.fields.includes('bottom') ?? false}
             onChangeText={(text) => update({ valueSecondary: cleanNumberText(text, 'mmHg', separator) })}
             returnKeyType="done"
+            isInRow={!isStacked}
             testID="healthNumbers.add.bottom"
           />
         </View>
       ) : form.type ? (
         <>
-          <View style={styles.boxes}>
+          <View style={styles.group}>
             <ValueBox
               ref={valueRef}
               label={t(typeLabelKeys[form.type])}
@@ -361,7 +383,9 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
               isOutlined={blocked?.fields.includes('value') ?? false}
               onChangeText={(text) => update({ value: cleanNumberText(text, form.unit, separator) })}
               returnKeyType="done"
-                testID="healthNumbers.add.value"
+              // 4.3: a remembered test type opens the pad on the value at once.
+              autoFocus={preferences.lastTypes[number] != null}
+              testID="healthNumbers.add.value"
             />
           </View>
           <SingleChoice<HealthNumberUnit>
@@ -411,7 +435,7 @@ const EntryFlow = ({ number, preferences, services, onClose }: EntryFlowProps) =
           label={t('common.next')}
           onPress={next}
           disabled={missing !== null || blocked !== null}
-          accessibilityHint={missing ? t(needFieldKeys[missing]) : undefined}
+          accessibilityHint={missing ? t(needFieldKeys[missing]) : blocked ? blockedText(blocked.message) : undefined}
           testID="healthNumbers.add.next"
         />
         {missing ? (
@@ -539,15 +563,14 @@ const styles = StyleSheet.create({
   group: {
     gap: spacing.item,
   },
-  boxes: {
+  boxesInRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.card,
+    alignItems: 'flex-end',
+    gap: spacing.item,
   },
-  toolbar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.screenPadding,
-    borderTopWidth: 1,
+  // Centred on the 64 pt boxes, not on the labels above them.
+  slash: {
+    fontSize: 28,
+    lineHeight: 64,
   },
 })

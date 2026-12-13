@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { supportedLanguages } from '../consts'
+import { supportedLanguages, untranslatedKeys } from '../consts'
 import { translations } from '../createI18n'
 import type { SupportedLanguage, TranslationTree } from '../types'
 import { allowList } from './allowList'
@@ -22,6 +22,8 @@ const messages: Record<SupportedLanguage, Map<string, string>> = {
 
 const keysUnder = (language: SupportedLanguage, prefix: string): string[] =>
   [...messages[language].keys()].filter((key) => key.startsWith(prefix))
+
+const f7Prefixes = ['healthNumbers.', 'lab.', 'pillar.healthNumbers.', 'settings.notifications.']
 
 const needFieldSentences = {
   'healthNumbers.needField.top': 'Fill in the top number to continue.',
@@ -124,7 +126,6 @@ describe('the neutral notification helper (NH-01)', () => {
 })
 
 describe('F7 wording (W-01)', () => {
-  const f7Prefixes = ['healthNumbers.', 'lab.', 'pillar.healthNumbers.', 'settings.notifications.']
   const isF7Key = (key: string) => f7Prefixes.some((prefix) => key.startsWith(prefix))
 
   it.each(supportedLanguages)('%s: no "!" in any F7 string', (language) => {
@@ -145,5 +146,31 @@ describe('F7 wording (W-01)', () => {
   it('Japanese: no 「目標」 in the target lines', () => {
     const targetKeys = ['pillar.healthNumbers.targetRange', 'pillar.healthNumbers.targetLine']
     expect(targetKeys.filter((key) => messages.ja.get(key)?.includes('目標'))).toEqual([])
+  })
+})
+
+// Hirao's review of #320: an English placeholder in AZ or JA must be on `untranslatedKeys`, so the release gate
+// (apps/mobile/release/untranslatedGate.ts) can refuse a preview or production build until Seima's translation lands.
+describe('English placeholders in Azerbaijani and Japanese (release gate)', () => {
+  // Values that are meant to read the same in every language.
+  const identicalByDesign = ['healthNumbers.entry.sugar.hba1c']
+  const translatedLanguages = ['az', 'ja'] as const
+
+  it.each(translatedLanguages)('%s: every F7 value equal to the English is on untranslatedKeys', (language) => {
+    const sameAsEnglish = [...messages[language]]
+      .filter(([key, message]) => f7Prefixes.some((prefix) => key.startsWith(prefix)) && messages.en.get(key) === message)
+      .map(([key]) => key)
+      .filter((key) => !identicalByDesign.includes(key))
+    expect(sameAsEnglish.filter((key) => !untranslatedKeys[language].includes(key))).toEqual([])
+  })
+
+  it.each(translatedLanguages)('%s: every key on untranslatedKeys exists and is still the English (else take it off)', (language) => {
+    const stale = untranslatedKeys[language].filter((key) => !messages[language].has(key) || messages[language].get(key) !== messages.en.get(key))
+    expect(stale).toEqual([])
+  })
+
+  it.each(translatedLanguages)('%s: no key twice, and no identical-by-design value on the list', (language) => {
+    expect(new Set(untranslatedKeys[language]).size).toBe(untranslatedKeys[language].length)
+    expect(untranslatedKeys[language].filter((key) => identicalByDesign.includes(key))).toEqual([])
   })
 })

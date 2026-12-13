@@ -154,11 +154,14 @@ export const cleanNumberText = (text: string, unit: HealthNumberUnit | null, sep
 /** The decimal separator for a language: Azerbaijani writes "5,6"; English and Japanese "5.6" (design 4.4). */
 export const decimalSeparatorFor = (language: string): '.' | ',' => (language.startsWith('az') ? ',' : '.')
 
-/** The value as stored, in the language's form: "128/82" for blood pressure, "5,6" in Azerbaijani. */
+/**
+ * The value as typed, in the language's form: "128/82" for blood pressure, "5,6" in Azerbaijani, "6" for a typed "6"
+ * (no added ",0"). At most the unit's decimals; trailing zeros dropped.
+ */
 export const formatReadingValue = (reading: Pick<HealthReading, 'value' | 'valueSecondary' | 'unit'>, language: string): string => {
   const format = (value: number) => {
     const decimals = decimalsByUnit[reading.unit]
-    const text = value.toFixed(decimals)
+    const text = String(Number(value.toFixed(decimals)))
     return decimalSeparatorFor(language) === ',' ? text.replace('.', ',') : text
   }
   return reading.valueSecondary === null ? format(reading.value) : `${format(reading.value)}/${format(reading.valueSecondary)}`

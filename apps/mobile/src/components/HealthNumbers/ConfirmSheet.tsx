@@ -35,7 +35,8 @@ export const ConfirmSheet = ({ visible, value, unitSymbol, lines, emergencyNumbe
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onChange}>
-      <View style={styles.backdrop}>
+      {/* At 200% the sheet can fill the screen: keep its title below the notch or status bar. */}
+      <View style={[styles.backdrop, { paddingTop: insets.top }]}>
         <View
           accessibilityViewIsModal
           testID="healthNumbers.check.confirm"

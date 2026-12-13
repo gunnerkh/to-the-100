@@ -169,6 +169,17 @@ describe('shown values and the emergency number', () => {
     expect(formatReadingValue({ value: 5.6, valueSecondary: null, unit: 'mmol/L' }, 'ja')).toBe('5.6')
   })
 
+  // Halimat's review of #320: the value as typed, never with an added ",0" or ".0".
+  it.each([
+    [6, 'mmol/L', 'az', '6'],
+    [6, 'mmol/L', 'en', '6'],
+    [7, 'percent', 'ja', '7'],
+    [5.25, 'mmol/L', 'az', '5,3'],
+    [42, 'mmol/mol', 'en', '42'],
+  ] as const)('a typed %s %s in %s shows as "%s"', (value, unit, language, shown) => {
+    expect(formatReadingValue({ value, valueSecondary: null, unit }, language)).toBe(shown)
+  })
+
   it.each([
     ['AZ', '112'],
     ['JP', '119'],
