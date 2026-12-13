@@ -21,6 +21,7 @@ export {
   closePeopleOptions,
   consentCheckboxKeys,
   consentMarketFor,
+  storageNoteKeys,
   consentVersionFor,
   drinksStepperMax,
   drinksStepperStart,

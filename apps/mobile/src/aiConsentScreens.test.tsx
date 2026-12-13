@@ -31,7 +31,7 @@ describe('Me → Privacy and data: AI reading', () => {
     await renderSection()
     expect(screen.getByTestId('me.privacy.title')).toHaveTextContent('Privacy and data')
     expect(screen.getByTestId('me.privacy.aiReading.on')).toHaveTextContent('On')
-    expect(screen.getByText('Meal photos, voice and lab reports are read by {AI_VENDOR_NAME}.')).toBeTruthy()
+    expect(screen.getByText('Meal photos, lab reports and the text of what you say or type are read by {AI_VENDOR_NAME}.')).toBeTruthy()
     const row = screen.getByTestId('me.privacy.aiReading')
     expect(row.props.accessibilityRole).toBe('switch')
     expect(row.props.accessibilityState).toMatchObject({ checked: true })
@@ -191,7 +191,7 @@ describe('Me → Privacy and data: health information (the health-off cascade)',
     expect(screen.getByTestId('me.healthOff.body')).toHaveTextContent(
       "Your score, area levels, weekly review and health numbers will turn off, and the app will stop reading steps and sleep from Apple Health. People you share with won't see your score. What you've already saved stays on this phone but isn't used. You can delete it, or turn this back on, in Me.",
     )
-    expect(screen.getByTestId('me.healthOff.aiLine')).toHaveTextContent('AI reading of photos and voice will turn off too.')
+    expect(screen.getByTestId('me.healthOff.aiLine')).toHaveTextContent('AI reading of photos and text will turn off too.')
     await fireEvent.press(screen.getByTestId('me.healthOff.cancel'))
     expect(screen.queryByTestId('me.healthOff')).toBeNull()
     expect(gate.healthDecisions).toEqual([])

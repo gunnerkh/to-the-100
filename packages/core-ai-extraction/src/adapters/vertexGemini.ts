@@ -5,8 +5,8 @@ import { VendorError, type VendorAdapter, type VendorReply } from './types.ts'
 /**
  * Google Gemini on Vertex AI, pinned to a regional EU (or Tokyo) endpoint. Chosen as the first
  * real adapter from the shortlist (architecture 7, Hirao's tech-lead review: "Gemini Flash on
- * Vertex EU") because it takes photos, audio and text in one call and enforces a response
- * schema. It is not the vendor decision: that follows the accuracy and cost spike.
+ * Vertex EU") because it takes photos and text in one call and enforces a response schema (we send
+ * no audio: input.ts). It is not the vendor decision: that follows the accuracy and cost spike.
  *
  * Zero retention on Vertex is a project setting, not a request flag: the founder must turn off
  * data caching and get the abuse-monitoring logging exemption before real user data is sent

@@ -9,8 +9,11 @@ import type { ConsentMarket } from './onboarding'
 // counsel lines are filled in here, raise `aiConsentText` to 1.0 in the same change (aiConsent.test.ts checks both).
 // A major change (15.5: new vendor, region, kind of content, retention or use) raises the major and asks everyone
 // again with the "We've changed how AI reading works" line.
+//
+// 0.2 (RF-05, 12 Dec 2026): no voice recordings and no kept lab report file, in EN, AZ and JA (Dr. Fatima, review-sprint
+// rulings 2.1). A minor change: it narrows what is sent and kept, so nobody is asked again.
 
-export const aiConsentText = { major: 0, minor: 1 } as const
+export const aiConsentText = { major: 0, minor: 2 } as const
 
 // The values for the ICU placeholders in the `aiConsent.*` and `me.privacy.aiReadingHelper` strings.
 export const aiConsentPlaceholders = {

@@ -1,7 +1,7 @@
 import type { ImageKind } from '@tothe100/core-ai-extraction'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, findNodeHandle, Image, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, findNodeHandle, Image, StyleSheet, useWindowDimensions, View, type Pressable, type ViewInstance } from 'react-native'
 import { largeTextFontScale, radius, spacing } from '../../consts'
 import type { CapturedPhoto } from '../../snapCapture'
 import {
@@ -41,6 +41,9 @@ export type ConfirmViewProps = {
   // An item name typed in "Add an item" or changed in the item editor, for the automatic Need help check
   // (need-help.md 4.1, "Type it"; RF-11).
   onTypedText?: (text: string) => void
+  // Where focus goes back to when the automatic Need help sheet closes (RF-88): "Add an item", which the typed
+  // item came from; the list is showing again by then.
+  addButtonRef?: Ref<ComponentRef<typeof Pressable>>
 }
 
 type SubView = { name: 'list' } | { name: 'edit'; id: string } | { name: 'add' }
@@ -70,6 +73,7 @@ export const ConfirmView = ({
   onDiscard,
   startsAdding = false,
   onTypedText,
+  addButtonRef,
 }: ConfirmViewProps) => {
   const { t } = useTranslation()
   const { fontScale } = useWindowDimensions()
@@ -232,7 +236,7 @@ export const ConfirmView = ({
           <AppText>{t('snap.empty')}</AppText>
         </View>
       ) : null}
-      <SecondaryButton label={t('snap.add.button')} onPress={() => setView({ name: 'add' })} testID="snap.confirm.add" />
+      <SecondaryButton ref={addButtonRef} label={t('snap.add.button')} onPress={() => setView({ name: 'add' })} testID="snap.confirm.add" />
       {isLarge ? thumbnail : null}
     </SnapFrame>
   )
