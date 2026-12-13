@@ -1419,20 +1419,25 @@ export const az: TranslationResource = {
   // NEEDS NATIVE REVIEW, LEGAL: Dr. Fatima's drafts from snap-confirm 15.6 for Seima and the native reviewer, split
   // into `lead` and `body` at the bold words. `agree` is the button named in her `statement` draft. Seima reviewed them
   // (30 Nov 2026) and translated `saveError` and the `more` page; the `more` text goes into the privacy policy's AI section.
+  // RF-05 (consent text 0.2, Seima 12 Dec 2026, batch 11): `intro`, `what.body`, `kept.body`, `statement`,
+  // `statementCheckbox`, `more.sent.body` and `more.howLong.body` redone from Dr. Fatima's signed English (rulings 2.1).
+  // No "səs yazısı" in these keys: no audio is recorded or sent. Dr. Fatima's AZ changes applied (#302); then the
+  // native legal reader. `me.privacy.aiOff.body` follows Dr. Fatima's new English (#302, batch 11 row 8).
   aiConsent: {
     title: 'Şəkil və ya səslə qeyd süni intellektlə işləyir',
-    intro: 'Yemək şəkillərinizi, dediklərinizi və analiz cavablarınızı oxumaq üçün onları süni intellekt xidmətinə göndəririk.',
+    intro:
+      'Yemək şəkillərinizi və analiz cavablarınızı, həmçinin dediklərinizin və ya yazdıqlarınızın mətnini oxumaq üçün onları süni intellekt xidmətinə göndəririk.',
     who: {
       lead: 'Kim oxuyur:',
       body: 'bizim üçün işləyən süni intellekt şirkəti, {AI_VENDOR_NAME}. Oxunma yeri: {AI_REGION}.',
     },
     what: {
       lead: 'Nəyi oxuyur:',
-      body: 'yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı və ya səsinizin tonunu heç vaxt qiymətləndirmir.',
+      body: 'yalnız göndərdiyinizi; yeməkləri, içkiləri, fəaliyyətləri və ya analiz cavabındakı rəqəmləri tapmaq üçün. Əhvalınızı heç vaxt qiymətləndirmir və səsinizin özünü heç vaxt almır.',
     },
     kept: {
       lead: 'Nə saxlanılır:',
-      body: 'şəkil, səs yazısı və ya mətn oxunandan dərhal sonra silinir. Onu nə biz saxlayırıq, nə də {AI_VENDOR_NAME} şirkəti. O, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.',
+      body: 'şəkil, fayl və ya mətn oxunandan dərhal sonra silinir. Onu nə biz saxlayırıq, nə də {AI_VENDOR_NAME} şirkəti. O, heç vaxt süni intellekti öyrətmək üçün istifadə olunmur. Yalnız yoxlayıb təsdiqlədiyinizi saxlayırıq.',
     },
     lab: {
       lead: 'Analiz cavabları:',
@@ -1446,11 +1451,11 @@ export const az: TranslationResource = {
     // Seima-reviewed, needs native legal reader (consent ruling 4, 1 Dec 2026). The brackets cover the whole list, so
     // "sağlamlıq məlumatları" applies to every item, not only lab reports.
     statement:
-      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
+      '“Razıyam, davam edin” düyməsinə toxunmaqla To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razılıq verirəm.',
     // Seima-reviewed, needs native legal reader; AZ counsel to confirm the form (consent ruling 2, AZ lawyer question 7).
     // The Azerbaijan checkbox variant: the agreement line as the box's label (consent ruling 2).
     statementCheckbox:
-      'To-the-100 tətbiqinin yemək şəkillərimi, səs yazılarımı, oxunmaq üçün yazdığım mətni və analiz cavablarımı (bunlarda sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
+      'To-the-100 tətbiqinin yemək şəkillərimi, oxunmaq üçün dediyim və ya yazdığım mətni və analiz cavablarımı (bunların hər birində sağlamlıq məlumatlarım görünə bilər) yuxarıda deyildiyi kimi oxunmaq üçün {AI_VENDOR_NAME} şirkətinə göndərməsinə razıyam.',
     tickBoxError: 'Davam etmək üçün xanaya işarə qoyun.',
     agree: 'Razıyam, davam edin',
     decline: {
@@ -1466,7 +1471,7 @@ export const az: TranslationResource = {
       },
       sent: {
         lead: 'Nə göndərilir:',
-        body: 'şəkil və ya fayl, yaxud səs yazısı və tətbiqin dili. Adınız, e-poçtunuz, balınız, Apple Health və ya Health Connect məlumatlarınız göndərilmir. Analiz cavabının şəklində kağızda yazılan hər şey görünür.',
+        body: 'şəkil və ya fayl, yaxud oxunmaq üçün dediyiniz və ya yazdığınız mətn, həmçinin tətbiqin dili. Adınız, e-poçtunuz, balınız, Apple Health və ya Health Connect məlumatlarınız göndərilmir. Analiz cavabının şəklində kağızda yazılan hər şey görünür.',
       },
       whoWhere: {
         lead: 'Kim və harada:',
@@ -1474,7 +1479,7 @@ export const az: TranslationResource = {
       },
       howLong: {
         lead: 'Nə qədər:',
-        body: 'şəkil, səs yazısı və ya fayl oxunandan dərhal sonra, adətən bir dəqiqə ərzində, həm serverlərimizdən, həm də {AI_VENDOR_NAME} şirkətində silinir. Hesabınızda yalnız təsdiqlədiyiniz məlumatlar saxlanılır. Analiz cavabının faylını saxlamağı seçsəniz, o, siz silənə qədər hesabınızda şifrələnmiş şəkildə qalır. Süni intellekt qeydlərinin sayını gündəlik limitlər və dəstək sualları üçün 35 gün saxlayırıq: tarix, növ, tarifiniz və oxumanın uğurlu olub-olmadığı. Məzmunu isə heç vaxt saxlamırıq.',
+        body: 'şəkil, fayl və ya mətn oxunandan dərhal sonra, adətən bir dəqiqə ərzində, həm serverlərimizdən, həm də {AI_VENDOR_NAME} şirkətində silinir. Hesabınızda yalnız təsdiqlədiyiniz məlumatlar saxlanılır. Analiz cavabının şəkli və ya faylı yalnız rəqəmlərini oxumaq üçün istifadə olunur, sonra silinir. Tətbiq onun nüsxəsini nə telefonunuzda, nə də hesabınızda saxlayır. Süni intellekt qeydlərinin sayını gündəlik limitlər və dəstək sualları üçün 35 gün saxlayırıq: tarix, növ, tarifiniz və oxumanın uğurlu olub-olmadığı. Məzmunu isə heç vaxt saxlamırıq.',
       },
       rights: {
         lead: 'Hüquqlarınız:',
@@ -1500,8 +1505,11 @@ export const az: TranslationResource = {
   me: {
     privacy: {
       title: 'Məxfilik və məlumatlar',
-      aiReading: 'Şəkil və səsin süni intellektlə oxunması',
-      aiReadingHelper: 'Yemək şəkillərini, səsi və analiz cavablarını {AI_VENDOR_NAME} şirkəti oxuyur.',
+      // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 rows 9-10, LEGAL).
+      // "mətn", never "səs": no audio is sent. The row name is repeated in `healthOff.aiLine` (G91).
+      aiReading: 'Şəkil və mətnin süni intellektlə oxunması',
+      aiReadingHelper:
+        'Yemək şəkillərini, analiz cavablarını və dediklərinizin və ya yazdıqlarınızın mətnini {AI_VENDOR_NAME} şirkəti oxuyur.',
       on: 'Açıq',
       off: 'Bağlı',
       loadError: 'Bu ayarı yükləmək mümkün olmadı.',
@@ -1533,13 +1541,16 @@ export const az: TranslationResource = {
         bodyWithDelete:
           'Balınız, sahələrin səviyyələri, həftəlik icmal və sağlamlıq göstəriciləri söndürüləcək, {healthApp} tətbiqindən addım və yuxu məlumatları da artıq oxunmayacaq. Məlumat paylaşdığınız insanlar balınızı görməyəcək. Artıq saxladıqlarınız bu telefonda qalır, amma istifadə olunmur. Profil bölməsində onları silə və ya bunu yenidən aça bilərsiniz.',
         // Its own paragraph, only while AI reading is on.
-        aiLine: 'Şəkil və səsin süni intellektlə oxunması da söndürüləcək.',
+        // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 row 11, LEGAL).
+        aiLine: 'Şəkil və mətnin süni intellektlə oxunması da söndürüləcək.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
       },
       aiOff: {
         title: 'Süni intellektlə oxuma söndürülsün?',
-        body: 'Şəkillər, səs yazıları və analiz cavabları oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
+        // NEEDS NATIVE REVIEW: RF-05, Dr. Fatima's signed English (#302), Seima 12 Dec 2026 (batch 11 row 8, LEGAL).
+        // No "səs yazıları" any more. The text phrase is the one in `aiConsent.intro`.
+        body: 'Şəkillər, analiz cavabları və dediklərinizin və ya yazdıqlarınızın mətni oxunmaq üçün göndərilməyəcək. Artıq saxladıqlarınız qalır. Yeməkləri yenə də seçə və rəqəmləri yaza bilərsiniz.',
         confirm: 'Söndürün',
         cancel: 'Açıq saxlayın',
       },
@@ -1688,8 +1699,8 @@ export const az: TranslationResource = {
     // other-screens section 7 (#271, Dr. Fatima approved). `signIn.body` follows the CHANGED English there ("…to your
     // account, so you can also use it on another phone"), the same line en.ts now has (this PR).
     // Row = the screen title `onboarding.signIn.title`. "Saxlamaq" as `signOut.checking`, not "ehtiyat nüsxə" (that is
-    // our 30-day backups in `deleteAccount`). `unavailable` opens as `onboarding.signIn.unavailable`. Waiting for
-    // Dr. Fatima's AZ check and native review.
+    // our 30-day backups in `deleteAccount`). `unavailable` opens as `onboarding.signIn.unavailable`. Dr. Fatima
+    // checked 13 Dec: approved, JA row 2 changed (AZ rows 1-3 approved as written). Native review still to come.
     signInRow: 'Daxil olun',
     signIn: {
       body: 'Məlumatlarınızı hesabınızda saxlamaq və onlardan başqa telefonda da istifadə etmək üçün daxil olun.',
@@ -1727,7 +1738,9 @@ export const az: TranslationResource = {
     // Dr. Fatima's English (#261), confirmed by Halimat (other-screens section 7). Button names match the buttons word
     // for word: “Yenidən cəhd edin” (`unsynced.retry`), “Sağlamlıq məlumatlarınızı silin” (`deleteHealth.row`, G102).
     // "nüsxə" = the server's copy; "yenidən quraşdırmaq" = reinstall. Second sentence = `unsynced.body`. Scrolls at 200%.
-    // HEALTH-ADJACENT (deletion, LEGAL until counsel): waiting for Dr. Fatima's AZ check, then native and legal review.
+    // HEALTH-ADJACENT (deletion, LEGAL until counsel). Dr. Fatima checked 13 Dec: approved, JA row 2 changed (AZ rows
+    // 4-5 approved as written; her optional clarity note on "onların nüsxəsi" is a batch 10 question for the native
+    // reviewer, not applied). Still needs native and legal review.
     erasePending: {
       title: 'Sağlamlıq məlumatlarınız hələ də hesabınızdadır',
       body:

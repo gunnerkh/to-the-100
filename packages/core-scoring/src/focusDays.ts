@@ -111,15 +111,19 @@ export const markFocusDay = (week: FocusWeek, days: readonly FocusDay[], day: st
     ? { weekStart: week.weekStart, day, action: week.action, source: 'tap', markedOn: clock.today }
     : null
 
+/** Today's Undo lasts the whole check-in day; yesterday's ends with the morning window at 12:00 (T-SP1). */
+const isInUndoWindow = (day: string, clock: FocusClock): boolean => day === clock.today || clock.inMorningWindow
+
 /**
- * Counted days that Undo can take back: counted only by taps, with a tap made today (K6: "undone the same day"). A day
- * the phone also counted automatically stays counted.
+ * Counted days that Undo can take back: counted only by taps, with a tap made today (K6: "undone the same day"), and
+ * yesterday only until 12:00 (T-SP1, focus-detail 13.1), so the screen holds no time rules. A day the phone also
+ * counted automatically stays counted.
  */
 export const undoableFocusDays = (week: FocusWeek, days: readonly FocusDay[], clock: FocusClock): string[] => {
   const rows = rowsOfThisFocus(week, days)
   const automatic = new Set(rows.filter((row) => row.source === 'automatic').map((row) => row.day))
   const tappedToday = rows.filter((row) => row.source === 'tap' && row.markedOn === clock.today).map((row) => row.day)
-  return [...new Set(tappedToday)].filter((day) => !automatic.has(day)).sort()
+  return [...new Set(tappedToday)].filter((day) => !automatic.has(day) && isInUndoWindow(day, clock)).sort()
 }
 
 /** The rows to delete (tombstone) for Undo on `day`: every tap row of this focus for that day. Empty when not allowed. */
