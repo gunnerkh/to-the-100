@@ -666,6 +666,8 @@ Existing (from the build) unchanged: `tabs.me.signOut`; `me.signOut`, `.body`, `
 
 **Sign out while a health delete hasn't reached the server (`erasePending`).** Built in `apps/mobile/src/components/SignOutScreen/SignOutScreen.tsx` on `signOutFlow.ts`: after the check, when a "Delete my health information" is still waiting to reach the server. Sign-out only: the mismatch screen never shows it. Buttons reuse the unsynced state's keys.
 
+**`TODO(Halimat)` on `account.erasePending` resolved (Halimat, 14 Dec 2026, RF-90):** I re-checked the built state (title, body, Try again, Sign out anyway, Cancel; test IDs `me.signOut.erasePending.body` / `.retry` / `.anyway` / `.cancel`) against this table. **No wording, layout or key change**: the English stays exactly as below, so it needs no new sign-off from Dr. Fatima, and native-review batch 10 rows 4-5 are not reopened. Layout as built is the unsynced state's layout: title, scrolling body, primary "Try again", secondary "Sign out anyway", secondary "Cancel"; the body scrolls at 200% and the buttons must not cover its last line (Malik checks this at 200% on the next device run; I have not seen it on a device). The only thing left is code housekeeping: **Sulaman deletes the comment line `// TODO(Halimat): new state of the sign-out screen; polish the wording if needed; buttons reuse account.unsynced.` in `packages/core-i18n/src/consts/en.ts` (line 1776)** in his next `en.ts` PR. A comment-only change: no key, text or test changes.
+
 | Part | Key | English | Result |
 |---|---|---|---|
 | Title | `account.erasePending.title` | Your health information is still in your account | **Confirmed.** True, calm, no warning words |

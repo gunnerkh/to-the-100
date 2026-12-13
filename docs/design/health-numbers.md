@@ -2,11 +2,13 @@
 
 | | |
 |---|---|
-| Status | **14 Dec 2026 (Halimat), RF-59:** the Azerbaijani note in section 9 says thousands with a dot ("7.000") and decimal comma ("5,6"), as `Intl` writes them (provisional glossary rule). No key or English changed. **12 Dec 2026 (Halimat), F7Q2 and F7Q3 ([F7 test plan](../qa/f7-test-plan.md), Hirao's ruling on PR #299):** `healthNumbers` is its own test ID feature; every test ID that equalled a translation key is renamed (old → new list at the end of section 12); the three reason-line IDs are added. Test IDs only: no key or English changed. **12 Dec 2026 (Dr. Fatima):** section 11 **H** strings and the 4.7 call button signed ([ruling 11](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)). Changed: `needField` becomes six `needField.*` sentences (4.3), `scan.aiLabel` (8.3), and slot D of 8.5 uses `lab.notKept`. **1.1 for build (round 27)**, 6 Dec 2026 (Halimat): review sprint fixes RF-38 (team decision T-RS6: no Me → Health numbers row; "See all readings" stays) and RF-39 (source values `manual` and `lab_photo` only, as the database allows). 1.0 was 5 Dec 2026. Built on **Dr. Fatima's F7 ruling of 5 Dec 2026** ([health-numbers-ruling-2026-12-05.md](../compliance/health-numbers-ruling-2026-12-05.md), "the ruling"): numbers and units (ruling 1), block and confirm checks (2), allowed words (3), very high or low readings (4), lab photo (7), her final English strings (8) and "Leave blood sugar out of my score" (9, HN8) are used as written, except ruling 7.10 (keep a copy of the report), replaced by **founder decision 67** (5 Dec 2026: the photo is read, then discarded; keeping it is Coming soon). Her open items stay open: the bands and safety wording wait for the physician, the safety line for counsel (ruling 10). New strings of mine (section 11, marked **H**) go back to her before Seima starts AZ/JA |
+| Status | **14 Dec 2026 (Halimat), F7 part 1 as built (Sulaman's #320, my design review accepted):** the spec now matches the build. Changed: the step 2 reading line sits **under** the three answers (4.8, 9); answer and chooser buttons use the shared **48 pt** minimum, not 56 (4.1, 4.8, 9); the iOS toolbar is iOS only, 48 pt, with "Next field" on the top BP box only, and Android keeps the pad's Next (4.4); the "/" between the BP boxes is hidden from screen readers and the boxes stack from 150% (4.4); the date sheet offers **Today and Yesterday only** in part 1, "Another day" comes in part 2 (4.6); values are shown as typed, except that a typed trailing zero after the separator is dropped (4.4, 4.5). Build parts are marked (see "Build parts" below). No key, English or test ID changed. **14 Dec 2026 (Halimat), RF-59:** the Azerbaijani note in section 9 says thousands with a dot ("7.000") and decimal comma ("5,6"), as `Intl` writes them (provisional glossary rule). No key or English changed. **12 Dec 2026 (Halimat), F7Q2 and F7Q3 ([F7 test plan](../qa/f7-test-plan.md), Hirao's ruling on PR #299):** `healthNumbers` is its own test ID feature; every test ID that equalled a translation key is renamed (old → new list at the end of section 12); the three reason-line IDs are added. Test IDs only: no key or English changed. **12 Dec 2026 (Dr. Fatima):** section 11 **H** strings and the 4.7 call button signed ([ruling 11](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)). Changed: `needField` becomes six `needField.*` sentences (4.3), `scan.aiLabel` (8.3), and slot D of 8.5 uses `lab.notKept`. **1.1 for build (round 27)**, 6 Dec 2026 (Halimat): review sprint fixes RF-38 (team decision T-RS6: no Me → Health numbers row; "See all readings" stays) and RF-39 (source values `manual` and `lab_photo` only, as the database allows). 1.0 was 5 Dec 2026. Built on **Dr. Fatima's F7 ruling of 5 Dec 2026** ([health-numbers-ruling-2026-12-05.md](../compliance/health-numbers-ruling-2026-12-05.md), "the ruling"): numbers and units (ruling 1), block and confirm checks (2), allowed words (3), very high or low readings (4), lab photo (7), her final English strings (8) and "Leave blood sugar out of my score" (9, HN8) are used as written, except ruling 7.10 (keep a copy of the report), replaced by **founder decision 67** (5 Dec 2026: the photo is read, then discarded; keeping it is Coming soon). Her open items stay open: the bands and safety wording wait for the physician, the safety line for counsel (ruling 10). New strings of mine (section 11, marked **H**) go back to her before Seima starts AZ/JA |
 | Goal | Let someone add a blood pressure, blood sugar or cholesterol reading in under 20 seconds, say whether it is in the range their doctor gave them, fix or delete it later, and read numbers off a lab report photo, checking each one before it is saved |
 | Entry points | Home "Areas to add" card ("Add a reading"); area detail Health numbers ("Add a reading" in the next step card and in each reading row; target line; "See all readings"); deep links (3). No row on Me (team decision T-RS6, RF-38) |
 | Related | [PRD F7](../product/prd.md), [gap check F7](../product/v1-gap-check-2026-12-04.md), [the ruling](../compliance/health-numbers-ruling-2026-12-05.md), [Home: Areas to add](home-and-pillars.md#areas-to-add-flows), [area detail 10](pillar-detail.md#10-health-numbers), [scoring spec 6.5](../scoring/scoring-spec.md), [snap-confirm](snap-confirm.md) (AI label, consent, offline), [need help 5](need-help.md) (emergency numbers per country), [permissions 4](permissions.md), [glossary G48, G59-G61](../process/glossary.md), [focus detail](focus-detail.md) (patterns) |
 | Data | `health_numbers` rows (migration `20261128100300_answers_and_scores.sql`: `number_type`, `value`, `value_secondary`, `unit`, `measured_on`, `in_target_range`, `source`; `source` is `manual` or `lab_photo` only, migration `20261217100000_health_numbers_entry.sql`); `HealthNumberInput` in `core-scoring`; lab extraction `packages/core-ai-extraction/src/lab.ts` (markers `bpSystolic`, `bpDiastolic`, `hba1c`, `fastingGlucose`, `ldl`, `nonHdl`); entry checks `healthNumbers.entryChecks` (ruling 2) |
+| Build parts | **Part 1 (built, #320):** chooser without "Scan a lab report" (4.1), number-pad entry for the three numbers (4.2-4.5), the date sheet with Today and Yesterday (4.6), blocked and confirm checks (4.7), the target question and save (4.8), states E1-E10 (5.1; E9's scan line is part 3). **Part 2:** "Another day" with the calendar (4.6), the HN8 switch (slot J and its area detail row, 5.2, state E11), past readings and "See all readings" (6), change and delete (7). **Part 3:** the lab report photo: slot I "Scan a lab report", the chooser's scan link, state E9's "Needs internet" and all of section 8. Each place is marked **(part 2)** or **(part 3)** below |
+| Change log | 14 Dec 2026: F7 part 1 as built (Status). 14 Dec: RF-59 AZ number note. 12 Dec: F7Q2/F7Q3 test IDs; Dr. Fatima's sign-off of the **H** strings. 6 Dec: 1.1 (RF-38, RF-39). 5 Dec: 1.0 |
 | Sign-off needed | ~~Dr. Fatima (the **H** strings in 11; the call button placement in 4.7)~~ **Signed by Dr. Fatima, 12 Dec 2026** ([ruling 11](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)): all **H** strings, with three changes (`healthNumbers.needField` becomes six fixed sentences `healthNumbers.needField.*`; `healthNumbers.scan.aiLabel` reworded; `healthNumbers.scan.deleted` replaced by `lab.notKept`), and the call button as designed. Seima (AZ/JA, may start now), Hirao (section 14), Malik (12-13), Kataoka (15) |
 
 ## 1. Rules these screens never break
@@ -49,11 +51,11 @@
 | Area detail Health numbers, next step card | "Add a reading" (`area.detail.nextStep.addReading`, exists) | Entry for the number the card names (area detail 10) | Area detail, new state at once (area detail 2.2) |
 | Area detail, a reading row | "Add a reading" (`area.detail.reading.<number>.add`, **new**) | Entry for that number | Area detail |
 | Area detail, a reading row | The target line | Existing target sheet (area detail 10), unchanged | Area detail |
-| Area detail, blood sugar row | "Count it again" when left out (5.2) | Nothing opens; the flag is cleared in place | — |
-| Area detail, Health numbers | **New** text link "See all readings" (`area.detail.readings.seeAll`) under the three rows, when there is at least one reading | Past readings | Back → area detail |
-| Past readings | "Add a reading" (primary) | Chooser | Past readings |
-| Past readings | A reading | Change a reading | Past readings |
-| Entry screen, chooser | "Scan a lab report" | Lab report photo | Where the entry screen would have returned |
+| Area detail, blood sugar row (part 2) | "Count it again" when left out (5.2) | Nothing opens; the flag is cleared in place | — |
+| Area detail, Health numbers (part 2) | **New** text link "See all readings" (`area.detail.readings.seeAll`) under the three rows, when there is at least one reading | Past readings | Back → area detail |
+| Past readings (part 2) | "Add a reading" (primary) | Chooser | Past readings |
+| Past readings (part 2) | A reading | Change a reading | Past readings |
+| Entry screen, chooser (part 3) | "Scan a lab report" | Lab report photo | Where the entry screen would have returned |
 
 - **No Me row** (team decision T-RS6, RF-38, 6 Dec 2026): Me gets no "Health numbers" row in V1, so scope stays as the stories say. Past readings is reached from area detail "See all readings" (and the deep link), which is enough for people to see, change and delete every stored reading.
 - Pushed screens without the tab bar, with Back (area detail 2.2). Opened with nothing under them: Back goes to Home.
@@ -65,7 +67,7 @@
 
 ### 4.1 Chooser (only when no number is given)
 
-Title "Add a reading" (`pillar.healthNumbers.addReading`, exists). Three full-width secondary buttons, 56 pt, in fixed order: "Blood pressure", "Blood sugar", "Cholesterol" (`pillar.healthNumbers.<number>.name`). Under them a text-style button "Scan a lab report" (`healthNumbers.scan.open`, **H**). No primary: each button is one choice.
+Title "Add a reading" (`pillar.healthNumbers.addReading`, exists). Three full-width secondary buttons, at least 48 pt (the shared button minimum; they grow with the text), in fixed order: "Blood pressure", "Blood sugar", "Cholesterol" (`pillar.healthNumbers.<number>.name`). Under them a text-style button "Scan a lab report" (`healthNumbers.scan.open`, **H**; **part 3**, not shown in part 1). No primary: each button is one choice.
 
 ### 4.2 Two steps
 
@@ -83,8 +85,8 @@ Title "Add a reading" (`pillar.healthNumbers.addReading`, exists). Three full-wi
 | F. Date | Label "Date measured", value "Today, 08:40 · Change" (4.6) | `healthNumbers.entry.date`, `healthNumbers.when.value` **H** | `healthNumbers.add.when` |
 | G. Check message (only when shown) | 4.7 blocked messages | ruling 8 | `healthNumbers.add.state.blocked` |
 | H. Primary | "Next", and while disabled the reason line under it (`needField.*`, below) | `common.next` | `healthNumbers.add.next`; reason line `healthNumbers.add.state.needField` |
-| I. Secondary (outline, full width) | "Scan a lab report" | `healthNumbers.scan.open` **H** | `healthNumbers.add.scan` |
-| J. Blood sugar only, at the bottom | HN8 switch row (5.2) | ruling 9 | `healthNumbers.add.sugarLeaveOut` |
+| I. Secondary (outline, full width). **Part 3**: not shown in part 1 | "Scan a lab report" | `healthNumbers.scan.open` **H** | `healthNumbers.add.scan` |
+| J. Blood sugar only, at the bottom. **Part 2**: not shown in part 1 | HN8 switch row (5.2) | ruling 9 | `healthNumbers.add.sugarLeaveOut` |
 
 - **"Next" is enabled once the required fields have a value** (BP: both numbers; sugar and cholesterol: test type, value, unit; all: a date). While disabled, a line under it says why, for the first missing field: "Fill in the top number to continue." and so on (`healthNumbers.needField.<field>` **H**, one fixed sentence per field, section 11; changed by Dr. Fatima 12 Dec 2026, ruling 11.5 note 1), read with the button.
 - **The pad opens on the first empty field** when the screen appears (BP: the top number; sugar and cholesterol: only after the test type is chosen, so the pad doesn't cover the chips).
@@ -96,26 +98,27 @@ Each field: label above (17 pt), a box 64 pt tall with digits at 28 pt, tabular 
 
 | Number | Fields | Pad |
 |---|---|---|
-| Blood pressure | "Top number (systolic)" and "Bottom number (diastolic)" (`healthNumbers.entry.bp.top`, `.bottom`), side by side with "/" between them at default text, stacked from 150%. Unit mmHg in every market, no choice. **No pulse** (ruling 1) | `number-pad` |
+| Blood pressure | "Top number (systolic)" and "Bottom number (diastolic)" (`healthNumbers.entry.bp.top`, `.bottom`), side by side with "/" between them at default text, stacked from 150% text. The "/" is decoration only and **hidden from screen readers** (each box is read with its own label). Unit mmHg in every market, no choice. **No pulse** (ruling 1) | `number-pad` |
 | Blood sugar, cholesterol | One box | `decimal-pad` for mmol/L and HbA1c %; `number-pad` for mg/dL and mmol/mol |
 
-- **Why the phone's pad and not our own keypad:** people know it; it works with VoiceOver, TalkBack, Switch Control, a Bluetooth keyboard and **keyboard dictation**, which is what "voice" means for numbers in V1 (ruling 1; same fields, same checks). iOS `number-pad` has no Next key, so a toolbar above the pad (`InputAccessoryView`) has "Next field" (`healthNumbers.nextField` **H**) and "Done" (`common.done`), each 48 pt. Android uses the pad's Next.
+- **Why the phone's pad and not our own keypad:** people know it; it works with VoiceOver, TalkBack, Switch Control, a Bluetooth keyboard and **keyboard dictation**, which is what "voice" means for numbers in V1 (ruling 1; same fields, same checks). iOS `number-pad` has no Next key, so **on iOS only** a toolbar above the pad (`InputAccessoryView`) has "Next field" (`healthNumbers.nextField` **H**) and "Done" (`common.done`), each at least 48 pt. "Next field" shows **only on the top BP box** (it moves to the bottom box); every other box has "Done" only. **Android has no toolbar** and keeps the pad's own Next key (as built, #320).
 - **No auto-advance** after 2 or 3 digits (it moves the cursor away from slow typists and confuses screen readers).
 - **Decimals** (ruling 1): mmol/L and HbA1c % one decimal place; mg/dL, mmol/mol and mmHg whole numbers. The box refuses a second decimal digit or a separator where none is allowed. Accept both "," and "." as the separator whatever the language (Android pads often show only "."); show the locale's (AZ "5,6", EN and JA "5.6").
+- **Shown as typed** (step 2's reading line, the confirm sheet body, area detail): the digits the person typed, with the locale's separator. One exception, as built (#320): **a typed trailing zero after the separator is dropped**, so "5.0" is saved and shown as "5" (AZ "5,0" as "5"). The value is the same number, so no message is shown.
 
 ### 4.5 Unit
 
 - Chips show only the units the test type allows: HbA1c `%` or `mmol/mol`; fasting sugar, LDL and non-HDL `mmol/L` or `mg/dL`. Screen readers read the unit as words (`healthNumbers.unitA11y.<unit>` **H**: "percent", "millimoles per mole", "millimoles per litre", "milligrams per decilitre", "millimetres of mercury").
 - **Default by the app's market, not the language** (ruling 1 table): Azerbaijan mmol/L, mmol/L, % · Japan mg/dL, mg/dL, % · EN with region US mg/dL, mg/dL, % · EN UK mmol/L, mmol/L, mmol/mol · EN other mmol/L, mmol/L, %. **The user's last choice is remembered per number** and wins over the default.
-- Switching the chip keeps the typed digits and **never converts them**: the person is copying from paper. Stored and shown as entered.
+- Switching the chip keeps the typed digits and **never converts them**: the person is copying from paper. Stored and shown as entered (apart from a dropped trailing zero, 4.4).
 
 ### 4.6 Date and time
 
 Slot F shows "Today, 08:40" and "Change" (48 pt). **Default for typed readings: now.** Change opens a bottom sheet:
 
-1. Choice buttons **Today · Yesterday · Another day** (`common.today`, `common.yesterday`, `healthNumbers.when.otherDay` **H**).
-2. "Another day" opens the **native calendar date picker** (iOS inline calendar, Android Material calendar), never wheels. From 5 years ago (K-c) to today; **future days can't be picked**. If one arrives anyway (a hardware keyboard, a clock change), "The date can't be in the future." (`healthNumbers.check.futureDate`) in slot G and Next is blocked.
-3. "Time" with the native time picker in **keyboard entry mode** where the platform has one, and "No time" (`healthNumbers.when.noTime` **H**). Time is optional.
+1. Choice buttons **Today · Yesterday · Another day** (`common.today`, `common.yesterday`, `healthNumbers.when.otherDay` **H**). **Part 1 (as built, #320) offers Today and Yesterday only**, then "Done"; "Another day" and items 2-3 come in **part 2**. Until part 2, a reading older than yesterday can't be dated in the app.
+2. **(Part 2)** "Another day" opens the **native calendar date picker** (iOS inline calendar, Android Material calendar), never wheels. From 5 years ago (K-c) to today; **future days can't be picked**. If one arrives anyway (a hardware keyboard, a clock change), "The date can't be in the future." (`healthNumbers.check.futureDate`) in slot G and Next is blocked.
+3. **(Part 2, and only if Q-H1 is yes)** "Time" with the native time picker in **keyboard entry mode** where the platform has one, and "No time" (`healthNumbers.when.noTime` **H**). Time is optional.
 4. "Done" (primary) closes the sheet.
 
 - Dates in the user's locale (AZ "23 noy, b.e."; JA 「11/23（月）」, area detail 7); 24-hour times in AZ and JA, the phone's setting in EN.
@@ -157,7 +160,7 @@ The bands live in `healthNumbers.entryChecks` (ruling 2 table), never in `scorin
 
 ### 4.8 Step 2: the target question
 
-Title (22 pt): "Is it in the target range your doctor gave you?" (`pillar.healthNumbers.targetRange`, exists). Under it the reading as entered, secondary ("128/82 mmHg · today"). Three full-width answer buttons as a radio group, 56 pt: **Yes · No · Not sure** (`common.yes`, `common.no`, `common.notSure`), **nothing preselected**, ever (ruling 5). Primary **"Save reading"** (`healthNumbers.entry.save`), enabled once an answer is chosen; while not, "Choose an answer to save." (`healthNumbers.needAnswer` **H**; test ID `healthNumbers.add.target.state.needAnswer`). Top bar: Back (to step 1, values kept) and "2 of 2".
+Title (22 pt): "Is it in the target range your doctor gave you?" (`pillar.healthNumbers.targetRange`, exists). Under it three full-width answer buttons as a radio group, at least 48 pt (the shared minimum; they grow with the text): **Yes · No · Not sure** (`common.yes`, `common.no`, `common.notSure`), **nothing preselected**, ever (ruling 5). **Under the three answers**, the reading as entered, secondary ("128/82 mmHg · today"), at every text size (as built, #320: the question and the answers come first, so they stay on the first screen at 200% in Azerbaijani). Primary **"Save reading"** (`healthNumbers.entry.save`), enabled once an answer is chosen; while not, "Choose an answer to save." (`healthNumbers.needAnswer` **H**; test ID `healthNumbers.add.target.state.needAnswer`). Top bar: Back (to step 1, values kept) and "2 of 2".
 
 - **Save:** blocked checks already passed in step 1; confirm band → 4.7 sheet; otherwise saves on the phone at once, closes to where it came from (table in 3), toast **"Reading saved."** (`healthNumbers.entry.saved`, no value, rule 8), at least 4 seconds, announced. The score recalculates; the screen it returns to shows the new state at once. Event `reading_saved` with no fields.
 - No "Skip": "Not sure" is always there (and area detail then shows "Ask your doctor what your target is.").
@@ -176,18 +179,22 @@ Title (22 pt): "Is it in the target range your doctor gave you?" (`pillar.health
 | E6 | **Saving** | Save | No spinner (local, well under a second); a second tap does nothing |
 | E7 | **Save error** | Local write failed | "Couldn't save that. Try again." (`healthNumbers.saveError` **H**) above "Save reading", announced; values and answer kept; Save retries |
 | E8 | **Leave with input** | Back or swipe on step 1 with a value typed | Dialog "Discard this reading?" (`healthNumbers.discard.title` **H**), "Keep editing" (primary) / "Discard" (outline, not red). Nothing typed: closes at once |
-| E9 | **Offline** | No connection | All of entry works (saved on the phone, syncs later). "Scan a lab report" shows "Needs internet" (8.8) |
+| E9 | **Offline** | No connection | All of entry works (saved on the phone, syncs later). **(Part 3)** "Scan a lab report" shows "Needs internet" (8.8) |
 | E10 | **Consent off** | 3 | Closes to Home, discards |
-| E11 | **Blood sugar left out** | HN8 flag on | Entry works the same, target question included; the switch in slot J is on |
+| E11 | **Blood sugar left out (part 2)** | HN8 flag on | Entry works the same, target question included; the switch in slot J is on |
 
-### 5.2 "Leave blood sugar out of my score" (ruling 9, HN8)
+### 5.2 "Leave blood sugar out of my score" (ruling 9, HN8) (part 2)
+
+Not in part 1 (#320): neither slot J nor the area detail row is built yet.
 
 - **Where:** a switch row at the bottom of the **blood sugar entry screen** (slot J, below "Scan a lab report", separated by 24 pt) and on the **blood sugar row in area detail**. Not in Areas to add, not in the chooser, not on the lab screen. Never suggested from a reading; the app never asks why or about diabetes.
 - **Row:** label "Leave blood sugar out of my score" (`healthNumbers.sugar.leaveOut`), helper (secondary) "Your score is then worked out without it." (`healthNumbers.sugar.leaveOutHelper`; "It won't go down." removed 12 Dec 2026 because it isn't always true, [ruling 9 note](../compliance/health-numbers-ruling-2026-12-05.md#9-answers-to-kataokas-story-questions-storieshealth-numbersmd-pr-206)), and a switch (48 pt target, "on"/"off" read out; a switch is not a slider). It acts at once, stores `bloodSugarLeftOut = true` with its date, recalculates; no dialog, no toast.
 - **Area detail, blood sugar row when left out:** value line "Left out of your score" (`healthNumbers.sugar.leftOut`), replacing "Not counted in your score" for this case; text link "Count it again" (`healthNumbers.sugar.addBack`, 48 pt) clears the flag in place. Readings stay saved and listed; the next step card skips blood sugar. ([area detail 10](pillar-detail.md#10-health-numbers) points here.)
 - Saving a new blood sugar reading while left out doesn't turn it back on.
 
-## 6. Past readings
+## 6. Past readings (part 2)
+
+Part 2, with the "See all readings" link on area detail (3); the link is not shown until this screen exists.
 
 Route `/health-numbers`. Title "Health numbers" (existing area name).
 
@@ -207,7 +214,7 @@ Route `/health-numbers`. Title "Health numbers" (existing area name).
 - Empty: B, then three sections in state E. No illustration, no "Get started!".
 - Screen reader per row: "Blood pressure, 128 over 82 millimetres of mercury. 3 December, 08:40. In the target range your doctor gave you: yes. From a lab report. Button." BP is "{top} over {bottom}" (`healthNumbers.a11y.bp` **H**), never "slash".
 
-## 7. Change and delete a reading
+## 7. Change and delete a reading (part 2)
 
 Route `/health-numbers/[id]`. The entry steps prefilled, with these differences:
 
@@ -226,7 +233,9 @@ Route `/health-numbers/[id]`. The entry steps prefilled, with these differences:
 - Two phones: last write wins per row; delete wins over a change. Deleted elsewhere while open: closes to past readings with "This reading was deleted." (`healthNumbers.edit.gone` **H**).
 - **Later in Version 1, not in this build:** readings imported from Apple Health or Health Connect (F6). There is no source value for them yet; Hirao will define how they are stored (RF-39). When they come, the design intent is: they open read-only (values, date and source line, the target question with Save, no Delete; the reading belongs to the Health app and the app never writes to it, ruling 6), with "Change or delete this in {healthApp}." (`healthNumbers.edit.fromHealth`, not built now).
 
-## 8. Lab report photo
+## 8. Lab report photo (part 3)
+
+All of section 8 is part 3; part 1 shows no way into it (no slot I, no chooser link).
 
 ### 8.1 Flow
 
@@ -309,12 +318,13 @@ The photo is deleted either way (ruling 7.9).
 
 ## 9. Large text, languages, accessibility (ages 40-70)
 
-**Sizes:** body 17 pt, value digits 28 pt, nothing under 15 pt; targets at least 48 pt, answer and card buttons 56 pt. Text contrast 4.5:1, outlines 3:1.
+**Sizes:** body 17 pt, value digits 28 pt, nothing under 15 pt; every target at least 48 pt, including the chooser and answer buttons (the shared minimum, as built in #320; was 56 pt); the lab card buttons (part 3) stay as 8.6 says. Text contrast 4.5:1, outlines 3:1.
 
-**Large text (150% and up, checked at 200% on 360 x 800):** one column; BP boxes, chips and card buttons stack; "Next", "Scan a lab report" and the lab footer are reached by scrolling, never hidden behind the pad. Step 2 shows the question and all three answers on the first screen at 200% in Azerbaijani (the reading line moves under the answers if needed). The confirm sheet opens full height; the urgent line and call button are on its first screen. Nothing truncates.
+**Large text (150% and up, checked at 200% on 360 x 800):** one column; BP boxes, chips and card buttons stack; "Next", "Scan a lab report" and the lab footer are reached by scrolling, never hidden behind the pad. Step 2 shows the question and all three answers on the first screen at 200% in Azerbaijani; the reading line always sits under the answers (4.8). The confirm sheet opens full height; the urgent line and call button are on its first screen. Nothing truncates.
 
 **Screen reader:**
-- Step 1 order: Back · step · title · test type (radio group) · helper · fields (label, value, unit in words) · unit (radio group) · date ("Date measured: today, 08:40. Change, button") · blocked message · Next · Scan · HN8 switch.
+- Step 1 order: Back · step · title · test type (radio group) · helper · fields (label, value, unit in words; the BP "/" is not read) · unit (radio group) · date ("Date measured: today, 08:40. Change, button") · blocked message · Next · Scan (part 3) · HN8 switch (part 2).
+- Step 2 order: Back · step · question · Yes, No, Not sure (radio group) · reading line · reason line · Save reading.
 - Lab screen: title, AI label, test date, each card (name, value, "please check this one carefully" if shown, then its three buttons), each target question, other values line, photo line, helper, Save. Close first and last.
 - Announced: "Reading saved.", "Reading deleted.", the blocked message, the confirm sheet title.
 
@@ -442,7 +452,7 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 1. Home Areas to add (Blood pressure) → "Add a reading" → BP entry, no chooser. Save → Home; next suggestion; Health numbers row "Blood pressure ✓".
 2. Area detail, no readings → "Add a reading" → BP entry → Save → area detail shows "128/82 mmHg", "Measured {today}", the target line.
 3. Area detail cholesterol row "Add a reading" → cholesterol entry; Back with nothing typed → area detail, nothing saved.
-4. Area detail Health numbers with at least one reading → "See all readings" → past readings; Back → area detail. No readings: no "See all readings". Me has no "Health numbers" row (T-RS6).
+4. **(Part 2)** Area detail Health numbers with at least one reading → "See all readings" → past readings; Back → area detail. No readings: no "See all readings". Me has no "Health numbers" row (T-RS6).
 5. Consent off while step 1 has values → closes to Home, nothing saved, no message. Deep link with consent off → Home.
 
 **Typing and checks**
@@ -463,8 +473,9 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 20. Keyboard dictation "one two eight" into the top box → same field and checks.
 
 **Date and time**
-21. Yesterday → saved with yesterday's date. Another day → calendar; future days not pickable; 6 years ago not pickable.
-22. "No time" → date only (if Q-H1 yes).
+21. Yesterday → saved with yesterday's date. Part 1: the sheet shows only Today and Yesterday. **(Part 2)** Another day → calendar; future days not pickable; 6 years ago not pickable.
+22. **(Part 2)** "No time" → date only (if Q-H1 yes).
+22a. Part 1: "5.0" in mmol/L → step 2 line and the saved value show "5" (AZ "5,0" → "5"); "5.6" stays "5.6".
 23. Reading at 01:30 today counts as today for the urgent line (Q-H2).
 24. Reading 13 months old → saves; area detail shows "Last added {monthYear}…"; score unchanged.
 
@@ -472,23 +483,23 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 25. Second BP reading: nothing preselected in step 2 (the earlier "Yes" is not copied).
 26. Save reading disabled until an answer; reason line read.
 
-**HN8**
+**HN8 (part 2)**
 27. Blood sugar entry: switch on → area detail blood sugar row "Left out of your score" and "Count it again"; Health numbers is worked out from blood pressure and cholesterol only, so the score can go up or down (it matches scoring spec test case 19); list section shows the line. "Count it again" → flag cleared, readings unchanged.
 28. The switch is not on BP or cholesterol entry, the chooser, Areas to add or the lab screen. No diabetes question anywhere.
 
-**Past readings**
+**Past readings (part 2)**
 29. Three BP readings newest first; no colour, tick, arrow or badge on any row; answer words in line 2.
 30. `lab_photo` reading shows "From a lab report"; `manual` reading shows no source. (Health-imported readings come later in Version 1, F6; not tested in this build.)
 31. Screen reader "128 over 82 millimetres of mercury".
 32. Empty: three "Not added yet" sections with Add; 25 readings → 20 and "Show older".
 
-**Change and delete**
+**Change and delete (part 2)**
 33. Change 82 → 84 → step 2 with the stored answer preselected → Save → same row id updated.
 34. Change into the confirm band → sheet on Save.
 35. Delete → Keep it: nothing. Delete → "Reading deleted.", tombstone; area detail falls back to the next counted reading or "Not added yet".
 36. Two phones: delete on A, change on B → deleted on both after sync. Deleted elsewhere while open → "This reading was deleted."
 
-**Lab photo (fake vendor)**
+**Lab photo (fake vendor) (part 3)**
 37. Fixture BP 128/82, HbA1c 39 mmol/mol, LDL 3.1 mmol/L, date 2026-11-12: three cards, nothing confirmed, Save off with "Confirm or remove each value to save."; Looks right on all three → three target questions (BP, sugar, cholesterol) → answers → "Save readings" → 3 rows `lab_photo`, `measured_on` 2026-11-12, each with its number's answer.
 38. `testDate` null → date empty (not today), "Add the test date from the report.", Save off until set.
 39. Confidence 0.6 → dashed border and "Please check this one carefully."; no number shown.
@@ -508,8 +519,9 @@ Fixed clock; fixed fake lab outputs; `entryChecks` bands from the ruling. Maestr
 
 **Accessibility and language**
 53. 200%, AZ, 360 x 800: step 2 question and three answers on the first screen; confirm sheet's urgent line and call button on its first screen; nothing truncated.
-54. 200%: Next, Scan and the lab Save reachable with the pad open; scrolling closes the pad.
-55. iOS toolbar "Next field" moves top → bottom; Done closes the pad.
+54. 200%: Next (part 1), Scan and the lab Save (part 3) reachable with the pad open; scrolling closes the pad. BP boxes stacked from 150%; the "/" is not read by VoiceOver or TalkBack.
+55. iOS toolbar (48 pt): "Next field" only on the top BP box and moves top → bottom; Done closes the pad; other boxes show Done only. Android: no toolbar; the pad's Next moves top → bottom.
+55a. Step 2 at 200% AZ: the reading line is under the three answers; answer and chooser buttons are at least 48 pt.
 56. JA: dates 「11/23（月）」; no break inside 「コレステロール」 or a unit; no 「目標」 in the target line.
 57. Automated scans: no red or amber; none of the ruling 3 words or "!" in any `healthNumbers.*` or `lab.*` string; no value in any toast; no marker, value or source in any analytics event or crash breadcrumb.
 
