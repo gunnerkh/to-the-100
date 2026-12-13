@@ -132,7 +132,7 @@ Default layout: ring at the start, text column beside it, vertically centred; th
 | | "Done ›" | Filled tick | Reopens the check-in to change answers until the check-in day ends at 04:00 ([daily check-in 4.3 and 5](daily-check-in.md#5-changing-answers-after-done)); screen reader "Check-in, done. Change answers, button" |
 | Sleep | "7 h 10 min" (from Health, or confirmed in the check-in) | Filled tick | Sleep area detail |
 | | "Confirm in check-in" (no sleep data) | Empty | Opens the check-in at the Sleep card |
-| Steps | "6,240 / 8,000" (local number format; AZ "6 240 / 8 000") | Filled tick once the goal is reached, otherwise empty | Activity area detail |
+| Steps | "6,240 / 8,000" (local number format; AZ "6.240 / 8.000", provisional, [glossary RF-59](../process/glossary.md#number-format-note-rf-59-halimat-14-dec-2026-provisional)) | Filled tick once the goal is reached, otherwise empty | Activity area detail |
 | | "Not in yet" (today's data hasn't arrived; normal in the morning) | No circle | Activity area detail |
 | | "No step data · Check settings" (4+ days) | No circle | "Check settings" opens Me → Connected data (G88) |
 

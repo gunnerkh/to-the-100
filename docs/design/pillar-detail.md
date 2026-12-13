@@ -227,7 +227,7 @@ Area exceptions:
   2. **Help line**, secondary, where section 9 has one (`….help`): what the part is, in plain words.
   3. **Status line**, body (`….status`), from the user's data, or the **progress line** (S4, required part), or a **gap line** (6.2).
 - A row is one screen-reader element (section 16); the "Add" link is a separate button.
-- Values use the user's number format and units ("6,240"; AZ "6 240"; JA 「6,240」; kg or lb; cm or in; mmol/L or mg/dL).
+- Values use the user's number format and units ("6,240"; AZ "6.240", provisional, [glossary RF-59](../process/glossary.md#number-format-note-rf-59-halimat-14-dec-2026-provisional); JA 「6,240」; kg or lb; cm or in; mmol/L or mg/dL).
 - A real answer of 0 shows as the answer ("0 days a week on average"), never hidden and never styled differently.
 
 ### 6.2 Gap lines (data gaps)
