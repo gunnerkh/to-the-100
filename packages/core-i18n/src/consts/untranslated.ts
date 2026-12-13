@@ -2,61 +2,13 @@
 // checks/f7Strings.test.ts fails when an AZ or JA value equals the English and is not listed here, and when a listed key
 // has been translated (take it off the list). apps/mobile/release/untranslatedGate.ts refuses a preview or production
 // build while either list is not empty. Local and development builds may show the English.
-
-// F7 part 1: Dr. Fatima signed the English (health-numbers ruling 8 and 11, notifications sign-off 12 Dec 2026).
-const f7Part1EnglishPlaceholders = [
-  'healthNumbers.step',
-  'healthNumbers.entry.bp.title',
-  'healthNumbers.entry.bp.top',
-  'healthNumbers.entry.bp.bottom',
-  'healthNumbers.entry.sugar.title',
-  'healthNumbers.entry.sugar.which',
-  'healthNumbers.entry.sugar.fasting',
-  'healthNumbers.entry.sugar.helper',
-  'healthNumbers.entry.chol.title',
-  'healthNumbers.entry.chol.which',
-  'healthNumbers.entry.chol.ldl',
-  'healthNumbers.entry.chol.nonHdl',
-  'healthNumbers.entry.chol.helper',
-  'healthNumbers.entry.unit',
-  'healthNumbers.entry.date',
-  'healthNumbers.entry.save',
-  'healthNumbers.entry.saved',
-  'healthNumbers.check.blocked',
-  'healthNumbers.check.unit',
-  'healthNumbers.check.unitButton',
-  'healthNumbers.check.bpOrder',
-  'healthNumbers.check.futureDate',
-  'healthNumbers.check.confirmTitle',
-  'healthNumbers.check.confirmBody',
-  'healthNumbers.check.confirmYes',
-  'healthNumbers.check.confirmChange',
-  'healthNumbers.safety.urgent',
-  'healthNumbers.safety.callButton',
-  'healthNumbers.safety.remeasure',
-  'healthNumbers.safety.doctor',
-  'healthNumbers.needField.top',
-  'healthNumbers.needField.bottom',
-  'healthNumbers.needField.value',
-  'healthNumbers.needField.type',
-  'healthNumbers.needField.unit',
-  'healthNumbers.needField.date',
-  'healthNumbers.needAnswer',
-  'healthNumbers.nextField',
-  'healthNumbers.when.value',
-  'healthNumbers.unitA11y.percent',
-  'healthNumbers.unitA11y.mmolPerMol',
-  'healthNumbers.unitA11y.mmolPerL',
-  'healthNumbers.unitA11y.mgPerDl',
-  'healthNumbers.unitA11y.mmHg',
-  'healthNumbers.saveError',
-  'healthNumbers.discard.title',
-  'healthNumbers.discard.keep',
-  'healthNumbers.discard.confirm',
-  'settings.notifications.detailsHelper',
-] as const
-
+//
+// Empty since Seima's batch 13 (F7 part 1, 49 keys: `healthNumbers.*` apart from the HbA1c label, which reads the same
+// in every language, and `settings.notifications.detailsHelper`). Those AZ/JA lines are DRAFTS: the health-wording ones
+// are marked `HW-UNCHECKED (F7)` in az.ts and ja.ts until Dr. Fatima's AZ/JA check, the confirm-sheet and safety lines
+// also wait for the physician (health-numbers ruling 11, open item 1), and none is native-approved yet
+// (docs/localisation/native-review-batch-13.md). This list only tracks English placeholders, not review state.
 export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
-  az: f7Part1EnglishPlaceholders,
-  ja: f7Part1EnglishPlaceholders,
+  az: [],
+  ja: [],
 }

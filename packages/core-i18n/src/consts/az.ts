@@ -1777,85 +1777,117 @@ export const az: TranslationResource = {
       doneNotice: 'Əvvəlki hesabın məlumatları bu telefondan silindi.',
     },
   },
-  // TODO(Seima): F7 part 1 keys, still in ENGLISH. Dr. Fatima signed this English (ruling 8, ruling 11, 12 Dec
-  // 2026) and said Seima may translate it now; replace each line with the reviewed translation. Not to ship as is.
+  // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
+  // NEEDS NATIVE REVIEW, every line. Lines marked HW-UNCHECKED wait for Dr. Fatima's AZ/JA check (back-translations in
+  // docs/localisation/native-review-batch-13.md). No "norma", "hədəf", "yüksək", "aşağı" (G60); "üst/alt rəqəm" for the
+  // two blood pressure numbers, because "aşağı təzyiq" also means low blood pressure. "Nəticə" = a reading (G13 note).
+  // No ending on any placeholder: "{number} nəticəsinə", "{unit} vahidinə", "{emergencyNumber} nömrəsinə".
   healthNumbers: {
-    step: '{step} of {count}',
+    // Batch 13 row 1. Not "{step}/{count}": a screen reader says "1/2" as a fraction ("bir bölü iki").
+    step: 'Addım {step}, cəmi {count}',
     entry: {
       bp: {
-        title: 'Blood pressure',
-        top: 'Top number (systolic)',
-        bottom: 'Bottom number (diastolic)',
+        title: 'Qan təzyiqi',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 3. Back-translation: "Top number (systolic)".
+        top: 'Üst rəqəm (sistolik)',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 4. Back-translation: "Bottom number (diastolic)".
+        bottom: 'Alt rəqəm (diastolik)',
       },
       sugar: {
-        title: 'Blood sugar',
-        which: 'Which test is it?',
+        title: 'Qan şəkəri',
+        which: 'Hansı analizdir?',
         hba1c: 'HbA1c',
-        fasting: 'Fasting blood sugar',
-        helper: "Only HbA1c or a fasting test counts here. Readings after eating aren't used.",
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 7. Back-translation: "Blood sugar on an empty stomach".
+        fasting: 'Acqarına qan şəkəri',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 8. Back-translation: "Only HbA1c or a test given on an empty stomach is
+        // taken into account here. Results measured after eating aren't used."
+        helper: 'Burada yalnız HbA1c və ya acqarına verilən analiz nəzərə alınır. Yeməkdən sonra ölçülən nəticələr istifadə olunmur.',
       },
       chol: {
-        title: 'Cholesterol',
-        which: 'Which value is it?',
-        ldl: 'LDL cholesterol',
-        nonHdl: 'Non-HDL cholesterol',
-        helper: "Use the LDL or non-HDL value from your report. Total and HDL cholesterol aren't used.",
+        title: 'Xolesterin',
+        which: 'Hansı göstəricidir?',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 11. Abbreviation kept: the full AZ name has "aşağı" in it.
+        ldl: 'LDL xolesterin',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 12. Back-translation: "Non-HDL cholesterol".
+        nonHdl: 'Qeyri-HDL xolesterin',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 13. Back-translation: "Write the LDL or non-HDL value from your lab
+        // report. Total cholesterol and HDL cholesterol aren't used."
+        helper: 'Analiz cavabınızdakı LDL və ya qeyri-HDL göstəricisini yazın. Ümumi xolesterin və HDL xolesterin istifadə olunmur.',
       },
-      unit: 'Unit',
-      date: 'Date measured',
-      save: 'Save reading',
-      saved: 'Reading saved.',
+      unit: 'Ölçü vahidi',
+      date: 'Ölçmə tarixi',
+      save: 'Nəticəni yadda saxlayın',
+      saved: 'Nəticə yadda saxlanıldı.',
     },
     check: {
-      blocked: "This doesn't look like a {number} reading. Check the number and the unit.",
-      unit: "This looks like it's in {unit}.",
-      unitButton: 'Change to {unit}',
-      bpOrder: 'The top number should be larger than the bottom number. Check both.',
-      futureDate: "The date can't be in the future.",
-      confirmTitle: 'Please check this reading',
-      confirmBody: 'You entered {value} {unit}. Is that right?',
-      confirmYes: 'Yes, save it',
-      confirmChange: 'Change it',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 row 18. Back-translation: "This doesn't look like a {number} reading. Check
+      // the number and the unit of measurement."
+      blocked: 'Bu, {number} nəticəsinə oxşamır. Rəqəmi və ölçü vahidini yoxlayın.',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 row 19. Back-translation: "It seems this number is in {unit}."
+      unit: 'Deyəsən, bu rəqəm {unit} vahidindədir.',
+      unitButton: '{unit} vahidinə keçin',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 row 21. Back-translation: "The top number must be bigger than the bottom
+      // number. Check both of them."
+      bpOrder: 'Üst rəqəm alt rəqəmdən böyük olmalıdır. Hər ikisini yoxlayın.',
+      futureDate: 'Tarix gələcəkdə ola bilməz.',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 rows 23-26, confirm sheet; waits for the physician (ruling 11, open item 1).
+      // Back-translations: "Check this reading" · "The reading you wrote: {value} {unit}. Is it right?" · "Yes, save
+      // it" · "Change it".
+      confirmTitle: 'Bu nəticəni yoxlayın',
+      confirmBody: 'Yazdığınız nəticə: {value} {unit}. Düzdürmü?',
+      confirmYes: 'Bəli, yadda saxlayın',
+      confirmChange: 'Dəyişin',
     },
+    // HW-UNCHECKED (F7): DRAFT, batch 13 rows 27-30, safety lines; wait for the physician (ruling 11, open item 1).
+    // Back-translations: "If you feel unwell now, call the number {emergencyNumber}." · "Call: {emergencyNumber}" · "If
+    // you have just measured it, rest for 5 minutes and measure again." · "If you have a question about this reading,
+    // talk to your doctor." (G61). The call line and button follow `help.emergency.text` and `help.emergency.button`.
     safety: {
-      urgent: 'If you feel unwell now, call {emergencyNumber}.',
-      callButton: 'Call {emergencyNumber}',
-      remeasure: 'If you measured it just now, rest for 5 minutes and measure again.',
-      doctor: 'If you have questions about this reading, talk to your doctor.',
+      urgent: 'İndi özünüzü pis hiss edirsinizsə, {emergencyNumber} nömrəsinə zəng edin.',
+      callButton: 'Zəng edin: {emergencyNumber}',
+      remeasure: 'İndicə ölçmüsünüzsə, 5 dəqiqə dincəlin və yenidən ölçün.',
+      doctor: 'Bu nəticə ilə bağlı sualınız olsa, həkiminizlə danışın.',
     },
     needField: {
-      top: 'Fill in the top number to continue.',
-      bottom: 'Fill in the bottom number to continue.',
-      value: 'Fill in the number to continue.',
-      type: 'Choose the test type to continue.',
-      unit: 'Choose the unit to continue.',
-      date: 'Choose the date to continue.',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 rows 31-32. Back-translations: "To continue, write the top number." · "To
+      // continue, write the bottom number."
+      top: 'Davam etmək üçün üst rəqəmi yazın.',
+      bottom: 'Davam etmək üçün alt rəqəmi yazın.',
+      value: 'Davam etmək üçün rəqəmi yazın.',
+      type: 'Davam etmək üçün analizin növünü seçin.',
+      unit: 'Davam etmək üçün ölçü vahidini seçin.',
+      date: 'Davam etmək üçün tarixi seçin.',
     },
-    needAnswer: 'Choose an answer to save.',
-    nextField: 'Next field',
+    // HW-UNCHECKED (F7): DRAFT, batch 13 row 37. Back-translation: "To save, choose an answer."
+    needAnswer: 'Yadda saxlamaq üçün cavab seçin.',
+    nextField: 'Növbəti xana',
     when: {
-      value: '{when} · Change',
+      value: '{when} · Dəyişin',
     },
+    // Read aloud only (batch 13 rows 40-44): how a nurse would say the unit is the reviewer's question.
     unitA11y: {
-      percent: 'percent',
-      mmolPerMol: 'millimoles per mole',
-      mmolPerL: 'millimoles per litre',
-      mgPerDl: 'milligrams per decilitre',
-      mmHg: 'millimetres of mercury',
+      percent: 'faiz',
+      mmolPerMol: 'millimol bölü mol',
+      mmolPerL: 'millimol bölü litr',
+      mgPerDl: 'milliqram bölü desilitr',
+      mmHg: 'millimetr civə sütunu',
     },
-    saveError: "Couldn't save that. Try again.",
+    // The same words as `focusDetail.saveError`, which has the same English.
+    saveError: 'Yadda saxlamaq alınmadı. Yenidən cəhd edin.',
     discard: {
-      title: 'Discard this reading?',
-      keep: 'Keep editing',
-      confirm: 'Discard',
+      title: 'Bu nəticə yadda saxlanılmasın?',
+      keep: 'Dəyişməyə davam edin',
+      confirm: 'Saxlamayın',
     },
   },
   settings: {
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
       showDetails: 'Bildirişlərdə təfərrüatları göstərmək',
-      // TODO(Seima): still in English (signed by Dr. Fatima 12 Dec 2026, notifications.md item 6).
-      detailsHelper: 'Your notifications stay neutral either way. Nothing about your health shows on your lock screen.',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 row 49 (EN signed 12 Dec 2026, notifications.md item 6). NEEDS NATIVE REVIEW.
+      // Back-translation: "In both cases your notifications stay neutral. Nothing related to your health appears on your
+      // lock screen."
+      detailsHelper: 'Hər iki halda bildirişləriniz neytral qalır. Kilid ekranınızda sağlamlığınızla bağlı heç nə görünmür.',
     },
   },
   // Seima's batch 8 rows 1-3 (applied 6 Dec 2026, RF-46). EN signed by Dr. Fatima, 4 Dec (self-harm-sheet rulings

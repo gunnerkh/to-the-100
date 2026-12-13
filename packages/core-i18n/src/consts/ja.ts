@@ -1776,85 +1776,118 @@ export const ja: TranslationResource = {
       doneNotice: '以前のアカウントの情報を、このスマートフォンから削除しました。',
     },
   },
-  // TODO(Seima): F7 part 1 keys, still in ENGLISH. Dr. Fatima signed this English (ruling 8, ruling 11, 12 Dec
-  // 2026) and said Seima may translate it now; replace each line with the reviewed translation. Not to ship as is.
+  // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
+  // NEEDS NATIVE REVIEW, every line. Lines marked HW-UNCHECKED wait for Dr. Fatima's AZ/JA check (back-translations in
+  // docs/localisation/native-review-batch-13.md). No 「正常」「高い」「低い」「目標」 (G60), no 最高/最低血圧 and no
+  // 悪玉/善玉 (both judge the number). 「上の血圧」「下の血圧」 for the two numbers; 「数値」 = a reading (G13 note).
+  // "HbA1c", "LDL", "non-HDL" in Latin letters, as Japanese reports print them (design 9).
   healthNumbers: {
-    step: '{step} of {count}',
+    // Batch 13 row 1. Not 「{step}/{count}」: a screen reader says 「1/2」 as a fraction (2分の1).
+    step: 'ステップ{step}（全{count}）',
     entry: {
       bp: {
-        title: 'Blood pressure',
-        top: 'Top number (systolic)',
-        bottom: 'Bottom number (diastolic)',
+        title: '血圧',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 3. Back-translation: "Upper blood pressure (systolic)".
+        top: '上の血圧（収縮期）',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 4. Back-translation: "Lower blood pressure (diastolic)".
+        bottom: '下の血圧（拡張期）',
       },
       sugar: {
-        title: 'Blood sugar',
-        which: 'Which test is it?',
+        title: '血糖値',
+        which: 'どの検査ですか？',
         hba1c: 'HbA1c',
-        fasting: 'Fasting blood sugar',
-        helper: "Only HbA1c or a fasting test counts here. Readings after eating aren't used.",
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 7. Back-translation: "Fasting blood glucose".
+        fasting: '空腹時血糖値',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 8. Back-translation: "What is used here is only the number from HbA1c
+        // or a fasting test. Numbers measured after eating aren't used."
+        helper: 'ここで使うのは、HbA1cか空腹時の検査の数値だけです。食後に測った数値は使いません。',
       },
       chol: {
-        title: 'Cholesterol',
-        which: 'Which value is it?',
-        ldl: 'LDL cholesterol',
-        nonHdl: 'Non-HDL cholesterol',
-        helper: "Use the LDL or non-HDL value from your report. Total and HDL cholesterol aren't used.",
+        title: 'コレステロール',
+        which: 'どの数値ですか？',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 11. Back-translation: "LDL cholesterol".
+        ldl: 'LDLコレステロール',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 12. Back-translation: "Non-HDL cholesterol".
+        nonHdl: 'non-HDLコレステロール',
+        // HW-UNCHECKED (F7): DRAFT, batch 13 row 13. Back-translation: "Use the LDL or non-HDL number on the lab report
+        // sheet. Total cholesterol and HDL cholesterol aren't used."
+        helper: '検査結果の用紙にある、LDLかnon-HDLの数値を使ってください。総コレステロールとHDLコレステロールは使いません。',
       },
-      unit: 'Unit',
-      date: 'Date measured',
-      save: 'Save reading',
-      saved: 'Reading saved.',
+      unit: '単位',
+      date: '測定日',
+      save: '数値を保存',
+      saved: '数値を保存しました。',
     },
     check: {
-      blocked: "This doesn't look like a {number} reading. Check the number and the unit.",
-      unit: "This looks like it's in {unit}.",
-      unitButton: 'Change to {unit}',
-      bpOrder: 'The top number should be larger than the bottom number. Check both.',
-      futureDate: "The date can't be in the future.",
-      confirmTitle: 'Please check this reading',
-      confirmBody: 'You entered {value} {unit}. Is that right?',
-      confirmYes: 'Yes, save it',
-      confirmChange: 'Change it',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 row 18. Back-translation: "This doesn't seem to be a {number} measurement.
+      // Please check the number and the unit."
+      blocked: '{number}の測定値ではないようです。数値と単位を確認してください。',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 row 19. Back-translation: "This seems to be a number entered in {unit}."
+      unit: '{unit}で入力された数値のようです。',
+      unitButton: '{unit}に変更',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 row 21. Back-translation: "The upper blood pressure should be a bigger number
+      // than the lower blood pressure. Please check both."
+      bpOrder: '上の血圧は、下の血圧より大きい数値になるはずです。両方を確認してください。',
+      futureDate: '未来の日付は選べません。',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 rows 23-26, confirm sheet; waits for the physician (ruling 11, open item 1).
+      // Back-translations: "Please check this reading" · "The number you entered is {value} {unit}. Is it right?" ·
+      // "Yes, save" · "Change".
+      confirmTitle: 'この数値を確認してください',
+      confirmBody: '入力した数値は{value} {unit}です。合っていますか？',
+      confirmYes: 'はい、保存する',
+      confirmChange: '変更する',
     },
+    // HW-UNCHECKED (F7): DRAFT, batch 13 rows 27-30, safety lines; wait for the physician (ruling 11, open item 1).
+    // Back-translations: "If you feel unwell now, please call {emergencyNumber}." · "Call {emergencyNumber}" · "If you
+    // have just measured it, rest quietly for 5 minutes, then please measure once more." · "If anything about this
+    // reading concerns you, try talking to a doctor." (G61). Call line and button follow `help.emergency.*`.
     safety: {
-      urgent: 'If you feel unwell now, call {emergencyNumber}.',
-      callButton: 'Call {emergencyNumber}',
-      remeasure: 'If you measured it just now, rest for 5 minutes and measure again.',
-      doctor: 'If you have questions about this reading, talk to your doctor.',
+      urgent: '今、具合が悪いと感じる場合は、{emergencyNumber}に電話してください。',
+      callButton: '{emergencyNumber}に電話する',
+      remeasure: 'たった今測った場合は、5分間安静にしてから、もう一度測ってください。',
+      doctor: 'この数値について気になることがあれば、医師に相談してみてください。',
     },
     needField: {
-      top: 'Fill in the top number to continue.',
-      bottom: 'Fill in the bottom number to continue.',
-      value: 'Fill in the number to continue.',
-      type: 'Choose the test type to continue.',
-      unit: 'Choose the unit to continue.',
-      date: 'Choose the date to continue.',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 rows 31-32. Back-translations: "To continue, please enter the upper blood
+      // pressure." · "To continue, please enter the lower blood pressure."
+      top: '続けるには、上の血圧を入力してください。',
+      bottom: '続けるには、下の血圧を入力してください。',
+      value: '続けるには、数値を入力してください。',
+      type: '続けるには、検査の種類を選んでください。',
+      unit: '続けるには、単位を選んでください。',
+      date: '続けるには、日付を選んでください。',
     },
-    needAnswer: 'Choose an answer to save.',
-    nextField: 'Next field',
+    // HW-UNCHECKED (F7): DRAFT, batch 13 row 37. Back-translation: "To save, please choose an answer."
+    needAnswer: '保存するには、回答を選んでください。',
+    nextField: '次の項目',
     when: {
-      value: '{when} · Change',
+      value: '{when}・変更',
     },
+    // Read aloud only (batch 13 rows 40-44). mmHg is read 「水銀柱ミリメートル」, as in JIS; the reviewer may prefer
+    // the clinic reading 「ミリエイチジー」.
     unitA11y: {
-      percent: 'percent',
-      mmolPerMol: 'millimoles per mole',
-      mmolPerL: 'millimoles per litre',
-      mgPerDl: 'milligrams per decilitre',
-      mmHg: 'millimetres of mercury',
+      percent: 'パーセント',
+      mmolPerMol: 'ミリモル毎モル',
+      mmolPerL: 'ミリモル毎リットル',
+      mgPerDl: 'ミリグラム毎デシリットル',
+      mmHg: '水銀柱ミリメートル',
     },
-    saveError: "Couldn't save that. Try again.",
+    // The same words as `focusDetail.saveError`, which has the same English.
+    saveError: '保存できませんでした。もう一度お試しください。',
     discard: {
-      title: 'Discard this reading?',
-      keep: 'Keep editing',
-      confirm: 'Discard',
+      title: 'この数値を保存せずに閉じますか？',
+      keep: '編集を続ける',
+      confirm: '保存しない',
     },
   },
   settings: {
     notifications: {
       // Seima's batch 1 row 158 (NEEDS NATIVE REVIEW; recheck against the signed English, F7 test plan NH-09).
       showDetails: '通知に詳細を表示する',
-      // TODO(Seima): still in English (signed by Dr. Fatima 12 Dec 2026, notifications.md item 6).
-      detailsHelper: 'Your notifications stay neutral either way. Nothing about your health shows on your lock screen.',
+      // HW-UNCHECKED (F7): DRAFT, batch 13 row 49 (EN signed 12 Dec 2026, notifications.md item 6). NEEDS NATIVE REVIEW.
+      // Back-translation: "Whichever setting, notifications stay low-key in content. Things about your health aren't
+      // shown on the lock screen."
+      detailsHelper: 'どちらの設定でも、通知の内容は控えめなままです。健康に関することは、ロック画面に表示されません。',
     },
   },
   // Seima's batch 8 rows 1-3 (applied 6 Dec 2026, RF-46). EN signed by Dr. Fatima, 4 Dec (self-harm-sheet rulings
