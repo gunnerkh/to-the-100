@@ -150,7 +150,7 @@ If the 4b79e4f Maestro rerun (C4) cannot finish by Mon 09:30, the founder is ask
 | C4 | Maestro counts, 2c4e0e3 / 4b79e4f | **2c4e0e3 (Android emulator): 15 pass, 21 fail, 39 skipped.** Malik's triage: no app bug. 9 Snap flows fail because the release build has no AI (decision 80); the rest are stale flow checks or Android `childOf` and label reading. **4b79e4f: not run.** Maestro 2.6.0 on iOS stops with "iOS driver not ready in time" on every flow (Xcode 26.4.1), so this is a tool problem, not an app one. **Accepted by the founder, 12 Dec: "Yes, accept"** (the 2c4e0e3 counts plus the passed C3 count for item 5) | Malik |
 | C5 | No new P0 | **Met.** Since 12 Dec: RF-44 and MT-SAFE-02 ran on the iPhone simulator on 13 Dec (#312); Dr. Fatima: "No new P0 or P1". The only new rows are RF-102 and RF-103, both P2. RF-101 (P1, Hirao) stays open and is not a P0. Hirao rules: no new P0 | Hirao |
 
-**Build still valid.** The build commit is 4b79e4f. `git diff 4b79e4f origin/main -- apps/mobile packages` is empty on 14 Dec: every merge since (#293-#318) is docs, plans or e2e flows. So C3 and C4 need no rerun for this build. 39 of 39 local checks green on `main` after each merge (Hirao).
+**Build still valid.** The build commit is 4b79e4f. At the 10:00 go/no-go, `git diff 4b79e4f origin/main -- apps/mobile packages` was empty: every merge from #293 to #318 is docs, plans or e2e flows. With the freeze ended (decision 87), app code merges again, so the next take-home APK is a new build. So C3 and C4 need no rerun for this build. 39 of 39 local checks green on `main` after each merge (Hirao).
 
 Final: go / no-go **No-go** (for the take-home Android test on 14 Dec). Founder told at **14 Dec, in chat**
 
