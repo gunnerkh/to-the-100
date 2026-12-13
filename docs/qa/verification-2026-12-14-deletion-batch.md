@@ -1,9 +1,9 @@
-# Verification record: deletion and free-text batch, 17 Dec 2026
+# Verification record: deletion and free-text batch, 14 Dec 2026
 
 | | |
 |---|---|
 | Who | Malik (QA) |
-| Plan | Thu 17 plan: verify RF-06, RF-07, RF-08 and RF-11 (all "fixed" since 6 Dec, step 2 of the review sprint) |
+| Plan | Thu 17 plan, run early on 14 Dec: verify RF-06, RF-07, RF-08 and RF-11 (all "fixed" since 6 Dec, step 2 of the review sprint) |
 | Code | `main` at 2a2867b, on macOS, Node 20. No Docker (so no pgTAP and no local Supabase), no Android phone, no hosted project |
 | Method | As on [14 Dec](verification-2026-12-14-safety-batch.md): run each row's tests. Then take the fix back out by hand (one or two lines), run the tests again, and check that they fail. Then put the file back with `git show HEAD:<file> > <file>`. After each step, `git status` showed no change outside this record, the register and MT-FOC-03 |
 
