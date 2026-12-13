@@ -659,9 +659,13 @@ export const az: TranslationResource = {
     saveError: 'Yadda saxlamaq alınmadı. Yenidən cəhd edin.',
     loadError: 'Həftənin hədəfini açmaq alınmadı. Yenidən cəhd edin.',
     nextSavedToast: 'Gələn həftənin hədəfi: {action}',
-    // HW-UNCHECKED (RF-14): Sulaman's draft. The EN is Dr. Fatima's draft safety note, waiting for the physician
-    // advisor (advisor brief D4), so Seima hasn't translated it yet. Also breaks G16 ("alkoqol"). Batch 9 priority 1.
-    alcoholCaution: 'Hər gün içirsinizsə, alkoqolu tamamilə buraxmazdan əvvəl həkim və ya əczaçı ilə danışın.',
+    // RF-14: HW checked by Dr. Fatima 14 Dec (#325); NEEDS NATIVE REVIEW (batch 12 row 1). Seima, 14 Dec 2026, from her
+    // signed English (rulings 5.5, 12 Dec): "If you drink every day, talk to a doctor before stopping or cutting down
+    // suddenly, even for a day." Back-translation: "If you drink alcoholic drinks every day, talk to a doctor before
+    // you stop or cut down drinking suddenly, even if only for one day." G16 "spirtli içki"; "həkimlə" (a doctor), not
+    // "həkiminizlə". Then native review.
+    alcoholCaution:
+      'Hər gün spirtli içki içirsinizsə, içməyi birdən-birə, hətta bir günlüyə də olsa, dayandırmazdan və ya azaltmazdan əvvəl həkimlə danışın.',
   },
   // NEEDS NATIVE REVIEW: focus library drafts (Sulaman), batch 9 (RF-47). `activity.steps` and
   // `alcohol.oneMoreFreeDay` are Seima's batch 8 rows 35-36 (applied 6 Dec 2026; need Dr. Fatima's AZ check).

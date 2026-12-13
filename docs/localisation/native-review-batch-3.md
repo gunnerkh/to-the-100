@@ -19,6 +19,24 @@ The Azerbaijani and Japanese drafts are Sulaman's and Gunduz's; the review and p
 
 ---
 
+## 0. Re-check against the files, 14 Dec 2026 (Seima): not ready to send yet
+
+I compared all 226 rows with `en.ts`, `az.ts`, `ja.ts` on `main` (after #171) and with the glossary (v1.10). **The English of 222 rows is unchanged** (two only switched to curly quotes, below), and most "Proposed fix" values are now the app text. Five things stop the batch going as it is:
+
+1. **Row 36 `snap.audioDeleted` no longer exists.** No audio is kept or sent any more (RF-05, batch 11). Drop the row.
+2. **Rows 211-213 (`home.focus.days`, `.startsToday`, `.reached`) changed on 1 Dec.** The English is now an ICU plural ("{done} of {target, plural, one {# day} other {# days}}"), AZ is "{target, plural, one {Gün: {done}/#} other {Günlər: {done}/#}}" (plus " · bu gün başlayır" / " · bu həftəlik tamamlandı"), JA "{target, plural, other {#日中{done}日}}" (plus 「・今日から」 / 「・今週は達成」). Batch 8 rows 37-40 already show them as context; the rows here need the new text.
+3. **Proposed fixes not in the files**, so for these rows "AZ now" / "JA now" is still the app text and "Proposed fix" is still a proposal (the header's "the proposed fixes were applied" is true for the rest):
+   - AZ rows **74** (`otherAlcohol` "Başqa içki", HW, G16), **122 and 125** (discard dialog, decision 13.4 item 4 not taken), **131** (`fairUseReached` "çox", HW), **150** (`openLongerOn10th` "onuncu günü", HW).
+   - JA rows **34, 85, 86, 93, 100, 114** (「項目」 on the confirm sheet, decision 13.4 item 2 not taken), **64, 65** (milk and juice chips, waiting for Dr. Fatima and Halimat), **131** (`fairUseReached`), **150** (hard-coded いのちの電話 hours, HW: Dr. Fatima's most important point, 13.3).
+4. **Glossary IDs clash.** Section 11 proposes G91 "item", G92 "Sign in" and G93 "Needs internet", but the glossary already uses G91-G96 for the AI reading consent (G92 is "lab report"). The Flags column cites G91-G93 in that proposed sense. When these terms go into the glossary they need new IDs (next free: G115-G117), and the Flags column here should follow.
+5. **Two keys in this batch's areas are in no batch:** `snap.unavailable.line` (AZ "… hələ hazır deyil", the calque row 136 removed; JA 「この端末」, where the app says 「スマートフォン」) and `home.review.finish` (JA 「週のふりかえりを終える」 has the 「終える」 problem of row 160). Add them here or to the next batch.
+
+Unchanged but worth knowing: rows 21 and 38 now use curly quotes in English (“…”); the AZ «…» and JA 「…」 are the same. AZ quote marks stay open (G109). `home.focus.change`, `.startsTomorrow` (batch 8) and `home.areas.quitPlanDay*` (batch 5) are covered elsewhere.
+
+**To make it ready:** fix items 1, 2 and 4 in this file (Seima), decide 13.4 items 2 and 4 or leave them as proposals, and get Dr. Fatima's written check of the HW rows (21, 60, 64-65, 68-70, 74, 102, 106, 109, 131, 148-151, 177, 179, 223), since the register's rule says a batch with HW rows goes only after her check.
+
+---
+
 ## 1. Brief for the reviewers
 
 The brief in [batch 1, section 1](native-review-batch-1.md#1-brief-for-the-reviewers) still applies (users, register Siz and です/ます, glossary, the no-suffix rule for names, placeholders and brands, how to send comments back). New in this batch:
