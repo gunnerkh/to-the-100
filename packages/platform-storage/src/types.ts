@@ -337,7 +337,11 @@ export type FocusSyncRecord = SyncRecordFields & {
   weekStart: string
   pillar: string | null
   action: string | null
-  progressDays: number
+  /**
+   * Not sent since RF-23 (the server drops `focus.progress_days`; unused since #284). Optional so a pulled record with or
+   * without it fits; stored as 0 when missing. The local column stays (default 0, Hirao Q4).
+   */
+  progressDays?: number
   dismissedPillars: readonly string[]
   /** Optional so a record from an older wire validator still fits; stored as null when it is missing. */
   countsFrom?: string | null

@@ -1,4 +1,4 @@
-import { localHealthTables, localTableClasses } from '@tothe100/platform-storage'
+import { exportedLocalTables, localHealthTables, localTableClasses } from '@tothe100/platform-storage'
 import { syncTables } from '@tothe100/platform-sync'
 import { appPullTables, healthEraseSyncTables, localOnlyRecordTables } from './appSync'
 
@@ -14,6 +14,19 @@ import { appPullTables, healthEraseSyncTables, localOnlyRecordTables } from './a
  * The profile was exempt here until it synced (RF-89); it is now in `appPullTables`.
  */
 const notRecordTables: ReadonlySet<string> = new Set(['onboarding_state', 'weekly_review_state'])
+
+/**
+ * T-RS5 (RF-23): server sync tables the phone has no local copy of, with the reason. Every name in platform-sync's
+ * `syncTables` is pulled or listed here, so a table the server syncs can't be left without a phone copy unnoticed (as
+ * `score_snapshots` was). Adding a table here needs a reviewer, like `notRecordTables`.
+ */
+const serverOnlyTables: Readonly<Record<string, string>> = {
+  activities: 'F6: not on the phone yet',
+  health_daily: 'F6: not on the phone yet',
+  extras: 'F6: not on the phone yet',
+  buddies: 'F14: buddy sharing is read through the server view, no local copy yet',
+  events: 'write-only product events: pushed, never pulled',
+}
 
 const recordTables = Object.entries(localTableClasses)
   .filter(([, tableClass]) => tableClass !== 'syncInternal')
@@ -43,6 +56,29 @@ describe('sync table lists (RF-20)', () => {
     const synced = new Set<string>(syncTables)
     expect([...healthEraseSyncTables].sort()).toEqual(localHealthTables.filter((table) => synced.has(table)).sort())
     expect(healthEraseSyncTables.filter((table) => !pulled.has(table))).toEqual([])
+  })
+
+  it('places every server sync table: pulled, or server only with a reason, never both (T-RS5)', () => {
+    const serverOnly = new Set(Object.keys(serverOnlyTables))
+    expect(syncTables.filter((table) => !pulled.has(table) && !serverOnly.has(table))).toEqual([])
+    expect(syncTables.filter((table) => pulled.has(table) && serverOnly.has(table))).toEqual([])
+    expect([...serverOnly].filter((table) => !(syncTables as readonly string[]).includes(table))).toEqual([])
+    expect([...serverOnly].filter((table) => table in localTableClasses)).toEqual([])
+    expect(Object.values(serverOnlyTables).every((reason) => reason.length > 0)).toBe(true)
+  })
+
+  it('exports every pulled table (T-RS5)', () => {
+    expect(appPullTables.filter((table) => !exportedLocalTables.includes(table))).toEqual([])
+  })
+
+  it('score snapshots sync, are pulled, are erased, are exported and are not counted as local only (RF-23)', () => {
+    expect(syncTables).toContain('score_snapshots')
+    expect(appPullTables).toContain('score_snapshots')
+    expect(healthEraseSyncTables).toContain('score_snapshots')
+    expect(exportedLocalTables).toContain('score_snapshots')
+    expect(localTableClasses.score_snapshots).toBe('health')
+    expect(localOnlyRecordTables).not.toContain('score_snapshots')
+    expect(Object.keys(serverOnlyTables)).not.toContain('score_snapshots')
   })
 
   it('health numbers sync, are pulled, are erased and are not counted as local only', () => {

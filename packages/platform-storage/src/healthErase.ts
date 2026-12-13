@@ -28,6 +28,8 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   // The flag is health data, not a setting: "Delete my health information" removes it (ruling 6 and 9).
   health_numbers: 'health',
   health_number_settings: 'health',
+  // The daily score (RF-23, migration 16): erased with the answers it is calculated from, exported live only.
+  score_snapshots: 'health',
   profile: 'setting',
   onboarding_state: 'setting',
   // The consent market only (C3). Kept by the erase (F15 5.1, K2).

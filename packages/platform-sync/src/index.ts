@@ -110,6 +110,13 @@ export { profileLanguages, profileLimits, profileSexes, profileSyncTable, toProf
 export type { ProfileLanguage, ProfileSex, ProfileSyncRecord } from './profile'
 export { toTobaccoSyncRecord, tobaccoMaxProducts, tobaccoStatuses, tobaccoStoppedAgoAnswers, tobaccoSyncTable } from './tobacco'
 export type { TobaccoStatus, TobaccoStoppedAgo, TobaccoSyncRecord } from './tobacco'
+export {
+  scoreConfigVersionMaxLength,
+  scorePillarWireIds,
+  scoreSnapshotsSyncTable,
+  toScoreSnapshotSyncRecord,
+} from './scoreSnapshots'
+export type { ScorePillarWireId, ScoreSnapshotSyncRecord } from './scoreSnapshots'
 export { SyncError } from './SyncError'
 export { countUnsyncedChanges } from './unsyncedChanges'
 export type { LiveRowCounter, LocalOnlyRecords, OutboxUnsyncedCounts, UnsyncedChanges, UnsyncedCountSource } from './unsyncedChanges'

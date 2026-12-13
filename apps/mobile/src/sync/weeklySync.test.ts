@@ -1,4 +1,6 @@
-import { toFoodDaySyncRecord } from './syncAdapters'
+import { createFocusRepository } from '@tothe100/platform-storage'
+import { localSyncTable, toFoodDaySyncRecord } from './syncAdapters'
+import { openTestDatabase } from './testDatabase'
 import { toFocusSyncRecord, toPeriodicAnswerSyncRecord, toWeeklyAnswersSyncRecord } from './weeklySync'
 
 const meta = { id: 'a', updatedAt: '2026-11-30T10:00:01.000000+00:00', deleted: false, deviceId: 'phone' }
@@ -119,5 +121,15 @@ describe('tombstones keep no content', () => {
     expect(toFocusSyncRecord({ ...tombstone, weekStart: null, pillar: null, action: null } as never)).toBeNull()
     expect(toFocusSyncRecord({ ...meta, weekStart: '2026-12-01', pillar: null, action: null } as never)).toBeNull()
     expect(toFocusSyncRecord({ ...meta, weekStart: '2026-12-01', pillar: 'sleep', action: null } as never)).toBeNull()
+  })
+})
+
+describe('focus without progressDays (RF-23 section 6)', () => {
+  it('a pulled focus row with no progressDays is stored with 0', async () => {
+    const db = await openTestDatabase()
+    const focus = createFocusRepository(db)
+    const record = { ...meta, id: 'f-1', weekStart: '2026-12-08', pillar: 'sleep', action: 'sleep.sameBedtime', dismissedPillars: [] }
+    await localSyncTable(focus, toFocusSyncRecord).putWireRecords([record as never])
+    expect(await focus.listFocus('2026-12-08', '2026-12-08')).toMatchObject([{ id: 'f-1', progressDays: 0 }])
   })
 })

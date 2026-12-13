@@ -85,7 +85,9 @@ describe('migration 7 backfill', () => {
     if (!focusRow) throw new Error('f-old is missing')
     const focusAtVersion7 = toFocusSyncRecord(focusRow)
     delete focusAtVersion7.countsFrom
-    expect(records.get('f-old')).toEqual(focusAtVersion7)
+    // Migration 7 is frozen and still queued `progressDays`; the repository stopped sending it in RF-23. The server
+    // accepts both (sync_push writes only the keys a record has, and ignores keys with no column).
+    expect(records.get('f-old')).toEqual({ ...focusAtVersion7, progressDays: 2 })
     expect(records.get('c-health')).toEqual({
       ...(await createConsentSyncRepository(db).getSyncRecords(['c-health'])).get('c-health'),
       item: null,

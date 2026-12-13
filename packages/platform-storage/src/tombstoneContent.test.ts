@@ -109,9 +109,10 @@ describe('a deletion on this phone', () => {
       weekStart: '2026-11-30',
       pillar: null,
       action: null,
-      progressDays: 0,
       dismissedPillars: [],
     })
+    // Not sent since RF-23 (plan section 6).
+    expect(entries[entries.length - 1]?.record).not.toHaveProperty('progressDays')
     expect(await repository.listFocus('2026-11-01', '2026-12-31')).toEqual([])
   })
 })
@@ -238,7 +239,7 @@ describe('migrations 9 and 10: tombstones already stored', () => {
     )
     const before = await createSyncOutboxRepository(old).peek(100)
 
-    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync'] })
+    expect(await runMigrations(old, migrations)).toMatchObject({ applied: ['clear_tombstone_content', 'tombstone_content_nullable', 'create_tobacco', 'mark_tobacco_copy', 'create_focus_days', 'create_health_numbers', 'profile_sync', 'create_score_snapshots'] })
     db = old
     await expectEmptied('checkins', 'c-gone')
     await expectEmptied('food_days', 'f-gone')

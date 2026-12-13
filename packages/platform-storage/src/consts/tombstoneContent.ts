@@ -125,6 +125,17 @@ const healthNumbersContent: ContentColumns = {
   },
 }
 
+// Migration 16, frozen: the local copy of the server's score_snapshots (RF-23), with the server's content list
+// (`private.tombstone_content_columns('score_snapshots')`, 20261217100000). `day` is the natural key and stays.
+const scoreSnapshotsContent: ContentColumns = {
+  score_snapshots: {
+    score: 'NULL',
+    measured_count: 'NULL',
+    config_version: 'NULL',
+    pillar_fractions: "'{}'",
+  },
+}
+
 // The content columns as the latest migration leaves them. A change here needs a migration that re-creates the
 // table's triggers (tombstoneContentStatements) and empties its stored tombstones.
 export const tombstoneContent: ContentColumns = {
@@ -133,6 +144,7 @@ export const tombstoneContent: ContentColumns = {
   ...migration11Content,
   ...migration13Content,
   ...healthNumbersContent,
+  ...scoreSnapshotsContent,
 }
 
 // The columns migration 10 relaxes: NOT NULL is gone, and CHECK (deleted = 1 OR <column> IS NOT NULL) keeps them
@@ -373,4 +385,30 @@ export const healthNumbersStatements = (): string[] => [
    ) STRICT`,
   'CREATE UNIQUE INDEX health_number_settings_one_live ON health_number_settings (deleted) WHERE deleted = 0',
   ...tombstoneContentStatements(healthNumbersContent),
+]
+
+// Migration 16 (RF-23, docs/architecture/rf-23-score-snapshots-plan.md section 2): the phone copy of the server's
+// score_snapshots (20261128100300), with the same checks. One live row per check-in day (natural key `day`, the live-only
+// unique index, as the server's score_snapshots_user_day_live_key). A row exists only for a day whose score has a number
+// (Hirao Q1), so score, measured_count and config_version are required on a live row and null only on a tombstone.
+// `pillar_fractions` holds the measured pillars only (an unmeasured pillar is absent, never 0: scoring spec 8, "New area
+// added"); SQLite can't check its keys in a CHECK, so the repository and platform-sync's pull check do. Health data
+// (class `health`). Nothing is queued: the table is new.
+export const scoreSnapshotsStatements = (): string[] => [
+  `CREATE TABLE score_snapshots (
+     id TEXT PRIMARY KEY NOT NULL,
+     day TEXT NOT NULL ${dayCheck('day')},
+     score INTEGER CHECK (score BETWEEN 0 AND 100),
+     measured_count INTEGER CHECK (measured_count BETWEEN 0 AND 11),
+     config_version TEXT CHECK (length(config_version) BETWEEN 1 AND 16),
+     pillar_fractions TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(pillar_fractions) AND json_type(pillar_fractions) = 'object'),
+     updated_at TEXT NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0 CHECK (deleted IN (0, 1)),
+     device_id TEXT,
+     CHECK (deleted = 1 OR score IS NOT NULL),
+     CHECK (deleted = 1 OR measured_count IS NOT NULL),
+     CHECK (deleted = 1 OR config_version IS NOT NULL)
+   ) STRICT`,
+  'CREATE UNIQUE INDEX score_snapshots_day_live ON score_snapshots (day) WHERE deleted = 0',
+  ...tombstoneContentStatements(scoreSnapshotsContent),
 ]

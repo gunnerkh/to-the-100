@@ -329,7 +329,7 @@ describe('createAppSync', () => {
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const listener = jest.fn()
     sync.onTableChanged('focus', listener)
-    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'checkins', 'food_days', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days'])
+    expect(sync.pullTables).toEqual(['user_settings', 'consents', 'profile', 'checkins', 'food_days', 'health_numbers', 'health_number_settings', 'weekly_answers', 'periodic_answers', 'tobacco', 'focus', 'focus_days', 'score_snapshots'])
 
     await sync.syncNow()
     expect(server.pullCursors.map((pull) => pull.table)).toEqual(sync.pullTables)
@@ -358,8 +358,10 @@ describe('createAppSync', () => {
       { op: 'insert', record: expect.objectContaining({ answer_type: 'weight', answered_on: '2026-11-30', value: 81.2, item_answers: null }) },
     ])
     expect(byTable.focus).toEqual([
-      { op: 'insert', record: expect.objectContaining({ week_start: '2026-12-01', pillar: 'activity', progress_days: 0, dismissed_pillars: ['sleep'] }) },
+      { op: 'insert', record: expect.objectContaining({ week_start: '2026-12-01', pillar: 'activity', dismissed_pillars: ['sleep'] }) },
     ])
+    // RF-23 section 6: progress_days is no longer sent (the server is dropping the column).
+    expect(byTable.focus?.[0]?.record).not.toHaveProperty('progress_days')
     // Never user_id: the server sets it.
     expect(server.pushes.every((push) => push.p_records.every(({ record }) => !('user_id' in record)))).toBe(true)
     expect(await sync.outbox.size()).toBe(0)
@@ -389,6 +391,28 @@ describe('createAppSync', () => {
     await sync.focusDays.tombstoneFocusDays([stored?.id ?? ''], { updatedAt: now().toISOString(), deviceId: sync.deviceId })
     await sync.syncNow()
     expect(server.pushes.at(-1)).toMatchObject({ p_table: 'focus_days', p_records: [{ op: 'update', record: { deleted: true } }] })
+  })
+
+  it('pushes a saved daily score and stores a pulled one, one live row per day (RF-23)', async () => {
+    const pulledDay = { id: '77777777-7777-4777-8777-777777777777', day: '2026-12-14', score: 58, measured_count: 6, config_version: 'v1', pillar_fractions: { sleep: 0.5, smokeFree: 1 }, updated_at: '2026-11-30T10:00:01.000000+00:00', deleted: false, device_id: 'other' }
+    const empty = { records: [], next_cursor: null, has_more: false }
+    const server = fakeRpc({ pulls: [noSettingsPage, empty, noProfilePage, empty, empty, empty, empty, empty, empty, empty, empty, empty, { records: [pulledDay], next_cursor: 's1', has_more: false }] })
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const listener = jest.fn()
+    sync.onTableChanged('score_snapshots', listener)
+    const options = { updatedAt: now().toISOString(), newId, deviceId: sync.deviceId }
+    await sync.scoreSnapshots.saveScoreSnapshot('2026-12-15', { score: 64, measuredCount: 7, configVersion: 'v1', pillarFractions: { sleep: 0.75, healthNumbers: 0.5 } }, options)
+
+    await sync.syncNow()
+    expect(listener).toHaveBeenCalled()
+    expect(server.pushes.find((push) => push.p_table === 'score_snapshots')?.p_records).toEqual([
+      { op: 'insert', record: expect.objectContaining({ day: '2026-12-15', score: 64, measured_count: 7, config_version: 'v1', pillar_fractions: { healthNumbers: 0.5, sleep: 0.75 } }) },
+    ])
+    expect((await sync.scoreSnapshots.listScoreSnapshots('2026-12-01', '2026-12-31')).map(({ day, score }) => ({ day, score }))).toEqual([
+      { day: '2026-12-14', score: 58 },
+      { day: '2026-12-15', score: 64 },
+    ])
+    expect(await sync.outbox.size()).toBe(0)
   })
 
   it('unparks parked changes once after an app update', async () => {
@@ -648,9 +672,9 @@ describe('screens reload after a pull', () => {
   it('tells the meal log store about pulled food days, and stops after unsubscribing', async () => {
     const laterRow = { ...foodRow, good_groups: ['vegetables'], updated_at: '2026-11-30T10:00:02.000000+00:00' }
     // One pull per table and pass, in appPullTables order: the market, consents, the profile, check-ins, food days, then
-    // the rest (12 tables a pass).
+    // the rest (13 tables a pass).
     const server = fakeRpc({
-      pulls: [noSettingsPage, empty, noProfilePage, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, noSettingsPage, empty, noProfilePage, empty, page(laterRow, 'f2')],
+      pulls: [noSettingsPage, empty, noProfilePage, empty, page(foodRow, 'f1'), empty, empty, empty, empty, empty, empty, empty, empty, noSettingsPage, empty, noProfilePage, empty, page(laterRow, 'f2')],
     })
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
     const store = createMealLogStore(sync.foodDays, { now, newId, deviceId: sync.deviceId, onExternalChange: onAnyTableChanged(sync, mealLogSyncTables) })

@@ -89,6 +89,21 @@ export type {
   HealthNumberSettingsRepository,
   HealthNumberSettingsSyncRecord,
 } from './healthNumberSettingsRepository'
+export {
+  createScoreSnapshotRepository,
+  scoreSnapshotPillars,
+  scoreSnapshotsSyncTable,
+  toScoreSnapshotRowSyncRecord,
+} from './scoreSnapshotRepository'
+export type {
+  PillarFractions,
+  SaveScoreSnapshotOutcome,
+  ScoreSnapshotInput,
+  ScoreSnapshotPillar,
+  ScoreSnapshotRecord,
+  ScoreSnapshotRepository,
+  ScoreSnapshotRowSyncRecord,
+} from './scoreSnapshotRepository'
 export { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { WeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 export type { SyncedTable } from './syncedTable'
