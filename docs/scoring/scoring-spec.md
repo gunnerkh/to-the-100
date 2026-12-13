@@ -291,7 +291,7 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
 
 ## 8. Updates, trends and history
 
-- **Recalculation:** on app open, after each check-in or import, and once at local midnight. All calculations are local.
+- **Recalculation:** on app open and after each check-in or import. All calculations are local. There is no timed run at midnight or at the 04:00 day boundary: the first recalculation of a new check-in day writes that day's snapshot row (see "Daily snapshot").
 - **Daily snapshot:** the score and every pillar's fraction are stored for the **check-in day** (04:00 to 03:59, `checkInDayFor`), the same day key as check-ins and focus days, so a late-evening check-in counts on that day. Today's row is written after each recalculation and is final once the check-in day ends. It is not stored "at local midnight": the app is usually closed then (Hirao's RF-23 decision, Q2, [snapshot plan](../architecture/rf-23-score-snapshots-plan.md)).
 - **Weekly score:** the daily snapshot at the end of the user's weekly review day.
 - **Trend:** this week's score minus last week's, shown as "X higher than last week" or "X lower than last week · See why". Hidden until 7 days of data exist ("Building your baseline").
