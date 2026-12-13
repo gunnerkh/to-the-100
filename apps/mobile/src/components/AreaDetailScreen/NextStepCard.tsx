@@ -2,7 +2,7 @@ import type { TranslationKey } from '@tothe100/core-i18n'
 import type { PillarId } from '@tothe100/core-scoring'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import type { AreaAction, NextStep } from '../../areaDetail'
+import type { AreaAction, HealthNumberId, NextStep } from '../../areaDetail'
 import { dayStartTimeLabel } from '../../checkInAnswers'
 import type { FocusIdea } from '../../consts'
 import { radius, spacing } from '../../consts'
@@ -28,7 +28,7 @@ const actionTestIDs: Record<AreaAction, string> = {
   openQuit: 'area.detail.nextStep.openQuit',
 }
 
-export const linkForAction = (action: AreaAction, pillar: PillarId): AreaLink => {
+export const linkForAction = (action: AreaAction, pillar: PillarId, number: HealthNumberId | null = null): AreaLink => {
   switch (action) {
     case 'checkIn':
       return { to: 'checkIn' }
@@ -38,8 +38,9 @@ export const linkForAction = (action: AreaAction, pillar: PillarId): AreaLink =>
       return { to: 'quitSetup' }
     case 'openQuit':
       return { to: 'quitPlan' }
-    case 'addNow':
     case 'addReading':
+      return { to: 'healthNumberEntry', number }
+    case 'addNow':
       return { to: 'areasToAdd', pillar }
   }
 }
@@ -57,11 +58,11 @@ export const NextStepCard = ({ step, pillar, area, onOpen, onMakeFocus }: NextSt
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
 
-  const button = (action: AreaAction, label?: string) => (
+  const button = (action: AreaAction, label?: string, number: HealthNumberId | null = null) => (
     <PrimaryButton
       label={t(actionLabelKeys[action])}
       accessibilityLabel={label}
-      onPress={() => onOpen(linkForAction(action, pillar))}
+      onPress={() => onOpen(linkForAction(action, pillar, number))}
       testID={actionTestIDs[action]}
     />
   )
@@ -82,7 +83,7 @@ export const NextStepCard = ({ step, pillar, area, onOpen, onMakeFocus }: NextSt
           <>
             <AppText>{t(step.lineKey, params)}</AppText>
             {step.action !== 'addReading' ? <AppText variant="secondary">{t('pillar.detail.addHelper')}</AppText> : null}
-            {button(step.action, number ? t('pillar.healthNumbers.addReadingA11y', { number }) : undefined)}
+            {button(step.action, number ? t('pillar.healthNumbers.addReadingA11y', { number }) : undefined, step.number ?? null)}
           </>
         )
       }

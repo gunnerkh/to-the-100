@@ -40,6 +40,10 @@ export const en = {
     done: 'Done',
     changesSaved: 'Changes saved.',
     clear: 'Clear',
+    // new: F7 number pad entry (health-numbers 4.3, 4.6); not in the inventory yet (Seima to add)
+    next: 'Next',
+    today: 'Today',
+    yesterday: 'Yesterday',
     stepper: {
       decrease: 'Less: {label}',
       increase: 'More: {label}',
@@ -505,6 +509,8 @@ export const en = {
       stepsDays: 'Over {steps} steps on {count} of 7 days',
       alcoholFreeDays: '{count, plural, one {# alcohol-free day this week} other {# alcohol-free days this week}}',
       vegetableDays: 'Vegetables on {count, plural, one {# day} other {# days}}',
+      // "7 to 9 hours" differs from the daily sleep line on purpose (RF-75, weekly-review.md 4.1, Dr. Fatima's F-12(c)).
+      // Don't align the two.
       sleepNights: '7 to 9 hours of sleep on {count, plural, one {# night} other {# nights}}',
       checkInDays: 'Check-ins on {count, plural, one {# day} other {# days}}',
     },
@@ -934,11 +940,15 @@ export const en = {
     },
     healthNumbers: {
       why: "Knowing your blood pressure, blood sugar and cholesterol helps you and your doctor look after your health. The app never judges the numbers: you tell us if they're in the range your doctor gave you.",
-      bloodPressure: { name: 'Blood pressure' },
+      // `nameInSentence` for blood pressure is new: `healthNumbers.check.blocked` needs it ({number}). Not in ruling 8 or
+      // design 11; confirmed by Dr. Fatima 14 Dec 2026 (the same words as `name`, lower case).
+      bloodPressure: { name: 'Blood pressure', nameInSentence: 'blood pressure' },
       bloodSugar: { name: 'Blood sugar', nameInSentence: 'blood sugar' },
       cholesterol: { name: 'Cholesterol', nameInSentence: 'cholesterol' },
       measured: 'Measured {date}',
       targetLine: 'In the target range your doctor gave you: {answer}',
+      // Step 2 of the number pad entry (health-numbers 4.8). Inventory 268's fixed English, as ruling 8 quotes it.
+      targetRange: 'Is it in the target range your doctor gave you?',
       askDoctor: 'Ask your doctor what your target is.',
       addReading: 'Add a reading',
       addReadingA11y: 'Add a reading, {number}',
@@ -1793,6 +1803,94 @@ export const en = {
       wipeFailed:
         "Some of the earlier account's information is still on this phone. Tap Try again to finish deleting it. If you close the app instead, it finishes the next time you open it.",
       doneNotice: "The earlier account's information is deleted from this phone.",
+    },
+  },
+  // Health numbers F7, number pad entry (docs/design/health-numbers.md 4, 5; part 1). Every string is Dr. Fatima's
+  // signed English, byte for byte: ruling 8 (entry, checks, safety lines) and ruling 11 (the design's H strings, signed
+  // 12 Dec 2026), docs/compliance/health-numbers-ruling-2026-12-05.md. Any change to the English goes back to her. The
+  // safety lines and the confirm sheet's wording still wait for the physician (ruling 10, open item 1). Never "high",
+  // "low", "normal" or a range here (ruling 3). Keys for the past readings, change and delete, and the lab photo come
+  // with F7 parts 2 and 3.
+  healthNumbers: {
+    step: '{step} of {count}',
+    entry: {
+      bp: {
+        title: 'Blood pressure',
+        top: 'Top number (systolic)',
+        bottom: 'Bottom number (diastolic)',
+      },
+      sugar: {
+        title: 'Blood sugar',
+        which: 'Which test is it?',
+        hba1c: 'HbA1c',
+        fasting: 'Fasting blood sugar',
+        helper: "Only HbA1c or a fasting test counts here. Readings after eating aren't used.",
+      },
+      chol: {
+        title: 'Cholesterol',
+        which: 'Which value is it?',
+        ldl: 'LDL cholesterol',
+        nonHdl: 'Non-HDL cholesterol',
+        helper: "Use the LDL or non-HDL value from your report. Total and HDL cholesterol aren't used.",
+      },
+      unit: 'Unit',
+      date: 'Date measured',
+      save: 'Save reading',
+      saved: 'Reading saved.',
+    },
+    check: {
+      blocked: "This doesn't look like a {number} reading. Check the number and the unit.",
+      unit: "This looks like it's in {unit}.",
+      unitButton: 'Change to {unit}',
+      bpOrder: 'The top number should be larger than the bottom number. Check both.',
+      futureDate: "The date can't be in the future.",
+      confirmTitle: 'Please check this reading',
+      confirmBody: 'You entered {value} {unit}. Is that right?',
+      confirmYes: 'Yes, save it',
+      confirmChange: 'Change it',
+    },
+    // Inside the confirm sheet only (ruling 4). Wording waits for the physician (ruling 10, open item 1).
+    safety: {
+      urgent: 'If you feel unwell now, call {emergencyNumber}.',
+      callButton: 'Call {emergencyNumber}',
+      remeasure: 'If you measured it just now, rest for 5 minutes and measure again.',
+      doctor: 'If you have questions about this reading, talk to your doctor.',
+    },
+    // One full sentence per field, no {field} placeholder (ruling 11.5 note 1). Shown under the disabled "Next".
+    needField: {
+      top: 'Fill in the top number to continue.',
+      bottom: 'Fill in the bottom number to continue.',
+      value: 'Fill in the number to continue.',
+      type: 'Choose the test type to continue.',
+      unit: 'Choose the unit to continue.',
+      date: 'Choose the date to continue.',
+    },
+    needAnswer: 'Choose an answer to save.',
+    nextField: 'Next field',
+    when: {
+      value: '{when} · Change',
+    },
+    // Read out instead of the unit symbol (design 4.5).
+    unitA11y: {
+      percent: 'percent',
+      mmolPerMol: 'millimoles per mole',
+      mmolPerL: 'millimoles per litre',
+      mgPerDl: 'milligrams per decilitre',
+      mmHg: 'millimetres of mercury',
+    },
+    saveError: "Couldn't save that. Try again.",
+    discard: {
+      title: 'Discard this reading?',
+      keep: 'Keep editing',
+      confirm: 'Discard',
+    },
+  },
+  // In-app settings text (F7Q1 option a, Hirao, PR #299): never under `notifications.*`, which is lock-screen text
+  // only. Me -> Notifications (NT7); signed by Dr. Fatima 12 Dec 2026 (notifications.md item 6). The screen comes later.
+  settings: {
+    notifications: {
+      showDetails: 'Show details in notifications',
+      detailsHelper: 'Your notifications stay neutral either way. Nothing about your health shows on your lock screen.',
     },
   },
   // Local reminders (stories NT1, NT2, NT4). Halimat's copy, notifications.md "Reminder copy (round 26)" (PR #194);

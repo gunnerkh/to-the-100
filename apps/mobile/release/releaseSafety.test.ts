@@ -15,6 +15,7 @@ import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletion
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
 import { supportEmailReleaseProblem } from './supportEmailGate'
+import { untranslatedReleaseProblem } from './untranslatedGate'
 
 // Release safety: what must never reach a preview (internal) or production (TestFlight, Play) build.
 // Runs in `pnpm test`, alone with `pnpm --filter @tothe100/mobile release:check`, and on EAS after install.
@@ -496,5 +497,33 @@ describe('"not built yet" links (RF-30)', () => {
 
   it('the allowed list names only real stub links', () => {
     expect(notBuiltAllowedInReleaseBuilds.filter((target) => !(notBuiltTargets as readonly string[]).includes(target))).toEqual([])
+  })
+})
+
+// Hirao's review of #320: AZ and JA keys still holding the English placeholder (`untranslatedKeys`, kept honest by
+// core-i18n's f7Strings test). EAS runs this file with the profile's APP_VARIANT, so a preview or production build fails
+// here until Seima's translations replace them.
+describe('untranslated strings (#320 review)', () => {
+  it('a preview or production build refuses while an AZ or JA string is still English', () => {
+    expect(untranslatedReleaseProblem(appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('an English placeholder, %s build: refused %s', (variant, isRefused) => {
+    expect(untranslatedReleaseProblem(variant, { az: ['healthNumbers.nextField'], ja: [] }) !== null).toBe(isRefused)
+  })
+
+  it.each(['preview', 'production'] as const)('nothing left in English, %s build: allowed', (variant) => {
+    expect(untranslatedReleaseProblem(variant, { az: [], ja: [] })).toBeNull()
+  })
+
+  it('the refusal names the language and the keys', () => {
+    const refusal = untranslatedReleaseProblem('production', { az: ['healthNumbers.nextField', 'common.done'], ja: ['healthNumbers.step'] })
+    expect(refusal).toMatch(/az: healthNumbers\.nextField, common\.done; ja: healthNumbers\.step\./)
+    expect(refusal).toMatch(/A production build needs Seima's reviewed translations first\./)
   })
 })

@@ -123,7 +123,7 @@ type ReadingRowProps = {
 const targetAnswerKeys = { yes: 'common.yes', no: 'common.no', notSure: 'common.notSure' } as const
 
 // Health numbers (section 10): blood pressure, blood sugar, cholesterol. Never high, low, normal, a range or a colour.
-// TODO(Sulaman): the value as entered, and the target answer sheet, once readings are stored (Areas to add).
+// TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3).
 const ReadingRow = ({ part, input, showStatus, measuredDate, onOpen }: ReadingRowProps) => {
   const { t } = useTranslation()
   const id = part.id as HealthNumberId
@@ -149,7 +149,7 @@ const ReadingRow = ({ part, input, showStatus, measuredDate, onOpen }: ReadingRo
           <TextLink
             label={t('pillar.healthNumbers.addReading')}
             accessibilityLabel={t('pillar.healthNumbers.addReadingA11y', { number: name })}
-            onPress={() => onOpen({ to: 'areasToAdd', pillar: 'healthNumbers' })}
+            onPress={() => onOpen({ to: 'healthNumberEntry', number: id })}
             testID={`area.detail.readingAdd.${id}`}
           />
         </View>

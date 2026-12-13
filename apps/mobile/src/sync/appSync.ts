@@ -142,7 +142,7 @@ export const parkedEventName = 'sync_change_parked'
  * name and a time only: no table, value, score or answer. All five show the person stored health data, so "Delete my
  * health information" drops them from the outbox (platform-storage `healthRevealingEventNames`) and the server refuses
  * them from a push with an old health epoch. Every push carries the epoch (`createSupabaseTransport`'s `healthEpoch`).
- * `reading_saved` has no caller yet: health number entry is not in the app.
+ * `reading_saved` is sent by the health number entry (healthNumberServices.ts), with no fields.
  */
 export const productEventNames = ['first_score_seen', 'checkin_completed', 'weekly_review_completed', 'focus_day_counted', 'reading_saved'] as const
 

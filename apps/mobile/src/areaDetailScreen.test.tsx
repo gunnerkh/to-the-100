@@ -37,6 +37,15 @@ const renderArea = async (pillar: PillarId, setup: CheckInSetup = {}) => {
 const settle = async (stateID: string) => screen.findByTestId(stateID)
 
 describe('Area detail: Not added (S3, test 5)', () => {
+  it('Health numbers: "Add a reading" opens blood pressure entry, and each row opens its own number (health-numbers 3)', async () => {
+    const { onOpen } = await renderArea('healthNumbers')
+    await settle('area.detail.state.notAdded')
+    await fireEvent.press(screen.getByTestId('area.detail.nextStep.addReading'))
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'bloodPressure' })
+    await fireEvent.press(screen.getByTestId('area.detail.readingAdd.cholesterol'))
+    expect(onOpen).toHaveBeenLastCalledWith({ to: 'healthNumberEntry', number: 'cholesterol' })
+  })
+
   it('Purpose never answered: how to add it, the weight and the not-counted line, no 0 anywhere', async () => {
     const { onOpen } = await renderArea('purpose')
     await settle('area.detail.state.notAdded')
