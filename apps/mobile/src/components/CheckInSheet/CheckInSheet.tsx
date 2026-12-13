@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scoringConfigV1 } from '@tothe100/core-scoring'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
-import { useCheckIn, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
+import { useCheckIn, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
-import { Toast } from '../HomeScreen'
+import { localeFor, Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CatchUpCard } from '../WeeklyReviewScreen'
 
@@ -22,8 +22,9 @@ export type CheckInSheetProps = {
   focusFoodRequest?: number
 }
 
-const formatDay = (language: string, day: string) =>
-  new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+// `locale` comes from localeFor (language plus the phone's region), as on Home and the weekly review (RF-103).
+const formatDay = (locale: string, day: string) =>
+  new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
 
 const focusOn = (ref: RefObject<ViewInstance | null>) => {
   const node = ref.current ? findNodeHandle(ref.current) : null
@@ -57,6 +58,8 @@ export const CheckInSheet = (props: CheckInSheetProps) => {
 
 const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodRequest = 0 }: CheckInSheetProps) => {
   const { t, i18n } = useTranslation()
+  const { services } = useOnboarding()
+  const locale = localeFor(i18n.language, services.region)
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const checkIn = useCheckIn()
@@ -144,7 +147,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         checkIn.answer(planned.day, patch)
       },
       onFinished: () => moveOn(index),
-      dayTag: planned.isYesterday ? t('checkIn.dayTag.yesterday', { date: formatDay(i18n.language, planned.day) }) : undefined,
+      dayTag: planned.isYesterday ? t('checkIn.dayTag.yesterday', { date: formatDay(locale, planned.day) }) : undefined,
       onLayout: (event) => {
         cardTops.current[index] = event.nativeEvent.layout.y
         if (index === foodIndex) showFoodCard()
@@ -183,7 +186,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
         />
         <View style={styles.titles}>
           <AppText variant="title">{t('checkIn.sheet.title')}</AppText>
-          <AppText variant="secondary">{formatDay(i18n.language, plan.checkInDay)}</AppText>
+          <AppText variant="secondary">{formatDay(locale, plan.checkInDay)}</AppText>
           {editHint ? <AppText variant="secondary">{editHint}</AppText> : null}
         </View>
       </View>
