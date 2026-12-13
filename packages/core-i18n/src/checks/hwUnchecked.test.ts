@@ -89,6 +89,24 @@ describe('how a marker maps to its key', () => {
     expect(reading.markedKeys).toEqual([])
   })
 
+  // Gunduz's review of #333: #331's intro prose above `healthNumbers:` mentioned the token mid-sentence and marked a
+  // whole group. A mention is not a marker: it is stray, so the check fails and the prose gets reworded.
+  it('a prose mention of the token inside a key\'s leading comment is stray, not a mark', () => {
+    const source = [
+      'export const az = {',
+      '  // F7 drafts: these lines stay HW-UNCHECKED until the physician signs.',
+      '  healthNumbers: {',
+      "    step: 'Addım',",
+      '  },',
+      '  /* HW-UNCHECKED: block comment form. */',
+      "  b: 'y',",
+      '}',
+    ].join('\n')
+    const reading = readHwUncheckedMarkers(source)
+    expect(reading.markedKeys).toEqual(['b'])
+    expect(reading.strayMarkerLines).toEqual([2])
+  })
+
   it('a marker inside a string value is stray, not a mark', () => {
     const reading = readHwUncheckedMarkers("export const az = {\n  a: 'HW-UNCHECKED',\n}")
     expect(reading.strayMarkerLines).toEqual([2])

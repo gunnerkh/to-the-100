@@ -2,7 +2,7 @@ import ts from 'typescript'
 
 // Test-only reader for `HW-UNCHECKED` comments in az.ts and ja.ts (never exported from the package, never shipped).
 //
-// How a comment maps to a key: the marker sits in the comment line(s) directly above a key, in that key's leading
+// How a comment maps to a key: the marker starts a comment line directly above a key, in that key's leading
 // comments. Above a string key it marks that key; above a group (`focusDetail: {`) it marks every key inside it.
 // A marker anywhere else (on the same line after a value, inside a string, after the last key of a group) is "stray":
 // the check fails on it, so a marker can never be silently ignored.
@@ -36,8 +36,18 @@ const markerPositionsIn = (text: string, from = 0, to = text.length): number[] =
   return found
 }
 
+// The marker counts only when it starts a comment line (`// HW-UNCHECKED ...`, `/* HW-UNCHECKED`, ` * HW-UNCHECKED`).
+// A mention later in a line ("these lines stay HW-UNCHECKED until ...") is prose, so it stays stray and fails the check.
+const markerLinePattern = /^\s*(\/\/|\/\*+|\*)\s*HW-UNCHECKED\b/
+
+const lineStartMarkersIn = (text: string, from: number, to: number): number[] => {
+  const lines = text.slice(from, to).split('\n')
+  const lineStarts = lines.map((_, index) => from + lines.slice(0, index).reduce((length, line) => length + line.length + 1, 0))
+  return lines.flatMap((line, index) => (markerLinePattern.test(line) ? [(lineStarts[index] ?? from) + line.indexOf(hwUncheckedMarker)] : []))
+}
+
 const markersAbove = (property: ts.ObjectLiteralElementLike, text: string): number[] =>
-  (ts.getLeadingCommentRanges(text, property.pos) ?? []).flatMap((range) => markerPositionsIn(text, range.pos, range.end))
+  (ts.getLeadingCommentRanges(text, property.pos) ?? []).flatMap((range) => lineStartMarkersIn(text, range.pos, range.end))
 
 const leavesUnder = (value: ts.Expression, path: string, file: ts.SourceFile): string[] => {
   const inner = unwrap(value)

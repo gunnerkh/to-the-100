@@ -17,5 +17,5 @@ export const healthWordingReleaseProblem = (
   const pending = (['az', 'ja'] as const).filter((language) => keys[language].length > 0)
   if (pending.length === 0) return null
   const named = pending.map((language) => `${language}: ${keys[language].join(', ')}`).join('; ')
-  return `Health wording not checked by Dr. Fatima (HW-UNCHECKED, healthWordingUncheckedKeys in @tothe100/core-i18n) ${named}. A ${variant} build needs her check first.`
+  return `Strings not yet checked for health wording (HW-UNCHECKED, healthWordingUncheckedKeys in @tothe100/core-i18n) ${named}. A ${variant} build needs the health-wording check first.`
 }

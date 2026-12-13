@@ -553,6 +553,6 @@ describe('unchecked health wording (#331)', () => {
   it('the refusal names the language and the keys', () => {
     const refusal = healthWordingReleaseProblem('preview', { az: ['focusDetail.alcoholCaution', 'healthNumbers.safety.urgent'], ja: ['healthNumbers.step'] })
     expect(refusal).toMatch(/az: focusDetail\.alcoholCaution, healthNumbers\.safety\.urgent; ja: healthNumbers\.step\./)
-    expect(refusal).toMatch(/A preview build needs her check first\./)
+    expect(refusal).toMatch(/A preview build needs the health-wording check first\./)
   })
 })
