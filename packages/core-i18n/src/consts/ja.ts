@@ -1693,10 +1693,12 @@ export const ja: TranslationResource = {
     // account, so you can also use it on another phone"), the same line en.ts now has (this PR).
     // Row = `signOutRow`'s form and the screen title `onboarding.signIn.title`. 「アカウントに保存」 as `signOut.checking`,
     // not 「バックアップ」 (that is our 30-day backups in `deleteAccount`). `unavailable` opens as
-    // `onboarding.signIn.unavailable`. Waiting for Dr. Fatima's JA check and native review.
+    // `onboarding.signIn.unavailable`. Dr. Fatima checked 13 Dec: approved, JA row 2 changed. `body` is her text, in the
+    // purpose form like EN and AZ: the old 「ログインすると、…保存され」 promised a result that isn't true with the
+    // health-data consent off (RF-89 `unsynced.heldLine`). Native review still to come (batch 10).
     signInRow: 'ログイン',
     signIn: {
-      body: 'ログインすると、情報がアカウントに保存され、別のスマートフォンでも使えるようになります。',
+      body: '情報をアカウントに保存して、別のスマートフォンでも使えるようにするには、ログインしてください。',
       unavailable: 'ログインはまだご利用いただけません。情報は、このスマートフォンにそのまま残ります。',
     },
     signOut: {
@@ -1732,7 +1734,8 @@ export const ja: TranslationResource = {
     // for word: 「もう一度試す」 (`unsynced.retry`), 「健康情報を削除する」 (`deleteHealth.row`, G102; kept on one line).
     // 「コピー」 = the server's copy (not 「控え」, the person's own export); 「入れ直す」 = reinstall. Second sentence =
     // `unsynced.body`. Scrolls at 200%.
-    // HEALTH-ADJACENT (deletion, LEGAL until counsel): waiting for Dr. Fatima's JA check, then native and legal review.
+    // HEALTH-ADJACENT (deletion, LEGAL until counsel). Dr. Fatima checked 13 Dec: approved, JA row 2 changed (rows
+    // 4-5 approved as written). Still needs native and legal review.
     erasePending: {
       title: '健康情報が、まだアカウントに残っています',
       body:

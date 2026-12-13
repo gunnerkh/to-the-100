@@ -1696,8 +1696,8 @@ export const az: TranslationResource = {
     // other-screens section 7 (#271, Dr. Fatima approved). `signIn.body` follows the CHANGED English there ("…to your
     // account, so you can also use it on another phone"), the same line en.ts now has (this PR).
     // Row = the screen title `onboarding.signIn.title`. "Saxlamaq" as `signOut.checking`, not "ehtiyat nüsxə" (that is
-    // our 30-day backups in `deleteAccount`). `unavailable` opens as `onboarding.signIn.unavailable`. Waiting for
-    // Dr. Fatima's AZ check and native review.
+    // our 30-day backups in `deleteAccount`). `unavailable` opens as `onboarding.signIn.unavailable`. Dr. Fatima
+    // checked 13 Dec: approved, JA row 2 changed (AZ rows 1-3 approved as written). Native review still to come.
     signInRow: 'Daxil olun',
     signIn: {
       body: 'Məlumatlarınızı hesabınızda saxlamaq və onlardan başqa telefonda da istifadə etmək üçün daxil olun.',
@@ -1735,7 +1735,9 @@ export const az: TranslationResource = {
     // Dr. Fatima's English (#261), confirmed by Halimat (other-screens section 7). Button names match the buttons word
     // for word: “Yenidən cəhd edin” (`unsynced.retry`), “Sağlamlıq məlumatlarınızı silin” (`deleteHealth.row`, G102).
     // "nüsxə" = the server's copy; "yenidən quraşdırmaq" = reinstall. Second sentence = `unsynced.body`. Scrolls at 200%.
-    // HEALTH-ADJACENT (deletion, LEGAL until counsel): waiting for Dr. Fatima's AZ check, then native and legal review.
+    // HEALTH-ADJACENT (deletion, LEGAL until counsel). Dr. Fatima checked 13 Dec: approved, JA row 2 changed (AZ rows
+    // 4-5 approved as written; her optional clarity note on "onların nüsxəsi" is a batch 10 question for the native
+    // reviewer, not applied). Still needs native and legal review.
     erasePending: {
       title: 'Sağlamlıq məlumatlarınız hələ də hesabınızdadır',
       body:
