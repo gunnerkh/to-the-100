@@ -156,7 +156,7 @@ Kept, and why it passes (HW, NR):
 
 Conditions:
 1. **The physician advisor still confirms this wording and the condition (advisor-brief D4) before beta.** I signed the team's English so the build and the translations can move. It does not stand in for the physician. If the physician changes the English, it comes back to me, and Seima redoes AZ/JA.
-2. **Seima may now translate this line** (batch 9 row 1). Glossary G16 applies ("spirtli içki" / 「お酒」). The AZ/JA must keep both "stopping or cutting down" and "suddenly". In JA, avoid 断酒 or any treatment word. I check AZ/JA with back-translations before they go to the native reviewers.
+2. **Seima may now translate this line** (batch 9 row 1). Glossary G16 applies ("spirtli içki" / 「お酒」). The AZ/JA must keep both "stopping or cutting down" and "suddenly". In JA, avoid 断酒 or any treatment word. I check AZ/JA with back-translations before they go to the native reviewers. **Done 14 Dec 2026 (#325; [rulings 14 Dec, 3](rulings-2026-12-14.md#3-rf-14-azja-of-the-d4-alcohol-safety-note)):** they may go to the native reviewers (batch 12). JA keeps 「医師に相談してください」, the one exception to G61 (glossary G61 note).
 3. **Follow-ups for others:** Sulaman puts the English into `en.ts` and updates the two tests that compare the full text (`focusDetail.test.tsx`, `areaDetailScreen.test.tsx`). Malik updates MT-FOC-03 step 2 in `docs/qa/manual-test-cases.md` (it quotes the old text). Seima updates the English column of batch 9 row 1. The AZ/JA strings in the app stay marked `HW-UNCHECKED` until my AZ/JA check.
 
 Sources: NHS, "Alcohol support" (it can be dangerous to stop drinking suddenly if you are physically dependent), https://www.nhs.uk/live-well/alcohol-advice/alcohol-support/; NHS, "Alcohol misuse" (get medical help before you stop or cut down if you have withdrawal symptoms), https://www.nhs.uk/conditions/alcohol-misuse/; NICE CG100 and CG115 **(verify edition)**. **(physician)** confirms.
@@ -171,5 +171,5 @@ Sources: NHS, "Alcohol support" (it can be dangerous to stop drinking suddenly i
 | 4 | Advisor confirms "Back to my log" returning to the voice text (not a confirm sheet) is right for the person | Mental-health advisor **(advisor)** |
 | 5 | Need-help 4.3 item 3 and 4.4 updated for voice and onboarding | Halimat |
 | 6 | Alcohol: filter `alcohol.oneMoreFreeDay` for the daily-drinking group; the note on focus detail and in area detail (5.4) | Sulaman, Halimat (spec line) |
-| 7 | Alcohol note wording and the 6-7-day condition confirmed. Team English signed with changes on 12 Dec 2026 (5.5); physician confirmation still open (D4) | Mental-health advisor and physician **(advisor)** |
+| 7 | Alcohol note wording and the 6-7-day condition confirmed. Team English signed with changes on 12 Dec 2026 (5.5); AZ/JA checked by Dr. Fatima 14 Dec 2026 (#325), native review next; physician confirmation still open (D4) | Mental-health advisor and physician **(advisor)** |
 | 8 | Optional: walk ideas before the 7,000-step idea for low step totals (5.3) | Halimat |
