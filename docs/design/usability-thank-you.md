@@ -85,7 +85,7 @@ Rough timing (Japan is mostly closed 29 Dec to 3 Jan; Azerbaijan 31 Dec to 2 Jan
 - Demo values are plausible and unremarkable, for example blood pressure 128/82 "measured recently" with the demo user's own answer about the target range from their doctor, steps around 6,000 to 7,000, and a WHO-5 mood score in the middle. No values that look extreme. The app shows no ranges, no high/low labels and no alerts.
 - Moderator line: "These numbers belong to a made-up person. The app doesn't say whether numbers are good or bad; that is for your own doctor."
 - If a participant mentions their own health, the moderator doesn't follow it up or note it.
-- The actual demo values go to Dr. Fatima before the test build is frozen.
+- The actual demo values go to Dr. Fatima by Mon 11 Jan (test build frozen Tue 12 Jan).
 
 ### Need help task
 
@@ -108,15 +108,15 @@ It also says that one task shows a support screen and can be skipped. Never use 
 | Founder | Approves this page; buys and sends vouchers; keeps the contact list; decides open questions 1 and 2 |
 | Halimat | Screener questions, session script, picking participants by the mix, writing up findings |
 | Seima | Recruiting post, sign-up form text and info sheet in EN, AZ and JA |
-| Dr. Fatima | Checks the info sheet (and Seima's translations) and the actual demo-profile values, before the test build is frozen, for wellness wording |
+| Dr. Fatima | Checks the recruiting post (by Fri 18 Dec), the info sheet and Seima's translations, and the demo-profile values (by Mon 11 Jan), for wellness wording |
 | Malik | Joins the large-text sessions to log truncation bugs |
 | Kataoka | Tracks dates in status; adds the decision to the log once approved |
 
 ## 7. Open questions
 
-1. **Founder:** AZN 30 (same value everywhere, simplest) or AZN 20 (closer to local pay)? I recommend AZN 30: one rule is easier to explain and fair to everyone. Dr. Fatima agrees AZN 30 is not coercive.
-2. **Founder:** who runs the AZ and JA sessions? I suggest the paid native reviewers, about 3 hours each (5-6 sessions of 15 minutes plus set-up). That is extra paid time on top of decision 33.
+1. **Founder, by Fri 18 Dec:** AZN 30 (same value everywhere, simplest) or AZN 20 (closer to local pay)? I recommend AZN 30: one rule is easier to explain and fair to everyone. Dr. Fatima agrees AZN 30 is not coercive.
+2. **Founder:** who runs the AZ and JA sessions? I suggest the paid native reviewers, about 3 hours each (5-6 sessions of 15 minutes plus set-up). That is about 6 paid hours in total (3 AZ, 3 JA) on top of decision 33's weekly hours, at the reviewers' agreed rate. **Founder decides by Fri 18 Dec**, together with this page.
 3. **Seima:** the recruiting post and info sheet in three languages, ready by Mon 21 Dec.
-4. **Dr. Fatima:** answered 14 Dec (applied in section 5). Still open: she checks the actual demo values before the test build is frozen, and Seima's AZ and JA info sheets.
-5. **Founder:** the back-up channels add site fees of about EUR 60 at most (up to 6 people). Approve them now as part of the cap (EUR 360 then), or decide on 8 Jan if sign-ups are short?
-6. **Lawyer (founder to arrange):** does Azerbaijan's local-storage rule ([compliance.md](../compliance/compliance.md) line 69) apply to about 6 contacts held by the founder? And what notice does Japan's APPI need for contact data held outside Japan?
+4. **Dr. Fatima:** answered 14 Dec (applied in section 5). Still open: she checks the recruiting post by Fri 18 Dec, the actual demo values by Mon 11 Jan (test build frozen Tue 12 Jan), and Seima's AZ and JA info sheets.
+5. **Founder, Fri 8 Jan:** if any language has fewer than 6 sign-ups, approve back-up channel fees of about EUR 60 at most (up to 6 people). Not part of this approval; the cap stays EUR 300.
+6. **Lawyer (founder asks by Fri 18 Dec; answer by Mon 4 Jan, before participants are picked):** does Azerbaijan's local-storage rule ([compliance.md](../compliance/compliance.md) line 69) apply to about 6 contacts held by the founder? And what notice does Japan's APPI need for contact data held outside Japan? Until the answer, AZ contacts stay only in the sign-up form tool and nowhere else.
