@@ -1778,7 +1778,7 @@ export const ja: TranslationResource = {
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
   // NEEDS NATIVE REVIEW, every line. Dr. Fatima checked the HW lines on 14 Dec (#331); the confirm sheet and safety
-  // lines stay HW-UNCHECKED until the physician signs the English (back-translations in
+  // lines stay marked unchecked until the physician signs the English (back-translations in
   // docs/localisation/native-review-batch-13.md). No 「正常」「高い」「低い」「目標」 (G60), no 最高/最低血圧 and no
   // 悪玉/善玉 (both judge the number). 「上の血圧」「下の血圧」 for the two numbers; 「数値」 = a reading (G13 note).
   // "HbA1c", "LDL", "non-HDL" in Latin letters, as Japanese reports print them (design 9).
@@ -1835,8 +1835,11 @@ export const ja: TranslationResource = {
       // Back-translations: "Please check this reading" · "The number you entered is {value} {unit}. Is it right?" ·
       // "Yes, save" · "Change".
       confirmTitle: 'この数値を確認してください',
+      // HW-UNCHECKED (F7): batch 13 rows 23-26; waits for the physician.
       confirmBody: '入力した数値は{value} {unit}です。合っていますか？',
+      // HW-UNCHECKED (F7): batch 13 rows 23-26; waits for the physician.
       confirmYes: 'はい、保存する',
+      // HW-UNCHECKED (F7): batch 13 rows 23-26; waits for the physician.
       confirmChange: '変更する',
     },
     // HW-UNCHECKED (F7): DRAFT, batch 13 rows 27-30, safety lines; wait for the physician (ruling 11, open item 1).

@@ -1779,7 +1779,7 @@ export const az: TranslationResource = {
   },
   // F7 part 1: Seima's batch 13 drafts (14 Dec 2026) of Dr. Fatima's signed English (health-numbers ruling 8 and 11).
   // NEEDS NATIVE REVIEW, every line. Dr. Fatima checked the HW lines on 14 Dec (#331); the confirm sheet and safety
-  // lines stay HW-UNCHECKED until the physician signs the English (back-translations in
+  // lines stay marked unchecked until the physician signs the English (back-translations in
   // docs/localisation/native-review-batch-13.md). No "norma", "hədəf", "yüksək", "aşağı" (G60); "üst/alt rəqəm" for the
   // two blood pressure numbers, because "aşağı təzyiq" also means low blood pressure. "Nəticə" = a reading (G13 note).
   // No ending on any placeholder: "{number} nəticəsinə", "{unit} vahidinə", "{emergencyNumber} nömrəsinə".
@@ -1836,8 +1836,11 @@ export const az: TranslationResource = {
       // Back-translations: "Check this reading" · "The reading you wrote: {value} {unit}. Is it right?" · "Yes, save
       // it" · "Change it".
       confirmTitle: 'Bu nəticəni yoxlayın',
+      // HW-UNCHECKED (F7): batch 13 rows 23-26; waits for the physician.
       confirmBody: 'Yazdığınız nəticə: {value} {unit}. Düzdürmü?',
+      // HW-UNCHECKED (F7): batch 13 rows 23-26; waits for the physician.
       confirmYes: 'Bəli, yadda saxlayın',
+      // HW-UNCHECKED (F7): batch 13 rows 23-26; waits for the physician.
       confirmChange: 'Dəyişin',
     },
     // HW-UNCHECKED (F7): DRAFT, batch 13 rows 27-30, safety lines; wait for the physician (ruling 11, open item 1).
