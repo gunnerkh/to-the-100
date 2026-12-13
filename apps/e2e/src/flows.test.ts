@@ -3,7 +3,19 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createI18n, supportedLanguages } from '@tothe100/core-i18n'
 import { describe, expect, it } from 'vitest'
-import { appId, extractSubflowFiles, extractTestIds, isRunnableByDefault, knownTags, listFlows, listSubflows, stillPendingFlows } from './flows'
+import {
+  appId,
+  extractSubflowFiles,
+  extractTestIds,
+  isRunnableByDefault,
+  knownTags,
+  listFlows,
+  listSubflows,
+  needsAiReading,
+  skipReasonFor,
+  stillPendingFlows,
+  textWithSubflows,
+} from './flows'
 import { isValidTestId } from './testIds'
 
 // These checks run in `pnpm test` without Maestro or a simulator. They keep the flows consistent with the
@@ -83,6 +95,39 @@ describe('Maestro flows', () => {
       expect(flow.env.LANGUAGE, flow.name).toMatch(/^[a-z]{2}$/)
       expect(flow.env.LOCALE, flow.name).toMatch(/^[a-z]{2}_[A-Z]{2}$/)
     }
+  })
+})
+
+// Decision 80: the take-home release APK has no AI reading, so a release run must report these flows as SKIPPED
+// with the reason, not as failed (the 2c4e0e3 run failed 9 Snap flows on the missing Me row).
+describe('AI reading flows', () => {
+  const reachesAiConsent = (flow: (typeof flows)[number]) => textWithSubflows(flow.path, flow.text).some((text) => text.includes('ai-consent-agree.yaml'))
+
+  it.each(flows.map((flow) => [flow.name, flow] as const))('%s is tagged `ai` exactly when it agrees to AI reading', (_name, flow) => {
+    expect(needsAiReading(flow)).toBe(reachesAiConsent(flow))
+  })
+
+  it('include every Snap or say flow', () => {
+    for (const flow of flows.filter((candidate) => candidate.tags.includes('snap'))) expect(needsAiReading(flow), flow.name).toBe(true)
+  })
+
+  const release = { platform: 'android', hasDevServer: false, hasAiBackend: false } as const
+
+  it('are skipped in a release run, with decision 80 as the reason', () => {
+    expect(skipReasonFor({ tags: ['snap', 'ai'] }, release)).toMatch(/AI reading.*decision 80/)
+    expect(skipReasonFor({ tags: ['snap', 'largeText', 'ai'] }, { ...release, platform: 'ios' })).toMatch(/decision 80/)
+  })
+
+  it('run on a development build, or on a release build made with a backend', () => {
+    expect(skipReasonFor({ tags: ['snap', 'ai'] }, { ...release, hasDevServer: true })).toBeUndefined()
+    expect(skipReasonFor({ tags: ['snap', 'ai'] }, { ...release, hasAiBackend: true })).toBeUndefined()
+  })
+
+  it('keep the other skip reasons: seed needs --dev-server even with a backend, offline is Android only', () => {
+    expect(skipReasonFor({ tags: ['snap', 'seed', 'ai'] }, { ...release, hasAiBackend: true })).toMatch(/development build/)
+    expect(skipReasonFor({ tags: ['snap', 'offline', 'ai'] }, { platform: 'ios', hasDevServer: true, hasAiBackend: false })).toMatch(/Android only/)
+    expect(skipReasonFor({ tags: ['snap', 'offline', 'ai'] }, { ...release, hasDevServer: true })).toBeUndefined()
+    expect(skipReasonFor({ tags: ['checkIn'] }, release)).toBeUndefined()
   })
 })
 

@@ -55,9 +55,16 @@ env:
 - assertVisible:
     id: quit.setup.title
     text: 'When do you want to stop vaping\?'
+# Several IDs in this flow sit on plain views around their text (QuitDateScreen.tsx: pointsNote, chooseFirst;
+# QuitPlanScreen.tsx: support; PointsSection.tsx: area.detail.pointsFromQuit; Toast.tsx: quit.toast). Such a view
+# has no text of its own, and on Android its text is not its child in Maestro's tree (2c4e0e3 run), so each is
+# checked as the ID plus its text on its own.
 - assertVisible:
     id: quit.setup.pointsNote
+- assertVisible:
     text: 'Your Smoke-free points stay as they are until your quit date\. From the next day, they go up\.'
+    below:
+      id: quit.setup.option.anotherDay
 - assertVisible:
     id: quit.setup.option.today
     selected: false
@@ -68,6 +75,7 @@ env:
     id: quit.setup.confirm
 - assertVisible:
     id: quit.setup.chooseFirst
+- assertVisible:
     text: 'Choose a day first\.'
 - assertVisible:
     id: quit.setup
@@ -77,6 +85,7 @@ env:
     id: quit.setup.confirm
 - assertVisible:
     id: quit.toast
+- assertVisible:
     text: 'Your quit plan is set\.'
 
 # Ahead (ruling test 13): 3 of 13, level Quit plan, the vaper line.
@@ -98,6 +107,7 @@ env:
       id: area.detail.pointsFromQuit
 - assertVisible:
     id: area.detail.pointsFromQuit
+- assertVisible:
     text: 'Your Smoke-free points stay as they are until your quit date\. From the next day, they go up\.'
 - runFlow: subflows/assert-no-smoker-days.yaml
 - takeScreenshot: quitplan-vaper-ahead-${LANGUAGE}
@@ -128,6 +138,7 @@ env:
       id: quit.screen.support
 - assertVisible:
     id: quit.screen.support
+- assertVisible:
     text: 'For help with quitting, including nicotine replacement, talk to a pharmacist or your doctor\.'
 # Decision 62: no buddy prompt on the plan, ever.
 - assertNotVisible:
@@ -157,6 +168,7 @@ env:
     id: quit.setup.confirm
 - assertVisible:
     id: quit.toast
+- assertVisible:
     text: 'Quit date changed\.'
 - extendedWaitUntil:
     visible:
@@ -190,9 +202,15 @@ env:
       id: area.detail.pointsFromQuit
 - assertVisible:
     id: area.detail.pointsFromQuit
+- assertVisible:
     text: 'Your Smoke-free points go up on day 2 of your quit plan, from .+\.'
 - runFlow: subflows/assert-no-smoker-days.yaml
 - takeScreenshot: quitplan-vaper-day1-${LANGUAGE}
+# The back button is in area detail's scroll view, above what was just scrolled to.
+- scrollUntilVisible:
+    element:
+      id: area.back
+    direction: UP
 - tapOn:
     id: area.back
 - extendedWaitUntil:
@@ -247,6 +265,7 @@ env:
     id: quit.stop.confirm
 - assertVisible:
     id: quit.toast
+- assertVisible:
     text: 'Quit plan stopped\.'
 - extendedWaitUntil:
     visible:

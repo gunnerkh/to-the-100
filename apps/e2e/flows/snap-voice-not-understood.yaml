@@ -9,6 +9,7 @@ appId: com.tothe100.app
 name: Snap or say - voice not understood, try again, type it
 tags:
   - snap
+  - ai
 env:
   LANGUAGE: en
   LOCALE: en_GB
