@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { checkInDayFor, isMorningWindow } from './checkInDay'
 import {
   automaticFocusDays,
   countedFocusDays,
@@ -169,9 +170,9 @@ describe('"Done today" (K6): today, and yesterday until 12:00', () => {
 })
 
 describe('Undo (K6): a tap can be undone the same check-in day', () => {
-  it('offers Undo for a day tapped today, also when the tap marked yesterday', () => {
+  it('offers Undo for a day tapped today, also when the tap marked yesterday (in the morning)', () => {
     const days = [row('2026-12-03', { markedOn: '2026-12-03' }), row('2026-12-02', { markedOn: '2026-12-03' })]
-    expect(undoableFocusDays(week, days, afternoon('2026-12-03'))).toEqual(['2026-12-02', '2026-12-03'])
+    expect(undoableFocusDays(week, days, morning('2026-12-03'))).toEqual(['2026-12-02', '2026-12-03'])
   })
 
   it('no Undo the next check-in day', () => {
@@ -206,6 +207,31 @@ describe('Undo (K6): a tap can be undone the same check-in day', () => {
     expect(toUndo).toHaveLength(1)
     expect(focusProgress(oneOff, [])).toEqual({ done: 0, target: 1, reached: false })
     expect(markableFocusDays(oneOff, [], afternoon('2026-12-03'))).toEqual(['2026-12-03'])
+  })
+})
+
+describe("Undo for yesterday ends at 12:00 (T-SP1, focus-detail 13.1 and case 8)", () => {
+  // "Done yesterday" tapped at 10:00 on Thursday 3 December marks Wednesday 2 December, made on the 3rd.
+  const doneYesterdayAt10 = [row('2026-12-02', { markedOn: '2026-12-03' })]
+  const clockAt = (hour: number, minute: number): FocusClock => {
+    const now = new Date(2026, 11, 3, hour, minute)
+    return { today: checkInDayFor(now), inMorningWindow: isMorningWindow(now) }
+  }
+
+  it('at 11:59 Undo is still offered for yesterday', () => {
+    expect(undoableFocusDays(week, doneYesterdayAt10, clockAt(11, 59))).toEqual(['2026-12-02'])
+    expect(focusDaysToUndo(week, doneYesterdayAt10, '2026-12-02', clockAt(11, 59))).toEqual(doneYesterdayAt10)
+  })
+
+  it('at 12:00 no Undo for yesterday, and nothing to delete', () => {
+    expect(undoableFocusDays(week, doneYesterdayAt10, clockAt(12, 0))).toEqual([])
+    expect(focusDaysToUndo(week, doneYesterdayAt10, '2026-12-02', clockAt(12, 0))).toEqual([])
+    expect(countedFocusDays(week, doneYesterdayAt10)).toEqual(['2026-12-02'])
+  })
+
+  it("at 12:00 a tap on today keeps its Undo until the check-in day ends", () => {
+    const doneTodayAt10 = [row('2026-12-03', { markedOn: '2026-12-03' })]
+    expect(undoableFocusDays(week, doneTodayAt10, clockAt(12, 0))).toEqual(['2026-12-03'])
   })
 })
 
