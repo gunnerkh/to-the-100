@@ -1340,8 +1340,9 @@ export const en = {
       pickedTimeLabel: 'Check-in time',
       reviewDay: 'Which day for your weekly review?',
       lockApp: 'Lock the app with Face ID, fingerprint or PIN?',
+      // RF-10, T-RS7: Dr. Fatima's approved line. On review day two reminders can come, so no number is promised.
       notificationsPrimer:
-        'At most 1 gentle reminder a day. The text stays neutral, with nothing personal on your lock screen.',
+        'Only the reminders you choose. The text stays neutral, with nothing personal on your lock screen.',
     },
     save: {
       title: 'Save your score',
@@ -1350,7 +1351,10 @@ export const en = {
       apple: 'Continue with Apple',
       google: 'Continue with Google',
       email: 'Continue with email',
+      // Every market except Azerbaijan (RF-09, T-RS8). Chosen by market, not by app language: consts/onboarding.ts.
       storageNote: 'Your data is stored in the EU and encrypted.',
+      // RF-09: the Azerbaijan market (ruling 2.2, signed by Dr. Fatima). No place named until counsel answers (decision 30).
+      storageNoteAz: 'Your data is encrypted.',
       // new: finishing onboarding could not be stored
       finishError: "We couldn't finish saving. Your answers are still on this phone. Try again.",
     },

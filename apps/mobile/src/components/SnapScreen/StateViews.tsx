@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Image, Platform, StyleSheet, TextInput, View } from 'react-native'
 import type { AiLimitKind, AiPlan } from '../../aiExtractClient'
@@ -27,6 +27,8 @@ export const CheckingView = ({ onClose }: { onClose: () => void }) => {
 
 export type VoiceInputViewProps = {
   initialText: string
+  // Where focus goes back to when the automatic Need help sheet closes (RF-88): the field the person was writing in.
+  fieldRef?: Ref<ComponentRef<typeof TextInput>>
   onRead: (text: string) => void
   onBack: () => void
   onClose: () => void
@@ -34,7 +36,7 @@ export type VoiceInputViewProps = {
 
 // "Say it". The words are spoken into the phone's own keyboard microphone, so speech is turned into text on the
 // phone and only the text is sent (architecture 7.2). The live transcript is the field itself.
-export const VoiceInputView = ({ initialText, onRead, onBack, onClose }: VoiceInputViewProps) => {
+export const VoiceInputView = ({ initialText, fieldRef, onRead, onBack, onClose }: VoiceInputViewProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const [text, setText] = useState(initialText)
@@ -65,6 +67,7 @@ export const VoiceInputView = ({ initialText, onRead, onBack, onClose }: VoiceIn
       <View style={styles.field}>
         <AppText>{t('snap.voice.fieldLabel')}</AppText>
         <TextInput
+          ref={fieldRef}
           accessibilityLabel={t('snap.voice.fieldLabel')}
           accessibilityHint={t('snap.voice.hint')}
           testID="snap.voice.field"

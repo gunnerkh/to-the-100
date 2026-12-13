@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from 'react'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { maxFontSizeMultiplier, minTapTarget, primaryButtonHeight, radius, spacing, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -43,11 +44,17 @@ export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibility
   )
 }
 
+export type SecondaryButtonProps = ButtonProps & {
+  // Lets a screen move screen-reader focus back to this button.
+  ref?: Ref<ComponentRef<typeof Pressable>>
+}
+
 // Outline style, same height as the primary button.
-export const SecondaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, testID }: ButtonProps) => {
+export const SecondaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, testID, ref }: SecondaryButtonProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
