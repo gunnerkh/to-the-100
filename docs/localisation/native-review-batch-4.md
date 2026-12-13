@@ -20,6 +20,19 @@ The English is final: Halimat wrote it and Dr. Fatima signed it off. The Azerbai
 
 ---
 
+## 0. Re-check against the files, 14 Dec 2026 (Seima): current
+
+I compared all 98 rows with `en.ts`, `az.ts`, `ja.ts` on `main` (after #171) and with the glossary (v1.10, including G109-G114 added after this batch).
+
+- **English:** unchanged for all 98 rows. Rows 93, 94 and 98 stay superseded by batch 5 (section 7 note).
+- **AZ / JA:** the "AZ now" / "JA now" columns match the files word for word. The only "Proposed fix" values (rows 72, 74, 85: AZ «…») are not applied, by design: they wait for the AZ reviewer's answer to Q7 (glossary G109).
+- **Glossary:** no clash with G109-G114. "reminders" is "xatırlatmalar" / 「お知らせ」 (G112) in rows 18 and 51; JA 「取り消せません」 for "can't be undone" is what G114 keeps for the delete flows. One label to read correctly: row 49 cites "G92" for 「ログイン」; that is batch 3's proposed sign-in term, not glossary G92 ("lab report"). Batch 3 section 0 item 4 renumbers it.
+- **Newer keys next to these rows, in no batch:** the RF-08 signed-in health-delete lines `me.privacy.deleteHealth.introSignedIn`, `confirmBodySignedIn` and `doneServerPending` (Dr. Fatima's English, #233; AZ/JA by Seima, 6 Dec; HW, LEGAL, signed-in builds only). They need their own rows (and her AZ/JA check) before signed-in builds leave the team. `healthOff.aiLine` is in batch 11; `deleteHealth.exportLine` in batch 6; the receipt states in batch 7.
+
+**Ready to send** as far as the text goes. The register's rule still applies: rows 1, 5, 7-13, 21 and 91-97 are HW, and there is no written AZ/JA check by Dr. Fatima for this batch yet.
+
+---
+
 ## 1. Brief for the reviewers
 
 The brief in [batch 1, section 1](native-review-batch-1.md#1-brief-for-the-reviewers) still applies (users aged about 40 to 80, register Siz and です/ます, glossary, the no-suffix rule for names, placeholders and brands, how to send comments back). New in this batch:
