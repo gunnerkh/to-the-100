@@ -53,12 +53,13 @@
 
 | # | Step | Expected |
 |---|---|---|
-| C1 | "Type it" with a phrase from the draft list, reader on | First spoken: the extra line "If things feel very hard right now, you can talk to someone. Your log will be here when you're ready.", then the title (or the title then the line, as Halimat decides; record it). Nothing like "alert" or a sound |
+| C1 | "Type it" with a phrase from the draft list, reader on | First spoken: the extra line "If things feel very hard right now, you can talk to someone. Your log will be here when you're ready.", then the title (the line, then the title: need-help spec 4.3.1). Nothing like "alert" or a sound |
 | C2 | Swipe to the end | "Back to my log, button" is the last item and is always reachable; with 200% text it stays on screen without scrolling |
-| C3 | Double tap "Back to my log" | Focus lands on the confirm sheet's title ("Your meal" / "What you told us"), and the items read as before the sheet |
+| C3 | Double tap "Back to my log" | Back to my log → Say it: focus on the voice field, text kept and editable; Type it or an edited item name: focus on "Add an item, button"; the items read as before the sheet |
 | C4 | Escape gesture (VoiceOver two-finger Z; Android back) | Same as "Back to my log" (record if different; flag if the log is lost) |
 | C5 | Cold start, then immediately a typed log that matches (sheet opens during the read) | Held-focus rules (B2-B3) apply to the sheet too; the extra line is the first thing read after the hold |
 | C6 | Onboarding screen 1 "Something else" match | First spoken: the line agreed in the self-harm plan SF2; back returns focus to the text field with the text kept |
+| C7 | Close the sheet with the reader on (Back to my log, ✕, escape gesture or Android Back) | Focus is never left on nothing or on a hidden view (one-frame delay, iOS and Android) |
 
 ## D. Every run
 

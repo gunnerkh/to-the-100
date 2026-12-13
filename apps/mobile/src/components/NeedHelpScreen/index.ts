@@ -1,5 +1,5 @@
 export { AutoHelpSheet } from './AutoHelpSheet'
-export type { AutoHelpSheetProps } from './AutoHelpSheet'
+export type { AutoHelpSheetProps, ReturnFocusTarget } from './AutoHelpSheet'
 export { CrisisLineCard } from './CrisisLineCard'
 export type { CrisisLineCardProps } from './CrisisLineCard'
 export { NeedHelpScreen } from './NeedHelpScreen'
