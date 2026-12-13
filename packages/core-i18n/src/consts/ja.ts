@@ -657,7 +657,7 @@ export const ja: TranslationResource = {
     saveError: '保存できませんでした。もう一度お試しください。',
     loadError: '今週の目標を読み込めませんでした。もう一度お試しください。',
     nextSavedToast: '来週の目標：{action}',
-    // HW-UNCHECKED (RF-14): DRAFT, waiting for Dr. Fatima's JA check (batch 12 row 1). Seima, 14 Dec 2026, from her
+    // RF-14: HW checked by Dr. Fatima 14 Dec (#325); NEEDS NATIVE REVIEW (batch 12 row 1). Seima, 14 Dec 2026, from her
     // signed English (rulings 5.5, 12 Dec): "If you drink every day, talk to a doctor before stopping or cutting down
     // suddenly, even for a day." Back-translation: "If you are drinking alcohol every day, talk to a doctor before you
     // suddenly stop or cut down, even for just one day." G16 「お酒」; no 断酒 or treatment word; 「医師」 as G61. Then

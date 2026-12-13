@@ -655,7 +655,7 @@ export const az: TranslationResource = {
     saveError: 'Yadda saxlamaq alınmadı. Yenidən cəhd edin.',
     loadError: 'Həftənin hədəfini açmaq alınmadı. Yenidən cəhd edin.',
     nextSavedToast: 'Gələn həftənin hədəfi: {action}',
-    // HW-UNCHECKED (RF-14): DRAFT, waiting for Dr. Fatima's AZ check (batch 12 row 1). Seima, 14 Dec 2026, from her
+    // RF-14: HW checked by Dr. Fatima 14 Dec (#325); NEEDS NATIVE REVIEW (batch 12 row 1). Seima, 14 Dec 2026, from her
     // signed English (rulings 5.5, 12 Dec): "If you drink every day, talk to a doctor before stopping or cutting down
     // suddenly, even for a day." Back-translation: "If you drink alcoholic drinks every day, talk to a doctor before
     // you stop or cut down drinking suddenly, even if only for one day." G16 "spirtli içki"; "həkimlə" (a doctor), not
