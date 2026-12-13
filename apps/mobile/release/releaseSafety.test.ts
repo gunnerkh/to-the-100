@@ -12,6 +12,7 @@ import { notBuiltTargets } from '../src/notBuiltTarget'
 import { chooseAppAiClient } from '../src/supabaseAiExtractClient'
 import { appVariantFrom } from './appIdentity'
 import { deletionClaimReleaseProblem, g3Passed, isHostedBuild } from './deletionClaimGate'
+import { healthWordingReleaseProblem } from './healthWordingGate'
 import { notBuiltAllowedInReleaseBuilds, notBuiltReleaseProblem } from './notBuiltGate'
 import { selfHarmListReleaseProblem } from './selfHarmListGate'
 import { supportEmailReleaseProblem } from './supportEmailGate'
@@ -525,5 +526,33 @@ describe('untranslated strings (#320 review)', () => {
     const refusal = untranslatedReleaseProblem('production', { az: ['healthNumbers.nextField', 'common.done'], ja: ['healthNumbers.step'] })
     expect(refusal).toMatch(/az: healthNumbers\.nextField, common\.done; ja: healthNumbers\.step\./)
     expect(refusal).toMatch(/A production build needs Seima's reviewed translations first\./)
+  })
+})
+
+// Dr. Fatima's condition on #331 (14 Dec 2026): AZ and JA keys marked `HW-UNCHECKED` (`healthWordingUncheckedKeys`,
+// kept equal to the markers by core-i18n's hwUnchecked test). EAS runs this file with the profile's APP_VARIANT, so a
+// preview or production build fails here until her check clears every marker. Development builds are unaffected.
+describe('unchecked health wording (#331)', () => {
+  it('a preview or production build refuses while an AZ or JA key is marked HW-UNCHECKED', () => {
+    expect(healthWordingReleaseProblem(appVariantFrom(process.env.APP_VARIANT))).toBeNull()
+  })
+
+  it.each([
+    ['local', false],
+    ['development', false],
+    ['preview', true],
+    ['production', true],
+  ] as const)('a marked key, %s build: refused %s', (variant, isRefused) => {
+    expect(healthWordingReleaseProblem(variant, { az: [], ja: ['focusDetail.alcoholCaution'] }) !== null).toBe(isRefused)
+  })
+
+  it.each(['local', 'development', 'preview', 'production'] as const)('nothing marked, %s build: allowed', (variant) => {
+    expect(healthWordingReleaseProblem(variant, { az: [], ja: [] })).toBeNull()
+  })
+
+  it('the refusal names the language and the keys', () => {
+    const refusal = healthWordingReleaseProblem('preview', { az: ['focusDetail.alcoholCaution', 'healthNumbers.safety.urgent'], ja: ['healthNumbers.step'] })
+    expect(refusal).toMatch(/az: focusDetail\.alcoholCaution, healthNumbers\.safety\.urgent; ja: healthNumbers\.step\./)
+    expect(refusal).toMatch(/A preview build needs her check first\./)
   })
 })
