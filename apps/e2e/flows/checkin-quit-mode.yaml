@@ -61,9 +61,17 @@ env:
 - assertVisible:
     id: checkIn.smokeFree.answer.slipped
     selected: true
+# The line appears under the answers, below the fold at default text (2c4e0e3 run), so scroll to it. Its ID is on
+# a plain view (SmokeFreeCard.tsx); the text is a child without an ID, checked on its own.
+- scrollUntilVisible:
+    element:
+      id: checkIn.smokeFree.slipMessage
 - assertVisible:
     id: checkIn.smokeFree.slipMessage
-    text: "That's okay. Every smoke-free day still counts."
+- assertVisible:
+    text: 'That''s okay\. Every smoke-free day still counts\.'
+    below:
+      id: checkIn.smokeFree.answer.slipped
 - takeScreenshot: checkin-quit-slipped-${LANGUAGE}
 - runFlow:
     file: subflows/check-in-done.yaml

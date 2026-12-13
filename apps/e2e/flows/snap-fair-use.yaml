@@ -9,6 +9,7 @@ name: Snap or say - Plus fair-use sheet on the 31st read
 tags:
   - snap
   - seed
+  - ai
 env:
   LANGUAGE: en
   LOCALE: en_GB

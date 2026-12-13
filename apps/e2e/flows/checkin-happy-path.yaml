@@ -1,5 +1,6 @@
 # Daily check-in, main path (docs/design/daily-check-in.md, PRD F3): a drinker answers three cards (mood, drinks,
-# food) and taps Done. Expected: Done is shown but inactive until the first answer; "Need help?" is on the mood card
+# food) and taps Done. Expected: Done is never disabled, and tapped before any answer it keeps the sheet open with
+# "Answer any question to save it, or close to come back later."; "Need help?" is on the mood card
 # before any face is chosen; no smoke-free card outside quit mode; the whole check-in, from "Start check-in" to
 # Done, takes under 30 seconds; the sheet closes, the toast shows once and Home shows the check-in as done.
 # Card A (sleep confirm) shows because the simulator has no sleep data; it is left blank on purpose, so this is
@@ -35,9 +36,21 @@ env:
     visible:
       id: checkIn.sheet
     timeout: 5000
+# Done is never disabled (daily-check-in.md, Done rule 4; CheckInSheet.tsx): tapped with nothing answered, the
+# sheet stays open and the footer line says what to do.
 - assertVisible:
     id: checkIn.footer.done
-    enabled: false
+    enabled: true
+- tapOn:
+    id: checkIn.footer.done
+- assertVisible:
+    id: checkIn.sheet
+- assertVisible:
+    id: checkIn.footer.answeredCount
+- assertVisible:
+    text: 'Answer any question to save it, or close to come back later\.'
+    below:
+      id: checkIn.footer.done
 - assertVisible:
     id: checkIn.sleep
 
@@ -105,9 +118,9 @@ env:
     visible:
       id: home.toast.checkInDone
     timeout: 3000
+# The toast ID is on a plain view (HomeScreen/Toast.tsx); its text is a child without an ID, checked on its own.
 - assertVisible:
-    id: home.toast.checkInDone
-    text: "Check-in done. See you tomorrow."
+    text: 'Check-in done\. See you tomorrow\.'
 - assertNotVisible:
     id: checkIn.sheet
 - assertNotVisible:
