@@ -152,3 +152,5 @@ Participants are aged 40-70, at least 2 per language aged 60+, at least 2 on the
 | Label read-back: "What does Fiziki forma və güc / Sağlamlıq göstəriciləri cover?" (Azerbaijani only) | 4 of 5 match the meaning |
 
 Malik joins the large-text sessions to log truncation bugs. Dr. Fatima reviews the AUDIT-C and reveal wording before the sessions.
+
+**Thank-you, recruiting and privacy for the 18 Jan round:** [usability-thank-you.md](../usability-thank-you.md), **for the founder to approve** by Fri 18 Dec (decision 77). Proposal: about EUR 15 per person in a local digital voucher, at most 18 people, at most EUR 300 in total.
