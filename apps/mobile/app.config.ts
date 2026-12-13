@@ -81,7 +81,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // registered by the Expo module in the same package.
     'react-native-health-connect',
     // Snap or say: the system camera and photo picker. No microphone: voice is the keyboard's own dictation, so the
-    // words are turned into text on the phone (architecture 7.2). The usage text is translated in ./locales.
+    // app never records audio and only gets the text (architecture 7.2). The usage text is translated in ./locales.
     [
       'expo-image-picker',
       {

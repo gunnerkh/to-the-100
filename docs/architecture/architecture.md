@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2 |
-| Last updated | 10 December 2026, RF-97 (section 12 CI: new "Edge function tests" job with a pinned Deno). 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Last updated | 12 December 2026 (7.2, with the diagram and sections 3, 4, 15 and 16: the app never records or sends audio; cloud speech fallback not built, out of scope for Version 1). 10 December 2026, RF-97 (section 12 CI: new "Edge function tests" job with a pinned Deno). 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -24,7 +24,7 @@ flowchart LR
     DB[(Encrypted SQLite)]
     SC[core-scoring]
     HK[Apple Health / Health Connect]
-    OCR[On-device OCR and speech]
+    OCR[On-device OCR]
     NT[Local notifications]
   end
   subgraph EU backend
@@ -71,7 +71,7 @@ packages/
   platform-storage/        Encrypted SQLite, migrations, repositories
   platform-sync/           Sync record types, merge rules (delete wins), outbox; later the push/pull client
   platform-notifications/  Local scheduling and the 1-a-day budget
-  platform-capture/        Camera, on-device OCR, on-device speech-to-text
+  platform-capture/        Camera, on-device OCR (no speech: voice is the keyboard's dictation)
   platform-ui/             React Native UI kit (cards, chips, steppers, score ring)
   feature-onboarding/
   feature-check-in/
@@ -138,7 +138,7 @@ Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm 
 | Health data | iOS: `@kingstinct/react-native-healthkit`; Android: `react-native-health-connect` | Read-only in v1, except alcohol and State of Mind written back on iOS if the user agrees |
 | Camera and photos | expo-camera, expo-image-picker, expo-image-manipulator | Resize to about 1024 px and strip metadata before upload |
 | On-device OCR | Apple Vision / Google ML Kit text recognition | Lab reports: text extracted on the phone; only text is sent for structuring |
-| Speech-to-text | iOS Speech and Android SpeechRecognizer, on-device where the language supports it | Fallback to an EU cloud speech service if Azerbaijani on-device is unavailable (spike) |
+| Speech-to-text | None in the app: the phone keyboard's own dictation gives text; the app never records or sends audio | A cloud speech fallback is not built and out of scope for Version 1; building it needs a new safety review (SF1) and counsel sign-off |
 | Notifications | expo-notifications, local scheduling only | Neutral text; budget enforced in `platform-notifications` |
 | Purchases | RevenueCat (`react-native-purchases`) | Individual and family entitlements |
 | Auth | Supabase Auth: Apple, Google, email magic link | Session tokens in secure storage |
@@ -1058,7 +1058,7 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 5. The phone shows the confirm sheet; only the confirmed result is saved.
 
 ### 7.2 Voice
-1. Speech is transcribed on the phone where possible; otherwise audio goes to an EU speech-to-text service and is discarded after transcription.
+1. The person types or uses the phone keyboard's dictation. The app never records or sends audio (the keyboard's dictation may use its maker's servers (Apple, Google or another keyboard maker); that is outside the app). An EU cloud speech-to-text fallback is not built and out of scope for Version 1; building it needs a new safety review ([SF1](../compliance/self-harm-sheet-rulings-2026-12-04.md)) and counsel sign-off.
 2. The transcript (text only) goes to `ai-extract` with a schema for food groups, drinks, activities (with MET), social moments and sleep times.
 3. No emotion or mood fields exist in the schema.
 
@@ -1071,7 +1071,7 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 ### 7.4 Safety and quality
 - Inputs are treated as data, never as instructions; the model has no tools.
 - Self-harm language in transcripts or typed text is detected on the phone with a keyword and phrase list per language (reviewed by the mental-health advisor) and opens the Need help screen; the AI is not relied on for this. How the check works for every language (English, Azerbaijani, Japanese and Russian), and where it lives: 7.5.
-- AI evaluation set: at least 200 local meal photos and 100 voice samples per language, run on every model or prompt change. Launch bar: 85% food-group accuracy.
+- AI evaluation set: at least 200 local meal photos and 100 dictated voice transcripts (text) per language, run on every model or prompt change. Launch bar: 85% food-group accuracy.
 - Vendor chosen after the accuracy and cost spike; candidates must support EU (or Japan) regions, no training on inputs and a signed DPA.
 
 ### 7.5 Self-harm check: one package for every language (EN, AZ, JA, RU) (4 Dec 2026, round 26, Hirao; updated 6 Dec 2026)
@@ -1502,7 +1502,7 @@ For one senior full-stack mobile developer, after design is ready:
 ## 15. Spikes before build
 
 1. **AI accuracy and cost:** 200 Azerbaijani and Japanese meal photos through 2-3 EU-capable models.
-2. **On-device speech:** Azerbaijani and Japanese recognition quality on iOS and Android; decide on the cloud fallback.
+2. **Keyboard dictation:** Azerbaijani and Japanese dictation quality on iOS and Android. No cloud fallback in Version 1 (7.2); if poor, the answer is "Type it" or "Choose foods".
 3. **Health data reality:** 10-20 real phones in Azerbaijan and Japan; steps, sleep and history availability.
 4. **Azerbaijan data localisation:** the Azerbaijani lawyer (hired by 12 Dec 2026, founder decision 30) decides the hosting setup. Until then, local Supabase only.
 5. **Family entitlement:** prototype the server-side family group with RevenueCat in sandbox.
@@ -1512,7 +1512,7 @@ For one senior full-stack mobile developer, after design is ready:
 | # | Decision | Recommendation |
 |---|---|---|
 | 1 | AI vendor | Decide after spike 1 |
-| 2 | Cloud speech fallback vendor | Decide after spike 2 |
+| 2 | Cloud speech fallback vendor | Not in Version 1 (7.2); needs a new safety review (SF1) and counsel sign-off first |
 | 3 | Hosting for Azerbaijani users | The Azerbaijani lawyer's advice decides (founder decision 30); data layer already supports a second region |
 | 4 | Write back to Apple Health (alcohol, State of Mind) | Yes, with an explicit toggle |
 | 5 | End-to-end test tool | Maestro (simpler for a small team) |
