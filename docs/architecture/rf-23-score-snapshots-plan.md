@@ -1,6 +1,6 @@
 # RF-23 score snapshots: storage and sync plan
 
-Gunduz, 14 Dec 2026. **Status: plan written, Hirao to agree (30 minutes on Wed 16 Dec).** No migration is written yet.
+Gunduz, 14 Dec 2026. **Status: agreed by Hirao, 14 Dec 2026, with his decisions in section 10.** No migration is written yet.
 
 Register row: [RF-23](../process/review-findings-2026-12-05.md). Decisions: T-RS5 (storage and sync merge before any screen writes a new table, with a guard test over the sync, erase, export and unsynced-count lists), T-SP9 (RF-23 starts this sprint, storage and sync first), and the 12 Dec status check (drop `focus.progress_days` inside the RF-23 migration, not in its own PR). Readers: the Home trend (score display rules rows 6-8), What changed (Score info 14.4) and Past weekly reviews (`ReviewProgressEntry.tsx`).
 
@@ -24,7 +24,8 @@ So RF-23 is mainly a phone storage and sync job, plus one small server migration
 
 **Server: no new table.** One migration adds:
 
-- `score_snapshots_pillar_fractions_check`: `private.valid_pillar_fractions(pillar_fractions)`, true when the object has at most 11 keys, every key is one of the 11 pillar ids (as in `focus.pillar`), and every value is a JSON number from 0 to 1. `{}` passes, so tombstones still pass. Today the column only checks "is an object", and the comment says "shape is checked by the app before sync"; the server should not trust that.
+- `private.pillar_ids()`: the 11 pillar ids in one SQL function (`activity`, `food`, `smokeFree`, `fitness`, `healthNumbers`, `sleep`, `familyFriends`, `alcohol`, `body`, `mood`, `purpose`). `focus.pillar`'s check is replaced to use it (today the list is written out in `20261128100300`), so the two checks can't drift.
+- `score_snapshots_pillar_fractions_check`: `private.valid_pillar_fractions(pillar_fractions)`, true when the object has at most 11 keys, every key is in `private.pillar_ids()`, and every value is a JSON number from 0 to 1. `{}` passes, so tombstones still pass. Today the column only checks "is an object", and the comment says "shape is checked by the app before sync"; the server should not trust that.
 - A table comment that points here.
 - No new index: the live unique key covers "this owner, this day" (buddy view, pull by day) and the pull index covers sync.
 
@@ -49,7 +50,7 @@ So RF-23 is mainly a phone storage and sync job, plus one small server migration
 
 **Repository** `platform-storage/src/scoreSnapshotRepository.ts` on `createSyncedTable` (natural key `day`), plus:
 
-- `saveScoreSnapshot(day, result)`: upsert the live row for that day and queue it in the outbox in the same transaction. **Skipped** when the score is null (fewer than 6 pillars measured; see Q1), when the health consent is off (the score isn't calculated then), or when nothing changed (same score, measured count, version and fractions). The last rule matters: the score is recalculated on every app open and every answer, and without it each recalculation would queue a push.
+- `saveScoreSnapshot(day, result)`: upsert the live row for that day and queue it in the outbox in the same transaction. **Skipped** when the score is null (fewer than 6 pillars measured; Q1), when the health consent is off (the score isn't calculated then), or when nothing changed (same score, measured count, version and fractions). The last rule matters: the score is recalculated on every app open and every answer, and without it each recalculation would queue a push.
 - `listScoreSnapshots(fromDay, toDay)`: live rows, for the Home trend and What changed.
 - `latestSnapshotDay()`: for the backfill below.
 
@@ -57,11 +58,11 @@ So RF-23 is mainly a phone storage and sync job, plus one small server migration
 
 **When the phone writes (the writer, PR C):**
 - After each recalculation (app open, saved answer, Health import), save **today's** row. It is rewritten during the day and is final once the day ends. This replaces "stored once at local midnight" (scoring spec 8), which a phone can't do reliably because the app is usually closed at midnight. The buddy view then shows today's running score, as it does now from the same table.
-- On app open, **backfill** the days since `latestSnapshotDay()`, up to 7 days back, calculating each day from the local data for that date (architecture 6: "a `ScoringInput` snapshot built from the local database for a given date"). Without this, a week with the app unopened on review day has no weekly score. See Q3.
+- On app open, **backfill** the days since `latestSnapshotDay()`, up to 7 days back, calculating each day as described in Q3. Without this, a week with the app unopened on review day has no weekly score.
 - Data entered for a past date recalculates and rewrites that day's row (scoring spec 10), **but only when the row's `config_version` is the current one**. A row from an older config is never rewritten (scoring spec 10: "keep old snapshots with their version"). The trend after a config change recalculates last week in memory (score display rules row 7) and stores nothing.
 - The **weekly score** is not stored separately. It is read as the live row for the last day of the user's review week, so a change of review day needs no migration.
 
-**Which "day".** I propose the **check-in day** (04:00 to 03:59, `checkInDayFor`), the same day key as `checkins` and `focus_days`, so the score for a day includes a late-evening check-in. See Q2.
+**Which "day".** The **check-in day** (04:00 to 03:59, `checkInDayFor`), the same day key as `checkins` and `focus_days`, so the score for a day includes a late-evening check-in (Q2).
 
 ## 4. Erase, export, account delete, sign-out
 
@@ -87,40 +88,42 @@ Most of the guard exists: `apps/mobile/src/sync/syncTableLists.test.ts` (RF-20: 
 Unused since #284 (MF-19): the server stopped reading it in `20261216100000`, and the phone writes 0 and passes it through.
 
 - **Server (same migration):** drop `focus_progress_days_check`, then the column. Redefine `private.tombstone_content_columns()` without `progress_days` in the `focus` entry (the current one is in `20261217100000`). `buddy_shared_status()` doesn't read it and keeps its `focus_progress_days` output name, which is the API. An older phone that still **sends** `progressDays` is fine: `sync_push` uses `jsonb_populate_record`, which ignores keys with no column.
-- **Phone, before the server drop is applied anywhere hosted:** an older phone that **pulls** a focus row without `progressDays` writes undefined into a `NOT NULL` column and the pull fails. PR B makes `progressDays` optional on the wire record, stores `?? 0`, and stops sending it. The local column stays (default 0) until a later phone migration; see Q4.
-- **pgTAP edits:** 03, 11, 19 and 21 insert or read `progress_days` and are updated. pgTAP 30 checks the column is gone.
+- **Phone:** nothing is required. `toFocusSyncRecord` (`apps/mobile/src/sync/weeklySync.ts:173`) has stored 0 for a missing `progressDays` since #65, so a phone that pulls a focus row without it still stores 0. PR B stops sending `progressDays` and adds a test that a focus pull with no `progressDays` stores 0. The local column stays (default 0); see Q4.
+- **pgTAP edits:** 03, 11, 19, 21 and 22 insert or read `progress_days` and are updated. `22_focus_days_two_phone_undo.test.sql:41` still pushes `"progress_days": 0`; it is kept as the "older phone still sends it" case (the push is accepted and the key ignored). pgTAP 30 checks the column is gone.
 - **Rollback** re-adds `progress_days smallint not null default 0` with the 0-10 check and the deprecation comment, and restores the previous `tombstone_content_columns()`. Nothing is lost: every value written since #284 is 0.
 
 ## 7. Migration and rollback
 
-- `apps/backend/supabase/migrations/20261228100000_score_snapshots_shape_and_drop_progress_days.sql`: `private.valid_pillar_fractions`, the check (added `not valid` then validated, in case a test row on staging has a bad shape), the table comment, the `progress_days` drop and `tombstone_content_columns()`.
-- `apps/backend/supabase/rollbacks/20261228100000_score_snapshots_shape_and_drop_progress_days.down.sql`: drop the check and the function, re-add the column and restore the previous function.
+- `apps/backend/supabase/migrations/20261228100000_score_snapshots_shape_and_drop_progress_days.sql`: `private.pillar_ids()` and the `focus.pillar` check that uses it, `private.valid_pillar_fractions`, the check (added `not valid` then validated, in case a test row on staging has a bad shape), the table comment, the `progress_days` drop and `tombstone_content_columns()`.
+- `apps/backend/supabase/rollbacks/20261228100000_score_snapshots_shape_and_drop_progress_days.down.sql`: drop the check and both functions, restore the written-out `focus.pillar` check, re-add the column and restore the previous function.
 - Phone migration 16 `create_score_snapshots`. Phone migrations only move forward. A phone that rolls back to an older build fails the version check and wipes (existing behaviour).
 
 ## 8. Tests
 
-- **pgTAP `30_score_snapshots.test.sql`:** the registry and sync values above; owner isolation (also in pgTAP 02) and no direct insert; the shape check rejects an unknown pillar, a value above 1 or a string value, and accepts `{}` and a tombstone; push, pull and a two-phone rekey on the same day; a tombstone keeps no content; the health erase removes the rows and the export holds live rows only; `focus.progress_days` is gone and the buddy view still counts focus days; a push with `progressDays` in the record is accepted.
+- **pgTAP `30_score_snapshots.test.sql`:** the registry and sync values above; owner isolation (also in pgTAP 02) and no direct insert; `focus.pillar` and the shape check accept the same 11 ids (both from `private.pillar_ids()`); the shape check rejects an unknown pillar, a value above 1 or a string value, and accepts `{}` and a tombstone; push, pull and a two-phone rekey on the same day; a tombstone keeps no content; the health erase removes the rows and the export holds live rows only; `focus.progress_days` is gone and the buddy view still counts focus days; a push with `progressDays` in the record is accepted.
 - **Vitest, `platform-storage`:** the repository (upsert by day, nothing queued when unchanged or when the score is null, a tombstone empties content), migration 16 on an empty database and on a migration-15 database, the class and the export, and the health erase removing rows and outbox entries.
 - **Vitest, `platform-sync` and `apps/mobile`:** the wire record round trip; `appSync.test.ts` pull order; the T-RS5 guard additions in section 5; `twoPhoneHealthErase` already names the table; a focus pull with no `progressDays` stores 0.
 - **Not runnable today:** Docker is not running, so pgTAP can't run on 14 Dec, and staging still waits for the founder's database password. pgTAP has to pass locally before PR A merges (T-RS11: the PR says whether pgTAP ran locally or only in CI). The migration is applied to staging only after the password arrives (EU staging fallback: January).
 
 ## 9. PR split and dates
 
-Target from the sprint plan: **PRs open by 23 Dec**. At most two open PRs each (T-SP3), so each PR opens when a slot is free.
+Target from the sprint plan: **PRs open by 23 Dec**. Dates agreed with Hirao on 14 Dec. At most two open PRs each (T-SP3), so each PR opens when a slot is free.
 
 | PR | Contents | Needs | Open | Merge |
 |---|---|---|---|---|
 | **B. Phone storage and sync** (first) | Phone migration 16, repository, tombstone entry, class, wire record, adapter, `appPullTables`, guard additions, `progressDays` made optional. No screen changes. | Plan agreed | Thu 17 Dec | by Tue 22 Dec (Hirao) |
-| **A. Server migration** | Section 7 migration and rollback, pgTAP 30, edits to pgTAP 03, 11, 19 and 21, `apps/backend/README.md`. | Docker for pgTAP; B merged first (Section 6) | Mon 21 Dec | by Wed 23 Dec |
+| **A. Server migration** | Section 7 migration and rollback, pgTAP 30, edits to pgTAP 03, 11, 19, 21 and 22, `apps/backend/README.md`. | Docker for pgTAP | Mon 21 Dec | by Wed 23 Dec |
 | **C. The writer** | `saveScoreSnapshot` after each recalculation and the 7-day backfill (section 3). Writes data only, so it comes after A and B (T-RS5). | A and B merged | early January | with Sulaman's Home trend (T-SP9) |
 
-B goes first because of the `progress_days` pull risk, and because it doesn't need Docker. The trend, What changed and Past weekly reviews (reading) stay with Sulaman in January.
+B goes first because it doesn't need Docker; A no longer depends on B. The trend, What changed and Past weekly reviews (reading) stay with Sulaman in January.
 
-## 10. Open questions for Hirao
+## 10. Hirao's decisions (14 Dec 2026)
 
-- **Q1. Days with no number.** Store a row only when the score has a number (keeps `score not null`), or also "Building your score" days with a null score? I propose number-only: the trend and What changed need two numbers anyway, and the baseline rule counts from the first day with a number.
-- **Q2. Which day.** Check-in day (04:00 boundary, as `checkins` and `focus_days`) or the calendar day the scoring spec says ("local midnight")? I propose the check-in day. If you agree, Kataoka changes scoring spec 8 to match.
-- **Q3. Backfill.** Can the scoring input be rebuilt for a past day from local data today (rolling windows "as of" that day), and is 7 days the right limit? If the input can't be rebuilt, PR C writes only today and a missed review day has no weekly score.
-- **Q4. Local `progress_days`.** Leave the phone column (default 0, unused) until a later phone migration, or drop it in migration 16? Dropping means rebuilding the `focus` table on SQLite and its tombstone trigger, which I'd rather not put in this PR.
-- **Q5. Buddy view "today".** `buddy_shared_status()` picks days by the server's `current_date` (UTC) while snapshots use the owner's local day, so near midnight a buddy can see yesterday's row as today. This already happens with `checkins`. Fix it in RF-23 or leave it as is?
-- **Q6. Tester build.** Does the 14 Dec tester APK sync with any hosted backend? If it does, PR A waits until the testers have a build with PR B.
+The open questions as written on 14 Dec, with Hirao's answers.
+
+- **Q1. Days with no number.** **Decided: store a row only when the score has a number; `score` stays `not null`.** "Building your score" days have no row.
+- **Q2. Which day.** **Decided: the check-in day** (`checkInDayFor`, 04:00 boundary), as `checkins` and `focus_days`. Kataoka updates scoring spec 8 ("local midnight") to match.
+- **Q3. Backfill.** **Decided: yes, up to 7 days.** Each missed day is calculated by passing that day's end as `now`, with check-ins, food and Health data cut off at that day, onboarding answers and the profile at their current value, and periodic answers at the latest one on or before that day. This is an accepted approximation (a birth year or onboarding answer changed since then is not rolled back) and gets a code comment saying so. **PR C is gated on a test that a backfill of today equals today's live score.**
+- **Q4. Local `progress_days`.** **Decided: keep the phone column** (default 0, unused). No SQLite table rebuild in this work.
+- **Q5. Buddy view "today".** **Decided: not in RF-23.** `buddy_shared_status()` picks days by the server's UTC `current_date` while rows use the owner's check-in day. New register row [RF-104](../process/review-findings-2026-12-05.md) (P2, Gunduz), planned after F14 testing.
+- **Q6. Tester build.** **Answered: no tester APK went out**, so no build syncs with a hosted backend and A does not wait on testers.
