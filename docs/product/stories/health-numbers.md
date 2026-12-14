@@ -30,7 +30,7 @@ As a user who just had my blood pressure taken at a pharmacy, I want to type it 
 Acceptance criteria:
 - Opened from "Add a reading" on Home's Areas to add card, from area detail (section 10, the reading row and the next-step button), from "Add a reading" on the past readings list (HN4), and nowhere else in Version 1. There is **no Me → Health numbers row** in Version 1 (team decision T-RS6, RF-38).
 - Two steps (design 4.2): **step 1** the reading, **step 2** the target question (HN3), then "Save reading".
-- Step 1: "Top number (systolic)" and "Bottom number (diastolic)", mmHg in every market, whole numbers, the phone's number pad; no free text, no pulse (ruling 1). Keyboard dictation into the same fields works and gets the same checks. Then the date: today by default; Today, Yesterday or another day from the native calendar, back to **5 years** ago (design K-c); never a future date. Time is optional.
+- Step 1: "Top number (systolic)" and "Bottom number (diastolic)", mmHg in every market, whole numbers, the phone's number pad; no free text, no pulse (ruling 1). Keyboard dictation into the same fields works and gets the same checks. Then the date: today by default; Today, Yesterday or another day from the native calendar (Another day: part 2), back to **5 years** ago (design K-c); never a future date. Time is optional.
 - "Next" stays off until every required field has a value; one signed line under it names the first missing field (`healthNumbers.needField.*`, ruling 11.1).
 - **Two kinds of check** (ruling 2; bands in `healthNumberRules.ts`, never shown, named or scored):
   - **Blocked** (a typing or unit mistake, the bottom number not below the top, a future date): a neutral line and "Next" stays off until the value changes. If the value fits the other unit, "Change to {unit}" switches the unit and keeps the digits.
@@ -48,7 +48,7 @@ Acceptance criteria:
 - Units: HbA1c `%` or `mmol/mol`; fasting sugar, LDL and non-HDL `mmol/L` or `mg/dL`. The default follows the **app's market, not the language** (ruling 1 table: Azerbaijan mmol/L and %, Japan mg/dL and %, EN-US mg/dL and %, EN-UK mmol/L and mmol/mol, other EN mmol/L and %); the user's last unit per number wins over the default. AZ and UK defaults are still to be verified by Seima's native reviewer (ruling open item 4).
 - The value is saved **as entered, with its unit**, and shown that way ("5.6 mmol/L", area detail 10). Switching the unit keeps the digits; nothing is ever converted for the user (conversion happens in code only, for the checks). Decimals: mmol/L and % one place; mg/dL and mmol/mol whole numbers; "," and "." both accepted.
 - Same date, check, confirm-sheet, target-question, offline and large-text rules as HN1. Fasting sugar measured today gets the urgent line in the confirm sheet; HbA1c and cholesterol never do (ruling 4).
-- A user who left blood sugar out (HN8) can still add a blood sugar reading the same way, target question included; the switch stays on and saving does not turn it back on (design 5.1 E11).
+- A user who left blood sugar out (HN8) can still add a blood sugar reading the same way, target question included; the switch stays on and saving does not turn it back on (design 5.1 E11) (part 2).
 
 ## HN3. Answer "Is it in the target range your doctor gave you?"
 
@@ -150,7 +150,7 @@ Metric to watch after launch: the share of weekly active users with at least one
 - **Dr. Fatima: done.** Ruling of 5 Dec 2026 (Open 1, 2, 5) and sign-off of every **H** string, the call button and the two area-detail lines on 12 Dec (ruling 11, #288). Still hers: correct ruling 6 after Hirao answers open item 8; review this file (T-SC6).
 - **Halimat: done.** Build spec 1.1 (design/health-numbers.md).
 - **Hirao: done.** Architecture 5.3.7 (storage, checks, sync, export, erase, which reading counts) and the migrations. Still his: ruling open item 8 (where the lab photo is read) and Open 4.
-- **Sulaman:** F7 part 1 (number-pad entry, HN1-HN5, HN8) from the spec on a branch from Wed 16 Dec, opened after #255 merges, in 2-3 small PRs; target 21 Dec (T-SC8, T-SC9). Then the lab flow (HN6). Hirao reviews; local checks pass.
+- **Sulaman:** F7 part 1 (built, #320): number-pad entry, HN1-HN3, and HN4's area detail rows, with the date sheet offering Today and Yesterday only. Part 2: 'Another day' (HN1/HN2), HN4's 'See all readings' and past readings, HN5, HN8. Part 3: HN6 (lab report photo). Originally planned as part 1 from the spec on a branch from Wed 16 Dec, opened after #255 merges, in 2-3 small PRs; target 21 Dec (T-SC8, T-SC9). Then the lab flow (HN6). Hirao reviews; local checks pass.
 - **Malik:** F7 test plan (opens Tue 15 Dec) covering HN1-HN8 and design cases 1-57: the 12-month edge (day 365 counts, day 366 does not, at 03:59 and 04:00), every band edge, the confirm sheet per country, the no-interpretation string check, lab reads not counted, `reading_saved` with no fields, and two devices after a delete (iPhone simulators until real phones exist).
 - **Seima:** AZ and JA for the ruling 8, 9 and 11 strings, from Tue 15 Dec (the English is signed); glossary G92; ruling open item 4 (AZ and UK default units) with the native reviewer.
 - **Before any external beta:** the physician signs the bands and safety wording (ruling open item 1; RF-04), and counsel answers open items 2, 5 and 7.
