@@ -193,7 +193,7 @@ Also, "stays private" is vague. Alcohol and smoking are never shareable (Family 
 | `onboarding.alcohol.whyWeAskBody` | Drinking little or no alcohol is one of the habits linked to a longer, healthier life. Your answer sets your Alcohol area and is never shared with your buddies or family. |
 
 Notes:
-- I dropped "most strongly" from the tobacco line. It is well supported for smoking, but the line now covers nicotine products too, where the long-term evidence is weaker. The advisor may put it back as "Not smoking is one of the habits most strongly linked…" only if the question is split.
+- I dropped "most strongly" from the tobacco line. It is well supported for smoking, but the line now covers nicotine products too, where the long-term evidence is weaker. The advisor may put it back as "Not smoking is one of the habits most strongly linked…" only if the question is split. *(14 Dec 2026: the onboarding line is unchanged. Area detail `pillar.smokeFree.why` now uses "Not smoking is one of the habits most strongly linked…", with vapes in a separate sentence that makes no claim about strength, so the claim is split there; [rulings 14 Dec, 2](rulings-2026-12-14.md#2-rf-84-pillarsmokefreewhy-a-change-to-my-1-dec-ruling), RF-84.)*
 - "Drinking little or no alcohol" describes a habit, not an instruction. It doesn't shame drinkers or ask non-drinkers why (compliance 6.4), and it fits the scoring (0 drinks gets full points, low intake gets partial points).
 - Both follow compliance 2.3 ("habits linked to a longer, healthier life"): no lifespan claim, no disease names.
 
