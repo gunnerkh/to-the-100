@@ -15,9 +15,9 @@
     "@tothe100/core-i18n": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.15.0",
+    "@types/node": "^26.6.12",
     "tsx": "^4.19.0",
-    "typescript": "^5.8.0",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
 }

@@ -15,7 +15,7 @@
     "@tothe100/core-scoring": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "^5.8.0",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
 }
