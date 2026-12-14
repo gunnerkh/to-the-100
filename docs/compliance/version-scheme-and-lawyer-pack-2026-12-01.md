@@ -78,6 +78,7 @@ Added on 1 Dec 2026 (unless a question was already in a list):
 | UK statement plus button | Q27(a) already asked; it applies to the AI consent only, because the onboarding health consent is a ticked box in every market (T4). Q31 asks whether the two forms side by side are a problem | Q2 covers the form | — |
 | Azerbaijan consent form (the checkbox) | — | — | Q18 quotes both checkbox forms exactly (Q7 kept) |
 | The re-consent trigger list (version floor) | Q32 | Q25 | Q19 |
+| **Added 14 Dec 2026:** the local "first score seen" mark stored before the product-improvement consent (ePrivacy Art. 5(3), UK PECR reg. 6; low risk; nothing waits on it; [rulings 14 Dec, 1](rulings-2026-12-14.md#1-rf-100-fs1-the-local-first-score-seen-mark)) | Q33 | — (no ePrivacy equivalent; the mark leaves the phone only as a first-party event) **(verify)** | — **(verify)** |
 
 ### Cover note (the founder can copy this)
 

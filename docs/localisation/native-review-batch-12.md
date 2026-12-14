@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Version | 0.1 (14 Dec 2026, RF-14). **Applied as drafts. Send only after Dr. Fatima's AZ/JA check** |
+| Version | 0.2 (14 Dec 2026, RF-14). **Dr. Fatima checked AZ/JA 14 Dec ([#325](https://github.com/gunnerkh/to-the-100/pull/325#issuecomment-7675949285)): approved as drafted, JA 「相談してください」. Ready to send** |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 14 December 2026 |
 | Strings | **1 row:** the alcohol safety note `focusDetail.alcoholCaution` (focus detail and Alcohol area detail) |
 | English | **Signed with changes by Dr. Fatima, 12 Dec 2026** ([rulings 5.5](../compliance/self-harm-sheet-rulings-2026-12-04.md#55-sign-off-the-alcohol-safety-note-english-d4-english-rf-14-12-dec-2026)). The physician advisor still has to confirm it (advisor brief D4) before beta; if the physician changes the English, this row is redone. `en.ts` still shows the old English until Sulaman's change lands (rulings 5.5 condition 3) |
-| Status | In `az.ts` / `ja.ts` as drafts, marked `HW-UNCHECKED`. **Waiting for Dr. Fatima's AZ/JA check** with the back-translations below, then the native reviewers. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
+| Status | In `az.ts` / `ja.ts` as drafts, marked "HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW". **Health wording checked 14 Dec; waiting for the native reviewers.** **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Related | [Batch 9](native-review-batch-9.md) row 1 (the old draft; now points here), [glossary](../process/glossary.md) G16, G61, [compliance 2.3 and 6.4](../compliance/compliance.md), [focus detail](../design/focus-detail.md) C2, [review findings](../process/review-findings-2026-12-05.md) RF-14, RF-58 |
 
 This is one short line that a small group of people see: those who have logged drinks on 6 or 7 of the last 7 days (or answered "Yes" to the heavy-day question) and have "An alcohol-free day" as their weekly focus, and the same group in Alcohol area detail. It is a safety note, so it goes first and on its own. Batch 9 row 1 held its place; it moved here so it can go out as soon as Dr. Fatima has checked it, without waiting for the rest of batch 9.
