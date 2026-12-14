@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Status | Approved by the founder (decision 73, 6 Dec 2026). Every value marked **(provisional)** stays provisional until the clinical advisors sign it (section 13) |
-| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13 |
-| Last updated | 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289). Before: 6 December 2026 |
+| Spec version | 0.1 (scoring config `v1`); 29 Nov 2026: founder decision 31 (alcohol limits in Japan) recorded in 6.8, 11 and 13; 2 Dec 2026: vape-only quit mode (decision 59, Dr. Fatima's ruling) in 6.3, 7, 9 and 12; config `v1` `releasedOn` 2 Dec 2026 with `releaseNotes` (11); 6 Dec 2026: "Leave blood sugar out of my score" replaces the diabetes rule (Dr. Fatima's F7 ruling 9, RF-13) in 6.5, 12 and 13; 14 Dec 2026: the daily snapshot's day is the check-in day (`checkInDayFor`, 04:00 boundary), written on each recalculation and final once the day ends, not "local midnight" (8; Hirao's RF-23 decision, Q2) |
+| Last updated | 14 December 2026 (8: daily snapshot uses the check-in day; RF-23 Q2. 13, item 12: oral nicotine has no answer or score, RF-83; Dr. Fatima). Before: 12 December 2026 (13, item 8: the advisor brief now matches the rule and asks about the "can raise the result" risk; RF-92, #289) |
 | Related | [PRD](../product/prd.md), [decisions log](../product/decisions-log.md), [research report](../research/research-report.md) |
 
 This spec defines exactly how the To-the-100 score is calculated, so that it can be built, tested and published without guesswork. Every number marked **(provisional)** needs sign-off from the clinical advisors before launch. All numbers live in one versioned config file (section 11), so changing them never requires code changes.
@@ -291,8 +291,8 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
 
 ## 8. Updates, trends and history
 
-- **Recalculation:** on app open, after each check-in or import, and once at local midnight. All calculations are local.
-- **Daily snapshot:** the score and every pillar's fraction are stored once per day at local midnight.
+- **Recalculation:** on app open and after each check-in or import. All calculations are local. There is no timed run at midnight or at the 04:00 day boundary: the first recalculation of a new check-in day writes that day's snapshot row (see "Daily snapshot").
+- **Daily snapshot:** the score and every pillar's fraction are stored for the **check-in day** (04:00 to 03:59, `checkInDayFor`), the same day key as check-ins and focus days, so a late-evening check-in counts on that day. Today's row is written after each recalculation and is final once the check-in day ends. It is not stored "at local midnight": the app is usually closed then (Hirao's RF-23 decision, Q2, [snapshot plan](../architecture/rf-23-score-snapshots-plan.md)).
 - **Weekly score:** the daily snapshot at the end of the user's weekly review day.
 - **Trend:** this week's score minus last week's, shown as "X higher than last week" or "X lower than last week · See why". Hidden until 7 days of data exist ("Building your baseline").
 - **Why my score moved:** for each pillar, the change in its contribution `100 × fraction_p × weight_p / Σ weights of measured pillars` between the two weeks. Show the two largest changes. When the set of measured pillars changed, say so ("New area added: Health numbers").
@@ -436,3 +436,4 @@ Proposed answers, evidence and an accept/change box for each item are in the [ad
 9. Sleep regularity for phone-only users.
 10. Level thresholds (0.45 and 0.80) after testing with real users.
 11. Health numbers, which reading counts (Dr. Fatima, 6 Dec 2026, [RF-27](../compliance/review-sprint-rulings-2026-12-06.md#3-rf-27-which-health-reading-the-score-uses)): the single latest reading per component across both markers (HbA1c or fasting glucose; LDL or non-HDL), by `measured_on`, then `saved_at`; no averaging and no "best of"; valid 365 days from the check-in day. The physician confirms that neither marker should outrank the other. Hirao writes it into 6.5.
+12. Oral nicotine (nicotine pouches, snus, chewing tobacco) has no answer and no score in 6.3 (RF-83, added by Dr. Fatima 14 Dec 2026). Someone who uses only pouches answers "No" and gets full Smoke-free points. Gunduz and Kataoka decide whether Version 1 adds an answer (scope may need the founder); any points value is provisional and goes to the advisors like item 5. Until then, area detail says only "Vapes count here too." If oral nicotine is scored, `pillar.smokeFree.why` becomes "…Vapes and nicotine pouches count here too…" and that line, with the onboarding "Why we ask" line, comes back to Dr. Fatima before it ships ([rulings 14 Dec, 2](../compliance/rulings-2026-12-14.md#2-rf-84-pillarsmokefreewhy-a-change-to-my-1-dec-ruling)).

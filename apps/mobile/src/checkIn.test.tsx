@@ -135,11 +135,25 @@ describe('check-in sheet', () => {
     await waitFor(() => expect(record(store, today)?.mood).toBe(2))
   })
 
+  // RF-103 (T-SP2): the sheet dates follow the phone's region like the rest of the app, not the language alone.
+  it('writes the sheet dates for the phone region: a GB phone gets day-month order', async () => {
+    await openSheet({ now: new Date(2026, 10, 30, 8, 0), services: { region: 'GB' } })
+    expect(screen.getByText('Monday 30 November')).toBeTruthy()
+    expect(screen.getAllByText('Yesterday · Sunday 29 November').length).toBe(2)
+    expect(screen.queryByText('Monday, November 30')).toBeNull()
+  })
+
+  it('writes the sheet dates for the phone region: a US phone gets month-day order', async () => {
+    await openSheet({ now: new Date(2026, 10, 30, 8, 0), services: { region: 'US' } })
+    expect(screen.getByText('Monday, November 30')).toBeTruthy()
+    expect(screen.getAllByText('Yesterday · Sunday, November 29').length).toBe(2)
+  })
+
   it('asks the day cards about yesterday in the morning and saves them there', async () => {
     const { store } = await openSheet({ now: new Date(2026, 10, 30, 8, 0) })
     expect(screen.getByText('What did you eat yesterday?')).toBeTruthy()
     expect(screen.getByText('Alcohol yesterday')).toBeTruthy()
-    expect(screen.getAllByText('Yesterday · Sunday, November 29').length).toBe(2)
+    expect(screen.getAllByText('Yesterday · Sunday 29 November').length).toBe(2)
 
     await fireEvent.press(screen.getByTestId('checkIn.drinks.answer.2'))
     await fireEvent.press(screen.getByTestId('checkIn.mood.answer.5'))

@@ -127,9 +127,9 @@ const idea = (pillar: PillarId, name: string, targetDays: number, { check = tapC
 // number as plain text, checked by a content test.
 export const focusStepsAtLeast = 7000
 
-// Dr. Fatima's alcohol guard (self-harm sheet rulings 5.4, compliance 6.4; draft until the advisor confirms, D4): drinks
+// Dr. Fatima's alcohol guard (self-harm sheet rulings 5.4, compliance 6.4; line signed 12 Dec 2026, rulings 5.5, D4): drinks
 // logged on 6 or 7 of the last 7 check-in days. "An alcohol-free day" is then not offered, and a focus already on it
-// shows the doctor or pharmacist line. TODO(Sulaman): the heavy-day onboarding answer joins this once AUDIT-C is built.
+// shows the talk-to-a-doctor line. TODO(Sulaman): the heavy-day onboarding answer joins this once AUDIT-C is built.
 export const alcoholCaution = { windowDays: 7, minDrinkDays: 6, freeDayIdeaId: 'alcohol.oneMoreFreeDay' } as const
 
 // The one-off ideas (target 1, tap): weekly review 8.1 as changed by focus-detail 10.2. The content test fails the build
