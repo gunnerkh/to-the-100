@@ -49,7 +49,8 @@ const toRecord = (row: LiveFocusRow): FocusRecord => ({
   updatedAt: row.updated_at,
 })
 
-// The wire record (backend `focus`, camelCase).
+// The wire record (backend `focus`, camelCase). `progressDays` is not sent (RF-23): the server is dropping the column,
+// and until it does, sync_push writes only the keys a record has, so an insert gets the default 0 and an update keeps it.
 export const toFocusSyncRecord = (row: FocusRow): FocusSyncRecord => ({
   id: row.id,
   updatedAt: row.updated_at,
@@ -58,7 +59,6 @@ export const toFocusSyncRecord = (row: FocusRow): FocusSyncRecord => ({
   weekStart: row.week_start,
   pillar: row.pillar,
   action: row.action,
-  progressDays: row.progress_days,
   dismissedPillars: parseList(row.dismissed_pillars),
   countsFrom: row.counts_from,
 })
@@ -72,7 +72,7 @@ const spec: SyncedTableSpec<FocusRow, FocusSyncRecord> = {
     record.weekStart,
     record.pillar,
     record.action,
-    record.progressDays,
+    record.progressDays ?? 0,
     JSON.stringify([...new Set(record.dismissedPillars)]),
     record.countsFrom ?? null,
   ],

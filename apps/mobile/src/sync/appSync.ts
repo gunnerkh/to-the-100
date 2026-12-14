@@ -10,6 +10,7 @@ import {
   createHealthNumbersRepository,
   createPeriodicAnswersRepository,
   createProfileRepository,
+  createScoreSnapshotRepository,
   profileCopyPendingKey,
   tobaccoCopyPendingKey,
   createSyncOutboxRepository,
@@ -34,6 +35,7 @@ import {
   type PeriodicAnswersRepository,
   type ProfileRepository,
   type RecordChangeHook,
+  type ScoreSnapshotRepository,
   type SqlDatabase,
   type SyncStateRepository,
   type TobaccoRepository,
@@ -98,6 +100,7 @@ export const appPullTables: readonly SyncTable[] = [
   'tobacco',
   'focus',
   'focus_days',
+  'score_snapshots',
 ]
 
 /**
@@ -322,6 +325,11 @@ export type AppSync = {
   healthNumbers: HealthNumbersRepository
   /** "Leave blood sugar out" and the remembered units (architecture 5.3.7). Every change is queued the same way. */
   healthNumberSettings: HealthNumberSettingsRepository
+  /**
+   * The daily score (RF-23), one live row per check-in day. Every save is queued in the same transaction. Nothing writes
+   * it yet: the writer is RF-23 PR C.
+   */
+  scoreSnapshots: ScoreSnapshotRepository
   /** The tables this phone pulls (those with a local copy). */
   pullTables: readonly SyncTable[]
   outbox: Outbox
@@ -513,6 +521,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   const profile = createProfileRepository(db, { onRecordChanged })
   const healthNumbers = createHealthNumbersRepository(db)
   const healthNumberSettings = createHealthNumberSettingsRepository(db)
+  const scoreSnapshots = createScoreSnapshotRepository(db)
   const outboxRepository = createSyncOutboxRepository(db)
   const outbox = createOutboxAdapter(outboxRepository)
   const deviceId = await state.deviceId(newId)
@@ -528,6 +537,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     focusDays,
     healthNumbers,
     healthNumberSettings,
+    scoreSnapshots,
   })
   const pullTables = pullTablesFor(tables)
 
@@ -840,6 +850,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     onRecordChanged,
     healthNumbers,
     healthNumberSettings,
+    scoreSnapshots,
     pullTables,
     outbox,
     syncNow: trackedSyncNow,

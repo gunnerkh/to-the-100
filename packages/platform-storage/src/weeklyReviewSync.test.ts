@@ -238,13 +238,12 @@ describe('focus for sync', () => {
       weekStart: focusWeek,
       pillar: 'activity',
       action: 'activity.walkAfterDinner',
-      progressDays: 0,
       dismissedPillars: [],
       countsFrom: null,
     })
     await outbox.acknowledge([first])
-    await focus.saveFocus({ ...pick, progressDays: 9 }, options('2026-12-08T12:00:00.000Z'))
-    expect(await outbox.peek(10)).toMatchObject([{ id: 'w-1', operation: 'update', record: { progressDays: 9 } }])
+    await focus.saveFocus({ ...pick, action: 'activity.stairs' }, options('2026-12-08T12:00:00.000Z'))
+    expect(await outbox.peek(10)).toMatchObject([{ id: 'w-1', operation: 'update', record: { action: 'activity.stairs' } }])
   })
 
   it("deletes the week's focus as a queued tombstone", async () => {

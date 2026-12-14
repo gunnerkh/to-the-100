@@ -5,6 +5,7 @@ import {
   migration11Statements,
   migration13Statements,
   migration9Statements,
+  scoreSnapshotsStatements,
 } from './tombstoneContent'
 import { randomUuidSql, uuidGlob } from './uuid'
 
@@ -457,5 +458,15 @@ export const migrations: readonly Migration[] = [
        SELECT 'profile.copyPending', id FROM profile WHERE deleted = 0 LIMIT 1
        ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
     ],
+  },
+  {
+    version: 16,
+    name: 'create_score_snapshots',
+    // RF-23 (docs/architecture/rf-23-score-snapshots-plan.md): the local copy of the server's score_snapshots, the daily
+    // score for the Home trend, What changed and Past weekly reviews. Health data (class `health`): the health erase
+    // deletes it, the export has its live rows, every wipe deletes it with the database. Nothing is queued (the table is
+    // new; the writer comes with RF-23 PR C). Rollback: none on the phone (migrations only move forward); an older build
+    // fails the version check and wipes, as for every migration.
+    statements: scoreSnapshotsStatements(),
   },
 ]

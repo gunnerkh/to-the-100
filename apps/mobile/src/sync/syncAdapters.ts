@@ -10,6 +10,7 @@ import {
   type HealthNumberSettingsRepository,
   type HealthNumbersRepository,
   type ProfileRepository,
+  type ScoreSnapshotRepository,
   type SyncOutboxEntry,
   type SyncOutboxRepository,
   type SyncStateRepository,
@@ -23,6 +24,7 @@ import {
   toHealthNumberSettingsSyncRecord,
   toHealthNumberSyncRecord,
   toProfileSyncRecord,
+  toScoreSnapshotSyncRecord,
   toTobaccoSyncRecord,
   type Outbox,
   type OutboxEntry,
@@ -182,7 +184,7 @@ export const localSyncTable = <TRecord extends SyncRecord>(
 
 /**
  * The tables this app keeps locally: the consent market, consents, check-ins, food days, the weekly review tables
- * (not its local state), the tobacco row (the quit plan), the profile and the health numbers.
+ * (not its local state), the tobacco row (the quit plan), the profile, the health numbers and the daily score.
  */
 export const localSyncTables = ({
   userSettings,
@@ -195,6 +197,7 @@ export const localSyncTables = ({
   focusDays,
   healthNumbers,
   healthNumberSettings,
+  scoreSnapshots,
 }: {
   /** The consent market row; syncs without the health-data consent (platform-storage createUserSettingsRepository). */
   userSettings?: UserSettingsRepository
@@ -220,6 +223,11 @@ export const localSyncTables = ({
   healthNumbers?: HealthNumbersRepository
   /** "Leave blood sugar out" and the remembered units: a health table, one live row (natural key `{}`). */
   healthNumberSettings?: HealthNumberSettingsRepository
+  /**
+   * The daily score (RF-23): a health table, edit mode, natural key `{day}`. platform-sync's `toScoreSnapshotSyncRecord`
+   * drops a row this app cannot hold (an unknown pillar, a value out of range).
+   */
+  scoreSnapshots?: ScoreSnapshotRepository
 }): LocalSyncTables => ({
   ...(userSettings ? { user_settings: localSyncTable(userSettings, toUserSettingsSyncRecord) } : {}),
   ...(consents ? { consents: localSyncTable(consents, toConsentSyncRecord) } : {}),
@@ -233,6 +241,7 @@ export const localSyncTables = ({
   ...(focusDays ? { focus_days: localSyncTable(focusDays, toFocusDaySyncRecord) } : {}),
   ...(healthNumbers ? { health_numbers: localSyncTable(healthNumbers, toHealthNumberSyncRecord) } : {}),
   ...(healthNumberSettings ? { health_number_settings: localSyncTable(healthNumberSettings, toHealthNumberSettingsSyncRecord) } : {}),
+  ...(scoreSnapshots ? { score_snapshots: localSyncTable(scoreSnapshots, toScoreSnapshotSyncRecord) } : {}),
 })
 
 // The consent market, then consent decisions, before every other table: platform-sync's `firstTables` (architecture
