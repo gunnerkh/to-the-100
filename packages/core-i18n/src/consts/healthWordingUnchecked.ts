@@ -7,6 +7,25 @@
 // When her check clears a key: remove the comment and the entry in the same change.
 
 export const healthWordingUncheckedKeys: Record<'az' | 'ja', readonly string[]> = {
-  az: [],
-  ja: [],
+  // F7 batch 13 rows 23-30: waiting for the physician (Dr. Fatima, 14 Dec 2026).
+  az: [
+    'healthNumbers.check.confirmTitle',
+    'healthNumbers.check.confirmBody',
+    'healthNumbers.check.confirmYes',
+    'healthNumbers.check.confirmChange',
+    'healthNumbers.safety.urgent',
+    'healthNumbers.safety.callButton',
+    'healthNumbers.safety.remeasure',
+    'healthNumbers.safety.doctor',
+  ],
+  ja: [
+    'healthNumbers.check.confirmTitle',
+    'healthNumbers.check.confirmBody',
+    'healthNumbers.check.confirmYes',
+    'healthNumbers.check.confirmChange',
+    'healthNumbers.safety.urgent',
+    'healthNumbers.safety.callButton',
+    'healthNumbers.safety.remeasure',
+    'healthNumbers.safety.doctor',
+  ],
 }
