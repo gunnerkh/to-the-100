@@ -645,7 +645,8 @@ export const en = {
     },
   },
   // Focus detail (docs/design/focus-detail.md 9). Signed off by Dr. Fatima, 4 Dec 2026 (rulings 5.2-5.4); `alcoholCaution`
-  // is her draft safety note (compliance 6.4, advisor item D4). Never "missed", "streak", "goal", "left", praise or "!".
+  // is her signed safety note (compliance 6.4, advisor item D4; signed 12 Dec 2026, rulings 5.5). Never "missed", "streak",
+  // "goal", "left", praise or "!".
   focusDetail: {
     doneToday: 'Done today',
     doneYesterday: 'Done yesterday',
@@ -667,7 +668,7 @@ export const en = {
     saveError: "Couldn't save that. Try again.",
     loadError: "Couldn't load your focus. Try again.",
     nextSavedToast: "Next week's focus: {action}",
-    alcoholCaution: 'If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely.',
+    alcoholCaution: 'If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day.',
   },
   // Focus library (scoring spec 9: "a short list of starter actions in the content file"). Draft ideas until
   // core-content exists; Halimat and Dr. Fatima to review. Ids are stored in focus.action, never this text.
@@ -922,7 +923,8 @@ export const en = {
       quitDayOneVape: 'Day 1 of your quit plan. Your Smoke-free points go up on day 2, from {time}.',
       pointsFromQuitVape: 'Your Smoke-free points stay as they are until your quit date. From the next day, they go up.',
       pointsUpTomorrowVape: 'Your Smoke-free points go up on day 2 of your quit plan, from {time}.',
-      why: 'Being smoke-free is the habit most strongly linked to a longer, healthier life. After quitting, the points go up at 1, 5 and 15 years.',
+      // Dr. Fatima, 14 Dec 2026 (RF-84): signed text; vapes named here too
+      why: 'Not smoking is one of the habits most strongly linked to a longer, healthier life. Vapes count here too. After quitting, the points go up at 1, 5 and 15 years.',
       tobaccoStatus: {
         name: 'Tobacco and nicotine',
         status: {
@@ -1773,7 +1775,6 @@ export const en = {
       cancel: 'Cancel',
     },
     // Sign-out with a health delete not yet on the server (F15 E2). Body: Dr. Fatima's wording (review on #261).
-    // TODO(Halimat): new state of the sign-out screen; polish the wording if needed; buttons reuse account.unsynced.
     erasePending: {
       title: 'Your health information is still in your account',
       body:

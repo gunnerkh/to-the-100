@@ -220,13 +220,13 @@ describe('focus detail: other states', () => {
     expect(screen.queryByTestId('focus.detail')).toBeNull()
   })
 
-  it('Dr. Fatima 5.4: "An alcohol-free day" with drinks on 6 of 7 days shows the doctor or pharmacist line once', async () => {
+  it('Dr. Fatima 5.4: "An alcohol-free day" with drinks on 6 of 7 days shows the talk-to-a-doctor line once', async () => {
     const records = ['2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02'].map((day) => checkInRecord(day, { drinks: 3 }))
     await renderDetail({ focus: [focusRow('alcohol.oneMoreFreeDay')], action: 'alcohol.oneMoreFreeDay', records })
     expect(await screen.findByTestId('focus.detail.alcoholCaution')).toHaveTextContent(
-      'If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely.',
+      'If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day.',
     )
-    expect(screen.getAllByText(/doctor or pharmacist/)).toHaveLength(1)
+    expect(screen.getAllByText(/talk to a doctor/)).toHaveLength(1)
   })
 
   it('no caution line with drinks on 5 of 7 days', async () => {
