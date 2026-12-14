@@ -913,7 +913,7 @@ Coverage: Done today and Undo, yesterday before and after 12:00, days counted, t
 | # | Step | Expected | Result |
 |---|---|---|---|
 | 1 | Count the one day | Home: "1 of 1 day · done for this week" (`home.focus.reached`); "1 of 1 day", not "1 of 1 days" | |
-| 2 | Make an Alcohol action the focus and open focus detail | "If you drink every day, talk to a doctor or pharmacist before cutting out alcohol completely." (`focusDetail.alcoholCaution`) | |
+| 2 | Make an Alcohol action the focus and open focus detail | "If you drink every day, talk to a doctor before stopping or cutting down suddenly, even for a day." (`focusDetail.alcoholCaution`; English D4, signed by Dr. Fatima 12 Dec, [rulings 5.5](../compliance/self-harm-sheet-rulings-2026-12-04.md#55-sign-off-the-alcohol-safety-note-english-d4-english-rf-14-12-dec-2026)). On `main` at 2a2867b `en.ts:670` still has the old line, so this step fails until RF-14's `en.ts` change lands. AZ and JA: Seima's drafts, marked `HW-UNCHECKED`, until Dr. Fatima checks them | |
 
 #### MT-FOC-04 · Counting a day never changes the score · **P1**
 
