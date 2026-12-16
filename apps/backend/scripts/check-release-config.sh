@@ -33,6 +33,25 @@ if grep -vE '^[[:space:]]*#' supabase/config.toml | grep -qE "$ai_settings"; the
   fail "supabase/config.toml mentions ${ai_settings//|/, }; set them with 'supabase secrets set', never in config.toml"
 fi
 
+# 4. RF-107: the app signs in with a 6-digit email code (platform-auth verifyOtp). Both sign-in emails (magic_link for
+#    existing users, confirmation for new ones) must use a template whose body shows {{ .Token }}; without one the
+#    stack sends a link only and nobody can sign in.
+for kind in magic_link confirmation; do
+  template_path="$(awk -v section="[auth.email.template.${kind}]" '
+    $0 == section { inside = 1; next }
+    /^\[/ { inside = 0 }
+    inside && $1 == "content_path" { gsub(/"/, "", $3); print $3; exit }
+  ' supabase/config.toml)"
+  template_file="supabase/${template_path#./supabase/}"
+  if [ -z "$template_path" ]; then
+    fail "supabase/config.toml has no [auth.email.template.${kind}] content_path; the sign-in email must show the code (RF-107)"
+  elif [ ! -f "$template_file" ]; then
+    fail "the ${kind} template ${template_path} does not exist"
+  elif ! grep -q '{{ .Token }}' "$template_file"; then
+    fail "the ${kind} template ${template_path} does not show {{ .Token }} (RF-107)"
+  fi
+done
+
 # 3. Tracked files that switch on test behaviour. Comments, docs and unit tests may name the values.
 local_test_runs=(
   'apps/mobile/scripts/test-ai-integration.sh'
