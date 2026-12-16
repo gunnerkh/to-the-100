@@ -165,7 +165,9 @@ describe('the lab photo line (LN-01)', () => {
 
   it.each(supportedLanguages)('%s: no retired `healthNumbers.scan.deleted` key and no "Photo deleted after reading." under healthNumbers', (language) => {
     expect(messages[language].has('healthNumbers.scan.deleted')).toBe(false)
-    expect(keysUnder(language, 'healthNumbers.').filter((key) => messages[language].get(key) === messages.en.get('snap.photoDeleted'))).toEqual([])
+    const retired = messages[language].get('snap.photoDeleted')
+    expect(retired).toBeDefined()
+    expect(keysUnder(language, 'healthNumbers.').filter((key) => messages[language].get(key) === retired)).toEqual([])
   })
 
   // Keys are typed (TranslationKey), so with no `lab.keep` key no screen can call t('lab.keep') and pass typecheck.
