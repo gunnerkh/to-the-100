@@ -149,6 +149,31 @@ describe('F7 wording (W-01)', () => {
   })
 })
 
+// LN-01: the lab photo promise (ruling 8 and 11.5 note 5; design 8.5 slot D; founder decision 67). The check screen is
+// build part 3 and `lab.notKept` is not in en.ts yet (16 Dec 2026). Until it lands, a wrong English fails here and the
+// missing key is a todo; when part 3 adds it, turn the todo into a real `it` that requires the key.
+describe('the lab photo line (LN-01)', () => {
+  const signedNotKept = 'The photo is deleted once the numbers are read.'
+
+  it('lab.notKept, where present, is the signed English byte for byte', () => {
+    const english = messages.en.get('lab.notKept')
+    if (english !== undefined) expect(english).toBe(signedNotKept)
+    expect([...messages.en].filter(([key, message]) => key !== 'lab.notKept' && message === signedNotKept)).toEqual([])
+  })
+
+  it.todo('lab.notKept exists in en, az and ja (part 3 adds the key)')
+
+  it.each(supportedLanguages)('%s: no retired `healthNumbers.scan.deleted` key and no "Photo deleted after reading." under healthNumbers', (language) => {
+    expect(messages[language].has('healthNumbers.scan.deleted')).toBe(false)
+    expect(keysUnder(language, 'healthNumbers.').filter((key) => messages[language].get(key) === messages.en.get('snap.photoDeleted'))).toEqual([])
+  })
+
+  // Keys are typed (TranslationKey), so with no `lab.keep` key no screen can call t('lab.keep') and pass typecheck.
+  it.each(supportedLanguages)('%s: no `lab.keep` key (decision 67: keeping a copy is Coming soon)', (language) => {
+    expect([...messages[language].keys()].filter((key) => key === 'lab.keep' || key.startsWith('lab.keep.'))).toEqual([])
+  })
+})
+
 // Hirao's review of #320: an English placeholder in AZ or JA must be on `untranslatedKeys`, so the release gate
 // (apps/mobile/release/untranslatedGate.ts) can refuse a preview or production build until Seima's translation lands.
 describe('English placeholders in Azerbaijani and Japanese (release gate)', () => {
