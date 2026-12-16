@@ -57,12 +57,12 @@ Result column empty until the run (Pass, Fail, Blocked with the reason, Not run 
 | NF-04 | P1 | BP, type 128 in the top box only | Line changes to "Fill in the bottom number to continue." | R, M | Pass (16 Dec) |
 | NF-05 | P1 | BP, fill the bottom box only | "Fill in the top number to continue." (first missing field in screen order) | R | Pass (16 Dec) |
 | NF-06 | P1 | Blood sugar entry, first time (nothing preselected) | "Choose the test type to continue."; the pad is not open | R, M | Pass (16 Dec) |
-| NF-07 | P1 | Blood sugar: choose HbA1c, leave the value empty. Repeat for cholesterol (LDL) | "Fill in the number to continue." in both | R, M | Pass for HbA1c (16 Dec); LDL not run |
+| NF-07 | P1 | Blood sugar: choose HbA1c, leave the value empty. Repeat for cholesterol (LDL) | "Fill in the number to continue." in both | R, M | Pass (16 Dec: HbA1c; LDL on the evening rerun) |
 | NF-08 | P1 | Unit empty (on screen if reachable, otherwise a forced empty state on the selector, F7Q4) | "Choose the unit to continue." | R | |
 | NF-09 | P1 | Date empty (as NF-08, F7Q4) | "Choose the date to continue." | R | |
 | NF-10 | P1 | Fill every field; then clear one value | Line gone and Next enabled; clearing brings back the line for that field (no stale line) | R, M | Pass (16 Dec) |
 | NF-11 | P1 | Step 2 with no answer; lab check screen with all cards done and one target answer missing | Step 2: Save reading disabled with "Choose an answer to save." (`healthNumbers.needAnswer`). Lab: "Answer the question for each number to save." (`healthNumbers.scan.needAnswer`). "Not sure" is always offered; no skip | R, M | Pass for step 2 (16 Dec); lab half not run |
-| NF-12 | P2 | Change reading (design 7): clear the stored bottom number | Same line and behaviour as new entry | R | |
+| NF-12 | P2 | Change reading (design 7): clear the stored bottom number | Same line and behaviour as new entry | R || Not run (16 Dec): change reading (design 7) is not built yet |
 
 ### 4.2 `lab.notKept` (ruling 8 and 11.5 note 5; design 8.5 slot D; decision 67)
 
@@ -82,8 +82,8 @@ Result column empty until the run (Pass, Fail, Blocked with the reason, Not run 
 |---|---|---|---|---|---|
 | NH-01 | **P0** | Read `en.ts` | `settings.notifications.showDetails` "Show details in notifications" and the helper "Your notifications stay neutral either way. Nothing about your health shows on your lock screen." (`settings.notifications.detailsHelper`, F7Q1) byte-exact. No `notifications.settings.*` key in any language file. The old helper ("Your reminders stay neutral either way. Nothing personal shows on your lock screen.") is in no language file | U | |
 | NH-02 | **P0** | `pnpm test` in `packages/core-i18n` after the strings land | The lock-screen check still runs on every reminder body and the channel name in EN, AZ and JA and passes. The helper and other in-app settings strings are outside it **only** because they live under `settings.notifications.*` (F7Q1 option a). Every key under `notifications.*` is `notifications.<type>.body` or `notifications.channel.*`, with a test that fails if any other `notifications.*` key appears. No allow-list entry, no deleted rule, no lowered limit | U | |
-| NH-03 | **P0** | Fresh install; then an update over an existing install; then sign out and in | "Show details in notifications" is **off** by default each time it is created; an existing choice is kept on update | R, H | |
-| NH-04 | **P0** | Me → Notifications with notifications allowed, blocked and not yet asked; switch off and on; default text and 200%; EN, AZ, JA | The helper is always shown directly with the switch, in every state (the label is signed only together with it) | R, M | |
+| NH-03 | **P0** | Fresh install; then an update over an existing install; then sign out and in | "Show details in notifications" is **off** by default each time it is created; an existing choice is kept on update | R, H || Not run (16 Dec): the Me → Notifications screen is not built yet (signed text only) |
+| NH-04 | **P0** | Me → Notifications with notifications allowed, blocked and not yet asked; switch off and on; default text and 200%; EN, AZ, JA | The helper is always shown directly with the switch, in every state (the label is signed only together with it) | R, M || Not run (16 Dec): the Me → Notifications screen is not built yet (signed text only) |
 | NH-05 | **P0** | Plan reminders with the setting off, then on (same clock, same settings otherwise) | Same scheduled notifications: same count, times, body text, no title, same payload. The body is one of the two signed texts. Need help and the self-harm sheet schedule nothing either way | P | |
 | NH-06 | P1 | Simulator: setting on, check-in reminder two minutes ahead, lock the device | The lock screen shows only "Your check-in is ready when you are." with no extra detail, exactly as with the setting off | H | |
 | NH-07 | P1 | Search the app for any prompt to turn it on | Never suggested: no banner, primer, onboarding step, toast or paywall line mentions turning on details | R (string and screen review), H | |
