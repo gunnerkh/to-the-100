@@ -4,9 +4,10 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { dayStartTimeLabel } from '../../checkInAnswers'
 import { quitPlanHeroMaxFontScale, spacing } from '../../consts'
-import { useQuitPlan, useThemeColors, type QuitPlanStopAnswer, type QuitPlanWriteResult } from '../../hooks'
+import { useOnboarding, useQuitPlan, useThemeColors, type QuitPlanStopAnswer, type QuitPlanWriteResult } from '../../hooks'
 import { quitDateLabel, type QuitPhase } from '../../quitPlan'
 import { TopBar } from '../AreaDetailScreen'
+import { localeFor } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { StopPlanSheet } from './StopPlanSheet'
 
@@ -30,10 +31,13 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const quitPlan = useQuitPlan()
+  const { services } = useOnboarding()
   const [freeDays, setFreeDays] = useState(0)
   const [isStopOpen, setIsStopOpen] = useState(false)
   const { phase, activeQuitDate, loadFreeDays } = quitPlan
   const language = i18n.language
+  // RF-105: the quit date follows the phone's region, as on Home and in the check-in (RF-103).
+  const locale = localeFor(language, services.region)
   const product = quitPlan.product ?? 'smoke'
 
   useEffect(() => {
@@ -69,7 +73,7 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
     )
   }
 
-  const date = quitDateLabel(activeQuitDate, language)
+  const date = quitDateLabel(activeQuitDate, locale)
   const time = dayStartTimeLabel(language)
   const hero = phase.kind === 'ahead' ? t('quitPlan.startsOn', { date }) : t('quitPlan.dayHero', { day: phase.day })
   const dayBlockLabel =
