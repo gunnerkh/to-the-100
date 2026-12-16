@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { clearPatch, isCardAnswered, sleepTimesOf, sleepWindowFor, type SleepTimes } from '../../checkInAnswers'
 import { defaultSleepTimes, largestTextFontScale, lastMinuteOfDay, restedFaceOptions, sleepTimeStepMinutes, spacing } from '../../consts'
-import { useOnboarding } from '../../hooks'
-import { clockTimeFormat, localeFor } from '../../locale'
+import { clockTimeFormat } from '../../locale'
 import { AppText, SingleChoice, Stepper } from '../OnboardingParts'
 import { CheckInCard } from './CheckInCard'
 import { FaceScale } from './FaceScale'
@@ -12,17 +11,15 @@ import type { CardProps } from './types'
 
 type SleepChoice = 'yes' | 'change'
 
-// `locale` comes from localeFor: "23:00" on a GB phone, "11:00 PM" on a US one (RF-108).
+// `locale` comes from the sheet (localeFor): "23:00" on a GB phone, "11:00 PM" on a US one (RF-108).
 const formatTime = (locale: string, minutes: number): string =>
   clockTimeFormat(locale).format(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60))
 
 // Card A (only when no sleep data arrived for last night; records today). The usual times are a suggestion,
 // never an answer: nothing is stored until "Yes" or a changed time. A rested face alone doesn't confirm the times.
 // TODO(Sulaman): native time pickers; until then "Change" opens two 15-minute steppers (never a slider).
-export const SleepCard = ({ answers, day, onAnswer, onFinished, onLayout, headerRef }: CardProps) => {
-  const { t, i18n } = useTranslation()
-  const { services } = useOnboarding()
-  const locale = localeFor(i18n.language, services.region)
+export const SleepCard = ({ answers, day, locale, onAnswer, onFinished, onLayout, headerRef }: CardProps) => {
+  const { t } = useTranslation()
   const { fontScale } = useWindowDimensions()
   const [isChanging, setIsChanging] = useState(false)
   const confirmed = sleepTimesOf(answers)

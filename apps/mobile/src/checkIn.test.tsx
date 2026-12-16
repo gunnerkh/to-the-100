@@ -149,6 +149,24 @@ describe('check-in sheet', () => {
     expect(screen.getAllByText('Yesterday · Sunday, November 29').length).toBe(2)
   })
 
+  // RF-108 (Hirao's #345 follow-up): the Sleep card's times follow the phone's region too. The app is in English on
+  // both phones; a GB phone gets a two-digit 24-hour clock ("07:00"), a US phone a 12-hour one ("7:00 AM").
+  it('writes the sleep times for a GB phone on a 24-hour clock', async () => {
+    await openSheet({ services: { region: 'GB' } })
+    expect(screen.getByText('Did you sleep from about 23:30 to 07:00?')).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.change'))
+    expect(screen.getByTestId('checkIn.sleep.wokeUp.value')).toHaveTextContent('07:00')
+  })
+
+  it('writes the sleep times for a US phone on a 12-hour clock', async () => {
+    await openSheet({ services: { region: 'US' } })
+    expect(screen.getByText(/^Did you sleep from about 11:30\sPM to 7:00\sAM\?$/)).toBeTruthy()
+
+    await fireEvent.press(screen.getByTestId('checkIn.sleep.answer.change'))
+    expect(screen.getByTestId('checkIn.sleep.wokeUp.value')).toHaveTextContent(/^7:00\sAM$/)
+  })
+
   it('asks the day cards about yesterday in the morning and saves them there', async () => {
     const { store } = await openSheet({ now: new Date(2026, 10, 30, 8, 0) })
     expect(screen.getByText('What did you eat yesterday?')).toBeTruthy()

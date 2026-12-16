@@ -6,7 +6,7 @@ import { spacing } from '../../consts'
 import { CheckInContext, useAnnounceOnShow, useOnboarding, useQuitPlan, useThemeColors, type QuitPlanWriteResult } from '../../hooks'
 import { daysBetween, quitDateLabel, quitDateOptionsFor, type QuitDateOptions } from '../../quitPlan'
 import { TopBar } from '../AreaDetailScreen'
-import { localeFor } from '../HomeScreen'
+import { localeFor } from '../../locale'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
 import { ChoiceRow } from './ChoiceRow'
 

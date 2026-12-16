@@ -515,6 +515,25 @@ describe('rhythm and save', () => {
     expect(storage).not.toHaveTextContent(ja.t('onboarding.save.storageNote'))
   })
 
+  // RF-108 (Hirao's #345 follow-up): the times follow the phone's region, not the language alone. A GB phone gets a
+  // two-digit 24-hour clock ("04:00"), a US phone a 12-hour one ("4:00 AM"); the app is in English on both.
+  it('writes the check-in times for a GB phone on a 24-hour clock', async () => {
+    await start({ step: 'rhythm', answers: { rhythm: { ...emptyAnswers.rhythm, checkInTime: '04:00' } }, services: { region: 'GB' } })
+
+    expect(screen.getByText('Morning (08:00)')).toBeOnTheScreen()
+    expect(screen.getByText('Evening (20:00)')).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.rhythm.checkInTime.picker.value')).toHaveTextContent('04:00')
+    expect(screen.queryByText(/AM|PM/)).toBeNull()
+  })
+
+  it('writes the check-in times for a US phone on a 12-hour clock', async () => {
+    await start({ step: 'rhythm', answers: { rhythm: { ...emptyAnswers.rhythm, checkInTime: '04:00' } }, services: { region: 'US' } })
+
+    expect(screen.getByText(/^Morning \(8:00\sAM\)$/)).toBeOnTheScreen()
+    expect(screen.getByText(/^Evening \(8:00\sPM\)$/)).toBeOnTheScreen()
+    expect(screen.getByTestId('onboarding.rhythm.checkInTime.picker.value')).toHaveTextContent(/^4:00\sAM$/)
+  })
+
   it('reads full weekday names to screen readers', async () => {
     await start({ step: 'rhythm' })
 
