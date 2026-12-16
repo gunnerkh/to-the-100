@@ -4,10 +4,11 @@ import type { SqlDatabase, SyncPayload } from './types'
 // The "first score seen" mark (RF-100, docs/product/stories/first-score-seen.md FS1; Dr. Fatima's ruling of 14 Dec
 // 2026). Onboarding screen 8 shows the first score before an account exists, and nothing is queued before sign-in
 // (RF-22). The phone keeps this mark instead: the check-in day only ("YYYY-MM-DD"), no score, level, answer or time of
-// day. It lives in `sync_state` (a sync internal: never queued, never sent, not in the export) and its class is
-// `health` in `syncStateMarkClasses` (healthErase.ts), so "Delete my health information" removes it in the erase's
-// transaction. A product-improvement "no" removes it with the queued events (consents.ts); every wipe deletes it with the
-// database. The app sends `first_score_seen` from it once, after sign-in, with both consents (mobile `appSync.ts`).
+// day. It lives in `sync_state` (a sync internal: never queued, never sent, so not in `phone.tables`; the export shows it
+// as `phone.firstScoreSeen` while it exists, mobile `exportFlow.ts`) and its class is `health` in `syncStateMarkClasses`
+// (healthErase.ts), so "Delete my health information" removes it in the erase's transaction. A product-improvement "no"
+// removes it with the queued events (consents.ts); every wipe deletes it with the database. The app sends
+// `first_score_seen` from it once, after sign-in, with both consents (mobile `appSync.ts`).
 
 /** `sync_state` key: the check-in day the first score was seen, while the event waits for an account. */
 export const firstScoreMarkKey = 'firstScore.seenDay'

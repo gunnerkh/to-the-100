@@ -611,6 +611,8 @@ describe('product events (RF-22)', () => {
 
       clock = later(2)
       signIn()
+      // The first pass queues and pushes the event. The second must push nothing more: the mark is gone and the
+      // once-per-install mark is set, so a later pass never sends a second first_score_seen.
       await sync.syncNow()
       await sync.syncNow()
       const events = pushedEvents(server.pushes)

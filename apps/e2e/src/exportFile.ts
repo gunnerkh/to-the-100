@@ -64,6 +64,25 @@ const settingsProblems = (settings: unknown): string[] => {
   return problems
 }
 
+/**
+ * RF-100 (first-score-seen.md; Dr. Fatima's sign-off, 17 Dec): `phone.firstScoreSeen`, present only while the phone
+ * keeps the first-score mark, is exactly `checkInDay` (`YYYY-MM-DD`) and `description` (plain English text).
+ */
+export const exportFirstScoreSeenKeys = ['checkInDay', 'description'] as const
+
+const firstScoreSeenProblems = (phone: Record<string, unknown>): string[] => {
+  if (!('firstScoreSeen' in phone)) return []
+  const entry = phone.firstScoreSeen
+  if (!isRecord(entry)) return ['phone.firstScoreSeen is not an object (leave it out when there is no mark)']
+  const problems: string[] = []
+  if (!(typeof entry.checkInDay === 'string' && isoDay.test(entry.checkInDay))) problems.push('phone.firstScoreSeen.checkInDay is not a YYYY-MM-DD day')
+  if (!(typeof entry.description === 'string' && entry.description.length > 0)) problems.push('phone.firstScoreSeen.description is missing')
+  for (const key of Object.keys(entry)) {
+    if (!(exportFirstScoreSeenKeys as readonly string[]).includes(key)) problems.push(`phone.firstScoreSeen has "${key}", which is not one of ${exportFirstScoreSeenKeys.join(', ')}`)
+  }
+  return problems
+}
+
 export const exportFileProblems = (fileName: string, content: string, options: ExportCheckOptions): string[] => {
   const problems: string[] = []
   if (!exportFileNamePattern.test(fileName)) problems.push(`file name "${fileName}" is not tothe100-export-YYYY-MM-DD.json`)
@@ -101,6 +120,7 @@ export const exportFileProblems = (fileName: string, content: string, options: E
       }
     }
     problems.push(...settingsProblems(phone.settings))
+    problems.push(...firstScoreSeenProblems(phone))
   }
 
   // server: a separate section, or null with serverIncluded false (F15 plan 4; PD4 "(hosted)").

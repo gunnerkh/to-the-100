@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import type { SqlDatabase } from '@tothe100/platform-storage'
+import { clearFirstScoreMark, storeFirstScoreMark, type SqlDatabase } from '@tothe100/platform-storage'
 import { buildExportDocument, checkInTimeFrom } from './exportFlow'
 import { createBuildExportDocument } from './exportServices'
 import { appLockSettingKey, needHelpCountryKey } from './sync'
@@ -99,5 +99,50 @@ describe('createBuildExportDocument (the app wiring)', () => {
   it('an invalid saved country is written as null', async () => {
     const document = await buildWith([[needHelpCountryKey, 'Azerbaijan']])
     expect(document.phone.settings.needHelpCountry).toBeNull()
+  })
+})
+
+// RF-100 (first-score-seen.md; Dr. Fatima's sign-off, 17 Dec): the export shows the first-score mark while it exists,
+// as `phone.firstScoreSeen` with its check-in day and a plain description; no key at all without a mark.
+describe('the first score seen mark in the export (RF-100)', () => {
+  let db: SqlDatabase
+
+  beforeEach(async () => {
+    db = await openTestDatabase()
+  })
+
+  const build = () => createBuildExportDocument(async () => ({ db, invoke: null, serverSkipped: null }), { getItem: async () => null })()
+
+  it('is in the file while the mark exists: the check-in day and what it is', async () => {
+    await storeFirstScoreMark(db, '2026-12-15')
+    const document = await build()
+    expect(document.phone.firstScoreSeen).toEqual({
+      checkInDay: '2026-12-15',
+      description: 'First score seen on 2026-12-15, waiting to be counted; deleted after 7 days or if you say no.',
+    })
+    // A sync internal: the mark's row is never in phone.tables.
+    expect(document.phone.tables).not.toHaveProperty('sync_state')
+  })
+
+  it('is absent without a mark, and once the mark is gone', async () => {
+    expect(await build()).not.toHaveProperty('phone.firstScoreSeen')
+    await storeFirstScoreMark(db, '2026-12-15')
+    await clearFirstScoreMark(db)
+    const document = await build()
+    expect(document.phone).not.toHaveProperty('firstScoreSeen')
+    expect(JSON.stringify(document)).not.toContain('First score seen')
+  })
+
+  it('buildExportDocument writes it only for a day', () => {
+    const parts = {
+      tables: {},
+      serverSection: { serverIncluded: false as const, server: null, reason: 'noAccount' as const },
+      settings: { appLock: false, needHelpCountry: null, checkInTime: null },
+      appVersion: '1.0.0',
+      now: new Date(2026, 11, 17, 9, 0),
+    }
+    expect(buildExportDocument({ ...parts, firstScoreSeenDay: '2026-12-17' }).phone.firstScoreSeen?.checkInDay).toBe('2026-12-17')
+    expect(buildExportDocument({ ...parts, firstScoreSeenDay: null }).phone).not.toHaveProperty('firstScoreSeen')
+    expect(buildExportDocument(parts).phone).not.toHaveProperty('firstScoreSeen')
   })
 })
