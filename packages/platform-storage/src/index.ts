@@ -33,7 +33,10 @@ export {
   localTableClasses,
   readHealthEraseCount,
   runPendingVacuum,
+  syncStateMarkClasses,
 } from './healthErase'
+export { clearFirstScoreMark, firstScoreMarkKey, queueFirstScoreEvent, readFirstScoreMark, storeFirstScoreMark } from './firstScoreMark'
+export type { QueueFirstScoreEventInput } from './firstScoreMark'
 export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalTableClass } from './healthErase'
 export { exportedLocalTables, exportLocalData } from './exportLocalData'
 export type { ExportedRow, LocalDataExport } from './exportLocalData'

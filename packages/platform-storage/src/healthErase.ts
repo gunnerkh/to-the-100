@@ -1,3 +1,4 @@
+import { firstScoreMarkKey } from './firstScoreMark'
 import type { SqlDatabase } from './types'
 
 /**
@@ -38,6 +39,27 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
   sync_outbox: 'syncInternal',
   sync_state: 'syncInternal',
 }
+
+/**
+ * `sync_state` keys that hold something about the person rather than sync bookkeeping, with their class (`sync_state`
+ * itself is `syncInternal`, so it is never exported). The erase deletes the `health` marks in its transaction; every
+ * wipe deletes all of them with the database. Add a key here when a new mark is stored; the erase test sets every
+ * `health` mark and checks it is gone.
+ * - `tobacco.copyPending`: the untouched tobacco copy's id (tobaccoRepository.ts); goes with the row.
+ * - `firstScore.seenDay`: the "first score seen" check-in day (RF-100, firstScoreMark.ts).
+ * - `profile.copyPending`, `profile.copyEdited`: the held profile copy (profileRepository.ts); kept, its wheelchair
+ *   answer removed below.
+ */
+export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableClass, 'health' | 'setting'>>> = {
+  'tobacco.copyPending': 'health',
+  [firstScoreMarkKey]: 'health',
+  'profile.copyPending': 'setting',
+  'profile.copyEdited': 'setting',
+}
+
+const healthStateMarks = Object.entries(syncStateMarkClasses)
+  .filter(([, markClass]) => markClass === 'health')
+  .map(([key]) => key)
 
 /**
  * Product event names that show the person stored health data (server: private.event_names.reveals_health, RF-18).
@@ -130,8 +152,9 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
       `DELETE FROM sync_outbox WHERE table_name = 'events' AND json_extract(record, '$.name') IN (${eventPlaceholders})`,
       [...healthRevealingEventNames],
     )
-    // The untouched tobacco copy's mark goes with the row (tobaccoRepository.ts).
-    const keys = [...localHealthTables.flatMap(cursorKeys), 'tobacco.copyPending']
+    // The health marks (`syncStateMarkClasses`): the untouched tobacco copy's goes with the row, and the "first score
+    // seen" mark like a queued health-revealing event (RF-100).
+    const keys = [...localHealthTables.flatMap(cursorKeys), ...healthStateMarks]
     await transaction.run(`DELETE FROM sync_state WHERE key IN (${keys.map(() => '?').join(', ')})`, keys)
     // Back to unanswered, never "No": Activity asks again before it scores steps.
     await transaction.run('UPDATE profile SET wheelchair = NULL WHERE wheelchair IS NOT NULL')

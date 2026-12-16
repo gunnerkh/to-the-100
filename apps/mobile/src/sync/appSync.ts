@@ -1,6 +1,11 @@
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { AuthService } from '@tothe100/platform-auth'
 import {
   bindAccount,
+  clearFirstScoreMark,
+  queueFirstScoreEvent,
+  readFirstScoreMark,
+  storeFirstScoreMark,
   createCheckInRepository,
   createConsentSyncRepository,
   createFocusDaysRepository,
@@ -157,6 +162,17 @@ const healthRevealingEvents: ReadonlySet<string> = new Set(healthRevealingEventN
 const onceEvents: ReadonlySet<ProductEventName> = new Set(['first_score_seen'])
 
 const eventSentKey = (name: ProductEventName) => `event.sent.${name}`
+
+/**
+ * RF-100 (first-score-seen.md FS1): the "first score seen" mark kept before an account exists is dropped, never sent,
+ * once its check-in day is more than this many days before today's (Dr. Fatima's ruling, 14 Dec 2026).
+ */
+export const firstScoreMarkLimitDays = 7
+
+const dayMs = 86_400_000
+
+// Whole days from one "YYYY-MM-DD" to another; NaN when either is not a day.
+const daysBetween = (from: string, to: string): number => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / dayMs
 
 const eventRecord = (
   name: string,
@@ -394,8 +410,8 @@ export type AppSync = {
   onHealthErased: (listener: () => void) => () => void
   /**
    * Queues a product event (RF-22) and asks for a pass, only when (Dr. Fatima, RF-22 review): the database belongs to
-   * an account (nothing is queued before sign-in, so `first_score_seen` on onboarding screen 8 is dropped and not
-   * marked as sent), the product-improvement consent is granted, and, for a health-revealing name (all five today),
+   * an account (nothing is queued before sign-in; `first_score_seen` on onboarding screen 8 then leaves only a local
+   * mark with the check-in day, sent by the first pass with an account, RF-100), the product-improvement consent is granted, and, for a health-revealing name (all five today),
    * the health-data consent is granted too. Never throws: a lost event must not fail the save that caused it.
    */
   recordEvent: (name: ProductEventName) => Promise<void>
@@ -541,9 +557,23 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   })
   const pullTables = pullTablesFor(tables)
 
+  // The "first score seen" mark past its limit goes (RF-100): at every app start and before every pass, with or
+  // without an account, so a person who never signs in does not keep it. Never throws.
+  const expireFirstScoreMark = async (): Promise<void> => {
+    try {
+      const seenDay = await readFirstScoreMark(db)
+      if (seenDay === null) return
+      // An unreadable day is dropped too (NaN fails the check).
+      if (!(daysBetween(seenDay, checkInDayFor(now())) <= firstScoreMarkLimitDays)) await clearFirstScoreMark(db)
+    } catch {
+      // Tried again on the next pass.
+    }
+  }
+
   await unparkAfterUpdate(state, outbox, appVersion)
   // An erase that committed but was killed before its VACUUM finishes it now (F15 5.2).
   await runPendingVacuum(db)
+  await expireFirstScoreMark()
 
   const store = createSyncStoreAdapter({
     tables,
@@ -707,6 +737,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // Signed in as the database's owner (or adopting it), and either the health-data consent is on (everything syncs)
   // or consent decisions are waiting. Another account's session never syncs: no push, no pull, no cursor reset.
   const canSync = async (): Promise<boolean> => {
+    await expireFirstScoreMark()
     if (!client) return false
     const binding = await accountBinding()
     if (binding === 'signedOut') return false
@@ -714,14 +745,39 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       mismatchListeners.forEach((listener) => listener())
       return false
     }
+    await sendFirstScoreMark()
     // A pending server erase must reach the server with the health consent on or off.
     if ((await eraseStore.getState()).serverErasePending) return true
     return (await hasHealthConsent()) || (await consentsOnlyOutbox(outbox).size()) > 0
   }
 
+  // RF-100: the mark kept before sign-in becomes `first_score_seen` on the first pass with an account, only with the
+  // product-improvement and health-data consents (the checks of `recordEvent`). Without them the mark stays until a
+  // "no", an erase, a wipe or the limit. The event is timed when it is queued, not at the reveal. Never throws.
+  const sendFirstScoreMark = async (): Promise<void> => {
+    try {
+      if ((await readFirstScoreMark(db)) === null) return
+      if (!(await allowsProductEvents()) || !(await hasHealthConsent())) return
+      const name = 'first_score_seen'
+      await queueFirstScoreEvent(db, {
+        event: eventRecord(name, { newId, now, appVersion, deviceId }),
+        sentKey: eventSentKey(name),
+        sentAt: now().toISOString(),
+      })
+    } catch {
+      // Product events are best effort; the mark stays for the next pass.
+    }
+  }
+
   const recordEvent = async (name: ProductEventName): Promise<void> => {
     try {
-      if ((await state.get(syncedUserKey)) === null) return
+      if ((await state.get(syncedUserKey)) === null) {
+        // Before an account only the first score leaves a mark: its check-in day, nothing queued (RF-100).
+        if (name === 'first_score_seen' && (await state.get(eventSentKey(name))) === null) {
+          await storeFirstScoreMark(db, checkInDayFor(now()))
+        }
+        return
+      }
       if (!(await allowsProductEvents())) return
       if (healthRevealingEvents.has(name) && !(await hasHealthConsent())) return
       if (onceEvents.has(name)) {

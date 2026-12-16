@@ -1,4 +1,5 @@
 import { StorageError } from './StorageError'
+import { clearFirstScoreMark } from './firstScoreMark'
 import { enqueueSyncChange } from './syncOutboxRepository'
 import type { ConsentRecord, ConsentSyncRecord, SqlDatabase } from './types'
 
@@ -16,7 +17,7 @@ import type { ConsentRecord, ConsentSyncRecord, SqlDatabase } from './types'
 //   recordConsent call.
 // - Withdrawing the product-improvement consent deletes every product event still queued on the phone, in the same
 //   transaction (Dr. Fatima, RF-22 review), so nothing queued before a "no" is sent after a later "yes". A "no" pulled
-//   from another phone does the same.
+//   from another phone does the same. The "first score seen" mark goes with them (RF-100, firstScoreMark.ts).
 
 /** The app's purpose names (camelCase). The server uses the same names in snake_case. */
 export const healthConsentPurpose = 'healthProcessing'
@@ -98,8 +99,11 @@ const insertConsent = (db: SqlDatabase, consent: ConsentRecord, updatedAt: strin
     [consent.id, consent.purpose, consent.version, consent.granted ? 1 : 0, consent.recordedAt, updatedAt, consent.deviceId ?? null],
   )
 
-// Every queued product event, parked ones included.
-const dropQueuedProductEvents = (db: SqlDatabase) => db.run('DELETE FROM sync_outbox WHERE table_name = ?', [productEventsSyncTable])
+// Every queued product event, parked ones included, and the "first score seen" mark that would become one (RF-100).
+const dropQueuedProductEvents = async (db: SqlDatabase) => {
+  await db.run('DELETE FROM sync_outbox WHERE table_name = ?', [productEventsSyncTable])
+  await clearFirstScoreMark(db)
+}
 
 const recordAndQueue = async (db: SqlDatabase, consent: ConsentRecord) => {
   await insertConsent(db, consent)

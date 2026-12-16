@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { checkInDayFor } from '@tothe100/core-scoring'
 import type { AuthService } from '@tothe100/platform-auth'
 import {
   createHealthEraseStore,
@@ -10,6 +11,7 @@ import {
   createUserSettingsRepository,
   createWeeklyReviewStateRepository,
   healthRevealingEventNames,
+  readFirstScoreMark,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import { readFileSync } from 'node:fs'
@@ -580,6 +582,137 @@ describe('product events (RF-22)', () => {
     const seeded = [...migration.matchAll(/\('([a-z_]+)', (true|false), '/g)].map(([, name, reveals]) => ({ name, reveals }))
     for (const name of productEventNames) expect(seeded).toContainEqual({ name, reveals: 'true' })
     expect([...healthRevealingEventNames].sort()).toEqual([...productEventNames].sort())
+  })
+
+  // RF-100 (docs/product/stories/first-score-seen.md FS1, Dr. Fatima's ruling of 14 Dec 2026): screen 8 shows the first
+  // score before sign-in. Only a local mark with the check-in day is kept; the first pass with an account sends the
+  // event once, with both consents; a "no", an erase or 7 days drop the mark. Tests (a) to (f) of the story.
+  describe('the first score seen before sign-in (RF-100)', () => {
+    const later = (days: number) => new Date(now().getTime() + days * 86_400_000)
+
+    // Signed out at first (screen 8 comes before sign-in on screen 9); `signIn` makes user-1 the session.
+    const openSignedOut = async (overrides: Partial<AppSyncDependencies> = {}) => {
+      const auth = fakeAuth(null)
+      const server = fakeRpc()
+      const sync = await openTracked({ backend: { auth, rpc: server.rpc }, ...overrides }, { bound: false })
+      return { sync, server, signIn: () => auth.setUser('user-1') }
+    }
+
+    const pushedEvents = (pushes: PushArgs[]) =>
+      pushes.filter((push) => push.p_table === 'events').flatMap((push) => push.p_records.map(({ record }) => record))
+
+    it('(a) reveal before sign-in, then bind with both consents: exactly one first_score_seen, timed when queued', async () => {
+      let clock = now()
+      const { sync, server, signIn } = await openSignedOut({ allowsProductEvents: async () => true, now: () => clock })
+      await sync.recordEvent('first_score_seen')
+      expect(await queuedEvents()).toEqual([])
+      // The check-in day only: no score, level, answer or time of day.
+      expect(await readFirstScoreMark(db)).toBe(checkInDayFor(now()))
+
+      clock = later(2)
+      signIn()
+      await sync.syncNow()
+      await sync.syncNow()
+      const events = pushedEvents(server.pushes)
+      expect(events.map((event) => event.name)).toEqual(['first_score_seen'])
+      // A name and a time only (`eventRecord`), timed when it was queued, not at the reveal.
+      expect(Object.keys(events[0] ?? {}).sort()).toEqual(['app_version', 'deleted', 'device_id', 'id', 'name', 'occurred_at', 'updated_at'])
+      expect(events[0]).toMatchObject({ occurred_at: clock.toISOString() })
+      expect(await readFirstScoreMark(db)).toBeNull()
+      expect(await createSyncStateRepository(db).get('event.sent.first_score_seen')).toBe(clock.toISOString())
+    })
+
+    it('(b) bind with product improvement off: nothing queued, the mark kept; then a "no": the mark is gone', async () => {
+      const { sync, server, signIn } = await openSignedOut({ allowsProductEvents: async () => false })
+      await sync.recordEvent('first_score_seen')
+      signIn()
+      await sync.syncNow()
+      expect(pushedEvents(server.pushes)).toEqual([])
+      expect(await queuedEvents()).toEqual([])
+      expect(await readFirstScoreMark(db)).toBe(checkInDayFor(now()))
+
+      await createOnboardingRepository(db).recordConsent({ id: 'pi-no', purpose: 'productImprovement', version: 'v', granted: false, recordedAt: now().toISOString() })
+      expect(await readFirstScoreMark(db)).toBeNull()
+    })
+
+    it('a bind with the health-data consent off keeps the mark and queues nothing', async () => {
+      const { sync, signIn } = await openSignedOut({ allowsProductEvents: async () => true, hasHealthConsent: async () => false })
+      await sync.recordEvent('first_score_seen')
+      signIn()
+      await sync.syncNow()
+      expect(await queuedEvents()).toEqual([])
+      expect(await readFirstScoreMark(db)).toBe(checkInDayFor(now()))
+    })
+
+    it('(c) "Delete my health information" before the bind removes the mark; nothing is queued after the bind', async () => {
+      const { sync, server, signIn } = await openSignedOut({ allowsProductEvents: async () => true })
+      await sync.recordEvent('first_score_seen')
+      expect(await readFirstScoreMark(db)).not.toBeNull()
+      await sync.deleteHealthData()
+      expect(await readFirstScoreMark(db)).toBeNull()
+
+      signIn()
+      await sync.syncNow()
+      expect(pushedEvents(server.pushes)).toEqual([])
+      expect(await queuedEvents()).toEqual([])
+    })
+
+    it('(d) a mark 8 days old at the bind is dropped, never sent', async () => {
+      let clock = now()
+      const { sync, server, signIn } = await openSignedOut({ allowsProductEvents: async () => true, now: () => clock })
+      await sync.recordEvent('first_score_seen')
+      expect(await readFirstScoreMark(db)).not.toBeNull()
+      clock = later(8)
+      signIn()
+      await sync.syncNow()
+      expect(pushedEvents(server.pushes)).toEqual([])
+      expect(await readFirstScoreMark(db)).toBeNull()
+    })
+
+    it('(d) a mark 7 days old at the bind is still sent', async () => {
+      let clock = now()
+      const { sync, server, signIn } = await openSignedOut({ allowsProductEvents: async () => true, now: () => clock })
+      await sync.recordEvent('first_score_seen')
+      clock = later(7)
+      signIn()
+      await sync.syncNow()
+      expect(pushedEvents(server.pushes).map((event) => event.name)).toEqual(['first_score_seen'])
+    })
+
+    it('(e) two reveals before sign-in: one event; the mark keeps the first day', async () => {
+      let clock = now()
+      const { sync, server, signIn } = await openSignedOut({ allowsProductEvents: async () => true, now: () => clock })
+      await sync.recordEvent('first_score_seen')
+      clock = later(1)
+      await sync.recordEvent('first_score_seen')
+      expect(await readFirstScoreMark(db)).toBe(checkInDayFor(now()))
+      signIn()
+      await sync.syncNow()
+      // A reveal after the bind does not send a second one either.
+      await sync.recordEvent('first_score_seen')
+      await sync.syncNow()
+      expect(pushedEvents(server.pushes).map((event) => event.name)).toEqual(['first_score_seen'])
+    })
+
+    it('(f) 8 days old and no account ever: the mark is gone after the app starts', async () => {
+      const first = await openTracked({ backend: { auth: fakeAuth(null), rpc: fakeRpc().rpc }, allowsProductEvents: async () => true }, { bound: false })
+      await first.recordEvent('first_score_seen')
+      expect(await readFirstScoreMark(db)).not.toBeNull()
+      first.stop()
+
+      await openTracked({ backend: { auth: fakeAuth(null), rpc: fakeRpc().rpc }, now: () => later(8) }, { bound: false })
+      expect(await readFirstScoreMark(db)).toBeNull()
+    })
+
+    it('the phone-only build (no backend) drops an old mark too, on a pass request', async () => {
+      let clock = now()
+      const sync = await openTracked({ backend: null, allowsProductEvents: async () => true, now: () => clock }, { bound: false })
+      await sync.recordEvent('first_score_seen')
+      expect(await readFirstScoreMark(db)).not.toBeNull()
+      clock = later(8)
+      expect(await sync.syncNow()).toBe('notAllowed')
+      expect(await readFirstScoreMark(db)).toBeNull()
+    })
   })
 })
 
