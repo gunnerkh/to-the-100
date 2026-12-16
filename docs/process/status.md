@@ -4,12 +4,12 @@ Last updated: 16 December 2026: founder items 15 (Docker on) and 7 (AZ and JA na
 
 ## Now (16 Dec 2026)
 
-- **Founder, done 16 Dec:** Docker Desktop is on (item 15) and the AZ and JA native reviewers are contracted (item 7). Seima sends batches 5-7 now, 1-4 after her re-check and 8 after Dr. Fatima's check (as planned); the founder sends them.
+- **Founder, done 16 Dec:** Docker Desktop is on (item 15) and the AZ and JA native reviewers are contracted (item 7). The founder sends batches 5-7 now, 1-4 after Seima's re-check, and 8 after Dr. Fatima's check.
 - **Docker baseline on `main` (16 Dec, first since 10 Dec):** pgTAP 31 files, 784 tests, pass (pgTAP 28 included, so RF-19 can now be verified); migration and rollback checks pass; edge functions 80 passed; AI integration 8 of 8; sync integration 7 of 8 on c394445, 8 of 8 after #334 (the two-phone test still expected `progressDays` to sync after #332). T-SC2 applies again: backend and sync PRs run the three Docker jobs before merging.
 - **Merged 14-16 Dec:** #326-#333 (the Thu 17 plan, run early) and #334. Open: #335 (F7 simulator run).
-- **F7 simulator run (16 Dec, #335):** NF-03 to NF-07, NF-10, NF-11, the confirm sheet, save and sync pass against the local stack. New: RF-106 (value box clipped, Sulaman) and RF-107 (P1: the local sign-in email has no code; staging unchecked, Gunduz).
+- **F7 simulator run (16 Dec, #335):** NF-03 to NF-07, NF-10, NF-11, the confirm sheet, save and sync pass against the local stack. New: RF-106 (P2: value box clipped, Sulaman) and RF-107 (P1: the local sign-in email has no code; staging unchecked, Gunduz).
 - **Still blocked:** 2 Android phones (item 18), Apple account (3), bundle ID and EAS organisation (1), advisors (8, Fri 18 Dec). No preview build until the 8 F7 lines waiting for the physician are cleared (#333 gate).
-- **Next:** Malik verifies RF-19 (pgTAP 28) and runs G3; Hirao picks up RF-82; Gunduz RF-107 and RF-23 PR A (add the buddy `progress_days` read to its plan, Hirao on #334); Sulaman RF-106 and RF-105; Kataoka's final readout Fri 18 Dec.
+- **Next:** Malik verifies RF-19 (pgTAP 28) and runs G3; Hirao picks up RF-82; Gunduz RF-107 and RF-23 PR A (PR A must handle the buddy shared-status functions that read `focus.progress_days`; Hirao on #334); Sulaman RF-106 and RF-105; Kataoka's final readout Fri 18 Dec.
 
 ## Earlier (12 Dec 2026): 3-day plan 14-16 Dec
 
