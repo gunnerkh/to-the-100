@@ -4,6 +4,7 @@ import {
   createOnboardingRepository,
   createWeeklyReviewStateRepository,
   migrations,
+  readHealthEraseCount,
   runMigrations,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -170,13 +171,15 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
             },
             profile: sync.profile,
             onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+            readHealthEraseCount: () => readHealthEraseCount(db),
           })
         }
         services={servicesFor(sync)}
       >
         <WeeklyReviewProvider
-          openStore={async () =>
-            wrapWeeklyReviewStore(
+          openStore={async () => {
+            const healthEraseCount = await readHealthEraseCount(db)
+            return wrapWeeklyReviewStore(
               createWeeklyReviewStore(
                 {
                   weeklyAnswers: sync.weeklyAnswers,
@@ -190,10 +193,11 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
                   deviceId: sync.deviceId,
                   onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
                   onHealthErased: sync.onHealthErased,
+                  healthEraseCount,
                 },
               ),
             )
-          }
+          }}
         >
           <QuitPlanProvider
             openStore={async () =>

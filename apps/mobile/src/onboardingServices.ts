@@ -18,6 +18,7 @@ import {
   deleteEncryptedDatabase,
   expoSecureKeyStore,
   openEncryptedDatabase,
+  readHealthEraseCount,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import {
@@ -349,6 +350,8 @@ export const openAppMealLogStore = async (): Promise<MealLogStore> => {
 export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => {
   const sync = await openAppSync()
   const db = await openAppDatabase()
+  // Read before the store is returned, so an erase while it opens is not missed (RF-101).
+  const healthEraseCount = await readHealthEraseCount(db)
   return createWeeklyReviewStore(
     {
       weeklyAnswers: sync.weeklyAnswers,
@@ -364,6 +367,7 @@ export const openAppWeeklyReviewStore = async (): Promise<WeeklyReviewStore> => 
       onEvent: (name) => void sync.recordEvent(name),
       onExternalChange: onAnyTableChanged(sync, [...weeklyReviewSyncTables, ...profileSyncTables]),
       onHealthErased: sync.onHealthErased,
+      healthEraseCount,
     },
   )
 }
@@ -436,6 +440,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     profile: sync.profile,
     // A health erase is already heard through `onAppHealthConsentChanged`; the reload reads the profile too.
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+    readHealthEraseCount: () => readHealthEraseCount(db),
   })
 }
 

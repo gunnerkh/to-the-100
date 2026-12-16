@@ -1,3 +1,4 @@
+import { isHealthErasedSince } from './healthErase'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type {
   RecordChangeHook,
@@ -136,6 +137,7 @@ export const createWeeklyAnswersRepository = (db: SqlDatabase, { onRecordChanged
 
     saveAnswers: (weekStart, answers, options) =>
       db.transaction(async (transaction) => {
+        if (await isHealthErasedSince(transaction, options.unlessHealthErasedSince)) return
         const keys = answerKeys.filter((key) => answers[key] !== undefined)
         const { id, created } = await ensureRow(transaction, weekStart, options)
         const stamp = stampAssignments(options)

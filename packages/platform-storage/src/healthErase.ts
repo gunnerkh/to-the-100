@@ -66,6 +66,12 @@ export const healthEraseStateKeys = {
   importSince: 'healthImportSince',
   /** The erase committed but VACUUM did not run yet (app killed): run it on the next start. */
   vacuumPending: 'healthVacuumPending',
+  /**
+   * How many times this phone's health data was erased, here or following another phone (RF-101). Raised in the
+   * erase's own transaction. Unlike `epoch` (the server's, stored only once the server confirms), it moves the moment
+   * the erase commits, with or without an account.
+   */
+  eraseCount: 'healthEraseCount',
 } as const
 
 // Which rows of a health table the erase deletes, when not all of them: a WHERE clause. The typical day lives in `weekly_review_state` under `typicalDay` when no
@@ -143,9 +149,25 @@ export const eraseHealthData = async (db: SqlDatabase, options: EraseHealthDataO
     await write(healthEraseStateKeys.importSince, laterOf(stored?.value ?? null, options.at))
     if (options.serverErasePending) await write(healthEraseStateKeys.serverErasePending, options.at)
     await write(healthEraseStateKeys.vacuumPending, options.at)
+    await write(healthEraseStateKeys.eraseCount, String((await readHealthEraseCount(transaction)) + 1))
   })
   await runPendingVacuum(db)
 }
+
+/** This phone's health erase count (`healthEraseStateKeys.eraseCount`): 0 before the first erase. */
+export const readHealthEraseCount = async (db: SqlDatabase): Promise<number> => {
+  const stored = Number((await db.getFirst<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [healthEraseStateKeys.eraseCount]))?.value)
+  return Number.isInteger(stored) && stored > 0 ? stored : 0
+}
+
+/**
+ * For a write that must not outlive an erase (RF-101): call it inside the write's own transaction with the count read
+ * before the data the write is based on. True when an erase committed since then, so the write must be skipped. The
+ * erase and the write are both exclusive transactions, so the erase is either fully before this check or fully after
+ * the write (and then deletes it).
+ */
+export const isHealthErasedSince = async (transaction: SqlDatabase, healthEraseCount: number | undefined): Promise<boolean> =>
+  healthEraseCount !== undefined && (await readHealthEraseCount(transaction)) !== healthEraseCount
 
 /** Compacts the database after an erase (outside any transaction). Call on app start too. */
 export const runPendingVacuum = async (db: SqlDatabase): Promise<void> => {

@@ -27,13 +27,19 @@ export type WeeklyReviewSnapshot = {
   typicalDay: TypicalDay | null
 }
 
+// RF-101: a write the first load makes from the onboarding answers is skipped, inside its own transaction, when a
+// health erase committed after `unlessHealthErasedSince` (the store's `healthEraseCount`) was read.
+export type HealthEraseGuard = { unlessHealthErasedSince?: number }
+
 export type WeeklyReviewStore = {
+  // This phone's health erase count, read while the store was being opened, before anything was loaded (RF-101).
+  healthEraseCount?: number
   load: (today: string) => Promise<WeeklyReviewSnapshot>
-  saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>) => Promise<void>
+  saveWeeklyAnswers: (weekStart: string, answers: Partial<WeeklyAnswers>, guard?: HealthEraseGuard) => Promise<void>
   markCompleted: (weekStart: string) => Promise<void>
   savePeriodic: (answer: PeriodicAnswer) => Promise<void>
-  saveFocus: (focus: FocusInput) => Promise<void>
-  saveState: (state: ReviewLocalState) => Promise<void>
+  saveFocus: (focus: FocusInput, guard?: HealthEraseGuard) => Promise<void>
+  saveState: (state: ReviewLocalState, guard?: HealthEraseGuard) => Promise<void>
   setTypicalDay: (typicalDay: TypicalDay) => Promise<void>
   // Sync wrote weekly answers, periodic answers or focus from another phone. Returns an unsubscribe function.
   onExternalChange?: (listener: () => void) => () => void
@@ -58,6 +64,8 @@ export type WeeklyReviewStoreDependencies = {
   onEvent?: (name: ProductEventName) => void
   onExternalChange?: WeeklyReviewStore['onExternalChange']
   onHealthErased?: WeeklyReviewStore['onHealthErased']
+  // `readHealthEraseCount` on the store's database, read before the store is returned (RF-101).
+  healthEraseCount?: number
 }
 
 const stateKey = 'review'
@@ -71,14 +79,15 @@ const isTypicalDay = (value: string | null): value is TypicalDay => typicalDayOp
 
 export const createWeeklyReviewStore = (
   { weeklyAnswers, periodicAnswers, focus, state }: WeeklyReviewRepositories,
-  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased }: WeeklyReviewStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, healthEraseCount }: WeeklyReviewStoreDependencies,
 ): WeeklyReviewStore => {
-  const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
+  const options = (guard: HealthEraseGuard = {}) => ({ updatedAt: now().toISOString(), newId, deviceId, ...guard })
   const andNotify = async (write: Promise<void>) => {
     await write
     onSaved?.()
   }
   return {
+    healthEraseCount,
     load: async (today) => {
       const [weeks, periodic, focusRows, stored, typicalDay] = await Promise.all([
         weeklyAnswers.listWeeks(addDays(today, -weeksBack), addDays(today, 7)),
@@ -89,14 +98,14 @@ export const createWeeklyReviewStore = (
       ])
       return { weeks, periodic, focus: focusRows, state: parseLocalState(stored), typicalDay: isTypicalDay(typicalDay) ? typicalDay : null }
     },
-    saveWeeklyAnswers: (weekStart, answers) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options())),
+    saveWeeklyAnswers: (weekStart, answers, guard) => andNotify(weeklyAnswers.saveAnswers(weekStart, answers, options(guard))),
     markCompleted: async (weekStart) => {
       await andNotify(weeklyAnswers.markCompleted(weekStart, now().toISOString(), options()))
       onEvent?.('weekly_review_completed')
     },
     savePeriodic: (answer) => andNotify(periodicAnswers.saveAnswer(answer, options())),
-    saveFocus: (input) => andNotify(focus.saveFocus(input, options())),
-    saveState: (next) => state.set(stateKey, JSON.stringify(next), now().toISOString()),
+    saveFocus: (input, guard) => andNotify(focus.saveFocus(input, options(guard))),
+    saveState: (next, guard) => state.set(stateKey, JSON.stringify(next), now().toISOString(), guard),
     setTypicalDay: (typicalDay) => state.setTypicalDay(typicalDay, now().toISOString()),
     onExternalChange,
     onHealthErased,

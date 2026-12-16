@@ -62,6 +62,9 @@ export type OnboardingContextValue = {
   completed: boolean
   // When onboarding first finished (ISO time); Home counts the first days from it.
   completedAt: string | null
+  // This phone's health erase count, read just before the `answers` held here were read (RF-101). A write made from
+  // these answers passes it as `unlessHealthErasedSince`. Undefined when the store does not read it (tests).
+  answersHealthEraseCount: number | undefined
   // True when the last write to the encrypted database failed; the next successful write clears it.
   saveError: boolean
   services: OnboardingServices
@@ -96,6 +99,7 @@ export const useOnboardingState = (
   const [snapshot, setSnapshot] = useState<OnboardingSnapshot>(initialSnapshot)
   const [healthConsent, setHealthConsent] = useState<ConsentDecision | null>(null)
   const [completedAt, setCompletedAt] = useState<string | null>(null)
+  const [answersHealthEraseCount, setAnswersHealthEraseCount] = useState<number | undefined>(undefined)
   const [saveError, setSaveError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const storeRef = useRef<OnboardingStore | null>(null)
@@ -108,13 +112,14 @@ export const useOnboardingState = (
     const load = async () => {
       try {
         const store = await openStore()
-        const { healthConsent: storedConsent, completedAt: storedCompletedAt, ...loaded } = await store.load()
+        const { healthConsent: storedConsent, completedAt: storedCompletedAt, healthEraseCount, ...loaded } = await store.load()
         if (!isActive) return
         storeRef.current = store
         snapshotRef.current = loaded
         setSnapshot(loaded)
         setHealthConsent(storedConsent)
         setCompletedAt(storedCompletedAt)
+        setAnswersHealthEraseCount(healthEraseCount)
         setStatus('ready')
       } catch (error) {
         // Logged in development builds only, without key material; release builds show the error state alone.
@@ -203,8 +208,9 @@ export const useOnboardingState = (
   // `load` lays the synced profile over the stored answers already. Unchanged answers keep their object, so nothing
   // downstream reloads for a consent change alone.
   const loadExternal = useCallback(async (store: OnboardingStore) => store.load(), [])
-  const applyExternal = useCallback(({ healthConsent: consent, answers: stored }: LoadedOnboarding) => {
+  const applyExternal = useCallback(({ healthConsent: consent, answers: stored, healthEraseCount }: LoadedOnboarding) => {
     setHealthConsent(consent)
+    setAnswersHealthEraseCount(healthEraseCount)
     const current = snapshotRef.current
     if (JSON.stringify(stored) === JSON.stringify(current.answers)) return
     snapshotRef.current = { ...current, answers: stored }
@@ -222,6 +228,7 @@ export const useOnboardingState = (
       currentStep: snapshot.currentStep,
       completed: snapshot.completed,
       completedAt,
+      answersHealthEraseCount,
       saveError,
       services,
       update,
@@ -230,6 +237,6 @@ export const useOnboardingState = (
       complete,
       retry,
     }),
-    [status, snapshot, healthConsent, completedAt, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
+    [status, snapshot, healthConsent, completedAt, answersHealthEraseCount, saveError, services, update, goToStep, recordHealthConsent, complete, retry],
   )
 }

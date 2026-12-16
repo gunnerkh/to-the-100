@@ -1,10 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { migrations } from './consts/migrations'
-import { createHealthEraseStore, eraseHealthData, healthEraseStateKeys, localHealthTables, localTableClasses, runPendingVacuum } from './healthErase'
+import { createFocusRepository } from './focusRepository'
+import {
+  createHealthEraseStore,
+  eraseHealthData,
+  healthEraseStateKeys,
+  localHealthTables,
+  localTableClasses,
+  readHealthEraseCount,
+  runPendingVacuum,
+} from './healthErase'
 import { runMigrations } from './runMigrations'
 import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 import type { SqlDatabase } from './types'
+import { createWeeklyAnswersRepository } from './weeklyAnswersRepository'
 
 let db: SqlDatabase
 
@@ -197,5 +207,36 @@ describe('createHealthEraseStore', () => {
     expect(await store.getState()).toEqual({ healthEpoch: 3, serverErasePending: false, healthImportSince: '2026-12-01T09:00:01.000Z' })
     await store.recordServerState({ healthEpoch: 3, healthImportSince: '2026-11-01T00:00:00.000Z' })
     expect((await store.getState()).healthImportSince).toBe('2026-12-01T09:00:01.000Z')
+  })
+})
+
+// RF-101: a write based on data read before an erase checks the erase count inside its own transaction.
+describe('the health erase count', () => {
+  it('starts at 0 and goes up by one with every erase, with or without an account', async () => {
+    expect(await readHealthEraseCount(db)).toBe(0)
+    await eraseHealthData(db, { at, serverErasePending: false })
+    expect(await readHealthEraseCount(db)).toBe(1)
+    await eraseHealthData(db, { at, serverErasePending: true })
+    expect(await readHealthEraseCount(db)).toBe(2)
+  })
+
+  it('a guarded write is skipped after an erase since its count was read; an unguarded one is saved', async () => {
+    const before = await readHealthEraseCount(db)
+    await eraseHealthData(db, { at, serverErasePending: false })
+    let ids = 0
+    const options = { updatedAt: at, newId: () => `n${(ids += 1)}`, unlessHealthErasedSince: before }
+    const focus = createFocusRepository(db)
+    const weeks = createWeeklyAnswersRepository(db)
+    const state = createWeeklyReviewStateRepository(db)
+    await focus.saveFocus({ weekStart: '2026-11-30', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, options)
+    await weeks.saveAnswers('2026-11-30', { strengthDays: 2 }, options)
+    await state.set('review', '{}', at, options)
+    expect([await count('focus'), await count('weekly_answers'), await count('weekly_review_state'), await count('sync_outbox')]).toEqual([0, 0, 0, 1])
+
+    const after = await readHealthEraseCount(db)
+    await focus.saveFocus({ weekStart: '2026-11-30', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, { ...options, unlessHealthErasedSince: after })
+    await weeks.saveAnswers('2026-11-30', { strengthDays: 2 }, { updatedAt: at, newId: () => 'n9' })
+    await state.set('review', '{}', at)
+    expect([await count('focus'), await count('weekly_answers'), await count('weekly_review_state')]).toEqual([1, 1, 1])
   })
 })
