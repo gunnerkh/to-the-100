@@ -132,7 +132,7 @@ The anniversary is a **date**, not "day 365 + 1": the same day and month a year 
 | Q62-3 | `quitPlan.screen.tellBuddy` (inventory row 336, retired) | In no translation file | S (runs now: pass) |
 | Q62-4 | quit-plan.md 10 | No `quit.*buddy*`, `*share*`, `*invite*` or `*tell*` test ID | S (runs now: pass) |
 | Q62-5 | Family tab, once built (F10) | Quit date, day count, vape-free or smoke-free days, slips and plan status are never a "What I share" item; the Smoke-free area and its pill are never shared | H, when Family lands |
-| Q62-6 | RF-82; focus-detail.md 20 | With "Focus progress" shared, a buddy gets no day count (null) when the latest focus is Smoke-free or Alcohol, even with marked days; Sleep still shows its count; the area is never in the buddy view | S (pgTAP 30, runs now: pass; fails 2 of 6 without the fix) |
+| Q62-6 | RF-82; focus-detail.md 20 | With "Focus progress" shared, a buddy gets no day count (null) when the latest focus is Smoke-free or Alcohol, even with marked days; Sleep still shows its count; the area is never in the buddy view | S (pgTAP 30, runs now: pass; fails 4 of 8 without the fix) |
 
 ### 4.7a The row through sync: pull before copying (architecture 6.3; Hirao, #167 review)
 

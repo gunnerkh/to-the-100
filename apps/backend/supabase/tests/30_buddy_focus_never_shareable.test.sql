@@ -3,7 +3,7 @@
 -- focus is smokeFree or alcohol, even with marked days. A = 1111... (owner), B = 2222... (A's buddy).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -23,7 +23,7 @@ insert into public.focus_days (user_id, week_start, day, action, source, marked_
   ('11111111-1111-1111-1111-111111111111', current_date - 2, current_date - 1, 'sleep.sameBedtime', 'tap', current_date - 1),
   ('11111111-1111-1111-1111-111111111111', current_date - 2, current_date, 'sleep.sameBedtime', 'tap', current_date);
 
-create temporary table seen (pillar text primary key, days smallint, rows int) on commit drop;
+create temporary table seen (pillar text primary key, days smallint, rows int, numbers int) on commit drop;
 grant select, insert on seen to authenticated;
 
 -- What B sees for today, as B.
@@ -33,7 +33,9 @@ create function pg_temp.look(p text) returns void language sql as $$
   insert into seen select p,
     (select focus_progress_days from public.shared_status
      where owner_id = '11111111-1111-1111-1111-111111111111' and day = current_date),
-    (select count(*)::int from public.shared_status where owner_id = '11111111-1111-1111-1111-111111111111');
+    (select count(*)::int from public.shared_status where owner_id = '11111111-1111-1111-1111-111111111111'),
+    (select count(focus_progress_days)::int from public.shared_status
+     where owner_id = '11111111-1111-1111-1111-111111111111');
   reset role;
 $$;
 
@@ -54,6 +56,8 @@ select is((select days from seen where pillar = 'alcohol'), null::smallint,
   'Alcohol focus with 2 marked days: B sees no number');
 select is((select count(distinct rows)::int from seen), 1, 'B still gets the same 7 days of rows (nothing else hidden)');
 select is((select rows from seen where pillar = 'alcohol'), 7, 'one row per day for the last 7 days');
+select is((select numbers from seen where pillar = 'smokeFree'), 0, 'Smoke-free: no number on any of the 7 days');
+select is((select numbers from seen where pillar = 'alcohol'), 0, 'Alcohol: no number on any of the 7 days');
 select hasnt_column('public', 'shared_status', 'pillar', 'the focus area is never in the buddy view');
 
 select * from finish();
