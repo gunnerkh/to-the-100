@@ -31,6 +31,7 @@ export {
   healthRevealingEventNames,
   localHealthTables,
   localTableClasses,
+  readHealthEraseCount,
   runPendingVacuum,
 } from './healthErase'
 export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalTableClass } from './healthErase'

@@ -6,7 +6,7 @@ import { focusIdeaById, type TypicalDay } from '../consts'
 import { focusSlotFor } from '../focusDays'
 import { canCalculateScore } from '../onboardingFlow'
 import { emptyLocalState, isOnboardingFocusDue, onboardingStrengthWeekStart, type ReviewLocalState } from '../weeklyReview'
-import type { WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
+import type { HealthEraseGuard, WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
 import { useExternalReload } from './useExternalReload'
 import { useOnboarding } from './useOnboarding'
 import { logStorageFailure } from '../storageFailureLog'
@@ -107,6 +107,10 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
           erases += 1
         })
         const mayWrite = () => isActive && erases === 0
+        // RF-101: an erase is heard only after it commits, and one that finished while the store was opening is not
+        // heard at all. So each write also checks, in its own transaction, the erase count the store read while it
+        // opened (before this load read anything), and is skipped when an erase committed since.
+        const guard: HealthEraseGuard = { unlessHealthErasedSince: store.healthEraseCount }
         const write = async (save: () => Promise<void>) => {
           if (mayWrite()) await save()
         }
@@ -122,9 +126,9 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         if (mayWrite() && hasConsent && onboardingDay && !snapshot.state.onboardingStrengthWritten && onboardingStrength && onboardingStrength !== 'notSure') {
           const weekStart = onboardingStrengthWeekStart(onboardingDay, reviewDay)
           if (!snapshot.weeks.some((week) => week.weekStart === weekStart && week.strengthDays !== null)) {
-            await write(() => store.saveWeeklyAnswers(weekStart, { strengthDays: strengthDaysForOnboardingAnswer(onboardingStrength) }))
+            await write(() => store.saveWeeklyAnswers(weekStart, { strengthDays: strengthDaysForOnboardingAnswer(onboardingStrength) }, guard))
           }
-          await write(() => store.saveState({ ...snapshot.state, onboardingStrengthWritten: true }))
+          await write(() => store.saveState({ ...snapshot.state, onboardingStrengthWritten: true }, guard))
           snapshot = await read()
         }
         // RF-33: "Make it my focus" on screen 8 becomes a real focus row, once, the same way area detail saves one.
@@ -132,9 +136,9 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         if (mayWrite() && onboardingDay && onboardingIdea && !snapshot.state.onboardingFocusWritten) {
           if (isOnboardingFocusDue(snapshot.focus, today, onboardingDay)) {
             const { weekStart, countsFrom } = focusSlotFor(snapshot.focus, today)
-            await write(() => store.saveFocus({ weekStart, pillar: onboardingIdea.pillar, action: onboardingIdea.id, progressDays: 0, dismissedPillars: [], countsFrom }))
+            await write(() => store.saveFocus({ weekStart, pillar: onboardingIdea.pillar, action: onboardingIdea.id, progressDays: 0, dismissedPillars: [], countsFrom }, guard))
           }
-          await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }))
+          await write(() => store.saveState({ ...snapshot.state, onboardingFocusWritten: true }, guard))
           snapshot = await read()
         }
         // An erase after the last read: read again, so the rows it removed are never shown.

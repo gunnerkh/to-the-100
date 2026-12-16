@@ -1,3 +1,4 @@
+import { isHealthErasedSince } from './healthErase'
 import { createSyncedTable, queueRow, tombstoneRow, type SyncedTable, type SyncedTableSpec } from './syncedTable'
 import type { FocusInput, FocusRecord, FocusSyncRecord, SqlDatabase, WriteOptions } from './types'
 import type { RepositoryHooks } from './weeklyAnswersRepository'
@@ -95,8 +96,9 @@ export const createFocusRepository = (db: SqlDatabase, { onRecordChanged }: Repo
       ])
     ).map(toRecord),
 
-  saveFocus: (focus, { updatedAt, newId, deviceId }) =>
+  saveFocus: (focus, { updatedAt, newId, deviceId, unlessHealthErasedSince }) =>
     db.transaction(async (transaction) => {
+      if (await isHealthErasedSince(transaction, unlessHealthErasedSince)) return
       const dismissed = JSON.stringify([...new Set(focus.dismissedPillars)])
       const existing = await liveId(transaction, focus.weekStart)
       const id = existing ?? newId()
