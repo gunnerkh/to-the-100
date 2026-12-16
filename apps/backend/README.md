@@ -9,6 +9,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
 
 | Path | What it is |
 |---|---|
+| `supabase/templates/sign-in-code.html` | The sign-in email (RF-107): shows the 6-digit code the app asks for. `config.toml` uses it for both `magic_link` (existing users) and `confirmation` (new users); `scripts/check-release-config.sh` fails if either loses `{{ .Token }}`. **Hosted projects** (staging, production, every region) need the same subject and body in Dashboard > Authentication > Emails for Magic Link and Confirm signup, checked when the project is set up and at each launch checklist review. English only for now. |
 | `supabase/config.toml` | Local stack config. Ports are 5542x (not the CLI default 5432x) so it can run next to another local Supabase project. Storage and Realtime are off. |
 | `supabase/migrations/` | Up migrations, applied in order by the Supabase CLI |
 | `supabase/rollbacks/` | One `<migration>.down.sql` per migration. Not applied by the CLI; run by hand to roll back, and checked by `pnpm test` |
