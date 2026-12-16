@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { clearPatch, isCardAnswered, sleepTimesOf, sleepWindowFor, type SleepTimes } from '../../checkInAnswers'
 import { defaultSleepTimes, largestTextFontScale, lastMinuteOfDay, restedFaceOptions, sleepTimeStepMinutes, spacing } from '../../consts'
+import { useOnboarding } from '../../hooks'
+import { clockTimeFormat, localeFor } from '../../locale'
 import { AppText, SingleChoice, Stepper } from '../OnboardingParts'
 import { CheckInCard } from './CheckInCard'
 import { FaceScale } from './FaceScale'
@@ -10,22 +12,23 @@ import type { CardProps } from './types'
 
 type SleepChoice = 'yes' | 'change'
 
-const formatTime = (language: string, minutes: number): string =>
-  new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit' }).format(
-    new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60),
-  )
+// `locale` comes from localeFor: "23:00" on a GB phone, "11:00 PM" on a US one (RF-108).
+const formatTime = (locale: string, minutes: number): string =>
+  clockTimeFormat(locale).format(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60))
 
 // Card A (only when no sleep data arrived for last night; records today). The usual times are a suggestion,
 // never an answer: nothing is stored until "Yes" or a changed time. A rested face alone doesn't confirm the times.
 // TODO(Sulaman): native time pickers; until then "Change" opens two 15-minute steppers (never a slider).
 export const SleepCard = ({ answers, day, onAnswer, onFinished, onLayout, headerRef }: CardProps) => {
   const { t, i18n } = useTranslation()
+  const { services } = useOnboarding()
+  const locale = localeFor(i18n.language, services.region)
   const { fontScale } = useWindowDimensions()
   const [isChanging, setIsChanging] = useState(false)
   const confirmed = sleepTimesOf(answers)
   const times: SleepTimes = confirmed ?? defaultSleepTimes
   const choice: SleepChoice | null = isChanging ? 'change' : confirmed ? 'yes' : null
-  const format = (minutes: number) => formatTime(i18n.language, minutes)
+  const format = (minutes: number) => formatTime(locale, minutes)
   const question = t(confirmed ? 'checkIn.sleep.confirmed' : 'checkIn.sleep.confirm', {
     start: format(times.fellAsleep),
     end: format(times.wokeUp),
