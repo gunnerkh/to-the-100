@@ -1,14 +1,8 @@
+import { localeFor, safeLocale } from '../../locale'
+
 // Locale formatting for Home. Intl does the work; Japanese gets its usual 「11月28日（土）」 form.
 
-export const localeFor = (language: string, region: string | null): string => (region ? `${language}-${region}` : language)
-
-const safeLocale = (locale: string, language: string): string => {
-  try {
-    return Intl.DateTimeFormat.supportedLocalesOf([locale]).length > 0 ? locale : language
-  } catch {
-    return language
-  }
-}
+export { localeFor }
 
 // Header date (build spec 2): "Saturday 28 November"; AZ "28 noyabr, şənbə"; JA 「11月28日（土）」.
 export const formatHomeDate = (date: Date, language: string, region: string | null): string => {

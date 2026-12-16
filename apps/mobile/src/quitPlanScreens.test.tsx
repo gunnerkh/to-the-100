@@ -206,8 +206,19 @@ describe('Your quit plan (5)', () => {
     expect(screen.getByTestId('quit.screen.phase.dayOne')).toBeOnTheScreen()
     expect(screen.getByTestId('quit.screen.hero')).toHaveTextContent('Day 1')
     expect(screen.getByTestId('quit.screen.quitDate')).toHaveTextContent('Quit date: Monday 30 November')
-    expect(screen.getByText('Points start on day 2 of your quit plan, from 4:00 AM.')).toBeOnTheScreen()
+    expect(screen.getByText('Points start on day 2 of your quit plan, from 04:00.')).toBeOnTheScreen()
     expect(screen.queryByTestId('quit.screen.freeDays')).toBeNull()
+  })
+
+  // RF-108: the day-start time follows the phone's region, not the language alone.
+  it('day 1 on a GB phone: the points line gives the day start as 04:00', async () => {
+    await renderPlan({ tobacco: planRow(today), services: { region: 'GB' } })
+    expect(screen.getByText('Points start on day 2 of your quit plan, from 04:00.')).toBeOnTheScreen()
+  })
+
+  it('day 1 on a US phone: the points line gives the day start as 4:00 AM', async () => {
+    await renderPlan({ tobacco: planRow(today), services: { region: 'US' } })
+    expect(screen.getByText('Points start on day 2 of your quit plan, from 4:00 AM.')).toBeOnTheScreen()
   })
 
   it('day 12 with "Yes" on 2 days and slips on others: "2 smoke-free days so far", never a slip count (test 6)', async () => {
@@ -398,9 +409,9 @@ describe('Smoke-free area detail with a plan (4, 4.1; Malik QF4; ruling tests 13
   it('vaper day 1: "Quit plan · day 1", still 3, the vaper day-1 lines', async () => {
     await renderArea({ onboarding: vaperOnboarding, tobacco: planRow(today, vaperRow) })
     expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Quit plan · day 1')
-    expect(screen.getByText('Day 1 of your quit plan. Your Smoke-free points go up on day 2, from 4:00 AM.')).toBeOnTheScreen()
+    expect(screen.getByText('Day 1 of your quit plan. Your Smoke-free points go up on day 2, from 04:00.')).toBeOnTheScreen()
     expect(screen.getByText('3 of 13 points')).toBeOnTheScreen()
-    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent('Your Smoke-free points go up on day 2 of your quit plan, from 4:00 AM.')
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent('Your Smoke-free points go up on day 2 of your quit plan, from 04:00.')
   })
 
   it('vaper day 11 with 3 slip days: 3 of 13 and the vaper line, never "Points are paused"', async () => {

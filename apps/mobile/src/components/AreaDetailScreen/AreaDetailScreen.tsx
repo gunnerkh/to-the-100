@@ -20,7 +20,7 @@ import { focusSlotFor } from '../../focusDays'
 import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useOptionalWeeklyReview, useThemeColors } from '../../hooks'
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor } from '../../weeklyReview'
-import { Toast } from '../HomeScreen'
+import { localeFor, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { dataListFor, formattersFor, joinList, mediumDate } from './areaFormat'
 import { ChangeFocusSheet } from './ChangeFocusSheet'
@@ -61,7 +61,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
   const [toast, setToast] = useState<string | null>(null)
 
   const language = i18n.language
-  const locale = services.region ? `${language}-${services.region}` : language
+  const locale = localeFor(language, services.region)
   const area = t(pillarLabelKeys[pillarId])
   const today = checkIn.checkInDay
   const format = formattersFor(t, locale)
@@ -198,7 +198,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
 
         {state !== 'loading' && state !== 'error' ? (
           <View testID={`area.detail.state.${state}`} style={styles.section}>
-            {step ? <NextStepCard step={step} pillar={pillarId} area={area} onOpen={onOpen} onMakeFocus={makeFocus} /> : null}
+            {step ? <NextStepCard step={step} pillar={pillarId} area={area} locale={locale} onOpen={onOpen} onMakeFocus={makeFocus} /> : null}
             {/* Dr. Fatima 5.4: the safety note for people who drink on 6 or 7 days of 7. Plain text, never an alert. */}
             {pillarId === 'alcohol' && offer.alcoholCaution ? (
               <AppText variant="secondary" testID="area.detail.alcoholCaution">
@@ -231,6 +231,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
                 wheelchair={answers.profile.wheelchair === true}
                 quitPlan={quitPlan}
                 quitProduct={pillarId === 'smokeFree' ? quitProduct : null}
+                locale={locale}
                 onOpen={onOpen}
               />
             ) : (

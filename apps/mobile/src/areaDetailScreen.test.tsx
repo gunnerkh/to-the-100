@@ -179,11 +179,23 @@ describe('Area detail: Smoke-free (section 11, test 22)', () => {
     await renderArea('smokeFree', { onboarding: smoker, settings: { quitDate: today, extrasTurnedOn: false } })
     await settle('area.detail.state.quitPlan')
 
-    expect(screen.getByText('Day 1 of your quit plan. Your Smoke-free points start on day 2, from 4:00 AM.')).toBeOnTheScreen()
-    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent('Points start on day 2 of your quit plan, from 4:00 AM.')
+    expect(screen.getByText('Day 1 of your quit plan. Your Smoke-free points start on day 2, from 04:00.')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent('Points start on day 2 of your quit plan, from 04:00.')
     expect(screen.queryByText('Points start the day after your quit date and rise over the years after.')).toBeNull()
     expect(screen.queryByText(/of 13/)).toBeNull()
     expect(screen.queryByTestId('area.detail.nextStep.startQuit')).toBeNull()
+  })
+
+  // RF-108: the day-start time in the next-step card and the points section follows the phone's region.
+  it.each([
+    ['GB', '04:00'],
+    ['US', '4:00 AM'],
+  ])('quit plan day 1 on a %s phone: the next step and the points line give the day start as %s', async (region, time) => {
+    await renderArea('smokeFree', { onboarding: smoker, settings: { quitDate: today, extrasTurnedOn: false }, services: { region } })
+    await settle('area.detail.state.quitPlan')
+
+    expect(screen.getByText(`Day 1 of your quit plan. Your Smoke-free points start on day 2, from ${time}.`)).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.pointsFromQuit')).toHaveTextContent(`Points start on day 2 of your quit plan, from ${time}.`)
   })
 
   it('quit plan day 2: the quit date has passed, so the area scores as quit under 1 year with its points lines', async () => {
