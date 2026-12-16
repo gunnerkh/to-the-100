@@ -1,6 +1,5 @@
 export { HomeScreen } from './HomeScreen'
 export type { HomeScreenProps } from './HomeScreen'
-export { localeFor } from './homeFormat'
 export { ScoreRing } from './ScoreRing'
 export { keepNameTogether } from './scoreText'
 export type { ScoreRingFill, ScoreRingProps } from './ScoreRing'

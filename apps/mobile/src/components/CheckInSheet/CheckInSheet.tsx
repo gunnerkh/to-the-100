@@ -7,7 +7,8 @@ import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, 
 import { largeTextFontScale, spacing } from '../../consts'
 import { useCheckIn, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
 import { DrinksCard, ExtrasRow, FoodCard, MoodCard, SleepCard, SmokeFreeCard, type CardProps } from '../CheckInCards'
-import { localeFor, Toast } from '../HomeScreen'
+import { localeFor } from '../../locale'
+import { Toast } from '../HomeScreen'
 import { AppText, PrimaryButton, StatusMessage, TextLink } from '../OnboardingParts'
 import { CatchUpCard } from '../WeeklyReviewScreen'
 
@@ -142,6 +143,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
     const cardProps: CardProps = {
       answers: answersFor(planned.day),
       day: planned.day,
+      locale,
       onAnswer: (patch) => {
         setShowsNothingAnswered(false)
         checkIn.answer(planned.day, patch)

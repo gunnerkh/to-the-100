@@ -8,6 +8,8 @@ export type CardProps = {
   answers: CheckInAnswers
   // The local day this card records, "YYYY-MM-DD".
   day: string
+  // The formatting locale from localeFor (language plus the phone's region): the Sleep card's clock times (RF-108).
+  locale: string
   // Saves at once (daily check-in 4: every answer is saved the moment it is tapped).
   onAnswer: (patch: AnswersPatch) => void
   // Called when a single-answer card gets its first answer, so the sheet can bring the next card up.

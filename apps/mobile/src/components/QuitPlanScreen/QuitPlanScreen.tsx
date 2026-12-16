@@ -7,7 +7,7 @@ import { quitPlanHeroMaxFontScale, spacing } from '../../consts'
 import { useOnboarding, useQuitPlan, useThemeColors, type QuitPlanStopAnswer, type QuitPlanWriteResult } from '../../hooks'
 import { quitDateLabel, type QuitPhase } from '../../quitPlan'
 import { TopBar } from '../AreaDetailScreen'
-import { localeFor } from '../HomeScreen'
+import { localeFor } from '../../locale'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { StopPlanSheet } from './StopPlanSheet'
 
