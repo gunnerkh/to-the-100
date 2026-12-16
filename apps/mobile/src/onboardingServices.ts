@@ -440,6 +440,7 @@ export const openAppOnboardingStore = async (): Promise<OnboardingStore> => {
     profile: sync.profile,
     // A health erase is already heard through `onAppHealthConsentChanged`; the reload reads the profile too.
     onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+    readHealthEraseCount: () => readHealthEraseCount(db),
   })
 }
 

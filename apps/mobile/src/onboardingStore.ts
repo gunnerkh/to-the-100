@@ -10,7 +10,8 @@ export type OnboardingSnapshot = {
 
 // What a restart reads back: the snapshot plus the latest health-data decision from the consents table.
 // `completedAt` is when onboarding first finished (ISO time), null before that.
-export type LoadedOnboarding = OnboardingSnapshot & { healthConsent: ConsentDecision | null; completedAt: string | null }
+// `healthEraseCount` is this phone's health erase count, read before the answers (RF-101); absent without a reader.
+export type LoadedOnboarding = OnboardingSnapshot & { healthConsent: ConsentDecision | null; completedAt: string | null; healthEraseCount?: number }
 
 export type ConsentDecisionInput = {
   purpose: string
@@ -47,6 +48,9 @@ export type OnboardingStoreDependencies = {
   profile?: { load: () => Promise<SyncedProfile | null> }
   // A pull of the profile, a merge after the first pull, or a health erase. Returns an unsubscribe function.
   onProfileChanged?: OnboardingStore['onExternalChange']
+  // platform-storage `readHealthEraseCount` on the onboarding database. `load` reads it before the answers, so a write
+  // made from those answers can be skipped when a health erase committed after they were read (RF-101). Left out: tests.
+  readHealthEraseCount?: () => Promise<number>
 }
 
 // The profile fields the screens read through `answers.profile` (birth year, sex, height, wheelchair, hide weight).
@@ -94,7 +98,7 @@ export const firstStep: OnboardingStep = 'welcome'
 
 export const createOnboardingStore = (
   repository: OnboardingRepository,
-  { consentPurpose, now, newId, region, language, onHealthConsentChanged, profile: syncedProfile, onProfileChanged }: OnboardingStoreDependencies,
+  { consentPurpose, now, newId, region, language, onHealthConsentChanged, profile: syncedProfile, onProfileChanged, readHealthEraseCount }: OnboardingStoreDependencies,
 ): OnboardingStore => {
   // The first completion time is kept; later saves never move it.
   let completedAt: string | null = null
@@ -108,6 +112,8 @@ export const createOnboardingStore = (
 
   return {
     load: async () => {
+      // Before the answers: an erase that commits after this read is then always seen as one since the answers (RF-101).
+      const healthEraseCount = await readHealthEraseCount?.()
       const [state, healthConsent, synced] = await Promise.all([repository.loadState(), loadHealthConsent(), loadProfile?.()])
       completedAt = state?.completedAt ?? null
       return {
@@ -116,6 +122,7 @@ export const createOnboardingStore = (
         completed: completedAt !== null,
         healthConsent,
         completedAt,
+        healthEraseCount,
       }
     },
 

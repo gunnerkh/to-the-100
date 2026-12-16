@@ -39,11 +39,13 @@ type Erase = {
 }
 
 type Race = {
+  // Called by `openStore` before the store reads its erase count (in the app, `openAppSync()` and opening the database).
+  beforeOpen?: (erase: Erase) => Promise<void>
   // Called by `openStore` with the store the app would return; returns the store the hook gets.
   open: (store: WeeklyReviewStore, erase: Erase) => Promise<WeeklyReviewStore>
 }
 
-const setUp = async ({ open }: Race) => {
+const setUp = async ({ beforeOpen, open }: Race) => {
   const db = await openTestDatabase()
   const onboarding = createMemoryRepository({
     currentStep: 'save',
@@ -67,8 +69,9 @@ const setUp = async ({ open }: Race) => {
   }
   let ids = 0
   // As openAppWeeklyReviewStore: the erase count is read before the store is returned.
-  const openStore = async () =>
-    open(
+  const openStore = async () => {
+    await beforeOpen?.(erase)
+    return open(
       createWeeklyReviewStore(
         {
           weeklyAnswers: createWeeklyAnswersRepository(db),
@@ -80,8 +83,10 @@ const setUp = async ({ open }: Race) => {
       ),
       erase,
     )
+  }
+  // As openAppOnboardingStore: the onboarding store reads the erase count before the answers.
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <OnboardingTestProviders repository={onboarding} services={services}>
+    <OnboardingTestProviders repository={onboarding} services={services} readHealthEraseCount={() => readHealthEraseCount(db)}>
       <WeeklyReviewProvider openStore={openStore}>{children}</WeeklyReviewProvider>
     </OnboardingTestProviders>
   )
@@ -130,6 +135,23 @@ describe('RF-101: the weekly review\'s first load and "Delete my health informat
         erase.tellListeners()
         return store
       },
+    })
+    await waitFor(() => expect(hook.result.current.status).toBe('ready'))
+    expect(await storedFocus(db)).toEqual([])
+    expect(await storedReviewState(db)).toBeNull()
+    expect(hook.result.current.data.focus).toEqual([])
+  })
+
+  // Window (c): the onboarding answers were read, then an erase committed (during `openAppSync()`, say) before the
+  // weekly review store read its own erase count. The store's count is then current, so it cannot be the guard: the
+  // count read with the answers is.
+  it('(c) an erase after the onboarding answers load but before the store opens: the load writes nothing back', async () => {
+    const { db, hook } = await setUp({
+      beforeOpen: async (erase) => {
+        await erase.commit()
+        erase.tellListeners()
+      },
+      open: async (store) => store,
     })
     await waitFor(() => expect(hook.result.current.status).toBe('ready'))
     expect(await storedFocus(db)).toEqual([])

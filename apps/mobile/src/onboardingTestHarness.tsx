@@ -101,12 +101,14 @@ type HarnessProps = {
   repository: MemoryRepository
   services: OnboardingServices
   language?: string
+  // The onboarding store's `readHealthEraseCount` (RF-101). Left out: the store reads no erase count.
+  readHealthEraseCount?: () => Promise<number>
   children: ReactNode
 }
 
 let idCounter = 0
 
-export const OnboardingTestProviders = ({ repository, services, language = 'en', children }: HarnessProps) => (
+export const OnboardingTestProviders = ({ repository, services, language = 'en', readHealthEraseCount, children }: HarnessProps) => (
   <SafeAreaProvider initialMetrics={safeAreaMetrics}>
     <I18nextProvider i18n={createI18n({ language })}>
       <OnboardingProvider
@@ -117,6 +119,7 @@ export const OnboardingTestProviders = ({ repository, services, language = 'en',
             newId: () => `id-${(idCounter += 1)}`,
             region: services.region,
             language,
+            readHealthEraseCount,
           })
         }
         services={services}

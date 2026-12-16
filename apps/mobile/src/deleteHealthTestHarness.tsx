@@ -171,6 +171,7 @@ const AppProviders = ({ phone: { db, sync }, options: { wrapWeeklyReviewStore = 
             },
             profile: sync.profile,
             onProfileChanged: onAnyTableChanged(sync, profileSyncTables),
+            readHealthEraseCount: () => readHealthEraseCount(db),
           })
         }
         services={servicesFor(sync)}
