@@ -1,5 +1,6 @@
 import { checkInDayFor, isMorningWindow, scoringConfigV1, type ClockTime, type ScoringConfig } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
+import { clockTimeFormat } from './locale'
 
 // The daily check-in (docs/design/daily-check-in.md, 1.0 for build). Answers are saved on every tap, each
 // with the local day it is for, in the backend wire format. Chip IDs follow tools/ai-eval/src/taxonomy.ts.
@@ -133,14 +134,15 @@ export const msUntilCheckInChange = (now: Date, config: ScoringConfig = scoringC
 // at 02:00 is the day before. Day 1 then scores 0 and points start at 04:00 the next morning.
 export const quitDateForToday = (now: Date, config: ScoringConfig = scoringConfigV1): string => checkInDayFor(now, config)
 
-// The start of the check-in day as a clock time in the app language ("04:00", "4:00 AM", 「4:00」), for the
-// day-1 quit-plan lines' {time} (Dr. Fatima, 2 Dec 2026): it comes from the scoring config, never typed into a string.
+// The start of the check-in day as a clock time for the locale from localeFor (language plus the phone's region, RF-108):
+// "04:00" on a GB phone, "4:00 AM" on a US one, 「4:00」 in Japanese. For the day-1 quit-plan lines' {time} (Dr. Fatima,
+// 2 Dec 2026): it comes from the scoring config, never typed into a string.
 export const dayStartTimeLabel = (locale: string, config: ScoringConfig = scoringConfigV1): string =>
   clockTimeLabel(locale, config.checkIn.dayStartsAt)
 
-// A config clock time (`checkIn.dayStartsAt`, `checkIn.morningUntil`) in the app language.
+// A config clock time (`checkIn.dayStartsAt`, `checkIn.morningUntil`) for the locale from localeFor.
 export const clockTimeLabel = (locale: string, { hour, minute }: ClockTime): string =>
-  new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, hour, minute))
+  clockTimeFormat(locale).format(new Date(2000, 0, 1, hour, minute))
 
 // ---- Which cards, for which day ---------------------------------------------------------------------------
 

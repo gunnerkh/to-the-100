@@ -7,6 +7,7 @@ import {
   reviewDayOptions,
 } from '../../consts'
 import { useOnboarding, useOnboardingNavigation, useOptionalAppLock } from '../../hooks'
+import { clockTimeFormat, localeFor } from '../../locale'
 import type { RhythmAnswers } from '../../onboardingAnswers'
 import { AppText, OnboardingScreen, PrimaryButton, SingleChoice, Stepper, ToggleRow } from '../OnboardingParts'
 
@@ -50,7 +51,8 @@ export const RhythmStep = () => {
   const [needsScreenLock, setNeedsScreenLock] = useState(false)
   const [isPickingTime, setIsPickingTime] = useState(timeChoiceFor(rhythm.checkInTime) === 'custom')
   const timeChoice = isPickingTime ? 'custom' : timeChoiceFor(rhythm.checkInTime)
-  const timeFormat = new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' })
+  // RF-108: the times follow the phone's region ("08:00" on a GB phone, "8:00 AM" on a US one).
+  const timeFormat = clockTimeFormat(localeFor(i18n.language, services.region))
   const formatTime = (time: string) => {
     const minutes = toMinutes(time)
     return timeFormat.format(new Date(2026, 0, 4, Math.floor(minutes / 60), minutes % 60))

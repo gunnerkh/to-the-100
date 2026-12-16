@@ -13,6 +13,7 @@ import {
 import type { CheckInRecord, TobaccoInput, TobaccoRowStatus } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { quitPlanMaxDaysAhead } from './consts'
+import { safeLocale } from './locale'
 import type { TobaccoAnswers, TobaccoStatus } from './onboardingAnswers'
 
 // The quit plan (docs/design/quit-plan.md; architecture 6.3). Display and storage rules only: every score comes from
@@ -169,6 +170,9 @@ export const endedQuitPlanRow = (row: TobaccoRowValues, today: string, records: 
 export const freeDaysCount = (records: readonly CheckInRecord[], quitDate: string, today: string): number =>
   records.filter((record) => record.day >= quitDate && record.day <= today && record.smokeFree === true).length
 
-/** A full date for the quit plan's lines: weekday, day, long month ("Wednesday 2 December"), in the app language. */
+/**
+ * A full date for the quit plan's lines: weekday, day, long month, for the locale from localeFor (language plus the
+ * phone's region): "Wednesday 2 December" on a GB phone, "Wednesday, December 2" on a US one.
+ */
 export const quitDateLabel = (day: string, locale: string): string =>
-  new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+  new Intl.DateTimeFormat(safeLocale(locale), { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
