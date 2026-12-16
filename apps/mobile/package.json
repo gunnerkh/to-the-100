@@ -69,7 +69,7 @@
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.3",
     "@types/sql.js": "^1.4.9",
-    "babel-preset-expo": "~58.0.27",
+    "babel-preset-expo": "~58.0.30",
     "jest": "^30.0.0",
     "jest-expo": "~58.0.16",
     "sql.js": "^1.13.0",
