@@ -466,9 +466,11 @@ describe('the blood pressure boxes and the iOS toolbar (design 4.4; case 55)', (
     // Walk up from "Done": the toolbar row carries the colour, the InputAccessoryView itself has none.
     const ancestors: (typeof done)[] = []
     for (let node = done.parent; node; node = node.parent) ancestors.push(node)
-    const accessory = ancestors.find((node) => node.props.nativeID === toolbarId)
-    expect(accessory).toBeDefined()
-    expect(accessory?.props.backgroundColor).toBeUndefined()
-    expect(ancestors.some((node) => typeof node.type === 'string' && JSON.stringify(node.props.style ?? {}).includes('backgroundColor'))).toBe(true)
+    const accessoryIndex = ancestors.findIndex((node) => node.props.nativeID === toolbarId)
+    expect(accessoryIndex).toBeGreaterThan(0)
+    expect(ancestors[accessoryIndex]?.props.backgroundColor).toBeUndefined()
+    // Only the nodes between "Done" and the accessory view: the screen root has its own background colour.
+    const inToolbar = ancestors.slice(0, accessoryIndex)
+    expect(inToolbar.some((node) => JSON.stringify(node.props.style ?? {}).includes('backgroundColor'))).toBe(true)
   })
 })
