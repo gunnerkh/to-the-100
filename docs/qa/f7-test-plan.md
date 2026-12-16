@@ -53,15 +53,15 @@ Result column empty until the run (Pass, Fail, Blocked with the reason, Not run 
 |---|---|---|---|---|---|
 | NF-01 | **P0** | Read `en.ts` | Exactly six keys under `healthNumbers.needField`, byte-exact: `top` "Fill in the top number to continue." · `bottom` "Fill in the bottom number to continue." · `value` "Fill in the number to continue." · `type` "Choose the test type to continue." · `unit` "Choose the unit to continue." · `date` "Choose the date to continue." Straight apostrophes, one full stop, no placeholder | U | |
 | NF-02 | P1 | Read `en.ts`, `az.ts`, `ja.ts` | No `healthNumbers.needField` string leaf (the retired "Fill in {field} to continue."); no `{field}` placeholder anywhere under `healthNumbers.*`; no separate field-name keys. AZ and JA have the same six keys (key parity test) and no placeholders | U | |
-| NF-03 | P1 | BP entry, open with both boxes empty | Next disabled; the line under it reads "Fill in the top number to continue." Secondary text, no red, no icon, not in slot G (the 4.7 blocked message) | R, M | |
-| NF-04 | P1 | BP, type 128 in the top box only | Line changes to "Fill in the bottom number to continue." | R, M | |
-| NF-05 | P1 | BP, fill the bottom box only | "Fill in the top number to continue." (first missing field in screen order) | R | |
-| NF-06 | P1 | Blood sugar entry, first time (nothing preselected) | "Choose the test type to continue."; the pad is not open | R, M | |
-| NF-07 | P1 | Blood sugar: choose HbA1c, leave the value empty. Repeat for cholesterol (LDL) | "Fill in the number to continue." in both | R, M | |
+| NF-03 | P1 | BP entry, open with both boxes empty | Next disabled; the line under it reads "Fill in the top number to continue." Secondary text, no red, no icon, not in slot G (the 4.7 blocked message) | R, M | Pass (16 Dec, [run](f7-sim-run-2026-12-16.md)) |
+| NF-04 | P1 | BP, type 128 in the top box only | Line changes to "Fill in the bottom number to continue." | R, M | Pass (16 Dec) |
+| NF-05 | P1 | BP, fill the bottom box only | "Fill in the top number to continue." (first missing field in screen order) | R | Pass (16 Dec) |
+| NF-06 | P1 | Blood sugar entry, first time (nothing preselected) | "Choose the test type to continue."; the pad is not open | R, M | Pass (16 Dec) |
+| NF-07 | P1 | Blood sugar: choose HbA1c, leave the value empty. Repeat for cholesterol (LDL) | "Fill in the number to continue." in both | R, M | Pass for HbA1c (16 Dec); LDL not run |
 | NF-08 | P1 | Unit empty (on screen if reachable, otherwise a forced empty state on the selector, F7Q4) | "Choose the unit to continue." | R | |
 | NF-09 | P1 | Date empty (as NF-08, F7Q4) | "Choose the date to continue." | R | |
-| NF-10 | P1 | Fill every field; then clear one value | Line gone and Next enabled; clearing brings back the line for that field (no stale line) | R, M | |
-| NF-11 | P1 | Step 2 with no answer; lab check screen with all cards done and one target answer missing | Step 2: Save reading disabled with "Choose an answer to save." (`healthNumbers.needAnswer`). Lab: "Answer the question for each number to save." (`healthNumbers.scan.needAnswer`). "Not sure" is always offered; no skip | R, M | |
+| NF-10 | P1 | Fill every field; then clear one value | Line gone and Next enabled; clearing brings back the line for that field (no stale line) | R, M | Pass (16 Dec) |
+| NF-11 | P1 | Step 2 with no answer; lab check screen with all cards done and one target answer missing | Step 2: Save reading disabled with "Choose an answer to save." (`healthNumbers.needAnswer`). Lab: "Answer the question for each number to save." (`healthNumbers.scan.needAnswer`). "Not sure" is always offered; no skip | R, M | Pass for step 2 (16 Dec); lab half not run |
 | NF-12 | P2 | Change reading (design 7): clear the stored bottom number | Same line and behaviour as new entry | R | |
 
 ### 4.2 `lab.notKept` (ruling 8 and 11.5 note 5; design 8.5 slot D; decision 67)
