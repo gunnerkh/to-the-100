@@ -36,6 +36,8 @@ select set_config('request.jwt.claims',
   '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated"}', true);
 set local role authenticated;
 
+-- progress_days is kept on purpose: an older phone still sends it, and since 20261229100000 (column dropped, RF-23)
+-- sync_push ignores the key and stores the row.
 insert into pushes values ('focus', public.sync_push('focus', $$[{"op": "insert", "record": {
   "id": "f2200000-0000-0000-0000-000000000001", "week_start": "2026-12-07", "pillar": "activity",
   "action": "activity.walkAfterDinner", "progress_days": 0, "dismissed_pillars": [], "counts_from": null,

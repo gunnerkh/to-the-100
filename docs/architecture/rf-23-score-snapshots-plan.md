@@ -1,6 +1,6 @@
 # RF-23 score snapshots: storage and sync plan
 
-Gunduz, 14 Dec 2026. **Status: agreed by Hirao, 14 Dec 2026, with his decisions in section 10.** No migration is written yet.
+Gunduz, 14 Dec 2026. **Status: agreed by Hirao, 14 Dec 2026, with his decisions in section 10.** PR B merged (#332); PR A (the server migration, section 7) in PR on 16 Dec; PR C to come.
 
 Register row: [RF-23](../process/review-findings-2026-12-05.md). Decisions: T-RS5 (storage and sync merge before any screen writes a new table, with a guard test over the sync, erase, export and unsynced-count lists), T-SP9 (RF-23 starts this sprint, storage and sync first), and the 12 Dec status check (drop `focus.progress_days` inside the RF-23 migration, not in its own PR). Readers: the Home trend (score display rules rows 6-8), What changed (Score info 14.4) and Past weekly reviews (`ReviewProgressEntry.tsx`).
 
@@ -81,7 +81,7 @@ Most of the guard exists: `apps/mobile/src/sync/syncTableLists.test.ts` (RF-20: 
 1. **Every server sync table is placed.** Each name in `platform-sync`'s `syncTables` is in `appPullTables` or in a new `serverOnlyTables` list with a reason: `activities`, `health_daily`, `extras` (F6, not on the phone yet), `buddies` (F14), `events` (write-only). Adding to that list needs a reviewer, like `notRecordTables`.
 2. **Every pulled table is exported.** Each `appPullTables` entry is in `exportedLocalTables`.
 3. **Score snapshots named explicitly**, like the health-numbers case: synced, pulled, erased, exported, not local-only.
-4. **Server (pgTAP 30, below):** the registry row for `score_snapshots` (`erase_with_health`, `include_in_export`), `sync_natural_key = {day}`, mode `edit`, and the tombstone columns. A new table still can't join the registry without someone deciding its values (pgTAP 14).
+4. **Server (pgTAP 31, below):** the registry row for `score_snapshots` (`erase_with_health`, `include_in_export`), `sync_natural_key = {day}`, mode `edit`, and the tombstone columns. A new table still can't join the registry without someone deciding its values (pgTAP 14).
 
 ## 6. Dropping `focus.progress_days` in the same migration
 
@@ -89,21 +89,23 @@ Unused since #284 (MF-19): the server stopped reading it in `20261216100000`, an
 
 - **Server (same migration):** drop `focus_progress_days_check`, then the column. Redefine `private.tombstone_content_columns()` without `progress_days` in the `focus` entry (the current one is in `20261217100000`). `buddy_shared_status()` doesn't read it and keeps its `focus_progress_days` output name, which is the API. An older phone that still **sends** `progressDays` is fine: `sync_push` uses `jsonb_populate_record`, which ignores keys with no column.
 - **Phone:** nothing is required. `toFocusSyncRecord` (`apps/mobile/src/sync/weeklySync.ts:173`) has stored 0 for a missing `progressDays` since #65, so a phone that pulls a focus row without it still stores 0. PR B stops sending `progressDays` and adds a test that a focus pull with no `progressDays` stores 0. The local column stays (default 0); see Q4.
-- **pgTAP edits:** 03, 11, 19, 21 and 22 insert or read `progress_days` and are updated. `22_focus_days_two_phone_undo.test.sql:41` still pushes `"progress_days": 0`; it is kept as the "older phone still sends it" case (the push is accepted and the key ignored). pgTAP 30 checks the column is gone.
+- **pgTAP edits:** 03, 11, 19, 21 and 22 insert or read `progress_days` and are updated. `22_focus_days_two_phone_undo.test.sql:41` still pushes `"progress_days": 0`; it is kept as the "older phone still sends it" case (the push is accepted and the key ignored). pgTAP 31 checks the column is gone.
 - **Rollback** re-adds `progress_days smallint not null default 0` with the 0-10 check and the deprecation comment, and restores the previous `tombstone_content_columns()`. Nothing is lost: every value written since #284 is 0.
 
 ## 7. Migration and rollback
 
-- `apps/backend/supabase/migrations/20261228100000_score_snapshots_shape_and_drop_progress_days.sql`: `private.pillar_ids()` and the `focus.pillar` check that uses it, `private.valid_pillar_fractions`, the check (added `not valid` then validated, in case a test row on staging has a bad shape), the table comment, the `progress_days` drop and `tombstone_content_columns()`.
-- `apps/backend/supabase/rollbacks/20261228100000_score_snapshots_shape_and_drop_progress_days.down.sql`: drop the check and both functions, restore the written-out `focus.pillar` check, re-add the column and restore the previous function.
+Renamed on 16 Dec: the `20261228100000` migration slot and pgTAP 30 were taken that day by RF-82 (#339), so PR A uses `20261229100000` and pgTAP 31.
+
+- `apps/backend/supabase/migrations/20261229100000_score_snapshots_shape_and_drop_progress_days.sql`: `private.pillar_ids()` and the `focus.pillar` check that uses it, `private.valid_pillar_fractions`, the check (added `not valid` then validated, in case a test row on staging has a bad shape), the table comment, the `progress_days` drop and `tombstone_content_columns()`.
+- `apps/backend/supabase/rollbacks/20261229100000_score_snapshots_shape_and_drop_progress_days.down.sql`: drop the check and both functions, restore the written-out `focus.pillar` check, re-add the column and restore the previous function.
 - Phone migration 16 `create_score_snapshots`. Phone migrations only move forward. A phone that rolls back to an older build fails the version check and wipes (existing behaviour).
 
 ## 8. Tests
 
-- **pgTAP `30_score_snapshots.test.sql`:** the registry and sync values above; owner isolation (also in pgTAP 02) and no direct insert; `focus.pillar` and the shape check accept the same 11 ids (both from `private.pillar_ids()`); the shape check rejects an unknown pillar, a value above 1 or a string value, and accepts `{}` and a tombstone; push, pull and a two-phone rekey on the same day; a tombstone keeps no content; the health erase removes the rows and the export holds live rows only; `focus.progress_days` is gone and the buddy view still counts focus days; a push with `progressDays` in the record is accepted.
+- **pgTAP `31_score_snapshots.test.sql`** (renamed from 30, see section 7): the registry and sync values above; owner isolation (also in pgTAP 02) and no direct insert; `focus.pillar` and the shape check accept the same 11 ids (both from `private.pillar_ids()`); the shape check rejects an unknown pillar, a value above 1 or a string value, and accepts `{}` and a tombstone; push, pull and a two-phone rekey on the same day; a tombstone keeps no content; the health erase removes the rows and the export holds live rows only; `focus.progress_days` is gone and the buddy view still counts focus days; a push with `progress_days` in the record (an older phone) is accepted.
 - **Vitest, `platform-storage`:** the repository (upsert by day, nothing queued when unchanged or when the score is null, a tombstone empties content), migration 16 on an empty database and on a migration-15 database, the class and the export, and the health erase removing rows and outbox entries.
 - **Vitest, `platform-sync` and `apps/mobile`:** the wire record round trip; `appSync.test.ts` pull order; the T-RS5 guard additions in section 5; `twoPhoneHealthErase` already names the table; a focus pull with no `progressDays` stores 0.
-- **Not runnable today:** Docker is not running, so pgTAP can't run on 14 Dec, and staging still waits for the founder's database password. pgTAP has to pass locally before PR A merges (T-RS11: the PR says whether pgTAP ran locally or only in CI). The migration is applied to staging only after the password arrives (EU staging fallback: January).
+- **Not runnable today:** Docker is not running, so pgTAP can't run on 14 Dec, and staging still waits for the founder's database password. pgTAP has to pass locally before PR A merges (T-RS11: the PR says whether pgTAP ran locally or only in CI). The migration is applied to staging only after the password arrives (EU staging fallback: January). **16 Dec:** pgTAP ran locally with Docker for PR A: 33 files, 824 assertions pass (pgTAP 31: 32), and the rollback check passes; staging still waits for the password.
 
 ## 9. PR split and dates
 
@@ -112,7 +114,7 @@ Target from the sprint plan: **PRs open by 23 Dec**. Dates agreed with Hirao on 
 | PR | Contents | Needs | Open | Merge |
 |---|---|---|---|---|
 | **B. Phone storage and sync** (first) | Phone migration 16, repository, tombstone entry, class, wire record, adapter, `appPullTables`, guard additions, `progressDays` made optional. No screen changes. | Plan agreed | Thu 17 Dec | by Tue 22 Dec (Hirao) |
-| **A. Server migration** | Section 7 migration and rollback, pgTAP 30, edits to pgTAP 03, 11, 19, 21 and 22, `apps/backend/README.md`. | Docker for pgTAP | Mon 21 Dec | by Wed 23 Dec |
+| **A. Server migration** | Section 7 migration and rollback, pgTAP 31, edits to pgTAP 03, 11, 19, 21 and 22, `apps/backend/README.md`. | Docker for pgTAP | Mon 21 Dec | by Wed 23 Dec |
 | **C. The writer** | `saveScoreSnapshot` after each recalculation and the 7-day backfill (section 3). Writes data only, so it comes after A and B (T-RS5). | A and B merged | early January | with Sulaman's Home trend (T-SP9) |
 
 B goes first because it doesn't need Docker; A no longer depends on B. The trend, What changed and Past weekly reviews (reading) stay with Sulaman in January.
