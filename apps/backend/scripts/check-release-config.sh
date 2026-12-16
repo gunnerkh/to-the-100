@@ -5,6 +5,7 @@
 #   2. supabase/config.toml sets none of the AI settings (secrets never go in that file).
 #   3. No tracked file sets AI_ALLOW_FAKE_VENDOR=1 or AI_CONSENT_REQUIRED_MAJOR=0 outside the local test runs listed
 #      below (so no CI workflow, deploy config or committed env file does).
+#   4. RF-107: both sign-in email templates (magic_link, confirmation) exist and show {{ .Token }}.
 # The hosted project's own secrets are checked by scripts/check-launch.sh. Runs in `pnpm test`: no network, no
 # database, only files tracked by git (a git-ignored local .env may set the flag).
 set -euo pipefail
@@ -33,25 +34,6 @@ if grep -vE '^[[:space:]]*#' supabase/config.toml | grep -qE "$ai_settings"; the
   fail "supabase/config.toml mentions ${ai_settings//|/, }; set them with 'supabase secrets set', never in config.toml"
 fi
 
-# 4. RF-107: the app signs in with a 6-digit email code (platform-auth verifyOtp). Both sign-in emails (magic_link for
-#    existing users, confirmation for new ones) must use a template whose body shows {{ .Token }}; without one the
-#    stack sends a link only and nobody can sign in.
-for kind in magic_link confirmation; do
-  template_path="$(awk -v section="[auth.email.template.${kind}]" '
-    $0 == section { inside = 1; next }
-    /^\[/ { inside = 0 }
-    inside && $1 == "content_path" { gsub(/"/, "", $3); print $3; exit }
-  ' supabase/config.toml)"
-  template_file="supabase/${template_path#./supabase/}"
-  if [ -z "$template_path" ]; then
-    fail "supabase/config.toml has no [auth.email.template.${kind}] content_path; the sign-in email must show the code (RF-107)"
-  elif [ ! -f "$template_file" ]; then
-    fail "the ${kind} template ${template_path} does not exist"
-  elif ! grep -q '{{ .Token }}' "$template_file"; then
-    fail "the ${kind} template ${template_path} does not show {{ .Token }} (RF-107)"
-  fi
-done
-
 # 3. Tracked files that switch on test behaviour. Comments, docs and unit tests may name the values.
 local_test_runs=(
   'apps/mobile/scripts/test-ai-integration.sh'
@@ -79,5 +61,25 @@ done < <(git -C "$repo_root" ls-files | grep -v '^$' | while IFS= read -r tracke
 done)
 
 cd "$backend_root"
+
+# 4. RF-107: the app signs in with a 6-digit email code (platform-auth verifyOtp). Both sign-in emails (magic_link for
+#    existing users, confirmation for new ones) must use a template whose body shows {{ .Token }}; without one the
+#    stack sends a link only and nobody can sign in.
+for kind in magic_link confirmation; do
+  template_path="$(awk -v section="[auth.email.template.${kind}]" '
+    $0 == section { inside = 1; next }
+    /^\[/ { inside = 0 }
+    inside && $1 == "content_path" { gsub(/"/, "", $3); print $3; exit }
+  ' supabase/config.toml)"
+  template_file="${template_path#./}"
+  if [ -z "$template_path" ]; then
+    fail "supabase/config.toml has no [auth.email.template.${kind}] content_path; the sign-in email must show the code (RF-107)"
+  elif [ ! -f "$template_file" ]; then
+    fail "the ${kind} template ${template_path} does not exist"
+  elif ! grep -qF '{{ .Token }}' "$template_file"; then
+    fail "the ${kind} template ${template_path} does not show {{ .Token }} (RF-107)"
+  fi
+done
+
 [ "$failed" = "0" ] || exit 1
-echo "@tothe100/backend: release config OK (no fake vendor or test consents switched on in tracked files)"
+echo "@tothe100/backend: release config OK (no fake vendor or test consents switched on in tracked files; sign-in emails show the code)"
