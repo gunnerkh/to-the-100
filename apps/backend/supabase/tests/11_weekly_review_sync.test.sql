@@ -53,13 +53,12 @@ insert into pushes values ('periodic', public.sync_push('periodic_answers', $$[
   {"op": "insert", "record": {"id": "b0000000-0000-0000-0000-000000000015", "answer_type": "mood",
     "answered_on": "2026-11-29", "value": 3, "item_answers": null, "deleted": false, "device_id": "phone-a"}}
 ]$$));
+-- focus.progress_days was dropped in 20261229100000 (RF-23): a focus week's length is checked through counts_from and
+-- the focus_days rows (20261216100000), and progress is counted from focus_days.
 insert into pushes values ('focus', public.sync_push('focus', $$[
   {"op": "insert", "record": {"id": "b0000000-0000-0000-0000-000000000021", "week_start": "2026-11-30",
-    "pillar": "activity", "action": "walk_after_lunch", "progress_days": 10,
-    "dismissed_pillars": ["sleep", "food"], "deleted": false, "device_id": "phone-a"}},
-  {"op": "insert", "record": {"id": "b0000000-0000-0000-0000-000000000022", "week_start": "2026-12-07",
-    "pillar": "activity", "action": "walk_after_lunch", "progress_days": 11,
-    "dismissed_pillars": [], "deleted": false, "device_id": "phone-a"}}
+    "pillar": "activity", "action": "walk_after_lunch",
+    "dismissed_pillars": ["sleep", "food"], "deleted": false, "device_id": "phone-a"}}
 ]$$));
 
 select is(
@@ -85,12 +84,11 @@ select is(
   '[4, 3, 3, 4, 3]'::jsonb,
   'WHO-5 item answers are stored as sent (smallint[] from a JSON array)');
 select is(
-  (select jsonb_build_object('progress', result -> 'accepted' -> 0 -> 'progress_days',
+  (select jsonb_build_object('has_progress_days', (result -> 'accepted' -> 0) ? 'progress_days',
      'dismissed', result -> 'accepted' -> 0 -> 'dismissed_pillars', 'rejected', result -> 'rejected')
    from pushes where name = 'focus'),
-  '{"progress": 10, "dismissed": ["sleep", "food"],
-    "rejected": [{"id": "b0000000-0000-0000-0000-000000000022", "reason": "invalid"}]}'::jsonb,
-  'decision 8: a focus with 10 progress days is stored, 11 is invalid');
+  '{"has_progress_days": false, "dismissed": ["sleep", "food"], "rejected": []}'::jsonb,
+  'a focus is stored as sent, and the stored record has no progress_days (dropped in 20261229100000)');
 
 -- Decision 6: an all-null week saved empty, then the same week from a second phone.
 insert into pushes values ('empty', public.sync_push('weekly_answers', $$[{"op": "insert", "record": {
@@ -167,7 +165,7 @@ select is(
   (select r - 'updated_at'
    from jsonb_array_elements(public.sync_pull('focus', null, 100) -> 'records') r),
   '{"id": "b0000000-0000-0000-0000-000000000021", "week_start": "2026-11-30", "counts_from": null, "pillar": "activity",
-    "action": "walk_after_lunch", "progress_days": 10, "dismissed_pillars": ["sleep", "food"],
+    "action": "walk_after_lunch", "dismissed_pillars": ["sleep", "food"],
     "deleted": false, "device_id": "phone-a"}'::jsonb,
   'a focus pulls in the wire format');
 
@@ -182,13 +180,13 @@ select is_empty($$ select 1 from public.focus union all select 1 from public.wee
 -- ago after a review-day change (a 4-day week before it). C: one 10-day focus week started 9 days ago.
 reset role;
 delete from public.focus;
--- Since 20261216100000 (H9) progress comes from the counted days in focus_days, up to each day; progress_days is
--- ignored (set to 0 here to prove it).
-insert into public.focus (user_id, week_start, pillar, action, progress_days) values
-  ('11111111-1111-1111-1111-111111111111', current_date - 10, 'activity', 'walk_after_lunch', 0),
-  ('11111111-1111-1111-1111-111111111111', current_date - 3, 'sleep', 'same_bedtime', 0),
-  ('33333333-3333-3333-3333-333333333333', current_date - 9, 'food', 'extra_vegetables', 0),
-  ('33333333-3333-3333-3333-333333333333', current_date - 30, 'food', 'old_focus', 0);
+-- Since 20261216100000 (H9) progress comes from the counted days in focus_days, up to each day (focus.progress_days
+-- was dropped in 20261229100000).
+insert into public.focus (user_id, week_start, pillar, action) values
+  ('11111111-1111-1111-1111-111111111111', current_date - 10, 'activity', 'walk_after_lunch'),
+  ('11111111-1111-1111-1111-111111111111', current_date - 3, 'sleep', 'same_bedtime'),
+  ('33333333-3333-3333-3333-333333333333', current_date - 9, 'food', 'extra_vegetables'),
+  ('33333333-3333-3333-3333-333333333333', current_date - 30, 'food', 'old_focus');
 -- A: 5 days of the old focus (10 to 6 days ago), 1 day of the new one (3 days ago). C: 9 days, 9 to 1 days ago.
 insert into public.focus_days (user_id, week_start, day, action, source, marked_on)
   select '11111111-1111-1111-1111-111111111111'::uuid, current_date - 10, g::date, 'walk_after_lunch', 'tap', g::date

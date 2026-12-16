@@ -229,6 +229,31 @@ Server side (Hirao's weekly review data decisions, architecture 5.3.4):
   rekey, delete wins, buddy focus for a 4-day and a 10-day week). Rollback deletes the server's
   typed weights and caps progress above 7 at 7 (the old checks cannot hold them); phones keep
   their copies.
+- `20261229100000_score_snapshots_shape_and_drop_progress_days.sql` (RF-23): `focus.progress_days`
+  is dropped (unused since `20261216100000`, which counts focus days from `focus_days`). An older
+  phone that still sends `progress_days` is accepted; `sync_push` ignores keys with no column.
+  `buddy_shared_status()` keeps its `focus_progress_days` output. See "Score snapshots" below.
+
+## Score snapshots over sync
+
+`score_snapshots` holds one live row per check-in day with the score the phone calculated
+(`score` 0-100, `measured_count` 0-11, `config_version`, `pillar_fractions`). Plan:
+[rf-23-score-snapshots-plan.md](../../docs/architecture/rf-23-score-snapshots-plan.md). Edit mode,
+natural key `{day}`, so two phones that save the same day end with one row; health data (consent
+gate, "Delete my health information", export of live rows only); a tombstone keeps only the day.
+
+`20261229100000_score_snapshots_shape_and_drop_progress_days.sql` (RF-23 PR A):
+- `private.pillar_ids()`: the 11 pillar ids in one place. The `focus.pillar` check uses it.
+- `private.valid_pillar_fractions(jsonb)` backs `score_snapshots_pillar_fractions_check`: an
+  object whose keys are known pillar ids and whose values are JSON numbers from 0 to 1. An
+  unmeasured pillar is absent, not 0. `{}` passes (tombstones). Security definer, because the
+  writing role has no usage on `private`.
+- Drops `focus.progress_days` and its tombstone entry (above).
+
+Test `31_score_snapshots.test.sql` (registry and sync values, sync-only writes, the shape check
+and the focus check on one id list, two-phone rekey, tombstone, pull, isolation, export, health
+erase, the dropped column and an older phone's push). The rollback re-adds `progress_days` as 0
+on every row (every value written since #284 is 0) and puts back the older checks.
 
 ## Tobacco and the quit plan over sync
 

@@ -39,7 +39,7 @@ set local role authenticated;
 
 insert into pushes values ('focus', public.sync_push('focus', $$[{"op": "insert", "record": {
   "id": "f2100000-0000-0000-0000-000000000001", "week_start": "2026-12-01", "pillar": "activity",
-  "action": "activity.walkAfterDinner", "progress_days": 0, "dismissed_pillars": [], "counts_from": null,
+  "action": "activity.walkAfterDinner", "dismissed_pillars": [], "counts_from": null,
   "deleted": false}}]$$));
 select is((select result -> 'rejected' from pushes where name = 'focus'), '[]'::jsonb, 'the focus row is stored');
 
@@ -94,7 +94,7 @@ select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name 
   'a live row needs its day');
 insert into pushes values ('bad_from', public.sync_push('focus', $$[{"op": "update", "record": {
   "id": "f2100000-0000-0000-0000-000000000001", "week_start": "2026-12-01", "pillar": "activity",
-  "action": "activity.walkAfterDinner", "progress_days": 0, "dismissed_pillars": [], "counts_from": "2026-11-30",
+  "action": "activity.walkAfterDinner", "dismissed_pillars": [], "counts_from": "2026-11-30",
   "deleted": false}}]$$));
 select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'bad_from'), 'invalid',
   'focus.counts_from before the week start is rejected');
