@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { Keyboard, TextInput } from 'react-native'
 import type { HealthNumberType } from '@tothe100/core-health-numbers'
 import { defaultHealthNumberSettings, type HealthNumberInput, type HealthNumberSettingsChange } from '@tothe100/platform-storage'
@@ -66,6 +66,13 @@ const isDisabled = (testID: string) => screen.getByTestId(testID).props.accessib
 const isSelected = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.selected === true
 const type = async (testID: string, text: string) => fireEvent.changeText(screen.getByTestId(testID), text)
 const press = async (testID: string) => fireEvent.press(screen.getByTestId(testID))
+// The iOS toolbar ("Next field", "Done") is shown by the keyboard, outside the field, so the in-field holder's
+// pointerEvents="none" (RF-106) never applies to it on a phone. The test tree still nests it there, so press it through
+// the button's own click handler instead of fireEvent.press, which would honour the holder.
+const pressKeyboardToolbar = async (testID: string) =>
+  act(() => {
+    screen.getByTestId(testID).props.onClick({ nativeEvent: {}, stopPropagation: () => undefined, preventDefault: () => undefined, isDefaultPrevented: () => false })
+  })
 // The reason line is hidden from the screen reader: it is read as the button's hint (SR-01), not as a stray element.
 const needField = () => screen.getByTestId('healthNumbers.add.state.needField', { includeHiddenElements: true })
 
@@ -429,7 +436,7 @@ describe('the blood pressure boxes and the iOS toolbar (design 4.4; case 55)', (
     expect(screen.getByTestId('healthNumbers.add.top').props.inputAccessoryViewID).toBe('healthNumbers.add.top.toolbar')
     expect(screen.getByTestId('healthNumbers.add.top.toolbar.next')).toHaveTextContent('Next field')
     focus.mockClear()
-    await press('healthNumbers.add.top.toolbar.next')
+    await pressKeyboardToolbar('healthNumbers.add.top.toolbar.next')
     expect(focus).toHaveBeenCalledTimes(1)
     expect((focus.mock.contexts[0] as { props: { testID: string } }).props.testID).toBe('healthNumbers.add.bottom')
   })
@@ -440,7 +447,30 @@ describe('the blood pressure boxes and the iOS toolbar (design 4.4; case 55)', (
     await screen.findByTestId('healthNumbers.add.bottom')
     expect(screen.queryByTestId('healthNumbers.add.bottom.toolbar.next')).toBeNull()
     expect(screen.getByTestId('healthNumbers.add.bottom.toolbar.done')).toHaveTextContent('Done')
-    await press('healthNumbers.add.bottom.toolbar.done')
+    await pressKeyboardToolbar('healthNumbers.add.bottom.toolbar.done')
     expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+  // RF-106: in place, the toolbar view is a screen-wide, toolbar-high block that hid the label and the top of the
+  // single sugar box when it carried the background colour. It must stay clear (the colour is on the toolbar, which the
+  // keyboard shows) and take no touches.
+  it.each([
+    ['bloodSugar', 'healthNumbers.add.value.toolbar'],
+    ['bloodPressure', 'healthNumbers.add.top.toolbar'],
+  ] as const)('%s: the toolbar view takes no room and covers nothing in the field', async (number, toolbarId) => {
+    await renderEntry({ number, lastTypes: { bloodSugar: 'hba1c' } })
+    const done = await screen.findByTestId(`${toolbarId}.done`)
+    const holder = screen.getByTestId(`${toolbarId}.holder`, { includeHiddenElements: true })
+    expect(holder.props.pointerEvents).toBe('none')
+    expect(holder).toHaveStyle({ position: 'absolute' })
+    expect(holder).toContainElement(done)
+    // Walk up from "Done": the toolbar row carries the colour, the InputAccessoryView itself has none.
+    const ancestors: (typeof done)[] = []
+    for (let node = done.parent; node; node = node.parent) ancestors.push(node)
+    const accessoryIndex = ancestors.findIndex((node) => node.props.nativeID === toolbarId)
+    expect(accessoryIndex).toBeGreaterThan(0)
+    expect(ancestors[accessoryIndex]?.props.backgroundColor).toBeUndefined()
+    // Only the nodes between "Done" and the accessory view: the screen root has its own background colour.
+    const inToolbar = ancestors.slice(0, accessoryIndex)
+    expect(inToolbar.some((node) => JSON.stringify(node.props.style ?? {}).includes('backgroundColor'))).toBe(true)
   })
 })

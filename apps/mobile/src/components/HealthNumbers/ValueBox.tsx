@@ -66,12 +66,18 @@ export const ValueBox = forwardRef<TextInputInstance, ValueBoxProps>(
           </Text>
         </View>
         {hasToolbar ? (
-          <InputAccessoryView nativeID={toolbarId} backgroundColor={themeColors.background}>
-            <View style={[styles.toolbar, { borderColor: themeColors.border }]}>
-              {onNextField ? <TextLink label={t('healthNumbers.nextField')} onPress={onNextField} testID={`${toolbarId}.next`} /> : <View />}
-              <TextLink label={t('common.done')} onPress={() => Keyboard.dismiss()} testID={`${toolbarId}.done`} />
-            </View>
-          </InputAccessoryView>
+          // RF-106: React Native also lays the InputAccessoryView out here, in the field, as a screen-wide, toolbar-high
+          // view at the top. Its `backgroundColor` painted that view too, which hid the label and the top of a box not
+          // in a row. So the colour goes on the toolbar (shown by the keyboard), the in-place view stays clear, and its
+          // holder takes no touches. Not clipped or sized 0: React Native then never mounts the toolbar.
+          <View pointerEvents="none" style={styles.toolbarHolder} testID={`${toolbarId}.holder`}>
+            <InputAccessoryView nativeID={toolbarId}>
+              <View style={[styles.toolbar, { borderColor: themeColors.border, backgroundColor: themeColors.background }]}>
+                {onNextField ? <TextLink label={t('healthNumbers.nextField')} onPress={onNextField} testID={`${toolbarId}.next`} /> : <View />}
+                <TextLink label={t('common.done')} onPress={() => Keyboard.dismiss()} testID={`${toolbarId}.done`} />
+              </View>
+            </InputAccessoryView>
+          </View>
         ) : null}
       </View>
     )
@@ -108,6 +114,11 @@ const styles = StyleSheet.create({
   },
   unit: {
     fontSize: typography.secondary,
+  },
+  toolbarHolder: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
   },
   toolbar: {
     flexDirection: 'row',
