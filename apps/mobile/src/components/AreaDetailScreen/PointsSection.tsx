@@ -19,6 +19,8 @@ export type PointsSectionProps = {
   // An active quit plan (quit-plan 4.1), and the tobacco product for a vaper with no plan.
   quitPlan?: AreaQuitPlan | null
   quitProduct?: QuitProduct | null
+  // From localeFor: the day-start {time} follows the phone's region ("04:00" on a GB phone, "4:00 AM" on a US one; RF-108).
+  locale: string
   onOpen: OpenAreaLink
 }
 
@@ -40,10 +42,11 @@ export const PointsSection = ({
   wheelchair,
   quitPlan = null,
   quitProduct = null,
+  locale,
   onOpen,
 }: PointsSectionProps) => {
-  const { t, i18n } = useTranslation()
-  const time = dayStartTimeLabel(i18n.language)
+  const { t } = useTranslation()
+  const time = dayStartTimeLabel(locale)
   const isMeasured = state === 'partial' || state === 'full' || showsQuitPlanPoints(state, quitPlan?.product ?? quitProduct)
   const quitLineKey = quitPointsLineFor(state, quitPlan)
   const partPoints = partPointsFor(parts)

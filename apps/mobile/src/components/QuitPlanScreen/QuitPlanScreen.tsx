@@ -36,7 +36,7 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
   const [isStopOpen, setIsStopOpen] = useState(false)
   const { phase, activeQuitDate, loadFreeDays } = quitPlan
   const language = i18n.language
-  // RF-105: the quit date follows the phone's region, as on Home and in the check-in (RF-103).
+  // RF-105, RF-108: the quit date and the day-start time follow the phone's region, as on Home and in the check-in (RF-103).
   const locale = localeFor(language, services.region)
   const product = quitPlan.product ?? 'smoke'
 
@@ -74,7 +74,7 @@ export const QuitPlanScreen = ({ onBack, onChangeDate, onClosed }: QuitPlanScree
   }
 
   const date = quitDateLabel(activeQuitDate, locale)
-  const time = dayStartTimeLabel(language)
+  const time = dayStartTimeLabel(locale)
   const hero = phase.kind === 'ahead' ? t('quitPlan.startsOn', { date }) : t('quitPlan.dayHero', { day: phase.day })
   const dayBlockLabel =
     phase.kind === 'ahead' ? `${hero}.` : `${t('pillar.smokeFree.quitDay', { day: phase.day })} ${t('quitPlan.quitDateLine', { date })}.`

@@ -49,13 +49,15 @@ export type NextStepCardProps = {
   step: NextStep
   pillar: PillarId
   area: string
+  // From localeFor: the day-start {time} follows the phone's region ("04:00" on a GB phone, "4:00 AM" on a US one; RF-108).
+  locale: string
   onOpen: OpenAreaLink
   onMakeFocus: (idea: FocusIdea) => void
 }
 
 // Slot D (section 5): the only card on the screen, and the only place a primary button can be.
-export const NextStepCard = ({ step, pillar, area, onOpen, onMakeFocus }: NextStepCardProps) => {
-  const { t, i18n } = useTranslation()
+export const NextStepCard = ({ step, pillar, area, locale, onOpen, onMakeFocus }: NextStepCardProps) => {
+  const { t } = useTranslation()
   const themeColors = useThemeColors()
 
   const button = (action: AreaAction, label?: string, number: HealthNumberId | null = null) => (
@@ -138,7 +140,7 @@ export const NextStepCard = ({ step, pillar, area, onOpen, onMakeFocus }: NextSt
       case 'info':
         return (
           <>
-            <AppText>{t(step.lineKey, { time: dayStartTimeLabel(i18n.language), ...step.params })}</AppText>
+            <AppText>{t(step.lineKey, { time: dayStartTimeLabel(locale), ...step.params })}</AppText>
             {step.action ? button(step.action) : null}
           </>
         )
