@@ -11,7 +11,7 @@ Docker is on again (founder item 15), so the checks that waited for the local da
 | Mutation 2: also unschedule `check-overdue-account-deletions` | Fails tests 10 and 11, "the overdue check runs hourly" |
 | `supabase db reset`, then pgTAP 28 | 24 of 24 pass; `cron.job` holds both jobs at `7 * * * *` and `37 * * * *` |
 
-**Result: the local half is verified.** The schedule, the retry-only secret and the overdue alert work on the local stack, and the test catches either job going missing. The row stays **fixed**, not verified, because the hosted run (a regional project with Vault secrets set) is still to do. Locally the retry logs `account_deletion_retry_not_configured: Vault secrets are missing`, as designed.
+**Result: the local half is verified.** The schedule and the overdue alert work on the local stack. The test fails when the retry job is unscheduled, and when both are. The retry-only secret is covered by the `delete-account` Deno tests (22, 14 Dec record); locally it only logs that it is not configured. The row stays **fixed**, not verified, because the hosted run (a regional project with Vault secrets set) is still to do. Locally the retry logs `account_deletion_retry_not_configured: Vault secrets are missing`, as designed.
 
 ## G3: server erase, health epoch, account deletion, backup rule
 
@@ -24,6 +24,6 @@ Docker is on again (founder item 15), so the checks that waited for the local da
 | 17 account deletion receipts | 21 | Pass |
 | 18 account deletion requests | 35 | Pass |
 
-Also from the 16 Dec baseline: `delete-account` Deno tests 22 pass, and sync integration 8 of 8 after #334.
+Also from the 16 Dec Docker baseline ([status](../process/status.md), "Now (16 Dec 2026)"): edge functions 80 passed, and sync integration 8 of 8 after #334.
 
-**Result: the test half of G3 passes on the local stack.** G3 (F15 checklist) also needs the restore runbook tried once, which needs a hosted project (the staging password, founder item 13). **G3 is not passed**, so the signed-in deletion wording (RF-08) still stays inside the team.
+**Result: the pgTAP half of G3 passes on the local stack.** G3 (F15 checklist) also needs the restore runbook tried once, which needs a hosted project (the staging password, founder item 13). **G3 is not passed**, so the signed-in deletion wording (RF-08) still stays inside the team.
