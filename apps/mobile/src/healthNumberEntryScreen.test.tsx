@@ -443,4 +443,25 @@ describe('the blood pressure boxes and the iOS toolbar (design 4.4; case 55)', (
     await press('healthNumbers.add.bottom.toolbar.done')
     expect(dismiss).toHaveBeenCalledTimes(1)
   })
+  // RF-106: in place, the toolbar view is a screen-wide, toolbar-high block that hid the label and the top of the
+  // single sugar box when it carried the background colour. It must stay clear (the colour is on the toolbar, which the
+  // keyboard shows) and take no touches.
+  it.each([
+    ['bloodSugar', 'healthNumbers.add.value.toolbar'],
+    ['bloodPressure', 'healthNumbers.add.top.toolbar'],
+  ] as const)('%s: the toolbar view takes no room and covers nothing in the field', async (number, toolbarId) => {
+    await renderEntry({ number, lastTypes: { bloodSugar: 'hba1c' } })
+    const done = await screen.findByTestId(`${toolbarId}.done`)
+    const holder = screen.getByTestId(`${toolbarId}.holder`, { includeHiddenElements: true })
+    expect(holder.props.pointerEvents).toBe('none')
+    expect(holder).toHaveStyle({ position: 'absolute' })
+    expect(holder).toContainElement(done)
+    // Walk up from "Done": the toolbar row carries the colour, the InputAccessoryView itself has none.
+    const ancestors: (typeof done)[] = []
+    for (let node = done.parent; node; node = node.parent) ancestors.push(node)
+    const accessory = ancestors.find((node) => node.props.nativeID === toolbarId)
+    expect(accessory).toBeDefined()
+    expect(accessory?.props.backgroundColor).toBeUndefined()
+    expect(ancestors.some((node) => typeof node.type === 'string' && JSON.stringify(node.props.style ?? {}).includes('backgroundColor'))).toBe(true)
+  })
 })
