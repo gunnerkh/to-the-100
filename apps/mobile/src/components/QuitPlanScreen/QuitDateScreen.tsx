@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { spacing } from '../../consts'
-import { CheckInContext, useAnnounceOnShow, useQuitPlan, useThemeColors, type QuitPlanWriteResult } from '../../hooks'
+import { CheckInContext, useAnnounceOnShow, useOnboarding, useQuitPlan, useThemeColors, type QuitPlanWriteResult } from '../../hooks'
 import { daysBetween, quitDateLabel, quitDateOptionsFor, type QuitDateOptions } from '../../quitPlan'
 import { TopBar } from '../AreaDetailScreen'
+import { localeFor } from '../HomeScreen'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
 import { ChoiceRow } from './ChoiceRow'
 
@@ -54,6 +55,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const insets = useSafeAreaInsets()
   const quitPlan = useQuitPlan()
   const checkIn = useContext(CheckInContext)
+  const { services } = useOnboarding()
   const [isChange] = useState(() => mode === 'change' && quitPlan.activeQuitDate !== null)
   const [options] = useState(() => quitDateOptionsFor(quitPlan.today))
   const [selection, setSelection] = useState(() => initialChoice(options, isChange ? quitPlan.activeQuitDate : null))
@@ -63,7 +65,8 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
   const [isSaving, setIsSaving] = useState(false)
   const chooseFirstRef = useRef<ViewInstance | null>(null)
   useAnnounceOnShow(chooseFirstRef, chooseFirstAt === null ? null : t('quitPlan.setup.chooseFirst'), chooseFirstAt)
-  const language = i18n.language
+  // RF-105: the dates follow the phone's region (a GB phone gets "Tuesday 1 December"), as on Home (RF-103).
+  const locale = localeFor(i18n.language, services.region)
   const product = quitPlan.product ?? 'smoke'
 
   const chosenDate = selection.choice === 'today' ? options.today : selection.choice === 'tomorrow' ? options.tomorrow : selection.later
@@ -111,7 +114,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
           </AppText>
           {isChange && quitPlan.activeQuitDate ? (
             <AppText variant="secondary" testID="quit.setup.current">
-              {t('quitPlan.change.current', { date: quitDateLabel(quitPlan.activeQuitDate, language) })}
+              {t('quitPlan.change.current', { date: quitDateLabel(quitPlan.activeQuitDate, locale) })}
             </AppText>
           ) : (
             <AppText variant="secondary">{t('quitPlan.setup.helper')}</AppText>
@@ -122,7 +125,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
           <ChoiceRow
             role="radio"
             label={t('quitPlan.setup.today')}
-            detail={quitDateLabel(options.today, language)}
+            detail={quitDateLabel(options.today, locale)}
             isSelected={selection.choice === 'today'}
             onPress={() => choose({ choice: 'today', later: null })}
             testID="quit.setup.option.today"
@@ -130,7 +133,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
           <ChoiceRow
             role="radio"
             label={t('quitPlan.setup.tomorrow')}
-            detail={quitDateLabel(options.tomorrow, language)}
+            detail={quitDateLabel(options.tomorrow, locale)}
             isSelected={selection.choice === 'tomorrow'}
             onPress={() => choose({ choice: 'tomorrow', later: null })}
             testID="quit.setup.option.tomorrow"
@@ -150,7 +153,7 @@ const QuitDateForm = ({ mode, onBack, onDone }: QuitDateScreenProps) => {
                 <ChoiceRow
                   key={day}
                   role="radio"
-                  label={quitDateLabel(day, language)}
+                  label={quitDateLabel(day, locale)}
                   isSelected={selection.later === day}
                   onPress={() => choose({ choice: 'anotherDay', later: day })}
                   testID={`quit.setup.date.d${daysBetween(options.today, day)}`}

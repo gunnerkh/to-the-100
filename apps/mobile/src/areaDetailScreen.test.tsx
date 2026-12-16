@@ -86,6 +86,17 @@ describe('Area detail: Building (S4, tests 7 and 8)', () => {
     expect(screen.getByTestId('area.detail.data.row2').props.accessibilityLabel).toMatch(/nothing recorded\.$/)
   })
 
+  // RF-105: the spoken date of a data row follows the phone's region, not the language alone.
+  it.each([
+    ['GB', 'day before month', /^Saturday 28 November\b/],
+    ['US', 'month before day', /^Saturday, November 28\b/],
+  ])('a %s phone: the spoken data-row date reads %s', async (region, _order, spoken) => {
+    const records = [-1, 0].map((offset) => checkInRecord(addDays(today, offset), sleepNight(offset)))
+    await renderArea('sleep', { records, services: { region } })
+    await settle('area.detail.state.building')
+    expect(screen.getByTestId('area.detail.data.row2').props.accessibilityLabel).toMatch(spoken)
+  })
+
   it('Food with today still open offers the check-in', async () => {
     const { onOpen } = await renderArea('food', { records: [checkInRecord(addDays(today, -1), foodAnswers)] })
     await settle('area.detail.state.building')

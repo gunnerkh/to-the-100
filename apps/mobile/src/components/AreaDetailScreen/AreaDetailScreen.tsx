@@ -87,7 +87,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
   const activeQuitDate = quitPlanState ? quitPlanState.activeQuitDate : checkIn.quitDate
   const quitPlan: AreaQuitPlan | null =
     pillarId === 'smokeFree' && activeQuitDate
-      ? { phase: quitPhaseFor(activeQuitDate, today), product: quitProduct ?? 'smoke', dateLabel: quitDateLabel(activeQuitDate, language) }
+      ? { phase: quitPhaseFor(activeQuitDate, today), product: quitProduct ?? 'smoke', dateLabel: quitDateLabel(activeQuitDate, locale) }
       : null
   const parts = pillar ? shownParts(pillar, who5Enabled[language as keyof typeof who5Enabled] ?? false) : []
   const state: AreaState = areaStateFor(source, parts)
@@ -215,7 +215,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
                 wheelchair={answers.profile.wheelchair === true}
                 heightCm={answers.profile.heightCm}
                 smokeAtHome={answers.tobacco.smokeAtHome}
-                measuredDate={(daysAgo) => mediumDate(addDays(today, -daysAgo), language)}
+                measuredDate={(daysAgo) => mediumDate(addDays(today, -daysAgo), language, locale)}
                 onOpen={onOpen}
               />
             ) : null}

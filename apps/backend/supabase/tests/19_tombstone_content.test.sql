@@ -185,21 +185,21 @@ select is(
 
 insert into pushes values ('focus', public.sync_push('focus', $$[{"op": "insert", "record": {
   "id": "d1900000-0000-0000-0000-000000000004", "week_start": "2026-11-30", "pillar": "sleep", "action": "bedBy23",
-  "progress_days": 3, "dismissed_pillars": ["food"], "deleted": false}}]$$));
+  "dismissed_pillars": ["food"], "deleted": false}}]$$));
 insert into pushes values ('focus_delete', public.sync_push('focus', $$[{"op": "update", "record": {
   "id": "d1900000-0000-0000-0000-000000000004", "week_start": "2026-11-30", "pillar": null, "action": null,
-  "progress_days": 0, "dismissed_pillars": [], "deleted": true}}]$$));
+  "dismissed_pillars": [], "deleted": true}}]$$));
 select is(
   (select jsonb_build_object('week', r -> 'week_start', 'pillar', r -> 'pillar', 'action', r -> 'action',
-                             'progress', r -> 'progress_days', 'dismissed', r -> 'dismissed_pillars')
+                             'dismissed', r -> 'dismissed_pillars')
    from (select result -> 'accepted' -> 0 as r from pushes where name = 'focus_delete') x),
-  '{"week": "2026-11-30", "pillar": null, "action": null, "progress": 0, "dismissed": []}'::jsonb,
-  'a deleted focus keeps its week; pillar and action are null, progress 0, dismissed pillars empty');
+  '{"week": "2026-11-30", "pillar": null, "action": null, "dismissed": []}'::jsonb,
+  'a deleted focus keeps its week; pillar and action are null, dismissed pillars empty');
 
 -- Delete wins still: an update of a tombstone is ignored (and its updated_at kept).
 insert into pushes values ('focus_revive', public.sync_push('focus', $$[{"op": "update", "record": {
   "id": "d1900000-0000-0000-0000-000000000004", "week_start": "2026-11-30", "pillar": "food", "action": "veg",
-  "progress_days": 1, "dismissed_pillars": [], "deleted": false}}]$$));
+  "dismissed_pillars": [], "deleted": false}}]$$));
 select is(
   (select jsonb_build_object('deleted', r -> 'deleted', 'pillar', r -> 'pillar') from (
      select result -> 'accepted' -> 0 as r from pushes where name = 'focus_revive') x),
@@ -266,8 +266,8 @@ insert into public.checkins (id, user_id, day, mood, drinks, done_at, deleted, u
    true, '2026-11-21T08:00:00Z'),
   ('e1900000-0000-0000-0000-000000000002', '22222222-2222-2222-2222-222222222222', '2026-11-21', 4, 0, null,
    false, '2026-11-21T09:00:00Z');
-insert into public.focus (id, user_id, week_start, pillar, action, progress_days, dismissed_pillars, deleted, updated_at) values
-  ('e1900000-0000-0000-0000-000000000003', '22222222-2222-2222-2222-222222222222', '2026-11-23', 'mood', 'callAFriend', 4,
+insert into public.focus (id, user_id, week_start, pillar, action, dismissed_pillars, deleted, updated_at) values
+  ('e1900000-0000-0000-0000-000000000003', '22222222-2222-2222-2222-222222222222', '2026-11-23', 'mood', 'callAFriend',
    '{sleep}', true, '2026-11-25T08:00:00Z');
 insert into public.food_days (id, user_id, day, good_groups, limit_groups, source, deleted, updated_at) values
   ('e1900000-0000-0000-0000-000000000004', '22222222-2222-2222-2222-222222222222', '2026-11-20', '{fruit}', '{}', 'voice',
@@ -285,9 +285,9 @@ select results_eq(
   $$ values (null::smallint, null::smallint, null::timestamptz, '2026-11-21T08:00:00Z'::timestamptz) $$,
   'clean-up: an old check-in tombstone is emptied and keeps its updated_at (no phone pulls it again)');
 select results_eq(
-  $$ select week_start, pillar, action, progress_days, dismissed_pillars, updated_at from public.focus
+  $$ select week_start, pillar, action, dismissed_pillars, updated_at from public.focus
      where id = 'e1900000-0000-0000-0000-000000000003' $$,
-  $$ values ('2026-11-23'::date, null::text, null::text, 0::smallint, '{}'::text[], '2026-11-25T08:00:00Z'::timestamptz) $$,
+  $$ values ('2026-11-23'::date, null::text, null::text, '{}'::text[], '2026-11-25T08:00:00Z'::timestamptz) $$,
   'clean-up: an old focus tombstone keeps its week and updated_at only');
 select results_eq(
   $$ select good_groups, source, updated_at from public.food_days where id = 'e1900000-0000-0000-0000-000000000004' $$,

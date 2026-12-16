@@ -26,8 +26,8 @@ insert into public.health_daily (user_id, day, steps)
   values ('11111111-1111-1111-1111-111111111111', current_date, 8000);
 insert into public.checkins (user_id, day, mood)
   values ('11111111-1111-1111-1111-111111111111', current_date, 2);
-insert into public.focus (user_id, week_start, pillar, action, progress_days)
-  values ('11111111-1111-1111-1111-111111111111', current_date, 'activity', 'walk_after_lunch', 3);
+insert into public.focus (user_id, week_start, pillar, action)
+  values ('11111111-1111-1111-1111-111111111111', current_date, 'activity', 'walk_after_lunch');
 
 -- A shares score (switch on, consent granted), not steps (consent granted, switch off),
 -- and check-ins (switch on, but no consent). Focus is neither.

@@ -54,11 +54,20 @@ export const shortDate = (day: string, language: string, locale: string): string
   }
 }
 
-export const longDate = (day: string, language: string): string =>
-  new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
+// In the app language and the phone's region (RF-105): a GB phone gets "Saturday 28 November", not US order.
+const regionalDate = (day: string, language: string, locale: string, options: Intl.DateTimeFormatOptions): string => {
+  try {
+    return new Intl.DateTimeFormat(locale, options).format(dateOf(day))
+  } catch {
+    return new Intl.DateTimeFormat(language, options).format(dateOf(day))
+  }
+}
 
-export const mediumDate = (day: string, language: string): string =>
-  new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long', year: 'numeric' }).format(dateOf(day))
+export const longDate = (day: string, language: string, locale: string): string =>
+  regionalDate(day, language, locale, { weekday: 'long', day: 'numeric', month: 'long' })
+
+export const mediumDate = (day: string, language: string, locale: string): string =>
+  regionalDate(day, language, locale, { day: 'numeric', month: 'long', year: 'numeric' })
 
 // Joined in the app language ("Apple Health and your check-ins"). Hermes may lack ListFormat: then a comma list.
 export const joinList = (items: readonly string[], language: string): string => {
