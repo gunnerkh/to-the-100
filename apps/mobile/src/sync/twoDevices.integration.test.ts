@@ -348,7 +348,9 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
         expect.objectContaining({ answerType: 'who5', value: 17, itemAnswers: [4, 3, 3, 4, 3] }),
       ]),
     )
-    expect(await phoneB.sync.focus.listFocus(focusWeek, focusWeek)).toMatchObject([{ pillar: 'sleep', progressDays: 10, dismissedPillars: ['activity'] }])
+    // RF-23 PR B (#332): `progressDays` is no longer sent (the server is dropping the column), so phone B gets the
+    // server default 0, not phone A's 10.
+    expect(await phoneB.sync.focus.listFocus(focusWeek, focusWeek)).toMatchObject([{ pillar: 'sleep', progressDays: 0, dismissedPillars: ['activity'] }])
 
     await phoneA.sync.focus.deleteFocus(focusWeek, { updatedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
     expect((await syncOk(phoneA)).pushed).toBe(1)
