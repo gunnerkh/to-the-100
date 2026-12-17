@@ -726,8 +726,12 @@ environment with real users.
 - **Scheduled jobs:** events older than 13 months are not purged yet. No quota reset job is
   needed: the limit is counted per local day. The tombstone and AI-attempt purge is built (see
   "Scheduled jobs" above).
-- **Day boundaries.** `shared_status` uses the database's `current_date` (UTC), not the
-  owner's local date.
+- **Day boundaries.** The server stores no time zone. Since RF-104 (migration
+  `20270101100000_buddy_owner_check_in_day`, pgTAP 32) `shared_status` ends its 7 days on the
+  day after the database's `current_date` (UTC) when the owner's phone already wrote a live row
+  for that check-in day in an item the buddy is shown, and on `current_date` otherwise. Left as
+  is: an owner west of UTC late in the evening gets an empty last day (the UTC date); none of
+  their days is hidden.
 - **Sync:** tested end to end for check-ins with real Auth sessions through the API gateway
   (`apps/mobile`, `pnpm test:sync-integration`: two phones on one account, a check-in and its
   delete, the same day on both phones, a confirmed meal log as a food day, the weekly review
