@@ -1,4 +1,5 @@
-// Keys whose Azerbaijani or Japanese value is still the English placeholder (TODO(Seima) in az.ts and ja.ts).
+// Keys whose Azerbaijani or Japanese value is still the English placeholder. This list is the only marker: az.ts and
+// ja.ts no longer carry per-line TODO comments for them (RF-63, 17 Dec 2026).
 // checks/f7Strings.test.ts fails when an AZ or JA value equals the English and is not listed here, and when a listed key
 // has been translated (take it off the list). apps/mobile/release/untranslatedGate.ts refuses a preview or production
 // build while either list is not empty. Local and development builds may show the English.
