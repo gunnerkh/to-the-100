@@ -147,6 +147,13 @@ const defaultAlcohol: CountryAlcoholConfig = {
   heavyDayDrinks: { male: 6, female: 4 },
 }
 
+/**
+ * The longest focus week in days (architecture 5.3.4, decision 8, H8): a review-day change makes one 4 to 10 days long.
+ * Not part of the versioned `ScoringConfig`: the server's `public.focus_week_max_days()` and the phone's SQLite checks
+ * (platform-storage migration 13) are built on it, so it cannot differ between method versions. The one phone copy (RF-71); `focusWeekMaxDays.test.ts` fails if the server's value drifts from it.
+ */
+export const focusWeekMaxDays = 10
+
 /** Scoring config v1. Values marked provisional in the scoring spec need advisor sign-off. */
 export const scoringConfigV1: ScoringConfig = {
   version: 'v1',

@@ -1,3 +1,5 @@
+import { focusWeekMaxDays } from '@tothe100/core-scoring'
+
 // What a tombstone keeps (Dr. Fatima, Export privacy check R2; architecture 5.3.5): id, the natural key, deleted,
 // updated_at and device_id. Every other column is content and is emptied the moment a row becomes a tombstone, on
 // every path (a delete on this phone, a rekey, markDeleted, a tombstone pulled from the server) and for tombstones
@@ -289,10 +291,8 @@ export const migration11Statements = (): string[] => [
   ...tombstoneContentStatements(migration11Content),
 ]
 
-// The longest focus week in days, as the server's `public.focus_week_max_days()` (H8).
-const focusWeekMaxDays = 10
-
-// Migration 13 (architecture 5.3.6, H9): the phone copy of the server's 20261216100000_focus_days.
+// Migration 13 (architecture 5.3.6, H9): the phone copy of the server's 20261216100000_focus_days. The focus week
+// maximum is core-scoring's `focusWeekMaxDays` (RF-71), the same value as the server's `public.focus_week_max_days()`.
 // - `focus.counts_from`: the first day the current action counts after a mid-week change (K2). NULL = from week_start.
 //   SQLite can add a nullable column with a CHECK, so focus is not rebuilt; its tombstone triggers are dropped and
 //   created again with `counts_from` in the content list (no stored tombstone can hold a value: the column is new).
