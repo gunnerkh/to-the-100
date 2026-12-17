@@ -408,11 +408,14 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/deno.json"
 
-# Deletes everything: always with a valid user session (or the service role for the retry job). Explicit, so the
-# JWT-free account-deletion-status below can never be mistaken for it (architecture 5.4.1).
+# Deletes everything: only with a user session that Supabase Auth confirms (handler.ts, lookUpSession). The retry
+# body {"retryPending": true} alone also takes the retry-only secret (the hourly job) or the secret key (an operator).
+# verify_jwt = false since RF-98: the gateway's JWT check does not accept the new publishable or secret keys, so the
+# function authorizes every call itself; nothing reaches the delete without one of those three checks passing
+# (architecture 5.4.1).
 [functions.delete-account]
 enabled = true
-verify_jwt = true
+verify_jwt = false
 import_map = "./functions/deno.json"
 
 # Read-only yes/no by a 256-bit receipt only the phone holds; must answer after the token expired and the auth user is

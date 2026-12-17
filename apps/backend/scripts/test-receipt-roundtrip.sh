@@ -91,7 +91,7 @@ api_running() {
   read_status || return 1
   local url
   url="$(status_value API_URL)"
-  [ -n "$url" ] && curl -s -o /dev/null --max-time 5 "${url}/auth/v1/health" -H "apikey: $(status_value ANON_KEY)"
+  [ -n "$url" ] && curl -s -o /dev/null --max-time 5 "${url}/auth/v1/health" -H "apikey: $(status_value PUBLISHABLE_KEY)"
 }
 
 if ! api_running; then
@@ -106,10 +106,10 @@ if ! api_running; then
 fi
 
 api_url="$(status_value API_URL)"
-anon_key="$(status_value ANON_KEY)"
-service_key="$(status_value SERVICE_ROLE_KEY)"
-[ -n "$api_url" ] && [ -n "$anon_key" ] && [ -n "$service_key" ] \
-  || { echo "${prefix}: FAILED: 'supabase status -o env' gave no API_URL, ANON_KEY or SERVICE_ROLE_KEY"; exit 1; }
+publishable_key="$(status_value PUBLISHABLE_KEY)"
+secret_key="$(status_value SECRET_KEY)"
+[ -n "$api_url" ] && [ -n "$publishable_key" ] && [ -n "$secret_key" ] \
+  || { echo "${prefix}: FAILED: 'supabase status -o env' gave no API_URL, PUBLISHABLE_KEY or SECRET_KEY"; exit 1; }
 
 # One HTTP call. Writes the body to $work_dir/body and prints the status code. Headers go in through a file so no key
 # or token ever appears in a process listing or in this script's output.
@@ -132,10 +132,10 @@ body_field() {
   sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" "$work_dir/body" | head -1
 }
 
-service_bearer=""
-[ "$(printf '%s' "$service_key" | tr -cd '.' | wc -c | tr -d ' ')" = "2" ] && service_bearer="$service_key"
-write_headers "$work_dir/service.h" "$service_key" "$service_bearer"
-write_headers "$work_dir/anon.h" "$anon_key" ""
+secret_bearer=""
+[ "$(printf '%s' "$secret_key" | tr -cd '.' | wc -c | tr -d ' ')" = "2" ] && secret_bearer="$secret_key"
+write_headers "$work_dir/service.h" "$secret_key" "$secret_bearer"
+write_headers "$work_dir/anon.h" "$publishable_key" ""
 write_headers "$work_dir/none.h" "" ""
 
 # 1. The edge runtime loads functions on first use; wait until account-deletion-status answers a bad body with 400.
@@ -160,7 +160,7 @@ code="$(call POST '/auth/v1/token?grant_type=password' \
 access_token="$(body_field access_token)"
 rm -f "$work_dir/body"
 [ "$code" = "200" ] && [ -n "$access_token" ] || { echo "${prefix}: FAILED: could not sign the user in (HTTP ${code})"; exit 1; }
-write_headers "$work_dir/user.h" "$anon_key" "$access_token"
+write_headers "$work_dir/user.h" "$publishable_key" "$access_token"
 pass "created and signed in a test user"
 
 # 3. The receipt, as the phone makes it: 32 random bytes, base64url without padding (43 characters), and the
@@ -248,8 +248,8 @@ local_token() {
 if [ -z "$jwt_secret" ]; then
   fail "'supabase status -o env' gave no JWT_SECRET, so the expired-token check cannot run"
 else
-  write_headers "$work_dir/fresh.h" "$anon_key" "$(local_token "$(($(date +%s) + 600))")"
-  write_headers "$work_dir/expired.h" "$anon_key" "$(local_token "$(($(date +%s) - 3600))")"
+  write_headers "$work_dir/fresh.h" "$publishable_key" "$(local_token "$(($(date +%s) + 600))")"
+  write_headers "$work_dir/expired.h" "$publishable_key" "$(local_token "$(($(date +%s) - 3600))")"
   code="$(call POST /functions/v1/delete-account "{\"receiptHash\":\"${receipt_hash}\"}" "$work_dir/fresh.h")"
   [ "$code" = "200" ] && pass "delete-account, locally signed unexpired token, user gone: 200 (the signing works)" \
     || fail "delete-account, locally signed unexpired token: HTTP ${code} $(cat "$work_dir/body")"

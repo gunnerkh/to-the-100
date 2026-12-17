@@ -10,8 +10,8 @@ import type { AppVariant } from './appIdentity'
 export const g3Passed = false
 
 /** Hosted sign-in mode: the build has a backend, so the signed-in wording can show (onboardingServices `backendConfig`). */
-export const isHostedBuild = (supabaseUrl: string | undefined, supabaseAnonKey: string | undefined): boolean =>
-  readBackendConfig(supabaseUrl, supabaseAnonKey) !== null
+export const isHostedBuild = (supabaseUrl: string | undefined, supabasePublishableKey: string | undefined): boolean =>
+  readBackendConfig(supabaseUrl, supabasePublishableKey) !== null
 
 /**
  * The deletion-claim gate (Dr. Fatima's review of #233, RF-08): a preview or production build with hosted sign-in

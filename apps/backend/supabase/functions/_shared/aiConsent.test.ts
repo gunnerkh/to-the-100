@@ -42,7 +42,7 @@ Deno.test('0 (the test consent text of development builds) is accepted only with
   assertEquals(satisfiesAiConsent({ granted: true, consent_version: '0.1-en' }, 1), false)
 })
 
-const env = { url: 'http://db.test', anonKey: 'anon', serviceRoleKey: 'service' }
+const env = { url: 'http://db.test', publishableKey: 'anon', secretKey: 'service' }
 
 const withToken = () => new Request('http://fn.test/ai-extract', { method: 'POST', headers: { authorization: 'Bearer user-token' } })
 

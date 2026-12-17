@@ -21,7 +21,8 @@ export type EdgeFunctionCaller = (name: string, body: Record<string, unknown>, s
 export type EdgeFunctionCallerOptions = {
   /** The project URL of the user's region (architecture 8). */
   url: string
-  anonKey: string
+  /** The project's publishable key (`sb_publishable_...`), sent in `apikey`. */
+  publishableKey: string
   /** The current access token, refreshed if needed; `null` when signed out. */
   accessToken: () => Promise<string | null>
   fetch?: typeof fetch
@@ -40,30 +41,56 @@ const readJson = async (response: Response): Promise<unknown> => {
   }
 }
 
-export const createEdgeFunctionCaller = ({ url, anonKey, accessToken, fetch: fetchImpl = fetch }: EdgeFunctionCallerOptions): EdgeFunctionCaller => {
-  const base = url.replace(/\/+$/, '')
+const post = async (
+  fetchImpl: typeof fetch,
+  target: string,
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+  signal: AbortSignal | undefined,
+): Promise<EdgeFunctionReply> => {
+  try {
+    const response = await fetchImpl(target, {
+      method: 'POST',
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      ...(signal ? { signal } : {}),
+    })
+    const parsed = await readJson(response)
+    if (signal?.aborted) return { status: 'aborted' }
+    return { status: 'answered', httpStatus: response.status, body: parsed }
+  } catch (error) {
+    return isAbort(error, signal) ? { status: 'aborted' } : { status: 'offline' }
+  }
+}
 
-  return async (name, body, signal) => {
-    if (!functionNamePattern.test(name)) throw new Error('Invalid edge function name')
+const functionUrl = (url: string, name: string): string => {
+  if (!functionNamePattern.test(name)) throw new Error('Invalid edge function name')
+  return `${url.replace(/\/+$/, '')}/functions/v1/${name}`
+}
+
+export const createEdgeFunctionCaller = ({ url, publishableKey, accessToken, fetch: fetchImpl = fetch }: EdgeFunctionCallerOptions): EdgeFunctionCaller =>
+  async (name, body, signal) => {
+    const target = functionUrl(url, name)
     if (signal?.aborted) return { status: 'aborted' }
     const token = await accessToken().catch(() => null)
     if (!token) return { status: 'signedOut' }
     if (signal?.aborted) return { status: 'aborted' }
-    try {
-      const response = await fetchImpl(`${base}/functions/v1/${name}`, {
-        method: 'POST',
-        headers: { apikey: anonKey, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-        ...(signal ? { signal } : {}),
-      })
-      const parsed = await readJson(response)
-      if (signal?.aborted) return { status: 'aborted' }
-      return { status: 'answered', httpStatus: response.status, body: parsed }
-    } catch (error) {
-      return isAbort(error, signal) ? { status: 'aborted' } : { status: 'offline' }
-    }
+    return post(fetchImpl, target, { apikey: publishableKey, authorization: `Bearer ${token}` }, body, signal)
   }
-}
+
+export type KeyOnlyEdgeFunctionCallerOptions = Omit<EdgeFunctionCallerOptions, 'accessToken'>
+
+/**
+ * Calls an edge function with no session: the publishable key in `apikey` and no Authorization header (only
+ * `account-deletion-status`, which has verify_jwt = false; architecture 5.4.2 section 3). A publishable key is not a
+ * JWT, and the gateway rejects it as a Bearer token (RF-98). Never answers `signedOut`.
+ */
+export const createKeyOnlyEdgeFunctionCaller = ({ url, publishableKey, fetch: fetchImpl = fetch }: KeyOnlyEdgeFunctionCallerOptions): EdgeFunctionCaller =>
+  async (name, body, signal) => {
+    const target = functionUrl(url, name)
+    if (signal?.aborted) return { status: 'aborted' }
+    return post(fetchImpl, target, { apikey: publishableKey }, body, signal)
+  }
 
 /** The access token of the stored session (supabase-js refreshes an expired one first). */
 export const sessionAccessToken =

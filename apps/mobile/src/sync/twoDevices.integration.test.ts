@@ -31,14 +31,14 @@ import { openTestDatabase } from './testDatabase'
 jest.mock('expo-secure-store', () => ({}))
 
 const url = process.env.SYNC_TEST_SUPABASE_URL
-const anonKey = process.env.SYNC_TEST_ANON_KEY
-const serviceRoleKey = process.env.SYNC_TEST_SERVICE_ROLE_KEY
+const publishableKey = process.env.SYNC_TEST_PUBLISHABLE_KEY
+const secretKey = process.env.SYNC_TEST_SECRET_KEY
 // Skipped in `pnpm test` (no stack). CI runs it in the `integration` job (RF-25, .github/workflows/ci.yml) with
 // REQUIRE_STACK=1, which turns a missing stack into a failure so CI never passes by skipping.
-if (!(url && anonKey && serviceRoleKey) && process.env.REQUIRE_STACK === '1') {
-  throw new Error('REQUIRE_STACK=1 but SYNC_TEST_SUPABASE_URL, SYNC_TEST_ANON_KEY or SYNC_TEST_SERVICE_ROLE_KEY is not set')
+if (!(url && publishableKey && secretKey) && process.env.REQUIRE_STACK === '1') {
+  throw new Error('REQUIRE_STACK=1 but SYNC_TEST_SUPABASE_URL, SYNC_TEST_PUBLISHABLE_KEY or SYNC_TEST_SECRET_KEY is not set')
 }
-const describeIfStack = url && anonKey && serviceRoleKey ? describe : describe.skip
+const describeIfStack = url && publishableKey && secretKey ? describe : describe.skip
 
 // sync_pull holds rows back until they are older than the settle window (10 s, sync_settle_window()).
 const settleWindowMs = 10_000
@@ -88,7 +88,7 @@ const realFetch = nodeFetch as unknown as typeof fetch
 // One service-role client for the whole file, so no admin client is left behind per call.
 let adminClient: SupabaseClient | undefined
 const admin = (): SupabaseClient => {
-  adminClient ??= createClient(url ?? '', serviceRoleKey ?? '', {
+  adminClient ??= createClient(url ?? '', secretKey ?? '', {
     global: { fetch: withRequestTimeout(realFetch, requestTimeout) },
     auth: { persistSession: false, autoRefreshToken: false },
   })
@@ -115,7 +115,7 @@ const closePhone = async (phone: Phone) => {
 const openPhone = async (name: string, email: string, { consent = true } = {}): Promise<Phone> => {
   const client = createBackendClient({
     url: url ?? '',
-    anonKey: anonKey ?? '',
+    publishableKey: publishableKey ?? '',
     storage: createChunkedSessionStorage(memoryKeyStore()),
     autoRefreshToken: false,
     fetch: realFetch,

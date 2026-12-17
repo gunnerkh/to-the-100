@@ -77,7 +77,7 @@ const releaseProfiles = ['preview', 'production'] as const
 const debugFlags = ['EXPO_PUBLIC_E2E_SEED', 'EXPO_PUBLIC_PSEUDO_LOCALE']
 // EXPO_PUBLIC_* values that are build configuration, not debug switches.
 // The support address and the web deletion page: "Delete my account" cap state (other-screens 3, `support.email`).
-const configurationFlags = ['EXPO_PUBLIC_DELETION_PAGE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPPORT_EMAIL']
+const configurationFlags = ['EXPO_PUBLIC_DELETION_PAGE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPPORT_EMAIL']
 
 describe('eas.json release profiles', () => {
   it.each(releaseProfiles)('%s is a release build: no development client, no debug configuration', (name) => {
@@ -364,9 +364,21 @@ describe('self-harm phrase lists (need-help 4.2, architecture 7.5)', () => {
 // The deletion-claim gate (Dr. Fatima's review of #233, RF-08; other-screens 3, G3). EAS runs this file after install
 // with the profile's APP_VARIANT and EXPO_PUBLIC_SUPABASE_* values, so a hosted preview or production build fails here
 // until G3 has passed: the signed-in wording would otherwise claim deletions from servers and backups that aren't tested.
+// RF-98: the app reads only EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. A build that still sets the legacy anon JWT variable
+// is configured by an old guide and would ship phone-only or with a deprecated key: refuse it.
+describe('no legacy Supabase anon key (RF-98)', () => {
+  it('the build env does not set EXPO_PUBLIC_SUPABASE_ANON_KEY', () => {
+    expect(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '').toBe('')
+  })
+
+  it.each(releaseProfiles)('%s in eas.json does not set EXPO_PUBLIC_SUPABASE_ANON_KEY', (name) => {
+    expect(resolveProfile(name).env ?? {}).not.toHaveProperty('EXPO_PUBLIC_SUPABASE_ANON_KEY')
+  })
+})
+
 describe('signed-in deletion wording needs G3 (RF-08)', () => {
   it('this build is not a hosted preview or production build before G3', () => {
-    const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+    const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
     expect(deletionClaimReleaseProblem(appVariantFrom(process.env.APP_VARIANT), isHosted)).toBeNull()
   })
 
@@ -395,9 +407,9 @@ describe('signed-in deletion wording needs G3 (RF-08)', () => {
   })
 
   it('hosted means both backend values are set, as the app reads them', () => {
-    expect(isHostedBuild('https://project.supabase.co', 'anon-key')).toBe(true)
+    expect(isHostedBuild('https://project.supabase.co', 'sb_publishable_test-key')).toBe(true)
     expect(isHostedBuild('https://project.supabase.co', undefined)).toBe(false)
-    expect(isHostedBuild(undefined, 'anon-key')).toBe(false)
+    expect(isHostedBuild(undefined, 'sb_publishable_test-key')).toBe(false)
     expect(isHostedBuild('', '')).toBe(false)
   })
 })

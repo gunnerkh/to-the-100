@@ -2,26 +2,59 @@ import { missingAiReadingConsent, type ConsentDecision, type MissingAiConsent } 
 import { InvalidQuotaInputError, type FailureReason, type Plan, type QuotaState, type QuotaStore, type Reservation } from './quotaStore.ts'
 
 /**
- * Supabase Auth and PostgREST over plain fetch (no client library). The project URL and keys
- * come from the environment that Supabase sets for every edge function (SUPABASE_URL,
- * SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY); nothing is hard-coded, so a second regional
- * project (Azerbaijan, pending legal advice) runs the same code.
+ * Supabase Auth and PostgREST over plain fetch (no client library). The project URL and keys come from the
+ * environment that Supabase sets for every edge function; nothing is hard-coded, so a second regional project
+ * (Azerbaijan, pending legal advice) runs the same code.
+ *
+ * Keys (RF-98): the publishable key (`sb_publishable_...`, RLS applies) and the secret key (`sb_secret_...`,
+ * bypasses RLS). Read in this order:
+ *   1. SUPABASE_PUBLISHABLE_KEYS and SUPABASE_SECRET_KEYS: JSON objects of named keys (hosted projects); the key
+ *      named `default` is used.
+ *   2. SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY: one key each (the local CLI stack).
+ *   3. Legacy: SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY (JWTs, deprecated by Supabase). Only when no new key
+ *      of that kind is set; remove once every hosted project has the new keys (README, "API keys").
+ * Each kind is resolved on its own, so a project never mixes a new publishable key with a missing secret key.
  */
 
-export type SupabaseEnv = { url: string; anonKey: string; serviceRoleKey: string }
+export type SupabaseEnv = { url: string; publishableKey: string; secretKey: string }
+
+/** The kind of key a value is: new opaque keys go in `apikey` only, legacy JWTs also in Authorization. */
+export const isLegacyJwtKey = (key: string): boolean => !key.startsWith('sb_') && key.split('.').length === 3
+
+const namedDefaultKey = (json: string | undefined): string | null => {
+  if (!json) return null
+  try {
+    const keys = JSON.parse(json) as unknown
+    if (typeof keys !== 'object' || keys === null || Array.isArray(keys)) return null
+    const key = (keys as Record<string, unknown>).default
+    return typeof key === 'string' && key !== '' ? key : null
+  } catch {
+    return null
+  }
+}
+
+const keyFrom = (env: (name: string) => string | undefined, kind: 'PUBLISHABLE' | 'SECRET', legacyName: string): string | null =>
+  namedDefaultKey(env(`SUPABASE_${kind}_KEYS`)) || env(`SUPABASE_${kind}_KEY`) || env(legacyName) || null
 
 export const supabaseEnvFrom = (env: (name: string) => string | undefined): SupabaseEnv | null => {
   const url = env('SUPABASE_URL')
-  const anonKey = env('SUPABASE_ANON_KEY')
-  const serviceRoleKey = env('SUPABASE_SERVICE_ROLE_KEY')
-  if (!url || !anonKey || !serviceRoleKey) return null
-  return { url: url.replace(/\/+$/, ''), anonKey, serviceRoleKey }
+  const publishableKey = keyFrom(env, 'PUBLISHABLE', 'SUPABASE_ANON_KEY')
+  const secretKey = keyFrom(env, 'SECRET', 'SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !publishableKey || !secretKey) return null
+  return { url: url.replace(/\/+$/, ''), publishableKey, secretKey }
 }
 
-/** Legacy keys are JWTs and go in Authorization too; new `sb_` keys go in apikey only. */
-const keyHeaders = (key: string, bearer: string | null): Record<string, string> => {
+/** The startup error when supabaseEnvFrom finds nothing. Names the variables, never a value. */
+export const missingSupabaseEnvMessage =
+  'SUPABASE_URL and the publishable and secret keys (SUPABASE_PUBLISHABLE_KEYS and SUPABASE_SECRET_KEYS) must be set'
+
+/**
+ * Request headers for a key. New `sb_` keys go in `apikey` only: the gateway rejects them as a Bearer token. A legacy
+ * JWT key also goes in Authorization when there is no user token.
+ */
+export const keyHeaders = (key: string, bearer: string | null): Record<string, string> => {
   const headers: Record<string, string> = { apikey: key, 'content-type': 'application/json' }
-  const token = bearer ?? (key.split('.').length === 3 ? key : null)
+  const token = bearer ?? (isLegacyJwtKey(key) ? key : null)
   if (token) headers.authorization = `Bearer ${token}`
   return headers
 }
@@ -38,7 +71,7 @@ export const authenticateWithSupabase =
   async (req: Request): Promise<string | null> => {
     const token = bearerToken(req)
     if (!token) return null
-    const response = await fetchImpl(`${env.url}/auth/v1/user`, { headers: keyHeaders(env.anonKey, token) })
+    const response = await fetchImpl(`${env.url}/auth/v1/user`, { headers: keyHeaders(env.publishableKey, token) })
     if (!response.ok) {
       await response.body?.cancel()
       return null
@@ -83,7 +116,7 @@ export const lookUpSessionWithSupabase =
     if (!token) return { kind: 'invalid' }
     let response: Response
     try {
-      response = await fetchImpl(`${env.url}/auth/v1/user`, { headers: keyHeaders(env.anonKey, token) })
+      response = await fetchImpl(`${env.url}/auth/v1/user`, { headers: keyHeaders(env.publishableKey, token) })
     } catch {
       return { kind: 'invalid' }
     }
@@ -111,7 +144,7 @@ export const supabaseExportStore = (env: SupabaseEnv, fetchImpl: typeof fetch = 
   exportDocument: async (userId: string): Promise<Record<string, unknown>> => {
     const response = await fetchImpl(`${env.url}/rest/v1/rpc/export_data_document`, {
       method: 'POST',
-      headers: keyHeaders(env.serviceRoleKey, null),
+      headers: keyHeaders(env.secretKey, null),
       body: JSON.stringify({ p_user_id: userId }),
     })
     if (!response.ok) {
@@ -132,7 +165,7 @@ const latestAiConsentQuery =
 
 const fetchLatestAiConsent = async (env: SupabaseEnv, token: string, fetchImpl: typeof fetch): Promise<ConsentDecision | null> => {
   const response = await fetchImpl(`${env.url}/rest/v1/consents?${latestAiConsentQuery}`, {
-    headers: keyHeaders(env.anonKey, token),
+    headers: keyHeaders(env.publishableKey, token),
   })
   if (!response.ok) {
     await response.body?.cancel()
@@ -146,7 +179,7 @@ const fetchLatestAiConsent = async (env: SupabaseEnv, token: string, fetchImpl: 
 const fetchHealthConsentOk = async (env: SupabaseEnv, token: string, fetchImpl: typeof fetch): Promise<boolean> => {
   const response = await fetchImpl(`${env.url}/rest/v1/rpc/health_consent_ok`, {
     method: 'POST',
-    headers: keyHeaders(env.anonKey, token),
+    headers: keyHeaders(env.publishableKey, token),
     body: '{}',
   })
   if (!response.ok) {
@@ -176,7 +209,7 @@ export const missingAiConsentWithSupabase =
 const callRpc = async (env: SupabaseEnv, fetchImpl: typeof fetch, name: string, args: Record<string, unknown>): Promise<unknown> => {
   const response = await fetchImpl(`${env.url}/rest/v1/rpc/${name}`, {
     method: 'POST',
-    headers: keyHeaders(env.serviceRoleKey, null),
+    headers: keyHeaders(env.secretKey, null),
     body: JSON.stringify(args),
   })
   if (response.ok) return response.json()

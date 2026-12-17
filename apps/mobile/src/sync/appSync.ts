@@ -220,7 +220,7 @@ export type AppSyncBackend = {
   /** Edge functions as the signed-in user (`delete-account`). Throws when offline. Without it account deletion fails. */
   invoke?: EdgeFunctionCaller
   /**
-   * Edge functions with the anon key, no session (architecture 5.4.2 section 3): `account-deletion-status` goes here,
+   * Edge functions with the publishable key, no session (architecture 5.4.2 section 3): `account-deletion-status` goes here,
    * so it works after the session died and the gateway logs never link the receipt to a user. Default: `invoke`.
    */
   anonInvoke?: EdgeFunctionCaller

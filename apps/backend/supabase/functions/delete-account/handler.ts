@@ -2,7 +2,9 @@ import { json, type Logger, readBodyWithLimit } from '../_shared/http.ts'
 import type { SessionLookup } from '../_shared/supabaseRest.ts'
 
 /**
- * POST /delete-account (F15 plan section 6, Hirao; compliance 3.5). Always with a valid session (`verify_jwt = true`).
+ * POST /delete-account (F15 plan section 6, Hirao; compliance 3.5). The gateway's JWT check is off (`verify_jwt = false`,
+ * RF-98: it rejects the new API keys), so this function checks every call itself: a user session that Supabase Auth
+ * confirms, or the retry secret for `{"retryPending": true}` only.
  *
  * As the user (their session token), body `{}`, with `"appleAuthorizationCode": "<code>"` for Sign in with Apple users
  * and `"receiptHash": "<64 lowercase hex>"` (architecture 5.4.1: the SHA-256 of the receipt the phone stored first;
@@ -21,8 +23,9 @@ import type { SessionLookup } from '../_shared/supabaseRest.ts'
  * sign-in that no longer works (Halimat's account-delete spec, section 3).
  *
  * Body `{"retryPending": true}`: finishes unfinished deletions. Allowed with the retry-only secret in the
- * `x-account-deletion-retry-secret` header (the hourly job; the Authorization header then holds a public gateway key,
- * for the gateway's JWT check), or with the service role key (an operator by hand). The retry-only secret is accepted
+ * `x-account-deletion-retry-secret` header (the hourly job, which sends no API key), or with the secret key (an
+ * operator by hand). The function has verify_jwt = false (RF-98), so these checks and the session lookup are the only
+ * gate. The retry-only secret is accepted
  * for that exact body and nothing else: any other body with it is 403, so it can never delete an account or act as a
  * user. It is never read from the query string and never logged.
  *

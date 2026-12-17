@@ -2,7 +2,7 @@
 -- each project. The local stack has no Vault secrets for the retry, so the call is a warning and no request.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(26);
 
 select has_function('private', 'call_account_deletion_retry', 'the retry call exists');
 -- 20261227100000 (Hirao, option 2): what sits in pg_net's queue is worthless if read there.
@@ -13,7 +13,16 @@ select unalike(
 select alike(
   (select prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'private' and p.proname = 'call_account_deletion_retry'),
-  '%''x-account-deletion-retry-secret'', $3%', 'the job sends the retry-only secret in its header');
+  '%''x-account-deletion-retry-secret'', $2%', 'the job sends the retry-only secret in its header');
+-- 20261230100000 (RF-98): no gateway key at all. delete-account has verify_jwt = false and authorizes in code.
+select unalike(
+  (select prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'private' and p.proname = 'call_account_deletion_retry'),
+  '%Authorization%', 'the job sends no Authorization header (no legacy anon JWT in the queue)');
+select unalike(
+  (select prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'private' and p.proname = 'call_account_deletion_retry'),
+  '%account_deletion_retry_anon_key%', 'the job no longer reads the gateway key secret');
 select ok(
   not has_function_privilege('authenticated', 'private.call_account_deletion_retry()', 'execute')
   and not has_function_privilege('anon', 'private.call_account_deletion_retry()', 'execute')

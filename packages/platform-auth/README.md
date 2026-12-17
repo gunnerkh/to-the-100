@@ -4,12 +4,13 @@ Sign-in on Supabase Auth (architecture 8) and the backend client the app uses fo
 
 | Export | What it does |
 |---|---|
-| `createBackendClient({ url, anonKey, storage })` | The Supabase client for one regional project. Session persisted to `storage`, no URL session detection (no magic-link deep links in v1). Every request is aborted after 30 s without an answer (`requestTimeout` to change it), so a backend that stops answering fails the request (sync retries it, sign-in answers `failed`) instead of holding the app. |
+| `createBackendClient({ url, publishableKey, storage })` | The Supabase client for one regional project. Session persisted to `storage`, no URL session detection (no magic-link deep links in v1). Every request is aborted after 30 s without an answer (`requestTimeout` to change it), so a backend that stops answering fails the request (sync retries it, sign-in answers `failed`) instead of holding the app. |
 | `withRequestTimeout(fetch, { timeoutMs, onTimeout })` | The fetch wrapper behind that limit. The limit runs until the response headers arrive; the caller's own signal still works. `onTimeout` gets the method and URL path only. |
-| `readBackendConfig(url, anonKey)` | `null` when either is missing: the build has no backend, so sign-in is "unavailable" and nothing syncs. |
+| `readBackendConfig(url, publishableKey)` | `null` when either is missing: the build has no backend, so sign-in is "unavailable" and nothing syncs. |
 | `createAuthService(client.auth, { nativeProviders })` | `sendEmailCode`, `verifyEmailCode`, `signInWithProvider`, `hasProvider`, `current`, `onChange`, `signOut`. Results are plain codes. `signOut` signs out on this phone only (`scope: 'local'`), works offline, and throws only if the session is still stored. |
 | `createChunkedSessionStorage(store)` | Session storage in chunks of 1800 characters (expo-secure-store warns above 2048 bytes). A missing chunk reads as signed out. |
-| `createEdgeFunctionCaller({ url, anonKey, accessToken })` | POSTs JSON to `<url>/functions/v1/<name>` with the session's access token (`sessionAccessToken(client.auth)`). Answers `answered` (HTTP status and parsed JSON), `signedOut` (nothing sent), `offline` or `aborted`. Used by the app's AI client for `quota` and `ai-extract`. |
+| `createEdgeFunctionCaller({ url, publishableKey, accessToken })` | POSTs JSON to `<url>/functions/v1/<name>` with the session's access token (`sessionAccessToken(client.auth)`). Answers `answered` (HTTP status and parsed JSON), `signedOut` (nothing sent), `offline` or `aborted`. Used by the app's AI client for `quota` and `ai-extract`. |
+| `createKeyOnlyEdgeFunctionCaller({ url, publishableKey })` | The same POST with no session: the publishable key in `apikey` only, no Authorization (a publishable key is not a JWT). Only for `account-deletion-status` (`verify_jwt = false`). |
 | `expoSecureKeyValueStore` | Keychain / Keystore through expo-secure-store, `WHEN_UNLOCKED_THIS_DEVICE_ONLY` (never in iCloud or a backup). |
 
 ## Sign-in methods
@@ -21,7 +22,7 @@ Sign-in on Supabase Auth (architecture 8) and the backend client the app uses fo
 
 - Email addresses, codes, tokens and server messages are never logged or stored by this package (the session itself is in the Keychain).
 - Signing in does not start sync by itself: the app syncs only with the health-data consent (compliance 3.3).
-- The URL and anon key come from build configuration (`apps/mobile/.env.example`), never from code. The anon key is public by design; row-level security protects the data.
+- The URL and publishable key (`sb_publishable_...`, never the legacy anon JWT; RF-98) come from build configuration (`apps/mobile/.env.example`), never from code. The publishable key is public by design; row-level security protects the data.
 
 ## Sign-out
 
