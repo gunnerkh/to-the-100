@@ -131,7 +131,8 @@ export const createAiExtractHandler = (deps: AiExtractDeps) => async (req: Reque
 
   const outcome = interpretVendorOutput(request.kind, reply.raw, deps.thresholds, deps.limits)
   if (outcome.outcome === 'rejected') {
-    deps.log({ event: 'ai_extract_rejected', kind: request.kind, vendor: adapter.id, reason: outcome.reason, detail: outcome.detail })
+    // RF-64: the reason code and item index only. Never the detail or anything the model wrote.
+    deps.log({ event: 'ai_extract_rejected', kind: request.kind, vendor: adapter.id, reason: outcome.reason, itemIndex: outcome.itemIndex })
     return finishFailed('invalid_response')
   }
   if (outcome.outcome === 'nothingFound') return finishFailed('not_food')

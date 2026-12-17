@@ -273,6 +273,29 @@ Deno.test('nothing about the input is logged or echoed back', async () => {
   assertFalse(logged.includes('Lentil'))
 })
 
+Deno.test('RF-64: a rejected output logs the reason code and item index only, never the key the model wrote', async () => {
+  const withKey = JSON.stringify({
+    imageKind: 'meal',
+    items: [
+      { section: 'food', name: 'Soup', goodGroups: [], limitGroups: [], drink: null, activity: null, people: null, confidence: 0.9 },
+      { section: 'food', name: 'Rice', goodGroups: [], limitGroups: [], drink: null, activity: null, people: null, confidence: 0.9, insulinForMyDiabetes: 4 },
+    ],
+  })
+  const labWithKey = JSON.stringify({ readings: [{ marker: 'ldl', value: 3.1, unit: 'mmolPerL', confidence: 0.9, tumourMarkerHigh: true }], testDate: null })
+  const env = setup((call) => ({ raw: call.kind === 'lab_report' ? labWithKey : withKey }))
+  assertEquals((await send(env)).body.reason, 'invalid_response')
+  assertEquals((await send(env, labRequest)).body.reason, 'invalid_response')
+  const rejected = env.logs.filter((event) => event.event === 'ai_extract_rejected')
+  assertEquals(rejected, [
+    { event: 'ai_extract_rejected', kind: 'meal_photo', vendor: env.adapter.id, reason: 'unknownField', itemIndex: 1 },
+    { event: 'ai_extract_rejected', kind: 'lab_report', vendor: env.adapter.id, reason: 'unknownField', itemIndex: 0 },
+  ])
+  const logged = JSON.stringify(env.logs)
+  assertFalse(logged.includes('insulin'))
+  assertFalse(logged.includes('tumour'))
+  assertFalse(logged.includes('LDL-C'))
+})
+
 Deno.test('voice: transcript only, with activity and people items; text is fenced', async () => {
   const said = JSON.stringify({
     imageKind: 'drinkOnly',
