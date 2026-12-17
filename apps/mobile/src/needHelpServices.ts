@@ -1,9 +1,23 @@
 import { expoSecureKeyStore, readSecureItemNow } from '@tothe100/platform-storage'
-import { setStringAsync } from 'expo-clipboard'
+import { requireOptionalNativeModule } from 'expo'
 import { getLocales } from 'expo-localization'
 import { Linking, Platform, Share } from 'react-native'
 import type { NeedHelpServices } from './components/NeedHelpScreen/types'
 import { createSavedCountryMemory, withSavedCountryReadTiming } from './needHelp'
+
+// The part of expo-clipboard's native module that "Copy number" uses (`expo-clipboard` passes its options flattened; we
+// pass none).
+type ClipboardModule = { setStringAsync: (text: string, options: Record<string, never>) => Promise<boolean> }
+
+// Loaded on the first copy, never at import: `expo-clipboard` requires its native module when imported, and this file
+// is imported by the root layout, so a build without the module (an older dev client or binary, or an update sent to
+// one) would crash at launch and take the lock overlay and Need help down with it (Hirao on #389). Missing module:
+// the copy rejects and the screen keeps the number as selectable text.
+const copyToClipboard = async (text: string): Promise<void> => {
+  const clipboard = requireOptionalNativeModule<ClipboardModule>('ExpoClipboard')
+  if (!clipboard) throw new Error('The clipboard module is not in this build')
+  await clipboard.setStringAsync(text, {})
+}
 
 // Development builds log the start-up read's duration (never the value); release builds call readSecureItemNow as is.
 const readSavedCountryNow = withSavedCountryReadTiming(readSecureItemNow, {
@@ -42,8 +56,6 @@ export const createNeedHelpServices = (): NeedHelpServices => ({
   share: async (message) => {
     await Share.share({ message })
   },
-  // "Copy number" on a phone that can't call (RF-55). The system shows its own "copied" notice.
-  copyText: async (text) => {
-    await setStringAsync(text)
-  },
+  // "Copy number" on a phone that can't call (RF-55). The screen shows "Number copied" after a successful copy.
+  copyText: copyToClipboard,
 })

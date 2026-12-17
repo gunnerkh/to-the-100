@@ -352,9 +352,11 @@ describe('no-calls copy and the top bar (RF-55)', () => {
   })
 
   it('a failed copy leaves the screen as it is', async () => {
-    await renderHelp({ region: 'GB', ...cannotCall, copyText: jest.fn(async () => Promise.reject(new Error('no clipboard'))) })
+    const copyText = jest.fn(async () => Promise.reject(new Error('no clipboard')))
+    await renderHelp({ region: 'GB', ...cannotCall, copyText })
     await screen.findByTestId('needHelp.noCalls')
     await fireEvent.press(screen.getByTestId('needHelp.emergency.copy'))
+    await waitFor(() => expect(copyText).toHaveBeenCalled())
     expect(screen.getByTestId('needHelp.emergency.number')).toBeTruthy()
     expect(screen.getByTestId('needHelp.emergency.copy')).toBeTruthy()
   })

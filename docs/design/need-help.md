@@ -35,7 +35,7 @@ The label is always "Need help?" in English, "Kömək lazımdır?" in Azerbaijan
 
 A pushed screen (from a link) or a full-height sheet (automatic, section 4). One column, no tabs, no scrolling needed for items 1-3 at default text on 360 x 800.
 
-1. **Top bar:** back arrow (pushed) or close ✕ (sheet), 48 x 48 pt.
+1. **Top bar:** back arrow (pushed) or close ✕ (sheet), 48 x 48 pt. The `need-help` route counts as pushed, even though it opens as a full-screen modal.
 2. **Title:** "You don't have to go through this alone" (string 364). AZ "Bununla tək üzləşməli deyilsiniz"; JA 「ひとりで抱え込まなくて大丈夫です」 (proposed, G44 notes).
 3. **Emergency block:**
    - Text: "If you're in danger now, call {number}." (string 365, fixed English)
@@ -224,7 +224,7 @@ Test T9 checks this layout.
 | State | Behaviour |
 |---|---|
 | Offline | Everything works. Numbers come from the bundled list (and the last downloaded update). "Chat online" buttons show "Needs internet" under them, but stay visible |
-| Phone can't make calls (tablet, no SIM) | "Call" buttons become "Copy number"; the numbers are large text. A line: "This device can't make calls. You can call from another phone." |
+| Phone can't make calls (tablet, no SIM) | "Call" buttons become "Copy number"; the numbers are large text. A line: "This device can't make calls. You can call from another phone." "Copy number" sits under each emergency number. After a successful copy, "Number copied" shows under that button and is announced. It moves on the next copy. Nothing changes if the copy fails. Japan's 110 shows `help.emergency.police` above it as plain text. |
 | Line closed now (outside its hours) | The card stays; the hours line says "Open again at 10:00". The emergency block is unchanged |
 | Country unknown or not covered | Section 3.1 fallback |
 | "Another country" saved (`ZZ`) | Section 3.1 fallback plus the `help.country.otherShowing` line, with "Change country" and "Use my phone's region" right under the directory button; on every open until changed |
@@ -274,6 +274,7 @@ English is approved by Dr. Fatima (29 Nov 2026), pending the mental-health advis
 | `help.fallback.directoryNote` | Opens findahelpline.com in your browser. | findahelpline.com saytı brauzerdə açılacaq. | ブラウザでfindahelpline.comを開きます。 |
 | `help.noCalls.text` | This device can't make calls. You can call from another phone. | Bu cihazdan zəng etmək olmur. Başqa telefondan zəng edə bilərsiniz. | この端末からは電話をかけられません。別の電話からおかけください。 |
 | `help.noCalls.copy` | Copy number | Nömrəni kopyalayın | 番号をコピー |
+| `help.noCalls.copied` (new 17 Dec, RF-55; EN signed by Dr. Fatima 17 Dec; HW, NR) | Number copied | Nömrə kopyalandı | 番号をコピーしました |
 | `help.chat.offline` | Needs internet | İnternet lazımdır | インターネット接続が必要です |
 | `help.country.change` | Change country | Ölkəni dəyişin | 国を変更する |
 | `help.country.useRegion` (new, 3 Dec; HW, NR) | Use my phone's region ({country}) | Telefonun region ayarından istifadə edin ({country}) | スマートフォンの地域設定を使う（{country}） |

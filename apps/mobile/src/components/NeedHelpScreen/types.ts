@@ -17,8 +17,8 @@ export type NeedHelpServices = {
   saveCountry: (country: string | null) => Promise<void>
   // The phone's share sheet with an editable message; the user picks the person and the app.
   share: (message: string) => Promise<void>
-  // Puts a number on the clipboard for "Copy number" on a phone that can't call (need-help.md 6, RF-55). No "Copied"
-  // line of our own: iOS and Android 13+ show the system's notice.
+  // Puts a number on the clipboard for "Copy number" on a phone that can't call (need-help.md 6, RF-55). Resolves on a
+  // successful copy (the screen then shows "Number copied"); rejects when it fails, and then nothing changes on screen.
   copyText: (text: string) => Promise<void>
 }
 
