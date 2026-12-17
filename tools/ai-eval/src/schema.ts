@@ -81,8 +81,9 @@ const checkKeys = (
 ): Rejection | null => {
   for (const key of Object.keys(record)) {
     if (allowed.includes(key)) continue
-    if (forbiddenFieldPattern.test(key)) return reject('forbiddenField', `${path}${key}`)
-    return reject('unknownField', `${path}${key}`)
+    // RF-64: the key is model text, so the detail names the path only.
+    if (forbiddenFieldPattern.test(key)) return reject('forbiddenField', `${path}<unlisted key>`)
+    return reject('unknownField', `${path}<unlisted key>`)
   }
   for (const key of allowed) {
     if (!(key in record)) return reject('missingField', `${path}${key}`)

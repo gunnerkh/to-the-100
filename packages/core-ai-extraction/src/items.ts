@@ -76,7 +76,12 @@ export type RejectReason =
   | 'tooManyItems'
   | 'inconsistent'
 
-export type Rejection = { ok: false; reason: RejectReason; detail: string }
+/**
+ * Why an output was rejected. `detail` names our own schema path, never a key or value the model
+ * wrote (RF-64). `itemIndex` is the item or reading the problem is in, null for the top level.
+ * Logs carry `reason` and `itemIndex` only.
+ */
+export type Rejection = { ok: false; reason: RejectReason; detail: string; itemIndex: number | null }
 
 export type ItemsValidation = { ok: true; value: ItemsOutput } | Rejection
 
@@ -102,7 +107,17 @@ const peopleFields = ['kind'] as const
 export const forbiddenFieldPattern =
   /mood|emotion|feeling|sentiment|stress|advice|advise|recommend|suggest|tip|warning|health|calorie|portion|note|comment|explain|explanation|reason|descri|summary|text|message|caption/i
 
-export const reject = (reason: RejectReason, detail: string): Rejection => ({ ok: false, reason, detail })
+const itemIndexPattern = /^(?:items|readings)\[(\d+)\]/
+
+export const itemIndexOf = (detail: string): number | null => {
+  const match = itemIndexPattern.exec(detail)
+  return match ? Number(match[1]) : null
+}
+
+export const reject = (reason: RejectReason, detail: string): Rejection => ({ ok: false, reason, detail, itemIndex: itemIndexOf(detail) })
+
+/** Stands in for a key the model wrote that is not in the schema: the key itself is model text (RF-64). */
+export const unlistedKey = '<unlisted key>'
 
 export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -110,8 +125,8 @@ export const isPlainObject = (value: unknown): value is Record<string, unknown> 
 export const checkKeys = (record: Record<string, unknown>, allowed: readonly string[], path: string): Rejection | null => {
   for (const key of Object.keys(record)) {
     if (allowed.includes(key)) continue
-    if (forbiddenFieldPattern.test(key)) return reject('forbiddenField', `${path}${key}`)
-    return reject('unknownField', `${path}${key}`)
+    if (forbiddenFieldPattern.test(key)) return reject('forbiddenField', `${path}${unlistedKey}`)
+    return reject('unknownField', `${path}${unlistedKey}`)
   }
   for (const key of allowed) {
     if (!(key in record)) return reject('missingField', `${path}${key}`)
