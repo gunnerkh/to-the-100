@@ -364,6 +364,18 @@ describe('self-harm phrase lists (need-help 4.2, architecture 7.5)', () => {
 // The deletion-claim gate (Dr. Fatima's review of #233, RF-08; other-screens 3, G3). EAS runs this file after install
 // with the profile's APP_VARIANT and EXPO_PUBLIC_SUPABASE_* values, so a hosted preview or production build fails here
 // until G3 has passed: the signed-in wording would otherwise claim deletions from servers and backups that aren't tested.
+// RF-98: the app reads only EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. A build that still sets the legacy anon JWT variable
+// is configured by an old guide and would ship phone-only or with a deprecated key: refuse it.
+describe('no legacy Supabase anon key (RF-98)', () => {
+  it('the build env does not set EXPO_PUBLIC_SUPABASE_ANON_KEY', () => {
+    expect(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '').toBe('')
+  })
+
+  it.each(releaseProfiles)('%s in eas.json does not set EXPO_PUBLIC_SUPABASE_ANON_KEY', (name) => {
+    expect(resolveProfile(name).env ?? {}).not.toHaveProperty('EXPO_PUBLIC_SUPABASE_ANON_KEY')
+  })
+})
+
 describe('signed-in deletion wording needs G3 (RF-08)', () => {
   it('this build is not a hosted preview or production build before G3', () => {
     const isHosted = isHostedBuild(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)

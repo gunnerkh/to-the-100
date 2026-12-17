@@ -10,6 +10,7 @@ import {
   type AuthService,
   type EdgeFunctionCaller,
 } from '@tothe100/platform-auth'
+import { backendConfigWarning } from './backendConfigWarning'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
@@ -110,6 +111,8 @@ type AppBackend = {
 // phone only: sign-in answers "unavailable" and nothing syncs.
 // TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8).
 const backendConfig = readBackendConfig(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+const backendWarning = backendConfigWarning(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+if (backendWarning) console.warn(backendWarning)
 
 let backend: AppBackend | null | undefined
 
