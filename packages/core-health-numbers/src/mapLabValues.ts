@@ -85,6 +85,11 @@ export type LabMapping =
       readonly reason: LabCantMapReason
       /** Only for `notValid`: the problems by field, as from `validateHealthReading`. */
       readonly problems: readonly HealthReadingProblem[]
+      /**
+       * Only for `duplicate`: the value that was not used, in its stored unit and as read (not rounded), so the lab
+       * card can show both when the two differ.
+       */
+      readonly dropped?: Dropped
     }
 
 type Resolved = { source: string; target: LabTypeTarget; unit: HealthNumberUnit; value: number }
@@ -94,12 +99,14 @@ type Group = { type: HealthNumberType; parts: Map<LabTypeTarget['part'], Resolve
 const lookup = <T>(table: Readonly<Record<string, T>>, key: string): T | undefined =>
   Object.hasOwn(table, key) ? table[key] : undefined
 
-const cantMap = (sources: readonly string[], reason: LabCantMapReason, problems: readonly HealthReadingProblem[] = []): LabMapping => ({
-  ok: false,
-  sources,
-  reason,
-  problems,
-})
+type Dropped = { readonly value: number; readonly unit: HealthNumberUnit }
+
+const cantMap = (
+  sources: readonly string[],
+  reason: LabCantMapReason,
+  problems: readonly HealthReadingProblem[] = [],
+  dropped?: Dropped,
+): LabMapping => ({ ok: false, sources, reason, problems, ...(dropped ? { dropped } : {}) })
 
 const resolve = (labValue: LabValue): Resolved | LabMapping => {
   const target = lookup(labTypeMapping, labValue.type)
@@ -148,7 +155,7 @@ export const mapLabValues = (values: readonly LabValue[], dates: LabDates): LabM
     }
     const existing = groups.get(entry.target.type)
     if (existing?.parts.has(entry.target.part)) {
-      slots.push(cantMap([entry.source], 'duplicate'))
+      slots.push(cantMap([entry.source], 'duplicate', [], { value: entry.value, unit: entry.unit }))
       continue
     }
     if (existing) {

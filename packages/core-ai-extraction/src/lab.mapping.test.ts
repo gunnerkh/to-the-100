@@ -12,9 +12,10 @@ import { describe, expect, it } from 'vitest'
 import { validateLab } from './lab.ts'
 import { labMarkers, labUnits, labUnitsByMarker, type LabMarker, type LabUnit } from './taxonomy.ts'
 
-// RF-66 (G-08). Every lab marker and unit the model may return needs a decision in core-health-numbers
-// (`mapLabValues`): it maps to a reading that passes `validateHealthReading`, or it is listed below as "can't map" on
-// purpose. Adding a marker or unit to taxonomy.ts without that decision fails this file.
+// RF-66 (G-08). Every lab marker the model may return needs an entry in `labTypeMapping`, and every unit an entry in
+// `labUnitMapping` (core-health-numbers). Then every marker/unit pair the schema allows must map to a reading that
+// passes `validateHealthReading`, unless that pair is listed in `cantMapByDesign` below with its reason. Adding a
+// marker or unit to taxonomy.ts without those entries fails this file.
 
 /** Pairs the schema allows that are deliberately not stored yet, with the reason. Empty: every pair maps today. */
 const cantMapByDesign: Partial<Record<`${LabMarker}/${LabUnit}`, LabCantMapReason>> = {}

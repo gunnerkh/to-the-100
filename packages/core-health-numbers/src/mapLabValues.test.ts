@@ -207,8 +207,44 @@ describe('mapLabValues', () => {
       )
       expect(results).toEqual([
         expect.objectContaining({ ok: true, reading: expect.objectContaining({ value: 5.4, unit: 'mmol/L' }) }),
-        { ok: false, sources: ['fastingGlucose'], reason: 'duplicate', problems: [] },
+        {
+          ok: false,
+          sources: ['fastingGlucose'],
+          reason: 'duplicate',
+          problems: [],
+          dropped: { value: 97, unit: 'mg/dL' },
+        },
       ])
+    })
+
+    it('a duplicate keeps the dropped value and unit, also for one half of blood pressure', () => {
+      const results = mapLabValues(
+        [
+          { type: 'bpSystolic', unit: 'mmHg', value: 128 },
+          { type: 'bpDiastolic', unit: 'mmHg', value: 82 },
+          { type: 'bpSystolic', unit: 'mmHg', value: 141.5 },
+        ],
+        dates,
+      )
+      expect(results[0]).toMatchObject({ ok: true, reading: { value: 128, valueSecondary: 82 } })
+      expect(results[1]).toEqual({
+        ok: false,
+        sources: ['bpSystolic'],
+        reason: 'duplicate',
+        problems: [],
+        dropped: { value: 141.5, unit: 'mmHg' },
+      })
+    })
+
+    it('only a duplicate carries a dropped value', () => {
+      const results = mapLabValues(
+        [
+          { type: 'mystery', unit: 'mmHg', value: 1 },
+          { type: 'hba1c', unit: 'percent', value: 42 },
+        ],
+        dates,
+      )
+      for (const result of results) expect(result).not.toHaveProperty('dropped')
     })
 
     it('never drops a value: one result per input, except the two blood pressure halves', () => {
