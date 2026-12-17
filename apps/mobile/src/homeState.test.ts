@@ -79,13 +79,18 @@ describe('other slots', () => {
   })
 
   it('H12: "Welcome back" after 3 or more days away, otherwise the time of day', () => {
-    expect(greetingFor(new Date(2026, 10, 30, 5, 0), today, null)).toBe('morning')
-    expect(greetingFor(new Date(2026, 10, 30, 11, 59), today, null)).toBe('morning')
-    expect(greetingFor(new Date(2026, 10, 30, 12, 0), today, null)).toBe('afternoon')
-    expect(greetingFor(new Date(2026, 10, 30, 18, 0), today, null)).toBe('evening')
-    expect(greetingFor(new Date(2026, 10, 30, 4, 59), today, null)).toBe('evening')
-    expect(greetingFor(now, today, addDays(today, -2))).toBe('afternoon')
-    expect(greetingFor(now, today, addDays(today, -3))).toBe('welcomeBack')
+    expect(greetingFor(new Date(2026, 10, 30, 5, 0), null)).toBe('morning')
+    expect(greetingFor(new Date(2026, 10, 30, 11, 59), null)).toBe('morning')
+    expect(greetingFor(new Date(2026, 10, 30, 12, 0), null)).toBe('afternoon')
+    expect(greetingFor(new Date(2026, 10, 30, 18, 0), null)).toBe('evening')
+    expect(greetingFor(new Date(2026, 10, 30, 4, 59), null)).toBe('evening')
+    expect(greetingFor(now, addDays(today, -2))).toBe('afternoon')
+    expect(greetingFor(now, addDays(today, -3))).toBe('welcomeBack')
+  })
+
+  it('RF-53 follow-up: counts check-in days, so 02:00 on 14 Dec is 2 days after 11 Dec and 04:00 is 3', () => {
+    expect(greetingFor(new Date(2026, 11, 14, 2, 0), '2026-12-11')).toBe('evening')
+    expect(greetingFor(new Date(2026, 11, 14, 4, 0), '2026-12-11')).toBe('welcomeBack')
   })
 
   it('H13 and H14: the offline note at every size; large text hides only the date', () => {
