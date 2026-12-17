@@ -1,9 +1,9 @@
-import { checkInDayFor, isMorningWindow } from '@tothe100/core-scoring'
+import { checkInDayFor, focusWeekMaxDays, isMorningWindow } from '@tothe100/core-scoring'
 import type { FocusClock, FocusDayMeasures, FocusWeek } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInAnswers, FocusRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
-import { alcoholCaution, focusIdeaById, reviewDayOptions, weeklyReviewConfig, type FocusIdea } from './consts'
+import { alcoholCaution, focusIdeaById, reviewDayOptions, type FocusIdea } from './consts'
 import type { ReviewDay } from './onboardingAnswers'
 import { currentFocusFor } from './weeklyReview'
 
@@ -25,7 +25,7 @@ export const focusWeekFor = (row: FocusRecord, rows: readonly FocusRecord[], rev
     .filter((start) => start > row.weekStart)
     .sort()[0]
   const lastDay = nextStart ? addDays(nextStart, -1) : nextReviewDayOnOrAfter(row.weekStart, reviewDay)
-  const maxLastDay = addDays(row.weekStart, weeklyReviewConfig.focusWeekMaxDays - 1)
+  const maxLastDay = addDays(row.weekStart, focusWeekMaxDays - 1)
   return { weekStart: row.weekStart, lastDay: lastDay < maxLastDay ? lastDay : maxLastDay, action: row.action, countsFrom: row.countsFrom ?? null, targetDays: idea.targetDays }
 }
 

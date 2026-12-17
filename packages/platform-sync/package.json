@@ -11,6 +11,9 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
   },
+  "dependencies": {
+    "@tothe100/core-scoring": "workspace:*"
+  },
   "devDependencies": {
     "fast-check": "^4.11.0",
     "typescript": "^5.8.0",

@@ -1,3 +1,4 @@
+import { focusWeekMaxDays } from '@tothe100/core-scoring'
 import type {
   FocusSyncRecord as StoredFocusSyncRecord,
   PeriodicAnswerSyncRecord as StoredPeriodicAnswerSyncRecord,
@@ -98,8 +99,6 @@ export type WeeklySyncRepositories = {
 
 /** Typed weight bounds, as the backend and local checks (architecture 5.3.4 decision 4). */
 const weightKg = { min: 20, max: 400 }
-/** The longest focus week (public.focus_week_max_days(), decision 8). */
-const focusWeekMaxDays = 10
 
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/
 
