@@ -4,7 +4,7 @@
 -- RF-15: the Data API only reads. Every write goes through public.sync_push, so the write cases call it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(44);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -40,12 +40,20 @@ insert into public.focus (user_id, week_start, pillar, action)
 insert into public.score_snapshots (user_id, day, score, measured_count, config_version)
   select id, '2026-11-27', 64, 7, 'v1' from u;
 insert into public.events (user_id, name, occurred_at) select id, 'sync_change_parked', now() from u;
+-- RF-68: the three tables added after round 1.
+insert into public.focus_days (user_id, week_start, day, action, source, marked_on)
+  select id, '2026-11-23', '2026-11-27', 'walk_after_lunch', 'tap', '2026-11-27' from u;
+insert into public.health_number_settings (user_id, blood_sugar_left_out, glucose_unit)
+  select id, false, 'mmol/L' from u;
 
 -- A's check-in id, for the push that tries to change it; push results, so each push runs once.
 create temporary table a_rows on commit drop as
   select id from public.checkins where user_id = '11111111-1111-1111-1111-111111111111';
+create temporary table a_settings on commit drop as
+  select id from public.user_settings where user_id = '11111111-1111-1111-1111-111111111111';
 create temporary table pushes (name text primary key, result jsonb) on commit drop;
 grant select on a_rows to authenticated;
+grant select on a_settings to authenticated;
 grant select, insert on pushes to authenticated;
 
 -- Act as B.
@@ -68,6 +76,10 @@ select results_eq('select user_id from public.tobacco', $$ values (auth.uid()) $
 select results_eq('select user_id from public.focus', $$ values (auth.uid()) $$, 'focus: own row only');
 select results_eq('select user_id from public.score_snapshots', $$ values (auth.uid()) $$, 'score_snapshots: own row only');
 select results_eq('select user_id from public.events', $$ values (auth.uid()) $$, 'events: own row only');
+select results_eq('select user_id from public.user_settings', $$ values (auth.uid()) $$, 'user_settings: own row only');
+select results_eq('select user_id from public.focus_days', $$ values (auth.uid()) $$, 'focus_days: own row only');
+select results_eq('select user_id from public.health_number_settings', $$ values (auth.uid()) $$,
+  'health_number_settings: own row only');
 
 -- Direct writes are refused outright (RF-15): `authenticated` has SELECT only, on A's rows and on B's own.
 select throws_ok($$ update public.profile set birth_year = 1950
@@ -87,6 +99,13 @@ select throws_ok($$ insert into public.checkins (user_id, day)
   '42501', null, 'cannot insert a row for another user');
 select throws_ok($$ update public.weekly_answers set user_id = '11111111-1111-1111-1111-111111111111' $$,
   '42501', null, 'cannot hand an own row over to another user');
+select throws_ok($$ update public.user_settings set consent_market = 'eu'
+  where user_id = '11111111-1111-1111-1111-111111111111' $$, '42501', null, 'cannot update another user''s settings');
+select throws_ok($$ delete from public.focus_days
+  where user_id = '11111111-1111-1111-1111-111111111111' $$, '42501', null, 'cannot delete another user''s focus day');
+select throws_ok($$ update public.health_number_settings set blood_sugar_left_out = true,
+  blood_sugar_left_out_on = '2026-11-27' where user_id = '11111111-1111-1111-1111-111111111111' $$,
+  '42501', null, 'cannot update another user''s health number settings');
 
 -- Through sync_push: a change to A's row matches nothing, and a user_id in the record is ignored.
 insert into pushes values ('foreign', public.sync_push('checkins', jsonb_build_array(jsonb_build_object(
@@ -104,6 +123,11 @@ insert into pushes values ('own_update', public.sync_push('checkins', $$[{"op": 
   "id": "c2000000-0000-0000-0000-000000000001", "mood": 5}}]$$));
 select is((select result -> 'accepted' -> 0 ->> 'mood' from pushes where name = 'own_update'), '5',
   'can update own check-in through sync_push');
+-- user_settings syncs without the health grant, so this push reaches the owner check itself.
+insert into pushes values ('foreign_settings', public.sync_push('user_settings', jsonb_build_array(jsonb_build_object(
+  'op', 'update', 'record', jsonb_build_object('id', (select id from a_settings), 'consent_market', 'eu')))));
+select is((select result -> 'dropped' from pushes where name = 'foreign_settings'),
+  jsonb_build_array((select id from a_settings)::text), 'sync_push cannot change another user''s settings');
 
 -- Consents are append-only.
 select throws_ok($$ update public.consents set granted = false $$, '42501', null, 'consents cannot be edited');

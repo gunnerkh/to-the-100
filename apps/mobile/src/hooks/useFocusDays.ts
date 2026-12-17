@@ -58,10 +58,18 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   const [refreshedAt, setRefreshedAt] = useState(() => services.now())
   const [status, setStatus] = useState<FocusDaysStatus>('loading')
   const [days, setDays] = useState<readonly FocusDay[]>([])
+  // The rows as the last write left them (RF-52): a queued write reads this, not the `days` of the render it was
+  // tapped in, so a second quick tap sees the first tap's row.
+  const daysRef = useRef<readonly FocusDay[]>([])
   const [attempt, setAttempt] = useState(0)
   const [toast, setToast] = useState<FocusSavedToast | null>(null)
   const storeRef = useRef<FocusDaysStore | null>(null)
   const writes = useRef<Promise<unknown>>(Promise.resolve())
+
+  const storeDays = useCallback((next: readonly FocusDay[]) => {
+    daysRef.current = next
+    setDays(next)
+  }, [])
 
   const clock = useMemo(() => focusClockFor(refreshedAt), [refreshedAt])
   const rows = weekly?.status === 'ready' ? weekly.data.focus : null
@@ -88,7 +96,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   useEffect(() => {
     if (!isReadyToLoad) return undefined
     if (!week) {
-      setDays([])
+      storeDays([])
       setStatus(weekly?.status === 'ready' ? 'ready' : 'loading')
       return undefined
     }
@@ -110,7 +118,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
         }
         if (!isActive) return
         storeRef.current = store
-        setDays(loaded)
+        storeDays(loaded)
         setStatus('ready')
         unsubscribe = store.onExternalChange?.(() => setAttempt((value) => value + 1))
       } catch (error) {
@@ -124,9 +132,10 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       unsubscribe?.()
     }
     // `week` and `check` are covered by `weekKey` and the counting idea.
-  }, [isReadyToLoad, openStore, weekKey, check, health, clock, attempt])
+  }, [isReadyToLoad, openStore, weekKey, check, health, clock, attempt, storeDays])
 
-  // One write at a time, in tap order: a second tap waits for the first, so the rule sees the stored rows.
+  // One write at a time, in tap order: a second tap waits for the first and reads `daysRef`, so the rule sees the
+  // stored rows.
   const enqueue = useCallback(<T,>(write: () => Promise<T>): Promise<T> => {
     const next = writes.current.then(write, write)
     writes.current = next.catch(() => undefined)
@@ -138,12 +147,12 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       enqueue(async () => {
         const store = storeRef.current
         if (!store || !week) throw new Error('Focus days are not loaded')
-        const row = markFocusDay(week, days, day, clock)
+        const row = markFocusDay(week, daysRef.current, day, clock)
         if (!row) return
         const stored = await store.insertFocusDays([row])
-        setDays((current) => [...current, ...stored])
+        storeDays([...daysRef.current, ...stored])
       }),
-    [enqueue, week, days, clock],
+    [enqueue, storeDays, week, clock],
   )
 
   const undo = useCallback(
@@ -151,12 +160,12 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       enqueue(async () => {
         const store = storeRef.current
         if (!store || !week) throw new Error('Focus days are not loaded')
-        const ids = focusDaysToUndo(week, days, day, clock).map((row) => row.id)
+        const ids = focusDaysToUndo(week, daysRef.current, day, clock).map((row) => row.id)
         if (ids.length === 0) return
         await store.tombstoneFocusDays(ids)
-        setDays((current) => current.filter((row) => !ids.includes(row.id)))
+        storeDays(daysRef.current.filter((row) => !ids.includes(row.id)))
       }),
-    [enqueue, week, days, clock],
+    [enqueue, storeDays, week, clock],
   )
 
   const view = useMemo(() => (week ? focusDayView(week, days, clock) : null), [week, days, clock])

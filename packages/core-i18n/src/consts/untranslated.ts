@@ -10,8 +10,9 @@
 // (docs/localisation/native-review-batch-13.md). This list only tracks English placeholders, not review state: no AZ/JA
 // preview build goes outside the team until the HW-UNCHECKED release gate exists (Dr. Fatima, 14 Dec; Hirao).
 //
-// RF-102 (17 Dec): the screen 3 decline wording, English signed by Dr. Fatima on 13 Dec, waits for Seima's AZ and JA.
+// Empty again since Seima's RF-102 drafts (17 Dec): `onboarding.consent.noConsent` and `onboarding.consent.notNow` are
+// AZ/JA drafts, checked by Dr. Fatima 17 Dec (#362), awaiting native review (docs/localisation/native-review-batch-14.md).
 export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
-  az: ['onboarding.consent.noConsent', 'onboarding.consent.notNow'],
-  ja: ['onboarding.consent.noConsent', 'onboarding.consent.notNow'],
+  az: [],
+  ja: [],
 }

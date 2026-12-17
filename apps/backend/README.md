@@ -30,7 +30,9 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   audio, OCR text or transcripts; a pgTAP guard fails if one is added.
 - **Row-level security on every table**, locked to `auth.uid()`, for the `authenticated` role
   only. `anon` has no privileges on any table. Most tables get the same policies from one
-  helper, `private.secure_user_table()`, so they cannot drift apart.
+  helper, `private.secure_user_table()`, so they cannot drift apart. pgTAP guards (RF-68) fail
+  when a policy drops the `user_id = auth.uid()` check, when a new hand-written policy appears,
+  or when `anon` can execute any function in `public`.
 - **`updated_at` is set by the server** on every insert and update (trigger), whatever the
   client sends. Sync pull cursors use the server clock.
 - **Consents and events are append-only.** A new consent decision is a new row; events are
