@@ -308,14 +308,14 @@ Changes for Gunduz (about 0.5 day):
 - Consent: a synced copy of someone else's sharing switches would stay on the buddy's phone after the owner turns sharing off, until the next pull. What a buddy sees of another person is read live through `buddy_shared_status()` (security definer; checks the switch, the latest item consent and, since #105, that the owner's health grant counts at the floor for their market, on every call; 13.4) and is not stored in the encrypted database.
 - When F10 is built, the buddy's list of incoming links comes from the same kind of live call. Ending a link from the buddy's side is not sync either: it is `leave_buddy_link` (below).
 
+Changes for Gunduz (about 15 minutes): a comment in `sync_pull` and a line in the `platform-sync` README saying that buddy-side links are deliberately not pulled, pointing here.
+
 **Leaving a link, and ended is final (RF-67, #383; 17 Dec 2026, Hirao).** Migration `20270102100000_buddy_leave_and_ended_final`, pgTAP `33_buddy_leave_and_ended_final`.
 - **The buddy leaves with `public.leave_buddy_link(p_link_id)`.** Security definer, because the buddy has no write grant on the owner's row; it checks `auth.uid()` itself and only sets `status = 'ended'` on a live link where the caller is the buddy. The owner's sharing switches are left as they are. `updated_at` moves, so the owner's phone sees the end on its next pull.
 - **One answer for everything else.** An owner's own link, a stranger's link, a deleted link and an id that does not exist all give the same 42501, so link ids cannot be probed. Leaving an ended link again is a no-op, so the phone can retry.
 - **Ended is final on every path.** The `keep_buddy_ended` trigger (before update on `buddies`) refuses any change from `ended` to another status, whether it comes from `sync_push`, a direct update, `service_role` or `postgres`. It raises 42501, which `sync_push` turns into a per-row `forbidden`, so the owner's other rows still push. Other columns of an ended link can still change, so a tombstone or a switch edit still syncs.
 - **Phone rules, for when the buddy screens are built (F10).** A 42501 from `leave_buddy_link` counts as done: the link is already gone or was never the caller's, and there is nothing to retry. An owner phone that gets `forbidden` on a `buddies` row is holding a stale copy (the buddy left); it pulls that table and does not retry the push.
-- **Sharing with the same person again is a new link.** The `invite` edge function creates it. Because `buddies (user_id, buddy_user_id)` is unique only among live rows (decision 2), it must first tombstone the old ended row for that pair, then insert the new one.
-
-Changes for Gunduz (about 15 minutes): a comment in `sync_pull` and a line in the `platform-sync` README saying that buddy-side links are deliberately not pulled, pointing here.
+- **Sharing with the same person again is a new link.** The `invite` edge function, when it is built, creates it. Because `buddies (user_id, buddy_user_id)` is unique only among live rows (decision 2), it must first tombstone the old ended row for that pair, then insert the new one.
 
 **7. The 10-second settle window is acceptable for Version 1, but the 8-second timeout must be pinned and guarded, not assumed.**
 - Why it works: every app write is one RPC, so one statement in one transaction, and the `authenticated` role's statement timeout ends it within 8 seconds. A row whose `updated_at` is more than 10 seconds old belongs to a transaction that has already committed or rolled back.
