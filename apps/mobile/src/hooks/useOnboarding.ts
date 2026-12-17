@@ -48,6 +48,14 @@ export type OnboardingServices = {
   // A product event (RF-22): the first score reveal sends `first_score_seen`, at most once per install, only with the
   // product-improvement consent. Left out: nothing is recorded (tests).
   recordProductEvent?: (name: ProductEventName) => void
+  // The check-in day of the last app open (RF-53): Home's "Welcome back" counts from the later of it and the last
+  // check-in. On this phone only, never synced or exported. Left out: the last check-in alone (tests).
+  lastAppOpenDay?: LastAppOpenDayStore
+}
+
+export type LastAppOpenDayStore = {
+  read: () => Promise<string | null>
+  record: (checkInDay: string) => Promise<void>
 }
 
 export type OnboardingStatus = 'loading' | 'error' | 'ready'

@@ -11,6 +11,7 @@ import { currentFocusFor } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
 import { useIsOffline } from './useIsOffline'
+import { useLastAppOpenDay, type LastAppOpen } from './useLastAppOpenDay'
 import { useOnboarding } from './useOnboarding'
 import { useReviewToday } from './useReviewToday'
 import { useOptionalWeeklyReview } from './useWeeklyReview'
@@ -70,15 +71,27 @@ export type HomeData = HomeView & {
   result: ScoreResult | null
 }
 
-// The last day before today with a saved check-in, else the onboarding day.
-// TODO(Sulaman): store the last app-open day; until then a user who opens Home without checking in for
-// 3 days is greeted with "Welcome back".
-const lastActiveDayFor = (today: string, hasRecord: (day: string) => boolean, onboardingDay: string | null): string | null => {
+// The later of the last app open before this one (RF-53) and the last day before today with a saved check-in, else
+// the onboarding day. While the last open is being read, today: no "Welcome back" before it is known.
+const lastActiveDayFor = (
+  today: string,
+  hasRecord: (day: string) => boolean,
+  onboardingDay: string | null,
+  lastOpen: LastAppOpen,
+): string | null => {
+  if (lastOpen.status === 'loading') return today
+  const lastCheckInDay = lastCheckInDayFor(today, hasRecord) ?? onboardingDay
+  const lastOpenDay = lastOpen.status === 'ready' ? lastOpen.day : null
+  if (lastOpenDay === null) return lastCheckInDay
+  return lastCheckInDay !== null && lastCheckInDay > lastOpenDay ? lastCheckInDay : lastOpenDay
+}
+
+const lastCheckInDayFor = (today: string, hasRecord: (day: string) => boolean): string | null => {
   for (let back = 1; back <= historyDayCount; back += 1) {
     const day = addDays(today, -back)
     if (hasRecord(day)) return day
   }
-  return onboardingDay
+  return null
 }
 
 // Gathers everything Home shows. Worked out on every render, so Home is current when it appears and right
@@ -91,6 +104,7 @@ export const useHomeView = (): HomeData => {
   const weekly = useOptionalWeeklyReview()
   const reviewToday = useReviewToday()
   const focusDays = useOptionalFocusDays()
+  const lastOpen = useLastAppOpenDay(services)
 
   const hasHealthConsent = canCalculateScore(healthConsent)
   const now = services.now()
@@ -112,7 +126,7 @@ export const useHomeView = (): HomeData => {
       scoringUpdated: false,
       reviewDay: answers.rhythm.reviewDay,
       reviewSavedToday: reviewToday.review?.completed ?? false,
-      lastActiveDay: lastActiveDayFor(today, (day) => checkIn.answersFor(day) !== null, onboardingDay),
+      lastActiveDay: lastActiveDayFor(today, (day) => checkIn.answersFor(day) !== null, onboardingDay, lastOpen),
       isOffline,
       hasBackend: services.hasBackend ?? true,
       fontScale,

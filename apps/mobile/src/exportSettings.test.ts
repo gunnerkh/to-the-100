@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { clearFirstScoreMark, storeFirstScoreMark, type SqlDatabase } from '@tothe100/platform-storage'
+import { clearFirstScoreMark, storeFirstScoreMark, storeLastAppOpenDay, type SqlDatabase } from '@tothe100/platform-storage'
 import { buildExportDocument, checkInTimeFrom } from './exportFlow'
 import { createBuildExportDocument } from './exportServices'
 import { appLockSettingKey, needHelpCountryKey } from './sync'
@@ -144,5 +144,33 @@ describe('the first score seen mark in the export (RF-100)', () => {
     expect(buildExportDocument({ ...parts, firstScoreSeenDay: '2026-12-17' }).phone.firstScoreSeen?.checkInDay).toBe('2026-12-17')
     expect(buildExportDocument({ ...parts, firstScoreSeenDay: null }).phone).not.toHaveProperty('firstScoreSeen')
     expect(buildExportDocument(parts).phone).not.toHaveProperty('firstScoreSeen')
+  })
+})
+
+// RF-53 (Dr. Fatima's review of #373): the last app-open day is in the export while it is stored, as
+// `phone.lastOpenDay` with its check-in day and a plain description; no key at all without one.
+describe('the last app-open day in the export (RF-53)', () => {
+  let db: SqlDatabase
+
+  beforeEach(async () => {
+    db = await openTestDatabase()
+  })
+
+  const build = () => createBuildExportDocument(async () => ({ db, invoke: null, serverSkipped: null }), { getItem: async () => null })()
+
+  it('is in the file while it is stored: the check-in day and what it is', async () => {
+    await storeLastAppOpenDay(db, '2026-12-16')
+    const document = await build()
+    expect(document.phone.lastOpenDay).toEqual({
+      checkInDay: '2026-12-16',
+      description: 'The app was last opened on 2026-12-16; Home uses it to say "Welcome back". Kept on this phone only.',
+    })
+    expect(document.phone.tables).not.toHaveProperty('sync_state')
+  })
+
+  it('is absent before the first open', async () => {
+    const document = await build()
+    expect(document.phone).not.toHaveProperty('lastOpenDay')
+    expect(JSON.stringify(document)).not.toContain('last opened')
   })
 })
