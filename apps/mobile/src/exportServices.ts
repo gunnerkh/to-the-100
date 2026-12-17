@@ -1,4 +1,4 @@
-import { exportLocalData, expoSecureKeyStore, readFirstScoreMark } from '@tothe100/platform-storage'
+import { exportLocalData, expoSecureKeyStore, readFirstScoreMark, readLastAppOpenDay } from '@tothe100/platform-storage'
 import { serverExportSection } from '@tothe100/platform-sync'
 import Constants from 'expo-constants'
 import { Directory, File, Paths } from 'expo-file-system'
@@ -52,22 +52,23 @@ const appVersion = (): string => {
 
 /**
  * The whole file: the phone's tables, the phone-only settings (app lock, Need help country, check-in time; architecture
- * 5.4.2 section 8a), the first-score mark while it exists (RF-100) and the server section (allowed with health off,
+ * 5.4.2 section 8a), the first-score mark while it exists (RF-100), the last app-open day while it exists (RF-53) and the server section (allowed with health off,
  * E13). `secureStore` is for tests.
  */
 export const createBuildExportDocument =
   (openSources: () => Promise<ExportSources>, secureStore: Pick<NeedHelpCountryStore, 'getItem'> = expoSecureKeyStore) =>
   async (): Promise<ExportDocument> => {
     const { db, invoke, serverSkipped } = await openSources()
-    const [tables, serverSection, appLock, needHelpCountry, firstScoreSeenDay] = await Promise.all([
+    const [tables, serverSection, appLock, needHelpCountry, firstScoreSeenDay, lastOpenDay] = await Promise.all([
       exportLocalData(db),
       serverExportSection({ invoke }),
       readAppLockSetting(secureStore),
       readNeedHelpCountry(secureStore),
       readFirstScoreMark(db),
+      readLastAppOpenDay(db),
     ])
     const settings = { appLock, needHelpCountry, checkInTime: checkInTimeFrom(tables) }
-    return buildExportDocument({ tables, serverSection, serverSkipped, settings, firstScoreSeenDay, appVersion: appVersion(), now: new Date() })
+    return buildExportDocument({ tables, serverSection, serverSkipped, settings, firstScoreSeenDay, lastOpenDay, appVersion: appVersion(), now: new Date() })
   }
 
 /**

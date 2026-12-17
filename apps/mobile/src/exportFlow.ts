@@ -24,6 +24,11 @@ export type ExportDocument = {
      * day and a plain English line saying what it is. Absent when there is no mark. Class `health`, like the mark.
      */
     firstScoreSeen?: FirstScoreSeenEntry
+    /**
+     * The last app-open day while it is stored (RF-53; Dr. Fatima's review of #373): its check-in day and a plain
+     * English line saying what it is. Absent when there is none. Class `setting`, like the mark.
+     */
+    lastOpenDay?: LastOpenDayEntry
   }
   /** False when the server's copy isn't in the file; `serverNotIncludedReason` says why, in machine words. */
   serverIncluded: boolean
@@ -44,6 +49,9 @@ export type ServerNotIncludedReason = 'otherAccount' | 'noAccount' | 'offline' |
  */
 export type FirstScoreSeenEntry = { checkInDay: string; description: string }
 
+/** The last app-open day as the person reads it in the file; `description` is fixed English, like the entry above. */
+export type LastOpenDayEntry = { checkInDay: string; description: string }
+
 /** Set by the app before the server is asked: the server section is left out for this reason. */
 export type ServerSkipped = 'otherAccount' | null
 
@@ -55,6 +63,8 @@ export type ExportDocumentParts = {
   settings: ExportSettings
   /** The mark's check-in day (`readFirstScoreMark`), or null without one. */
   firstScoreSeenDay?: string | null
+  /** The last app-open check-in day (`readLastAppOpenDay`), or null without one. */
+  lastOpenDay?: string | null
   appVersion: string
   now: Date
 }
@@ -98,12 +108,19 @@ export const firstScoreSeenEntry = (checkInDay: string): FirstScoreSeenEntry => 
   description: `First score seen on ${checkInDay}, waiting to be counted; deleted after 7 days or if you say no.`,
 })
 
+/** The export entry for the last app-open day (RF-53). */
+export const lastOpenDayEntry = (checkInDay: string): LastOpenDayEntry => ({
+  checkInDay,
+  description: `The app was last opened on ${checkInDay}; Home uses it to say "Welcome back". Kept on this phone only.`,
+})
+
 export const buildExportDocument = ({
   tables,
   serverSection,
   serverSkipped = null,
   settings,
   firstScoreSeenDay = null,
+  lastOpenDay = null,
   appVersion,
   now,
 }: ExportDocumentParts): ExportDocument => ({
@@ -115,6 +132,7 @@ export const buildExportDocument = ({
     tables,
     settings: { appLock: settings.appLock, needHelpCountry: settings.needHelpCountry, checkInTime: settings.checkInTime },
     ...(firstScoreSeenDay ? { firstScoreSeen: firstScoreSeenEntry(firstScoreSeenDay) } : {}),
+    ...(lastOpenDay ? { lastOpenDay: lastOpenDayEntry(lastOpenDay) } : {}),
   },
   ...serverPart(serverSection, serverSkipped),
 })
