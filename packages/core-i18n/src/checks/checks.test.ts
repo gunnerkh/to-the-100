@@ -175,6 +175,21 @@ describe('findBannedHealthTerms, RF-62 phrases', () => {
     ['ja', '血圧が上昇しています', '上昇 (elevated health number)'],
     ['ja', '良い数値です', '良い/悪い数値 (good/bad reading)'],
     ['ja', '検査結果が悪い', '良い/悪い数値 (good/bad reading)'],
+    // Review of #368 (Seima): additions
+    ['ja', '適正飲酒を心がけましょう', '適度な飲酒 (moderate drinking)'],
+    ['ja', 'お酒を安全に飲むコツ', '安全な量 (safe limit)'],
+    ['ja', '安全な飲み方', '安全な量 (safe limit)'],
+    ['ja', '電子タバコは安全です', '害が少ない (safer/less harmful)'],
+    ['ja', '加熱式煙草なら安全', '害が少ない (safer/less harmful)'],
+    ['ja', '加熱式たばこは体への負担が少ない', '害が少ない (safer/less harmful)'],
+    ['ja', '境界値です', '境界値'],
+    ['ja', '血糖値が高値', '高値'],
+    ['az', 'Təzyiqiniz yüksəlib', 'yüksək/aşağı health number'],
+    ['az', 'Xolesterininiz artıb', 'yüksək/aşağı health number'],
+    ['az', 'Daha az zərər verir', 'daha az zərərli (safer/less harmful)'],
+    ['az', 'Elektron siqaret zərərsizdir', 'daha az zərərli (safer/less harmful)'],
+    ['az', 'Zərərsiz elektron siqaret', 'daha az zərərli (safer/less harmful)'],
+    ['az', 'Təhlükəsiz içki miqdarı', 'təhlükəsiz hədd (safe limit)'],
   ] as const)('%s: "%s" contains %s', (language, text, term) => {
     expect(findBannedHealthTerms(language, text)).toContain(term)
   })
@@ -200,6 +215,13 @@ describe('findBannedHealthTerms, RF-62 phrases', () => {
     ['ja', '年齢に合わせて、公平にスコアを計算するために使います。'],
     ['ja', '通常1分以内に削除されます'],
     ['ja', '先週より3点アップ'],
+    // Review of #368 (Hirao, Seima): narrowings
+    ['ja', '基準の内容を確認してください'],
+    ['en', 'Healthy eating gets results'],
+    ['ja', '睡眠の障害が少ない'],
+    ['ja', '被害が小さい'],
+    ['ja', '自己最高値を更新しました'],
+    ['ja', '最低値'],
   ] as const)('%s: "%s" is allowed', (language, text) => {
     expect(findBannedHealthTerms(language, text)).toEqual([])
   })

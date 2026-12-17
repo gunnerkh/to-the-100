@@ -135,7 +135,7 @@ const english: BannedTerm[] = [
   near(
     'good/bad reading',
     f7Reading,
-    `(?<!${letterOrDigit})(?:good|bad|great|fine|poor|worrying|healthy|unhealthy)\\s+(?:\\p{L}+\\s+){0,2}(?:readings?|results?)(?!${letterOrDigit})` +
+    `(?<!${letterOrDigit})(?:good|bad|great|fine|poor|worrying|healthy|unhealthy)(?:\\s+(?:\\p{L}+\\s+){0,2}readings?|\\s+results?)(?!${letterOrDigit})` +
       `|(?<!${letterOrDigit})(?:readings?|results?)\\s+(?:is|are|was|were|looks?)\\s+(?:\\p{L}+\\s+)?(?:good|bad|great|fine|poor|worrying|healthy|unhealthy)(?!${letterOrDigit})`,
   ),
 ]
@@ -167,12 +167,12 @@ const azerbaijani: BannedTerm[] = [
     'yüksək/aşağı health number',
     `${compliance}, ${glossary15}, G60`,
     `(?<!${letterOrDigit})(?:yüksək|aşağı)(?:\\s+\\p{L}+){0,2}\\s+(?:qan\\s+təzyiq|qan\\s+şəkər|xolesterin)` +
-      `|(?:təzyiq|şəkər|xolesterin)\\p{L}*(?:\\s+\\p{L}+){0,2}\\s+(?:yüksək|aşağı)`,
+      `|(?:təzyiq|şəkər|xolesterin)\\p{L}*(?:\\s+\\p{L}+){0,2}\\s+(?:yüksək|aşağı|yüksəl\\p{L}*|art(?:ıb|mış))`,
   ),
   near(
     'təhlükəsiz hədd (safe limit)',
     alcoholRow,
-    `(?<!${letterOrDigit})təhlükəsiz\\s+(?:\\p{L}+\\s+)?(?:hədd|limit|miqdar|səviyyə|norma)`,
+    `(?<!${letterOrDigit})təhlükəsiz\\s+(?:\\p{L}+\\s+)?(?:hədd|limit|miqdar|səviyyə|norma|içki|içmə)`,
   ),
   near(
     'hədd daxilində (within limits)',
@@ -187,7 +187,9 @@ const azerbaijani: BannedTerm[] = [
   near(
     'daha az zərərli (safer/less harmful)',
     vapeRow,
-    `(?<!${letterOrDigit})az\\s+zərərli|(?<!${letterOrDigit})zərəri\\s+(?:daha\\s+)?az` +
+    `(?<!${letterOrDigit})az\\s+zərərli|(?<!${letterOrDigit})daha\\s+az\\s+zərər|(?<!${letterOrDigit})zərəri\\s+(?:daha\\s+)?az` +
+      `|(?<!${letterOrDigit})zərərsiz(?:\\s+\\p{L}+){0,2}\\s+(?:elektron\\s+)?(?:siqaret|veyp)` +
+      `|(?<!${letterOrDigit})(?:siqaret|veyp)\\p{L}*(?:\\s+\\p{L}+){0,2}\\s+zərərsiz` +
       `|(?<!${letterOrDigit})(?:elektron\\s+siqaret|veyp|qızdırılan\\s+tütün)\\p{L}*(?:\\s+\\p{L}+){0,3}\\s+(?:daha\\s+)?təhlükəsiz` +
       `|(?<!${letterOrDigit})daha\\s+təhlükəsiz(?:\\s+\\p{L}+){0,3}\\s+(?:siqaret|elektron|veyp|tütün)`,
   ),
@@ -252,23 +254,26 @@ const japanese: BannedTerm[] = [
     '(?:血圧|血糖値?|コレステロール)(?:値)?(?:が|は|の)?(?:とても|少し|やや)?(?:高い|低い|高め|低め)' +
       '|(?:高い|低い|高め|低め)(?:の)?(?:血圧|血糖|コレステロール)',
   ),
-  near('安全な量 (safe limit)', alcoholRow, '安全(?:な|に)?(?:飲酒)?(?:量|範囲|上限|ライン|レベル|基準)'),
-  near('上限以内 (within limits)', alcoholRow, '(?:上限|基準|許容)(?:範囲)?(?:の)?(?:内|以内)|許容範囲'),
+  near('安全な量 (safe limit)', alcoholRow, '安全(?:な|に)?(?:飲酒)?(?:量|範囲|上限|ライン|レベル|基準)|安全に飲|安全な飲み方'),
+  near('上限以内 (within limits)', alcoholRow, '(?:上限|基準|許容)(?:範囲)?(?:の)?(?:以内|範囲内|内(?![容部側訳]))|許容範囲'),
   near(
     '適度な飲酒 (moderate drinking)',
     alcoholRow,
-    '(?:適度|適量|節度(?:の)?ある|ほどほど)(?:な|の)?(?:飲酒|お酒|アルコール)|(?:飲酒|お酒)(?:は|を)?(?:適度|適量|ほどほど)',
+    '(?:適度|適量|適正|節度(?:の)?ある|ほどほど)(?:な|の)?(?:飲酒|お酒|アルコール)|(?:飲酒|お酒)(?:は|を)?(?:適度|適量|適正|ほどほど)',
   ),
   near(
     '害が少ない (safer/less harmful)',
     vapeRow,
-    '害(?:が|の)?(?:少な|小さ|低)|有害性(?:が|の)?低|(?:電子たばこ|加熱式たばこ|ベイプ)[^。]{0,15}安全|より安全[^。]{0,10}(?:たばこ|喫煙)',
+    '(?<![障被妨損公])害(?:が|の)?(?:少な|小さ|低)|有害性(?:が|の)?低' +
+      '|(?:電子(?:たばこ|タバコ|煙草)|加熱式(?:たばこ|タバコ|煙草)?|ベイプ)[^。]{0,15}安全|より安全[^。]{0,10}(?:たばこ|タバコ|煙草|喫煙)' +
+      '|(?:たばこ|タバコ|煙草|加熱式|電子|ベイプ)[^。]{0,15}負担(?:が|の)?(?:少な|軽)',
   ),
   near('心臓年齢 (heart age)', noAgeScores, '(?:心臓|血管|肺|脳)年齢'),
   substring('臨床的に検証', 'intended-purpose 3 ("clinically validated")'),
   substring('臨床的に実証', 'intended-purpose 3 ("clinically validated")'),
   substring('境界域', `${f7Reading} ("borderline")`),
   substring('境界型', `${f7Reading} ("borderline")`),
+  substring('境界値', `${f7Reading} ("borderline")`),
   substring('ボーダーライン', `${f7Reading} ("borderline")`),
   substring('至適', `${f7Reading} ("optimal", as in 至適血圧)`),
   near(
@@ -276,8 +281,8 @@ const japanese: BannedTerm[] = [
     f7Reading,
     '最適(?:な|の)?(?:値|数値|範囲|レベル|血圧|血糖|コレステロール)|(?:血圧|血糖値?|コレステロール|数値|値)(?:が|は)?最適',
   ),
-  substring('高値', `${f7Reading} ("elevated")`),
-  substring('低値', f7Reading),
+  near('高値', `${f7Reading} ("elevated"; 自己最高値 is fine)`, '(?<!最)高値'),
+  near('低値', `${f7Reading} (最低値 is fine)`, '(?<!最)低値'),
   near(
     '上昇 (elevated health number)',
     f7Reading,
