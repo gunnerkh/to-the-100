@@ -104,7 +104,7 @@ One scrolling column. Slots, top to bottom:
 
 - Cards: 16 pt padding, 14 pt corners. The next step card is the only card; E, F and G are plain sections with headings, so the page doesn't read as a stack of grades.
 - **No charts in v1.** Lists read well with a screen reader and at 200%. Each list row may have a thin neutral bar after the value at default text (length = value ÷ the highest value in that list; decorative, hidden from the screen reader, no target line, no colour by value). No bars from 150%.
-- Level pill: the same component as the Home row (word in a tinted pill: neutral, blue, green with a tick; G24-G26).
+- Level pill: the same component as the Home row (word in a tinted pill: neutral, blue, green with a tick; G24-G26), without the "›": the header opens nothing.
 
 ## 4. States
 

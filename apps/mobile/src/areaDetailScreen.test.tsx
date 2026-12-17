@@ -52,6 +52,8 @@ describe('Area detail: Not added (S3, test 5)', () => {
 
     expect(screen.getByTestId('area.detail.title')).toHaveTextContent('Purpose')
     expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Not added yet')
+    // Not added stays plain text (4.2): no pill.
+    expect(screen.queryByTestId('area.detail.levelPill')).toBeNull()
     expect(screen.getByText('Answer 2 short questions. About 30 seconds.')).toBeOnTheScreen()
     expect(screen.getByText("Areas you haven't added don't lower your score.")).toBeOnTheScreen()
     expect(screen.getByTestId('area.detail.weight')).toHaveTextContent('Purpose is worth up to 3 of the 100 points in your score.')
@@ -120,6 +122,15 @@ describe('Area detail: measured', () => {
     expect(screen.getByTestId('area.detail.data')).toBeOnTheScreen()
   })
 
+  // RF-57 (Halimat H-11): the level is the same pill as the Home row (section 3), not plain text.
+  it('Food on 3 days: the level is the Home level pill', async () => {
+    await renderArea('food', { records: [-2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), foodAnswers)) })
+    await screen.findByTestId(/^area\.detail\.state\.(partial|full)$/)
+
+    const pill = within(screen.getByTestId('area.detail.level')).getByTestId('area.detail.levelPill')
+    expect(pill).toHaveTextContent(/^(Getting started|Good|Great)$/)
+  })
+
   it('Dr. Fatima 5.4: drinks on 6 of the last 7 days show the talk-to-a-doctor line in Alcohol, as plain text', async () => {
     const records = [-5, -4, -3, -2, -1, 0].map((offset) => checkInRecord(addDays(today, offset), { drinks: 3 }))
     await renderArea('alcohol', { onboarding: { ...neverSmoker, alcohol: 'yes' }, records })
@@ -165,6 +176,8 @@ describe('Area detail: Smoke-free (section 11, test 22)', () => {
     await settle('area.detail.state.quitPlan')
 
     expect(screen.getByTestId('area.detail.level')).toHaveTextContent('Quit plan')
+    // RF-57: the same outlined pill as Home, without Home's "›" (the header is not a link).
+    expect(screen.getByTestId('area.detail.levelPill')).toHaveTextContent('Quit plan')
     expect(screen.getByText("When you're ready, a quit plan helps one day at a time.")).toBeOnTheScreen()
     expect(screen.queryByText(/of 13/)).toBeNull()
     expect(screen.getByText('Points start the day after your quit date and rise over the years after.')).toBeOnTheScreen()
@@ -215,11 +228,36 @@ describe('Area detail: score off, Mood, error (tests 16 and 24)', () => {
     expect(screen.queryByTestId('area.detail.level')).toBeNull()
     expect(screen.getByText('Your score is off')).toBeOnTheScreen()
     expect(screen.getByTestId('area.detail.weight')).toHaveTextContent('Sleep is worth up to 8 of the 100 points in your score.')
-    expect(screen.queryByTestId('area.detail.whatCounts')).toBeNull()
     expect(screen.queryByTestId('area.detail.data')).toBeNull()
     expect(screen.queryByText(/ points$/)).toBeNull()
     await fireEvent.press(screen.getByTestId('area.detail.nextStep.turnOn'))
     expect(onOpen).toHaveBeenCalledWith({ to: 'scoreConsent' })
+  })
+
+  // RF-57 (Halimat H-11): What counts stays with the score off, as part names and help lines from the config (4.2).
+  it('with the score off: What counts lists the part names and help lines, with no status or gap lines', async () => {
+    await renderArea('sleep', { consent: false })
+    await settle('area.detail.state.scoreOff')
+
+    const whatCounts = screen.getByTestId('area.detail.whatCounts')
+    expect(within(whatCounts).getByText('What counts')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.part.duration').props.accessibilityLabel).toBe('Sleep length')
+    expect(screen.getByTestId('area.detail.part.regularity').props.accessibilityLabel).toBe(
+      'Regular times. Going to sleep and waking at about the same times',
+    )
+    expect(screen.getByTestId('area.detail.part.rested').props.accessibilityLabel).toBe('Feeling rested. The optional faces on the sleep card')
+    expect(screen.queryByText('Not added yet')).toBeNull()
+    expect(screen.queryByTestId('area.detail.gapHelper')).toBeNull()
+    expect(screen.queryByTestId(/^area\.detail\.addPart\./)).toBeNull()
+  })
+
+  it('with the score off: parts that cannot be added stay out of What counts (Fitness functional test)', async () => {
+    await renderArea('fitness', { consent: false })
+    await settle('area.detail.state.scoreOff')
+
+    expect(screen.getByTestId('area.detail.part.cardio')).toBeOnTheScreen()
+    expect(screen.getByTestId('area.detail.part.strength')).toBeOnTheScreen()
+    expect(screen.queryByTestId('area.detail.part.functional')).toBeNull()
   })
 
   it('Mood shows Need help? straight after the header, also with the score off', async () => {
