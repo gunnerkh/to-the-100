@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Version | 0.1 (17 Dec 2026, RF-102). **Rows 1-2 applied as drafts; waiting for Dr. Fatima's AZ/JA check** |
+| Version | 0.1 (17 Dec 2026, RF-102). **Rows 1-2 applied as drafts; Dr. Fatima checked them on 17 Dec (#362), row 1 JA changed; waiting for native review** |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
 | Last updated | 17 December 2026 |
 | Strings | **2 rows:** the onboarding screen 3 (health consent) decline button and the message after it (RF-102) |
 | English | **Signed** by Dr. Fatima, 13 Dec 2026 ([onboarding.md](../design/onboarding.md), team decisions, RF-102; string inventory rows 83 and 83a). Checked against `en.ts` on 17 Dec: same wording |
-| Status | Both rows in `az.ts` / `ja.ts` as drafts marked "NEEDS NATIVE REVIEW … awaiting Dr. Fatima's AZ/JA check"; taken off `untranslatedKeys`. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
+| Status | Both rows in `az.ts` / `ja.ts` as drafts marked "NEEDS NATIVE REVIEW … Dr. Fatima checked 17 Dec"; taken off `untranslatedKeys`. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Why a new batch | Batch 13 is not sent, but Dr. Fatima has passed it and it can go now. Adding unchecked rows to it would hold it back, so RF-102 has its own batch |
 | Related | [review findings](../process/review-findings-2026-12-05.md) RF-102, [consent ruling](../compliance/consent-ruling-2026-11-30.md) section 2, [glossary](../process/glossary.md) G39, G86 |
 
@@ -19,7 +19,7 @@ This is the health-consent screen during onboarding. If someone chooses not to a
 
 | # | What | Who | Unblocks |
 |---|---|---|---|
-| 1 | AZ/JA check of rows 1-2 (both **HW**: consent and what is not read) | Dr. Fatima | Sending |
+| 1 | AZ/JA check of rows 1-2 (both **HW**: consent and what is not read) | Dr. Fatima | **Done** 17 Dec (#362): AZ fine; JA row 1 changed to cover everything recorded |
 | 2 | Founder sends the batch (can go with batch 13) | Founder | Answers |
 
 ## 2. Brief for the reviewers

@@ -11,7 +11,7 @@
 // preview build goes outside the team until the HW-UNCHECKED release gate exists (Dr. Fatima, 14 Dec; Hirao).
 //
 // Empty again since Seima's RF-102 drafts (17 Dec): `onboarding.consent.noConsent` and `onboarding.consent.notNow` are
-// AZ/JA drafts awaiting Dr. Fatima's AZ/JA check and native review (docs/localisation/native-review-batch-14.md).
+// AZ/JA drafts, checked by Dr. Fatima 17 Dec (#362), awaiting native review (docs/localisation/native-review-batch-14.md).
 export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
   az: [],
   ja: [],

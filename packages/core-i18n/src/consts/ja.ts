@@ -1203,13 +1203,13 @@ export const ja: TranslationResource = {
       installBody: 'Googleの無料アプリです。インストールしたら、この画面に戻ってきてください。続けて連携します。',
       openPlayStore: 'Google Playを開く',
       permissionDenied: '大丈夫です。ご自分で記録でき、あとでマイページから連携することもできます。',
-      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026) of the English Dr. Fatima signed 13 Dec; awaiting
-      // Dr. Fatima's AZ/JA check (native review batch 14 row 1). 「大丈夫です」 as `permissionDenied`; 「健康アプリ」 is
+      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026) of the English Dr. Fatima signed 13 Dec; Dr. Fatima checked 17 Dec, #362
+      // (native review batch 14 row 1). 「大丈夫です」 as `permissionDenied`; 「健康アプリ」 is
       // generic (G86 keeps 「ヘルスケア」 for Apple's app); no 「まだ」 or 「あとで」 (her ruling: nothing that assumes later agreement).
       noConsent:
         '大丈夫です。健康アプリのデータは読み込まず、スコアも計算しません。今日のチェックで記録した内容は、すべてこのスマートフォンだけに保存されます。この設定は、マイページからいつでも変更できます。',
       tickBoxError: '健康データと連携するには、チェックを入れてください。',
-      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026); awaiting Dr. Fatima's AZ/JA check (batch 14 row 2).
+      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026); Dr. Fatima checked 17 Dec, #362 (batch 14 row 2).
       // 「同意」 as the checkbox's 「同意します」 (row 78); plain-form button like 「もう一度試す」.
       notNow: '同意せずに続ける',
       saveError: '選択を保存できなかったため、連携していません。もう一度お試しください。',

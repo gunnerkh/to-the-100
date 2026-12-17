@@ -1204,13 +1204,13 @@ export const az: TranslationResource = {
       installBody: 'Bu, Google tərəfindən hazırlanmış pulsuz tətbiqdir. Quraşdırdıqdan sonra bura qayıdın, onu birlikdə qoşacağıq.',
       openPlayStore: 'Google Play mağazasını açın',
       permissionDenied: 'Eybi yoxdur. Məlumatları özünüz əlavə edə, sonra isə Profil bölməsində qoşa bilərsiniz.',
-      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026) of the English Dr. Fatima signed 13 Dec; awaiting
-      // Dr. Fatima's AZ/JA check (native review batch 14 row 1). "Eybi yoxdur" as `permissionDenied`; no "hələ" or
+      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026) of the English Dr. Fatima signed 13 Dec; Dr. Fatima checked 17 Dec, #362
+      // (native review batch 14 row 1). "Eybi yoxdur" as `permissionDenied`; no "hələ" or
       // "sonra" (her ruling: nothing that assumes later agreement).
       noConsent:
         'Eybi yoxdur. Sağlamlıq tətbiqinizdəki məlumatları oxumayacağıq və balınızı hesablamayacağıq. Əlavə etdiyiniz gündəlik qeydlər yalnız bu telefonda qalır. Bunu istənilən vaxt Profil bölməsində dəyişə bilərsiniz.',
       tickBoxError: 'Sağlamlıq məlumatlarını qoşmaq üçün xanaya işarə qoyun.',
-      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026); awaiting Dr. Fatima's AZ/JA check (batch 14 row 2).
+      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026); Dr. Fatima checked 17 Dec, #362 (batch 14 row 2).
       // "Razılıq" from the same root as the checkbox's "razıyam" (row 78) and `noConsentBody`'s "razılığınız".
       notNow: 'Razılıq vermədən davam edin',
       saveError: 'Seçiminiz yadda saxlanılmadı, buna görə heç nə qoşulmadı. Yenidən cəhd edin.',
