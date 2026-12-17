@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   areaStateFor,
+  configParts,
   nextStepFor,
   shownParts,
   sourcesFor,
@@ -21,7 +22,7 @@ import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOpti
 import { quitDateLabel, quitPhaseFor, quitProductFor } from '../../quitPlan'
 import { currentFocusFor } from '../../weeklyReview'
 import { localeFor } from '../../locale'
-import { Toast } from '../HomeScreen'
+import { LevelPill, Toast } from '../HomeScreen'
 import { AppText, SecondaryButton, TextLink } from '../OnboardingParts'
 import { dataListFor, formattersFor, joinList, mediumDate } from './areaFormat'
 import { ChangeFocusSheet } from './ChangeFocusSheet'
@@ -90,8 +91,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
     pillarId === 'smokeFree' && activeQuitDate
       ? { phase: quitPhaseFor(activeQuitDate, today), product: quitProduct ?? 'smoke', dateLabel: quitDateLabel(activeQuitDate, locale) }
       : null
-  const parts = pillar ? shownParts(pillar, who5Enabled[language as keyof typeof who5Enabled] ?? false) : []
+  const showWho5 = who5Enabled[language as keyof typeof who5Enabled] ?? false
+  const parts = pillar ? shownParts(pillar, showWho5) : []
   const state: AreaState = areaStateFor(source, parts)
+  // What counts with the score off: no result, so the parts come from the config (4.2).
+  const whatCountsParts = pillar ? parts : state === 'scoreOff' ? configParts(pillarId, showWho5) : []
 
   const focusRows = weekly?.status === 'ready' ? weekly.data.focus : []
   const focusRow = currentFocusFor(focusRows, today)
@@ -161,6 +165,9 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
     return key ? t(key) : null
   })()
 
+  // Partial, Full and Quit plan show the Home level pill (sections 3 and 4.2); Not added and Building stay plain text.
+  const showPill = pillar !== null && levelLine !== null && (state === 'partial' || state === 'full' || state === 'quitPlan')
+
   const dataList =
     pillar && (state === 'partial' || state === 'full' || state === 'building')
       ? dataListFor(pillarId, { today, answersFor: checkIn.answersFor, health: checkIn.health, nonDrinker: input?.alcohol?.nonDrinker ?? false }, t, format)
@@ -176,7 +183,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
           <AppText variant="title" testID="area.detail.title">
             {area}
           </AppText>
-          {levelLine ? (
+          {showPill && pillar ? (
+            <View testID="area.detail.level" style={styles.pillRow}>
+              <LevelPill level={pillar.level} quitPhase={quitPlan?.phase ?? null} showChevron={false} testID="area.detail.levelPill" />
+            </View>
+          ) : levelLine ? (
             <AppText variant="secondary" testID="area.detail.level">
               {levelLine}
             </AppText>
@@ -206,11 +217,11 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
                 {t('focusDetail.alcoholCaution')}
               </AppText>
             ) : null}
-            {pillar ? (
+            {whatCountsParts.length > 0 ? (
               <WhatCountsSection
                 pillar={pillarId}
                 state={state}
-                parts={parts}
+                parts={whatCountsParts}
                 input={input}
                 format={format}
                 wheelchair={answers.profile.wheelchair === true}
@@ -287,6 +298,9 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: 4,
+  },
+  pillRow: {
+    flexDirection: 'row',
   },
   section: {
     gap: spacing.section,

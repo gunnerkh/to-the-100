@@ -7,6 +7,7 @@ import {
   type PillarProgress,
   type PillarResult,
   type ScoringInput,
+  scoringConfigV1,
 } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { FocusIdea, TypicalDay } from './consts'
@@ -33,12 +34,20 @@ export const areaStateFor = (source: ScoreSource, shown: readonly ComponentResul
 
 // Parts that can't be added for this user are left out (4.1): the coming-soon functional test, and WHO-5 where it
 // is off for the language.
+const canShowPart = (pillar: PillarId, part: string, who5Enabled: boolean): boolean => {
+  if (pillar === 'fitness' && part === 'functional') return false
+  if (pillar === 'mood' && part === 'who5') return who5Enabled
+  return true
+}
+
 export const shownParts = (pillar: PillarResult, who5Enabled: boolean): ComponentResult[] =>
-  pillar.components.filter((part) => {
-    if (pillar.id === 'fitness' && part.id === 'functional') return false
-    if (pillar.id === 'mood' && part.id === 'who5') return who5Enabled
-    return true
-  })
+  pillar.components.filter((part) => canShowPart(pillar.id, part.id, who5Enabled))
+
+// With the score off there is no result, so What counts lists the parts from the scoring config, none earned (4.2).
+export const configParts = (pillar: PillarId, who5Enabled: boolean): ComponentResult[] =>
+  Object.entries(scoringConfigV1.components[pillar])
+    .filter(([id]) => canShowPart(pillar, id, who5Enabled))
+    .map(([id, max]) => ({ id, max, earned: null }) as ComponentResult)
 
 // Area points: half up, never decimals (section 8).
 export const roundHalfUp = (value: number): number => Math.floor(value + 0.5)
