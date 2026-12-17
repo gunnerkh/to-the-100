@@ -40,6 +40,8 @@ export const ja: TranslationResource = {
     done: '完了',
     changesSaved: '変更を保存しました。',
     clear: '消す',
+    // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). Same pattern as the other save errors.
+    saveError: '保存できませんでした。もう一度お試しください。',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
     next: '次へ',
     today: '今日',

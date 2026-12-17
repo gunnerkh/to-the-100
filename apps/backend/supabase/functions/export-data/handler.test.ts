@@ -1,7 +1,8 @@
-import { assertEquals, assertStringIncludes } from '@std/assert'
+import { assertEquals, assertFalse, assertStringIncludes } from '@std/assert'
 import type { LogEvent } from '../_shared/http.ts'
 import { lookUpSessionWithSupabase, type SessionLookup, supabaseExportStore } from '../_shared/supabaseRest.ts'
 import { createExportDataHandler, type ExportDataDeps, exportFileName } from './handler.ts'
+import { watchedRequest } from '../_shared/watchedBody.ts'
 
 const userId = '11111111-1111-1111-1111-111111111111'
 
@@ -170,4 +171,14 @@ Deno.test('supabaseExportStore throws on an HTTP error or a non-object answer, w
     () => 'rejected',
   )
   assertEquals(nullAnswer, 'rejected')
+})
+
+Deno.test('RF-65: an invalid or deleted session is 401 before the body is read', async () => {
+  for (const lookUpSession of [async (): Promise<SessionLookup> => ({ kind: 'invalid' }), async (): Promise<SessionLookup> => ({ kind: 'gone' })]) {
+    const { handler, exported } = setup({ lookUpSession })
+    const { request: req, wasRead } = watchedRequest('http://localhost/export-data', { authorization: 'Bearer wrong' })
+    assertEquals((await handler(req)).status, 401)
+    assertFalse(wasRead(), 'the body was read before the session was checked')
+    assertEquals(exported, [])
+  }
 })
