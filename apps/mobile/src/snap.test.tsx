@@ -354,7 +354,7 @@ describe('AI reading consent (snap-confirm 15)', () => {
     const { capture } = await renderSnap({ consent })
     await takePhoto()
     await fireEvent.press(await screen.findByTestId('snap.aiConsent.agree'))
-    expect(await screen.findByTestId('snap.aiConsent.saveError')).toHaveTextContent(/Your choice wasn't saved\. Please try again\./)
+    expect(await screen.findByTestId('snap.aiConsent.saveError')).toHaveTextContent(/Your choice wasn't saved\. Try again\./)
     expect(capture.takePhoto).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByTestId('snap.aiConsent.agree'))
     expect(await screen.findByTestId('snap.confirm')).toBeTruthy()
