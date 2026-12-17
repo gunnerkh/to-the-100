@@ -1204,8 +1204,12 @@ export const az: TranslationResource = {
       installBody: 'Bu, Google tərəfindən hazırlanmış pulsuz tətbiqdir. Quraşdırdıqdan sonra bura qayıdın, onu birlikdə qoşacağıq.',
       openPlayStore: 'Google Play mağazasını açın',
       permissionDenied: 'Eybi yoxdur. Məlumatları özünüz əlavə edə, sonra isə Profil bölməsində qoşa bilərsiniz.',
-      noConsent: 'Bunu sonra Profil bölməsində aça bilərsiniz.',
+      // TODO(Seima): RF-102, still in ENGLISH (signed by Dr. Fatima 13 Dec 2026; Dr. Fatima checks the translation).
+      // The old translation said only "you can turn this on later", which is the wording RF-102 replaces.
+      noConsent: "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me.",
       tickBoxError: 'Sağlamlıq məlumatlarını qoşmaq üçün xanaya işarə qoyun.',
+      // TODO(Seima): RF-102, still in ENGLISH (signed by Dr. Fatima 13 Dec 2026). Same word for "agree" as the checkbox (row 78).
+      notNow: 'Continue without agreeing',
       saveError: 'Seçiminiz yadda saxlanılmadı, buna görə heç nə qoşulmadı. Yenidən cəhd edin.',
       unsupported: 'Bu telefon sağlamlıq məlumatlarını tətbiqlərlə paylaşa bilmir. Əvəzində məlumatları özünüz əlavə edə bilərsiniz.',
     },

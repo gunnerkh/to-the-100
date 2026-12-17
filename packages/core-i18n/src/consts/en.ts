@@ -1238,8 +1238,12 @@ export const en = {
       // new
       openPlayStore: 'Open Play Store',
       permissionDenied: 'No problem. You can add things yourself and connect later in Me.',
-      noConsent: 'You can turn this on later in Me.',
+      // RF-102: signed by Dr. Fatima 13 Dec 2026 (docs/design/onboarding.md, RF-102; string inventory row 83)
+      noConsent: "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me.",
       tickBoxError: 'Tick the box to connect Health.',
+      // new, RF-102: screen 3 secondary button, main state only (signed by Dr. Fatima 13 Dec 2026, inventory row 83a).
+      // `common.notNow` stays everywhere else.
+      notNow: 'Continue without agreeing',
       // new: the consent decision could not be stored, so nothing was connected
       saveError: "We couldn't save your choice, so nothing was connected. Try again.",
       // new: Apple Health or Health Connect is not available on this phone

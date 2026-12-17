@@ -1203,8 +1203,12 @@ export const ja: TranslationResource = {
       installBody: 'Googleの無料アプリです。インストールしたら、この画面に戻ってきてください。続けて連携します。',
       openPlayStore: 'Google Playを開く',
       permissionDenied: '大丈夫です。ご自分で記録でき、あとでマイページから連携することもできます。',
-      noConsent: 'あとでマイページからオンにできます。',
+      // TODO(Seima): RF-102, still in ENGLISH (signed by Dr. Fatima 13 Dec 2026; Dr. Fatima checks the translation).
+      // The old translation said only "you can turn this on later", which is the wording RF-102 replaces.
+      noConsent: "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me.",
       tickBoxError: '健康データと連携するには、チェックを入れてください。',
+      // TODO(Seima): RF-102, still in ENGLISH (signed by Dr. Fatima 13 Dec 2026). Same word for "agree" as the checkbox (row 78).
+      notNow: 'Continue without agreeing',
       saveError: '選択を保存できなかったため、連携していません。もう一度お試しください。',
       unsupported: 'このスマートフォンでは健康データをアプリと共有できません。代わりにご自分で記録できます。',
     },

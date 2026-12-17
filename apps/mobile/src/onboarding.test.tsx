@@ -604,6 +604,27 @@ describe('declined health-data consent (Kataoka, 29 Nov)', () => {
     expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
   })
 
+  // RF-102: the wording signed by Dr. Fatima on 13 Dec. Only the words change; a decline is stored as before.
+  it('says "Continue without agreeing", and after it what was declined (RF-102)', async () => {
+    const adapter = createFakeHealthAdapter()
+    const { repository } = await start({ step: 'consent', services: { healthAdapter: adapter } })
+
+    expect(screen.getByTestId('onboarding.consent.notNow')).toHaveTextContent('Continue without agreeing')
+    expect(screen.queryByText('Not now')).toBeNull()
+    await press('onboarding.consent.healthDataCheckbox')
+    await press('onboarding.consent.notNow')
+
+    await screen.findByTestId('onboarding.consent.state.noConsent')
+    expect(
+      screen.getByText(
+        "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me.",
+      ),
+    ).toBeOnTheScreen()
+    expect(repository.consents).toMatchObject([{ purpose: 'healthProcessing', granted: false }])
+    expect(adapter.getPermissionStatus).not.toHaveBeenCalled()
+    expect(adapter.requestPermissions).not.toHaveBeenCalled()
+  })
+
   it('skips tobacco, alcohol, baseline and the mood question (T8), and the bar counts 6 steps', async () => {
     const { repository } = await start({ step: 'consent' })
 
