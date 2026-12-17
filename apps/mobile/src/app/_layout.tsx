@@ -24,7 +24,7 @@ import { isPendingReminderDue } from '../deletionReceipts'
 import { clearExportFolder } from '../exportServices'
 import { i18n } from '../i18n'
 import { createNeedHelpServices, preloadNeedHelpCountry } from '../needHelpServices'
-import { appNotifier, appReminderTaps, type ReminderKind } from '../notificationServices'
+import { appNotifier, appReminderTaps, openReminderRoute, type ReminderKind } from '../notificationServices'
 import {
   appLifecycle,
   createAppOnboardingServices,
@@ -83,7 +83,8 @@ const RootLayout = () => {
       })
   }, [router])
   const openDeleteReminder = useCallback(() => router.push('/delete-account?from=reminder'), [router])
-  const openReminder = useCallback((kind: ReminderKind) => router.push(kind === 'checkIn' ? '/check-in' : '/weekly-review'), [router])
+  // A tap while that screen is already on top does not stack a second one (RF-54).
+  const openReminder = useCallback((kind: ReminderKind) => openReminderRoute(router, pathnameRef.current, kind), [router])
 
   return (
     <I18nextProvider i18n={i18n}>
