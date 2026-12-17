@@ -2,6 +2,7 @@ import { assert, assertEquals, assertFalse } from '@std/assert'
 import { createFakeAdapter, defaultLimits, defaultThresholds, type FakeAnswer, type FakeScript, type VendorAdapter } from '@tothe100/core-ai-extraction'
 import type { LogEvent } from '../_shared/http.ts'
 import { createMemoryQuotaStore, type MemoryQuotaStore } from '../_shared/memoryQuotaStore.ts'
+import { watchedRequest } from '../_shared/watchedBody.ts'
 import { createAiExtractHandler } from './handler.ts'
 
 // Counting cases from snap-confirm 6 and 11 (1, 3, 4, 4a, 4b, 5), paywall 11, the fair-use cap
@@ -363,4 +364,15 @@ Deno.test('only POST with JSON under the size limit', async () => {
   const huge = 'A'.repeat(Math.ceil((defaultLimits.maxImageBytes * 4) / 3) + 128 * 1024)
   const tooLarge = await env.handle(request(photo({ image: { mimeType: 'image/jpeg', data: huge } })))
   assertEquals(tooLarge.status, 413)
+})
+
+Deno.test('RF-65: no session is 401 before the body is read, so a large invalid body costs nothing', async () => {
+  const env = setup(undefined, { user: null })
+  const { request: req, wasRead } = watchedRequest('http://localhost/ai-extract', { authorization: 'Bearer wrong' })
+  const response = await env.handle(req)
+  assertEquals(response.status, 401)
+  assertEquals(await response.json(), { status: 'unauthorized' })
+  assertFalse(wasRead(), 'the body was read before the session was checked')
+  assertEquals(env.store.attempts.length, 0)
+  assertEquals(env.adapter.calls.length, 0)
 })

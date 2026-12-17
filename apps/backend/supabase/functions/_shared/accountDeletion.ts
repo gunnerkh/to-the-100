@@ -1,5 +1,5 @@
 import type { DeletionReceiptLookup } from '../account-deletion-status/handler.ts'
-import { type AccountDeletionStore, DeletionStepError } from '../delete-account/handler.ts'
+import { type AccountDeletionStore, DeletionStepError, retrySecretHeader } from '../delete-account/handler.ts'
 import { isLegacyJwtKey, keyHeaders, type SupabaseEnv } from './supabaseRest.ts'
 
 /**
@@ -85,8 +85,7 @@ export const isSecretKeyRequest = (env: SupabaseEnv) => (req: Request): boolean 
   return constantTimeEqual(req.headers.get('apikey') ?? '', env.secretKey)
 }
 
-/** The header the hourly job sends its retry-only secret in. Never a query parameter: URLs end up in logs. */
-export const retrySecretHeader = 'x-account-deletion-retry-secret'
+export { retrySecretHeader }
 const retrySecretMinLength = 32
 
 /**

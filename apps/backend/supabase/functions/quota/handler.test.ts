@@ -1,5 +1,6 @@
-import { assertEquals } from '@std/assert'
+import { assertEquals, assertFalse } from '@std/assert'
 import { createMemoryQuotaStore } from '../_shared/memoryQuotaStore.ts'
+import { watchedRequest } from '../_shared/watchedBody.ts'
 import { createQuotaHandler } from './handler.ts'
 
 const userId = 'user-1'
@@ -51,4 +52,11 @@ Deno.test('needs a session and a known time zone; nothing else in the body', asy
   assertEquals((await ask({ timeZone: 'Mars/Olympus' })).status, 400)
   assertEquals((await ask({ timeZone: 'Europe/Berlin', steps: 100 })).status, 400)
   assertEquals((await ask({})).status, 400)
+})
+
+Deno.test('RF-65: no session is 401 before the body is read', async () => {
+  const handle = createQuotaHandler({ authenticate: async () => null, quota: createMemoryQuotaStore() })
+  const { request, wasRead } = watchedRequest('http://localhost/quota', { authorization: 'Bearer wrong' })
+  assertEquals((await handle(request)).status, 401)
+  assertFalse(wasRead(), 'the body was read before the session was checked')
 })

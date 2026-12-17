@@ -80,6 +80,9 @@ export type DeleteAccountDeps = {
   log: Logger
 }
 
+/** The header the hourly job sends its retry-only secret in. Never a query parameter: URLs end up in logs. */
+export const retrySecretHeader = 'x-account-deletion-retry-secret'
+
 const retryBatch = 50
 const receiptHashPattern = /^[0-9a-f]{64}$/
 
@@ -168,10 +171,16 @@ const retryPending = async (deps: DeleteAccountDeps): Promise<Response> => {
 
 export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return json(405, { status: 'method_not_allowed' })
-  const text = await readBodyWithLimit(req, 4096)
-  if (text === null) return json(413, { status: 'too_large' })
-  const body = parseBody(text)
+  const readBody = async (): Promise<Record<string, unknown> | null | 'too_large'> => {
+    const text = await readBodyWithLimit(req, 4096)
+    return text === null ? 'too_large' : parseBody(text)
+  }
+
+  // RF-65: the caller proves who it is before the body is read. The retry secret and the secret key are headers; anyone
+  // else needs a session Supabase Auth confirms (a user, or an account already gone). Without one: 401, body unread.
   if (deps.isRetrySecretRequest(req)) {
+    const body = await readBody()
+    if (body === 'too_large') return json(413, { status: 'too_large' })
     const keys = body ? Object.keys(body) : []
     if (!body || keys.length !== 1 || keys[0] !== 'retryPending' || body.retryPending !== true) {
       logRetryRejected(deps)
@@ -179,10 +188,23 @@ export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (re
     }
     return retryPending(deps)
   }
+  const service = deps.isServiceRequest(req)
+  let session: SessionLookup | null = null
+  if (!service) {
+    session = await deps.lookUpSession(req)
+    if (session.kind === 'invalid') {
+      // A wrong retry secret with no session: still one neutral rejected-retry event, never the header's value.
+      if (req.headers.has(retrySecretHeader)) logRetryRejected(deps)
+      return json(401, { status: 'unauthorized' })
+    }
+  }
+
+  const body = await readBody()
+  if (body === 'too_large') return json(413, { status: 'too_large' })
   if (!body) return json(400, { status: 'bad_request', field: 'body', problem: 'is not a JSON object' })
 
   if (body.retryPending === true) {
-    if (!deps.isServiceRequest(req)) {
+    if (!service) {
       logRetryRejected(deps)
       return json(401, { status: 'unauthorized' })
     }
@@ -202,7 +224,7 @@ export const createDeleteAccountHandler = (deps: DeleteAccountDeps) => async (re
     return json(400, { status: 'bad_request', field: 'receiptHash', problem: 'must be 64 lowercase hex characters' })
   }
 
-  const session = await deps.lookUpSession(req)
+  session ??= await deps.lookUpSession(req)
   if (session.kind === 'gone') {
     deps.log({ event: 'account_deletion_start', ok: true, code: 'already_deleted' })
     return json(200, { status: 'deleted', pending: [] })

@@ -51,12 +51,13 @@ export const exportFileName = (exportedAt: unknown): string => {
 
 export const createExportDataHandler = (deps: ExportDataDeps) => async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return json(405, { status: 'method_not_allowed' })
+  // RF-65: the session first, so a caller without one gets 401 before the body is read.
+  const session = await deps.lookUpSession(req)
+  if (session.kind !== 'user') return json(401, { status: 'unauthorized' })
+
   const text = await readBodyWithLimit(req, maxBodyBytes)
   if (text === null) return json(413, { status: 'too_large' })
   if (!isEmptyBody(text)) return json(400, { status: 'bad_request', field: 'body', problem: 'must be empty or {}' })
-
-  const session = await deps.lookUpSession(req)
-  if (session.kind !== 'user') return json(401, { status: 'unauthorized' })
 
   let document: Record<string, unknown>
   try {
