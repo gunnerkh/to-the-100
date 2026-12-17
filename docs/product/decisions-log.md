@@ -7,8 +7,8 @@ Decisions made by the founder after the five expert reviews (see [the expert rev
 | # | Topic | Decision | Notes |
 |---|---|---|---|
 | 1 | Target devices | Focus on users whose phone or device records steps. Phones that record nothing are out of scope. | Design still needs a fallback for days with no data. |
-| 2 | Scope | Split features into **Version 1** (build now) and **Coming soon**. | v1 / coming-soon list still to be written. |
-| 3 | On-screen complexity | Design must be simple and user-friendly; decide the score display carefully before visual design. | Open: one score vs score + daily checklist; how Extras show. |
+| 2 | Scope | Split features into **Version 1** (build now) and **Coming soon**. | v1 / coming-soon list still to be written. **Note (17 Dec 2026):** the list exists: [Version 1 scope](#version-1-scope) below, and PRD sections 7 and 8. |
+| 3 | On-screen complexity | Design must be simple and user-friendly; decide the score display carefully before visual design. | Open: one score vs score + daily checklist; how Extras show. **Note (17 Dec 2026):** answered. One score with a Today section on Home (decision 22), Extras as badges and ticks (decision 19); the score card rules are in [score display rules](../design/score-display-rules.md) and the [Home spec](../design/home-and-pillars.md). |
 | 4 | Pillar names | **Agreed:** plain labels with icons, grouped into areas. Moai and Ikigai kept for storytelling. | Card-sort labels in each launch language. |
 | 5 | Legal risk | Recommended approach (pending founder confirmation): score "measured recently" + user's own "in my doctor's target range"; lab reports are import-and-confirm, never interpretation; WHO-5 as a trend with no alarm; always-visible "Need help?"; crisis lines only on explicit self-harm language; voice AI extracts content only, never mood from tone; wellness wording; prayer data out of v1; two paid clinical advisors. | |
 | 6 | AI logging | **AI photo and voice logging are in Version 1.** | Needs an accuracy spike on local dishes (Azerbaijani and Japanese food) and an EU/Japan-compliant, no-retention AI vendor. |
@@ -215,7 +215,7 @@ The founder said "Yes, that order" to founder decision 1 in Kataoka's [Version 1
 
 | # | Topic | Decision | Notes |
 |---|---|---|---|
-| 64 | Order of the remaining P0 features | **Build focus days (F5), the automatic self-harm sheet (F13) and notifications (F16) next, in parallel; health numbers (F7) after.** **This replaces the order in decision 48 for the remaining features** (F8 and F15 are done). | The self-harm sheet is a launch blocker (need-help 4.3). Focus days drive our north-star metric (weekly acted users), and `focus.progress_days` is never counted today. Notifications need no developer accounts (local reminders only), so they are not blocked. Owners as in the gap check, round 25: Hirao (focus-day storage and rule), Gunduz (notifications package), Sulaman (self-harm sheet, with Dr. Fatima's draft English list), Malik (tests). F7 entry follows in round 26. |
+| 64 | Order of the remaining P0 features | **Build focus days (F5), the automatic self-harm sheet (F13) and notifications (F16) next, in parallel; health numbers (F7) after.** **This replaces the order in decision 48 for the remaining features** (F8 and F15 are done). | The self-harm sheet is a launch blocker (need-help 4.3). Focus days drive our north-star metric (weekly acted users), and `focus.progress_days` is never counted today. Notifications need no developer accounts (local reminders only), so they are not blocked. Owners as in the gap check, round 25: Hirao (focus-day storage and rule), Gunduz (notifications package), Sulaman (self-harm sheet, with Dr. Fatima's draft English list), Malik (tests). F7 entry follows in round 26. **Note (17 Dec 2026):** F7 entry came in round 27 (5 Dec), not round 26: decision 67, [architecture 5.3.7](../architecture/architecture.md) and Dr. Fatima's [health numbers ruling](../compliance/health-numbers-ruling-2026-12-05.md). |
 
 ## Round 26: "Show details in notifications" and Russian self-harm phrases (5 Dec 2026)
 
@@ -356,7 +356,7 @@ The founder answered review sprint questions 1 and 2 ([minutes](../meetings/2026
 - The app's own proactive nudge, at most one a day (decision 71)
 - Reading mindful minutes, State of Mind and VO2 max from Apple Health and Health Connect (decision 71)
 
-**Still to decide in design:** how the one score, daily progress and pillar groups look on screen (decision 3).
+**Still to decide in design:** how the one score, daily progress and pillar groups look on screen (decision 3). **Note (17 Dec 2026):** decided; see the note under decision 3.
 
 ## Implications of launching in Japan
 
