@@ -40,6 +40,8 @@ export const en = {
     done: 'Done',
     changesSaved: 'Changes saved.',
     clear: 'Clear',
+    // RF-60: a setting that didn't save where "Your choice" doesn't fit (app lock, health-data off)
+    saveError: "That wasn't saved. Try again.",
     // new: F7 number pad entry (health-numbers 4.3, 4.6); not in the inventory yet (Seima to add)
     next: 'Next',
     today: 'Today',
@@ -1513,7 +1515,8 @@ export const en = {
       lab: 'Type the numbers instead',
     },
     changed: "We've changed how AI reading works. Please read this and agree again to keep using it.",
-    saveError: "Your choice wasn't saved. Please try again.",
+    // RF-60: not legal text (not in snap-confirm 15.2's table); "Please" dropped. Only for the AI consent choice.
+    saveError: "Your choice wasn't saved. Try again.",
     // "Read more" page; the same text goes into the privacy policy's AI section.
     more: {
       title: 'How AI reading works',

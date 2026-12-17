@@ -110,7 +110,7 @@ const AppLockRow = ({ appLock, reloadKey }: AppLockRowProps) => {
           <AppText testID="me.privacy.appLock.needsScreenLock">{t('appLock.needsScreenLock')}</AppText>
         </View>
       ) : null}
-      {hasSaveError ? <StatusMessage text={t('aiConsent.saveError')} testID="me.privacy.appLock.saveError" /> : null}
+      {hasSaveError ? <StatusMessage text={t('common.saveError')} testID="me.privacy.appLock.saveError" /> : null}
     </>
   )
 }
@@ -237,7 +237,7 @@ export const PrivacySection = ({
             </AppText>
             {/* Its own paragraph, only while AI reading is on (consent ruling 3). */}
             {health.setting.isAiOn ? <AppText testID="me.healthOff.aiLine">{t('me.privacy.healthOff.aiLine')}</AppText> : null}
-            {health.setting.hasSaveError ? <StatusMessage text={t('aiConsent.saveError')} testID="me.healthOff.saveError" /> : null}
+            {health.setting.hasSaveError ? <StatusMessage text={t('common.saveError')} testID="me.healthOff.saveError" /> : null}
             <PrimaryButton label={t('me.privacy.healthOff.confirm')} onPress={health.confirmOff} testID="me.healthOff.confirm" />
             <SecondaryButton label={t('me.privacy.healthOff.cancel')} onPress={health.cancelOff} testID="me.healthOff.cancel" />
           </ConfirmDialog>
