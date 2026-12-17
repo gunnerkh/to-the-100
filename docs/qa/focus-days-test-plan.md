@@ -57,7 +57,7 @@
 | FD-O3 | A: steps reach 7,000 **and** the person taps "Done today" | 1 day | H "counts a day once, however many rows and sources it has"; H "adds an automatic row to a tapped day, which ends its Undo" |
 | FD-O4 | T: tap at 23:30 on 8 Dec and at 03:30 on 9 Dec (same check-in day 8 Dec) | 1 day, dated 8 Dec | App (FD-C1): the rule receives `today` already as a check-in day |
 | FD-O5 | T: tap at 03:59 and at 04:00 on 9 Dec | 2 days: 8 Dec and 9 Dec | App (FD-C1) |
-| FD-O6 | Count never above the days in the focus's own range, at most **10** (H8; was 7) | Holds | H "leaves out rows of another week, another action and days outside the week"; H "counts a 10-day week". Property: Open (4.7) |
+| FD-O6 | Count never above the days in the focus's own range, at most **10** (H8; was 7) | Holds | H "leaves out rows of another week, another action and days outside the week"; H "counts a 10-day week". Property: 4.7 item 1 |
 | FD-O7 | Counted days have no duplicates after any sequence of taps, imports and syncs (stored **rows** may repeat a day: no natural key) | Holds | H "counts a day once…"; **21** "counting distinct days gives 2"; **22** |
 
 ### 4.2 Automatic when the data meets the action
@@ -109,7 +109,7 @@
 
 | # | Case | Expected | Covered by |
 |---|---|---|---|
-| FD-S1 | Same day, same inputs, focus with 0 days vs 5 days | `calculateScore` identical | By design: `focusDays.ts` never reads or returns a `ScoringInput` or `ScoreResult`. Property test: Open (4.7 item 5) |
+| FD-S1 | Same day, same inputs, focus with 0 days vs 5 days | `calculateScore` identical | By design: `focusDays.ts` never reads or returns a `ScoringInput` or `ScoreResult`. Property test: 4.7 item 5 |
 | FD-S2 | Reached ("5 of 5 days") | No "What went well" line, no score change, no praise word, no confetti, no colour change | App (R, M) |
 | FD-S3 | Two phones: A taps 8 Dec, B taps 9 Dec, both sync | Both days on both phones; count 2 | **21** (both rows kept, distinct count) |
 | FD-S3a | Two phones and Undo (FD4): A taps, B pulls, A undoes, B pushes its old copy | The undone day does not come back; B's push answer is A's tombstone; B's next pull carries the tombstone | **22** |
@@ -132,7 +132,7 @@ Weekly review tests 33-38 and pillar detail 14a; plus: Home "3 of 5 days" equals
 
 ### 4.7 Properties (fast-check, in the package)
 
-None written yet (Hirao's tests are examples). Suggested for `focusDays.test.ts`:
+Written 17 Dec 2026 (Malik, RF-37) in `packages/core-scoring/src/focusDays.properties.test.ts`, one test per item:
 
 1. Done = number of distinct days in range; 0 ≤ done ≤ days in range ≤ 10.
 2. Adding the same row twice, or the same day from another phone, gives the same done.
@@ -158,4 +158,4 @@ None written yet (Hirao's tests are examples). Suggested for `focusDays.test.ts`
 - **Covered by Hirao's unit tests:** FD-O1, O2, O3, O6, O7, A1, A2, A4-A8, A10, Y3, Y4, U1-U7, K1, K3, and the rule halves of Y1 and Y2.
 - **Covered by pgTAP 21:** FD-S3, S4, M3-M7, part of K3. **By pgTAP 22 (this round):** FD-S3a, S3b, more of M4.
 - **App tests needed in round 26:** FD-O4, O5, Y1/Y2 edges, Y6, C1-C4, K2 (import side), K6, M1/M5/M6 on the phone, S2, S5, 4.6.
-- **Open:** FD-A3, Y5 (small, by design but untested), K4 (FD9), K5 (FD10), A11 and FD7 (content), FD8 (content-file test), the property tests in 4.7.
+- **Open:** FD-A3, Y5 (small, by design but untested), K4 (FD9), K5 (FD10), A11 and FD7 (content), FD8 (content-file test). The 4.7 properties were added on 17 Dec (RF-37).
