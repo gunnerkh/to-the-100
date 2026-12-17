@@ -66,11 +66,9 @@ describe('toHealthNumberSyncRecord', () => {
     })
   })
 
-  it('normalises the save time: +00:00 comes out as Z, and an unreadable time as null', () => {
+  it('normalises the save time: +00:00 comes out as Z', () => {
     expect(toHealthNumberSyncRecord(reading({ savedAt: '2026-12-05T11:00:00+02:00' }))?.savedAt).toBe('2026-12-05T09:00:00.000Z')
     expect(toHealthNumberSyncRecord(reading({ savedAt: '2026-12-05T09:00:00+00:00' }))?.savedAt).toBe('2026-12-05T09:00:00.000Z')
-    expect(toHealthNumberSyncRecord(reading({ savedAt: 'not a time' }))?.savedAt).toBeNull()
-    expect(toHealthNumberSyncRecord(reading({ savedAt: 42 }))?.savedAt).toBeNull()
   })
 
   it('round-trips to the server column names, with no user_id and nothing converted', () => {
@@ -90,8 +88,8 @@ describe('toHealthNumberSyncRecord', () => {
     })
   })
 
-  it('keeps a lab photo reading and an older row without a saved time', () => {
-    expect(toHealthNumberSyncRecord(reading({ source: 'lab_photo', savedAt: null }))).toMatchObject({ source: 'lab_photo', savedAt: null })
+  it('keeps a lab photo reading', () => {
+    expect(toHealthNumberSyncRecord(reading({ source: 'lab_photo' }))).toMatchObject({ source: 'lab_photo', savedAt: '2026-12-05T09:00:00.000Z' })
   })
 
   it.each([
@@ -109,6 +107,9 @@ describe('toHealthNumberSyncRecord', () => {
     ['a diastolic on another type', { numberType: 'fasting_glucose', unit: 'mmol/L', value: 5.4, valueSecondary: 3 }],
     ['a malformed date', { measuredOn: '2026-13-01' }],
     ['no date', { measuredOn: null }],
+    ['no save time (RF-72)', { savedAt: null }],
+    ['an unreadable save time (RF-72)', { savedAt: 'not a time' }],
+    ['a save time that is not text (RF-72)', { savedAt: 42 }],
   ])('drops a live reading with %s', (_case, fields) => {
     expect(toHealthNumberSyncRecord(reading(fields))).toBeNull()
   })

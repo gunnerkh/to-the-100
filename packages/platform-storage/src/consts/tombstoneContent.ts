@@ -339,8 +339,10 @@ export const migration13Statements = (): string[] => [
 // - `health_number_settings`: one live row, the "Leave blood sugar out of my score" flag with its date (no reason, ruling
 //   9) and the remembered unit per number (ruling 1).
 // Both are health data (class `health`). Nothing is queued: the tables are new.
-export const healthNumbersStatements = (): string[] => [
-  `CREATE TABLE health_numbers (
+// The phone's health_numbers table. `liveSavedAt` adds the live-row check on `saved_at` (RF-72, migration 17); without
+// it this is migration 14's table, frozen.
+const healthNumbersTable = (table: string, liveSavedAt: boolean): string =>
+  `CREATE TABLE ${table} (
      id TEXT PRIMARY KEY NOT NULL,
      number_type TEXT CHECK (number_type IN (
        'blood_pressure', 'hba1c', 'fasting_glucose', 'ldl_cholesterol', 'non_hdl_cholesterol'
@@ -360,7 +362,7 @@ export const healthNumbersStatements = (): string[] => [
      CHECK (deleted = 1 OR unit IS NOT NULL),
      CHECK (deleted = 1 OR measured_on IS NOT NULL),
      CHECK (deleted = 1 OR in_target_range IS NOT NULL),
-     CHECK (deleted = 1 OR source IS NOT NULL),
+     CHECK (deleted = 1 OR source IS NOT NULL),${liveSavedAt ? '\n     CHECK (deleted = 1 OR saved_at IS NOT NULL),' : ''}
      CHECK ((number_type = 'blood_pressure') = (value_secondary IS NOT NULL)),
      CHECK (value_secondary IS NULL OR value_secondary < value),
      CHECK (number_type IS NULL OR unit IS NULL OR CASE number_type
@@ -368,7 +370,10 @@ export const healthNumbersStatements = (): string[] => [
        WHEN 'hba1c' THEN unit IN ('percent', 'mmol/mol')
        ELSE unit IN ('mmol/L', 'mg/dL')
      END)
-   ) STRICT`,
+   ) STRICT`
+
+export const healthNumbersStatements = (): string[] => [
+  healthNumbersTable('health_numbers', false),
   'CREATE INDEX health_numbers_type_day_live ON health_numbers (number_type, measured_on) WHERE deleted = 0',
   `CREATE TABLE health_number_settings (
      id TEXT PRIMARY KEY NOT NULL,
@@ -411,4 +416,23 @@ export const scoreSnapshotsStatements = (): string[] => [
    ) STRICT`,
   'CREATE UNIQUE INDEX score_snapshots_day_live ON score_snapshots (day) WHERE deleted = 0',
   ...tombstoneContentStatements(scoreSnapshotsContent),
+]
+
+// Migration 17 (RF-72): a live reading needs `saved_at` (the export's "date saved", ruling 6), as on the server
+// (20261231100000). SQLite cannot add a CHECK, so health_numbers is rebuilt: the new table, copy, drop, rename, then
+// its index and tombstone triggers again (dropping a table drops both). A live row stored without a save time gets its
+// `updated_at`, the server's backfill too, so the copy can't fail. Nothing is queued.
+const healthNumbersColumns =
+  'id, number_type, value, value_secondary, unit, measured_on, in_target_range, source, saved_at, updated_at, deleted, device_id'
+
+export const healthNumbersSavedAtStatements = (): string[] => [
+  healthNumbersTable('health_numbers_rebuild', true),
+  `INSERT INTO health_numbers_rebuild (${healthNumbersColumns})
+   SELECT id, number_type, value, value_secondary, unit, measured_on, in_target_range, source,
+          CASE WHEN deleted = 0 THEN coalesce(saved_at, updated_at) END, updated_at, deleted, device_id
+   FROM health_numbers`,
+  'DROP TABLE health_numbers',
+  'ALTER TABLE health_numbers_rebuild RENAME TO health_numbers',
+  'CREATE INDEX health_numbers_type_day_live ON health_numbers (number_type, measured_on) WHERE deleted = 0',
+  ...tombstoneContentStatements({ health_numbers: healthNumbersContent.health_numbers ?? {} }),
 ]

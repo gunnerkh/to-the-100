@@ -1,10 +1,11 @@
 -- Health numbers entry (F7; Dr. Fatima's ruling of 5 Dec 2026; decision 67; architecture 5.3.7; migration
--- 20261217100000): the reading's checks, no photo or file column, the "leave blood sugar out" settings row (one live
--- row, no reason), row-level security, sync, tombstones that keep nothing, the export and "Delete my health information".
+-- 20261217100000; RF-72, 20261231100000): the reading's checks (a live one needs its save time), no photo or file
+-- column, the "leave blood sugar out" settings row (one live row, no reason), row-level security, sync, tombstones that
+-- keep nothing, the export and "Delete my health information".
 -- A = 1111... (consent, pushes, erases), B = 2222... (other user, consent), C = 3333... (no health consent).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(35);
 
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@example.test'),
@@ -76,6 +77,14 @@ select lives_ok(
        ('11111111-1111-1111-1111-111111111111', 'non_hdl_cholesterol', 150, 'mg/dL', current_date, 'no', 'manual') $$,
   'readings in each allowed unit, typed or from a lab photo, today or earlier, are stored as entered');
 select throws_ok(
+  $$ insert into public.health_numbers (user_id, number_type, value, unit, measured_on, in_target_range, source, saved_at)
+     values ('11111111-1111-1111-1111-111111111111', 'hba1c', 6.1, 'percent', '2026-11-01', 'yes', 'manual', null) $$,
+  '23514', null, 'RF-72: a live reading needs its save time (the export''s "date saved")');
+select lives_ok(
+  $$ insert into public.health_numbers (user_id, deleted, saved_at)
+     values ('11111111-1111-1111-1111-111111111111', true, null) $$,
+  'RF-72: a tombstone keeps no save time');
+select throws_ok(
   $$ insert into public.health_number_settings (user_id, blood_sugar_left_out)
      values ('11111111-1111-1111-1111-111111111111', true) $$,
   '23514', null, 'leaving blood sugar out needs its date');
@@ -109,6 +118,12 @@ insert into pushes values ('bad_unit', public.sync_push('health_numbers', $$[{"o
   "unit": "mg/dL", "measured_on": "2026-11-20", "in_target_range": "yes", "source": "manual", "deleted": false}}]$$));
 select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'bad_unit'), 'invalid',
   'a pushed reading in a unit that does not belong to its type is rejected');
+insert into pushes values ('no_saved_at', public.sync_push('health_numbers', $$[{"op": "insert", "record": {
+  "id": "e2200000-0000-0000-0000-000000000003", "number_type": "hba1c", "value": 6.1, "value_secondary": null,
+  "unit": "percent", "measured_on": "2026-11-20", "in_target_range": "yes", "source": "manual", "saved_at": null,
+  "deleted": false, "device_id": "phone-a"}}]$$));
+select is((select result -> 'rejected' -> 0 ->> 'reason' from pushes where name = 'no_saved_at'), 'invalid',
+  'RF-72: a pushed live reading without its save time is rejected as invalid, not an error');
 
 insert into pushes values ('settings_a', public.sync_push('health_number_settings', $$[{"op": "insert", "record": {
   "id": "e2200000-0000-0000-0000-000000000011", "blood_sugar_left_out": true, "blood_sugar_left_out_on": "2026-12-05",

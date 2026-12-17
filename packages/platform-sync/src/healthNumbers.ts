@@ -44,7 +44,7 @@ type SyncMetadataFields = Pick<SyncRecord, 'id' | 'updatedAt' | 'deleted' | 'dev
 /**
  * One reading, camelCase (`toWireRecord` turns it into the server's snake_case). A tombstone keeps no content
  * (architecture 5.3.5): every content field is null there. On a live reading only `valueSecondary` (blood pressure
- * only) and `savedAt` (an older row) may be null.
+ * only) may be null; `savedAt` is required there, as on the server and the phone (RF-72).
  */
 export type HealthNumberSyncRecord = SyncMetadataFields & {
   numberType: HealthNumberWireType | null
@@ -110,8 +110,9 @@ const metadata = (record: SyncRecord): SyncMetadataFields => ({
  * A pulled (or push-returned) `health_numbers` row to the wire record. Returns null, so the row is not stored, for a
  * live row the phone's table would refuse: an unknown type, unit, source or answer (a newer app's), a unit that doesn't
  * belong to the type, a missing or non-positive value, a diastolic on a non-blood-pressure type or one not below the
- * systolic, or a malformed date. `savedAt` comes back as `...Z` ISO time, or null if unreadable. A tombstone is returned with no content, whatever it carries. Unknown fields are
- * ignored. The value is never converted or rounded.
+ * systolic, a malformed date, or a missing or unreadable save time (RF-72). `savedAt` comes back as `...Z` ISO time.
+ * A tombstone is returned with no content, whatever it carries. Unknown fields are ignored. The value is never
+ * converted or rounded.
  */
 export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRecord | null => {
   if (record.deleted) {
@@ -140,6 +141,8 @@ export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRe
   if (isBloodPressure !== (valueSecondary !== null)) return null
   if (!isBloodPressure && fields.valueSecondary !== null && fields.valueSecondary !== undefined) return null
   if (valueSecondary !== null && valueSecondary >= value) return null
+  const savedAtTime = isoTimeOrNull(savedAt)
+  if (savedAtTime === null) return null
   return {
     ...metadata(record),
     numberType,
@@ -149,7 +152,7 @@ export const toHealthNumberSyncRecord = (record: SyncRecord): HealthNumberSyncRe
     measuredOn,
     inTargetRange,
     source,
-    savedAt: isoTimeOrNull(savedAt),
+    savedAt: savedAtTime,
   }
 }
 
