@@ -41,23 +41,17 @@ const azOrdinalDays: AllowListEntry[] = azOrdinalDayKeys.flatMap((key) =>
   })),
 )
 
-// RF-61 (Seima S-11): words that read the same in English, Azerbaijani and Japanese, so an AZ or JA value made only of
-// these (plus placeholders, numbers and punctuation) may equal the English: the brand, store and health app names, "AI",
-// "OK", units and the HbA1c test name. Every term must still be used by such a value (strings.test.ts), so the list
-// cannot grow stale. A word that is the same only in one language goes on the allow list below instead.
-export const sameInEveryLanguage: readonly string[] = [
-  'To-the-100',
-  'Apple Health',
-  'Health Connect',
-  'App Store',
-  'Google Play',
-  'AI',
-  'OK',
-  'HbA1c',
-  'ml',
-  'kg',
-  'cm',
-]
+// RF-61 (Seima S-11): words that read the same in English and in that language, so an AZ or JA value made only of
+// these (plus placeholders, numbers and punctuation) may equal the English. Per language (Seima's review of #359, Hirao
+// approved): Azerbaijani writes kq, sm and "Oldu" (glossary G75), Japanese writes ヘルスケア and ヘルスコネクト. Every
+// term must still be used by such a value in its language (strings.test.ts), so the lists cannot grow stale. A word
+// that is the same only in one string goes on the allow list below instead.
+const sharedEverywhere = ['To-the-100', 'App Store', 'Google Play', 'AI', 'HbA1c', 'ml'] as const
+
+export const sameAsEnglishWords: Record<'az' | 'ja', readonly string[]> = {
+  az: [...sharedEverywhere, 'Apple Health', 'Health Connect'],
+  ja: [...sharedEverywhere, 'OK', 'kg', 'cm'],
+}
 
 export const allowList: readonly AllowListEntry[] = [
   ...azOrdinalDays,
