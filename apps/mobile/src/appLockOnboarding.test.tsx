@@ -18,6 +18,7 @@ const needHelpServices: NeedHelpServices = {
   readSavedCountry: async () => null,
   saveCountry: async () => undefined,
   share: async () => undefined,
+  copyText: async () => undefined,
 }
 
 const startAtRhythm = async (fake: FakeAppLock) => {

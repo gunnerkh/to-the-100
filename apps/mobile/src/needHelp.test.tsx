@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import { I18nextProvider } from 'react-i18next'
+import { AccessibilityInfo } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { NeedHelpScreen, type NeedHelpServices } from './components'
 import { crisisCountries, crisisLines, type CrisisHours } from './consts'
@@ -34,16 +35,19 @@ const fakeServices = (change: Partial<NeedHelpServices> = {}): NeedHelpServices 
   readSavedCountry: jest.fn(async () => null),
   saveCountry: jest.fn(async () => undefined),
   share: jest.fn(async () => undefined),
+  copyText: jest.fn(async () => undefined),
   ...change,
 })
 
-const renderHelp = async ({ language = 'en', showUnverified = true, ...change }: Partial<NeedHelpServices> & { language?: string; showUnverified?: boolean } = {}) => {
+type RenderOptions = Partial<NeedHelpServices> & { language?: string; showUnverified?: boolean; presentation?: 'pushed' | 'sheet' }
+
+const renderHelp = async ({ language = 'en', showUnverified = true, presentation, ...change }: RenderOptions = {}) => {
   const services = fakeServices(change)
   const onClose = jest.fn()
   await render(
     <SafeAreaProvider initialMetrics={safeAreaMetrics}>
       <I18nextProvider i18n={createI18n({ language })}>
-        <NeedHelpScreen services={services} onClose={onClose} showUnverified={showUnverified} />
+        <NeedHelpScreen services={services} onClose={onClose} showUnverified={showUnverified} presentation={presentation} />
       </I18nextProvider>
     </SafeAreaProvider>,
   )
@@ -306,6 +310,123 @@ describe('Need help screen', () => {
 
 // Team decision 11.1 and T14 (need-help.md; architecture 5.4.2 section 8a): "Change country" is kept on the phone, in
 // secure storage under `tothe100.need-help-country.v1`, until the person picks another one or the phone's region.
+// RF-55 (Halimat H-09): need-help.md 3 item 1 and 6 ("Phone can't make calls"), string 7.1 `help.noCalls.copy`.
+describe('no-calls copy and the top bar (RF-55)', () => {
+  const cannotCall = { canMakeCalls: jest.fn(async () => false) }
+
+  it('shows "Copy number" under the emergency number and copies it when the phone cannot call', async () => {
+    const { services } = await renderHelp({ region: 'GB', ...cannotCall })
+    await screen.findByTestId('needHelp.noCalls')
+    const copy = screen.getByTestId('needHelp.emergency.copy')
+    expect(copy.props.accessibilityRole).toBe('button')
+    expect(copy.props.accessibilityLabel).toBe('Copy number, 9 9 9')
+    expect(screen.getAllByText('Copy number').length).toBeGreaterThan(0)
+    await fireEvent.press(copy)
+    expect(services.copyText).toHaveBeenCalledWith('999')
+  })
+
+  it('copies the second emergency number too (Japan: 119 and 110)', async () => {
+    const { services } = await renderHelp({ region: 'JP', showUnverified: false, ...cannotCall })
+    await screen.findByTestId('needHelp.noCalls')
+    expect(screen.getByTestId('needHelp.emergency.secondCopy').props.accessibilityLabel).toBe('Copy number, 1 1 0')
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.secondCopy'))
+    expect(services.copyText).toHaveBeenCalledWith('110')
+  })
+
+  it('puts "Copy number" on each crisis-line card where "Call" was, and copies that line\'s number', async () => {
+    const { services } = await renderHelp({ region: 'GB', ...cannotCall })
+    await screen.findByTestId('needHelp.noCalls')
+    expect(screen.queryByTestId('needHelp.line.0.call')).toBeNull()
+    const copy = screen.getByTestId('needHelp.line.0.copy')
+    expect(copy.props.accessibilityRole).toBe('button')
+    expect(copy.props.accessibilityLabel).toBe('Copy number, Samaritans, 1 1 6 1 2 3')
+    await fireEvent.press(copy)
+    expect(services.copyText).toHaveBeenCalledWith('116 123')
+  })
+
+  it('has no "Copy number" while the phone can call', async () => {
+    await renderHelp({ region: 'GB' })
+    expect(screen.queryByTestId('needHelp.emergency.copy')).toBeNull()
+    expect(screen.queryByTestId('needHelp.line.0.copy')).toBeNull()
+    expect(screen.queryByText('Copy number')).toBeNull()
+  })
+
+  it('a failed copy leaves the screen as it is', async () => {
+    await renderHelp({ region: 'GB', ...cannotCall, copyText: jest.fn(async () => Promise.reject(new Error('no clipboard'))) })
+    await screen.findByTestId('needHelp.noCalls')
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.copy'))
+    expect(screen.getByTestId('needHelp.emergency.number')).toBeTruthy()
+    expect(screen.getByTestId('needHelp.emergency.copy')).toBeTruthy()
+  })
+
+  // Dr. Fatima on RF-55: the system's own copy notice can't be relied on (iOS shows none; Android 12 and older usually
+  // none), so a calm "Number copied" line goes under the tapped button and is announced.
+  it('shows "Number copied" under the tapped button only after a successful copy, and announces it', async () => {
+    // React Native's Jest setup already mocks it, so earlier tests' calls are cleared first.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    announce.mockClear()
+    await renderHelp({ region: 'GB', ...cannotCall })
+    await screen.findByTestId('needHelp.noCalls')
+    expect(screen.queryByText('Number copied')).toBeNull()
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.copy'))
+    expect(await screen.findByTestId('needHelp.emergency.copy.copied')).toHaveTextContent('Number copied')
+    expect(screen.getAllByText('Number copied')).toHaveLength(1)
+    expect(announce).toHaveBeenCalledWith('Number copied')
+    announce.mockRestore()
+  })
+
+  it('moves "Number copied" under the newly tapped button on a second copy', async () => {
+    await renderHelp({ region: 'GB', ...cannotCall })
+    await screen.findByTestId('needHelp.noCalls')
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.copy'))
+    await screen.findByTestId('needHelp.emergency.copy.copied')
+    await fireEvent.press(screen.getByTestId('needHelp.line.0.copy'))
+    expect(await screen.findByTestId('needHelp.line.0.copy.copied')).toHaveTextContent('Number copied')
+    expect(screen.queryByTestId('needHelp.emergency.copy.copied')).toBeNull()
+    expect(screen.getAllByText('Number copied')).toHaveLength(1)
+  })
+
+  it('shows no "Number copied" and announces nothing after a failed copy', async () => {
+    // React Native's Jest setup already mocks it, so earlier tests' calls are cleared first.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined)
+    announce.mockClear()
+    const copyText = jest.fn(async () => Promise.reject(new Error('no clipboard')))
+    await renderHelp({ region: 'GB', ...cannotCall, copyText })
+    await screen.findByTestId('needHelp.noCalls')
+    await fireEvent.press(screen.getByTestId('needHelp.emergency.copy'))
+    await waitFor(() => expect(copyText).toHaveBeenCalled())
+    expect(screen.queryByText('Number copied')).toBeNull()
+    expect(announce).not.toHaveBeenCalledWith('Number copied')
+    announce.mockRestore()
+  })
+
+  it('labels the second emergency number with the police text when the phone cannot call (Japan 110)', async () => {
+    await renderHelp({ region: 'JP', showUnverified: false, ...cannotCall })
+    await screen.findByTestId('needHelp.noCalls')
+    const label = screen.getByTestId('needHelp.emergency.secondLabel')
+    expect(label).toHaveTextContent('Call 110 (police)')
+    expect(label.props.accessibilityLabel).toBe('Call 1 1 0 (police)')
+    const order = screen.getAllByTestId(/^needHelp\.emergency\.(number|secondLabel|secondNumber)$/).map((node) => node.props.testID as string)
+    expect(order).toEqual(['needHelp.emergency.number', 'needHelp.emergency.secondLabel', 'needHelp.emergency.secondNumber'])
+  })
+
+  it('shows a back arrow, labelled "Back", when the screen is pushed from a link', async () => {
+    const { onClose } = await renderHelp({ presentation: 'pushed' })
+    expect(screen.queryByTestId('needHelp.close')).toBeNull()
+    const back = screen.getByTestId('needHelp.back')
+    expect(back.props.accessibilityRole).toBe('button')
+    expect(back.props.accessibilityLabel).toBe('Back')
+    await fireEvent.press(back)
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('keeps the close ✕ for the sheet and the lock-screen overlay', async () => {
+    await renderHelp({ presentation: 'sheet' })
+    expect(screen.queryByTestId('needHelp.back')).toBeNull()
+    expect(screen.getByTestId('needHelp.close').props.accessibilityLabel).toBe('Close')
+  })
+})
+
 describe('the saved country (11.1, T14)', () => {
   const memoryStore = (entries: Array<[string, string]> = []) => {
     const secure = new Map(entries)

@@ -11,5 +11,6 @@ export const fakeNeedHelpServices = (change: Partial<NeedHelpServices> = {}): Ne
   readSavedCountry: async () => null,
   saveCountry: async () => undefined,
   share: async () => undefined,
+  copyText: async () => undefined,
   ...change,
 })

@@ -14,6 +14,8 @@ jest.mock('expo-screen-capture', () => ({}))
 // Export my data's file and share sheet. Tests pass a fake ExportMyData, so these only stop the modules loading.
 jest.mock('expo-file-system', () => ({}))
 jest.mock('expo-sharing', () => ({}))
+// Need help's "Copy number" (RF-55). Tests pass a fake copyText, so this only stops the module loading.
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }))
 // Local reminders' native module. Tests pass a fake ExpoNotificationsApi or a memory notifier; the enums are the
 // adapter's only direct use of the module, with the id of a plain tap on a notification.
 jest.mock('expo-notifications', () => ({

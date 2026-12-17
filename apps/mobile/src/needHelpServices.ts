@@ -1,4 +1,5 @@
 import { expoSecureKeyStore, readSecureItemNow } from '@tothe100/platform-storage'
+import { setStringAsync } from 'expo-clipboard'
 import { getLocales } from 'expo-localization'
 import { Linking, Platform, Share } from 'react-native'
 import type { NeedHelpServices } from './components/NeedHelpScreen/types'
@@ -40,5 +41,9 @@ export const createNeedHelpServices = (): NeedHelpServices => ({
   saveCountry: savedCountry.save,
   share: async (message) => {
     await Share.share({ message })
+  },
+  // "Copy number" on a phone that can't call (RF-55). The system shows its own "copied" notice.
+  copyText: async (text) => {
+    await setStringAsync(text)
   },
 })

@@ -31,6 +31,7 @@ const services: NeedHelpServices = {
   readSavedCountry: jest.fn(async () => 'GB'),
   saveCountry: jest.fn(async () => undefined),
   share: jest.fn(async () => undefined),
+  copyText: jest.fn(async () => undefined),
 }
 
 const Providers = ({ children }: { children: ReactNode }) => (

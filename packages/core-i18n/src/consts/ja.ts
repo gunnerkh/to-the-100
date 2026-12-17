@@ -1115,6 +1115,10 @@ export const ja: TranslationResource = {
     },
     noCalls: {
       text: 'この端末からは電話をかけられません。別の電話からおかけください。',
+      // RF-55 (Seima, 17 Dec): EN signed by Dr. Fatima 17 Dec. `copy` is the 7.1 draft (noun-ending button, like
+      // 「SMSで相談」); screen readers read 「番号をコピー、{name}、{digits}」. `copied`: no 「。」. NEEDS NATIVE REVIEW
+      copy: '番号をコピー',
+      copied: '番号をコピーしました',
     },
     chat: {
       offline: 'インターネット接続が必要です',
