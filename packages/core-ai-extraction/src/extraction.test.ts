@@ -163,6 +163,23 @@ describe('validateLab', () => {
   })
 })
 
+describe('RF-64: rejections never carry a key the model wrote', () => {
+  it('names the path and item index, not the key text', () => {
+    const items = validateItems(output([food(), food({ insulinForMyDiabetes: 1 })]), 'photo')
+    expect(items).toMatchObject({ ok: false, reason: 'unknownField', itemIndex: 1 })
+    expect(JSON.stringify(items)).not.toContain('insulin')
+    const drink = validateItems(output([beer({ drink: { kind: 'beer', volumeMl: 500, count: 1, strengthPercent: null, noteAboutMyLiver: 1 } })]), 'voice')
+    expect(drink).toMatchObject({ ok: false, reason: 'forbiddenField', itemIndex: 0 })
+    expect(JSON.stringify(drink)).not.toContain('Liver')
+    const top = validateItems(JSON.stringify({ imageKind: 'meal', items: [food()], panicAttackToday: true }), 'photo')
+    expect(top).toMatchObject({ ok: false, reason: 'unknownField', itemIndex: null })
+    expect(JSON.stringify(top)).not.toContain('panic')
+    const lab = validateLab(JSON.stringify({ readings: [{ marker: 'ldl', value: 3.1, unit: 'mmolPerL', confidence: 0.9, tumourMarkerHigh: true }], testDate: null }))
+    expect(lab).toMatchObject({ ok: false, reason: 'unknownField', itemIndex: 0 })
+    expect(JSON.stringify(lab)).not.toContain('tumour')
+  })
+})
+
 describe('interpretVendorOutput', () => {
   const interpret = (raw: string, kind: 'meal_photo' | 'voice' | 'lab_report' = 'meal_photo') =>
     interpretVendorOutput(kind, raw, defaultThresholds, defaultLimits)
