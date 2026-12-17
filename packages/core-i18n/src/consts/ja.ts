@@ -1207,7 +1207,7 @@ export const ja: TranslationResource = {
       // Dr. Fatima's AZ/JA check (native review batch 14 row 1). 「大丈夫です」 as `permissionDenied`; 「健康アプリ」 is
       // generic (G86 keeps 「ヘルスケア」 for Apple's app); no 「まだ」 or 「あとで」 (her ruling: nothing that assumes later agreement).
       noConsent:
-        '大丈夫です。健康アプリのデータは読み込まず、スコアも計算しません。今日のチェックの回答は、このスマートフォンだけに保存されます。この設定は、マイページからいつでも変更できます。',
+        '大丈夫です。健康アプリのデータは読み込まず、スコアも計算しません。今日のチェックで記録した内容は、すべてこのスマートフォンだけに保存されます。この設定は、マイページからいつでも変更できます。',
       tickBoxError: '健康データと連携するには、チェックを入れてください。',
       // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026); awaiting Dr. Fatima's AZ/JA check (batch 14 row 2).
       // 「同意」 as the checkbox's 「同意します」 (row 78); plain-form button like 「もう一度試す」.
