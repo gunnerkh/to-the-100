@@ -1,4 +1,4 @@
-import type { ScoreResult } from '@tothe100/core-scoring'
+import { checkInDayFor, type ScoreResult } from '@tothe100/core-scoring'
 import { dateOf } from './checkInAnswers'
 import { baselineDays, firstReviewOnboardingDay, greetingHours, largeTextFontScale, reviewDayOptions, welcomeBackAfterDays } from './consts'
 import { missingAreasForNumber } from './firstScore'
@@ -65,7 +65,7 @@ export type HomeInput = {
   scoringUpdated: boolean
   reviewDay: ReviewDay
   reviewSavedToday: boolean
-  // The last local date the user was active before today (opened Home or saved something).
+  // The last check-in day (04:00 boundary) the user was active before this one (opened the app or checked in).
   lastActiveDay: string | null
   isOffline: boolean
   // False in a build with no backend (the take-home APK): nothing ever syncs, so "Offline · will sync" is not shown
@@ -83,8 +83,10 @@ export const daysBetween = (from: string, to: string): number =>
 // Day 1 is the start day itself.
 export const dayNumber = (start: string, today: string): number => daysBetween(start, today) + 1
 
-export const greetingFor = (now: Date, today: string, lastActiveDay: string | null): Greeting => {
-  if (lastActiveDay !== null && daysBetween(lastActiveDay, today) >= welcomeBackAfterDays) return 'welcomeBack'
+// "Welcome back" counts check-in days (RF-53 follow-up): opens and check-ins are stored as 04:00 check-in days, so a
+// 02:00 open still belongs to the day before and is measured from that day, not from midnight.
+export const greetingFor = (now: Date, lastActiveDay: string | null): Greeting => {
+  if (lastActiveDay !== null && daysBetween(lastActiveDay, checkInDayFor(now)) >= welcomeBackAfterDays) return 'welcomeBack'
   const hour = now.getHours()
   if (hour >= greetingHours.morningFrom && hour < greetingHours.afternoonFrom) return 'morning'
   if (hour >= greetingHours.afternoonFrom && hour < greetingHours.eveningFrom) return 'afternoon'
@@ -119,7 +121,7 @@ export const homeViewFor = (input: HomeInput, today: string): HomeView => {
   const layout: HomeLayout = input.fontScale >= largeTextFontScale ? 'large' : 'default'
   const base = {
     layout,
-    greeting: greetingFor(input.now, today, input.lastActiveDay),
+    greeting: greetingFor(input.now, input.lastActiveDay),
     showDate: layout === 'default',
     showOffline: input.isOffline && input.hasBackend,
   }

@@ -83,7 +83,7 @@ and the [compliance doc](../../docs/compliance/compliance.md).
   and `action`, and the NOT NULL content of `activities`, `health_numbers`, `score_snapshots`
   and `tobacco`. **Pulled tombstones can carry null in those columns.** The guard test
   classifies every column of every public table (sync, natural key, content, or kept with a
-  reason), so a new column must be placed before CI passes.
+  reason), so a new column must be placed before the tests pass.
 - **Sync RPCs** (security invoker, for `authenticated` only; architecture 5.3.1):
   - `sync_push(table, changes)`: up to 500 `{"op": "insert" | "update", "record": {...}}` for
     one table. Inserts create records made on the phone; updates change existing ones and never

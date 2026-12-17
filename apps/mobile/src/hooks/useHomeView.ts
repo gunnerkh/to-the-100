@@ -72,7 +72,8 @@ export type HomeData = HomeView & {
 }
 
 // The later of the last app open before this one (RF-53) and the last day before today with a saved check-in, else
-// the onboarding day. While the last open is being read, today: no "Welcome back" before it is known.
+// the onboarding day. While the last open is being read, today: no "Welcome back" before it is known. All of these are
+// check-in days (04:00 boundary, `checkInDayFor`), the same days the open mark and the check-in rows are stored under.
 const lastActiveDayFor = (
   today: string,
   hasRecord: (day: string) => boolean,
@@ -110,6 +111,8 @@ export const useHomeView = (): HomeData => {
   const now = services.now()
   const today = dateKey(now)
   const onboardingDay = completedAt ? dateKey(new Date(completedAt)) : null
+  const checkInToday = checkInDayFor(now)
+  const onboardingCheckInDay = completedAt ? checkInDayFor(new Date(completedAt)) : null
   const ageYears = answers.profile.birthYear ? now.getFullYear() - answers.profile.birthYear : null
 
   const view = homeViewFor(
@@ -126,7 +129,12 @@ export const useHomeView = (): HomeData => {
       scoringUpdated: false,
       reviewDay: answers.rhythm.reviewDay,
       reviewSavedToday: reviewToday.review?.completed ?? false,
-      lastActiveDay: lastActiveDayFor(today, (day) => checkIn.answersFor(day) !== null, onboardingDay, lastOpen),
+      lastActiveDay: lastActiveDayFor(
+        checkInToday,
+        (day) => checkIn.answersFor(day) !== null,
+        onboardingCheckInDay,
+        lastOpen,
+      ),
       isOffline,
       hasBackend: services.hasBackend ?? true,
       fontScale,
@@ -139,7 +147,7 @@ export const useHomeView = (): HomeData => {
     reviewStarted: reviewToday.review?.started ?? false,
     focus: focusViewFor(
       weekly?.status === 'ready' ? weekly.data.focus : [],
-      checkInDayFor(now),
+      checkInToday,
       focusDays?.view?.done ?? 0,
     ),
     now,

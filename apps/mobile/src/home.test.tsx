@@ -159,6 +159,30 @@ describe('Home header, Today and below', () => {
     expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Welcome back')
   })
 
+  // RF-53 follow-up: opens and check-ins are 04:00 check-in days, so Home counts from today's check-in day, not midnight.
+  it('RF-53: a 02:00 open on 14 Dec after an open on 11 Dec is 2 check-in days away, not "Welcome back"', async () => {
+    const lastAppOpenDay = lastOpenStore('2026-12-11')
+    await renderHome({
+      now: new Date(2026, 11, 14, 2, 0),
+      completedAt: new Date(2026, 11, 1, 10, 0).toISOString(),
+      records: [checkInRecord('2026-12-10', { mood: 3 })],
+      services: { lastAppOpenDay },
+    })
+    await waitFor(() => expect(lastAppOpenDay.record).toHaveBeenCalledWith('2026-12-13'))
+    expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Good evening')
+  })
+
+  it('RF-53: an open at 04:00 on 14 Dec after an open on 11 Dec is 3 check-in days away: "Welcome back"', async () => {
+    const lastAppOpenDay = lastOpenStore('2026-12-11')
+    await renderHome({
+      now: new Date(2026, 11, 14, 4, 0),
+      completedAt: new Date(2026, 11, 1, 10, 0).toISOString(),
+      records: [checkInRecord('2026-12-10', { mood: 3 })],
+      services: { lastAppOpenDay },
+    })
+    expect(await screen.findByText('Welcome back')).toBeTruthy()
+  })
+
   it('puts "Start check-in" and "Snap or say a meal" side by side; Snap or say opens its screen', async () => {
     const { onOpen } = await renderHome()
     expect(screen.getByTestId('home.today.startCheckIn')).toBeTruthy()
