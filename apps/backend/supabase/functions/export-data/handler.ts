@@ -9,11 +9,12 @@ import type { SessionLookup, SessionUser } from '../_shared/supabaseRest.ts'
  *   { "format": "tothe100-server-export", "formatVersion": 1, "exportedAt", "userId",
  *     "account": { "email", "createdAt", "lastSignInAt", "providers" },
  *     "healthErase": { "erasedAt" },             // the last "Delete my health information", or null
- *     "tables": { "<table>": [rows as stored, tombstones included] } }
+ *     "tables": { "<table>": [rows as stored, deleted rows left out] } }
  *
- * The rows come from export_data_document (export_user_data: every registered table, only this user's rows). Erased
- * health rows are not in it: the erase hard-deletes them. 401 without a valid session, 503 when the database could not
- * answer. No zip: one JSON file is readable and small (day totals and answers only; no photos, audio or samples).
+ * The rows come from export_data_document (export_user_data: every registered table, only this user's rows). Deleted
+ * rows (tombstones) are left out since migration 20261213100000. Erased health rows are not in it: the erase
+ * hard-deletes them. 401 without a valid session, 503 when the database could not answer. No zip: one JSON file is
+ * readable and small (day totals and answers only; no photos, audio or samples).
  *
  * Logs carry the outcome, the table count and the size, never content.
  */
