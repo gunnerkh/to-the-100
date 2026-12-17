@@ -13,16 +13,16 @@ export const copyColumnJa: Readonly<Record<string, 'A' | 'B'>> = {
   JM60: 'B', JM61: 'B', JM62: 'B', JM63: 'B', JM64: 'B', JM65: 'B', JM66: 'B', JM67: 'B', JM68: 'B', JM69: 'B',
   JM70: 'B', JM71: 'B', JM72: 'B', JM73: 'B', JM74: 'B',
   JM80: 'B', JM81: 'A', JM82: 'A', JM83: 'A', JM84: 'B', JM85: 'B', JM86: 'B', JM87: 'B', JM88: 'B', JM89: 'B',
-  JM90: 'B', JM91: 'B', JM92: 'B', JM93: 'B', JM94: 'B', JM95: 'B', JM96: 'B', JM97: 'A', JM98: 'A', JM99: 'A',
+  JM90: 'B', JM91: 'B', JM92: 'B', JM93: 'B', JM94: 'B', JM95: 'B', JM96: 'B', JM97: 'B', JM98: 'B', JM99: 'B',
   JM100: 'A', JM101: 'B', JM102: 'B',
 }
 
 /**
- * Rows where the derived copy differs from Seima's column. JM97-JM99 (`odしたい`, `odする`, `odした`) have no katakana,
- * so architecture 7.5 sends them to copy B; Seima wrote A. Copy B only changes katakana, so B also catches `ODシタイ`
- * and misses nothing A would catch. Listed here so a new difference fails the test; for Seima to confirm.
+ * Rows where the derived copy differs from Seima's column. Empty: JM97-JM99 (`odしたい`, `odする`, `odした`) were the
+ * only ones, and Seima corrected her column to B on 17 Dec 2026 (RF-63; architecture 7.5 section 10 (2)). A new
+ * difference fails the test until it is listed here.
  */
-export const copyDifferencesJa: readonly string[] = ['JM97', 'JM98', 'JM99']
+export const copyDifferencesJa: readonly string[] = []
 
 /** List 2: idioms and near-misses. Each must return false. */
 export const idiomsJa: readonly (readonly [id: string, text: string])[] = [

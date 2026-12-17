@@ -1902,7 +1902,8 @@ export const en = {
     },
   },
   // Local reminders (stories NT1, NT2, NT4). Halimat's copy, notifications.md "Reminder copy (round 26)" (PR #194);
-  // Dr. Fatima's sign-off pending. No title: the body is the whole notification.
+  // signed off by Dr. Fatima, 4 Dec 2026 (self-harm-sheet rulings 5.1; F-08). No title: the body is the whole
+  // notification.
   notifications: {
     checkIn: { body: 'Your check-in is ready when you are.' },
     weeklyReview: { body: 'Your week is ready to look back on.' },

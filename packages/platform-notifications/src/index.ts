@@ -11,7 +11,7 @@ export {
 export { addDays, assertLocalDay, assertLocalTime, reminderDate, weekdayOf } from './localTime'
 export { createMemoryNotifier } from './memoryNotifier'
 export type { MemoryNotifier } from './memoryNotifier'
-export { checkInDayOf, isInQuietHours, outsideQuietHours, planReminders, reminderId, reminderIdsInHorizon, reminderIdsToCancel } from './planReminders'
+export { isInQuietHours, outsideQuietHours, planReminders, reminderId, reminderIdsInHorizon, reminderIdsToCancel } from './planReminders'
 export { cancelAllReminders, syncReminders } from './reminderSync'
 export type {
   LocalDay,
