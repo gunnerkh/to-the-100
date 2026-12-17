@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { openMemoryDatabase } from '../testing/testDatabase'
 import { createConsentSyncRepository, type ConsentSyncRepository } from './consents'
 import { migrations } from './consts/migrations'
+import { readFirstScoreMark, storeFirstScoreMark } from './firstScoreMark'
 import { createOnboardingRepository, type OnboardingRepository } from './onboardingRepository'
 import { runMigrations } from './runMigrations'
 import { StorageError } from './StorageError'
@@ -276,5 +277,18 @@ describe('withdrawing the product-improvement consent clears the queued product 
 
     await sync.putSyncRecords([pulled({ id: 'p-no', purpose: 'product_improvement', consentVersion: '2026-12-01-en', granted: false, decidedAt: '2026-12-01T09:00:00+00:00' })])
     expect(await queuedTables()).not.toContain('events')
+  })
+
+  it('the "first score seen" mark goes with them: a local "no" or a pulled one; a grant keeps it (RF-100)', async () => {
+    await storeFirstScoreMark(db, '2026-12-01')
+    await consents.recordConsent(decision('pi2', 'productImprovement', true, '2026-12-01T09:00:00.000Z', '2026-12-01-en'))
+    expect(await readFirstScoreMark(db)).toBe('2026-12-01')
+    await consents.recordConsent(decision('pi3', 'productImprovement', false, '2026-12-01T10:00:00.000Z', '2026-12-01-en'))
+    expect(await readFirstScoreMark(db)).toBeNull()
+
+    await consents.recordConsent(decision('pi4', 'productImprovement', true, '2026-12-01T11:00:00.000Z', '2026-12-01-en'))
+    await storeFirstScoreMark(db, '2026-12-01')
+    await sync.putSyncRecords([pulled({ id: 'p-no', purpose: 'product_improvement', consentVersion: '2026-12-01-en', granted: false, decidedAt: '2026-12-01T12:00:00+00:00' })])
+    expect(await readFirstScoreMark(db)).toBeNull()
   })
 })

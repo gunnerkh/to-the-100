@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { exportFileProblems, exportSettingsKeys, optionsFromClasses, readLocalTableClasses } from './exportFile'
+import { exportFileProblems, exportFirstScoreSeenKeys, exportSettingsKeys, optionsFromClasses, readLocalTableClasses } from './exportFile'
 
 // The export file checker (export test plan section 5) against F15 plan 4. The table list comes from platform-storage's
 // own classification, so a new local table makes the checker expect it in every export.
@@ -226,5 +226,34 @@ describe('EF4: phone.settings in every export', () => {
   it('the app export document type has exactly the checked settings keys', () => {
     const typeKeys = [...settingsType.matchAll(/(\w+)\s*:/g)].map((match) => match[1])
     expect(typeKeys).toEqual([...exportSettingsKeys])
+  })
+})
+
+// RF-100 (first-score-seen.md; Dr. Fatima's sign-off, 17 Dec): phone.firstScoreSeen while the first-score mark exists.
+describe('RF-100: phone.firstScoreSeen', () => {
+  const entry = { checkInDay: '2026-12-15', description: 'First score seen on 2026-12-15, waiting to be counted; deleted after 7 days or if you say no.' }
+  const withEntry = (firstScoreSeen: unknown) => ({ ...goodFile(), phone: { ...(goodFile().phone as object), firstScoreSeen } })
+  const entryProblems = (firstScoreSeen: unknown) => check(withEntry(firstScoreSeen)).filter((problem) => problem.startsWith('phone.firstScoreSeen'))
+
+  it('passes a file with the entry, and one without it', () => {
+    expect(check(withEntry(entry))).toEqual([])
+    expect(check(goodFile())).toEqual([])
+  })
+
+  it.each([['2026-12-1'], ['15 Dec'], ['2026-12-15T08:00:00Z'], [null]])('rejects checkInDay %j', (checkInDay) => {
+    expect(entryProblems({ ...entry, checkInDay })).toEqual(['phone.firstScoreSeen.checkInDay is not a YYYY-MM-DD day'])
+  })
+
+  it('needs a description, an object and no other key (no score, level or time)', () => {
+    expect(entryProblems({ checkInDay: '2026-12-15' })).toEqual(['phone.firstScoreSeen.description is missing'])
+    expect(entryProblems(null)).toEqual(['phone.firstScoreSeen is not an object (leave it out when there is no mark)'])
+    expect(entryProblems({ ...entry, score: 72 })).toEqual(['phone.firstScoreSeen has "score", which is not one of checkInDay, description'])
+  })
+
+  // The app's FirstScoreSeenEntry type has exactly the keys the checker allows, so the two can't drift.
+  it('the app export entry type has exactly the checked keys', () => {
+    const exportFlowSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'mobile', 'src', 'exportFlow.ts'), 'utf8')
+    const entryType = /type FirstScoreSeenEntry = \{([^}]*)\}/.exec(exportFlowSource)?.[1] ?? ''
+    expect([...entryType.matchAll(/(\w+)\s*:/g)].map((match) => match[1])).toEqual([...exportFirstScoreSeenKeys])
   })
 })

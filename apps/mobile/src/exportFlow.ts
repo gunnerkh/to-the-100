@@ -19,6 +19,11 @@ export type ExportDocument = {
      * type here: Malik's EF4 check (apps/e2e exportFile.test.ts) reads it from this source.
      */
     settings: { appLock: boolean; needHelpCountry: string | null; checkInTime: string | null }
+    /**
+     * The "first score seen" mark while it exists (RF-100; first-score-seen.md, Dr. Fatima's sign-off): its check-in
+     * day and a plain English line saying what it is. Absent when there is no mark. Class `health`, like the mark.
+     */
+    firstScoreSeen?: FirstScoreSeenEntry
   }
   /** False when the server's copy isn't in the file; `serverNotIncludedReason` says why, in machine words. */
   serverIncluded: boolean
@@ -33,6 +38,12 @@ export type ExportDocument = {
  */
 export type ServerNotIncludedReason = 'otherAccount' | 'noAccount' | 'offline' | 'auth' | 'server'
 
+/**
+ * The first-score mark as the person reads it in the file. `description` is fixed English, like the file's key names
+ * and machine words: the export has no translated text.
+ */
+export type FirstScoreSeenEntry = { checkInDay: string; description: string }
+
 /** Set by the app before the server is asked: the server section is left out for this reason. */
 export type ServerSkipped = 'otherAccount' | null
 
@@ -42,6 +53,8 @@ export type ExportDocumentParts = {
   /** Takes precedence over the server section's own reason. */
   serverSkipped?: ServerSkipped
   settings: ExportSettings
+  /** The mark's check-in day (`readFirstScoreMark`), or null without one. */
+  firstScoreSeenDay?: string | null
   appVersion: string
   now: Date
 }
@@ -79,12 +92,30 @@ const serverPart = (serverSection: ServerExportSection, serverSkipped: ServerSki
   return { serverIncluded: false, serverNotIncludedReason: serverSection.reason, server: null }
 }
 
-export const buildExportDocument = ({ tables, serverSection, serverSkipped = null, settings, appVersion, now }: ExportDocumentParts): ExportDocument => ({
+/** The export entry for the first-score mark's check-in day (RF-100). */
+export const firstScoreSeenEntry = (checkInDay: string): FirstScoreSeenEntry => ({
+  checkInDay,
+  description: `First score seen on ${checkInDay}, waiting to be counted; deleted after 7 days or if you say no.`,
+})
+
+export const buildExportDocument = ({
+  tables,
+  serverSection,
+  serverSkipped = null,
+  settings,
+  firstScoreSeenDay = null,
+  appVersion,
+  now,
+}: ExportDocumentParts): ExportDocument => ({
   format: 'tothe100-export',
   formatVersion: 1,
   exportedAt: now.toISOString(),
   appVersion,
-  phone: { tables, settings: { appLock: settings.appLock, needHelpCountry: settings.needHelpCountry, checkInTime: settings.checkInTime } },
+  phone: {
+    tables,
+    settings: { appLock: settings.appLock, needHelpCountry: settings.needHelpCountry, checkInTime: settings.checkInTime },
+    ...(firstScoreSeenDay ? { firstScoreSeen: firstScoreSeenEntry(firstScoreSeenDay) } : {}),
+  },
   ...serverPart(serverSection, serverSkipped),
 })
 

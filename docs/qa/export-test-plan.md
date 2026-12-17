@@ -96,6 +96,7 @@ Pull a copy while the sheet is open, then run the checker (section 5). It checks
 | EX22 | Stored units as stored: `*_at` ISO times, `day`/`date` as `YYYY-MM-DD`, `*_kg`/`*_cm` numbers | S |
 | EX23 | `phone.settings` is exactly `appLock` (true or false), `needHelpCountry` (two capital letters, `ZZ`, or null) and `checkInTime` (`HH:MM` or null), no other key (EF4; checked by `export:check`) | S, H |
 | EX23b | No deleted row in either section, after deleting a check-in and a food day first (EF10) | checker; [tombstone plan](tombstone-two-phone-test-plan.md) TS8 |
+| EX23c | `phone.firstScoreSeen` (RF-100): absent unless the first-score mark exists; when present, exactly `checkInDay` (`YYYY-MM-DD`) and a non-empty `description`, no other key (checked by `export:check`). On a device: finish onboarding to screen 8 without signing in, export, the entry is there with today's check-in day; sign in with both consents, sync, export again, the entry is gone | S, H |
 | EX24 | By eye: the seeded data is there (D1: 4 sleep confirmations, 3 food days, the consents with their versions), nothing about another person | H |
 | EX25 | By eye: a quit plan, once built, is in the file with status and date only (no "auto-finished" or "relapsed" field; quit-plan test plan Q61-13) | H |
 

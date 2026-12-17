@@ -10,7 +10,9 @@ import {
   localTableClasses,
   readHealthEraseCount,
   runPendingVacuum,
+  syncStateMarkClasses,
 } from './healthErase'
+import { firstScoreMarkKey } from './firstScoreMark'
 import { runMigrations } from './runMigrations'
 import { createWeeklyReviewStateRepository } from './weeklyReviewStateRepository'
 import type { SqlDatabase } from './types'
@@ -96,6 +98,14 @@ describe('eraseHealthData', () => {
     expect(await state('fullPull.focus')).toBeNull()
     expect(await state('cursor.consents')).toBe('y')
     expect(await state('deviceId')).toBe('d1')
+  })
+
+  it('removes every health mark in sync_state in the same transaction and keeps the setting marks (RF-100)', async () => {
+    expect(syncStateMarkClasses[firstScoreMarkKey]).toBe('health')
+    const marks = Object.entries(syncStateMarkClasses)
+    for (const [key] of marks) await db.run('INSERT INTO sync_state (key, value) VALUES (?, ?)', [key, '2026-11-30'])
+    await eraseHealthData(db, { at, serverErasePending: false })
+    for (const [key, markClass] of marks) expect([key, await state(key)]).toEqual([key, markClass === 'health' ? null : '2026-11-30'])
   })
 
   it('drops queued health-revealing product events and keeps neutral ones (RF-22)', async () => {
