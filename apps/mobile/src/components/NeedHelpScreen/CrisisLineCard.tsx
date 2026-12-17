@@ -5,6 +5,7 @@ import { maxFontSizeMultiplier, radius, spacing, typography, type CrisisLine } f
 import { openStateAt, serviceLanguageNote, smsUrl, spokenDigits, telUrl, unbreakable, type ClockReading } from '../../needHelp'
 import { useThemeColors } from '../../hooks'
 import { AppText, SecondaryButton } from '../OnboardingParts'
+import { CopyNumberButton } from './CopyNumberButton'
 
 export type CrisisLineCardProps = {
   line: CrisisLine
@@ -16,6 +17,10 @@ export type CrisisLineCardProps = {
   // Opens a tel: or sms: link; the screen switches to the no-calls state if the phone can't open it.
   dial: (url: string) => void
   openUrl: (url: string) => void
+  // "Copy number" in place of "Call" on a phone that can't call (need-help.md 6, RF-55).
+  copy: (number: string, target: string) => void
+  // The "Copy number" button whose copy last succeeded (its test ID), or null.
+  copiedTarget: string | null
   testID: string
 }
 
@@ -37,7 +42,7 @@ const costText = (t: TFunction, line: CrisisLine): string | null => {
 
 // One crisis-line card (need-help.md 3, item 4): name as the service writes it, cost, hours, language, the
 // number as text (so it can be read out or copied), and its buttons. Read as one group, then its buttons.
-export const CrisisLineCard = ({ line, canCall, isOffline, clock, platform, dial, openUrl, testID }: CrisisLineCardProps) => {
+export const CrisisLineCard = ({ line, canCall, isOffline, clock, platform, dial, openUrl, copy, copiedTarget, testID }: CrisisLineCardProps) => {
   const { t, i18n } = useTranslation()
   const themeColors = useThemeColors()
   const language = serviceLanguageNote(line, i18n.language)
@@ -78,6 +83,15 @@ export const CrisisLineCard = ({ line, canCall, isOffline, clock, platform, dial
           accessibilityLabel={t('help.card.callA11yLabel', { name: line.name })}
           onPress={() => dial(telUrl(line.call ?? ''))}
           testID={`${testID}.call`}
+        />
+      ) : null}
+      {shownNumber && !canCall ? (
+        <CopyNumberButton
+          number={shownNumber}
+          accessibilityLabel={`${t('help.noCalls.copy')}, ${line.name}, ${spokenDigits(shownNumber)}`}
+          onCopy={copy}
+          copiedTarget={copiedTarget}
+          testID={`${testID}.copy`}
         />
       ) : null}
       {line.text && canCall ? (

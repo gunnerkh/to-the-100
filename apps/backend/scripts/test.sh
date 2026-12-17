@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Runs the database tests against the local Supabase stack:
+# Runs the database tests against the local Supabase stack, after a naming check that needs no database:
+#   0. scripts/check-naming.sh (RF-69): unique pgTAP prefixes, migration names and versions, a rollback per
+#      migration, and new migrations sorting after the latest on main. Runs even when the database tests skip
 #   1. pgTAP tests in supabase/tests (RLS isolation, buddy sharing, export and deletion, guards),
 #      plus a two-session concurrency check of the AI log quota
 #   2. rollback check: every down script, in reverse order, removes everything its migration
@@ -15,6 +17,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=lib/docker-timeout.sh
 source scripts/lib/docker-timeout.sh
+
+# No database needed, so it runs before any skip below.
+bash scripts/check-naming.sh
 
 skip() {
   if [ "${REQUIRE_DATABASE:-0}" = "1" ]; then
@@ -61,15 +66,6 @@ if [ "$expected" != "$applied" ]; then
   echo "@tothe100/backend: run 'supabase db reset' in apps/backend, then test again."
   exit 1
 fi
-
-# Every migration needs a matching rollback script.
-for migration in supabase/migrations/*.sql; do
-  name="$(basename "$migration" .sql)"
-  if [ ! -f "supabase/rollbacks/${name}.down.sql" ]; then
-    echo "@tothe100/backend: missing rollback script supabase/rollbacks/${name}.down.sql"
-    exit 1
-  fi
-done
 
 # pgTAP runs through psql inside the database container, so no extra image (pg_prove) is needed.
 # A file fails if psql errors, if any assertion is "not ok", or if the plan is not met.
