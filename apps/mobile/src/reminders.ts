@@ -1,6 +1,7 @@
 import type { ReminderSettings, ReminderState } from '@tothe100/platform-notifications'
 import { addDays, dateKey } from './checkInAnswers'
 import type { RhythmAnswers } from './onboardingAnswers'
+import { onboardingCheckInDay } from './onboardingCheckIn'
 
 /** What the app knows that decides which reminders wait on the phone (stories NT1, NT2; weekly review 14). */
 export type ReminderInputs = {
@@ -44,7 +45,8 @@ export const reminderStateFor = ({ now, onboardingCompletedAt, checkInDay, isChe
   now: localTimeOf(now),
   checkInDoneDays: isCheckInDone ? [checkInDay] : [],
   reviewDoneDays: savedReviewWeekStarts.map(reviewDayOfWeek),
-  onboardingDay: onboardingCompletedAt === null ? null : dateKey(new Date(onboardingCompletedAt)),
+  // The check-in day onboarding finished (04:00 boundary), as Home's review card counts it (RF-53 follow-up).
+  onboardingDay: onboardingCompletedAt === null ? null : onboardingCheckInDay({ completedAt: onboardingCompletedAt, now }),
 })
 
 /**

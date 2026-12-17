@@ -56,6 +56,12 @@ describe('reminder state from the app', () => {
 })
 
 describe('what waits on the phone', () => {
+  it('RF-53 follow-up: onboarding at 02:00 on Saturday is check-in day Friday, so Sunday (day 3) gets the review reminder', async () => {
+    const atTwo = { onboardingCompletedAt: new Date(2026, 10, 28, 2, 0).toISOString(), now: new Date(2026, 10, 28, 15, 0), checkInDay: '2026-11-28' }
+    expect(reminderStateFor(inputs(atTwo)).onboardingDay).toBe('2026-11-27')
+    expect(await sync(atTwo)).toContain('weeklyReview:2026-11-29')
+  })
+
   it("today's check-in at 20:00 and Sunday's review", async () => {
     const ids = await sync()
     expect(ids).toContain('checkIn:2026-11-30')

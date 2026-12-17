@@ -55,9 +55,9 @@ export type LastWeeklyScore = {
 export type HomeInput = {
   now: Date
   score: CheckInScoreState
-  // Local date ("YYYY-MM-DD") the score first showed a number: baseline day 1. Null if it never has.
+  // Check-in day (04:00 boundary, "YYYY-MM-DD") the score first showed a number: baseline day 1. Null if it never has.
   baselineStart: string | null
-  // Local date onboarding finished (onboarding day 1).
+  // Check-in day (04:00 boundary) onboarding finished: onboarding day 1.
   onboardingDay: string | null
   // The last completed weekly score with a number, under the current scoring version.
   lastWeeklyScore: LastWeeklyScore | null
@@ -93,8 +93,9 @@ export const greetingFor = (now: Date, lastActiveDay: string | null): Greeting =
   return 'evening'
 }
 
-const statusFor = (score: number, today: string, input: HomeInput): ScoreStatus => {
-  const baselineDay = input.baselineStart === null ? 1 : dayNumber(input.baselineStart, today)
+// "Day N" counts check-in days (RF-53 follow-up): at 02:00 it is still the day before.
+const statusFor = (score: number, input: HomeInput): ScoreStatus => {
+  const baselineDay = input.baselineStart === null ? 1 : dayNumber(input.baselineStart, checkInDayFor(input.now))
   if (baselineDay <= baselineDays) return { kind: 'baseline', day: Math.max(1, baselineDay), total: baselineDays }
   if (input.lastWeeklyScore === null) return { kind: 'waiting', reviewDay: input.reviewDay }
   if (input.scoringUpdated) return { kind: 'updated' }
@@ -102,22 +103,25 @@ const statusFor = (score: number, today: string, input: HomeInput): ScoreStatus 
   return { kind: 'trend', change, seeWhy: input.lastWeeklyScore.areasChanged || change < 0 }
 }
 
-export const scoreCardFor = (result: ScoreResult, today: string, input: HomeInput): ScoreCardView => {
+export const scoreCardFor = (result: ScoreResult, input: HomeInput): ScoreCardView => {
   const counts = { measured: result.measuredCount, total: result.totalPillars }
   if (result.score === null) return { kind: 'building', ...counts, missing: missingAreasForNumber(result) }
-  return { kind: 'number', score: result.score, ...counts, status: statusFor(result.score, today, input) }
+  return { kind: 'number', score: result.score, ...counts, status: statusFor(result.score, input) }
 }
 
 const weekdayOf = (reviewDay: ReviewDay): number => reviewDayOptions.find((option) => option.value === reviewDay)?.weekday ?? 0
 
-// H8, open point 1 and K1 (30 Nov): from onboarding day 3, until the review is saved ("Save my week").
-export const isReviewDayFor = (now: Date, today: string, input: Pick<HomeInput, 'onboardingDay' | 'reviewDay' | 'reviewSavedToday'>): boolean => {
+// H8, open point 1 and K1 (30 Nov): from onboarding day 3, until the review is saved ("Save my week"). The review
+// day is a check-in day (RF-53 follow-up), the same day the weekly review screen saves under: 02:00 on Monday is
+// still Sunday.
+export const isReviewDayFor = (now: Date, input: Pick<HomeInput, 'onboardingDay' | 'reviewDay' | 'reviewSavedToday'>): boolean => {
   if (input.onboardingDay === null || input.reviewSavedToday) return false
+  const today = checkInDayFor(now)
   if (dayNumber(input.onboardingDay, today) < firstReviewOnboardingDay) return false
-  return now.getDay() === weekdayOf(input.reviewDay)
+  return dateOf(today).getDay() === weekdayOf(input.reviewDay)
 }
 
-export const homeViewFor = (input: HomeInput, today: string): HomeView => {
+export const homeViewFor = (input: HomeInput): HomeView => {
   const layout: HomeLayout = input.fontScale >= largeTextFontScale ? 'large' : 'default'
   const base = {
     layout,
@@ -133,8 +137,8 @@ export const homeViewFor = (input: HomeInput, today: string): HomeView => {
 
   return {
     ...base,
-    scoreCard: input.score.status === 'ready' ? scoreCardFor(input.score.result, today, input) : { kind: 'loading' },
-    showReviewCard: isReviewDayFor(input.now, today, input),
+    scoreCard: input.score.status === 'ready' ? scoreCardFor(input.score.result, input) : { kind: 'loading' },
+    showReviewCard: isReviewDayFor(input.now, input),
     showFocusCard: true,
     showAreas: true,
   }
