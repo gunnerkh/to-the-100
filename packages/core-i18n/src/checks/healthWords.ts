@@ -50,6 +50,13 @@ const near = (term: string, source: string, pattern: string): BannedTerm => ({ t
 const compliance = 'compliance 2.3'
 const glossary15 = 'glossary 15'
 const quitWording = 'quit mode wording (other-screens.md)'
+// RF-62: phrases from compliance 2.2 rule 3, the compliance 2.3 table (alcohol and vaping rows), intended-purpose 3
+// and the F7 ruling (health-numbers-ruling-2026-12-05.md section 3). Common words ("safe", "moderate", "good",
+// "reading") are only caught next to the word that makes them a claim, so "Research: Moderate" and "it's safe" pass.
+const alcoholRow = `${compliance} (alcohol row)`
+const vapeRow = `${compliance} (vaping row), vape ruling 4`
+const noAgeScores = 'compliance 2.2 rule 3, intended-purpose 3'
+const f7Reading = 'F7 ruling 3 (what the app may say about a reading)'
 
 const english: BannedTerm[] = [
   word('diagnos*', `${compliance}, ${glossary15}`),
@@ -95,6 +102,42 @@ const english: BannedTerm[] = [
     `(?<!${letterOrDigit})(?:high|low|elevated)(?:er)?\\s+(?:\\p{L}+\\s+)?(?:blood\\s+pressure|blood\\s+sugar|cholesterol|glucose)` +
       `|(?:blood\\s+pressure|blood\\s+sugar|cholesterol|glucose)(?:\\s+\\p{L}+){0,3}\\s+(?:high|low|elevated)(?!${letterOrDigit})`,
   ),
+  near(
+    'safe limit',
+    alcoholRow,
+    `(?<!${letterOrDigit})safe(?:ly)?\\s+(?:\\p{L}+\\s+)?(?:limits?|levels?|amounts?|drinking)(?!${letterOrDigit})` +
+      `|(?<!${letterOrDigit})drink(?:ing)?\\s+safely`,
+  ),
+  near(
+    'within limits',
+    alcoholRow,
+    `(?<!${letterOrDigit})within\\s+(?:the\\s+|your\\s+)?(?:safe\\s+|recommended\\s+|healthy\\s+)?limits?(?!${letterOrDigit})`,
+  ),
+  near(
+    'moderate drinking',
+    alcoholRow,
+    `(?<!${letterOrDigit})moderate(?:ly)?\\s+(?:\\p{L}+\\s+)?(?:drink\\p{L}*|alcohol)` +
+      `|(?<!${letterOrDigit})drink\\p{L}*\\s+(?:in\\s+)?moderat(?:ely|ion)`,
+  ),
+  near(
+    'safer/less harmful (tobacco)',
+    vapeRow,
+    `(?<!${letterOrDigit})less\\s+harmful` +
+      `|(?<!${letterOrDigit})(?:vap\\p{L}*|e-cigarettes?|heated\\s+tobacco)(?:\\s+\\p{L}+){0,3}\\s+safer(?!${letterOrDigit})` +
+      `|(?<!${letterOrDigit})safer(?:\\s+\\p{L}+){0,3}\\s+(?:smok\\p{L}*|cigarettes?|vap\\p{L}*|tobacco)`,
+  ),
+  near('heart age', noAgeScores, `(?<!${letterOrDigit})(?:heart|vascular|lung|metabolic)\\s+age(?!${letterOrDigit})`),
+  word('clinically validated', 'intended-purpose 3'),
+  word('borderline', f7Reading),
+  word('optimal', f7Reading),
+  word('optimum', f7Reading),
+  word('elevated', f7Reading),
+  near(
+    'good/bad reading',
+    f7Reading,
+    `(?<!${letterOrDigit})(?:good|bad|great|fine|poor|worrying|healthy|unhealthy)(?:\\s+(?:\\p{L}+\\s+){0,2}readings?|\\s+results?)(?!${letterOrDigit})` +
+      `|(?<!${letterOrDigit})(?:readings?|results?)\\s+(?:is|are|was|were|looks?)\\s+(?:\\p{L}+\\s+)?(?:good|bad|great|fine|poor|worrying|healthy|unhealthy)(?!${letterOrDigit})`,
+  ),
 ]
 
 const azerbaijani: BannedTerm[] = [
@@ -124,7 +167,47 @@ const azerbaijani: BannedTerm[] = [
     'yüksək/aşağı health number',
     `${compliance}, ${glossary15}, G60`,
     `(?<!${letterOrDigit})(?:yüksək|aşağı)(?:\\s+\\p{L}+){0,2}\\s+(?:qan\\s+təzyiq|qan\\s+şəkər|xolesterin)` +
-      `|(?:təzyiq|şəkər|xolesterin)\\p{L}*(?:\\s+\\p{L}+){0,2}\\s+(?:yüksək|aşağı)`,
+      `|(?:təzyiq|şəkər|xolesterin)\\p{L}*(?:\\s+\\p{L}+){0,2}\\s+(?:yüksək|aşağı|yüksəl\\p{L}*|art(?:ıb|mış))`,
+  ),
+  near(
+    'təhlükəsiz hədd (safe limit)',
+    alcoholRow,
+    `(?<!${letterOrDigit})təhlükəsiz\\s+(?:\\p{L}+\\s+)?(?:hədd|limit|miqdar|səviyyə|norma|içki|içmə)`,
+  ),
+  near(
+    'hədd daxilində (within limits)',
+    alcoholRow,
+    `(?<!${letterOrDigit})(?:hədd|limit)\\p{L}*\\s+(?:daxilində|çərçivəsində)`,
+  ),
+  near(
+    'mötədil içki (moderate drinking)',
+    alcoholRow,
+    `(?<!${letterOrDigit})(?:mötədil|mülayim|ölçülü|orta\\s+miqdarda)\\s+(?:\\p{L}+\\s+)?(?:içki|için|içmə|spirt|alkoqol)`,
+  ),
+  near(
+    'daha az zərərli (safer/less harmful)',
+    vapeRow,
+    `(?<!${letterOrDigit})az\\s+zərərli|(?<!${letterOrDigit})daha\\s+az\\s+zərər|(?<!${letterOrDigit})zərəri\\s+(?:daha\\s+)?az` +
+      `|(?<!${letterOrDigit})zərərsiz(?:\\s+\\p{L}+){0,2}\\s+(?:elektron\\s+)?(?:siqaret|veyp)` +
+      `|(?<!${letterOrDigit})(?:siqaret|veyp)\\p{L}*(?:\\s+\\p{L}+){0,2}\\s+zərərsiz` +
+      `|(?<!${letterOrDigit})(?:elektron\\s+siqaret|veyp|qızdırılan\\s+tütün)\\p{L}*(?:\\s+\\p{L}+){0,3}\\s+(?:daha\\s+)?təhlükəsiz` +
+      `|(?<!${letterOrDigit})daha\\s+təhlükəsiz(?:\\s+\\p{L}+){0,3}\\s+(?:siqaret|elektron|veyp|tütün)`,
+  ),
+  near('ürək yaşı (heart age)', noAgeScores, `(?<!${letterOrDigit})(?:ürək|ürəy|damar|ağciyər)\\p{L}*\\s+yaş(?:ı|ın)`),
+  stem('klinik cəhətdən təsdiq', 'intended-purpose 3 ("clinically validated")'),
+  near(
+    'sərhəd (borderline)',
+    f7Reading,
+    `(?<!${letterOrDigit})sərhəd\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:hədd|səviyyə|dəyər|göstərici|nəticə|təzyiq|şəkər|xolesterin)` +
+      `|(?<!${letterOrDigit})(?:hədd|səviyyə|dəyər|göstərici|nəticə|təzyiq|şəkər|xolesterin)\\p{L}*\\s+sərhəd`,
+  ),
+  stem('optimal', f7Reading),
+  stem('yüksəlmiş', `${f7Reading} ("elevated")`),
+  near(
+    'yaxşı/pis nəticə (good/bad reading)',
+    f7Reading,
+    `(?<!${letterOrDigit})(?:yaxşı|pis|əla|narahatedici)\\s+(?:\\p{L}+\\s+)?(?:nəticə|göstərici|ölçmə)` +
+      `|(?<!${letterOrDigit})(?:nəticə|göstərici|ölçmə)\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:yaxşı|pis|əla|narahatedici)(?:dır|dir)?(?!${letterOrDigit})`,
   ),
   // Turkish forms that machine translation slips in (glossary 15 and "Calques to avoid").
   stem('sağlık', `${glossary15} (Turkish slip, use sağlamlıq)`),
@@ -170,6 +253,46 @@ const japanese: BannedTerm[] = [
     `${compliance}, ${glossary15}, G60`,
     '(?:血圧|血糖値?|コレステロール)(?:値)?(?:が|は|の)?(?:とても|少し|やや)?(?:高い|低い|高め|低め)' +
       '|(?:高い|低い|高め|低め)(?:の)?(?:血圧|血糖|コレステロール)',
+  ),
+  near('安全な量 (safe limit)', alcoholRow, '安全(?:な|に)?(?:飲酒)?(?:量|範囲|上限|ライン|レベル|基準)|安全に飲|安全な飲み方'),
+  near('上限以内 (within limits)', alcoholRow, '(?:上限|基準|許容)(?:範囲)?(?:の)?(?:以内|範囲内|内(?![容部側訳]))|許容範囲'),
+  near(
+    '適度な飲酒 (moderate drinking)',
+    alcoholRow,
+    '(?:適度|適量|適正|節度(?:の)?ある|ほどほど)(?:な|の)?(?:飲酒|お酒|アルコール)|(?:飲酒|お酒)(?:は|を)?(?:適度|適量|適正|ほどほど)',
+  ),
+  near(
+    '害が少ない (safer/less harmful)',
+    vapeRow,
+    '(?<![障被妨損公])害(?:が|の)?(?:少な|小さ|低)|有害性(?:が|の)?低' +
+      '|(?:電子(?:たばこ|タバコ|煙草)|加熱式(?:たばこ|タバコ|煙草)?|ベイプ)[^。]{0,15}安全|より安全[^。]{0,10}(?:たばこ|タバコ|煙草|喫煙)' +
+      '|(?:たばこ|タバコ|煙草|加熱式|電子(?:たばこ|タバコ|煙草)|ベイプ)[^。]{0,15}負担(?:が|の)?(?:少な|軽)',
+  ),
+  near('心臓年齢 (heart age)', noAgeScores, '(?:心臓|血管|肺|脳)年齢'),
+  substring('臨床的に検証', 'intended-purpose 3 ("clinically validated")'),
+  substring('臨床的に実証', 'intended-purpose 3 ("clinically validated")'),
+  substring('境界域', `${f7Reading} ("borderline")`),
+  substring('境界型', `${f7Reading} ("borderline")`),
+  substring('境界値', `${f7Reading} ("borderline")`),
+  substring('ボーダーライン', `${f7Reading} ("borderline")`),
+  substring('至適', `${f7Reading} ("optimal", as in 至適血圧)`),
+  near(
+    '最適 (optimal reading)',
+    f7Reading,
+    '最適(?:な|の)?(?:値|数値|範囲|レベル|血圧|血糖|コレステロール)|(?:血圧|血糖値?|コレステロール|数値|値)(?:が|は)?最適',
+  ),
+  near('高値', `${f7Reading} ("elevated"; 自己最高値 is fine)`, '(?<!最)高値'),
+  near('低値', `${f7Reading} (最低値 is fine)`, '(?<!最)低値'),
+  near(
+    '上昇 (elevated health number)',
+    f7Reading,
+    '(?:血圧|血糖値?|コレステロール)(?:値)?(?:が|の)?上昇|上昇(?:した|している)(?:血圧|血糖|コレステロール)',
+  ),
+  near(
+    '良い/悪い数値 (good/bad reading)',
+    f7Reading,
+    '(?:良い|よい|いい|悪い|わるい|良好な)(?:数値|測定値|検査結果|結果)' +
+      '|(?:数値|測定値|検査結果|結果)(?:が|は)(?:とても)?(?:良い|よい|いい|悪い|わるい|良好)',
   ),
 ]
 
