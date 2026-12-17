@@ -19,8 +19,8 @@ import {
 } from '../OnboardingParts'
 
 // Screen 3 (compliance 3.3): the health-data consent comes first and is separate from terms. Only
-// "Connect" with the box ticked gives consent; "Not now" always stores a decline, ticked box or not
-// (Kataoka, 29 Nov). Health is opened only after the consent row is stored.
+// "Connect" with the box ticked gives consent; "Continue without agreeing" (RF-102) always stores a decline, ticked
+// box or not (Kataoka, 29 Nov). Health is opened only after the consent row is stored.
 export const ConsentStep = () => {
   const { t } = useTranslation()
   const { healthConsent, services, recordHealthConsent, goToStep } = useOnboarding()
@@ -135,7 +135,7 @@ export const ConsentStep = () => {
             onPress={() => void onConnect()}
             testID="onboarding.consent.connectHealth"
           />
-          <SecondaryButton label={t('common.notNow')} onPress={() => void onNotNow()} testID="onboarding.consent.notNow" />
+          <SecondaryButton label={t('onboarding.consent.notNow')} onPress={() => void onNotNow()} testID="onboarding.consent.notNow" />
         </>
       }
     >
