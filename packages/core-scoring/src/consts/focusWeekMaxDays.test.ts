@@ -22,16 +22,25 @@ const lastServerValue = (pattern: RegExp): { name: string; value: number } | nul
     return last ? { name, value: Number(last[1]) } : found
   }, null)
 
+// The function's header, then its body up to the first `$$` (never past it into another body).
+const definesFunction = /function\s+public\.focus_week_max_days\s*\(\s*\)\s+returns/i
+const plainBody = new RegExp(
+  String.raw`function\s+public\.focus_week_max_days\s*\(\s*\)\s+returns\s+integer[^$]*?` +
+    String.raw`as\s+\$\$\s*select\s+(\d+)\s*;?\s*\$\$`,
+  'gi',
+)
+
 describe('focusWeekMaxDays matches the server (RF-71)', () => {
   it('is the value public.focus_week_max_days() returns', () => {
-    const definitions = migrations.filter(({ sql }) => /function\s+public\.focus_week_max_days\s*\(\s*\)\s+returns/i.test(sql))
+    const definitions = migrations.filter(({ sql }) => definesFunction.test(sql))
     expect(definitions.length, 'no migration defines public.focus_week_max_days()').toBeGreaterThan(0)
 
-    const server = lastServerValue(
-      /function\s+public\.focus_week_max_days\s*\(\s*\)\s+returns\s+integer[\s\S]*?as\s+\$\$\s*select\s+(\d+)\s*;?\s*\$\$/gi,
+    const server = lastServerValue(plainBody)
+    // Every migration that defines the function must still be readable here; a new body shape needs this test
+    // updated.
+    expect(server?.name, 'the latest definition of focus_week_max_days() is not a plain `select N;`').toBe(
+      definitions.at(-1)?.name,
     )
-    // Every migration that defines the function must still be readable here; a new body shape needs this test updated.
-    expect(server?.name, 'the latest definition of focus_week_max_days() is not a plain `select N;`').toBe(definitions.at(-1)?.name)
     expect(server?.value).toBe(focusWeekMaxDays)
   })
 })
