@@ -27,7 +27,7 @@ const input = (change: Partial<HomeInput> = {}): HomeInput => ({
   ...change,
 })
 
-const view = (change: Partial<HomeInput> = {}) => homeViewFor(input(change), today)
+const view = (change: Partial<HomeInput> = {}) => homeViewFor(input(change))
 
 describe('score card (decision table)', () => {
   it('H1: consent off beats every row and hides review, focus and areas', () => {
@@ -70,7 +70,7 @@ describe('score card (decision table)', () => {
 describe('other slots', () => {
   it('H8: review card on the review day from onboarding day 3, until it is saved (K1)', () => {
     const sunday = new Date(2026, 10, 29, 9, 0)
-    const onSunday = (change: Partial<HomeInput>) => homeViewFor(input({ now: sunday, ...change }), '2026-11-29')
+    const onSunday = (change: Partial<HomeInput>) => homeViewFor(input({ now: sunday, ...change }))
     expect(onSunday({}).showReviewCard).toBe(true)
     expect(onSunday({ onboardingDay: '2026-11-28' }).showReviewCard).toBe(false)
     expect(onSunday({ onboardingDay: '2026-11-27' }).showReviewCard).toBe(true)
@@ -91,6 +91,20 @@ describe('other slots', () => {
   it('RF-53 follow-up: counts check-in days, so 02:00 on 14 Dec is 2 days after 11 Dec and 04:00 is 3', () => {
     expect(greetingFor(new Date(2026, 11, 14, 2, 0), '2026-12-11')).toBe('evening')
     expect(greetingFor(new Date(2026, 11, 14, 4, 0), '2026-12-11')).toBe('welcomeBack')
+  })
+
+  it('RF-53 follow-up: Day N counts check-in days, so 02:00 on 2 Dec is still day 2 from 30 Nov and 04:00 is day 3', () => {
+    const at = (hour: number) => homeViewFor(input({ now: new Date(2026, 11, 2, hour, 0), baselineStart: '2026-11-30' }))
+    expect(at(2).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 2 } })
+    expect(at(4).scoreCard).toMatchObject({ status: { kind: 'baseline', day: 3 } })
+  })
+
+  it('RF-53 follow-up: the review day follows the check-in day, so 02:00 on Monday is still Sunday', () => {
+    const at = (day: number, hour: number) => homeViewFor(input({ now: new Date(2026, 10, day, hour, 0) })).showReviewCard
+    expect(at(30, 2)).toBe(true)
+    expect(at(30, 4)).toBe(false)
+    expect(at(29, 2)).toBe(false)
+    expect(at(29, 4)).toBe(true)
   })
 
   it('H13 and H14: the offline note at every size; large text hides only the date', () => {
