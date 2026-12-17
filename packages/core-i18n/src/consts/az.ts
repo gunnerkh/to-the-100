@@ -1302,7 +1302,7 @@ export const az: TranslationResource = {
       pickedTimeLabel: 'Gündəlik qeyd vaxtı',
       reviewDay: 'Həftəlik icmal hansı gün olsun?',
       lockApp: 'Tətbiqi Face ID, barmaq izi və ya PIN ilə kilidləyək?',
-      // NEEDS NATIVE REVIEW: Seima's draft of the signed RF-10 English; awaiting Dr. Fatima's AZ/JA check (batch 10 row 6).
+      // NEEDS NATIVE REVIEW: Seima's draft of the signed RF-10 English; Dr. Fatima checked it 12 Dec (#296); native review batch 10 row 6.
       notificationsPrimer:
         'Yalnız seçdiyiniz xatırlatmalar. Mətn neytral qalır, kilid ekranınızda şəxsi heç nə görünmür.',
     },
