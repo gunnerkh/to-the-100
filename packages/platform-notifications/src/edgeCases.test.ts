@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { addDays, reminderDate, weekdayOf } from './localTime'
 import { createMemoryNotifier } from './memoryNotifier'
-import { checkInDayOf, isInQuietHours, outsideQuietHours, planReminders } from './planReminders'
+import { isInQuietHours, outsideQuietHours, planReminders } from './planReminders'
 import { cancelAllReminders, syncReminders } from './reminderSync'
 import type { LocalNotifier, ReminderSettings, ReminderState } from './types'
 
@@ -25,13 +25,24 @@ const checkInOnly = (time: string): ReminderSettings => ({ checkIn: { time }, we
 const reviewOnly = (weeklyReview: ReminderSettings['weeklyReview']): ReminderSettings => ({ checkIn: null, weeklyReview })
 const days = (settings: ReminderSettings, at: ReminderState) => planReminders(settings, at).map((reminder) => reminder.day)
 
+// The check-in day a reminder at `day` and `time` belongs to, read through the plan (RF-95: the reminders use
+// core-scoring's `checkInDayFor`, no copy of their own): the one done check-in day that drops that reminder.
+const checkInDayOfReminder = (day: string, time: string, options: { dayStartsAt?: string } = {}): string => {
+  const silencing = [addDays(day, -1), day].filter((done) => {
+    const at = state({ today: addDays(day, -1), now: '23:59', checkInDoneDays: [done] })
+    return !planReminders(checkInOnly(time), at, { horizonDays: 2, ...options }).some((reminder) => reminder.day === day)
+  })
+  expect(silencing).toHaveLength(1)
+  return silencing[0]!
+}
+
 describe('the 04:00 check-in day boundary', () => {
   it('puts 03:59 and midnight in the check-in day before, 04:00 in the same day, across a month and a year', () => {
-    expect(checkInDayOf('2026-12-05', '03:59')).toBe('2026-12-04')
-    expect(checkInDayOf('2026-12-05', '00:00')).toBe('2026-12-04')
-    expect(checkInDayOf('2026-12-05', '04:00')).toBe('2026-12-05')
-    expect(checkInDayOf('2027-01-01', '03:00')).toBe('2026-12-31')
-    expect(checkInDayOf('2027-03-01', '01:00')).toBe('2027-02-28')
+    expect(checkInDayOfReminder('2026-12-05', '03:59')).toBe('2026-12-04')
+    expect(checkInDayOfReminder('2026-12-05', '00:00')).toBe('2026-12-04')
+    expect(checkInDayOfReminder('2026-12-05', '04:00')).toBe('2026-12-05')
+    expect(checkInDayOfReminder('2027-01-01', '03:00')).toBe('2026-12-31')
+    expect(checkInDayOfReminder('2027-03-01', '01:00')).toBe('2027-02-28')
   })
 
   it('at 02:00, with yesterday\'s check-in done, skips tonight\'s 03:59 reminder but keeps a 04:00 one', () => {
@@ -147,10 +158,41 @@ describe('daylight saving (NT1: still fires at the chosen clock time)', () => {
     expect([date.getHours(), date.getMinutes()]).toEqual([3, 30])
   })
 
+  it('RF-95: a 02:30 reminder on the spring-forward Sunday fires at 03:30 and still counts toward Saturday', () => {
+    expect(checkInDayOfReminder('2027-03-28', '02:30')).toBe('2027-03-27')
+    expect(checkInDayOfReminder('2027-03-28', '03:59')).toBe('2027-03-27')
+    expect(checkInDayOfReminder('2027-03-28', '04:00')).toBe('2027-03-28')
+  })
+
   it('a check-in time in the repeated hour (02:30 on 25 Oct 2026) has one id and one date, the first 02:30', () => {
     const plan = planReminders(checkInOnly('02:30'), state({ today: '2026-10-24', now: '12:00' }), { horizonDays: 3 })
     expect(plan.filter((reminder) => reminder.day === '2026-10-25')).toHaveLength(1)
     expect(reminderDate({ day: '2026-10-25', time: '02:30' }).toISOString()).toBe('2026-10-25T00:30:00.000Z')
+  })
+})
+
+// RF-95: the one place the shared `checkInDayFor` differs from the reminders' old string copy. In Eastern European
+// time the spring-forward change skips 03:00 to 04:00, so a 03:30 reminder fires at 04:30, in Sunday's check-in day.
+// The old copy counted it toward Saturday and dropped it if Saturday's check-in was done.
+describe('daylight saving across 04:00 (Helsinki, 28 Mar 2027)', () => {
+  const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
+  const originalTz = env.TZ
+  beforeAll(() => {
+    env.TZ = 'Europe/Helsinki'
+  })
+  afterAll(() => {
+    if (originalTz === undefined) delete env.TZ
+    else env.TZ = originalTz
+  })
+
+  it('precondition: 03:30 on 28 Mar 2027 is skipped and becomes 04:30', () => {
+    expect(reminderDate({ day: '2027-03-28', time: '03:30' }).getHours()).toBe(4)
+  })
+
+  it('a 03:30 reminder that fires at 04:30 belongs to Sunday, so Saturday\'s check-in does not drop it', () => {
+    expect(checkInDayOfReminder('2027-03-28', '03:30')).toBe('2027-03-28')
+    expect(checkInDayOfReminder('2027-03-28', '02:59')).toBe('2027-03-27')
+    expect(checkInDayOfReminder('2027-03-29', '03:30')).toBe('2027-03-28')
   })
 })
 

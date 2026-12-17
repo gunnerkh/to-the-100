@@ -14,7 +14,7 @@ Pure TypeScript. The app supplies a `LocalNotifier` (expo-notifications in `apps
 | `cancelAllReminders(notifier)` | For the sign-out wipe and the account-deletion wipe (architecture 5.3.3). Safe to run again. |
 | `reminderDate({ day, time })` | The phone-local `Date` for a request, for the adapter's date trigger. |
 | `createMemoryNotifier()` | In-memory `LocalNotifier`, for tests. |
-| `isInQuietHours`, `outsideQuietHours`, `checkInDayOf`, `reminderId`, `reminderIdsInHorizon`, `reminderIdsToCancel` | The rules below, exported for tests in the app. |
+| `isInQuietHours`, `outsideQuietHours`, `reminderId`, `reminderIdsInHorizon`, `reminderIdsToCancel` | The rules below, exported for tests in the app. |
 
 ## Rules
 
