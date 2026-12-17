@@ -1204,12 +1204,15 @@ export const az: TranslationResource = {
       installBody: 'Bu, Google tərəfindən hazırlanmış pulsuz tətbiqdir. Quraşdırdıqdan sonra bura qayıdın, onu birlikdə qoşacağıq.',
       openPlayStore: 'Google Play mağazasını açın',
       permissionDenied: 'Eybi yoxdur. Məlumatları özünüz əlavə edə, sonra isə Profil bölməsində qoşa bilərsiniz.',
-      // TODO(Seima): RF-102, still in ENGLISH (signed by Dr. Fatima 13 Dec 2026; Dr. Fatima checks the translation).
-      // The old translation said only "you can turn this on later", which is the wording RF-102 replaces.
-      noConsent: "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me.",
+      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026) of the English Dr. Fatima signed 13 Dec; awaiting
+      // Dr. Fatima's AZ/JA check (native review batch 14 row 1). "Eybi yoxdur" as `permissionDenied`; no "hələ" or
+      // "sonra" (her ruling: nothing that assumes later agreement).
+      noConsent:
+        'Eybi yoxdur. Sağlamlıq tətbiqinizdəki məlumatları oxumayacağıq və balınızı hesablamayacağıq. Əlavə etdiyiniz gündəlik qeydlər yalnız bu telefonda qalır. Bunu istənilən vaxt Profil bölməsində dəyişə bilərsiniz.',
       tickBoxError: 'Sağlamlıq məlumatlarını qoşmaq üçün xanaya işarə qoyun.',
-      // TODO(Seima): RF-102, still in ENGLISH (signed by Dr. Fatima 13 Dec 2026). Same word for "agree" as the checkbox (row 78).
-      notNow: 'Continue without agreeing',
+      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026); awaiting Dr. Fatima's AZ/JA check (batch 14 row 2).
+      // "Razılıq" from the same root as the checkbox's "razıyam" (row 78) and `noConsentBody`'s "razılığınız".
+      notNow: 'Razılıq vermədən davam edin',
       saveError: 'Seçiminiz yadda saxlanılmadı, buna görə heç nə qoşulmadı. Yenidən cəhd edin.',
       unsupported: 'Bu telefon sağlamlıq məlumatlarını tətbiqlərlə paylaşa bilmir. Əvəzində məlumatları özünüz əlavə edə bilərsiniz.',
     },
