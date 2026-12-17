@@ -269,3 +269,33 @@ describe('focus days never touch the score (case 9, FD-S1)', () => {
     expect(JSON.stringify(harness.checkInStore.records)).toBe(checkIns)
   })
 })
+
+// RF-52 (Sulaman S-07): a quick double tap queues two writes before the screen redraws. Each queued write must see the
+// rows the one before it stored, so the second tap stores nothing.
+describe('focus detail double taps (RF-52)', () => {
+  // Both presses land in one act, before React draws the first tap's result (two `fireEvent.press` calls would overlap
+  // their acts). `onClick` is the Pressable's own press handler on the host view.
+  const doubleTap = async (testID: string) => {
+    const { onClick } = screen.getByTestId(testID).props as { onClick: (event: object) => void }
+    const event = { nativeEvent: {}, persist: () => undefined, stopPropagation: () => undefined }
+    await act(async () => {
+      onClick(event)
+      onClick(event)
+    })
+  }
+
+  it('a double tap on "Done today" stores one row', async () => {
+    const harness = await renderDetail(at(2, 14))
+    await doubleTap('focus.detail.doneToday')
+    expect(await screen.findByTestId('focus.detail.undoToday')).toBeTruthy()
+    expect(await storedDays(harness)).toEqual(['2026-12-02 marked 2026-12-02'])
+    expect(screen.getByTestId('focus.detail.progress')).toHaveTextContent('1 of 5 days')
+  })
+
+  it('a double tap on "Done yesterday" stores one row', async () => {
+    const harness = await renderDetail(at(3, 11, 50))
+    await doubleTap('focus.detail.doneYesterday')
+    expect(await screen.findByTestId('focus.detail.undoYesterday')).toBeTruthy()
+    expect(await storedDays(harness)).toEqual(['2026-12-02 marked 2026-12-03'])
+  })
+})
