@@ -17,6 +17,10 @@ export type QuotaDeps = {
 
 export const createQuotaHandler = (deps: QuotaDeps) => async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return json(405, { status: 'method_not_allowed' })
+  // RF-65: the session first, so a caller without one gets 401 before the body is read.
+  const userId = await deps.authenticate(req)
+  if (!userId) return json(401, { status: 'unauthorized' })
+
   const text = await readBodyWithLimit(req, 1024)
   if (text === null) return json(413, { status: 'too_large' })
   let body: unknown
@@ -31,9 +35,6 @@ export const createQuotaHandler = (deps: QuotaDeps) => async (req: Request): Pro
   if (typeof timeZone !== 'string' || timeZone.length === 0 || timeZone.length > 64) {
     return json(400, { status: 'bad_request', field: 'timeZone', problem: 'must be an IANA time-zone name' })
   }
-
-  const userId = await deps.authenticate(req)
-  if (!userId) return json(401, { status: 'unauthorized' })
 
   try {
     const state = await deps.quota.quota(userId, timeZone)

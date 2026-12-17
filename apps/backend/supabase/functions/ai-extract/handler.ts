@@ -15,8 +15,9 @@ import { InvalidQuotaInputError, type FailureReason, type QuotaStore } from '../
  * text (architecture 7, snap-confirm 2 and 6, README "Free AI log limit").
  *
  * Order, which the counting rules depend on:
- *   1. parse the body strictly (only photo or text; no audio, nothing from Health)
- *   2. verify the session; the user id comes from the token, never from the body
+ *   1. verify the session; the user id comes from the token, never from the body. 401 before a byte of the body is
+ *      read (RF-65): a caller without a session cannot make the function buffer and parse up to 5.6 MB
+ *   2. parse the body strictly (only photo or text; no audio, nothing from Health)
  *   3. check the health-data and AI consents (403 `consent_required` with the missing `purpose`)
  *   4. reserve a slot (ai_log_reserve); refused -> "limit_reached", "fair_use_limit" or (the hidden ceiling,
  *      RF-16) "try_later", no vendor call
@@ -59,6 +60,8 @@ const isAbortError = (error: unknown): boolean => error instanceof DOMException 
 export const createAiExtractHandler = (deps: AiExtractDeps) => async (req: Request): Promise<Response> => {
   const now = deps.now ?? Date.now
   if (req.method !== 'POST') return json(405, { status: 'method_not_allowed' })
+  const userId = await deps.authenticate(req)
+  if (!userId) return json(401, { status: 'unauthorized' })
 
   const text = await readBodyWithLimit(req, maxBodyBytes(deps.limits))
   if (text === null) return json(413, { status: 'too_large' })
@@ -72,8 +75,6 @@ export const createAiExtractHandler = (deps: AiExtractDeps) => async (req: Reque
   if (!parsed.ok) return json(400, { status: 'bad_request', field: parsed.field, problem: parsed.problem })
   const request = parsed.value
 
-  const userId = await deps.authenticate(req)
-  if (!userId) return json(401, { status: 'unauthorized' })
   if (!deps.adapter) return json(503, { status: 'ai_unavailable' })
   const adapter = deps.adapter
   const missing = await deps.missingAiConsent(req)

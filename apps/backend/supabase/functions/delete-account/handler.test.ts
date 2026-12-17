@@ -1,6 +1,7 @@
-import { assertEquals } from '@std/assert'
+import { assertEquals, assertFalse } from '@std/assert'
 import { appleClientSecret, isRetrySecretRequest, retrySecretHeader } from '../_shared/accountDeletion.ts'
 import type { LogEvent } from '../_shared/http.ts'
+import { watchedRequest } from '../_shared/watchedBody.ts'
 import {
   type AccountDeletionStore,
   createDeleteAccountHandler,
@@ -350,4 +351,29 @@ Deno.test('without a receiptHash (older phones) the start gets null, as before',
   const { handler, receiptHashes } = setup()
   assertEquals((await handler(request({ appleAuthorizationCode: 'code-1' }))).status, 200)
   assertEquals(receiptHashes, [null])
+})
+
+Deno.test('RF-65: no session and no retry secret is 401 before the body is read; a wrong secret logs one neutral event', async () => {
+  const { handler, calls, logs, outside } = setup()
+  const noSession = watchedRequest('http://localhost/delete-account', { authorization: 'Bearer wrong' })
+  assertEquals((await handler(noSession.request)).status, 401)
+  assertFalse(noSession.wasRead(), 'the body was read before the session was checked')
+  assertEquals(logs, [])
+
+  const wrongSecret = retrySecret.slice(0, -1) + 'x'
+  const withWrongSecret = watchedRequest('http://localhost/delete-account', { authorization: 'Bearer anon-key', [retrySecretHeader]: wrongSecret })
+  assertEquals((await handler(withWrongSecret.request)).status, 401)
+  assertFalse(withWrongSecret.wasRead(), 'the body was read before the retry secret was checked')
+  assertEquals(logs, [{ event: 'account_deletion_retry', ok: false, code: 'retry_secret_rejected' }])
+  assertEquals(JSON.stringify(logs).includes(wrongSecret), false)
+
+  // Authenticated callers still have their body read (and an endless one is refused as too large).
+  const authedHeaders: Record<string, string>[] = [{ authorization: 'Bearer user-token' }, { authorization: 'Bearer service-key' }, { [retrySecretHeader]: retrySecret }]
+  for (const headers of authedHeaders) {
+    const authed = watchedRequest('http://localhost/delete-account', headers)
+    assertEquals((await handler(authed.request)).status, 413)
+    assertEquals(authed.wasRead(), true)
+  }
+  assertEquals(calls, [])
+  assertEquals(outside, [])
 })
