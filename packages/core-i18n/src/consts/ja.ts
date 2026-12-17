@@ -1301,7 +1301,7 @@ export const ja: TranslationResource = {
       pickedTimeLabel: 'チェックの時間',
       reviewDay: '週のふりかえりは何曜日にしますか？',
       lockApp: 'Face ID、指紋、またはPINでアプリをロックしますか？',
-      // NEEDS NATIVE REVIEW: Seima's draft of the signed RF-10 English; awaiting Dr. Fatima's AZ/JA check (batch 10 row 6).
+      // NEEDS NATIVE REVIEW: Seima's draft of the signed RF-10 English; Dr. Fatima checked it 12 Dec (#296); native review batch 10 row 6.
       notificationsPrimer:
         'お知らせは、ご自身で選んだものだけが届きます。文面は控えめで、ロック画面に個人的な内容は表示されません。',
     },
