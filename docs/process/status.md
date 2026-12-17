@@ -41,7 +41,7 @@ Last updated: 18 December 2026: founder list rebuilt in three groups plus a "Sti
 | 17 | **Approve the usability thank-you**: about EUR 15 each, EUR 300 at most ([proposal](../design/usability-thank-you.md), decision 77) | Recruiting for 18 Jan must start before the holidays | **Fri 18 Dec (today)** | |
 | 17b | **Staging fallback:** if no password today, staging moves to the first week of January (status check decision 5). Kataoka recommends yes | Keeps RF-23 on 23 Dec instead of both slipping | **Fri 18 Dec (today)** | |
 | 19 | **Rename one key in your own `apps/mobile/.env.local`** (or `.env`): `EXPO_PUBLIC_SUPABASE_ANON_KEY` → `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, value `sb_publishable_...` from `supabase status` (RF-98) | The app no longer reads the old name, so your local build can't sign in or sync | Next time you build | |
-| 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Before the 18 Jan beta | |
+| 2 | **"Go" for Malik's full quiet-evening G1 run** (decisions 50, 81) | Needed before any build leaves the team | Was Fri 11 Dec; now before the 18 Jan beta, because decision 81 covered the 14 Dec team test and the beta is the first build to leave the team | |
 
 ### 3. External, waiting on someone else
 
@@ -64,6 +64,8 @@ Last updated: 18 December 2026: founder list rebuilt in three groups plus a "Sti
 | d | **Hale name checks** (decision 45): AZ/JA native check, domain and handles, Malik's 5-second test | Hale stays a working name until they pass | Mon 7 Dec, **overdue** |
 | e | **Trademark lawyer: 2-3 quotes, then hire** (decision 45) | A late name clash means new strings and store listings | Not set |
 | f | **Google Cloud project** (Google sign-in, Android set-up) | Google sign-in on Android needs it | Not set |
+| g | **EU, UK and US counsel:** send Dr. Fatima's drafted questions ([EU, UK and US list](../compliance/lawyer-questions-eu-uk-us.md); decision 49; compliance 11, item 2) | Consent, MHMDA and erasure wording for those markets need a lawyer | Week of 1 Dec, **overdue** |
+| — | Brand direction, incl. how the name reads in AZ/JA (28 Nov) | **Answered**: Hale is the working name (decision 41) with a final icon set ([brand/hale](../design/brand/hale/README.md)); the AZ/JA reading check is part of (d) | — |
 
 **Done:** Docker on (item 15, 16 Dec); AZ/JA reviewers contracted (item 7, 16 Dec); Dependabot #313/#316/#317 closed (and #356); oral nicotine is Coming soon (decision 76, so RF-83 needs no founder answer); required checks, physician budget, V1 cut and dates, scoring sign-off (decisions 69-73, 6 Dec).
 
