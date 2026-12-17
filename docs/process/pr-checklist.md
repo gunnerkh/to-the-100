@@ -12,14 +12,14 @@ Team decision T-RS11 (review sprint, 5 Dec 2026; RF-45). These rules apply until
 2. **Register ID first.** During the fix sprint the PR title starts with its register ID, for example "RF-28: ...", from the [findings register](review-findings-2026-12-05.md).
 3. **One review comment before merge.** Hirao reviews code, and Dr. Fatima reviews health wording. When the only reviewer is also the author, an AI code review counts instead. The comment has to be on the PR, not in chat.
 4. **Size.** Over about 400 changed lines, not counting tests, translations and data lists, the PR body gives a one-line reason.
-5. **Checks.** Local checks pass (`pnpm typecheck`, `pnpm lint`, `pnpm test`). For backend or sync PRs, the body gives the counts of the three Docker jobs run locally (see the sprint rules below); no CI run counts while GitHub Actions is paused.
+5. **Checks.** Local checks pass (`CI=true pnpm -s turbo run lint typecheck test --force`). For backend or sync PRs, the body gives the counts of the three Docker jobs run locally (see the sprint rules below); no CI run counts while GitHub Actions is paused.
 
 ## Sprint rules while GitHub Actions is paused
 
 Team decisions T-SP2 to T-SP4 ([sprint planning, 10 Dec](../meetings/2026-12-10-sprint-planning.md)) and T-SC1, T-SC2 ([status check, 12 Dec](../meetings/2026-12-12-status-check.md)), and founder decision 82, all in the [decisions log](../product/decisions-log.md). They apply to every PR until the founder un-pauses GitHub Actions.
 
 1. **GitHub Actions is paused: run the local checks and, for backend or sync changes, the three Docker jobs before merge.** No CI run counts while Actions is paused.
-   - **Local checks, every PR.** From the worktree root: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test`. Paste the result line (tasks successful, cached and total) and the commit it ran on in the PR body.
+   - **Local checks, every PR.** From the worktree root: `CI=true TURBO_TELEMETRY_DISABLED=1 pnpm -s turbo run lint typecheck test --force`. Paste the result line (tasks successful, cached and total) and the commit it ran on in the PR body.
    - **Docker jobs (T-SC2).** A PR that touches `apps/backend` (migrations, edge functions, SQL), `packages/platform-sync`, the sync code in `packages/platform-storage` or `apps/mobile/src/sync` also runs the Database, Edge function and Sync/AI jobs locally with Docker Desktop on (decision 82). The author pastes pass and fail counts for all three; the reviewer does not approve without them. The commands, as in `.github/workflows/ci.yml`:
      - Database: in `apps/backend`, `supabase db start`, `supabase test db`, `REQUIRE_DATABASE=1 bash scripts/test.sh`, then `supabase stop --no-backup`.
      - Edge functions: from the repo root, `REQUIRE_DENO=1 bash apps/backend/scripts/test-functions.sh`.
@@ -171,7 +171,7 @@ A shared terminology list in `docs/process/glossary.md` with the approved Englis
 
 | Check | How | Status |
 |---|---|---|
-| Typecheck, lint and unit tests | Local checks before every merge: `CI=true pnpm -s turbo run lint typecheck test` (39 tasks). The same steps are in `.github/workflows/ci.yml` (job "Typecheck and test"), which is paused; while it is paused it runs nowhere and is not a required check | Done (local); CI paused |
+| Typecheck, lint and unit tests | Local checks before every merge: `CI=true pnpm -s turbo run lint typecheck test --force` (39 tasks). The same steps are in `.github/workflows/ci.yml` (job "Typecheck and test"), which is paused; while it is paused it runs nowhere and is not a required check | Done (local); CI paused |
 | Branch protection | Rules listed in [What branch protection on `main` enforces now](#what-branch-protection-on-main-enforces-now) | Done (0 approvals while solo; raise to 1 later) |
 | Dependency updates | Dependabot: npm weekly (dev dependencies grouped), GitHub Actions monthly (`.github/dependabot.yml`) | Done |
 | Lint | ESLint, in the local checks above and in the paused `ci.yml` job | Done |

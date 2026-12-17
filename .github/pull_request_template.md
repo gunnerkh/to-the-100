@@ -22,7 +22,7 @@ Full explanations: [docs/process/pr-checklist.md](../docs/process/pr-checklist.m
 - [ ] Self-review pass 3: user impact, privacy, accessibility, performance
 - [ ] Fourth pass in the GitHub diff view
 - [ ] Tests added or updated; no new skipped tests
-- [ ] Local checks green on Node 22 (see `.nvmrc`): at the root, `CI=true pnpm -s turbo run lint typecheck test` (39 tasks: lint, typecheck and test); result line and commit pasted above. GitHub Actions is paused, so no CI run counts (pr-checklist "Sprint rules")
+- [ ] Local checks green on Node 22 (see `.nvmrc`): at the root, `CI=true pnpm -s turbo run lint typecheck test --force` (39 tasks: lint, typecheck and test); result line and commit pasted above. GitHub Actions is paused, so no CI run counts (pr-checklist "Sprint rules")
 - [ ] Tested on a real iPhone and a mid-range Android phone
 - [ ] States checked: loading, empty, error, offline, permission denied, first-time user
 - [ ] Main flows still work (onboarding, check-in, home, weekly review)
