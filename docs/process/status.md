@@ -2,7 +2,14 @@
 
 Last updated: 17 December 2026: rounds 27 and earlier, the 28 Nov-1 Dec history and the old update notes moved to [status-archive.md](status-archive.md), with #191-#211 recorded there (RF-76). Before that, 16 December 2026 (evening): #335-#343 merged; #344-#346 open (dependency updates, RF-108, F7 rerun); Dependabot plan. Earlier update notes: [archive](status-archive.md#old-last-updated-line-statusmd-line-3-until-17-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (16 Dec 2026, evening)
+## Now (17 Dec 2026)
+
+- **Merged 16-17 Dec:** #344-#373, each after the local checks (GitHub Actions is paused). Rounds that day: Dependabot updates, RF-108 and its follow-ups, RF-101, RF-37, RF-100, RF-05, RF-64, RF-61, RF-102 (app part and AZ/JA drafts), RF-68, RF-98 (code part; the staging switch waits for founder item 13), RF-52, RF-60, RF-65, RF-62, RF-54, RF-79, RF-73, RF-70, RF-53, and the register clean-up (#361).
+- **In review:** #374 (RF-95), #375 (RF-63), #376 (this clean-up, RF-76) and Gunduz's RF-72 (health numbers `saved_at`).
+- **Register:** the counts are on line 9 of the [findings register](review-findings-2026-12-05.md); this file no longer repeats them.
+- **Founder items unchanged:** staging password (13), Apple account (3), bundle ID and EAS (1), Android phones (18), advisors (8).
+
+## Earlier (16 Dec 2026, evening)
 
 - **Merged 16 Dec:** #335-#343. RF-19 verified (pgTAP 28); G3's pgTAP half passes; RF-107 sign-in email shows the code (local; staging still to check); RF-82 buddy focus never shares smoke-free or alcohol; RF-105 dates by region; RF-23 PR A (score snapshot shape, `focus.progress_days` dropped); RF-106 value box fixed. Docker on main: 33 files, 824 pgTAP tests, edge 80, sync 8 of 8, AI 8 of 8.
 - **Open for the founder:** #344 safe dependency updates (Hirao, approved by Gunduz), #345 RF-108 clock times by region (Sulaman, approved by Hirao), #346 F7 evening rerun (Malik), and this PR.
