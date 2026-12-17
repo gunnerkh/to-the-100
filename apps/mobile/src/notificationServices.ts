@@ -109,6 +109,24 @@ export const reminderKindOf = (response: ReminderResponse | null, defaultAction 
   return kind === 'checkIn' || kind === 'weeklyReview' ? kind : null
 }
 
+const reminderRoutes = { checkIn: '/check-in', weeklyReview: '/weekly-review' } as const
+
+export type ReminderRoute = (typeof reminderRoutes)[ReminderKind]
+
+/**
+ * Opens the screen a reminder tap asks for (NT1, NT2), unless that screen is already the one on top (RF-54): a second
+ * tap while the check-in is open would otherwise stack a second check-in above the first. On a cold start the app
+ * starts on Home, so the push happens as before.
+ */
+export const openReminderRoute = (
+  navigator: { push: (route: ReminderRoute) => void },
+  currentPathname: string,
+  kind: ReminderKind,
+): void => {
+  const route = reminderRoutes[kind]
+  if (route !== currentPathname) navigator.push(route)
+}
+
 /** Taps on reminders: the one that opened the app from closed (`last`), and the ones while it runs (`subscribe`). */
 export type ReminderTaps = {
   last: () => ReminderKind | null

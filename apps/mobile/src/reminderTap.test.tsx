@@ -1,7 +1,7 @@
 import { act, render, waitFor } from '@testing-library/react-native'
 import { setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { ReminderTapRouter } from './components'
-import { reminderKindOf, type ReminderKind, type ReminderResponse, type ReminderTaps } from './notificationServices'
+import { openReminderRoute, reminderKindOf, type ReminderKind, type ReminderResponse, type ReminderTaps } from './notificationServices'
 import { emptyAnswers, serializeAnswers } from './onboardingAnswers'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
 
@@ -95,5 +95,27 @@ describe('ReminderTapRouter (NT1, NT2)', () => {
     await waitFor(() => expect(taps.clearLast).toHaveBeenCalled())
     await act(async () => undefined)
     expect(onOpen).not.toHaveBeenCalled()
+  })
+})
+
+describe('openReminderRoute (RF-54)', () => {
+  it('a check-in reminder tap while the check-in is on top does not push a second check-in', () => {
+    const navigator = { push: jest.fn() }
+    openReminderRoute(navigator, '/check-in', 'checkIn')
+    expect(navigator.push).not.toHaveBeenCalled()
+  })
+
+  it('a weekly review reminder tap while the weekly review is on top does not push it again', () => {
+    const navigator = { push: jest.fn() }
+    openReminderRoute(navigator, '/weekly-review', 'weeklyReview')
+    expect(navigator.push).not.toHaveBeenCalled()
+  })
+
+  it('from Home (also where a cold start lands) or another screen the reminder opens as before', () => {
+    const navigator = { push: jest.fn() }
+    openReminderRoute(navigator, '/', 'checkIn')
+    openReminderRoute(navigator, '/check-in', 'weeklyReview')
+    openReminderRoute(navigator, '/weekly-review', 'checkIn')
+    expect(navigator.push.mock.calls).toEqual([['/check-in'], ['/weekly-review'], ['/check-in']])
   })
 })
