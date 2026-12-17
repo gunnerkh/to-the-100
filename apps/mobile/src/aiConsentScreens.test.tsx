@@ -82,7 +82,8 @@ describe('Me → Privacy and data: AI reading', () => {
     await renderSection(gate)
     await fireEvent.press(screen.getByTestId('me.privacy.aiReading'))
     await fireEvent.press(await screen.findByTestId('me.aiOff.confirm'))
-    expect(await screen.findByTestId('me.aiOff.saveError')).toBeTruthy()
+    expect(await screen.findByTestId('me.aiOff.saveError')).toHaveTextContent(/Your choice wasn't saved/)
+    expect(screen.getByTestId('me.aiOff.saveError')).not.toHaveTextContent(/Please/)
     expect(screen.getByTestId('me.privacy.aiReading.on')).toBeTruthy()
   })
 
@@ -223,7 +224,7 @@ describe('Me → Privacy and data: health information (the health-off cascade)',
     await renderSection(gate)
     await fireEvent.press(screen.getByTestId('me.privacy.healthData'))
     await fireEvent.press(await screen.findByTestId('me.healthOff.confirm'))
-    expect(await screen.findByTestId('me.healthOff.saveError')).toBeTruthy()
+    expect(await screen.findByTestId('me.healthOff.saveError')).toHaveTextContent(/That wasn't saved\. Try again\./)
     expect(screen.getByTestId('me.privacy.healthData.on')).toBeTruthy()
     expect(gate.hasHealth).toBe(true)
   })
