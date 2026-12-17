@@ -4,15 +4,18 @@
 #   1. two pgTAP files in supabase/tests share a number prefix (NN_), or a file has no prefix;
 #   2. a migration name is not <14-digit version>_<snake_case_name>.sql, or two migrations share a version;
 #   3. a migration has no supabase/rollbacks/<name>.down.sql, or a rollback has no migration;
-#   4. a migration added on this branch sorts before (or equal to) the latest migration on the branch it came from.
-#      "The branch it came from" is `git merge-base HEAD <base>`, with <base> = $NAMING_BASE_REF, else origin/main,
-#      else main. Migrations present at the merge base are old; every other file in supabase/migrations (committed
-#      on this branch or not yet committed) is new and must sort after the newest old one. Without git or a base
+#   4. a migration added on this branch sorts before (or equal to) the latest migration on the branch it came from,
+#      or a pgTAP file added on this branch uses a number not greater than every number there. "The branch it came
+#      from" is `git merge-base HEAD <base>`, with <base> = $NAMING_BASE_REF, else origin/main, else main. Files
+#      present at the merge base are old; every other file (committed on this branch or not yet committed) is new.
+#      So two PRs that both add 36_ pass alone, and the second fails once it merges main in. Without git or a base
 #      ref (for example a shallow CI checkout), this part is skipped with a printed reason; 1-3 still run.
-# Why the merge base and not "today": versions are a sequence written as future dates (see the README, "Adding a
-# migration"), so `supabase migration new` (today's timestamp) would sort before existing ones and is exactly what
-# check 4 catches. Comparing against the merge base needs no list kept by hand.
+# Why the merge base and not "today": migration versions run ahead of today's date (see the README, "Adding a
+# migration or a test"), so `supabase migration new` (today's timestamp) would sort before existing ones and is
+# exactly what check 4 catches. Comparing against the merge base needs no list kept by hand.
 set -euo pipefail
+# Byte order for every sort and string comparison, whatever the machine's locale.
+export LC_ALL=C
 
 cd "$(dirname "$0")/.."
 
@@ -61,7 +64,7 @@ for down in supabase/rollbacks/*.down.sql; do
   [ -f "supabase/migrations/${name}.sql" ] || fail "rollback ${down} has no migration supabase/migrations/${name}.sql"
 done
 
-# 4. New migrations sort after the newest migration at the merge base.
+# 4. New migrations and new pgTAP files come after everything at the merge base.
 base_ref=""
 for ref in ${NAMING_BASE_REF:-} origin/main main; do
   if git rev-parse --verify --quiet "${ref}^{commit}" >/dev/null 2>&1; then
@@ -71,13 +74,17 @@ for ref in ${NAMING_BASE_REF:-} origin/main main; do
 done
 merge_base=""
 [ -n "$base_ref" ] && merge_base="$(git merge-base HEAD "$base_ref" 2>/dev/null || true)"
+
+# Bare file names in a folder of this app at the merge base. <commit>:<path> is from the repo root (show-prefix is
+# apps/backend/), and --full-tree stops ls-tree from also filtering by the current directory.
+names_at_base() {
+  git ls-tree --full-tree --name-only "${merge_base}:$(git rev-parse --show-prefix)$1" 2>/dev/null | sort || true
+}
+
 if [ -z "$merge_base" ]; then
-  echo "@tothe100/backend: naming: SKIPPED the 'new migration sorts last' part: no git merge base with origin/main or main"
+  echo "@tothe100/backend: naming: SKIPPED the 'new files come last' part: no git merge base with origin/main or main"
 else
-  # <commit>:<path> lists bare file names; the path is from the repo root (show-prefix is apps/backend/), and
-  # --full-tree stops ls-tree from also filtering by the current directory.
-  old="$(git ls-tree --full-tree --name-only "${merge_base}:$(git rev-parse --show-prefix)supabase/migrations" 2>/dev/null \
-    | grep -E '\.sql$' | sort || true)"
+  old="$(names_at_base supabase/migrations | grep -E '\.sql$' || true)"
   latest_old="$(printf '%s\n' "$old" | tail -1)"
   if [ -z "$latest_old" ]; then
     fail "found no migrations at the merge base ${merge_base} with ${base_ref}; the 'sorts last' check could not run"
@@ -87,6 +94,22 @@ else
       printf '%s\n' "$old" | grep -qxF "$name" && continue
       if [[ ! "$name" > "$latest_old" ]]; then
         fail "new migration ${name} sorts before ${latest_old}, the latest at the merge base with ${base_ref}; use a version after it (README, \"Adding a migration or a test\")"
+      fi
+    done
+  fi
+
+  old_tests="$(names_at_base supabase/tests | grep -E '^[0-9][0-9]_.*\.test\.sql$' || true)"
+  highest_old="$(printf '%s\n' "$old_tests" | cut -c1-2 | tail -1)"
+  if [ -z "$highest_old" ]; then
+    fail "found no pgTAP files at the merge base ${merge_base} with ${base_ref}; the 'next number' check could not run"
+  else
+    for test_file in supabase/tests/*.test.sql; do
+      name="$(basename "$test_file")"
+      printf '%s\n' "$old_tests" | grep -qxF "$name" && continue
+      prefix="${name:0:2}"
+      [[ "$prefix" =~ ^[0-9][0-9]$ ]] || continue # reported by check 1
+      if [[ ! "$prefix" > "$highest_old" ]]; then
+        fail "new pgTAP file ${name} uses ${prefix}_, but ${highest_old}_ is already the highest at the merge base with ${base_ref}; use a number after it"
       fi
     done
   fi

@@ -2,7 +2,7 @@
 -- sync_pull holds a row back until it is older than the settle window. That is only safe while
 -- every app write ends sooner, so the authenticated role's statement timeout is pinned here, in
 -- version control, instead of relying on the Supabase default (a pgTAP guard in
--- 34_sync_round_two checks timeout + 2 s <= window). Service-role writers to synced tables (the
+-- 08_sync_round_two checks timeout + 2 s <= window). Service-role writers to synced tables (the
 -- invite edge function, scheduled jobs) keep each transaction under 5 seconds: one statement per
 -- transaction, or `set local statement_timeout = '5s'` first (docs/process/pr-checklist.md).
 -- Rollback: supabase/rollbacks/20261202100100_settle_window_and_timeout.down.sql

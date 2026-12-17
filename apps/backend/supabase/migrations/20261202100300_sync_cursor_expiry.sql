@@ -1,6 +1,6 @@
 -- Old pull cursors (architecture 5.3.2, decision 4): sync_pull answers cursor_expired for a
 -- cursor older than the tombstone purge can guarantee, and the phone re-pulls that table.
--- Both limits live here, next to each other; a guard test (34_sync_round_two) checks that the
+-- Both limits live here, next to each other; a guard test (08_sync_round_two) checks that the
 -- cursor limit is shorter than the purge.
 -- Rollback: supabase/rollbacks/20261202100300_sync_cursor_expiry.down.sql
 
