@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.2 |
-| Last updated | 12 December 2026 (7.2, with the diagram and sections 3, 4, 15 and 16: the app never records or sends audio; cloud speech fallback not built, out of scope for Version 1). 10 December 2026, RF-97 (section 12 CI: new "Edge function tests" job with a pinned Deno). 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
+| Status | Draft 0.3 |
+| Last updated | 17 December 2026, RF-73 (section 3: built and planned packages; 5.1: the 17 phone tables, planned rows marked; 5.2; new 5.3.10: every migration is forward-only, with server rollback files; 7.1 and 7.2: the item schema as built, no standard-drink estimate, no MET or sleep from the model). 12 December 2026 (7.2, with the diagram and sections 3, 4, 15 and 16: the app never records or sends audio; cloud speech fallback not built, out of scope for Version 1). 10 December 2026, RF-97 (section 12 CI: new "Edge function tests" job with a pinned Deno). 6 December 2026, RF-13 follow-up (7.5 brought up to date with the built package: Russian list, what the app imports, the native-review condition and the gate signature). 4 December 2026, round 26 (self-harm check for Azerbaijani and Japanese, and its package 7.5). 4 December 2026 (sign-out copy questions answered 5.3.3). 2 December 2026 (deletion receipt in the app 5.4.2; vaper quit-plan scoring 6.2, built; quit-plan storage, finished plans and the anniversary end 6.3). 1 December 2026 (account-delete retry after the token expires 5.4.1; Node pin 13.1; consent release checks 13.2; health-consent version proposal 13.3). 30 November 2026 (sign-out and account switch 5.3.3; weekly review data decisions 5.3.4) |
 | Related | [PRD](../product/prd.md), [scoring spec](../scoring/scoring-spec.md), [compliance](../compliance/compliance.md), [tech-lead review](../research/expert-reviews/tech-lead.md) |
 
 ## 1. Goals and constraints
@@ -50,7 +50,7 @@ A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `ap
 
 **Version 1 (T-RS3, 3.2):** the `feature-*` packages in the tree below are not built for Version 1. Features live as folders in `apps/mobile/src/features/`.
 
-Built so far: `apps/mobile`, `apps/backend`, `apps/e2e` (first Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/core-health-numbers`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge and outbox only) and `tools/ai-eval`. Everything else in the tree below is planned.
+Built so far (checked against `main`, 17 Dec 2026, RF-73): `apps/mobile`, `apps/backend`, `apps/e2e` (first Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/core-health-numbers`, `packages/core-ai-extraction`, `packages/core-self-harm-check`, `packages/platform-auth`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge, outbox, and the push/pull client with its Supabase transport), `packages/platform-notifications` and `tools/ai-eval`. Every entry marked *(planned)* in the tree below does not exist yet.
 
 ```
 apps/
@@ -59,31 +59,33 @@ apps/
   e2e/                     Maestro end-to-end flows
 tools/
   ai-eval/                 AI evaluation harness (gold sets, metrics, cost); not shipped in the app
-  self-harm-collisions/    Development-time collision check of the self-harm lists against word lists (7.5); not shipped
+  self-harm-collisions/    (planned) Development-time collision check of the self-harm lists against word lists (7.5); not shipped. The package exports `selfHarmRowsForReview` for it
 packages/
   core-scoring/            Score engine + versioned config (pure TypeScript)
-  core-types/              Shared domain types (pillars, inputs, records)
-  core-content/            Actions, crisis lines, food and drink catalogues per language
+  core-types/              (planned) Shared domain types (pillars, inputs, records)
+  core-content/            (planned) Actions, crisis lines, food and drink catalogues per language
   core-i18n/               Translations and formatting helpers
   core-health-numbers/     Health number units, conversions, entry checks and default units (5.3.7)
+  core-ai-extraction/      AI extraction contract: taxonomy, prompts, strict output schemas, vendor adapters (7); shared by `ai-extract` and `tools/ai-eval`
   core-self-harm-check/    On-phone self-harm phrase check and its per-language lists (7.5)
+  platform-auth/           Supabase Auth sign-in and the backend client for Auth, sync RPCs and edge function calls (8)
   platform-health/         HealthKit and Health Connect adapters
   platform-storage/        Encrypted SQLite, migrations, repositories
-  platform-sync/           Sync record types, merge rules (delete wins), outbox; later the push/pull client
-  platform-notifications/  Local scheduling and the 1-a-day budget
-  platform-capture/        Camera, on-device OCR (no speech: voice is the keyboard's dictation)
-  platform-ui/             React Native UI kit (cards, chips, steppers, score ring)
-  feature-onboarding/
-  feature-check-in/
-  feature-capture/         Snap or say flow and confirm sheet
-  feature-home/
-  feature-pillars/         Pillar detail, How your score works, Areas to add
-  feature-weekly-review/
-  feature-progress/
-  feature-family/
-  feature-quit/
-  feature-paywall/
-  feature-settings/        Me tab, privacy, consents, export and deletion, Need help
+  platform-sync/           Sync record types, merge rules (delete wins), outbox, push/pull client and Supabase transport
+  platform-notifications/  Local reminder scheduling and the 1-a-day budget
+  platform-capture/        (planned) Camera, on-device OCR (no speech: voice is the keyboard's dictation)
+  platform-ui/             (planned) React Native UI kit (cards, chips, steppers, score ring)
+  feature-onboarding/      (planned, after launch: 3.2)
+  feature-check-in/        (planned, after launch)
+  feature-capture/         (planned, after launch) Snap or say flow and confirm sheet
+  feature-home/            (planned, after launch)
+  feature-pillars/         (planned, after launch) Pillar detail, How your score works, Areas to add
+  feature-weekly-review/   (planned, after launch)
+  feature-progress/        (planned, after launch)
+  feature-family/          (planned, after launch)
+  feature-quit/            (planned, after launch)
+  feature-paywall/         (planned, after launch)
+  feature-settings/        (planned, after launch) Me tab, privacy, consents, export and deletion, Need help
 docs/                      Product, scoring, design, compliance, architecture, research
 ```
 
@@ -158,25 +160,31 @@ Version 1 targets phones and wearables that record steps into Apple Health or He
 
 ### 5.1 On-device tables (encrypted SQLite)
 
+Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 16, the same list as `allTables` in `packages/platform-storage/src/runMigrations.test.ts`. Rows marked **Planned** have a server table but no phone table yet; each needs a phone migration, a sync mode and its place in the table lists before anything writes to it.
+
 | Table | Contents |
 |---|---|
 | `profile` | Birth year, sex, height, wheelchair, typical day, region, language, hide-weight flag |
 | `consents` | Purpose, version, granted/withdrawn, timestamp; for health rows the language of the text shown (13.4) |
 | `user_settings` | The consent market (`eu`, `uk`, `us`, `jp`, `az`, `ww`), set once by the user, never from location (13.4) |
-| `health_daily` | Per day, from Apple Health or Health Connect only: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
+| `health_daily` | **Planned (no phone table).** Per day, from Apple Health or Health Connect only: steps, active minutes, sleep start/end, weight, VO2 max, mindful minutes (no stand data: sitting and TV are weekly answers for everyone, see scoring spec 6.1) |
 | `checkins` | Per day: the user's own answers: mood, mood tags, drinks, smoke-free answer, rested face, and the food answers (`good_groups`, `limit_answer`, `limit_groups`); the done time (synced, 5.3.4 decision 9) |
-| `food_days` | Per day: food groups from confirmed AI meal logs (photo, voice). When the day also has a check-in food answer, scoring uses the check-in answer (team decision, Kataoka, 29 Nov 2026; [snap-confirm 14](../design/snap-confirm.md#14-team-decisions)) |
-| `activities` | Logged activities with MET and minutes |
+| `food_days` | Per day: food groups from confirmed AI meal logs (photo, voice), grams of alcohol computed on the phone, log count. When the day also has a check-in food answer, scoring uses the check-in answer (team decision, Kataoka, 29 Nov 2026; [snap-confirm 14](../design/snap-confirm.md#14-team-decisions)) |
+| `activities` | **Planned (no phone table).** Logged activities with minutes; MET values live in code, never from the AI (7.2) |
 | `health_numbers` | Type, value and second value (diastolic) as entered, unit, measured date, target-range answer, source (`manual` or `lab_photo`), saved at (5.3.7) |
 | `health_number_settings` | One row: "Leave blood sugar out of my score" with its date (no reason), remembered unit per number (5.3.7) |
 | `weekly_answers` | Week, social days, call share, strength days, sitting, TV, cigarettes, completed at (5.3.4) |
 | `periodic_answers` | WHO-5, purpose, close people, groups, waist, typed weight (5.3.4 decision 4), with dates |
-| `tobacco` | The current tobacco answer and the quit plan: status (`never`, `former`, `current`, `quitting`), quit date, products, smoking at home, answered on (6.3). Not built yet; until it is, the answer lives in `onboarding_state` |
-| `extras` | Day, extra type (non-food Extras only) |
+| `tobacco` | The current tobacco answer and the quit plan: status (`never`, `former`, `current`, `quitting`), quit date, products, smoking at home, answered on, how long ago a former smoker stopped (6.3). Built: phone migrations 11 and 12 |
+| `extras` | **Planned (no phone table).** Day, extra type (non-food Extras only) |
 | `focus` | Week, pillar, action, counts from (mid-week change), dismissed pillars; progress days is deprecated (5.3.6) |
 | `focus_days` | One row per counted focus day: week, day, action, source (tap or automatic), marked on (5.3.6) |
-| `score_snapshots` | Day, score, measured count, config version, per-pillar fractions |
-| `events` | Pseudonymous product events (neutral names) |
+| `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; the writer is RF-23 PR C |
+| `events` | **Planned (no phone table).** Pseudonymous product events (neutral names) |
+| `onboarding_state` | One row: current step, answers so far, completed at. Local only |
+| `weekly_review_state` | Key and value for the weekly review screens (5.3.4). Local only |
+| `sync_outbox` | Changes waiting to push: table, record, sequence, rejections, parked (5.3.2) |
+| `sync_state` | Key and value: pull cursors, full-pull marks, the bound account (5.3.3) |
 
 Raw Health samples are not copied into the database; the app stores only daily totals it needs.
 
@@ -184,7 +192,7 @@ Raw Health samples are not copied into the database; the app stores only daily t
 
 | Synced | Not synced |
 |---|---|
-| Profile, consents, the market setting (`user_settings`), check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, score snapshots, buddy relationships and sharing settings, subscription status | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
+| Profile, consents, the market setting (`user_settings`), check-ins, food days, activities, health numbers, weekly and periodic answers, tobacco status, extras, focus, focus days, score snapshots, buddy relationships and sharing settings, subscription status. Activities, extras and Health day totals (`health_daily`) have server tables but no phone table yet (5.1), so nothing syncs them today | Raw Health samples, photos, audio, OCR text, transcripts (only the confirmed result is kept), app-lock settings |
 
 ### 5.3 Sync model
 - Every record has `id` (UUID), `user_id`, `updated_at`, `deleted` and `device_id`.
@@ -586,7 +594,7 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 
 ### 5.3.8 Answers: rolling back phone migration 13, and reminder cancels per sync (5 Dec 2026, Hirao)
 
-**(1) Rollback for phone migration 13 (`create_focus_days`). Decision: forward-only. If we must undo it, we ship a new migration that removes it; we never ship an older app.** `runMigrations` refuses a database newer than the app (`databaseNewerThanApp`), and the stores don't downgrade an installed app, so a down migration on the phone could never run.
+**(1) Rollback for phone migration 13 (`create_focus_days`). Decision: forward-only** (now the general rule for every phone and server migration: 5.3.10)**. If we must undo it, we ship a new migration that removes it; we never ship an older app.** `runMigrations` refuses a database newer than the app (`databaseNewerThanApp`), and the stores don't downgrade an installed app, so a down migration on the phone could never run.
 - The undo migration, written only if needed: drop `focus_days` and its two triggers, delete its outbox entries and its `cursor.focus_days` and `fullPull.focus_days` keys. Leave `focus.counts_from` in place: it is nullable and nothing reads it after the undo, and dropping a column with a CHECK means a table rebuild for no gain.
 - Order: the phone undo ships first, then the server rollback (`20261216100000_focus_days.down.sql`). The other way round, phones keep pushing `focus_days` to a table with no sync mode and the outbox sticks.
 - Trade-off: the counted days on the phone are lost; the server's copies go with its rollback. Before launch that is dev data only.
@@ -624,6 +632,15 @@ revoke create on schema public from sync_writer;
 - **Do not "fix" the error** by making `postgres` a superuser-like owner again or by turning INHERIT on permanently. The point of INHERIT FALSE is that a migration or a service-role session cannot pick up `sync_writer`'s write grants by accident.
 - **Other functions that write synced tables** (`erase_my_health_data`, `delete_user_data`, the account-deletion functions) keep their current owners. They are called as `service_role` or are `security definer` as `postgres`, and RF-15 did not change them.
 - **pgTAP guards:** `05_sync_push_pull` checks that `sync_push` is security definer and owned by `sync_writer`. `24_writes_through_sync_only` checks that `authenticated` has no write grant on any registered table. A replacement that forgets the role fails CI at migration time; one that changes the owner fails 05.
+
+### 5.3.10 Migrations are forward-only, on the phone and on the server (17 Dec 2026, Hirao; RF-73)
+
+This generalises 5.3.8 (1), which was written for phone migration 13 only. It applies to every migration from now on, phone migration 14 onwards included.
+
+- **Phone (`packages/platform-storage/src/consts/migrations.ts`).** No down migrations. `runMigrations` refuses a database newer than the app (`databaseNewerThanApp`) and the stores don't downgrade an installed app, so a down step could never run. To undo a phone migration, ship a **new, higher-numbered migration** that removes or reverses it, with a test that the schema after the original plus the undo matches the schema before the original (apart from anything deliberately left in place, as `focus.counts_from` in 5.3.8). Never edit or renumber a migration that has shipped in a build.
+- **Server (`apps/backend/supabase/migrations/`).** Also forward-only in normal operation: a fix is a new migration. Every migration still has its rollback, `supabase/rollbacks/<migration>.down.sql`, for an emergency undo by hand (the RF-15 rehearsal in 13.5 step 8, and #364's `20261230100000_account_deletion_retry_no_gateway_key.down.sql`, are the pattern). `apps/backend/scripts/test.sh` fails when a rollback is missing, and CI's "Database tests" checks that each rollback undoes its migration (section 12). A new server migration takes the next name after the last one in the folder (the names are a sequence written as dates, one day apart); `supabase migration new` would stamp today's date and sort before existing migrations (H-12).
+- **Order when a change touches both.** Undo on the phone first, then the server rollback, so phones never push to a table that has lost its sync mode (5.3.8 (1)).
+- **Trade-off.** Data the undone migration held is lost on the phone; after launch that is real users' data, so a phone undo needs the same review as a new feature migration.
 
 ### 5.4 Account deletion, health-data deletion and export
 - Export: the app builds a JSON file from the local database; when signed in, the `export-data` edge function adds the server's copy as a second section. The app shares the file and deletes it afterwards.
@@ -1052,14 +1069,14 @@ The app's `tobaccoFor` (`checkInScore.ts`) picks one of three `core-scoring` cal
 
 ### 7.1 Food photos
 1. Phone resizes the photo, strips metadata, sends it over TLS to the `ai-extract` edge function with the user's session token.
-2. The function checks consent and the daily quota (3 for free users), then calls the AI vendor with a fixed prompt and a strict JSON schema: food groups, limit groups, drinks (with standard-drink estimate), confidence.
+2. The function checks consent and the daily quota (3 for free users), then calls the AI vendor with a fixed prompt and a strict JSON schema (`packages/core-ai-extraction/src/items.ts`): image kind, and per item a section (`food` or `drink`), a short name, good and limit groups, a drink detail (kind, volume per container, count, and strength only when printed and only for kinds whose strength varies) and a confidence. The model never computes alcohol amounts (the prompt says so): the phone computes grams of alcohol from the fixed table (snap-confirm 5.3).
 3. The response is validated (schema plus allowed values). Anything else is rejected with a friendly error.
 4. The image is held only in memory and never written to storage. The vendor must offer EU processing and zero data retention.
 5. The phone shows the confirm sheet; only the confirmed result is saved.
 
 ### 7.2 Voice
 1. The person types or uses the phone keyboard's dictation. The app never records or sends audio (the keyboard's dictation may use its maker's servers (Apple, Google or another keyboard maker); that is outside the app). An EU cloud speech-to-text fallback is not built and out of scope for Version 1; building it needs a new safety review ([SF1](../compliance/self-harm-sheet-rulings-2026-12-04.md)) and counsel sign-off.
-2. The transcript (text only) goes to `ai-extract` with a schema for food groups, drinks, activities (with MET), social moments and sleep times.
+2. The transcript (text only) goes to `ai-extract` with the same item schema as 7.1, plus two more sections: `activity` (kind and minutes; MET values live in code, never from the model) and `people` (time with people, by kind). There are no sleep or time fields: sleep comes from Apple Health or Health Connect, and `input.ts` refuses Health samples, sleep and notes in the input.
 3. No emotion or mood fields exist in the schema.
 
 ### 7.3 Lab reports
