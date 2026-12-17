@@ -160,6 +160,6 @@ market row exists and refuses health tables until a grant (`syncClient.test.ts`,
 | 4 | Cursor older than 29 days: `cursorExpired`, full re-pull, tombstone what was not returned (pending inserts excepted), resumable | `20261202100300_sync_cursor_expiry.sql`, `pullTable` and `reconcile` in `syncClient.ts` |
 | 5 | Parked after 3 server rejections (10 for `unanswered`); network failures not counted; rejected `events` removed at once; `unparkAll` after an app update | `memoryOutbox.ts`, `handleRejections` in `syncClient.ts`, `consts/rejectionLimits.ts` |
 | 6 | Buddy links pulled only by their owner (deliberate) | comment in `sync_pull`, Pull section above |
-| 7 | `authenticated` statement timeout pinned at 8 s; settle window in `sync_settle_window()`; guard that timeout + 2 s <= window | `20261202100100_settle_window_and_timeout.sql`, guard in `08_sync_round_two`, PR checklist L |
+| 7 | `authenticated` statement timeout pinned at 8 s; settle window in `sync_settle_window()`; guard that timeout + 2 s <= window | `20261202100100_settle_window_and_timeout.sql`, guard in `34_sync_round_two`, PR checklist L |
 
 The settle window, cursor limit and natural keys are `public` functions, not `private` as first written in 5.3.2: `sync_push` and `sync_pull` run as the caller, and app users have no usage on the `private` schema. `private.tombstone_retention()` stays private (the purge job runs as the service role).

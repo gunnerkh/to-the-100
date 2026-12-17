@@ -217,7 +217,7 @@ select is((select result -> 'rejected' from pushes where name = 'same_day_after_
   'a new check-in for a day that only has a tombstone is accepted');
 
 -- A second live record for the same day is adopted into the live row (architecture 5.3.2,
--- decision 1; more cases in 08_sync_round_two).
+-- decision 1; more cases in 34_sync_round_two).
 insert into pushes values ('natural_key', public.sync_push('checkins', $$[{"op": "insert", "record": {
   "id": "a0000000-0000-0000-0000-000000000009", "day": "2026-11-02", "mood": 3}}]$$));
 select is(
