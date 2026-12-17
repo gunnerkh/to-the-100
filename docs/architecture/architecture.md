@@ -322,7 +322,7 @@ Changes for Gunduz (about 0.5 day):
 - Rule for service-role writers to synced tables (`invite`, scheduled jobs): one statement per transaction, or `set local statement_timeout = '5s'` at the start. Add it to the backend part of `docs/process/pr-checklist.md`.
 - Account deletion and the purge are `DELETE`s, which pull does not report, so the window does not affect them.
 
-**Implementation status (1 Dec 2026, Hirao, branch `sync-followups`):** all seven are coded and tested (migrations `20261202100000` to `20261202100300` with rollbacks, pgTAP in `01_schema_guards` and `08_sync_round_two`, `platform-sync` tests). One change from the text above: `sync_settle_window()`, `sync_cursor_max_age()` and `sync_natural_key()` are in `public`, not `private`. `sync_push` and `sync_pull` run as the caller, and app users have no usage on the `private` schema, so a call from them to a `private` function fails. They are immutable, read-only and executable by `authenticated` only. `private.tombstone_retention()` stays private: only the purge job (service role) reads it. Still open: the Supabase transport must map `rekeyed` and `cursor_expired`, the app must record `sync_change_parked` and call `unparkAll()` after an app update, and the purge job is not built (see the `platform-sync` README).
+**Implementation status (1 Dec 2026, Hirao, branch `sync-followups`):** all seven are coded and tested (migrations `20261202100000` to `20261202100300` with rollbacks, pgTAP in `01_schema_guards` and `34_sync_round_two`, `platform-sync` tests). One change from the text above: `sync_settle_window()`, `sync_cursor_max_age()` and `sync_natural_key()` are in `public`, not `private`. `sync_push` and `sync_pull` run as the caller, and app users have no usage on the `private` schema, so a call from them to a `private` function fails. They are immutable, read-only and executable by `authenticated` only. `private.tombstone_retention()` stays private: only the purge job (service role) reads it. Still open: the Supabase transport must map `rekeyed` and `cursor_expired`, the app must record `sync_change_parked` and call `unparkAll()` after an app update, and the purge job is not built (see the `platform-sync` README).
 
 ### 5.3.3 Sign-out and account switch on one phone (30 Nov 2026, Hirao)
 
@@ -590,7 +590,7 @@ Built on Dr. Fatima's [health numbers ruling](../compliance/health-numbers-rulin
 **Tasks (round 27):**
 - Gunduz, about 1.5 days: `healthNumbersRepository` and `healthNumberSettingsRepository` in `platform-storage` (each write queued in the outbox in the same transaction), the wire records in `platform-sync`, the pulls in `createAppSync`. Renumber the phone migration to 14 if `create_focus_days` merges first.
 - Sulaman, about 3 days: the entry screens and the lab confirm cards on `validateHealthReading`, the confirm sheet with `confirm.lines`, the leave-out switch, default units from `defaultUnitsByMarket`.
-- Malik, about 0.5 day: pgTAP `22_health_numbers_entry` in CI; the export and delete check of ruling 6 on two phones.
+- Malik, about 0.5 day: pgTAP `35_health_numbers_entry` in CI; the export and delete check of ruling 6 on two phones.
 
 ### 5.3.8 Answers: rolling back phone migration 13, and reminder cancels per sync (5 Dec 2026, Hirao)
 
