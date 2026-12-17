@@ -1101,7 +1101,7 @@ Answers Seima's Q8 and AQ10-AQ11 ([AZ/JA draft, section 1](../localisation/self-
 
 | Path | Lists | Unit of matching |
 |---|---|---|
-| Latin | English, Azerbaijani, Russian (Cyrillic letters kept as letters, Dr. Fatima's RU draft 2.1), and the Japanese romaji rows (JM90-JM91 move into the Latin rows) | Whole tokens in a row; a token ending in `*` matches by prefix (3) |
+| Latin | English, Azerbaijani, Russian (Cyrillic letters kept as letters, Dr. Fatima's RU draft 2.1), and the Japanese romaji rows (JM110-JM111, `shinitai` and `kietai`, move into the Latin rows; RF-63, 17 Dec 2026) | Whole tokens in a row; a token ending in `*` matches by prefix (3) |
 | Japanese | Japanese | Substring inside one unbroken stretch (4) |
 
 #### 2. Latin path: the clean-up
