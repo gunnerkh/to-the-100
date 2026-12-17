@@ -48,6 +48,9 @@ export const typography = {
 // 200% system text size (design README, section 5).
 export const maxFontSizeMultiplier = 2
 
+// Bottom tab labels grow only up to 1.2x (about 17 pt); design README, section 5 exception (RF-109).
+export const tabLabelMaxFontSizeMultiplier = 1.2
+
 // Design README: every tap target is at least 48 pt; the primary button is 52 pt tall.
 export const minTapTarget = 48
 

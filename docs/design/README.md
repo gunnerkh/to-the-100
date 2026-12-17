@@ -90,6 +90,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Body text 17-18 pt; secondary text at least 15 pt; nothing below 13 pt.
 - Tap targets at least 48 x 48 pt, with 8 pt between targets.
 - Support system text size up to 200%: layouts reflow, nothing truncates important information, "Start check-in" stays on Home's first screen.
+- Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt), stay on one line and are never cut; the full label is always read by screen readers and shown in the iOS long-press large-content viewer.
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
 - Screen readers: every control labelled; the score reads "To-the-100 score 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
