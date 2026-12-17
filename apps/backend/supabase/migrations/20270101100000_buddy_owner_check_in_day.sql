@@ -6,7 +6,8 @@
 --
 -- The server stores no time zone for the owner, and this adds none. It uses the day values the owner's phone already
 -- wrote: if the owner has a live row for the day after the server's date in one of the items this buddy is shown
--- (score_snapshots, health_daily, checkins, focus_days; each only when that item's switch and consent are on), the 7
+-- (score_snapshots, health_daily, checkins, focus_days; each only when that item's switch and consent are on, and focus
+-- days only for a focus area a buddy may see, RF-82), the 7
 -- days end on that day; otherwise they end on the server's date, as before. No zone (UTC-12 to UTC+14, minus the 04:00
 -- boundary) has a check-in day more than one day after the UTC date, so a row further ahead (a phone with a wrong
 -- clock) never moves the window (the same + 1 as health_numbers.measured_on, 20261217100000). health_daily.day is the
@@ -62,8 +63,13 @@ as $$
            where h.user_id = l.owner_id and h.day = current_date + 1 and not h.deleted))
         or (l.checkin_on and exists (select 1 from public.checkins c
            where c.user_id = l.owner_id and c.day = current_date + 1 and not c.deleted))
+        -- A focus day counts only for a focus a buddy may see: the same area rule as the output column below (RF-82),
+        -- so a Smoke-free or Alcohol day never moves the window.
         or (l.focus_on and exists (select 1 from public.focus_days fd
-           where fd.user_id = l.owner_id and fd.day = current_date + 1 and not fd.deleted))
+           where fd.user_id = l.owner_id and fd.day = current_date + 1 and not fd.deleted
+             and exists (select 1 from public.focus f
+               where f.user_id = fd.user_id and f.week_start = fd.week_start and f.action = fd.action
+                 and not f.deleted and f.pillar not in ('smokeFree', 'alcohol'))))
       then current_date + 1 else current_date end as today
     from links l
   )
