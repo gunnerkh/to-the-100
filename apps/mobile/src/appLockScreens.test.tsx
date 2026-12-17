@@ -217,6 +217,19 @@ describe('Me → Privacy and data: the app lock row', () => {
     expect(fake.secure.has(appLockSettingKey)).toBe(false)
   })
 
+  it('a setting that could not be stored: stays off and says "That wasn\'t saved. Try again." (RF-60)', async () => {
+    const fake = createFakeAppLock()
+    fake.services.store.setItem = async () => {
+      throw new Error('keychain locked')
+    }
+    await renderRow(fake)
+    await screen.findByTestId('me.privacy.appLock.off')
+    await fireEvent.press(screen.getByTestId('me.privacy.appLock'))
+    expect(await screen.findByTestId('me.privacy.appLock.saveError')).toHaveTextContent(/That wasn't saved\. Try again\./)
+    expect(screen.getByTestId('me.privacy.appLock.off')).toBeTruthy()
+    expect(fake.secure.has(appLockSettingKey)).toBe(false)
+  })
+
   it('no screen lock on the phone: stays off and says to set one up', async () => {
     const fake = createFakeAppLock({ hasScreenLock: false })
     await renderRow(fake)
