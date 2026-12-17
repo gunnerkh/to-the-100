@@ -3,6 +3,7 @@ import {
   createBackendClient,
   createChunkedSessionStorage,
   createEdgeFunctionCaller,
+  createKeyOnlyEdgeFunctionCaller,
   expoSecureKeyValueStore,
   readBackendConfig,
   sessionAccessToken,
@@ -97,7 +98,7 @@ type AppBackend = {
   rpc: RpcCaller
   // Edge functions (`quota`, `ai-extract`) as the signed-in user.
   callFunction: EdgeFunctionCaller
-  // Edge functions with the anon key and no session: only `account-deletion-status` (architecture 5.4.2 section 3).
+  // Edge functions with the publishable key and no session: only `account-deletion-status` (architecture 5.4.2 section 3).
   anonCallFunction: EdgeFunctionCaller
   // supabase-js `refreshSession`, once, before a wipe on `not_found` (Dr. Fatima C2).
   refreshSession: RefreshSession
@@ -108,7 +109,7 @@ type AppBackend = {
 // The backend comes from build configuration (apps/mobile/.env.example). Without it the app works on the
 // phone only: sign-in answers "unavailable" and nothing syncs.
 // TODO(Gunduz): pick the regional project from the user's region once there is more than one (architecture 8).
-const backendConfig = readBackendConfig(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+const backendConfig = readBackendConfig(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
 
 let backend: AppBackend | null | undefined
 
@@ -123,7 +124,7 @@ export const appBackend = (): AppBackend | null => {
     auth: createAuthService(client.auth),
     rpc: (fn, args) => client.rpc(fn, args),
     callFunction: createEdgeFunctionCaller({ ...backendConfig, accessToken: sessionAccessToken(client.auth) }),
-    anonCallFunction: createEdgeFunctionCaller({ ...backendConfig, accessToken: async () => backendConfig.anonKey }),
+    anonCallFunction: createKeyOnlyEdgeFunctionCaller(backendConfig),
     refreshSession: createRefreshSession(client.auth),
     startAutoRefresh: () => void client.auth.startAutoRefresh(),
     stopAutoRefresh: () => void client.auth.stopAutoRefresh(),

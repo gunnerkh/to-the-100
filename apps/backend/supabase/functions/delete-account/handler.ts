@@ -21,8 +21,9 @@ import type { SessionLookup } from '../_shared/supabaseRest.ts'
  * sign-in that no longer works (Halimat's account-delete spec, section 3).
  *
  * Body `{"retryPending": true}`: finishes unfinished deletions. Allowed with the retry-only secret in the
- * `x-account-deletion-retry-secret` header (the hourly job; the Authorization header then holds a public gateway key,
- * for the gateway's JWT check), or with the service role key (an operator by hand). The retry-only secret is accepted
+ * `x-account-deletion-retry-secret` header (the hourly job, which sends no API key), or with the secret key (an
+ * operator by hand). The function has verify_jwt = false (RF-98), so these checks and the session lookup are the only
+ * gate. The retry-only secret is accepted
  * for that exact body and nothing else: any other body with it is 403, so it can never delete an account or act as a
  * user. It is never read from the query string and never logged.
  *

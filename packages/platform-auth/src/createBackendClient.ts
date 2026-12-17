@@ -5,8 +5,8 @@ import type { SessionStorage } from './types'
 export type BackendConfig = {
   /** The project URL for the user's region (architecture 8); never hard-coded in a package. */
   url: string
-  /** The public anon (publishable) key. Not a secret, but it comes from configuration, not code. */
-  anonKey: string
+  /** The project's publishable key (`sb_publishable_...`; RF-98). Not a secret, but it comes from configuration, not code. */
+  publishableKey: string
 }
 
 export type BackendClientOptions = BackendConfig & {
@@ -27,8 +27,8 @@ export const sessionStorageKey = 'tothe100.auth'
  * so every RPC carries the signed-in user's token and row-level security applies. Every request has a time
  * limit, so a backend that stops answering fails the request (sync retries it) instead of holding sync or sign-in.
  */
-export const createBackendClient = ({ url, anonKey, storage, autoRefreshToken = true, fetch: baseFetch, requestTimeout }: BackendClientOptions): SupabaseClient =>
-  createClient(url, anonKey, {
+export const createBackendClient = ({ url, publishableKey, storage, autoRefreshToken = true, fetch: baseFetch, requestTimeout }: BackendClientOptions): SupabaseClient =>
+  createClient(url, publishableKey, {
     global: {
       fetch: withRequestTimeout(baseFetch ?? ((input, init) => fetch(input, init)), {
         timeoutMs: requestTimeout?.timeoutMs ?? defaultRequestTimeoutMs,
@@ -50,5 +50,5 @@ export const createBackendClient = ({ url, anonKey, storage, autoRefreshToken = 
  * the "not ready" message and nothing syncs. One of the two missing is a configuration mistake and
  * is treated the same way.
  */
-export const readBackendConfig = (url: string | undefined, anonKey: string | undefined): BackendConfig | null =>
-  url && anonKey ? { url, anonKey } : null
+export const readBackendConfig = (url: string | undefined, publishableKey: string | undefined): BackendConfig | null =>
+  url && publishableKey ? { url, publishableKey } : null

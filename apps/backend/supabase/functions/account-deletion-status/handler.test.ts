@@ -157,7 +157,7 @@ Deno.test('the Supabase lookup calls account_deletion_receipt_found with the has
     requests.push({ url: String(input), body: JSON.parse(String(init?.body)) })
     return new Response(JSON.stringify(answer), { status })
   }
-  const env = { url: 'http://db.test', anonKey: 'anon', serviceRoleKey: 'service' }
+  const env = { url: 'http://db.test', publishableKey: 'anon', secretKey: 'service' }
   const hash = 'a1'.repeat(32)
   assertEquals(await supabaseDeletionReceiptLookup(env, fakeFetch(true)).found(hash), true)
   assertEquals(requests[0], { url: 'http://db.test/rest/v1/rpc/account_deletion_receipt_found', body: { p_hash: `\\x${hash}` } })

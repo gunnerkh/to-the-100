@@ -1,6 +1,6 @@
 import type { DeletionReceiptLookup } from '../account-deletion-status/handler.ts'
 import { type AccountDeletionStore, DeletionStepError } from '../delete-account/handler.ts'
-import type { SupabaseEnv } from './supabaseRest.ts'
+import { isLegacyJwtKey, keyHeaders, type SupabaseEnv } from './supabaseRest.ts'
 
 /**
  * Outside calls for delete-account: the account_deletion_* RPCs and the auth admin API (service role), RevenueCat and
@@ -8,11 +8,7 @@ import type { SupabaseEnv } from './supabaseRest.ts'
  * body: errors carry the HTTP status only.
  */
 
-const serviceHeaders = (env: SupabaseEnv): Record<string, string> => {
-  const headers: Record<string, string> = { apikey: env.serviceRoleKey, 'content-type': 'application/json' }
-  if (env.serviceRoleKey.split('.').length === 3) headers.authorization = `Bearer ${env.serviceRoleKey}`
-  return headers
-}
+const serviceHeaders = (env: SupabaseEnv): Record<string, string> => keyHeaders(env.secretKey, null)
 
 const rpc = async (env: SupabaseEnv, fetchImpl: typeof fetch, name: string, args: Record<string, unknown>): Promise<unknown> => {
   const response = await fetchImpl(`${env.url}/rest/v1/rpc/${name}`, {
@@ -79,9 +75,15 @@ export const constantTimeEqual = (given: string, expected: string): boolean => {
   return difference === 0
 }
 
-/** True when the request carries the service role key (an operator's manual call), compared in constant time. */
-export const isServiceRoleRequest = (env: SupabaseEnv) => (req: Request): boolean =>
-  constantTimeEqual(req.headers.get('authorization') ?? '', `Bearer ${env.serviceRoleKey}`)
+/**
+ * True when the request carries the secret key (an operator's manual retry), compared in constant time. A new
+ * `sb_secret_` key comes in `apikey` (it cannot be a Bearer token); a legacy service-role JWT in Authorization, while a
+ * project still has one. delete-account has verify_jwt = false (RF-98), so nothing else checks this before the handler.
+ */
+export const isSecretKeyRequest = (env: SupabaseEnv) => (req: Request): boolean => {
+  if (isLegacyJwtKey(env.secretKey)) return constantTimeEqual(req.headers.get('authorization') ?? '', `Bearer ${env.secretKey}`)
+  return constantTimeEqual(req.headers.get('apikey') ?? '', env.secretKey)
+}
 
 /** The header the hourly job sends its retry-only secret in. Never a query parameter: URLs end up in logs. */
 export const retrySecretHeader = 'x-account-deletion-retry-secret'

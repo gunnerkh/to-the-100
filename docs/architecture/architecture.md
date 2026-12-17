@@ -1288,7 +1288,7 @@ The hourly account-deletion retry (5.4.1; RF-19, #248 and #262) calls `delete-ac
 |---|---|
 | Risk | pg_net keeps each request, headers included, in `net.http_request_queue` until its worker sends it (normally within a second). Any database role can read that queue. |
 | Why we cannot close it | pg_net's install script grants all on its tables to PUBLIC, and Supabase grants execute on `net.http_post` to `anon` and `authenticated`. Both are owned by `supabase_admin`, so our migrations (run as `postgres`) cannot revoke them. |
-| What is in the queue | Only the public gateway key (the legacy anon JWT by default) and the retry-only secret from #262. That secret can only start the retry that runs every hour anyway. No personal data and no service-role key. |
+| What is in the queue | Only the retry-only secret from #262. Since RF-98 (17 Dec 2026) no gateway key: `delete-account` has `verify_jwt = false` and authorizes every call in code (migration `20261230100000`). That secret can only start the retry that runs every hour anyway. No personal data and no service-role key. |
 | Conditions (Dr. Fatima, #262) | (a) Every hosted project exposes only `public` and `graphql_public` in the Data API. (b) No direct database login or connection string for any outside tool, or for any person outside the core team. |
 | Rules for every PR | Never put another key in a pg_net request. Never put personal data (user ids, emails, health or account data) in a pg_net request URL, header or body. Never expose the `net` schema. Never add a view or function over it. (PR checklist, section L.) |
 | Detection | pgTAP 28 has KNOWN GAP assertions that fail if Supabase closes the gap. Then we flip them and review this entry. |

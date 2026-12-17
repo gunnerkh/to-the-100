@@ -19,10 +19,11 @@ value() {
 }
 
 export SYNC_TEST_SUPABASE_URL="$(value API_URL)"
-export SYNC_TEST_ANON_KEY="$(value ANON_KEY)"
-export SYNC_TEST_SERVICE_ROLE_KEY="$(value SERVICE_ROLE_KEY)"
+# The new API keys (RF-98): publishable (RLS applies) and secret (bypasses RLS). Never the legacy JWT keys.
+export SYNC_TEST_PUBLISHABLE_KEY="$(value PUBLISHABLE_KEY)"
+export SYNC_TEST_SECRET_KEY="$(value SECRET_KEY)"
 
-if [ -z "$SYNC_TEST_SUPABASE_URL" ] || [ -z "$SYNC_TEST_ANON_KEY" ] || [ -z "$SYNC_TEST_SERVICE_ROLE_KEY" ]; then
+if [ -z "$SYNC_TEST_SUPABASE_URL" ] || [ -z "$SYNC_TEST_PUBLISHABLE_KEY" ] || [ -z "$SYNC_TEST_SECRET_KEY" ]; then
   echo "Could not read the API URL and keys from 'supabase status'. Is the full stack running (supabase start)?"
   exit 1
 fi

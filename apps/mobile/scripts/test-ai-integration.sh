@@ -21,10 +21,11 @@ value() {
 }
 
 export AI_TEST_SUPABASE_URL="$(value API_URL)"
-export AI_TEST_ANON_KEY="$(value ANON_KEY)"
-export AI_TEST_SERVICE_ROLE_KEY="$(value SERVICE_ROLE_KEY)"
+# The new API keys (RF-98): publishable (RLS applies) and secret (bypasses RLS). Never the legacy JWT keys.
+export AI_TEST_PUBLISHABLE_KEY="$(value PUBLISHABLE_KEY)"
+export AI_TEST_SECRET_KEY="$(value SECRET_KEY)"
 
-if [ -z "$AI_TEST_SUPABASE_URL" ] || [ -z "$AI_TEST_ANON_KEY" ] || [ -z "$AI_TEST_SERVICE_ROLE_KEY" ]; then
+if [ -z "$AI_TEST_SUPABASE_URL" ] || [ -z "$AI_TEST_PUBLISHABLE_KEY" ] || [ -z "$AI_TEST_SECRET_KEY" ]; then
   echo "Could not read the API URL and keys from 'supabase status'. Is the full stack running (supabase start)?"
   exit 1
 fi
@@ -47,7 +48,7 @@ trap cleanup EXIT
 
 # Ready when the function answers at all (405 for GET); up to 90 seconds for the first image pull and bundle.
 for _ in $(seq 1 90); do
-  code="$(curl -s -o /dev/null -w '%{http_code}' "$AI_TEST_SUPABASE_URL/functions/v1/quota" -H "apikey: $AI_TEST_ANON_KEY" -H "authorization: Bearer $AI_TEST_ANON_KEY" || true)"
+  code="$(curl -s -o /dev/null -w '%{http_code}' "$AI_TEST_SUPABASE_URL/functions/v1/quota" -H "apikey: $AI_TEST_PUBLISHABLE_KEY" || true)"
   if [ "$code" = "405" ]; then break; fi
   if ! kill -0 "$serve_pid" 2>/dev/null; then
     echo "supabase functions serve stopped:"; cat "$log_file"; exit 1

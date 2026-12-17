@@ -104,7 +104,7 @@ Deno.test('exportFileName uses the UTC day of the export time', () => {
 
 // _shared/supabaseRest.ts -----------------------------------------------------------------------------------------------
 
-const env = { url: 'https://project.example', anonKey: 'anon-key', serviceRoleKey: 'service-key' }
+const env = { url: 'https://project.example', publishableKey: 'anon-key', secretKey: 'service-key' }
 
 const fakeFetch = (status: number, body: unknown, seen: Request[] = []): typeof fetch =>
   (async (input: RequestInfo | URL, init?: RequestInit) => {

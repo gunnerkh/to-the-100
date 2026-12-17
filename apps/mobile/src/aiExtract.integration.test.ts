@@ -33,14 +33,14 @@ import { openTestDatabase } from './sync/testDatabase'
 jest.mock('expo-secure-store', () => ({}))
 
 const url = process.env.AI_TEST_SUPABASE_URL
-const anonKey = process.env.AI_TEST_ANON_KEY
-const serviceRoleKey = process.env.AI_TEST_SERVICE_ROLE_KEY
+const publishableKey = process.env.AI_TEST_PUBLISHABLE_KEY
+const secretKey = process.env.AI_TEST_SECRET_KEY
 // Skipped in `pnpm test` (no stack). CI runs it in the `integration` job (RF-25, .github/workflows/ci.yml) with
 // REQUIRE_STACK=1, which turns a missing stack into a failure so CI never passes by skipping.
-if (!(url && anonKey && serviceRoleKey) && process.env.REQUIRE_STACK === '1') {
-  throw new Error('REQUIRE_STACK=1 but AI_TEST_SUPABASE_URL, AI_TEST_ANON_KEY or AI_TEST_SERVICE_ROLE_KEY is not set')
+if (!(url && publishableKey && secretKey) && process.env.REQUIRE_STACK === '1') {
+  throw new Error('REQUIRE_STACK=1 but AI_TEST_SUPABASE_URL, AI_TEST_PUBLISHABLE_KEY or AI_TEST_SECRET_KEY is not set')
 }
-const describeIfStack = url && anonKey && serviceRoleKey ? describe : describe.skip
+const describeIfStack = url && publishableKey && secretKey ? describe : describe.skip
 
 const realFetch = nodeFetch as unknown as typeof fetch
 
@@ -58,7 +58,7 @@ const memoryKeyStore = (): SecureKeyValueStore => {
 }
 
 const admin = () =>
-  createClient(url ?? '', serviceRoleKey ?? '', { global: { fetch: realFetch }, auth: { persistSession: false, autoRefreshToken: false } })
+  createClient(url ?? '', secretKey ?? '', { global: { fetch: realFetch }, auth: { persistSession: false, autoRefreshToken: false } })
 
 const emailCode = async (email: string): Promise<string> => {
   const { data, error } = await admin().auth.admin.generateLink({ type: 'magiclink', email })
@@ -69,14 +69,14 @@ const emailCode = async (email: string): Promise<string> => {
 const signedInPhone = async (email: string, hasAiConsent: () => Promise<boolean>) => {
   const client = createBackendClient({
     url: url ?? '',
-    anonKey: anonKey ?? '',
+    publishableKey: publishableKey ?? '',
     storage: createChunkedSessionStorage(memoryKeyStore()),
     autoRefreshToken: false,
     fetch: realFetch,
   })
   const auth = createAuthService(client.auth)
   expect(await auth.verifyEmailCode(email, await emailCode(email))).toBe('signedIn')
-  const call = createEdgeFunctionCaller({ url: url ?? '', anonKey: anonKey ?? '', accessToken: sessionAccessToken(client.auth), fetch: realFetch })
+  const call = createEdgeFunctionCaller({ url: url ?? '', publishableKey: publishableKey ?? '', accessToken: sessionAccessToken(client.auth), fetch: realFetch })
   return { auth, ai: createSupabaseAiExtractClient({ call, hasAiConsent }), rpc: ((fn, args) => client.rpc(fn, args)) as RpcCaller }
 }
 
