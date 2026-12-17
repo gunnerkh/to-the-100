@@ -21,6 +21,8 @@ import {
   expoSecureKeyStore,
   openEncryptedDatabase,
   readHealthEraseCount,
+  readLastAppOpenDay,
+  storeLastAppOpenDay,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
 import {
@@ -167,6 +169,11 @@ export const createAppOnboardingServices = (): OnboardingServices => {
     takeDeletedNotice: () => takeDeletedNotice(expoSecureKeyStore),
     needHelp: createNeedHelpServices(),
     takeWelcomeNotice: () => takeWelcomeNotice(expoSecureKeyStore),
+    // RF-53: in `sync_state` on this phone only (platform-storage appOpenMark.ts).
+    lastAppOpenDay: {
+      read: async () => readLastAppOpenDay(await openAppDatabase()),
+      record: async (checkInDay) => storeLastAppOpenDay(await openAppDatabase(), checkInDay),
+    },
   }
 }
 

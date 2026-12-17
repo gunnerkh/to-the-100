@@ -1,5 +1,5 @@
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen } from './components'
@@ -129,6 +129,33 @@ describe('Home header, Today and below', () => {
 
   it('says "Welcome back" after 3 days away', async () => {
     await renderHome({ completedAt: new Date(2026, 10, 25, 10, 0).toISOString(), records: [checkInRecord('2026-11-26', { mood: 3 })] })
+    expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Welcome back')
+  })
+
+  // RF-53: "Welcome back" counts from the later of the last app open and the last check-in.
+  const lastOpenStore = (day: string | null) => {
+    const store: { day: string | null } = { day }
+    const read = jest.fn(async () => store.day)
+    const record = jest.fn(async (openDay: string) => {
+      store.day = openDay
+    })
+    return { store, read, record }
+  }
+  const fiveDaysAgoCheckIn = [checkInRecord('2026-11-25', { mood: 3 })]
+
+  it('RF-53: does not welcome back a person who opened yesterday but has not checked in for 5 days', async () => {
+    const lastAppOpenDay = lastOpenStore('2026-11-29')
+    await renderHome({ records: fiveDaysAgoCheckIn, services: { lastAppOpenDay } })
+    await waitFor(() => expect(lastAppOpenDay.record).toHaveBeenCalledWith(today))
+    expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Good afternoon')
+  })
+
+  it('RF-53: welcomes back a person who has not opened the app for 5 days, and keeps it after this open is stored', async () => {
+    const lastAppOpenDay = lastOpenStore('2026-11-25')
+    await renderHome({ records: fiveDaysAgoCheckIn, services: { lastAppOpenDay } })
+    expect(await screen.findByText('Welcome back')).toBeTruthy()
+    await waitFor(() => expect(lastAppOpenDay.record).toHaveBeenCalledWith(today))
+    expect(lastAppOpenDay.store.day).toBe(today)
     expect(screen.getByTestId('home.header.greeting')).toHaveTextContent('Welcome back')
   })
 

@@ -35,6 +35,7 @@ export {
   runPendingVacuum,
   syncStateMarkClasses,
 } from './healthErase'
+export { lastAppOpenDayKey, readLastAppOpenDay, storeLastAppOpenDay } from './appOpenMark'
 export { clearFirstScoreMark, firstScoreMarkKey, queueFirstScoreEvent, readFirstScoreMark, storeFirstScoreMark } from './firstScoreMark'
 export type { QueueFirstScoreEventInput } from './firstScoreMark'
 export type { EraseHealthDataOptions, HealthEraseState, HealthEraseStore, LocalTableClass } from './healthErase'

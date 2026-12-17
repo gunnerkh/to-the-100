@@ -1,3 +1,4 @@
+import { lastAppOpenDayKey } from './appOpenMark'
 import { firstScoreMarkKey } from './firstScoreMark'
 import type { SqlDatabase } from './types'
 
@@ -49,12 +50,14 @@ export const localTableClasses: Readonly<Record<string, LocalTableClass>> = {
  * - `firstScore.seenDay`: the "first score seen" check-in day (RF-100, firstScoreMark.ts).
  * - `profile.copyPending`, `profile.copyEdited`: the held profile copy (profileRepository.ts); kept, its wheelchair
  *   answer removed below.
+ * - `home.lastOpenDay`: the last app-open check-in day (RF-53, appOpenMark.ts); kept, it is not health data.
  */
 export const syncStateMarkClasses: Readonly<Record<string, Extract<LocalTableClass, 'health' | 'setting'>>> = {
   'tobacco.copyPending': 'health',
   [firstScoreMarkKey]: 'health',
   'profile.copyPending': 'setting',
   'profile.copyEdited': 'setting',
+  [lastAppOpenDayKey]: 'setting',
 }
 
 const healthStateMarks = Object.entries(syncStateMarkClasses)

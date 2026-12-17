@@ -27,6 +27,7 @@ export type { HealthReportState } from './useHealthCoverageReport'
 export { OnboardingContext, useOnboarding, useOnboardingState } from './useOnboarding'
 export type {
   EmailSignIn,
+  LastAppOpenDayStore,
   OnboardingContextValue,
   OnboardingServices,
   OnboardingStatus,
