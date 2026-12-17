@@ -105,7 +105,7 @@ check_empty_sql="
 do \$\$
 declare leftovers text;
 begin
-  select string_agg(n.nspname || '.' || c.relname, ', ') into leftovers
+  select string_agg(n.nspname || '.' || c.relname, ', ' order by c.relname) into leftovers
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'v', 'm');
   if leftovers is not null then
@@ -114,17 +114,15 @@ begin
   if exists (select 1 from pg_namespace where nspname = 'private') then
     raise exception 'rollback left the private schema behind';
   end if;
-  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-             where n.nspname = 'public' and p.proname in (
-               'has_consent', 'buddy_shared_status', 'export_user_data', 'delete_user_data',
-               'sync_table_mode', 'sync_push', 'sync_pull', 'ai_log_reserve', 'ai_log_finish',
-               'ai_log_quota', 'set_entitlement', 'sync_settle_window', 'sync_natural_key', 'sync_cursor_max_age',
-               'focus_week_max_days', 'consent_markets', 'consent_market', 'consent_major',
-               'health_consent_ok', 'health_consent_floors', 'sync_table_needs_health_consent',
-               'health_erase_conflict', 'erase_my_health_data', 'health_erase_status', 'health_import_since',
-               'account_deletion_start', 'account_deletion_step', 'account_deletions_due', 'account_deletion_receipt_found',
-               'export_data_document')) then
-    raise exception 'rollback left functions behind';
+  -- RF-70: every function in public, not a hand-kept list (which missed three deletion functions). Functions that
+  -- belong to an extension are left out, as in test 01. Sorted, so the message is the same on every run.
+  select string_agg(p.oid::regprocedure::text, ', ' order by p.oid::regprocedure::text) into leftovers
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and not exists (select 1 from pg_depend d
+                    where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e');
+  if leftovers is not null then
+    raise exception 'rollback left functions behind: %', leftovers;
   end if;
 end
 \$\$;"
