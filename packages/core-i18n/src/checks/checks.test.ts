@@ -182,6 +182,7 @@ describe('findBannedHealthTerms, RF-62 phrases', () => {
     ['ja', '電子タバコは安全です', '害が少ない (safer/less harmful)'],
     ['ja', '加熱式煙草なら安全', '害が少ない (safer/less harmful)'],
     ['ja', '加熱式たばこは体への負担が少ない', '害が少ない (safer/less harmful)'],
+    ['ja', '電子たばこは体への負担が少ない', '害が少ない (safer/less harmful)'],
     ['ja', '境界値です', '境界値'],
     ['ja', '血糖値が高値', '高値'],
     ['az', 'Təzyiqiniz yüksəlib', 'yüksək/aşağı health number'],
@@ -222,6 +223,7 @@ describe('findBannedHealthTerms, RF-62 phrases', () => {
     ['ja', '被害が小さい'],
     ['ja', '自己最高値を更新しました'],
     ['ja', '最低値'],
+    ['ja', '電子メールなら負担が少ない'],
   ] as const)('%s: "%s" is allowed', (language, text) => {
     expect(findBannedHealthTerms(language, text)).toEqual([])
   })
