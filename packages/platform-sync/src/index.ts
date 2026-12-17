@@ -85,7 +85,7 @@ export type {
 export { exportMyData, serverExportSection } from './exportData'
 export type { ServerDataExport, ServerExportSection } from './exportData'
 export { createSyncClient } from './syncClient'
-export { focusActionMaxLength, focusDaySources, focusDaysSyncTable, focusWeekMaxDays, toFocusDaySyncRecord } from './focusDays'
+export { focusActionMaxLength, focusDaySources, focusDaysSyncTable, toFocusDaySyncRecord } from './focusDays'
 export type { FocusDaySource, FocusDaySyncRecord } from './focusDays'
 export {
   healthNumberSettingsSyncTable,

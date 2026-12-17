@@ -1,6 +1,6 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
-import { dateKey } from '../checkInAnswers'
 import type { ReviewDay } from '../onboardingAnswers'
+import { onboardingCheckInDay } from '../onboardingCheckIn'
 import { canCalculateScore } from '../onboardingFlow'
 import {
   isFirstReview,
@@ -26,6 +26,7 @@ export type ThisWeeksReview = {
 export type ReviewToday = {
   // Today's check-in day (the day starts at 04:00).
   today: string
+  // The check-in day onboarding finished (04:00 boundary).
   onboardingDay: string | null
   reviewDay: ReviewDay
   // Section 14: with score consent off there is no review anywhere.
@@ -42,8 +43,10 @@ export type ReviewToday = {
 export const useReviewToday = (): ReviewToday => {
   const { answers, completedAt, healthConsent, services } = useOnboarding()
   const weekly = useOptionalWeeklyReview()
-  const today = checkInDayFor(services.now())
-  const onboardingDay = completedAt ? dateKey(new Date(completedAt)) : null
+  const now = services.now()
+  const today = checkInDayFor(now)
+  // A check-in day like `today`, the same day Home's review card counts from (RF-53 follow-up).
+  const onboardingDay = completedAt ? onboardingCheckInDay({ completedAt, now }) : null
   const reviewDay = answers.rhythm.reviewDay
   const hasConsent = canCalculateScore(healthConsent)
   const base = { today, onboardingDay, reviewDay, hasConsent }

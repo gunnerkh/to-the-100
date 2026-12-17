@@ -1,3 +1,4 @@
+import { focusWeekMaxDays } from '@tothe100/core-scoring'
 import type { SyncRecord } from './types'
 
 // The counted focus days in the sync wire format (architecture 5.3.6, H9; backend `focus_days`, migration
@@ -11,9 +12,6 @@ export const focusDaysSyncTable = 'focus_days'
 export const focusDaySources = ['tap', 'automatic'] as const
 
 export type FocusDaySource = (typeof focusDaySources)[number]
-
-/** The longest focus week in days, as the server's `public.focus_week_max_days()` (H8). */
-export const focusWeekMaxDays = 10
 
 /** The server's `char_length(action) between 1 and 64`. */
 export const focusActionMaxLength = 64

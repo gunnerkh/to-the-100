@@ -1,4 +1,4 @@
-import { pickFocus, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import { focusWeekMaxDays, pickFocus, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf, isLimitAnswered } from './checkInAnswers'
@@ -400,9 +400,11 @@ export const quitOfferFor = ({ answer, weekStart, weeks, onboardingPerDay, shown
 export const isOnboardingFocusDue = (rows: readonly FocusRecord[], today: string, onboardingDay: string): boolean =>
   currentFocusFor(rows, today) === null && today >= onboardingDay && today < addDays(onboardingDay, 7)
 
+// Architecture 5.3.4, H8: Home's focus is the latest live row that started on or before today, at most
+// `focusWeekMaxDays` back.
 export const currentFocusFor = (rows: readonly FocusRecord[], today: string): FocusRecord | null =>
   [...rows]
-    .filter((row) => row.weekStart <= today && daysBetween(row.weekStart, today) < weeklyReviewConfig.focusWeekMaxDays)
+    .filter((row) => row.weekStart <= today && daysBetween(row.weekStart, today) < focusWeekMaxDays)
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0] ?? null
 
 // Areas dismissed in the last 4 focus rows are not suggested.

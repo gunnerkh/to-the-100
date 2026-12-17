@@ -19,8 +19,6 @@ export const weeklyReviewConfig = {
   quitOfferCompareWeeks: 8,
   teaserPerMonth: 1,
   reviewDayChangeMinDays: 4,
-  // Architecture 5.3.4, H8: Home's focus is the latest live row that started on or before today, at most 10 days back.
-  focusWeekMaxDays: 10,
   // The time on the step line of step 1 (minutes).
   minutes: { normal: 1, monthly: 2, quarterly: 4 },
 } as const

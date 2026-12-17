@@ -110,7 +110,6 @@ export const useHomeView = (): HomeData => {
   const hasHealthConsent = canCalculateScore(healthConsent)
   const now = services.now()
   const today = dateKey(now)
-  const onboardingDay = completedAt ? dateKey(new Date(completedAt)) : null
   const checkInToday = checkInDayFor(now)
   const onboardingCheckInDay = completedAt ? checkInDayFor(new Date(completedAt)) : null
   const ageYears = answers.profile.birthYear ? now.getFullYear() - answers.profile.birthYear : null
@@ -120,9 +119,10 @@ export const useHomeView = (): HomeData => {
       now,
       score: checkIn.score,
       // TODO(Sulaman): store the day the score first showed a number (score display rules, definitions).
-      // Until then the baseline counts from the onboarding day, which is the usual case.
-      baselineStart: onboardingDay,
-      onboardingDay,
+      // Until then the baseline counts from the onboarding day, which is the usual case. Both are check-in days
+      // (04:00 boundary), so "Day N" and the review card change at 04:00 like the rest of Home (RF-53 follow-up).
+      baselineStart: onboardingCheckInDay,
+      onboardingDay: onboardingCheckInDay,
       // TODO(Gunduz, Sulaman): weekly score snapshots and the scoring-update check are not built, so the
       // trend (rows 7, 8) and "Scoring updated" (row 6) never show yet; after day 7 the waiting line shows.
       lastWeeklyScore: null,
@@ -139,7 +139,6 @@ export const useHomeView = (): HomeData => {
       hasBackend: services.hasBackend ?? true,
       fontScale,
     },
-    today,
   )
 
   return {

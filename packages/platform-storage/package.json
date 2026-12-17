@@ -14,6 +14,9 @@
     "expo-secure-store": "*",
     "expo-sqlite": "*"
   },
+  "dependencies": {
+    "@tothe100/core-scoring": "workspace:*"
+  },
   "devDependencies": {
     "@types/sql.js": "^1.4.9",
     "expo": "~58.1.0",
