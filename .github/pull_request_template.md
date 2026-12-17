@@ -21,8 +21,8 @@ Full explanations: [docs/process/pr-checklist.md](../docs/process/pr-checklist.m
 - [ ] Self-review pass 2: code quality and project conventions
 - [ ] Self-review pass 3: user impact, privacy, accessibility, performance
 - [ ] Fourth pass in the GitHub diff view
-- [ ] Tests added or updated; CI "Typecheck and test" green (lint not in CI yet); no new skipped tests
-- [ ] `pnpm typecheck` and `pnpm test` run locally on Node 22 (see `.nvmrc`)
+- [ ] Tests added or updated; no new skipped tests
+- [ ] Local checks green on Node 22 (see `.nvmrc`): at the root, `CI=true pnpm -s turbo run lint typecheck test` (39 tasks: lint, typecheck and test); result line and commit pasted above. GitHub Actions is paused, so no CI run counts (pr-checklist "Sprint rules")
 - [ ] Tested on a real iPhone and a mid-range Android phone
 - [ ] States checked: loading, empty, error, offline, permission denied, first-time user
 - [ ] Main flows still work (onboarding, check-in, home, weekly review)
@@ -64,6 +64,7 @@ Full explanations: [docs/process/pr-checklist.md](../docs/process/pr-checklist.m
 **Backend and data**
 - [ ] Not affected
 - [ ] Migration tested with rollback plan; RLS tests pass; older app versions still work
+- [ ] Docker jobs run locally, pass and fail counts in the PR: Database (pgTAP, `REQUIRE_DATABASE=1 bash scripts/test.sh`), Edge function, Sync/AI (T-SC2)
 
 **Dependencies and release**
 - [ ] Not affected

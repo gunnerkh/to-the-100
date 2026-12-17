@@ -12,7 +12,7 @@ Team decision T-RS11 (review sprint, 5 Dec 2026; RF-45). These rules apply until
 2. **Register ID first.** During the fix sprint the PR title starts with its register ID, for example "RF-28: ...", from the [findings register](review-findings-2026-12-05.md).
 3. **One review comment before merge.** Hirao reviews code, and Dr. Fatima reviews health wording. When the only reviewer is also the author, an AI code review counts instead. The comment has to be on the PR, not in chat.
 4. **Size.** Over about 400 changed lines, not counting tests, translations and data lists, the PR body gives a one-line reason.
-5. **Checks.** Local checks pass (`pnpm typecheck`, `pnpm lint`, `pnpm test`). For backend PRs, the body says whether pgTAP ran locally (`supabase test db`) or only in CI.
+5. **Checks.** Local checks pass (`pnpm typecheck`, `pnpm lint`, `pnpm test`). For backend or sync PRs, the body gives the counts of the three Docker jobs run locally (see the sprint rules below); no CI run counts while GitHub Actions is paused.
 
 ## Sprint rules while GitHub Actions is paused
 
@@ -68,7 +68,7 @@ After the PR is open, do a **fourth pass in the GitHub diff view**: reviewing in
 | Rule | Setting |
 |---|---|
 | Pull request required | Yes; no direct pushes to `main` |
-| Required status checks | CI "Typecheck and test" and "Database tests" must pass (founder decision 69, 6 Dec 2026) |
+| Required status checks | None. GitHub Actions is paused and the founder removed the required checks (12 Dec 2026, amends decision 69; [status check](../meetings/2026-12-12-status-check.md)). The local checks and Docker jobs in the [sprint rules](#sprint-rules-while-github-actions-is-paused) are required instead, by the team, not by GitHub |
 | Branch up to date | Yes; the PR must be up to date with `main` before merging |
 | Conversations resolved | Yes; all review threads must be resolved |
 | Force pushes and branch deletion | Blocked |
@@ -171,10 +171,10 @@ A shared terminology list in `docs/process/glossary.md` with the approved Englis
 
 | Check | How | Status |
 |---|---|---|
-| Typecheck and unit tests | GitHub Actions (`.github/workflows/ci.yml`, job "Typecheck and test") on every PR and on pushes to `main`; required to merge | Done |
+| Typecheck, lint and unit tests | Local checks before every merge: `CI=true pnpm -s turbo run lint typecheck test` (39 tasks). The same steps are in `.github/workflows/ci.yml` (job "Typecheck and test"), which is paused; while it is paused it runs nowhere and is not a required check | Done (local); CI paused |
 | Branch protection | Rules listed in [What branch protection on `main` enforces now](#what-branch-protection-on-main-enforces-now) | Done (0 approvals while solo; raise to 1 later) |
 | Dependency updates | Dependabot: npm weekly (dev dependencies grouped), GitHub Actions monthly (`.github/dependabot.yml`) | Done |
-| Lint | ESLint added to CI as a required step | To add |
+| Lint | ESLint, in the local checks above and in the paused `ci.yml` job | Done |
 | Missing translations | Vitest in `pnpm test` (`packages/core-i18n/src/checks/strings.test.ts`): every key in every launch language, no stale keys, no empty strings or plural branches, same placeholders as English | Done |
 | Forbidden health words | Same test file: banned words per language (EN, AZ, JA) from the glossary and compliance 2.3, plus the Azerbaijani rule "no ending glued on a placeholder or brand name"; reviewed exceptions with a reason in `packages/core-i18n/src/checks/allowList.ts` | Done |
 | Neutral notification text | Same scan over notification strings | To add |
