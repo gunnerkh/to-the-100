@@ -1,9 +1,9 @@
 import { strengthDaysForOnboardingAnswer, checkInDayFor } from '@tothe100/core-scoring'
 import type { FocusInput, FocusRecord, PeriodicAnswer, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { dateKey } from '../checkInAnswers'
 import { focusIdeaById, type TypicalDay } from '../consts'
 import { focusSlotFor } from '../focusDays'
+import { onboardingCheckInDay } from '../onboardingCheckIn'
 import { canCalculateScore } from '../onboardingFlow'
 import { emptyLocalState, isOnboardingFocusDue, onboardingStrengthWeekStart, type ReviewLocalState } from '../weeklyReview'
 import type { HealthEraseGuard, WeeklyReviewSnapshot, WeeklyReviewStore } from '../weeklyReviewStore'
@@ -124,7 +124,8 @@ export const useWeeklyReviewState = (openStore: () => Promise<WeeklyReviewStore>
         }
         let snapshot = await read()
         // H2: the onboarding strength answer counts as one answered week, stored once (health consent only).
-        const onboardingDay = completedAt ? dateKey(new Date(completedAt)) : null
+        // The check-in day onboarding finished (04:00 boundary), as on Home and in useReviewToday (RF-53 follow-up).
+        const onboardingDay = completedAt ? onboardingCheckInDay({ completedAt, now: services.now() }) : null
         if (mayWrite() && hasConsent && onboardingDay && !snapshot.state.onboardingStrengthWritten && onboardingStrength && onboardingStrength !== 'notSure') {
           const weekStart = onboardingStrengthWeekStart(onboardingDay, reviewDay)
           if (!snapshot.weeks.some((week) => week.weekStart === weekStart && week.strengthDays !== null)) {

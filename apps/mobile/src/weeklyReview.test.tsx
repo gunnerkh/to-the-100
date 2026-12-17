@@ -316,6 +316,30 @@ describe('Home review card (K1)', () => {
   })
 })
 
+// RF-53 follow-up (Hirao, #382): onboarding at 02:00 on Saturday 28 Nov belongs to check-in day Friday 27 Nov, so
+// Sunday 29 Nov is onboarding day 3. Home's card and the review behind it must count the same day.
+describe('onboarding finished between 00:00 and 04:00 (RF-53 follow-up)', () => {
+  it('02:00 on Saturday, Sunday review day: Home shows the card and the review screen opens a review', async () => {
+    const harness = await setUpWeeklyReview({ ...known, completedAt: new Date(2026, 10, 28, 2, 0).toISOString() })
+    const home = await render(
+      <harness.Providers>
+        <HomeScreen onOpen={jest.fn()} />
+      </harness.Providers>,
+    )
+    expect(await screen.findByText('Your weekly review is ready · about 1 minute')).toBeTruthy()
+    await home.unmount()
+
+    const onClose = jest.fn()
+    await render(
+      <harness.Providers>
+        <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} />
+      </harness.Providers>,
+    )
+    expect(await screen.findByTestId('weeklyReview.week')).toBeTruthy()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
 // MF-19: the focus result on step 1 counts the same focus_days rows as Home and focus detail (architecture 5.3.6),
 // never the old focus.progress_days counter, which nothing on the phone updates.
 describe('step 1 focus result (MF-19)', () => {
