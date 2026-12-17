@@ -117,6 +117,94 @@ describe('findBannedHealthTerms', () => {
   })
 })
 
+// RF-62: compliance 2.2 and 2.3, intended-purpose 3 and the F7 ruling, in all three languages.
+describe('findBannedHealthTerms, RF-62 phrases', () => {
+  it.each([
+    ['en', 'Stay under the safe limit', 'safe limit'],
+    ['en', 'A safe amount of alcohol', 'safe limit'],
+    ['en', 'Drink safely this weekend', 'safe limit'],
+    ['en', 'You are within limits', 'within limits'],
+    ['en', 'Within the recommended limit', 'within limits'],
+    ['en', 'Moderate drinking is fine', 'moderate drinking'],
+    ['en', 'A moderate drinker', 'moderate drinking'],
+    ['en', 'Drink in moderation', 'moderate drinking'],
+    ['en', 'Vaping is safer than smoking', 'safer/less harmful (tobacco)'],
+    ['en', 'A less harmful choice', 'safer/less harmful (tobacco)'],
+    ['en', 'A safer alternative to cigarettes', 'safer/less harmful (tobacco)'],
+    ['en', 'Your heart age is 52', 'heart age'],
+    ['en', 'Vascular age', 'heart age'],
+    ['en', 'Clinically validated', 'clinically validated'],
+    ['en', 'Borderline cholesterol', 'borderline'],
+    ['en', 'An optimal reading', 'optimal'],
+    ['en', 'Elevated glucose', 'elevated'],
+    ['en', 'That is a good reading', 'good/bad reading'],
+    ['en', 'A bad blood pressure reading', 'good/bad reading'],
+    ['en', 'Your reading looks good', 'good/bad reading'],
+    ['en', 'The results are worrying', 'good/bad reading'],
+    ['az', 'Təhlükəsiz həddi keçməyin', 'təhlükəsiz hədd (safe limit)'],
+    ['az', 'Təhlükəsiz miqdarda için', 'təhlükəsiz hədd (safe limit)'],
+    ['az', 'Siz hədd daxilindəsiniz', 'hədd daxilində (within limits)'],
+    ['az', 'Mötədil içki qəbulu', 'mötədil içki (moderate drinking)'],
+    ['az', 'Ölçülü için', 'mötədil içki (moderate drinking)'],
+    ['az', 'Elektron siqaret daha az zərərlidir', 'daha az zərərli (safer/less harmful)'],
+    ['az', 'Elektron siqaret daha təhlükəsizdir', 'daha az zərərli (safer/less harmful)'],
+    ['az', 'Ürəyinizin yaşı 52-dir', 'ürək yaşı (heart age)'],
+    ['az', 'Ürək yaşınız', 'ürək yaşı (heart age)'],
+    ['az', 'Klinik cəhətdən təsdiqlənib', 'klinik cəhətdən təsdiq'],
+    ['az', 'Sərhəd həddə olan təzyiq', 'sərhəd (borderline)'],
+    ['az', 'Optimal nəticə', 'optimal'],
+    ['az', 'Yüksəlmiş qan şəkəri', 'yüksəlmiş'],
+    ['az', 'Bu yaxşı nəticədir', 'yaxşı/pis nəticə (good/bad reading)'],
+    ['az', 'Nəticəniz pisdir', 'yaxşı/pis nəticə (good/bad reading)'],
+    ['ja', '安全な飲酒量を守りましょう', '安全な量 (safe limit)'],
+    ['ja', '上限以内です', '上限以内 (within limits)'],
+    ['ja', '許容範囲です', '上限以内 (within limits)'],
+    ['ja', '適度な飲酒', '適度な飲酒 (moderate drinking)'],
+    ['ja', 'お酒は適量に', '適度な飲酒 (moderate drinking)'],
+    ['ja', '電子たばこは害が少ない', '害が少ない (safer/less harmful)'],
+    ['ja', '加熱式たばこはより安全です', '害が少ない (safer/less harmful)'],
+    ['ja', 'あなたの血管年齢', '心臓年齢 (heart age)'],
+    ['ja', '心臓年齢は52歳', '心臓年齢 (heart age)'],
+    ['ja', '臨床的に検証済み', '臨床的に検証'],
+    ['ja', '境界域の血圧', '境界域'],
+    ['ja', '境界型糖尿病', '境界型'],
+    ['ja', 'ボーダーラインです', 'ボーダーライン'],
+    ['ja', '至適血圧', '至適'],
+    ['ja', '最適な数値です', '最適 (optimal reading)'],
+    ['ja', 'コレステロールが高値です', '高値'],
+    ['ja', '血圧が上昇しています', '上昇 (elevated health number)'],
+    ['ja', '良い数値です', '良い/悪い数値 (good/bad reading)'],
+    ['ja', '検査結果が悪い', '良い/悪い数値 (good/bad reading)'],
+  ] as const)('%s: "%s" contains %s', (language, text, term) => {
+    expect(findBannedHealthTerms(language, text)).toContain(term)
+  })
+
+  it.each([
+    ['en', 'Research: Moderate'],
+    ['en', "So it's safe if you change or lose your phone."],
+    ['en', 'Limit foods'],
+    ['en', 'Save reading'],
+    ['en', 'If you have questions about this reading, talk to your doctor.'],
+    ['en', 'Reading your meal…'],
+    ['en', 'Drinking little or no alcohol is one of the habits linked to a longer, healthier life.'],
+    ['en', 'Age is used to score you fairly'],
+    ['az', 'Araşdırma: Orta'],
+    ['az', 'Gündə orta hesabla {steps} addım'],
+    ['az', 'Nəticə əlavə edin'],
+    ['az', 'Yaxşı'],
+    ['az', 'Daha yaxşı işıqda yenidən cəhd edin'],
+    ['az', 'Məlumatlarınız təhlükəsiz saxlanılır'],
+    ['ja', '医師から言われた範囲内：はい'],
+    ['ja', '{good, plural, other {良い食品グループ#つ}}'],
+    ['ja', '最近の検査結果を書きとめる'],
+    ['ja', '年齢に合わせて、公平にスコアを計算するために使います。'],
+    ['ja', '通常1分以内に削除されます'],
+    ['ja', '先週より3点アップ'],
+  ] as const)('%s: "%s" is allowed', (language, text) => {
+    expect(findBannedHealthTerms(language, text)).toEqual([])
+  })
+})
+
 describe('findGluedSuffixes', () => {
   it.each([
     ['{count}-dən çox', '{count}-dən'],
