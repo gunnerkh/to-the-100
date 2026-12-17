@@ -2,7 +2,7 @@
 -- rules hold for tables added later too, not only the ones in this PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(19);
 
 select is_empty(
   $$ select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -107,6 +107,58 @@ select ok(
   and not has_function_privilege('anon', 'public.export_user_data(uuid)', 'execute')
   and not has_function_privilege('anon', 'public.delete_user_data(uuid)', 'execute'),
   'export and deletion functions are not callable by app users'
+);
+
+-- RF-68 (G-10 a): schema-wide, not one function at a time. Supabase's default privileges grant EXECUTE on new public
+-- functions to anon, so a function added without `revoke ... from public, anon` shows up here. Functions that belong
+-- to an extension are left out (none live in public today; pgtap is in extensions).
+select is_empty(
+  $$ select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and has_function_privilege('anon', p.oid, 'execute')
+       and not exists (select 1 from pg_depend d
+                       where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e') $$,
+  'anonymous callers can execute no function in public (RF-68)'
+);
+
+-- RF-68 (G-10 b, M-10 c): every policy on a public table limits rows with user_id = auth.uid(). Postgres prints
+-- `user_id = (select auth.uid())` as `user_id = ( SELECT auth.uid() AS uid)`; the bare `auth.uid()` form is accepted
+-- too. A policy with no predicate at all, or one that drops the owner check (`using (true)`), is listed.
+select is_empty(
+  $$ select tablename, policyname, cmd from pg_policies
+     where schemaname = 'public'
+       and (   (qual is null and with_check is null)
+            or (qual is not null and qual !~ '\muser_id = (\(\s*SELECT )?auth\.uid\(\)')
+            or (with_check is not null and with_check !~ '\muser_id = (\(\s*SELECT )?auth\.uid\(\)')) $$,
+  'every policy on a public table checks user_id = auth.uid() in each predicate (RF-68)'
+);
+
+-- The generated policies (private.secure_user_table) are the bare owner check and nothing else, on the command their
+-- name says. Anything added to a generated policy belongs in a new, named policy listed below.
+select is_empty(
+  $$ select tablename, policyname, cmd from pg_policies
+     where schemaname = 'public'
+       and policyname in ('owner_select', 'owner_insert', 'owner_update', 'owner_delete')
+       and (   policyname <> 'owner_' || lower(cmd)
+            or roles <> array['authenticated']::name[]
+            or permissive <> 'PERMISSIVE'
+            or coalesce(qual, with_check) is null
+            or (qual is not null and qual !~ '^\(user_id = \(\s*SELECT auth\.uid\(\) AS uid\)\)$')
+            or (with_check is not null and with_check !~ '^\(user_id = \(\s*SELECT auth\.uid\(\) AS uid\)\)$')) $$,
+  'every generated owner_* policy is exactly user_id = (select auth.uid()) on its own command (RF-68)'
+);
+
+-- The only hand-written policies, each reviewed: the buddy can see the link (03), events need the
+-- product_improvement consent, and an ai_logging grant needs a counting health grant (decision 44). A new one fails
+-- here until it is reviewed and added.
+select results_eq(
+  $$ select tablename::text collate "default", policyname::text collate "default" from pg_policies
+     where schemaname = 'public'
+       and policyname not in ('owner_select', 'owner_insert', 'owner_update', 'owner_delete')
+     order by 1, 2 $$,
+  $$ values ('buddies'::text, 'owner_or_buddy_select'::text), ('consents', 'owner_insert_health_first'),
+            ('events', 'owner_insert_with_consent') $$,
+  'the only public policies besides the generated owner_* ones are the three reviewed ones (RF-68)'
 );
 
 select is_empty(
