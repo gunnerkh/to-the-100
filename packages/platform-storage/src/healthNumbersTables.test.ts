@@ -70,6 +70,7 @@ describe('health_numbers on the phone (architecture 5.3.7)', () => {
     ['a second value on a lab type', { number_type: 'hba1c', unit: 'percent', value: 6.1 }],
     ['a live reading without the target answer', { in_target_range: null }],
     ['a live reading without a date', { measured_on: null }],
+    ['a live reading without its save time (RF-72)', { saved_at: null }],
   ])('refuses %s', async (_, columns) => {
     await expect(insertReading(columns)).rejects.toThrow()
   })
@@ -82,6 +83,36 @@ describe('health_numbers on the phone (architecture 5.3.7)', () => {
       source: null, saved_at: null, deleted: 1,
     })
     expect(Object.keys(tombstoneContent.health_numbers ?? {})).toHaveLength(8)
+  })
+})
+
+describe('RF-72: a live reading keeps its save time (migration 17)', () => {
+  it('stores a tombstone without a save time', async () => {
+    await insertReading({ id: 'n-2', deleted: 1, number_type: null, value: null, value_secondary: null, unit: null,
+      measured_on: null, in_target_range: null, source: null, saved_at: null })
+    expect(await db.getFirst("SELECT saved_at, deleted FROM health_numbers WHERE id = 'n-2'")).toEqual({ saved_at: null, deleted: 1 })
+  })
+
+  it('upgrades a version 16 table: a live row without a save time gets its updated_at, and the triggers and index return', async () => {
+    db = await openMemoryDatabase()
+    await runMigrations(db, migrations.slice(0, 16))
+    await insertReading({ saved_at: null, updated_at: '2026-12-04T08:00:00.000Z' })
+    await insertReading({ id: 'n-2' })
+    await runMigrations(db, migrations)
+
+    expect(await db.getAll('SELECT id, saved_at FROM health_numbers ORDER BY id')).toEqual([
+      { id: 'n-1', saved_at: '2026-12-04T08:00:00.000Z' },
+      { id: 'n-2', saved_at: '2026-12-05T09:00:00.000Z' },
+    ])
+    await expect(insertReading({ id: 'n-3', saved_at: null })).rejects.toThrow()
+    await db.run("UPDATE health_numbers SET deleted = 1 WHERE id = 'n-1'")
+    expect(await db.getFirst("SELECT value, saved_at FROM health_numbers WHERE id = 'n-1'")).toEqual({ value: null, saved_at: null })
+    expect(await db.getAll("SELECT name FROM sqlite_master WHERE tbl_name = 'health_numbers' AND type IN ('index', 'trigger') AND name NOT LIKE 'sqlite_%' ORDER BY name"))
+      .toEqual([
+        { name: 'health_numbers_tombstone_clear_insert' },
+        { name: 'health_numbers_tombstone_clear_update' },
+        { name: 'health_numbers_type_day_live' },
+      ])
   })
 })
 

@@ -1,5 +1,6 @@
 import type { Migration } from '../types'
 import {
+  healthNumbersSavedAtStatements,
   healthNumbersStatements,
   migration10Statements,
   migration11Statements,
@@ -468,5 +469,14 @@ export const migrations: readonly Migration[] = [
     // new; the writer comes with RF-23 PR C). Rollback: none on the phone (migrations only move forward); an older build
     // fails the version check and wipes, as for every migration.
     statements: scoreSnapshotsStatements(),
+  },
+  {
+    version: 17,
+    name: 'health_numbers_saved_at_live',
+    // RF-72: a live reading needs its save time (the export's "date saved", ruling 6), as on the server
+    // (20261231100000). health_numbers is rebuilt with CHECK (deleted = 1 OR saved_at IS NOT NULL); a live row without
+    // one gets its updated_at (the server backfills the same way). Nothing is queued. Rollback: none on the phone
+    // (migrations only move forward); an older build fails the version check and wipes, as for every migration.
+    statements: healthNumbersSavedAtStatements(),
   },
 ]
