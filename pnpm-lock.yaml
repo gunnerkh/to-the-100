@@ -225,6 +225,9 @@ importers:
 
   packages/core-ai-extraction:
     devDependencies:
+      '@tothe100/core-health-numbers':
+        specifier: workspace:*
+        version: link:../core-health-numbers
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
