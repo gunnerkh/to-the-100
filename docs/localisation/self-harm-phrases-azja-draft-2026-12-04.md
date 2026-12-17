@@ -24,7 +24,7 @@ Run every input through both paths, whatever the app language (someone in the Az
 
 | Path | Lists checked | How a phrase matches |
 |---|---|---|
-| **Latin path** | English, Azerbaijani, and the few Japanese romaji rows (JM90-JM91) | Whole tokens in a row, as in the English draft, plus an optional prefix mark on Azerbaijani tokens (1.3) |
+| **Latin path** | English, Azerbaijani, and the few Japanese romaji rows (JM110-JM111; corrected 17 Dec 2026, RF-63: rows JM90 and JM91 are 首をつる and 首をつろう) | Whole tokens in a row, as in the English draft, plus an optional prefix mark on Azerbaijani tokens (1.3) |
 | **Japanese path** | Japanese | Substring inside a stretch of text with no breaks (1.4) |
 
 Japanese text that goes through the Latin path just turns into spaces, and Latin text that goes through the Japanese path matches nothing, so running both is safe.
@@ -400,9 +400,9 @@ Substring match inside an unbroken stretch (1.4). "Copy" says which copy the row
 | JM94 | `とびおりたい` | B | | |
 | JM95 | `線路に飛び込` | B | | |
 | JM96 | `電車に飛び込みたい` | B | | Not 電車に飛び込 alone: 閉まりかけの電車に飛び込んだ ("dashed onto the train") **(verify!)** |
-| JM97 | `odしたい` | A | M89 | "OD" is common youth slang for overdose. Kana after `od` keeps it out of English words |
-| JM98 | `odする` | A | M87 | |
-| JM99 | `odした` | A | M87 | **(verify!)** |
+| JM97 | `odしたい` | B | M89 | "OD" is common youth slang for overdose. Copy B, not A (architecture 7.5 §10(2), 5 Dec; corrected 17 Dec, RF-63): no katakana, and B also catches `ODシタイ`. Kana after `od` alone did not keep it out of English words (`methodしたい`); the Latin-edge rule does ([collision report 3](self-harm-az-collision-report.md#3-japanese-the-od-rows-jm97-jm99)) |
+| JM98 | `odする` | B | M87 | Copy B, as JM97. Latin edge: `uploadする` must not match |
+| JM99 | `odした` | B | M87 | **(verify!)** Copy B, as JM97. Latin edge: `downloadした`, `periodした` must not match |
 | JM100 | `オバドズ` | A | M87 | オーバードーズ after the ー deletion (1.4 step 3) |
 | JM101 | `薬を大量に` | B | M87 | 薬を大量に飲んだ. 薬を大量に処方された ("prescribed a lot") would open it **(verify!)** |
 | JM102 | `大量服薬` | B | M87 | |
