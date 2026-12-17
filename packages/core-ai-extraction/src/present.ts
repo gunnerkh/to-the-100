@@ -27,7 +27,7 @@ export type ExtractionOutcome =
   /** Nothing to confirm: notFood, nothing above the drop threshold, or no lab values. Refunded. */
   | { outcome: 'nothingFound' }
   /** The vendor answered outside the schema. Refunded as invalid_response. */
-  | { outcome: 'rejected'; reason: RejectReason; detail: string }
+  | { outcome: 'rejected'; reason: RejectReason; detail: string; itemIndex: number | null }
 
 const notSureReasonOf = (item: ExtractedItem, thresholds: ExtractionThresholds): NotSureReason | null => {
   if (item.confidence < thresholds.unsure) return 'lowConfidence'
@@ -57,13 +57,13 @@ export const interpretVendorOutput = (
 ): ExtractionOutcome => {
   if (kind === 'lab_report') {
     const validation = validateLab(raw, limits)
-    if (!validation.ok) return { outcome: 'rejected', reason: validation.reason, detail: validation.detail }
+    if (!validation.ok) return { outcome: 'rejected', reason: validation.reason, detail: validation.detail, itemIndex: validation.itemIndex }
     const readings = presentLab(validation.value, thresholds)
     if (readings.length === 0) return { outcome: 'nothingFound' }
     return { outcome: 'result', result: { kind, readings, testDate: validation.value.testDate } }
   }
   const validation = validateItems(raw, kind === 'meal_photo' ? 'photo' : 'voice', limits)
-  if (!validation.ok) return { outcome: 'rejected', reason: validation.reason, detail: validation.detail }
+  if (!validation.ok) return { outcome: 'rejected', reason: validation.reason, detail: validation.detail, itemIndex: validation.itemIndex }
   if (validation.value.imageKind === 'notFood') return { outcome: 'nothingFound' }
   const items = presentItems(validation.value, thresholds)
   if (items.length === 0) return { outcome: 'nothingFound' }

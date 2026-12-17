@@ -67,6 +67,15 @@ describe('no free text, no mood', () => {
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.detail).not.toContain('doctor')
   })
+
+  it('does not echo a key the model wrote in the reject detail (RF-64)', () => {
+    const unknown = validateExtractionValue({ ...valid, insulinForMyDiabetes: 4 })
+    expect(unknown).toMatchObject({ ok: false, reason: 'unknownField' })
+    if (!unknown.ok) expect(unknown.detail).not.toContain('insulin')
+    const forbidden = validateExtractionValue({ ...valid, noteAboutMyLiver: 'x' })
+    expect(forbidden).toMatchObject({ ok: false, reason: 'forbiddenField' })
+    if (!forbidden.ok) expect(forbidden.detail).not.toContain('Liver')
+  })
 })
 
 describe('enum-only fields', () => {
