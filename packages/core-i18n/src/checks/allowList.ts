@@ -7,14 +7,14 @@ import type { SupportedLanguage } from '../types'
 // today and still has to be fixed is listed with a reason starting "TODO: fix (Seima/Sulaman)".
 // An entry that no longer matches anything fails the test, so remove it when the string is fixed.
 
-export type StringCheck = 'healthWord' | 'azSuffix'
+export type StringCheck = 'healthWord' | 'azSuffix' | 'sameAsEnglish'
 
 export type AllowListEntry = {
   check: StringCheck
   language: SupportedLanguage
   /** Translation key, for example "onboarding.tobacco.whyWeAskBody". */
   key: string
-  /** The banned term (as in healthWords.ts) or the glued text (as found by azSuffixes.ts). */
+  /** The banned term (as in healthWords.ts), the glued text (as found by azSuffixes.ts) or, for 'sameAsEnglish', the whole value. */
   match: string
   reason: string
 }
@@ -41,8 +41,27 @@ const azOrdinalDays: AllowListEntry[] = azOrdinalDayKeys.flatMap((key) =>
   })),
 )
 
+// RF-61 (Seima S-11): words that read the same in English, Azerbaijani and Japanese, so an AZ or JA value made only of
+// these (plus placeholders, numbers and punctuation) may equal the English: the brand, store and health app names, "AI",
+// "OK", units and the HbA1c test name. Every term must still be used by such a value (strings.test.ts), so the list
+// cannot grow stale. A word that is the same only in one language goes on the allow list below instead.
+export const sameInEveryLanguage: readonly string[] = [
+  'To-the-100',
+  'Apple Health',
+  'Health Connect',
+  'App Store',
+  'Google Play',
+  'AI',
+  'OK',
+  'HbA1c',
+  'ml',
+  'kg',
+  'cm',
+]
+
 export const allowList: readonly AllowListEntry[] = [
   ...azOrdinalDays,
+  { check: 'sameAsEnglish', language: 'az', key: 'snap.drinkKind.sake', match: 'Sake', reason: 'Malik, 17 Dec 2026 (RF-61): the drink name is the same loanword in Azerbaijani; Seima to confirm in the next native review batch' },
   { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'diagnos*', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
   { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'predict*', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
   { check: 'healthWord', language: 'en', key: 'scoreInfo.whatItIsnt', match: 'how long you will live', reason: 'Dr. Fatima, 1 Dec 2026 (F2, pillar-detail 14.1 row 3): the method screen must say the score does not diagnose or predict lifespan; the word appears only as a denial' },
