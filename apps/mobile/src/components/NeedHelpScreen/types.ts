@@ -17,7 +17,14 @@ export type NeedHelpServices = {
   saveCountry: (country: string | null) => Promise<void>
   // The phone's share sheet with an editable message; the user picks the person and the app.
   share: (message: string) => Promise<void>
+  // Puts a number on the clipboard for "Copy number" on a phone that can't call (need-help.md 6, RF-55). Resolves on a
+  // successful copy (the screen then shows "Number copied"); rejects when it fails, and then nothing changes on screen.
+  copyText: (text: string) => Promise<void>
 }
+
+// need-help.md 3 item 1: a back arrow when the screen is opened from a link (the route), the close ✕ when it is the
+// automatic sheet or the lock screen's overlay.
+export type NeedHelpPresentation = 'pushed' | 'sheet'
 
 // What the automatic sheet sits over (need-help.md 4.3.1): a food or drink log, or a free-text answer such as
 // onboarding "Something else". Only the line above the title and the back button change.

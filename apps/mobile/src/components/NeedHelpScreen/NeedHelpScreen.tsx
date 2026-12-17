@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { crisisCountries, fallbackEmergencyNumber, maxFontSizeMultiplier, minTapTarget, radius, spacing, typography, type CountryHelp } from '../../consts'
 import { useHeldFocus, useIsOffline, useThemeColors } from '../../hooks'
@@ -19,8 +19,9 @@ import {
   type HelpContent,
 } from '../../needHelp'
 import { AppText, SecondaryButton, StatusMessage, TextLink } from '../OnboardingParts'
+import { CopyNumberButton } from './CopyNumberButton'
 import { CrisisLineCard } from './CrisisLineCard'
-import type { AutoHelpKind, NeedHelpServices } from './types'
+import type { AutoHelpKind, NeedHelpPresentation, NeedHelpServices } from './types'
 
 export type NeedHelpScreenProps = {
   services: NeedHelpServices
@@ -32,6 +33,9 @@ export type NeedHelpScreenProps = {
   onBackToLog?: () => void
   // The automatic sheet over an answer, not a log, says "Your answer…" and "Back to my answer" (4.3.1). Default 'log'.
   autoKind?: AutoHelpKind
+  // Back arrow ('pushed', the route opened from a link) or close ✕ ('sheet': the automatic sheet and the lock screen's
+  // overlay). Default 'sheet' (need-help.md 3 item 1, RF-55).
+  presentation?: NeedHelpPresentation
 }
 
 const autoTextKeys = {
@@ -55,6 +59,10 @@ type HelpActions = {
   dial: (url: string) => void
   openUrl: (url: string) => void
   share: (message: string) => void
+  // "Copy number" on a phone that can't call. `target` is the tapped button's test ID: after a successful copy
+  // "Number copied" shows under it. A failed copy changes nothing on screen; the number stays as selectable text.
+  copy: (number: string, target: string) => void
+  copiedTarget: string | null
   platform: NeedHelpServices['platform']
 }
 
@@ -70,6 +78,22 @@ type EmergencyProps = {
   canCall: boolean
   actions: HelpActions
   secondEmergency: CountryHelp['secondEmergency']
+}
+
+type EmergencyCopyProps = { number: string; actions: HelpActions; testID: string }
+
+// "Copy number" under an emergency number. Screen readers hear which number it copies, digit by digit.
+const EmergencyCopy = ({ number, actions, testID }: EmergencyCopyProps) => {
+  const { t } = useTranslation()
+  return (
+    <CopyNumberButton
+      number={number}
+      accessibilityLabel={`${t('help.noCalls.copy')}, ${spokenDigits(number)}`}
+      onCopy={actions.copy}
+      copiedTarget={actions.copiedTarget}
+      testID={testID}
+    />
+  )
 }
 
 const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: EmergencyProps) => {
@@ -89,6 +113,16 @@ const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: Emergency
         >
           {unbreakable(number)}
         </Text>
+        <EmergencyCopy number={number} actions={actions} testID="needHelp.emergency.copy" />
+        {/* Without the Call buttons the second number needs its label (Japan: 110, police). */}
+        {secondEmergency ? (
+          <AppText
+            accessibilityLabel={t(secondEmergency.labelKey, { number: spokenDigits(secondEmergency.number) })}
+            testID="needHelp.emergency.secondLabel"
+          >
+            {t(secondEmergency.labelKey, { number: unbreakable(secondEmergency.number) })}
+          </AppText>
+        ) : null}
         {secondEmergency ? (
           <Text
             selectable
@@ -100,6 +134,7 @@ const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: Emergency
             {unbreakable(secondEmergency.number)}
           </Text>
         ) : null}
+        {secondEmergency ? <EmergencyCopy number={secondEmergency.number} actions={actions} testID="needHelp.emergency.secondCopy" /> : null}
       </View>
     )
   }
@@ -229,6 +264,8 @@ const HelpBody = ({ content, canCall, isOffline, clock, actions, otherCountryLin
             platform={actions.platform}
             dial={actions.dial}
             openUrl={actions.openUrl}
+            copy={actions.copy}
+            copiedTarget={actions.copiedTarget}
             testID={`needHelp.line.${index}`}
           />
         ))}
@@ -306,7 +343,7 @@ const OtherCountryLinks = ({ region, onUseRegion, onChange }: OtherCountryLinksP
 // Need help? (docs/design/need-help.md 0.4). One job: connect the person with another human. No mood question,
 // no score, no tips. Works offline; nothing is sent anywhere and nothing is recorded about opening it.
 // Opened by a tap, or as the automatic sheet on explicit self-harm language (section 4, `AutoHelpSheet`).
-export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog, autoKind = 'log' }: NeedHelpScreenProps) => {
+export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog, autoKind = 'log', presentation = 'sheet' }: NeedHelpScreenProps) => {
   const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const themeColors = useThemeColors()
@@ -318,6 +355,8 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
   const [isPickingCountry, setIsPickingCountry] = useState(false)
   // Until the phone answers, assume it can call: the emergency button must never wait.
   const [canCall, setCanCall] = useState(true)
+  // The "Copy number" button whose copy last succeeded; "Number copied" shows under it until the next copy.
+  const [copiedTarget, setCopiedTarget] = useState<string | null>(null)
 
   // Memory didn't have it (the synchronous read failed): read it now only to fill memory for the next open. The
   // answer never changes this open. The screen and its Call button are drawn at once; only screen-reader focus waits
@@ -351,6 +390,15 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
     dial,
     openUrl: (url) => void services.openUrl(url).catch(() => undefined),
     share: (message) => void services.share(message).catch(() => undefined),
+    copy: (number, target) =>
+      void services.copyText(number).then(
+        () => {
+          setCopiedTarget(target)
+          AccessibilityInfo.announceForAccessibility(t('help.noCalls.copied'))
+        },
+        () => undefined,
+      ),
+    copiedTarget,
     platform: services.platform,
   }
 
@@ -359,6 +407,7 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
   const content = helpContentFor(country, { includeUnverified: showUnverified })
   const clock = content.kind === 'lines' ? clockFor(content.country, services.region, services.now()) : null
   const isOtherCountry = country === anotherCountry
+  const isPushed = presentation === 'pushed'
   // A failed save still shows the pick for this visit (memory holds it for this app run); nothing to tell the person.
   const pickCountry = (pick: CountryPick) => {
     setIsPickingCountry(false)
@@ -377,13 +426,13 @@ export const NeedHelpScreen = ({ services, onClose, showUnverified, onBackToLog,
       <View style={[styles.topBar, { paddingTop: insets.top }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('common.close')}
+          accessibilityLabel={isPushed ? t('common.back') : t('common.close')}
           onPress={onClose}
           hitSlop={spacing.item}
-          testID="needHelp.close"
+          testID={isPushed ? 'needHelp.back' : 'needHelp.close'}
           style={styles.closeButton}
         >
-          <Ionicons name="close" size={28} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
+          <Ionicons name={isPushed ? 'arrow-back' : 'close'} size={28} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.section }]}>

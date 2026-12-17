@@ -1136,6 +1136,10 @@ export const en = {
     },
     noCalls: {
       text: "This device can't make calls. You can call from another phone.",
+      // new (RF-55): replaces "Call" on a phone that can't call (need-help.md 6, 7.1)
+      copy: 'Copy number',
+      // new (RF-55, Dr. Fatima): under the tapped "Copy number" after a successful copy; no full stop
+      copied: 'Number copied',
     },
     chat: {
       offline: 'Needs internet',

@@ -1116,6 +1116,10 @@ export const az: TranslationResource = {
     },
     noCalls: {
       text: 'Bu cihazdan zəng etmək olmur. Başqa telefondan zəng edə bilərsiniz.',
+      // RF-55 (Seima, 17 Dec): EN signed by Dr. Fatima 17 Dec. `copy` is the 7.1 draft, Siz imperative like "Zəng edin";
+      // screen readers read it as "Nömrəni kopyalayın, {name}, {digits}". NEEDS NATIVE REVIEW
+      copy: 'Nömrəni kopyalayın',
+      copied: 'Nömrə kopyalandı',
     },
     chat: {
       offline: 'İnternet lazımdır',
