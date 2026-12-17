@@ -2,7 +2,9 @@ import { json, type Logger, readBodyWithLimit } from '../_shared/http.ts'
 import type { SessionLookup } from '../_shared/supabaseRest.ts'
 
 /**
- * POST /delete-account (F15 plan section 6, Hirao; compliance 3.5). Always with a valid session (`verify_jwt = true`).
+ * POST /delete-account (F15 plan section 6, Hirao; compliance 3.5). The gateway's JWT check is off (`verify_jwt = false`,
+ * RF-98: it rejects the new API keys), so this function checks every call itself: a user session that Supabase Auth
+ * confirms, or the retry secret for `{"retryPending": true}` only.
  *
  * As the user (their session token), body `{}`, with `"appleAuthorizationCode": "<code>"` for Sign in with Apple users
  * and `"receiptHash": "<64 lowercase hex>"` (architecture 5.4.1: the SHA-256 of the receipt the phone stored first;
