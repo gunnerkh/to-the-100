@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { addDays, reminderDate, weekdayOf } from './localTime'
-import { checkInDayOf, isInQuietHours, outsideQuietHours, planReminders, reminderIdsInHorizon, reminderIdsToCancel } from './planReminders'
+import { isInQuietHours, outsideQuietHours, planReminders, reminderIdsInHorizon, reminderIdsToCancel } from './planReminders'
 import type { ReminderSettings, ReminderState } from './types'
 
 // Friday 4 Dec 2026. Saturday 5, Sunday 6, Monday 7.
@@ -18,6 +18,17 @@ const state = (overrides: Partial<ReminderState> = {}): ReminderState => ({
 
 const checkInOnly = (time: string): ReminderSettings => ({ checkIn: { time }, weeklyReview: null })
 const reviewOnly = (weeklyReview: ReminderSettings['weeklyReview']): ReminderSettings => ({ checkIn: null, weeklyReview })
+
+// The check-in day a reminder at `day` and `time` belongs to, read through the plan (RF-95: the reminders use
+// core-scoring's `checkInDayFor`, no copy of their own): the one done check-in day that drops that reminder.
+const checkInDayOfReminder = (day: string, time: string, options: { dayStartsAt?: string } = {}): string => {
+  const silencing = [addDays(day, -1), day].filter((done) => {
+    const at = state({ today: addDays(day, -1), now: '23:59', checkInDoneDays: [done] })
+    return !planReminders(checkInOnly(time), at, { horizonDays: 2, ...options }).some((reminder) => reminder.day === day)
+  })
+  expect(silencing).toHaveLength(1)
+  return silencing[0]!
+}
 
 describe('local days', () => {
   it('knows the weekday and adds days across months, years and daylight-saving dates', () => {
@@ -78,8 +89,8 @@ describe('planReminders: check-in', () => {
   })
 
   it('counts a reminder before 04:00 toward the check-in day before', () => {
-    expect(checkInDayOf('2026-12-05', '01:30')).toBe(today)
-    expect(checkInDayOf('2026-12-05', '04:00')).toBe('2026-12-05')
+    expect(checkInDayOfReminder('2026-12-05', '01:30')).toBe(today)
+    expect(checkInDayOfReminder('2026-12-05', '04:00')).toBe('2026-12-05')
     const plan = planReminders(checkInOnly('01:30'), state({ checkInDoneDays: [today] }))
     expect(plan[0]?.day).toBe('2026-12-06')
   })
@@ -142,7 +153,7 @@ describe('planReminders: both and options', () => {
 
   it('takes another horizon and day start, and refuses a horizon outside 1 to 28', () => {
     expect(planReminders(checkInOnly('19:00'), state(), { horizonDays: 3 })).toHaveLength(3)
-    expect(checkInDayOf('2026-12-05', '04:30', '05:00')).toBe(today)
+    expect(checkInDayOfReminder('2026-12-05', '04:30', { dayStartsAt: '05:00' })).toBe(today)
     expect(() => planReminders(checkInOnly('19:00'), state(), { horizonDays: 0 })).toThrow(RangeError)
     expect(() => planReminders(checkInOnly('19:00'), state(), { horizonDays: 29 })).toThrow(RangeError)
   })

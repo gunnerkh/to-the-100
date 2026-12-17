@@ -1,3 +1,5 @@
+import { checkInDayFor, scoringConfigV1, type ScoringConfig } from '@tothe100/core-scoring'
+
 import {
   defaultDayStartsAt,
   defaultWeeklyReviewTime,
@@ -8,7 +10,7 @@ import {
   reminderKinds,
   reviewWeekdayNumbers,
 } from './consts/reminders'
-import { addDays, assertLocalDay, assertLocalTime, dayNumber, isBefore, weekdayOf } from './localTime'
+import { addDays, assertLocalDay, assertLocalTime, dayNumber, isBefore, reminderDate, weekdayOf } from './localTime'
 import type { LocalDay, LocalTime, ReminderKind, ReminderPlanOptions, ReminderRequest, ReminderSettings, ReminderState } from './types'
 
 /** The stable id of a reminder: one per kind and local day. */
@@ -24,9 +26,12 @@ export const isInQuietHours = (time: LocalTime): boolean => !isBefore(time, quie
  */
 export const outsideQuietHours = (time: LocalTime): LocalTime => (isInQuietHours(time) ? quietHours.end : time)
 
-/** The check-in day a reminder at `day` and `time` belongs to: before `dayStartsAt` it is still the day before. */
-export const checkInDayOf = (day: LocalDay, time: LocalTime, dayStartsAt: LocalTime = defaultDayStartsAt): LocalDay =>
-  isBefore(time, dayStartsAt) ? addDays(day, -1) : day
+// The scoring config with the plan's `dayStartsAt` (04:00 unless the caller passes another), so the 04:00 rule itself
+// stays in core-scoring's `checkInDayFor` (RF-95).
+const configStartingAt = (dayStartsAt: LocalTime): ScoringConfig => {
+  const [hour, minute] = dayStartsAt.split(':').map(Number) as [number, number]
+  return { ...scoringConfigV1, checkIn: { ...scoringConfigV1.checkIn, dayStartsAt: { hour, minute } } }
+}
 
 const request = (kind: ReminderKind, day: LocalDay, time: LocalTime): ReminderRequest => ({
   id: reminderId(kind, day),
@@ -52,8 +57,10 @@ const checkInReminders = (settings: ReminderSettings, state: ReminderState, days
   if (settings.checkIn === null || state.onboardingDay === null) return []
   const time = assertLocalTime(settings.checkIn.time)
   const done = new Set(state.checkInDoneDays)
+  const config = configStartingAt(dayStartsAt)
+  // The check-in day of the moment the reminder fires (`reminderDate`, the adapter's trigger date).
   return days
-    .filter((day) => isFuture(day, time, state) && !done.has(checkInDayOf(day, time, dayStartsAt)))
+    .filter((day) => isFuture(day, time, state) && !done.has(checkInDayFor(reminderDate({ day, time }), config)))
     .map((day) => request('checkIn', day, time))
 }
 
