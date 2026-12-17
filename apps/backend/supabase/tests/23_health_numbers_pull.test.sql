@@ -1,5 +1,5 @@
 -- RF-20 (review sprint 5 Dec 2026; architecture 5.3.7): the server half of health numbers sync that the phone now uses.
--- 22_health_numbers_entry proves the checks, push, RLS, the consent gate, the export and the erase. This file proves
+-- 35_health_numbers_entry proves the checks, push, RLS, the consent gate, the export and the erase. This file proves
 -- the rest of the round trip: a second phone pulls both tables in the wire format it parses (platform-sync
 -- toHealthNumberSyncRecord and toHealthNumberSettingsSyncRecord), and after "Delete my health information" a phone
 -- that has not seen the erase is refused (health_erased, PT409) for both tables, so its queued rows never come back.

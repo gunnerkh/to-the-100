@@ -6,7 +6,7 @@
 -- Rollback: supabase/rollbacks/20261202100200_sync_rekey.down.sql
 
 -- The natural-key columns of each edit table, besides user_id: '{}' for the one-per-user
--- profile and tobacco rows, null for tables without one. A guard test (08_sync_round_two)
+-- profile and tobacco rows, null for tables without one. A guard test (34_sync_round_two)
 -- checks it against the live-only unique indexes. In public, not private: sync_push runs as the
 -- caller, and app users have no usage on the private schema.
 create function public.sync_natural_key(p_table text)

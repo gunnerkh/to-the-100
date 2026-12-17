@@ -647,6 +647,7 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
 
 `pnpm test` (also run by `pnpm test` at the repo root):
 
+0. Runs `scripts/check-naming.sh` first, with or without a database (see "Adding a migration or a test" below).
 1. Skips with exit 0 and a printed reason when the Supabase CLI, Docker or this project's local
    database is not available. This is what happens in the "Typecheck and test" CI job, which has
    no database. With `REQUIRE_DATABASE=1` a missing database is a failure instead.
@@ -655,11 +656,36 @@ supabase stop          # stop the containers (add --no-backup to drop the volume
    20, for `docker inspect`, and `DOCKER_PSQL_TIMEOUT_SECONDS`, default 600, for each psql run),
    so a stuck Docker Desktop ends the run with a message instead of hanging it.
 2. Fails if the local database's applied migrations differ from `supabase/migrations` (run
-   `supabase db reset`), or if a migration has no rollback script.
+   `supabase db reset`). A missing rollback script is caught by step 0.
 3. Runs each pgTAP file through `psql` inside the database container (no extra pg_prove image to pull) and fails on any `not ok`, error or unmet plan.
 4. Runs every rollback script in reverse order, checks that nothing is left in `public` or
    `private`, re-applies every migration, then rolls the whole transaction back. The local
    database is unchanged afterwards.
+
+## Adding a migration or a test
+
+Migration versions are a sequence, not the real date: they are written as future dates
+(`20270102100000` already exists on 17 Dec 2026). So **do not use `supabase migration new`**: it
+stamps today's date, which sorts before the existing migrations, and the CLI would apply it out of
+order on a database that already has the later ones.
+
+- **Name:** `supabase/migrations/<version>_<snake_case_name>.sql`. Take the latest version in
+  the folder and add one day, keeping `100000` as the time: after `20270102100000_...` comes
+  `20270103100000_...`. Two migrations in one PR: `20270103100000`, then `20270103100100`.
+- **Rollback:** every migration has `supabase/rollbacks/<same name>.down.sql`, which undoes it
+  and deletes its row from `supabase_migrations.schema_migrations` (see "Rolling back a
+  migration"). The rollback check in `pnpm test` runs it.
+- **Rebase before merging.** If another PR merged a migration first, renumber yours after it.
+- **pgTAP test:** `supabase/tests/<NN>_<snake_case_name>.test.sql`, with `NN` the next unused
+  number (tests run in name order, so two files never share a number).
+
+`scripts/check-naming.sh` (step 0 of `pnpm test`, no database needed) fails if two pgTAP files
+share a number, a migration name does not follow the pattern or repeats a version, a migration
+and its rollback do not pair up, or a migration that is new on this branch sorts before the
+latest migration at `git merge-base HEAD origin/main` (or `main`; `NAMING_BASE_REF` overrides it).
+Comparing with the merge base catches a `migration new` file without a list kept by hand. Without
+git or a base ref (a shallow checkout) it skips that last part and says so; the other checks
+still run.
 
 ## Release and launch checks
 
