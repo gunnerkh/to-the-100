@@ -40,6 +40,8 @@ export const az: TranslationResource = {
     done: 'Hazırdır',
     changesSaved: 'Dəyişikliklər yadda saxlanıldı.',
     clear: 'Silin',
+    // RF-60, Seima 17 Dec 2026: NEEDS NATIVE REVIEW (batch 15). `aiConsent.saveError` without "Seçiminiz".
+    saveError: 'Yadda saxlanılmadı. Yenidən cəhd edin.',
     // NEEDS NATIVE REVIEW: Sulaman's draft for F7 entry, from the words already used for these elsewhere in this file.
     next: 'Növbəti',
     today: 'Bu gün',
