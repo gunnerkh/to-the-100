@@ -1203,12 +1203,15 @@ export const ja: TranslationResource = {
       installBody: 'Googleの無料アプリです。インストールしたら、この画面に戻ってきてください。続けて連携します。',
       openPlayStore: 'Google Playを開く',
       permissionDenied: '大丈夫です。ご自分で記録でき、あとでマイページから連携することもできます。',
-      // TODO(Seima): RF-102, still in ENGLISH (signed by Dr. Fatima 13 Dec 2026; Dr. Fatima checks the translation).
-      // The old translation said only "you can turn this on later", which is the wording RF-102 replaces.
-      noConsent: "No problem. We won't read your health app or calculate a score. Check-ins you add stay on this phone only. You can change this any time in Me.",
+      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026) of the English Dr. Fatima signed 13 Dec; Dr. Fatima checked 17 Dec, #362
+      // (native review batch 14 row 1). 「大丈夫です」 as `permissionDenied`; 「健康アプリ」 is
+      // generic (G86 keeps 「ヘルスケア」 for Apple's app); no 「まだ」 or 「あとで」 (her ruling: nothing that assumes later agreement).
+      noConsent:
+        '大丈夫です。健康アプリのデータは読み込まず、スコアも計算しません。今日のチェックで記録した内容は、すべてこのスマートフォンだけに保存されます。この設定は、マイページからいつでも変更できます。',
       tickBoxError: '健康データと連携するには、チェックを入れてください。',
-      // TODO(Seima): RF-102, still in ENGLISH (signed by Dr. Fatima 13 Dec 2026). Same word for "agree" as the checkbox (row 78).
-      notNow: 'Continue without agreeing',
+      // NEEDS NATIVE REVIEW: RF-102, Seima's draft (17 Dec 2026); Dr. Fatima checked 17 Dec, #362 (batch 14 row 2).
+      // 「同意」 as the checkbox's 「同意します」 (row 78); plain-form button like 「もう一度試す」.
+      notNow: '同意せずに続ける',
       saveError: '選択を保存できなかったため、連携していません。もう一度お試しください。',
       unsupported: 'このスマートフォンでは健康データをアプリと共有できません。代わりにご自分で記録できます。',
     },
