@@ -224,7 +224,7 @@ Test T9 checks this layout.
 | State | Behaviour |
 |---|---|
 | Offline | Everything works. Numbers come from the bundled list (and the last downloaded update). "Chat online" buttons show "Needs internet" under them, but stay visible |
-| Phone can't make calls (tablet, no SIM) | "Call" buttons become "Copy number"; the numbers are large text. A line: "This device can't make calls. You can call from another phone." "Copy number" sits under each emergency number. After a successful copy, "Number copied" shows under that button and is announced. It moves on the next copy. Nothing changes if the copy fails. Japan's 110 shows `help.emergency.police` above it as plain text. |
+| Phone can't make calls (tablet, no SIM) | "Call" buttons become "Copy number"; the numbers are large text. A line: "This device can't make calls. You can call from another phone." "Copy number" sits under each emergency number. After a successful copy, "Number copied" shows under that button and is announced. It moves on the next copy. Nothing changes if the copy fails. Japan's 110 shows `help.emergency.policeLabel` above it as plain text. |
 | Line closed now (outside its hours) | The card stays; the hours line says "Open again at 10:00". The emergency block is unchanged |
 | Country unknown or not covered | Section 3.1 fallback |
 | "Another country" saved (`ZZ`) | Section 3.1 fallback plus the `help.country.otherShowing` line, with "Change country" and "Use my phone's region" right under the directory button; on every open until changed |
@@ -254,6 +254,7 @@ English is approved by Dr. Fatima (29 Nov 2026), pending the mental-health advis
 | `help.emergency.text` (365) | If you're in danger now, call {number}. | Təhlükə altındasınızsa, {number} nömrəsinə zəng edin. | 身の危険が迫っているときは、{number}に電話してください。 |
 | `help.emergency.button` | Call {number} | Zəng edin: {number} | {number}に電話する |
 | `help.emergency.police` (JA only) | Call 110 (police) | — | 110（警察）に電話する |
+| `help.emergency.policeLabel` (new 18 Dec, RF-55 follow-up; EN signed by Dr. Fatima 18 Dec; HW, NR) | Police: {number} | Polis: {number} | 警察：{number}番 |
 | `help.emergency.ambulance` (AZ only, only if 5.2 step E adds it) | Call 103 (ambulance) | Zəng edin: 103 (təcili tibbi yardım) | — |
 | `help.lines.heading` | Talk to someone | Kiminləsə danışın | 話を聞いてもらう |
 | `help.card.call` · `.text` · `.chat` | Call · Text · Chat online | Zəng edin · Mesaj yazın · Onlayn yazın | 電話する・SMSで相談・チャットで相談 |

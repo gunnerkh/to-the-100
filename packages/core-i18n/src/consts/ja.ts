@@ -1081,6 +1081,9 @@ export const ja: TranslationResource = {
       text: '身の危険が迫っているときは、{number}に電話してください。',
       button: '{number}に電話する',
       police: '{number}（警察）に電話する',
+      // RF-55 follow-up (Seima, 18 Dec): EN signed by Dr. Fatima 18 Dec. Full-width colon; screen readers read
+      // 「警察：1 1 0番」, never 「百十番」. NEEDS NATIVE REVIEW
+      policeLabel: '警察：{number}番',
     },
     lines: {
       heading: '話を聞いてもらう',

@@ -49,7 +49,9 @@ export type CountryHelp = {
   timeZone: string | null
   emergency: string
   // A second, smaller emergency button (Japan: 110 police). Azerbaijan's 103 waits for need-help.md 5.2 step E.
-  secondEmergency: { number: string; labelKey: TranslationKey } | null
+  // `labelKey` is the Call button; `noCallsLabelKey` is the plain label above the number on a phone that can't call
+  // (need-help.md 6), so it doesn't read like a button.
+  secondEmergency: { number: string; labelKey: TranslationKey; noCallsLabelKey: TranslationKey } | null
   // At most 3 are shown, in this order.
   lines: readonly CrisisLine[]
 }
@@ -63,7 +65,7 @@ export const crisisLines: Record<CrisisCountry, CountryHelp> = {
   JP: {
     timeZone: 'Asia/Tokyo',
     emergency: '119',
-    secondEmergency: { number: '110', labelKey: 'help.emergency.police' },
+    secondEmergency: { number: '110', labelKey: 'help.emergency.police', noCallsLabelKey: 'help.emergency.policeLabel' },
     lines: [
       {
         ...draft,
