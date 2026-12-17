@@ -50,7 +50,7 @@ A Turborepo monorepo with pnpm workspaces. Dependencies only point downward: `ap
 
 **Version 1 (T-RS3, 3.2):** the `feature-*` packages in the tree below are not built for Version 1. Features live as folders in `apps/mobile/src/features/`.
 
-Built so far (checked against `main`, 17 Dec 2026, RF-73): `apps/mobile`, `apps/backend`, `apps/e2e` (first Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/core-health-numbers`, `packages/core-ai-extraction`, `packages/core-self-harm-check`, `packages/platform-auth`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge, outbox, and the push/pull client with its Supabase transport), `packages/platform-notifications` and `tools/ai-eval`. Every entry marked *(planned)* in the tree below does not exist yet.
+Built so far (checked against `main`, 17 Dec 2026, RF-73): `apps/mobile`, `apps/backend`, `apps/e2e` (Maestro flows), `packages/core-scoring`, `packages/core-i18n`, `packages/core-health-numbers`, `packages/core-ai-extraction`, `packages/core-self-harm-check`, `packages/platform-auth`, `packages/platform-storage`, `packages/platform-health`, `packages/platform-sync` (types, merge, outbox, and the push/pull client with its Supabase transport), `packages/platform-notifications` and `tools/ai-eval`. Every entry marked *(planned)* in the tree below does not exist yet.
 
 ```
 apps/
