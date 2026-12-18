@@ -725,7 +725,9 @@ export const az: TranslationResource = {
       writeDown: 'Son analiz nəticələrinizi yazın',
     },
     smokeFree: {
-      cravingPlan: 'Siqaret istəyi gələndə nə edəcəyinizi planlaşdırın',
+      // RF-112, Seima 18 Dec 2026: NEEDS NATIVE REVIEW. G56 "Çəkmək istəyəndə", word for word from batch 9 row 29;
+      // not "Siqaret istəyi" (wrong for vapers, who see this idea; leaves out hookah, G11). Dr. Fatima, #405
+      cravingPlan: 'Çəkmək istəyəndə nə edəcəyinizi əvvəlcədən planlaşdırın',
       // Seima's draft, 1 Dec 2026 (F8; needs native review). "tütün", not "siqaret" (G11: includes hookah)
       smokeFreeHome: 'Evdəkilərlə bayırda tütün çəkmək barədə danışın',
     },
