@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | **14 Dec 2026 (Halimat), wording PR:** 4.1 gains the sleep line note (RF-75, Dr. Fatima F-12(c)) and the AZ number example follows the provisional glossary rule ("8.000", RF-59). No key or English changed. **1.0 for build**, 30 Nov 2026 (Halimat). Dr. Fatima's answers to F1-F8 added the same day ([section](#dr-fatimas-answers-f1-f8-30-nov-2026)); copy changed in 4.1, 4.2, 5.3, 5.5, 6.1, 7, 16 and tests 15-15b. **1 Dec 2026:** new 8.1 (focus library check type and target; one-off ideas with a 1-day target; ICU plurals for the focus progress keys) and tests 34-38. Every step and card with final English copy, the first-review rules, monthly and quarterly blocks, what is stored, how the review updates the score and focus, the focus picker, edit after done, skipped week, offline, consent off, 200% text, AZ/JA length risks, accessibility and test cases. What changed since the 29 Nov draft is listed in [Build notes for Sulaman](#build-notes-for-sulaman) |
+| Status | **18 Dec 2026:** new 8.2 (`tellSomeone` dropped, `cravingPlan` filter, RF-112); H1-H8 marked decided. **14 Dec 2026 (Halimat), wording PR:** 4.1 gains the sleep line note (RF-75, Dr. Fatima F-12(c)) and the AZ number example follows the provisional glossary rule ("8.000", RF-59). No key or English changed. **1.0 for build**, 30 Nov 2026 (Halimat). Dr. Fatima's answers to F1-F8 added the same day ([section](#dr-fatimas-answers-f1-f8-30-nov-2026)); copy changed in 4.1, 4.2, 5.3, 5.5, 6.1, 7, 16 and tests 15-15b. **1 Dec 2026:** new 8.1 (focus library check type and target; one-off ideas with a 1-day target; ICU plurals for the focus progress keys) and tests 34-38. Every step and card with final English copy, the first-review rules, monthly and quarterly blocks, what is stored, how the review updates the score and focus, the focus picker, edit after done, skipped week, offline, consent off, 200% text, AZ/JA length risks, accessibility and test cases. What changed since the 29 Nov draft is listed in [Build notes for Sulaman](#build-notes-for-sulaman) |
 | Goal | A rewarding 1-minute look back, the slower-changing answers, and one focus for next week |
 | Entry points | Home review card (review day); the review-day reminder; Progress → Past weekly reviews (continue or change answers) |
 | Related | [PRD F5](../product/prd.md), [scoring spec 5, 6.1, 6.4, 6.7, 6.10, 6.11, 8, 9](../scoring/scoring-spec.md), [glossary](../process/glossary.md) (G40 weekly review, G41 focus), [string inventory 276-305](../localisation/string-inventory.md), [score display rules](score-display-rules.md), [Home](home-and-pillars.md), [daily check-in](daily-check-in.md), [paywall 3.6](paywall.md#3-when-the-paywall-appears) |
-| Data | `weekly_answers`, `periodic_answers`, `focus`, `profile.typical_day`, `checkins`, `health_daily.weight_kg` (migrations in `apps/backend/supabase/migrations`; mapping in [Build notes](#build-notes-for-sulaman)) |
-| Sign-off needed | Kataoka: **done** (K1-K7 answered as team decisions, 30 Nov 2026; see [Team decisions](#team-decisions)). Still open: Hirao (H1-H8), Dr. Fatima (F1-F8), Seima (all strings, section 16), Malik (section 18) |
+| Data | `weekly_answers`, `periodic_answers`, `focus`, `profile.typical_day`, `checkins`, `health_daily.weight_kg` (read only: Health weights for the due rule and scoring) (migrations in `apps/backend/supabase/migrations`; mapping in [Build notes](#build-notes-for-sulaman)) |
+| Sign-off needed | Kataoka: **done** (K1-K7 answered as team decisions, 30 Nov 2026; see [Team decisions](#team-decisions)). Hirao: **done** (H1-H8 decided, [architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao); marked 18 Dec 2026). Dr. Fatima: **done** (F1-F8 answered 30 Nov 2026; 8.2 closed, `smokeFree.tellSomeone` dropped and the `cravingPlan` filter, signed 18 Dec 2026, #405). Nothing on this page waits for her; what is left of F1 (WHO licence, the AZ authors' permission) and F4 (onboarding screen 7, AZ and JA) is for the founder, Kataoka and Seima ([Open questions](#open-questions)). Still open: Seima (all strings, section 16), Malik (section 18) |
 
 ## 1. Rules this screen never breaks
 
@@ -313,7 +313,7 @@ Uses the existing `Stepper` component (`apps/mobile/src/components/OnboardingPar
 
 - **Due** when no weight from Apple Health or Health Connect in the last 35 days (no smart scale) and the latest weight is older than 28 days.
 - No last value shown, no comparison, no BMI, no picture of a scale. With "hide weight numbers" on, the field shows dots while typing and only "Saved" after.
-- Stored as the review day's `weight_kg` (Hirao H4 on where; converted from lb in app code).
+- Stored in `periodic_answers` (`answer_type 'weight'`, kg, converted from lb in app code), not in `health_daily` (Hirao H4, decided: [architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao) decision 4).
 
 ## 7. Step 4: Quarterly block
 
@@ -355,8 +355,8 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 | Toast after saving (all text sizes) | Week saved. See you next Sunday. | `weeklyReview.focus.savedToast` **new** (`{weekday, select, …}` per language) |
 
 **Which area is suggested**
-- Scoring spec 9, worked out **when this screen opens**, so it uses the answers just given: measured areas, minus Smoke-free for current smokers, minus areas dismissed in the last 4 weeks; the area with the most points to gain (`weight × (1 − fraction)`), ties to the higher weight. Points are never shown or mentioned.
-- No candidate (for example fewer than 6 areas and none measured but Smoke-free): the onboarding main focus area. Nothing at all: the line and ideas are left out and only "Choose another area" shows.
+- Scoring spec 9, worked out **when this screen opens**, so it uses the answers just given: measured areas, minus Smoke-free for current smokers, minus areas dismissed in the last 4 weeks, minus areas with no fitting idea after the `ideasFor` filters (8.2; for example every one-off in the area done in the last 4 focus weeks); the area with the most points to gain (`weight × (1 − fraction)`), ties to the higher weight. Points are never shown or mentioned.
+- No candidate (for example fewer than 6 areas and none measured but Smoke-free): the onboarding main focus area, if it has a fitting idea after the `ideasFor` filters. Nothing at all: the line and ideas are left out and only "Choose another area" shows.
 
 **Ideas**
 - Three from the focus library (content file, not config) for that area, in library order, minus this week's action and minus ideas that don't fit the user: typical day (no "walk after lunch" ideas for shift or night work), wheelchair users (no step ideas), quit mode, and one-off ideas already done in the last 4 focus weeks (8.1). Each idea has a stable id, its text, its check type and its target days ("5 days"; one-off ideas "1 day", 8.1).
@@ -365,7 +365,7 @@ The same screen opens from Home's focus card "Choose a focus" (no review around 
 - **Nothing is pre-selected.** One tap ticks one answer; tapping another moves the tick. There is no way to un-tick except choosing another answer; saving with nothing ticked keeps this week's focus (except a Smoke-free focus during an active quit plan, or a one-off done this week: then no row is written).
 
 **Choose another area**
-- Pushes "Choose an area" (`weeklyReview.areaPicker.title` **new**), a list of measured areas in Home's group order (Physical, Daily habits, Mind and people, Health numbers), each row with its level word, 48 pt or more. Smoke-free is left out for current smokers. Under the title: "Only areas with data are listed. You can add more from Home." (`weeklyReview.areaPicker.helper` **new**).
+- Pushes "Choose an area" (`weeklyReview.areaPicker.title` **new**), a list of measured areas in Home's group order (Physical, Daily habits, Mind and people, Health numbers), each row with its level word, 48 pt or more. Smoke-free is left out for current smokers. **Any area with no fitting idea after the `ideasFor` filters is left out too**, so no row leads to an empty list (general rule; Kataoka, 18 Dec 2026; 8.2). Under the title: "Only areas with data are listed. You can add more from Home." (`weeklyReview.areaPicker.helper` **new**).
 - Tapping an area returns to the focus step with "Ideas for {area}" and its three ideas; any tick is cleared. Back returns with nothing changed.
 
 **Save my week**
@@ -385,7 +385,7 @@ Every focus library entry (content file) has: a stable `id` (≤ 64 characters),
 3. **A bigger target would make it unreachable or absurd.** With 5 days the user would be asked to have the same talk five times, or would see "1 of 5 days" all week, which reads as failing.
 4. **Dr. Fatima has checked the wording** (no health claim, no blame of anyone), as for every idea.
 
-**v1 library: the one-offs in this list** (changed 4 Dec 2026 from "exactly one", story WR12; full targets table and the check field in [focus detail 10](focus-detail.md#10-focus-library-check-field-and-targets-settled-4-dec-2026-round-26)): `smokeFree.smokeFreeHome`, `smokeFree.tellSomeone`, `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. The content test fails the build for any other `targetDays: 1`. The check type is the entry's `check` field in Hirao's `FocusCheck` shape (`{ type: 'tap' }` or `{ type: 'automatic', measure }`). `smokeFreeHome` "Talk with the people you live with about smoking outside" (Dr. Fatima F8, 1 Dec 2026; [area detail 11](pillar-detail.md#11-smoke-free)) is shown only when the home answer is "someone". A "get a reading" idea for Health numbers would also be one-off, but waits for the usability round (team decision K4). Hirao: `targetDays` must accept 1 (1-7).
+**v1 library: the one-offs in this list** (changed 4 Dec 2026 from "exactly one", story WR12; full targets table and the check field in [focus detail 10](focus-detail.md#10-focus-library-check-field-and-targets-settled-4-dec-2026-round-26)): `smokeFree.smokeFreeHome`, ~~`smokeFree.tellSomeone`~~ (**dropped**, Dr. Fatima signed 18 Dec 2026, #405; 8.2), `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. The content test fails the build for any other `targetDays: 1`. The check type is the entry's `check` field in Hirao's `FocusCheck` shape (`{ type: 'tap' }` or `{ type: 'automatic', measure }`). `smokeFreeHome` "Talk with the people you live with about smoking outside" (Dr. Fatima F8, 1 Dec 2026; [area detail 11](pillar-detail.md#11-smoke-free)) is shown only when the home answer is "someone". A "get a reading" idea for Health numbers would also be one-off, but waits for the usability round (team decision K4). Hirao: `targetDays` must accept 1 (1-7).
 
 **Home's focus card** ([Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)) uses the same states and keys as any focus; only the numbers and the plural change:
 
@@ -427,6 +427,52 @@ The "0 of 1 day" line is plain and neutral, as "0 of 5 days" is on a first day. 
 - **JA:** CLDR gives Japanese only `other`, so a `one` branch is never chosen; keep `one` and `other` identical for the shared structure. **Check (Seima, native reviewer):** with target 1 the batch 3 pattern gives 「1日中0日」, and 「1日中」 reads as いちにちじゅう ("all day long"). If it does, use an `=1` branch (exact match, works in JA) with a different shape, for example 「{done}/1日」; Seima's call.
 - `home.focus.a11yLabel` takes the rendered progress line, so it needs no change.
 
+### 8.2 `smokeFree.tellSomeone`: dropped (signed by Dr. Fatima 18 Dec 2026, #405, RF-112)
+
+**Status: decided.** Dr. Fatima signed the drop for every group on 18 Dec 2026 (#405): delete, don't reword. Her `cravingPlan` ruling below is decided too. What's left is build and string work (end of this section).
+
+**The finding (Dr. Fatima, #400 review, 18 Dec).** "Tell someone you're staying smoke-free" (`focusIdea.smokeFree.tellSomeone`) reads as the social prompt about quitting that her [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) does not allow (section 4, "Not allowed": "Tell a buddy", "Share your progress" or any social prompt about quitting; section 7.2, decision 62). Smoking status is health data that is never shared, and a prompt pressures the user to disclose it.
+
+**Who can actually see it.** Only in the focus picker (this section; also opened from Home's "Choose a focus"), among the Smoke-free ideas, or as "Keep this week's focus" once it is the focus. Area detail's next step and onboarding screen 8 never show it: for Smoke-free they offer only `smokeFreeHome` (`firstIdeaForArea`, [area detail 11](pillar-detail.md#11-smoke-free)). Smoke-free reaches the picker only when it is measured, its level is not `quitPlan`, no quit plan is active and it wasn't dismissed in the last 4 weeks (scoring spec 9; `isFocusCandidate`). That leaves three groups:
+
+| Group | How often Smoke-free comes up | What "Tell someone you're staying smoke-free" means to them |
+|---|---|---|
+| **Vape-only, no active quit plan** (never started one, chose "No, not right now", or a plan that ended on 3-of-7 slips at the anniversary, ruling 7.1 item 3) | **Often suggested:** 3 of 13 points leaves 10 to gain, usually the biggest gap | Inaccurate: they vape, so "smoke-free" is the wrong term for them (ruling 4, row 2; glossary G107; batch 9 row 30 asked exactly this). It also invites them to announce something about their nicotine use |
+| **Former smokers and vapers, any time since quitting**, including anyone whose quit plan has just finished ("Yes, keep my quit date", which can be days after the quit date, or quietly at the first anniversary, decision 61) | **Often suggested** in the first year: 6 of 13 leaves 7 to gain | Exactly a social prompt about quitting, the week after the plan that was built without one (7.2). At the anniversary it would also break "quietly" (7.1 item 4) |
+| **Never used tobacco or nicotine** | Only by choosing Smoke-free in "Choose an area" (13 of 13, nothing to gain), or suggested at 11 of 13 when someone smokes at home | Meaningless: there is nothing to "stay" from |
+
+Current smokers (level `quitPlan`), anyone with an active quit plan, and anyone who skipped the tobacco question never see it. So the idea mostly reaches the two groups the ruling protects, and it doesn't fit the third.
+
+**Rewording doesn't fix it.** Any "tell", "share" or "let someone know" wording is still a social prompt about quitting. A non-social replacement would be a new Smoke-free idea for ex-smokers and vapers, which is new health wording with its own vaper version, and the area already has a one-off for that need (`cravingPlan`, "Plan what to do when a craving comes"). Support from other people stays where the quit plan already puts it, at the user's own choice: the pharmacist or doctor line (`quitPlan.support`), never a prompt.
+
+**Decision: `smokeFree.tellSomeone` is dropped from the focus library** (Dr. Fatima, 18 Dec 2026, #405; every group, every market). It is deleted, not reworded; no wording is added in its place.
+- **One-off list (8.1):** five ids instead of six: `smokeFree.smokeFreeHome`, `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. The content test uses the new list.
+- **A stored focus on the old id** (dev data only; no release yet): `focusIdeaById` returns `undefined` and Home shows "Pick one small step for this week." ([focus detail 10.4](focus-detail.md#104-notes-for-sulaman-round-26) item 3).
+
+**`cravingPlan` only for vape-only and former users (Dr. Fatima, 18 Dec 2026, decided, RF-112).** For a never-smoker, "Plan what to do when a craving comes" is an accuracy and labelling problem (they have no cravings to plan for), not a claim. Fixed with a filter: `ideasFor` offers `smokeFree.cravingPlan` only when the tobacco answer is **vape-only or former** (former smokers and former vapers, including anyone whose quit plan has finished). Current smokers and anyone with an active plan never reach the Smoke-free ideas anyway (scoring spec 9). AZ: Seima uses G56 "Çəkmək istəyəndə…" ("Çəkmək istəyəndə nə edəcəyinizi əvvəlcədən planlaşdırın", batch 9 row 29), which also covers hookah and other tobacco; JA already matches G56.
+
+**Smoke-free ideas after both changes:**
+
+Both Smoke-free ideas are one-offs, so each is also held back for 4 focus weeks once it has been done (8.1). That widens the "none" case:
+
+| Who | Smoke-free ideas in the picker | None left when |
+|---|---|---|
+| Vape-only, no active plan | `cravingPlan` (+ `smokeFreeHome` if someone smokes at home) | `cravingPlan` done in the last 4 focus weeks and nobody smokes at home (or both done) |
+| Former smoker or vaper, any time since quitting | `cravingPlan` (+ `smokeFreeHome` if someone smokes at home) | As above |
+| Never used, someone smokes at home (11 of 13) | `smokeFreeHome` only | `smokeFreeHome` done in the last 4 focus weeks |
+| Never used, nobody smokes at home (13 of 13) | **None** | Always |
+
+- **Fewer than three ideas is normal, not an empty state:** the picker shows the ideas that fit, in library order, with no filler and no "more coming" text; "Keep" and "Choose another area" work as usual. (This already happens when filters remove ideas, for example the step ideas for a wheelchair user.)
+- **No ideas at all:** the picker never shows "Ideas for {area}" over an empty list. **Decided (Kataoka, 18 Dec 2026), a general rule for every area:** an area with no fitting idea after the `ideasFor` filters is never the suggested area or the fallback (section 8, "Which area is suggested") and is left out of "Choose an area", so there is no dead end. The helper line ("Only areas with data are listed…") stays true. When an idea comes back (the 4 weeks pass, or the home answer changes), the area comes back.
+
+**Follow-up work (set by Dr. Fatima, 18 Dec):**
+- **Sulaman:** delete `focusIdea.smokeFree.tellSomeone` from `packages/core-i18n/src/consts/en.ts` (line 733) in the same change as the library entry and the one-off id in `apps/mobile/src/consts/weeklyReview.ts` (lines 137 and 181); update the content test. Add the `cravingPlan` filter to `ideasFor` (a tobacco-status input in `IdeaOffer`, so every path gets it: picker, "Keep", area detail). Leave out any area with no fitting idea after the `ideasFor` filters (one-offs done in the last 4 focus weeks included) from the suggestion, the fallback and "Choose an area" (section 8; Kataoka, 18 Dec 2026).
+- **Seima:** delete the key from `az.ts` and `ja.ts` (line 731 in each); mark `focusIdea.smokeFree.tellSomeone` **"retired, not allowed (decision 62)"** in the [string inventory](../localisation/string-inventory.md); close [batch 9](../localisation/native-review-batch-9.md) row 30 as **"idea dropped"**; apply G56 to the AZ `cravingPlan` (row 29).
+- **Malik:** a test that `ideasFor('smokeFree', …)` never returns `smokeFree.tellSomeone` for a vape-only user, a former smoker, **a former vaper whose quit plan finished on the anniversary** (decision 61) and a never-smoker, each with and without smoking at home; that `cravingPlan` is offered to the vape-only and former cases and never to a never-smoker; a content check that the key is gone from all three language files; and **a vape-only user who has done `cravingPlan` in the last 4 focus weeks, with nobody smoking at home**: Smoke-free is not suggested, not the fallback and not in "Choose an area", and comes back once the 4 weeks pass. Same for a never-smoker at 11 of 13 who has done `smokeFreeHome`, and a never-smoker at 13 of 13 (never listed).
+- **Halimat:** 8.1 and [focus detail 10.2](focus-detail.md#102-targets-idea-by-idea) are marked "dropped" in this change; the lists lose the id when the code does. **Kataoka:** story WR12 ([stories](../product/stories/weekly-review.md)).
+
+**Side check (Dr. Fatima): does a shared Family "Focus progress" ever show a Smoke-free focus's area or idea text?** No, by the specs. "Focus progress" is a day count only; the buddy view (`buddy_shared_status`) carries no area and no idea text for any focus ([focus detail](focus-detail.md) principle 7; [other screens 4](other-screens.md): smoking is never shareable). For a Smoke-free or Alcohol focus the day count is null as well (RF-82, migration `20261228100000_buddy_focus_never_shareable`, and the live definition with the same filter in `20270101100000_buddy_owner_check_in_day.sql`; pgTAP 30; quit-plan test plan Q62-6). Not blocking. One thing for Malik to confirm when the Family tab is built (F10): a buddy sees a null count the same way as "no focus this week", so a null can't hint at a sensitive area.
+
 ## 9. What is stored (unanswered is not "no")
 
 | State | How it happens | Stored | Score |
@@ -449,7 +495,7 @@ The score is recalculated on the phone after each saved answer, as after a check
 | Answer | Area and component | When it counts |
 |---|---|---|
 | Sitting, TV | Activity: sitting (1), TV (1) | At once; each half valid 21 days. Only scores when Activity is measured (steps, its required component) |
-| Strength days | Fitness and strength: strength days (3) | Average of the last 4 weeks; measured once 2 weeks are answered (scoring 6.4). Whether onboarding's strength answer counts as one week is Hirao H2 |
+| Strength days | Fitness and strength: strength days (3) | Average of the last 4 weeks; measured once 2 weeks are answered (scoring 6.4). Onboarding's strength answer counts as one week (Hirao H2, decided) |
 | Social days and call share | Family and friends: social days (4) | Effective days = `social_days × (1 − 0.5 × call_share)`, averaged over the last 4 answered weeks; measured from 2 answered weeks. Close people from onboarding already measures the area |
 | Cigarettes | None | Never scored |
 | Fill in other days | Food, Alcohol | That day's answers join the 7-day window; past days recalculated (scoring 10) |
@@ -510,7 +556,7 @@ Everything in the review works offline: all answers are saved and scored on the 
 | "See why", "See what changed" | Open as usual (on-device data) |
 | "See the quit plan", "Need help?" | Work offline |
 | Home after saving | The header shows "Offline · will sync" ([H13](score-display-rules.md#priority-table)) |
-| Two phones | The review saved on one phone: the other phone's Home card goes once `completed_at` syncs. Same week answered on both: the later change wins per question (sync rules, Hirao H7) |
+| Two phones | The review saved on one phone: the other phone's Home card goes once `completed_at` syncs. Same week answered on both: the later save of the week wins as a whole, per row, so an answer given only on the other phone can disappear (Hirao H7, decided: [architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao) decision 7) |
 
 ## 14. Consent off and other special cases
 
@@ -666,19 +712,19 @@ Other tables:
 | Close people | `'close_people'`, `value` 0, 1, 3 or 6 |
 | Groups | `'groups'`, `value` 1 (Yes) or 0 (No) |
 | Waist | `'waist'`, `value` in cm (converted from inches in app code) |
-| Weight | `health_daily.weight_kg` for the review day **for now** (Hirao H4: the table has no source column, so a later Health import for the same day could overwrite it) |
+| Weight | `periodic_answers`: `answer_type 'weight'`, `answered_on` = the review day, `value` in kg (20-400). Never `health_daily`, which stays a pure Health copy. Scoring takes the latest weight from either table; on the same day the typed weight wins (H4, decided) |
 | Focus | `focus`: `week_start` = review day + 1, `pillar`, `action` = the focus library id (≤ 64 characters, never the translated text), `progress_days` 0, `dismissed_pillars` = the suggested area if another area was saved, else `{}`. Candidates exclude the union of `dismissed_pillars` over the last 4 focus rows |
 
-**Gaps that need a migration or a decision** (Gunduz builds, Hirao decides):
-1. **Review done state** is needed on every phone (Home card, edit window, skipped-week cards). Proposal: `weekly_answers.completed_at timestamptz null`. Until then, keep it in local storage; a second phone will still show the review card (H5).
+**Storage decided (built)** ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao)):
+1. **Review done state** on every phone (Home card, edit window, skipped-week cards): `weekly_answers.completed_at timestamptz null`, synced, set once from the phone clock at "Save my week" and never cleared by the app (H5, decision 5). Migration `20261205100000_weekly_answers_completed_at.sql`. The weight type and its 20-400 range on `periodic_answers` (H4, decision 4) are in a separate migration, `20261206100000_weekly_review_sync.sql`.
 2. **Local-only state** (not synced, in `platform-storage`): review opened today; WHO-5 skipped this month; quit offer hidden until; teaser shown this month; WHO-5 and purpose drafts.
-3. The local SQLite (`packages/platform-storage/src/consts/migrations.ts`) has no `weekly_answers`, `periodic_answers` or `focus` tables yet; they need adding with the same columns.
+3. The local SQLite tables `weekly_answers`, `periodic_answers` and `focus` are built with the same columns (`packages/platform-storage/src/consts/migrations.ts`).
 
 ### Score input builder
 
 - `sittingHoursPerDay`, `tvHoursPerDay`: the latest non-null value of each, separately, within 21 days. From `weekly_answers` only (scoring 6.1 team decision).
 - Strength: automatic workouts (distinct local days with a strength-type workout) for automatic users; otherwise `strength_days`. `fitness.weeksAnswered` = weeks in the last 4 with a non-null value.
-- Social: effective days per week as in section 10; weeks with `social_days` null are not "answered weeks". `call_share` null → 0.5 until Hirao decides (H1).
+- Social: effective days per week as in section 10; weeks with `social_days` null are not "answered weeks". `call_share` null scores as 0.5 (`familyFriends.callShareWhenUnanswered`; storage keeps `null`), worked out in `core-scoring` (H1, decided).
 - WHO-5, purpose, close people, groups, waist: latest row of each type within its validity (scoring 5).
 - Every saved answer triggers a recalculation; answers for past days (Fill in other days) trigger the past-date recalculation.
 
@@ -751,14 +797,14 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). Shared: `weeklyReview.ba
 | K6 | ~~Focus progress counting.~~ **Decided:** the focus-day rule in team decision K6; storage is Hirao's call (H9 below) | — |
 | K7 | ~~Skipped-week extra card in the check-in spec.~~ **Decided:** Kataoka added the line to [daily check-in 2](daily-check-in.md#2-layout) in this change; this page stays the spec for the card | — |
 | H9 | ~~Focus days storage.~~ **Decided (Hirao, 4 Dec 2026):** one `focus_days` row per counted day (not an array), `focus.counts_from` for mid-week changes, `progress_days` deprecated; rule in `core-scoring` ([architecture 5.3.6](../architecture/architecture.md)) | — |
-| H1 | **`call_share`:** three answers (0, 0.5, 1) instead of two, and `null` (follow-up skipped) scored as 0.5. Alternatives: treat `null` as 0 (all in person) or leave the week unmeasured | Hirao |
-| H2 | **Onboarding strength answer** (0 · 1 · 2+): does it count as one answered week for the 2-week rule, so the first review measures strength days? | Hirao |
-| H3 | **Strength sources:** the 28-day automatic rule, and voice-logged strength sessions vs the weekly answer (answer wins; logged days count when skipped) | Hirao |
-| H4 | **Manual weight:** `health_daily.weight_kg` has no source column, so a Health import for the same day could overwrite a typed weight. Add `weight_source`, or store manual weight in `periodic_answers` (`answer_type 'weight'`)? | Hirao, Gunduz |
-| H5 | **`weekly_answers.completed_at`** (new nullable column) so the review's done state syncs between phones | Hirao, Gunduz |
-| H6 | **Row creation:** a row is created at the first answer, or with all answers null when a review is saved empty. Any sync or pgTAP concern with all-null rows? | Hirao |
-| H7 | **Sync mode `edit`** for `weekly_answers`: is it last write wins per row or per column? Design expects per question (as for check-ins) | Hirao |
-| H8 | **Focus weeks of 4-10 days** after a review-day change: `buddy_shared_status` matches `week_start > day − 7`, so a buddy would lose the focus for the last days of a 10-day week | Hirao, Gunduz |
+| H1 | ~~`call_share`: three answers, and `null` scored as 0.5.~~ **Decided (Hirao, 30 Nov 2026):** three answers (0, 0.5, 1); a skipped follow-up stays `null` in storage and scores as 0.5 (`familyFriends.callShareWhenUnanswered` in config) ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 1) | — |
+| H2 | ~~Onboarding strength answer counts as one answered week?~~ **Decided (Hirao, 30 Nov 2026):** yes, stored as a `weekly_answers` row with only `strength_days`, for the week before the first review week ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 2) | — |
+| H3 | ~~Strength sources.~~ **Decided (Hirao, 30 Nov 2026):** the answer wins; else logged or Health strength days; else 0 for an automatic user (28 days, `fitness.automaticWindowDays`); else not answered ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 3) | — |
+| H4 | ~~Manual weight: `weight_source` or `periodic_answers`?~~ **Decided (Hirao, 30 Nov 2026):** typed weight goes in `periodic_answers` (`answer_type 'weight'`); on the same day the typed weight wins ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 4) | — |
+| H5 | ~~`weekly_answers.completed_at`.~~ **Decided (Hirao, 30 Nov 2026):** yes, nullable and synced, set once at "Save my week" and never cleared ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 5) | — |
+| H6 | ~~Row creation and all-null rows.~~ **Decided (Hirao, 30 Nov 2026):** fine as specified; clearing every answer never deletes the row ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 6) | — |
+| H7 | ~~Sync mode `edit`: per row or per column?~~ **Decided (Hirao, 30 Nov 2026):** last write wins **per row**, as for check-ins; the later save of the week wins as a whole ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 7) | — |
+| H8 | ~~Focus weeks of 4-10 days and the buddy view.~~ **Decided (Hirao, 30 Nov 2026):** the latest live focus row that started on or before the day, at most 10 days back (`focus_week_max_days()`); Home uses the same rule; `progress_days` 0-10 ([architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao), decision 8) | — |
 | F1 | ~~WHO-5 answer order, Azerbaijani version, "Need help?" on WHO-5 screens~~ **Answered** ([Dr. Fatima's answers](#dr-fatimas-answers-f1-f8-30-nov-2026)): official order per language (EN and JA start with "all of the time"); AZ off at launch; "Need help?" on every WHO-5 screen. Still open: WHO licence and the AZ authors' permission | Founder (licence), Seima |
 | F2 | ~~Insight wording~~ **Answered:** new wording and stricter rules (4.2) | — |
 | F3 | ~~Quit offer~~ **Answered:** new wording, a separate line for 0, at most once every 4 weeks | — |
