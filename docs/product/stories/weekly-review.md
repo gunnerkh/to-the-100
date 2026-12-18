@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | 0.3, 4 Dec 2026 (Kataoka): WR11 linked to the focus detail spec (#184) and the counting rule (#187); WR12 (focus targets and the step idea) added. 0.2, 30 Nov 2026: aligned with Halimat's build spec 1.0 and the K1-K7 team decisions; WR11 (focus days) added |
+| Status | 0.4, 18 Dec 2026 (Kataoka, RF-77): Open 3 closed with links (Hirao's H1-H8 in architecture 5.3.4, H9 in the build spec, Dr. Fatima's F1-F8 in the build spec); WR8 sync line matches H7 (per row, not per answer); build spec line no longer says 1.0 is in progress; after Dr. Fatima's #400 review, WR2's quit-mode line says "vape-free days" for vapers. Only the WHO-5 licence items stay open. 0.3, 4 Dec 2026 (Kataoka): WR11 linked to the focus detail spec (#184) and the counting rule (#187); WR12 (focus targets and the step idea) added. 0.2, 30 Nov 2026: aligned with Halimat's build spec 1.0 and the K1-K7 team decisions; WR11 (focus days) added |
 | Based on | [PRD F5](../prd.md#f5-weekly-review-and-focus-p0), [weekly review design](../../design/weekly-review.md), [paywall 1 and 3.6](../../design/paywall.md#1-what-is-paid-and-what-is-free), [notifications](../../design/notifications.md), [scoring spec 5, 6, 9](../../scoring/scoring-spec.md) |
-| Build spec | Halimat is finishing the weekly review build spec 1.0 in parallel. These stories describe **behaviour only**. Where they say **(align with Halimat's 1.0)**, her spec wins on layout, wording, order and component details; tell Kataoka if it changes a behaviour below |
+| Build spec | Halimat's [weekly review build spec 1.0](../../design/weekly-review.md). These stories describe **behaviour only**. Where they say **(align with Halimat's 1.0)**, her spec wins on layout, wording, order and component details; tell Kataoka if it changes a behaviour below |
 | Owners | Sulaman (screens), Gunduz (sync of review answers), Malik (tests), Dr. Fatima (WHO-5 and insight wording), Seima (strings) |
 
 **Why this matters.** The weekly review is the PRD's reason to come back each week (goal 3) and the only source for strength days, social days, sitting and TV. Success metric: review completion at 40% of weekly active users (PRD 13); it also drives weekly acted users, because it ends with next week's focus.
@@ -34,7 +34,7 @@ Acceptance criteria:
 - Step 1 is always first and shows: this week's score with the change from last week in neutral words ("3 higher than last week"); up to two "What went well" lines from real data; this week's focus result ("4 of 5 days") if a focus was set.
 - Score display follows the [score display rules](../../design/score-display-rules.md): a user with fewer than 6 areas sees "X of 11" and "Building your score", never a number.
 - No data this week: "A quiet week. That's okay." and the review moves on to the questions.
-- Quit mode: "6 smoke-free days this week" is the first "What went well" line (never "N of 7", which would read unanswered days as smoking days).
+- Quit mode: "{n} smoke-free days this week" for smokers, "{n} vape-free days this week" for vapers ([vape quit-plan ruling 4](../../compliance/vape-quit-plan-ruling-2026-12-02.md#4-wording-limits-for-the-vaper-quit-plan-copy)), as the first "What went well" line; never "N of 7", which would read unanswered days as smoking days.
 - Nothing on this step is negative, medical or a warning (copy checklist in [design foundations](../../design/README.md)).
 
 ## WR3. One personal insight (Plus)
@@ -107,7 +107,7 @@ Acceptance criteria:
 - Answers save as the user goes; closing halfway keeps them, and opening the review again (Home "Finish your weekly review" or Progress) continues at the first screen not yet reached.
 - A skipped review's questions move into the next daily check-ins, one per day, as a small extra card (weekly review 12.1; listed in daily check-in 2). This week's focus carries over as a copy.
 - One review reminder, on review day only; never "You missed…".
-- Works fully offline; answers sync later (last change wins per answer, as for check-ins; Gunduz to confirm the table).
+- Works fully offline; answers sync later. The later save of the week's `weekly_answers` row wins as a whole (per row, as for check-ins), and `completed_at` syncs the done state between phones ([Hirao H5, H7, architecture 5.3.4](../../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao)).
 
 ## WR9. First review
 
@@ -172,4 +172,5 @@ No founder decision is needed: the targets are content, inside decision 64's F5 
 ## Open
 1. ~~Alignment with Halimat's 1.0.~~ Done (0.2). Where these stories and the build spec differ, the build spec wins on layout and wording.
 2. ~~Where in Progress the review opens from.~~ Progress → Past weekly reviews, which PRD F12 already lists; nothing more in v1.
-3. Hirao's H1-H9 and Dr. Fatima's F1-F8 in the build spec are still open; Sulaman builds around them with the spec's interim rules.
+3. ~~Hirao's H1-H9 and Dr. Fatima's F1-F8 in the build spec.~~ **Answered.** H1-H8: Hirao, 30 Nov 2026, [architecture 5.3.4](../../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao). H9: Hirao, 4 Dec 2026, [build spec open questions](../../design/weekly-review.md#open-questions) and architecture 5.3.6. F1-F8: Dr. Fatima, 30 Nov 2026, [her answers in the build spec](../../design/weekly-review.md#dr-fatimas-answers-f1-f8-30-nov-2026). The spec's interim rules are no longer needed.
+4. **Still open: the WHO-5 licence** (founder, [licence requests](../../compliance/licence-requests.md)); until it is signed the monthly block shows weight only (WR5). Also from F1: the Azerbaijani WHO-5 authors' permission (Seima); WHO-5 stays off in AZ at launch.

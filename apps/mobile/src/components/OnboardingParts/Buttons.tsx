@@ -15,13 +15,16 @@ export type ButtonProps = {
 export type PrimaryButtonProps = ButtonProps & {
   // Dimmed and read as "dimmed"; the screen says why next to it (health-numbers 4.3: the reason line under "Next").
   disabled?: boolean
+  // Lets a screen move screen-reader focus to this button (focus detail 5.1: after Undo, focus is on "Done today").
+  ref?: Ref<ComponentRef<typeof Pressable>>
 }
 
 // The one filled button per screen (design README 1 and 3): full width, 52 pt tall.
-export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, disabled = false, testID }: PrimaryButtonProps) => {
+export const PrimaryButton = ({ label, onPress, accessibilityHint, accessibilityLabel, disabled = false, testID, ref }: PrimaryButtonProps) => {
   const themeColors = useThemeColors()
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
