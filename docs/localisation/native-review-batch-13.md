@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Version | 0.2 (14 Dec 2026, F7 part 1 and RF-84). **Rows 1-49 applied as drafts; R1 drafted only. Dr. Fatima's AZ/JA check done (14 Dec, #331); rows 23-30 still wait for the physician** |
+| Version | 0.3 (18 Dec 2026, F7 part 1 and RF-84). **Rows 1-49 and R1 applied as drafts (R1 on 18 Dec). Dr. Fatima's AZ/JA check done (14 Dec, #331); rows 23-30 still wait for the physician** |
 | Owner | Seima (localisation). Health wording goes to Dr. Fatima first; English questions to Halimat; keys to Sulaman |
-| Last updated | 14 December 2026 |
-| Strings | **49 rows + 1.** Rows 1-49: every F7 part 1 key in `en.ts` that had an English placeholder in `az.ts` / `ja.ts` (all of `healthNumbers.*` except `healthNumbers.entry.sugar.hba1c`, which reads "HbA1c" in every language, plus `settings.notifications.detailsHelper`). Row R1 (section 5): the new `pillar.smokeFree.why` (RF-84), **drafted here only, not in the files** |
+| Last updated | 18 December 2026 |
+| Strings | **49 rows + 1.** Rows 1-49: every F7 part 1 key in `en.ts` that had an English placeholder in `az.ts` / `ja.ts` (all of `healthNumbers.*` except `healthNumbers.entry.sugar.hba1c`, which reads "HbA1c" in every language, plus `settings.notifications.detailsHelper`). Row R1 (section 5): the new `pillar.smokeFree.why` (RF-84), **in `az.ts` / `ja.ts` as a draft since 18 Dec** |
 | English | Rows 1-48: **signed** by Dr. Fatima ([health-numbers ruling 8](../compliance/health-numbers-ruling-2026-12-05.md#8-final-english-strings-for-halimat-seima-after-this-sign-off) and [ruling 11](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)); checked key by key against `en.ts` on `main` after #320 on 14 Dec, no wording differs. Rows 23-30 (confirm sheet and safety lines) **still wait for the physician** (ruling 10 open item 1; ruling 11 says they are outside its sign-off). Row 49: signed 12 Dec (notifications.md item 6). R1: signed 14 Dec on #323 |
-| Status | Rows 1-49 in `az.ts` / `ja.ts` as drafts. **Dr. Fatima checked the AZ/JA health wording on 14 Dec (#331):** rows 3, 4, 7, 8, 11-13, 18, 19, 21, 31, 32, 37, 49 and R1 approved as written, now marked "HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW". Rows 23-30: meaning approved, but they stay physician-pending and keep `HW-UNCHECKED (F7)`. No AZ/JA preview build goes outside the team until the HW-UNCHECKED release gate exists (Dr. Fatima, 14 Dec); Hirao is adding it. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
+| Status | Rows 1-49 and R1 (18 Dec) in `az.ts` / `ja.ts` as drafts. **Dr. Fatima checked the AZ/JA health wording on 14 Dec (#331):** rows 3, 4, 7, 8, 11-13, 18, 19, 21, 31, 32, 37, 49 and R1 approved as written, now marked "HW checked by Dr. Fatima 14 Dec; NEEDS NATIVE REVIEW". Rows 23-30: meaning approved, but they stay physician-pending and keep `HW-UNCHECKED (F7)`. No AZ/JA preview build goes outside the team until the HW-UNCHECKED release gate exists (Dr. Fatima, 14 Dec); Hirao is adding it. **Nothing is native-approved.** State per batch: [batch register](batch-register.md) |
 | Replaces | Seima's 12 Dec drafts (branch `seima-f7-az-ja-drafts`, file `native-review-batch-12.md`, never merged). That number went to RF-14 (#325). Its part 1 rows are reused here; its part 2 and 3 rows are held in section 6 until the keys reach `en.ts` |
 | Related | [Design 9](../design/health-numbers.md#9-large-text-languages-accessibility-ages-40-70), [glossary](../process/glossary.md) G13, G48, G59-G61, G75, G109, G114, number format rule (RF-59), [review findings](../process/review-findings-2026-12-05.md) RF-84 |
 
@@ -22,7 +22,7 @@ These are the screens where someone types in their blood pressure, blood sugar o
 | 1 | ~~AZ/JA check of the **HW** rows~~ **Done 14 Dec (#331):** all approved as written; rows 23-30 meaning approved, still physician-pending. R1: 電子たばこ is right, because heated tobacco counts as smoking (scoring 6.3) | Dr. Fatima | Done |
 | 1a | The HW-UNCHECKED release gate, so no AZ/JA preview build with rows 23-30 goes outside the team | Hirao | AZ/JA preview builds outside the team |
 | 2 | Physician sign-off of the English for rows 23-30 (ruling 10, open item 1). If the English changes, Seima redoes those rows and Dr. Fatima re-checks them | Physician, Dr. Fatima, Seima | Rows 23-30 |
-| 3 | `en.ts` takes the new `pillar.smokeFree.why` (Sulaman, RF-84); then Seima applies R1 (Dr. Fatima approved it 14 Dec) | Sulaman, Seima | R1 in the files |
+| 3 | ~~`en.ts` takes the new `pillar.smokeFree.why` (Sulaman, RF-84); then Seima applies R1 (Dr. Fatima approved it 14 Dec)~~ **Done:** `en.ts` on 14 Dec (#329); R1 in `az.ts` / `ja.ts` word for word on 18 Dec (Seima, RF-84 PR) | Sulaman, Seima | Done |
 | 4 | Founder sends the batch | Founder | Answers |
 
 ## 2. Brief for the reviewers
@@ -140,9 +140,9 @@ Note on row 49 (new): JA 「中立的」 would sound like taking no side in a de
 7. **Row 49, JA:** does 「通知の内容は控えめなままです」 read as "the content stays discreet", and not as "fewer notifications"? If not, use 「どちらの設定でも、通知の文面は一般的な内容のままです。」 (Dr. Fatima's fallback, 14 Dec).
 8. **Rows 46-48, both:** "Discard" turned into "don't save" (AZ "Saxlamayın", JA 「保存しない」). It is clearer for older people than a literal "discard", but check the dialog reads as one question and one answer.
 
-## 5. RF-84: `pillar.smokeFree.why` (drafted only, not in the files)
+## 5. RF-84: `pillar.smokeFree.why` (in the files, waiting for native review)
 
-English signed by Dr. Fatima, 14 Dec 2026, on #323. **Not applied:** `en.ts` still has the old line until Sulaman's change. Dr. Fatima approved the AZ/JA on 14 Dec (#331). Once `en.ts` changes, Seima replaces `az.ts` and `ja.ts` `pillar.smokeFree.why` in one PR.
+English signed by Dr. Fatima, 14 Dec 2026, on #323; in `en.ts` since 14 Dec (#329). Dr. Fatima approved the AZ/JA on 14 Dec (#331). **Applied 18 Dec (Seima, RF-84 PR):** `az.ts` and `ja.ts` `pillar.smokeFree.why` now hold the AZ and JA drafts below, word for word, marked "HW checked by Dr. Fatima 14 Dec (#331); NEEDS NATIVE REVIEW". `packages/core-i18n/src/i18n.test.ts` pins the EN, AZ and JA text. **Still waiting for the native reviewers** (this batch). If a reviewer changes either line, Dr. Fatima re-checks it and the test is updated in the same PR.
 
 | # | Key | English (signed 14 Dec) | AZ (draft) | AZ back-translation | JA (draft) | JA back-translation | Flags | Pri |
 |---|---|---|---|---|---|---|---|---|
@@ -154,7 +154,7 @@ Notes for Dr. Fatima:
 - **Not added:** nicotine pouches or other products (RF-83), as in the signed English.
 - **The third sentence** is word for word the current AZ/JA, which matches `risesEachYear`.
 - **Heated tobacco (JA):** 「電子たばこ」 usually means liquid vapes only. **Answered by Dr. Fatima, 14 Dec:** 電子たばこ is right, because heated tobacco (加熱式たばこ) counts as smoking in scoring 6.3, and 「たばこ」 covers it.
-- **Checked by Dr. Fatima, 14 Dec (#331): approved as written.** Applied once `en.ts` has the new English.
+- **Checked by Dr. Fatima, 14 Dec (#331): approved as written.** Applied word for word on 18 Dec.
 - Length: EN 152, AZ about 185 (+22%), JA 82. Area detail body text; wraps.
 
 ## 6. Held for F7 parts 2 and 3 (keys not in `en.ts` yet)

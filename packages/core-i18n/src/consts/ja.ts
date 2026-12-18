@@ -918,7 +918,11 @@ export const ja: TranslationResource = {
       quitDayOneVape: '禁煙プラン1日目です。「たばこなし」の点数は、2日目の{time}から上がります。',
       pointsFromQuitVape: '「たばこなし」の点数は、禁煙開始日までは今のままです。翌日から上がります。',
       pointsUpTomorrowVape: '「たばこなし」の点数は、禁煙プラン2日目の{time}から上がります。',
-      why: 'たばこを吸わないことは、健康で長生きすることと最も強く関連している習慣です。やめてから1年、5年、15年の節目に、点数が上がります。',
+      // RF-84: HW checked by Dr. Fatima 14 Dec (#331); NEEDS NATIVE REVIEW. Batch 13 row R1, word for word. Back-translation:
+      // "Not smoking is one of the habits most strongly linked to living a long, healthy life. E-cigarettes are also
+      // included here. At the milestones of 1, 5 and 15 years after quitting, the points go up." 電子たばこ, not
+      // 加熱式たばこ: heated tobacco counts as smoking (scoring 6.3), so 「たばこ」 covers it (Dr. Fatima, 14 Dec).
+      why: 'たばこを吸わないことは、健康で長生きすることと最も強く関連している習慣のひとつです。電子たばこも、ここに含まれます。やめてから1年、5年、15年の節目に、点数が上がります。',
       tobaccoStatus: {
         name: 'たばこ・ニコチン',
         status: {
