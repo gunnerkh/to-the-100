@@ -12,6 +12,9 @@ updates:
     ignore:
       - dependency-name: "expo*"
         update-types: ["version-update:semver-major"]
+      # SDK tooling named "...-expo" (jest-expo, babel-preset-expo) follows the Expo SDK too; "expo*" missed it in #390 (Hirao, 18 Dec).
+      - dependency-name: "*-expo"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "react-native*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@react-native/*"
