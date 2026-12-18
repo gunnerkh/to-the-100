@@ -37,6 +37,7 @@ import { getLocales } from 'expo-localization'
 import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
+import { createScoreSnapshotStore } from './scoreSnapshots'
 import {
   checkDeletionReceiptOnStart,
   createAppDeletionReceiptCrypto,
@@ -337,6 +338,12 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
     onEvent: (name) => void sync.recordEvent(name),
     onExternalChange: sync.onCheckInsChanged,
     onHealthErased: sync.onHealthErased,
+    scoreSnapshots: createScoreSnapshotStore(sync.scoreSnapshots, {
+      now: () => new Date(),
+      newId: randomUUID,
+      deviceId: sync.deviceId,
+      onSaved: () => sync.request('recordSaved'),
+    }),
   })
 }
 

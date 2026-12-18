@@ -1,6 +1,6 @@
 # RF-23 score snapshots: storage and sync plan
 
-Gunduz, 14 Dec 2026. **Status: agreed by Hirao, 14 Dec 2026, with his decisions in section 10.** PR B merged (#332); PR A (the server migration, section 7) in PR on 16 Dec; PR C to come.
+Gunduz, 14 Dec 2026. **Status: agreed by Hirao, 14 Dec 2026, with his decisions in section 10.** PR B merged (#332) and PR A merged (#342, the server migration, section 7); PR C (the writer, section 3) in PR on 18 Dec, data only. The readers (Home trend, What changed, Past weekly reviews) stay with Sulaman in January.
 
 Register row: [RF-23](../process/review-findings-2026-12-05.md). Decisions: T-RS5 (storage and sync merge before any screen writes a new table, with a guard test over the sync, erase, export and unsynced-count lists), T-SP9 (RF-23 starts this sprint, storage and sync first), and the 12 Dec status check (drop `focus.progress_days` inside the RF-23 migration, not in its own PR). Readers: the Home trend (score display rules rows 6-8), What changed (Score info 14.4) and Past weekly reviews (`ReviewProgressEntry.tsx`).
 

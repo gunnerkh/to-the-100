@@ -3,8 +3,8 @@ import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/p
 import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
-import { checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
+import { answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
+import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { emptyCheckIn } from '../onboardingAnswers'
 import { writeOnboardingCheckIn } from '../onboardingCheckIn'
@@ -16,9 +16,10 @@ import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import type { ScoringQuitPlan } from '../quitPlan'
 import { logStorageFailure } from '../storageFailureLog'
+import { daysToBackfill, pastDaysToRewrite, writePastScoreSnapshots } from '../scoreSnapshots'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
-export const historyDayCount = 30
+export { historyDayCount } from '../checkInScore'
 
 export type CheckInStatus = 'loading' | 'error' | 'ready'
 
@@ -81,9 +82,6 @@ export const useCheckIn = (): CheckInContextValue => {
   return value
 }
 
-const historyFor = (checkInDay: string): string[] =>
-  Array.from({ length: historyDayCount }, (_, index) => addDays(checkInDay, index - historyDayCount + 1))
-
 const answerKeys = Object.keys(emptyAnswers) as (keyof CheckInAnswers)[]
 
 // Same rule as the repository: clearing every answer makes the day not done again.
@@ -126,6 +124,7 @@ export const useCheckInState = (
   const storeRef = useRef<CheckInStore | null>(null)
   const recordsRef = useRef<CheckInRecord[]>([])
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
+  const pastDaysAnswered = useRef(new Set<string>())
   const isReadyToLoad = onboardingStatus === 'ready' && completed
   const mayReadHealth = canReadHealth(healthConsent, answers)
   const hasScoreConsent = canCalculateScore(healthConsent)
@@ -190,7 +189,7 @@ export const useCheckInState = (
         if (movedOnboardingAnswers) update((current) => ({ ...current, checkIn: emptyCheckIn }))
         // After this screen's own writes, and again if one came in while reading: an answer given during a new day's
         // quiet reload stays on screen (the rule of useExternalReload; Hirao's review of MF-18, 4).
-        const keys = historyFor(today)
+        const keys = checkInHistoryFor(today)
         let now = services.now()
         let loaded: CheckInRecord[] = []
         let writes: Promise<void> | null = null
@@ -274,6 +273,8 @@ export const useCheckInState = (
 
   const answer = useCallback(
     (day: string, patch: AnswersPatch) => {
+      // An answer for a past day (a card that records yesterday) rewrites that day's score row (RF-23 PR C).
+      if (day < checkInDayFor(services.now())) pastDaysAnswered.current.add(day)
       const now = services.now().toISOString()
       const current = recordsRef.current
       const next = applyPatch(current.find((record) => record.day === day), day, patch, now)
@@ -322,9 +323,11 @@ export const useCheckInState = (
   const weeklyData = weekly?.status === 'ready' ? weekly.data : null
 
   // Recalculated after every saved tap and on every load, so today's answers count today (scoring spec 8).
-  const score = useMemo((): CheckInScoreState => {
-    if (!hasScoreConsent) return { status: 'noConsent' }
-    if (status !== 'ready' || isQuitPlanLoading) return { status: 'loading' }
+  // `day` is the check-in day the score is for; `isNewDayLoading` while a new day's records are still being read.
+  const scored = useMemo((): { state: CheckInScoreState; day: string; isNewDayLoading: boolean } => {
+    const fallbackDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
+    if (!hasScoreConsent) return { state: { status: 'noConsent' }, day: fallbackDay, isNewDayLoading: false }
+    if (status !== 'ready' || isQuitPlanLoading) return { state: { status: 'loading' }, day: fallbackDay, isNewDayLoading: false }
     // The day the loaded history ends on (the same as `today` once a new day's reload is in).
     const scoreDay = dateKeys.at(-1) ?? checkInDayFor(services.now())
     // Reading the ref is safe: the load sets loadedDay with setLoadedAt and the records, in the same render batch.
@@ -338,8 +341,51 @@ export const useCheckInState = (
       quitPlan,
       tobaccoRow,
     })
-    return { status: 'ready', result: calculateScore(input), input }
+    return { state: { status: 'ready', result: calculateScore(input), input }, day: scoreDay, isNewDayLoading }
   }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
+  const score = scored.state
+
+  // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). Data only: nothing on
+  // screen reads these rows yet. After each recalculation today's row is saved from the score above (the repository
+  // writes and queues nothing when it is unchanged or has no number). Once per load, first the missed days since the
+  // latest row are backfilled (up to 7, Hirao Q3), then past days that got an answer since the last write are rewritten
+  // (never a row from an older config). Writes run in order on their own queue; a failure is logged and never shown,
+  // because the check-in answers themselves were saved.
+  const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
+  const isWeeklySettled = weekly === null || weekly.status === 'ready'
+  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled })
+  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled }
+  const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
+  const backfilledLoad = useRef<Date | null>(null)
+  useEffect(() => {
+    if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading) return
+    const store = storeRef.current
+    if (!store) return
+    const { result } = scored.state
+    const day = scored.day
+    const { completedAt: finishedAt, isWeeklySettled: weeklySettled, weeklyData: weeklyNow, ...rest } = snapshotSources.current
+    const sources = { ...rest, weekly: weeklyNow }
+    const onboardingDay = finishedAt ? checkInDayFor(new Date(finishedAt)) : null
+    // Past days are final, so they wait for the weekly answers (today's row is rewritten when they arrive); answered past
+    // days stay pending until then.
+    const shouldBackfill = weeklySettled && backfilledLoad.current !== loadedAt
+    if (shouldBackfill) backfilledLoad.current = loadedAt
+    const answeredPastDays = weeklySettled ? [...pastDaysAnswered.current] : []
+    if (weeklySettled) pastDaysAnswered.current.clear()
+    snapshotQueue.current = snapshotQueue.current
+      .then(async () => {
+        // Read before today's row is saved, which would become the latest.
+        const latestDay = shouldBackfill ? await snapshotStore.latestDay() : null
+        await snapshotStore.save(day, result)
+        const missed = shouldBackfill ? daysToBackfill({ today: day, latestDay, onboardingDay }) : []
+        const past = pastDaysToRewrite([...missed, ...answeredPastDays], { today: day, onboardingDay })
+        if (past.length === 0) return
+        // Past days are scored from the stored check-ins, after any answer still being written.
+        await writeQueue.current.catch(() => undefined)
+        await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources })
+      })
+      .catch((error: unknown) => logStorageFailure('checkIn', error))
+  }, [scored, snapshotStore, loadedAt])
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
