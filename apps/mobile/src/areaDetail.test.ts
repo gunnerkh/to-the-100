@@ -45,6 +45,7 @@ const context = (overrides: Partial<NextStepContext>): NextStepContext => {
     typicalDay: null,
     hasRecentSteps: false,
     alcoholCaution: false,
+    heldBackIdeas: [],
     focus: null,
     ...overrides,
   }

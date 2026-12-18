@@ -29,9 +29,23 @@ import {
   wentWellLines,
   withCatchUpOffered,
   type FocusChoice,
+  type IdeaFilter,
+  type IdeaOffer,
   type WeekFacts,
 } from './weeklyReview'
 import { weeklyScoringSources } from './weeklyReviewScore'
+
+// Offered every idea that has no person-specific guard. A former smoker, so Smoke-free has `cravingPlan` (8.2).
+const plainOffer: IdeaOffer = {
+  wheelchair: false,
+  smokeAtHome: null,
+  hasRecentSteps: true,
+  alcoholCaution: false,
+  lowBmi: false,
+  tobaccoStatus: 'formerSmoker',
+  heldBackIdeas: [],
+}
+const plainFilter: IdeaFilter = { ...plainOffer, typicalDay: null, excludeAction: null }
 
 // Sunday 29 November 2026 is a review day for the default review day (Sunday).
 const sunday = '2026-11-29'
@@ -280,9 +294,10 @@ describe('focus (section 8, H8)', () => {
   })
 
   it('filters ideas for shift work and wheelchair users, and leaves out this week\'s action', () => {
-    expect(ideasFor('activity', { typicalDay: 'shiftWork', wheelchair: false, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, lowBmi: false, excludeAction: null }).map((idea) => idea.id)).not.toContain('activity.walkAfterLunch')
-    expect(ideasFor('activity', { typicalDay: null, wheelchair: true, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, lowBmi: false, excludeAction: null }).map((idea) => idea.id)).toEqual(['activity.moveEveryHour'])
-    expect(ideasFor('sleep', { typicalDay: null, wheelchair: false, smokeAtHome: null, hasRecentSteps: false, alcoholCaution: false, lowBmi: false, excludeAction: 'sleep.sameBedtime' })).toHaveLength(2)
+    const noSteps = { ...plainFilter, hasRecentSteps: false }
+    expect(ideasFor('activity', { ...noSteps, typicalDay: 'shiftWork' }).map((idea) => idea.id)).not.toContain('activity.walkAfterLunch')
+    expect(ideasFor('activity', { ...noSteps, wheelchair: true }).map((idea) => idea.id)).toEqual(['activity.moveEveryHour'])
+    expect(ideasFor('sleep', { ...noSteps, excludeAction: 'sleep.sameBedtime' })).toHaveLength(2)
   })
 })
 
@@ -342,15 +357,15 @@ describe('weekly focus and the quit plan (scoring spec 9, vape quit-plan ruling 
   const order: PillarId[] = ['sleep', 'mood', 'smokeFree']
 
   it('suggests and offers Smoke-free without a plan', () => {
-    expect(suggestedAreaFor(result(), [], null)).toBe('smokeFree')
-    expect(focusAreasFor(result(), order)).toEqual(['sleep', 'mood', 'smokeFree'])
+    expect(suggestedAreaFor(result(), [], null, false, plainFilter)).toBe('smokeFree')
+    expect(focusAreasFor(result(), order, false, plainFilter)).toEqual(['sleep', 'mood', 'smokeFree'])
   })
 
   it('leaves Smoke-free out while a plan is active, in every phase, and never falls back to it', () => {
-    expect(suggestedAreaFor(result(), [], 'smokeFree', true)).toBe('sleep')
-    expect(focusAreasFor(result(), order, true)).toEqual(['sleep', 'mood'])
+    expect(suggestedAreaFor(result(), [], 'smokeFree', true, plainFilter)).toBe('sleep')
+    expect(focusAreasFor(result(), order, true, plainFilter)).toEqual(['sleep', 'mood'])
     const onlySmokeFree: ScoreResult = { ...result(), pillars: [pillar('smokeFree', 13, 0.3)] }
-    expect(suggestedAreaFor(onlySmokeFree, [], 'smokeFree', true)).toBeNull()
+    expect(suggestedAreaFor(onlySmokeFree, [], 'smokeFree', true, plainFilter)).toBeNull()
   })
 
   describe('an existing Smoke-free focus finishes its week and is never carried on (section 8; Halimat, #167)', () => {
@@ -380,8 +395,8 @@ describe('weekly focus and the quit plan (scoring spec 9, vape quit-plan ruling 
   })
 
   it('leaves Smoke-free out for a current smoker (level quitPlan) with or without a plan', () => {
-    expect(suggestedAreaFor(result('quitPlan'), [], null)).toBe('sleep')
-    expect(focusAreasFor(result('quitPlan'), order)).toEqual(['sleep', 'mood'])
+    expect(suggestedAreaFor(result('quitPlan'), [], null, false, plainFilter)).toBe('sleep')
+    expect(focusAreasFor(result('quitPlan'), order, false, plainFilter)).toEqual(['sleep', 'mood'])
   })
 })
 
@@ -406,22 +421,23 @@ describe('low BMI: no Body focus on any path (compliance 6.3, F3; review finding
     pillars: [pillar('body', 12, 0.2), pillar('sleep', 12, 0.5), pillar('mood', 6, 0.5)],
   }
   const order: PillarId[] = ['sleep', 'mood', 'body']
-  const offer = { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi: false }
+  const offer = plainOffer
   const low = { ...offer, lowBmi: true }
   const filter = { typicalDay: null, excludeAction: null }
+  const lowFilter = { ...low, ...filter }
   const bodyFocus = focusRow('2026-11-23', { pillar: 'body', action: 'body.eatSlowly', progressDays: 4 })
   const save = (choice: FocusChoice, lowBmi: boolean) =>
     focusToSave(choice, { focusWeekStart: '2026-11-30', current: bodyFocus, suggested: 'sleep', offer: lowBmi ? low : offer })
 
   it('picker: offers no Body idea, and Body is not in "Choose another area"', () => {
     expect(ideasFor('body', { ...low, ...filter })).toEqual([])
-    expect(focusAreasFor(result, order, false, true)).toEqual(['sleep', 'mood'])
+    expect(focusAreasFor(result, order, false, lowFilter)).toEqual(['sleep', 'mood'])
   })
 
   it('suggestion: never suggests Body, and never falls back to it', () => {
-    expect(suggestedAreaFor(result, [], null, false, true)).toBe('sleep')
+    expect(suggestedAreaFor(result, [], null, false, lowFilter)).toBe('sleep')
     const onlyBody: ScoreResult = { ...result, pillars: [pillar('body', 12, 0.2)] }
-    expect(suggestedAreaFor(onlyBody, [], 'body', false, true)).toBeNull()
+    expect(suggestedAreaFor(onlyBody, [], 'body', false, lowFilter)).toBeNull()
   })
 
   it('carry forward: a Body focus is neither kept nor copied, whatever its idea', () => {
@@ -448,9 +464,8 @@ describe('low BMI: no Body focus on any path (compliance 6.3, F3; review finding
 
   it('a normal BMI is unchanged: Body ideas, suggestion, area list and carry forward as before', () => {
     expect(ideasFor('body', { ...offer, ...filter }).map((idea) => idea.id)).toEqual(['body.halfPlateVegetables', 'body.eatSlowly', 'body.walkAfterMeal'])
-    expect(suggestedAreaFor(result, [], null, false, false)).toBe('body')
-    expect(suggestedAreaFor(result, [], null)).toBe('body')
-    expect(focusAreasFor(result, order, false, false)).toEqual(['sleep', 'mood', 'body'])
+    expect(suggestedAreaFor(result, [], null, false, plainFilter)).toBe('body')
+    expect(focusAreasFor(result, order, false, plainFilter)).toEqual(['sleep', 'mood', 'body'])
     expect(canCarryFocusForward(bodyFocus, false, offer)).toBe(true)
     expect(save({ kind: 'none' }, false)).toMatchObject({ pillar: 'body', action: 'body.eatSlowly', progressDays: 0 })
   })

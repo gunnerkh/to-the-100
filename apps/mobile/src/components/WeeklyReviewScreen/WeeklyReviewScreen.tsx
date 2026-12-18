@@ -9,6 +9,7 @@ import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
   useCheckIn,
   useFocusOffer,
+  useRecentFocusDaysLoaded,
   useIsOffline,
   useMealLogs,
   useOnboarding,
@@ -287,7 +288,10 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
-  const focusOffer = useFocusOffer()
+  const focusOffer = useFocusOffer(week.focusWeekStart)
+  // One-offs done in the last focus weeks are read first, so none flashes up or is ticked and dropped (8.1).
+  const focusIdeasLoaded = useRecentFocusDaysLoaded()
+  const themeColors = useThemeColors()
   const pickerInput: FocusPickerInput | null = result
     ? {
         result,
@@ -342,7 +346,8 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     }
   }
 
-  const focusFooter = { label: t('weeklyReview.focus.save'), onPress: () => void saveWeek(), testID: 'weeklyReview.focus.save' }
+  // No "Save my week" until the ideas are shown: a save then could not keep this week's focus.
+  const focusFooter = focusIdeasLoaded ? { label: t('weeklyReview.focus.save'), onPress: () => void saveWeek(), testID: 'weeklyReview.focus.save' } : null
   const footer =
     screen === 'focus'
       ? focusFooter
@@ -458,6 +463,14 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
         )
       case 'focus':
         if (!pickerInput) return <AppText variant="title">{t('weeklyReview.focus.title')}</AppText>
+        if (!focusIdeasLoaded) {
+          return (
+            <View testID="weeklyReview.focus.loading">
+              <ActivityIndicator color={themeColors.accent} />
+              <AppText>{t('common.loading')}</AppText>
+            </View>
+          )
+        }
         return <FocusScreen input={pickerInput} handle={focusHandle} onModeChange={setFocusMode} />
     }
   }

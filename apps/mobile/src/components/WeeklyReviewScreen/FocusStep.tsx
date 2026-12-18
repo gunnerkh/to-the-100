@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { areaPickerOrder, focusIdeaById, levelLabelKeys, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, radius, spacing, typography, type TypicalDay } from '../../consts'
 import { useThemeColors } from '../../hooks'
-import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice, type IdeaOffer } from '../../weeklyReview'
+import { canCarryFocusForward, focusAreasFor, focusToSave, ideasFor, suggestedAreaFor, type FocusChoice, type IdeaFilter, type IdeaOffer } from '../../weeklyReview'
 import { AnswerButton, AppText, TextLink } from '../OnboardingParts'
 
 export type FocusPickerInput = {
@@ -16,7 +16,8 @@ export type FocusPickerInput = {
   dismissed: readonly PillarId[]
   fallbackPillar: PillarId | null
   typicalDay: TypicalDay | null
-  // Who is offered which idea (wheelchair, smoking at home, recent steps, the alcohol caution, a low BMI).
+  // Who is offered which idea (wheelchair, smoking at home, recent steps, the alcohol caution, a low BMI, the tobacco
+  // status, one-offs held back for 4 focus weeks).
   offer: IdeaOffer
   // A quit plan is active (scoring spec 9): Smoke-free is neither suggested nor offered.
   hasActiveQuitPlan: boolean
@@ -54,30 +55,39 @@ export type FocusPicker = {
   toSave: () => FocusInput | null
 }
 
+// The filter "Ideas for {area}" uses, so the areas offered and the ideas shown always agree (no-ideas rule, 8.2).
+export const ideaFilterFor = ({ offer, typicalDay, current }: Pick<FocusPickerInput, 'offer' | 'typicalDay' | 'current'>): IdeaFilter => ({
+  ...offer,
+  typicalDay,
+  excludeAction: current?.action ?? null,
+})
+
 export const useFocusPicker = ({
   result,
   current,
   focusWeekStart,
   dismissed,
   fallbackPillar,
+  typicalDay,
   hasActiveQuitPlan,
   offer,
   variant,
   countsFrom,
 }: FocusPickerInput): FocusPicker => {
-  // The score and dismissed areas as they were when the step opened (section 8), but the low-BMI guard follows the
+  // The score and dismissed areas as they were when the step opened (section 8), but the idea guards follow the
   // offer: if the BMI turns low while the step is open, Body stops being suggested at once (Malik S1, RF-02).
   const [opened] = useState(() => ({ result, dismissed, fallbackPillar, hasActiveQuitPlan }))
+  const filter = useMemo(() => ideaFilterFor({ offer, typicalDay, current }), [offer, typicalDay, current])
   const suggested = useMemo(
-    () => suggestedAreaFor(opened.result, opened.dismissed, opened.fallbackPillar, opened.hasActiveQuitPlan, offer.lowBmi),
-    [opened, offer.lowBmi],
+    () => suggestedAreaFor(opened.result, opened.dismissed, opened.fallbackPillar, opened.hasActiveQuitPlan, filter),
+    [opened, filter],
   )
   const [mode, setMode] = useState<'ideas' | 'areas'>('ideas')
   // The area picked in "Choose another area", else the suggestion. A picked Body area falls back with a low BMI.
   const [pickedArea, setPickedArea] = useState<PillarId | null>(null)
   const area = pickedArea !== null && !(offer.lowBmi && pickedArea === 'body') ? pickedArea : suggested
   const [choice, setChoice] = useState<FocusChoice>({ kind: 'none' })
-  const areas = useMemo(() => focusAreasFor(result, areaPickerOrder, hasActiveQuitPlan, offer.lowBmi), [result, hasActiveQuitPlan, offer.lowBmi])
+  const areas = useMemo(() => focusAreasFor(result, areaPickerOrder, hasActiveQuitPlan, filter), [result, hasActiveQuitPlan, filter])
   return {
     mode,
     area,
@@ -102,9 +112,7 @@ export type FocusIdeasProps = { picker: FocusPicker; input: FocusPickerInput }
 // Nothing is pre-selected; points are never shown.
 export const FocusIdeas = ({ picker, input }: FocusIdeasProps) => {
   const { t } = useTranslation()
-  const ideas = picker.area
-    ? ideasFor(picker.area, { ...input.offer, typicalDay: input.typicalDay, excludeAction: input.current?.action ?? null })
-    : []
+  const ideas = picker.area ? ideasFor(picker.area, ideaFilterFor(input)) : []
   const currentIdea = input.current ? focusIdeaById(input.current.action) : undefined
   const variant = input.variant ?? 'review'
   const showsKeep =

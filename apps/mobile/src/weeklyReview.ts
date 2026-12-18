@@ -1,12 +1,15 @@
-import { focusWeekMaxDays, pickFocus, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import { focusWeekMaxDays, pickFocus, type FocusDay, type PillarId, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
 import type { SupportedLanguage } from '@tothe100/core-i18n'
 import type { CheckInRecord, FocusInput, FocusRecord, PeriodicAnswerRecord, WeeklyAnswers, WeeklyAnswersRecord } from '@tothe100/platform-storage'
 import { addDays, dateOf, isLimitAnswered } from './checkInAnswers'
 import {
   alcoholCaution,
+  areaPickerOrder,
+  cravingPlanIdeaId,
   firstReviewOnboardingDay,
   focusIdeaById,
   focusLibrary,
+  oneOffFocusIdeaIds,
   reviewDayOptions,
   weeklyReviewConfig,
   who5Enabled,
@@ -431,23 +434,30 @@ const blockedAreasFor = (hasActiveQuitPlan: boolean, lowBmi: boolean): PillarId[
   ...(lowBmi ? (['body'] as const) : []),
 ]
 
-// Measured areas a focus can be chosen from, in Home's group order.
-export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[], hasActiveQuitPlan = false, lowBmi = false): PillarId[] =>
+// Kataoka's no-ideas rule (weekly review 8 and 8.2, 18 Dec 2026): an area with no fitting idea after the `ideasFor`
+// filters (one-offs held back for 4 focus weeks included) is never suggested, never the fallback and not in "Choose an
+// area", so no row leads to an empty list. It comes back when an idea does.
+export const hasFittingIdea = (pillar: PillarId, filter: IdeaFilter): boolean => ideasFor(pillar, filter).length > 0
+
+const areasWithoutIdeas = (filter: IdeaFilter): PillarId[] => areaPickerOrder.filter((id) => !hasFittingIdea(id, filter))
+
+// Measured areas a focus can be chosen from, in Home's group order, each with at least one fitting idea.
+export const focusAreasFor = (result: ScoreResult, order: readonly PillarId[], hasActiveQuitPlan: boolean, filter: IdeaFilter): PillarId[] =>
   order.filter((id) => {
     const pillar = result.pillars.find((entry) => entry.id === id)
-    return !!pillar && isFocusCandidate(pillar, hasActiveQuitPlan) && !(lowBmi && id === 'body')
+    return !!pillar && isFocusCandidate(pillar, hasActiveQuitPlan) && !(filter.lowBmi && id === 'body') && hasFittingIdea(id, filter)
   })
 
 // The suggested area, else the onboarding main focus. Never Smoke-free while a quit plan is active, never Body with a
-// low BMI.
+// low BMI, never an area with no fitting idea for this person.
 export const suggestedAreaFor = (
   result: ScoreResult,
   dismissed: readonly PillarId[],
   fallback: PillarId | null,
-  hasActiveQuitPlan = false,
-  lowBmi = false,
+  hasActiveQuitPlan: boolean,
+  filter: IdeaFilter,
 ): PillarId | null => {
-  const blocked = blockedAreasFor(hasActiveQuitPlan, lowBmi)
+  const blocked = [...blockedAreasFor(hasActiveQuitPlan, filter.lowBmi), ...areasWithoutIdeas(filter)]
   const usableFallback = fallback !== null && blocked.includes(fallback) ? null : fallback
   return pickFocus(result, [...dismissed, ...blocked]) ?? usableFallback
 }
@@ -464,9 +474,36 @@ export type IdeaOffer = {
   alcoholCaution: boolean
   // Compliance 6.3, F3: BMI in a band the config scores lower for being low (`isLowBmiForIdeas`). No Body idea at all.
   lowBmi: boolean
+  // Weekly review 8.2 (Dr. Fatima, 18 Dec 2026): the scoring tobacco status. `smokeFree.cravingPlan` only for vape-only
+  // and former users (a finished quit plan is former); never for someone who never used tobacco. null: not answered.
+  tobaccoStatus: TobaccoStatus | null
+  // Weekly review 8.1: one-off ideas counted in the focus week being chosen for or in the 4 focus rows before it
+  // (`heldBackOneOffsFor`). Not offered, not kept.
+  heldBackIdeas: readonly string[]
 }
 
 export type IdeaFilter = IdeaOffer & { typicalDay: TypicalDay | null; excludeAction: string | null }
+
+// Vape-only, or a former smoker or vaper (scoring has one `formerSmoker` status for both). Current smokers and anyone
+// with an active quit plan never reach the Smoke-free ideas (scoring spec 9).
+const usesOrUsedNicotine = (status: TobaccoStatus | null): boolean => status === 'vapeOnly' || status === 'formerSmoker'
+
+const isOneOffIdea = (action: string): boolean => (oneOffFocusIdeaIds as readonly string[]).includes(action)
+
+/**
+ * Weekly review 8.1: once a one-off idea has a counted day in a focus week, it isn't offered (ideas, "Keep", area
+ * detail) for the rest of that week and the next 4 focus weeks. Choosing for `targetWeekStart`, that is the target
+ * week's own row and the 4 focus rows before it (the `dismissed_pillars` window), from the counted days of each.
+ */
+export const heldBackOneOffsFor = (rows: readonly FocusRecord[], days: readonly Pick<FocusDay, 'weekStart' | 'action'>[], targetWeekStart: string): string[] => {
+  const before = [...rows]
+    .filter((row) => row.weekStart < targetWeekStart)
+    .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
+    .slice(0, 4)
+    .map((row) => row.weekStart)
+  const window = new Set([targetWeekStart, ...before])
+  return [...new Set(days.filter((day) => window.has(day.weekStart) && isOneOffIdea(day.action)).map((day) => day.action))]
+}
 
 /** Whether an idea may be offered (picker, "Keep", area detail next step) to this person. */
 export const isOfferedIdea = (entry: FocusIdea, offer: IdeaOffer): boolean => {
@@ -475,6 +512,8 @@ export const isOfferedIdea = (entry: FocusIdea, offer: IdeaOffer): boolean => {
   if (entry.check.type === 'automatic' && entry.check.measure.kind === 'steps' && !offer.hasRecentSteps) return false
   if (entry.id === alcoholCaution.freeDayIdeaId && offer.alcoholCaution) return false
   if (offer.lowBmi && entry.pillar === 'body') return false
+  if (entry.id === cravingPlanIdeaId && !usesOrUsedNicotine(offer.tobaccoStatus)) return false
+  if (offer.heldBackIdeas.includes(entry.id)) return false
   return true
 }
 

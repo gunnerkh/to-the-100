@@ -51,6 +51,9 @@ export const useFirstScore = (): FirstScoreState => {
         hasRecentSteps: hasRecentStepsFor(report, checkInDayFor(now)),
         alcoholCaution: false,
         lowBmi: isLowBmiForIdeas(input.body?.bmi, input.ageYears),
+        tobaccoStatus: input.tobacco?.status ?? null,
+        // Onboarding: no focus week has been counted yet.
+        heldBackIdeas: [],
         typicalDay: null,
         excludeAction: null,
       })

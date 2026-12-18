@@ -730,7 +730,6 @@ export const en = {
       cravingPlan: 'Plan what to do when a craving comes',
       // F8, Dr. Fatima 1 Dec 2026 (pillar-detail 11): a one-off idea, offered only when someone smokes at home
       smokeFreeHome: 'Talk with the people you live with about smoking outside',
-      tellSomeone: "Tell someone you're staying smoke-free",
     },
   },
   // Area detail (docs/design/pillar-detail.md; string inventory 7a). On screen "pillar" is always "area".

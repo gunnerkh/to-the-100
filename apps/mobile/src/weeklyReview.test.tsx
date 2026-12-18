@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
-import { createFocusDaysRepository } from '@tothe100/platform-storage'
+import { en } from '@tothe100/core-i18n'
+import { createFocusDaysRepository, type SqlDatabase } from '@tothe100/platform-storage'
 import { AccessibilityInfo } from 'react-native'
 import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
 import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
+import { createMemoryFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
@@ -150,8 +152,10 @@ describe('weekly review flow', () => {
 
   // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.
   describe('a Smoke-free focus this week', () => {
+    // A former smoker: `cravingPlan` is theirs to keep (8.2).
     const withSmokeFreeFocus: WeeklyReviewSetup = {
       ...known,
+      onboarding: { ...known.onboarding, tobacco: { ...emptyTobacco, status: 'usedTo', stoppedAgo: '1to5', smokeAtHome: false } },
       seed: async (db) => {
         await known.seed?.(db)
         await db.run(
@@ -161,8 +165,8 @@ describe('weekly review flow', () => {
     }
     const activePlan = { activeQuitDate: '2026-11-25', product: 'cigarettes' } as unknown as QuitPlanContextValue
 
-    const reachFocusStep = async (plan: QuitPlanContextValue | null) => {
-      const harness = await setUpWeeklyReview(withSmokeFreeFocus)
+    const reachFocusStep = async (plan: QuitPlanContextValue | null, setup: WeeklyReviewSetup = withSmokeFreeFocus) => {
+      const harness = await setUpWeeklyReview(setup)
       const onClose = jest.fn()
       await render(
         <harness.Providers>
@@ -184,12 +188,136 @@ describe('weekly review flow', () => {
       expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toMatchObject([{ pillar: 'smokeFree', action: 'smokeFree.cravingPlan' }])
     })
 
+    it('RF-112: a never-smoker is not offered "Keep" for a stored `cravingPlan` focus, and nothing ticked writes no row', async () => {
+      const neverSmoked: WeeklyReviewSetup = { ...withSmokeFreeFocus, onboarding: known.onboarding }
+      const harness = await reachFocusStep(null, neverSmoked)
+      expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toEqual([])
+    })
+
     it('(a) with an active plan there is no "Keep this week\'s focus"; (b) nothing ticked writes no focus row', async () => {
       const harness = await reachFocusStep(activePlan)
       expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
       await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
       await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
       expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toEqual([])
+    })
+  })
+
+  // Weekly review 8.1 through the real wiring (RF-112, Hirao): `useFocusOffer(week.focusWeekStart)` and the provider's
+  // `recentDays` from `focus_days`. "Try something new together" is a one-off with no person guard.
+  describe('a one-off counted in the last focus weeks (8.1)', () => {
+    const tryNew = 'familyFriends.trySomething'
+    const tryNewLabel = en.focusIdea.familyFriends.trySomething
+    const seedFocus = async (db: SqlDatabase, weeks: { weekStart: string; action: string; countedOn?: string }[]) => {
+      for (const { weekStart: start, action } of weeks) {
+        await db.run(`INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f-${start}', '${start}', '${action.split('.')[0]}', '${action}', 't')`)
+      }
+      let id = 0
+      const counted = weeks.flatMap(({ weekStart: start, action, countedOn }) =>
+        countedOn ? [{ weekStart: start, day: countedOn, action, source: 'tap' as const, markedOn: countedOn }] : [],
+      )
+      await createFocusDaysRepository(db).insertFocusDays(counted, { updatedAt: 't', newId: () => `seed-${(id += 1)}` })
+    }
+    const reachFocusStep = async (setup: WeeklyReviewSetup) => {
+      const harness = await setUpWeeklyReview(setup)
+      const onClose = jest.fn()
+      await render(
+        <harness.Providers>
+          <WeeklyReviewScreen mode="review" onClose={onClose} onNeedHelp={jest.fn()} onOpenQuitPlan={jest.fn()} onOpenPaywall={jest.fn()} />
+        </harness.Providers>,
+      )
+      await fireEvent.press(await screen.findByTestId('weeklyReview.continue'))
+      while (!screen.queryByTestId('weeklyReview.focus')) await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
+      return { ...harness, onClose }
+    }
+    const openFamilyIdeas = async () => {
+      await fireEvent.press(await screen.findByTestId('weeklyReview.focus.otherArea'))
+      await fireEvent.press(await screen.findByTestId('weeklyReview.areaPicker.area.familyFriends'))
+      await screen.findByTestId('weeklyReview.focus.idea0')
+    }
+    // Five rows back from next week (30 Nov): the 4 before it are 2, 9, 16 and 23 Nov.
+    const history = (doneWeek: string) => [
+      ...['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16']
+        .filter((start) => start !== doneWeek)
+        .map((start) => ({ weekStart: start, action: 'mood.goodThing' })),
+      { weekStart: doneWeek, action: tryNew, countedOn: addOneDay(doneWeek) },
+      { weekStart: '2026-11-23', action: 'mood.goodThing' },
+    ]
+    const addOneDay = (day: string) => `${day.slice(0, 8)}${String(Number(day.slice(8)) + 1).padStart(2, '0')}`
+
+    it('done this week: no "Keep", not among the ideas, and nothing ticked writes no row', async () => {
+      const harness = await reachFocusStep({
+        ...known,
+        seed: async (db) => {
+          await known.seed?.(db)
+          await seedFocus(db, [{ weekStart: '2026-11-23', action: tryNew, countedOn: '2026-11-25' }])
+        },
+      })
+      await screen.findByTestId('weeklyReview.focus.save')
+      expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+      await openFamilyIdeas()
+      expect(screen.queryByText(tryNewLabel)).toBeNull()
+      expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toEqual([])
+    })
+
+    it('done 4 focus rows before next week: still held back; done 5 rows before: offered again', async () => {
+      await reachFocusStep({ ...known, seed: async (db) => {
+        await known.seed?.(db)
+        await seedFocus(db, history('2026-11-02'))
+      } })
+      await openFamilyIdeas()
+      expect(screen.queryByText(tryNewLabel)).toBeNull()
+      screen.unmount()
+
+      await reachFocusStep({ ...known, seed: async (db) => {
+        await known.seed?.(db)
+        await seedFocus(db, history('2026-10-26'))
+      } })
+      await openFamilyIdeas()
+      expect(screen.getByText(tryNewLabel)).toBeTruthy()
+    })
+
+    it('RF-112 note 9: "Loading…" and no "Save my week" until the recent days are read, so the one-off never flashes up', async () => {
+      let release: () => void = () => undefined
+      const gate = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      // Done last week, so only the older weeks' read knows about it.
+      const base = createMemoryFocusDaysStore([{ id: 'd1', weekStart: '2026-11-16', day: '2026-11-17', action: tryNew, source: 'tap', markedOn: '2026-11-17' }])
+      // The counting week reads at once; the older weeks wait for the gate.
+      const store: FocusDaysStore = {
+        ...base,
+        listFocusDays: async (start) => {
+          if (start !== '2026-11-23') await gate
+          return base.listFocusDays(start)
+        },
+      }
+      await reachFocusStep({
+        ...known,
+        focusDaysStore: store,
+        seed: async (db) => {
+          await known.seed?.(db)
+          await seedFocus(db, [
+            { weekStart: '2026-11-16', action: tryNew },
+            { weekStart: '2026-11-23', action: 'mood.goodThing' },
+          ])
+        },
+      })
+      expect(await screen.findByTestId('weeklyReview.focus.loading')).toBeTruthy()
+      expect(screen.queryByTestId('weeklyReview.focus.save')).toBeNull()
+      expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+      expect(screen.queryByTestId('weeklyReview.focus.idea0')).toBeNull()
+      await act(async () => release())
+      expect(await screen.findByTestId('weeklyReview.focus.save')).toBeTruthy()
+      expect(screen.queryByTestId('weeklyReview.focus.loading')).toBeNull()
+      await openFamilyIdeas()
+      expect(screen.queryByText(tryNewLabel)).toBeNull()
     })
   })
 
@@ -601,7 +729,7 @@ describe('score and storage', () => {
         dismissed: [],
         fallbackPillar: null,
         typicalDay: null,
-        offer: { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi },
+        offer: { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi, tobaccoStatus: null, heldBackIdeas: [] },
         hasActiveQuitPlan: false,
       })
       const harness = await setUpWeeklyReview(known)
