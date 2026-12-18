@@ -133,6 +133,15 @@ describe('translation resources', () => {
     }
   })
 
+  // RF-112 (weekly review 8.2, Dr. Fatima 18 Dec, #405): `cravingPlan` is offered to vape-only and former users, so
+  // the AZ uses G56 "Çəkmək istəyəndə" (batch 9 row 29), never "siqaret", which is wrong for vapers and leaves out
+  // hookah (G11). Native reviewers may still change the wording; any change goes back to Dr. Fatima.
+  it('az: focusIdea.smokeFree.cravingPlan is the G56 wording, with no "siqaret"', () => {
+    const azCravingPlan = valueAt(translations.az, 'focusIdea.smokeFree.cravingPlan') as string
+    expect(azCravingPlan).toBe('Çəkmək istəyəndə nə edəcəyinizi əvvəlcədən planlaşdırın')
+    expect(azCravingPlan).not.toMatch(/siqaret/i)
+  })
+
   it('marks Azerbaijani and Japanese as needing native review', () => {
     expect(localeInfo.az.reviewStatus).toBe('needsNativeReview')
     expect(localeInfo.ja.reviewStatus).toBe('needsNativeReview')
