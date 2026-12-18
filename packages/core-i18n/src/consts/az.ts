@@ -1080,6 +1080,9 @@ export const az: TranslationResource = {
       text: 'Təhlükə altındasınızsa, {number} nömrəsinə zəng edin.',
       button: 'Zəng edin: {number}',
       police: 'Zəng edin: {number} (polis)',
+      // RF-55 follow-up (Seima, 18 Dec): EN signed by Dr. Fatima 18 Dec. Plain label, not a button; screen readers read
+      // "Polis: 1 1 0". NEEDS NATIVE REVIEW
+      policeLabel: 'Polis: {number}',
     },
     lines: {
       heading: 'Kiminləsə danışın',

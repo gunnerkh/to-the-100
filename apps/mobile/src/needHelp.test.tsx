@@ -402,14 +402,34 @@ describe('no-calls copy and the top bar (RF-55)', () => {
     announce.mockRestore()
   })
 
-  it('labels the second emergency number with the police text when the phone cannot call (Japan 110)', async () => {
+  // 18 Dec follow-up (Seima, Halimat): "Call 110 (police)" above a number with no Call button read like a dead button,
+  // so the no-calls label is `help.emergency.policeLabel`. Screen readers hear the number digit by digit.
+  it('labels the second emergency number "Police: 110" when the phone cannot call (Japan 110)', async () => {
     await renderHelp({ region: 'JP', showUnverified: false, ...cannotCall })
     await screen.findByTestId('needHelp.noCalls')
     const label = screen.getByTestId('needHelp.emergency.secondLabel')
-    expect(label).toHaveTextContent('Call 110 (police)')
-    expect(label.props.accessibilityLabel).toBe('Call 1 1 0 (police)')
+    expect(label).toHaveTextContent('Police: 110')
+    expect(label.props.accessibilityLabel).toBe('Police: 1 1 0')
+    expect(screen.queryByText(/Call 110/)).toBeNull()
     const order = screen.getAllByTestId(/^needHelp\.emergency\.(number|secondLabel|secondNumber)$/).map((node) => node.props.testID as string)
     expect(order).toEqual(['needHelp.emergency.number', 'needHelp.emergency.secondLabel', 'needHelp.emergency.secondNumber'])
+  })
+
+  it('in Japanese the no-calls label is 「警察：110番」 and screen readers hear the digits, never 「百十」', async () => {
+    await renderHelp({ region: 'JP', language: 'ja', showUnverified: false, ...cannotCall })
+    await screen.findByTestId('needHelp.noCalls')
+    const label = screen.getByTestId('needHelp.emergency.secondLabel')
+    expect(label).toHaveTextContent('警察：110番')
+    expect(label.props.accessibilityLabel).toBe('警察：1 1 0番')
+  })
+
+  it('keeps "Call 110 (police)" as the second Call button while the phone can call, with no police label', async () => {
+    await renderHelp({ region: 'JP', showUnverified: false })
+    const second = screen.getByTestId('needHelp.emergency.second')
+    expect(second.props.accessibilityLabel).toBe('Call 1 1 0 (police)')
+    expect(screen.getByText('Call 110 (police)')).toBeTruthy()
+    expect(screen.queryByTestId('needHelp.emergency.secondLabel')).toBeNull()
+    expect(screen.queryByText(/Police: /)).toBeNull()
   })
 
   it('shows a back arrow, labelled "Back", when the screen is pushed from a link', async () => {
