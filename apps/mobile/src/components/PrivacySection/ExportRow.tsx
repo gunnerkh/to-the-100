@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, ActivityIndicator, findNodeHandle, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, ActivityIndicator, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ViewInstance } from 'react-native'
+import { focusNow } from '../../accessibilityFocus'
 import type { ExportMyData, ExportPhase } from '../../exportFlow'
 import { maxFontSizeMultiplier, minTapTarget, radius, spacing, typography } from '../../consts'
 import { useReducedMotion, useThemeColors } from '../../hooks'
@@ -62,8 +63,7 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
   // the focused row).
   useEffect(() => {
     if (failureCount === 0) return
-    const node = rowRef.current ? findNodeHandle(rowRef.current) : null
-    if (node) AccessibilityInfo.setAccessibilityFocus(node)
+    focusNow(rowRef)
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(failedText)
   }, [failureCount, failedText])
 
@@ -71,8 +71,7 @@ export const ExportRow = ({ exportMyData, reloadKey, focusRequest, onScrollTo }:
     if (rowTop.current === null) return
     isFocusPending.current = false
     onScrollTo(rowTop.current)
-    const node = rowRef.current ? findNodeHandle(rowRef.current) : null
-    if (node) AccessibilityInfo.setAccessibilityFocus(node)
+    focusNow(rowRef)
   }
 
   useEffect(() => {

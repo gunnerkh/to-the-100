@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, findNodeHandle, ScrollView, StyleSheet, View, type TextInstance, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, ScrollView, StyleSheet, View, type TextInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { focusOn, type FocusRef } from '../../accessibilityFocus'
 import { addDays } from '../../checkInAnswers'
 import { alcoholCaution, focusIdeaById, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
 import { useFocusDays, useFocusOffer, useOnboarding, useThemeColors } from '../../hooks'
@@ -25,17 +26,9 @@ const progressBarHeight = 8
 // S11: the skeleton alone for the first second, then "Loading…" under it.
 const loadingTextDelayMs = 1000
 
-type FocusTarget = RefObject<Parameters<typeof findNodeHandle>[0]>
-// What to say after a Done or Undo, and where screen-reader focus goes then (5.1).
-type Announcement = { kind: 'counted' | 'undone'; focusTo: FocusTarget }
-
-const nodeOf = (ref: FocusTarget) => (ref.current ? findNodeHandle(ref.current) : null)
-
-// 5.1, 5.2: when the control focus should go to is not on the screen, focus goes to the progress line (E).
-const focusOn = (ref: FocusTarget, fallback: FocusTarget) => {
-  const node = nodeOf(ref) ?? nodeOf(fallback)
-  if (node) AccessibilityInfo.setAccessibilityFocus(node)
-}
+// What to say after a Done or Undo, and where screen-reader focus goes then (5.1). 5.1, 5.2: when the control focus
+// should go to is not on the screen, focus goes to the progress line (E), the fallback of focusOn.
+type Announcement = { kind: 'counted' | 'undone'; focusTo: FocusRef }
 
 // Focus detail (docs/design/focus-detail.md): "Done today", yesterday in the morning, Undo, "Change focus". Every
 // button comes from Hirao's rule with the clock of the last refresh (5.3); the screen holds no time windows.
@@ -83,14 +76,14 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
     const key = next.kind === 'counted' ? 'focusDetail.announceCounted' : 'focusDetail.announceUndone'
     announcement.current = null
     AccessibilityInfo.announceForAccessibility(t(key, { progress }))
-    const frame = requestAnimationFrame(() => focusOn(next.focusTo, progressRef))
+    const frame = focusOn(next.focusTo, progressRef)
     return () => cancelAnimationFrame(frame)
   }, [progress, view, t])
 
   // S13: the save error line is announced and takes focus.
   useEffect(() => {
     if (saveErrors === 0) return undefined
-    const frame = requestAnimationFrame(() => focusOn(saveErrorRef, progressRef))
+    const frame = focusOn(saveErrorRef, progressRef)
     return () => cancelAnimationFrame(frame)
   }, [saveErrors])
 

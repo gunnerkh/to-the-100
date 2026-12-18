@@ -1,8 +1,9 @@
-import { createRef, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { createRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, ActivityIndicator, findNodeHandle, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scoringConfigV1 } from '@tothe100/core-scoring'
+import { focusOn } from '../../accessibilityFocus'
 import { answeredCount, clockTimeLabel, dateOf, emptyAnswers, type CheckInPlan, type PlannedCard } from '../../checkInAnswers'
 import { largeTextFontScale, spacing } from '../../consts'
 import { useCheckIn, useOnboarding, useReducedMotion, useScreenReaderEnabled, useThemeColors } from '../../hooks'
@@ -26,11 +27,6 @@ export type CheckInSheetProps = {
 // `locale` comes from localeFor (language plus the phone's region), as on Home and the weekly review (RF-103).
 const formatDay = (locale: string, day: string) =>
   new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(dateOf(day))
-
-const focusOn = (ref: RefObject<ViewInstance | null>) => {
-  const node = ref.current ? findNodeHandle(ref.current) : null
-  if (node) AccessibilityInfo.setAccessibilityFocus(node)
-}
 
 // The daily check-in (docs/design/daily-check-in.md 1.0) as a full-screen sheet opened from Home.
 export const CheckInSheet = (props: CheckInSheetProps) => {
@@ -133,7 +129,7 @@ const CheckInSheetContent = ({ onClose, onNeedHelp, onSnapOrSay, focusFoodReques
       }
       // Done is never disabled: with nothing answered it says what to do and moves focus to that line.
       setShowsNothingAnswered(true)
-      requestAnimationFrame(() => focusOn(footerLineRef))
+      focusOn(footerLineRef)
     } catch {
       // The save error line is shown from checkIn.saveError; the sheet stays open.
     }
