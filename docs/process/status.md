@@ -1,13 +1,42 @@
 # Project status and handoff
 
-Last updated: 18 December 2026: founder list rebuilt in three groups plus a "Still live?" block (RF-49). Before that, 17 December 2026: rounds 27 and earlier, the 28 Nov-1 Dec history and the old update notes moved to [status-archive.md](status-archive.md), with #191-#211 recorded there (RF-76). Before that, 16 December 2026 (evening): #335-#343 merged; #344-#346 open (dependency updates, RF-108, F7 rerun); Dependabot plan. Earlier update notes: [archive](status-archive.md#old-last-updated-line-statusmd-line-3-until-17-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 18 December 2026 (evening): "Now" rewritten: #374-#410 merged except Dependabot #390, which is open; register at 78 fixed, 13 partly fixed, 3 open of 112. Before that, 18 December 2026: founder list rebuilt in three groups plus a "Still live?" block (RF-49). Before that, 17 December 2026: rounds 27 and earlier, the 28 Nov-1 Dec history and the old update notes moved to [status-archive.md](status-archive.md), with #191-#211 recorded there (RF-76). Before that, 16 December 2026 (evening): #335-#343 merged; #344-#346 open (dependency updates, RF-108, F7 rerun); Dependabot plan. Earlier update notes: [archive](status-archive.md#old-last-updated-line-statusmd-line-3-until-17-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (17 Dec 2026)
+## Now (18 Dec 2026)
 
-- **Merged 16-17 Dec:** #344-#373, each after the local checks (GitHub Actions is paused). Rounds that day: Dependabot updates, RF-108 and its follow-ups, RF-101, RF-37, RF-100, RF-05, RF-64, RF-61, RF-102 (app part and AZ/JA drafts), RF-68, RF-98 (code part; the staging switch waits for founder item 13), RF-52, RF-60, RF-65, RF-62, RF-54, RF-79, RF-73, RF-70, RF-53, and the register clean-up (#361).
-- **In review:** #374 (RF-95), #375 (RF-63), #376 (this clean-up, RF-76) and Gunduz's RF-72 (health numbers `saved_at`).
-- **Register:** the counts are on line 9 of the [findings register](review-findings-2026-12-05.md); this file no longer repeats them.
-- **Founder items unchanged:** staging password (13), Apple account (3), bundle ID and EAS (1), Android phones (18), advisors (8). The full list is now [Founder list (18 Dec 2026)](#founder-list-18-dec-2026) below.
+**Merged 17-18 Dec: #374-#410** (all but #390), each after the local checks (GitHub Actions is paused). By finding:
+
+- RF-95 (#374): reminders use `core-scoring`'s 04:00 check-in day; the copy is deleted.
+- RF-63 (#375): sign-off records in code and docs corrected.
+- RF-76 (#376, #402, #406): status trimmed and archived; the TODO owners table is generated and checked in `pnpm test`.
+- RF-72 (#377): a live health reading must have a save time, on phone and server.
+- RF-80 (#378): QA and PR docs say Actions is paused and list the local checks.
+- RF-78 (#379): PRD 0.13.
+- RF-104 (#380): the buddy view's 7 days follow the owner's check-in day.
+- RF-53 follow-ups (#381, #382): Home, Day N and the review day count 04:00 check-in days.
+- RF-67 (#383, #386): a buddy can leave a link; an ended link stays ended.
+- RF-57 (#384): area detail shows the level pill and "What counts" with the score off.
+- RF-71 (#385, #393, #398): one focus-week maximum in `core-scoring`, checked against the server; test caching fixed.
+- RF-66 (#387): `mapLabValues` maps lab readings to stored readings (not wired to the lab card yet).
+- RF-69 (#388): pgTAP files renumbered; `check-naming.sh` guards migration and test names.
+- RF-55 (#389, #391): "Copy number" on phones that can't call, back arrow when pushed, "Police: {number}" label.
+- RF-49 and RF-83 (#392, #395): founder list rebuilt; oral nicotine closed by decision 76 (PRD 0.14).
+- RF-109 and RF-110 (#394, #396): tab labels capped at 1.2x so they are never cut; Family tab dot specified.
+- RF-25 (#397): fixed; its review found RF-111.
+- RF-84 (#399): AZ/JA `pillar.smokeFree.why` in the files; native review (batch 13) still due.
+- RF-77 (#400, #403): all four story files closed; decision 59 note.
+- RF-111 (#401, #404, #409): `sync_pull` reports held-back rows, so phone B's onboarding copy no longer overwrites A's quit plan.
+- RF-56 (#402): focus detail loading skeleton, focus moves after Done/Undo, the save error takes focus.
+- RF-112 (#405, #407, #408, #410): "Tell someone" focus idea dropped; `cravingPlan` only for vape-only and former users; an area with no fitting idea is never suggested.
+
+**Open:** Dependabot #390 (Hirao is assessing it now). No register row is in PR. In progress: RF-04 (advisors, founder item 8), RF-23 (PR C to come), RF-85 (blocked on 2 Android phones, founder item 18). Malik's device check for RF-109 is a follow-up.
+
+**Register:** 78 fixed, 13 partly fixed, 3 open of 112 rows (line 9 of the [findings register](review-findings-2026-12-05.md)). The 3 open:
+- RF-59 (AZ number format): the AZ reviewer's answer (batch 8 F4), then Sulaman's `{steps}` placeholder and content test.
+- RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
+- RF-110 (Family tab dot): specified; Sulaman builds it with the Family tab (F10).
+
+**Founder items due today:** see [Founder list (18 Dec 2026)](#founder-list-18-dec-2026) below.
 
 ## Founder list (18 Dec 2026)
 
