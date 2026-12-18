@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | 0.3, 2 Dec 2026 (Kataoka): founder decisions 59-60 (quit plan for vapers too, PD6 note; build order app lock, then Export, then the quit-plan screen and receipt wiring). 0.2, 1 Dec 2026 (Kataoka): founder decisions 56-58 (export before public launch, not before the first test build; account-delete retry off in test builds until hosting; the deletion day's steps are dropped). 0.1: first version, after Hirao's F15 plan (decisions 51-55), Dr. Fatima's checklist 1.0 and Malik's F15 test plan |
+| Status | 0.4, 18 Dec 2026 (Kataoka, RF-77): both Open items closed with links (reinstall on the phone-only beta: Dr. Fatima's checklist R4; vaper points: her 2 Dec ruling); PD6 vaper criteria added from that ruling and the day 1 lines updated to her signed text (ruling 6, item 6). No new decision. 0.3, 2 Dec 2026 (Kataoka): founder decisions 59-60 (quit plan for vapers too, PD6 note; build order app lock, then Export, then the quit-plan screen and receipt wiring). 0.2, 1 Dec 2026 (Kataoka): founder decisions 56-58 (export before public launch, not before the first test build; account-delete retry off in test builds until hosting; the deletion day's steps are dropped). 0.1: first version, after Hirao's F15 plan (decisions 51-55), Dr. Fatima's checklist 1.0 and Malik's F15 test plan |
 | Based on | [PRD F15](../prd.md#f15-privacy-and-account-p0), [Hirao's F15 plan](../../architecture/f15-privacy-and-account-plan.md), [Dr. Fatima's F15 checklist](../../compliance/f15-consent-checklist.md), [Me tab, app lock and deleting health information](../../design/other-screens.md#me-tab), [pillar detail 11 (quit day 1)](../../design/pillar-detail.md#11-smoke-free), [Malik's F15 test plan](../../qa/f15-test-plan.md) |
 | Build spec | These stories describe **behaviour only**. Halimat's specs win on layout, wording and test IDs; Hirao's plan wins on how it is built; Dr. Fatima's checklist wins on what must be deleted, kept and said. Tell Kataoka if one of them changes a behaviour below |
 | Checklist IDs | In brackets after each criterion: Dr. Fatima's checklist IDs (G, H, K, B, R, A, W, T). Quit day 1 has no checklist items; its criteria map to Malik's cases (QD) and Dr. Fatima's health-wording check (HW) |
@@ -45,7 +45,7 @@ Acceptance criteria (decisions 53 and 55):
 - The floor survives turning health off and on, a new consent, a new Health permission, an app update and a consent re-ask (R2).
 - With health on, new days after the deletion still come in and the score builds from them; with health off, nothing comes in (R5).
 - The step 1 restart line shows only while health is on and matches decision 58 (steps from tomorrow; Halimat rewords "from now on") (R6).
-- **(hosted)** A second phone uses the server's erase time; a new phone, a reinstall or a new sign-in reads the erase time before its first Health read, and offline it waits rather than reading (R3, R4). Phone-only beta: a reinstall is a fresh start (accepted for internal builds, Dr. Fatima to confirm).
+- **(hosted)** A second phone uses the server's erase time; a new phone, a reinstall or a new sign-in reads the erase time before its first Health read, and offline it waits rather than reading (R3, R4). Phone-only beta: a reinstall is a fresh start, accepted for internal builds by Dr. Fatima ([F15 checklist R4](../../compliance/f15-consent-checklist.md#24-no-re-import-after-a-delete-decision-53); Malik's DH25).
 - Every "Turn it on" (Home, area detail, How your score works, Me) opens the health consent screen at the current version; nothing switches on, no Health read and no permission prompt before "Agree"; Back stores nothing; "Not now" stores a refusal (T1, T2, T4, T7).
 - Agreeing stores a new consent record (checkbox form in Azerbaijan); AI reading stays off until its own consent (T3, T5).
 - After a delete the score starts from nothing; if the data was only turned off, the same data comes back into the score (T6).
@@ -104,13 +104,19 @@ As a smoker who starts a quit plan today, I want the app to mark day 1 kindly, w
 
 Acceptance criteria (decision 54):
 - When today (the check-in day, from 04:00) is the quit date, from the setup choice "Today" or a chosen date arriving, the pill reads "Quit plan · day 1" on Home and area detail; screen reader "Smoke-free. Quit plan, day 1." (QD1, QD3).
-- Area detail shows "Day 1 of your quit plan. Your Smoke-free points start tomorrow, after your first full day." with "Open your quit plan"; no points lines; the points line reads "Points start tomorrow, after your first full smoke-free day." (QD1, QD2).
+- Area detail shows "Day 1 of your quit plan. Your Smoke-free points start on day 2, from {time}." with "Open your quit plan"; no points lines; the points line reads "Points start on day 2 of your quit plan, from {time}." `{time}` is the check-in day start (04:00), so the line is true after midnight too; this replaced the "tomorrow" lines ([Dr. Fatima's sign-off, item 6](../../compliance/vape-quit-plan-ruling-2026-12-02.md#6-sign-off-quit-plan-screen-health-wording-hw-2-dec-2026)) (QD1, QD2).
 - The score counts 0 for Smoke-free on day 1, as for current smokers; from the next check-in day it scores as quit under 1 year and all points lines show (QD4). Hirao builds this in `core-scoring` from the quit date, not from the points.
 - "Tomorrow" shows the quit-date-ahead row, then day 1 the next morning (QD5). "I slipped" on day 1 changes nothing on area detail; day 2 still shows points (QD6).
 - No countdown, no "only", no praise words, no "stay strong", nothing about smoking today. AZ uses "Tütünsüz" without a suffix; JA uses 「たばこなし」 for the area (QD7, Seima).
 - Dr. Fatima signs the new lines and the proposed changes to `pointsFromQuit` and `scoreInfo.smokeFreeQuit` before they ship (HW, pillar detail F10).
 
-**Vapers (decision 59).** The quit plan covers vapers too, with the same date flow as smokers: the same "Today" / "Tomorrow" / date choice, the same "Quit plan · day 1" pill and Day 1 message, and the same no-verdict rules (QD7). **What changes is the points, and that is Dr. Fatima's call:** a vaper scores 3 of 13 before quitting (provisional, scoring spec), so whether day 1 counts 0 (as for smokers), stays at 3, or something else, and when "quit" points start, follows her ruling this round. Until she rules, Hirao doesn't change `core-scoring` for vapers and Halimat writes no vaper-specific points line. Criteria to add when she rules: the day 1 score for a vaper, the day 2 score, and that the Day 1 copy is true for vapers. Malik adds vaper cases next to QD1-QD6. Build order: the quit-plan screen comes after app lock and Export (decision 60).
+**Vapers (decision 59; [Dr. Fatima's ruling, 2 Dec 2026](../../compliance/vape-quit-plan-ruling-2026-12-02.md#2-the-ruling); [scoring spec 6.3](../../scoring/scoring-spec.md#63-smoke-free-13)).** The quit plan covers vape-only users with the same date flow as smokers: the same "Today" / "Tomorrow" / date choice, the same "Quit plan · day 1" pill and the same no-verdict rules (QD7). The points differ:
+- Up to and including the quit date (day 1 included), a vape-only user keeps the vape-only points (3 of 13, level `quitPlan`). Starting a plan never lowers the score.
+- From the next check-in day (04:00) they count as "quit less than 1 year" (6); then 9 at 1 year, 11 at 5 years, 13 at 15 years, counted from the quit date.
+- A slip is any day with any tobacco or nicotine use. On 3 or more slip days in the last 7 (the quit date not counted) a vaper goes back to 3, never 0.
+- Anyone who also uses tobacco, heated tobacco included, follows the smoker rules above.
+- Day 1 copy for vapers is `quitDayOneVape` "Day 1 of your quit plan. Your Smoke-free points go up on day 2, from {time}." ([sign-off, item 6](../../compliance/vape-quit-plan-ruling-2026-12-02.md#6-sign-off-quit-plan-screen-health-wording-hw-2-dec-2026)); a vaper never sees "smoke-free days" ([ruling 4](../../compliance/vape-quit-plan-ruling-2026-12-02.md#4-wording-limits-for-the-vaper-quit-plan-copy)).
+- The vape-only value is provisional (scoring spec open item 5, the clinical advisors); if it changes, the day 1 and 3-of-7 values follow it. Malik's tests are the ruling's cases 13-18, next to QD1-QD6. Build order: the quit-plan screen comes after app lock and Export (decision 60).
 
 ---
 
@@ -123,7 +129,9 @@ Acceptance criteria (decision 54):
 - **External builds unblocked only when PD1 and PD3 both work** (G1). **Public launch also needs PD4** (decision 56).
 
 ## Open
-1. Dr. Fatima's open item: the phone-only beta forgets the erase time on a reinstall (PD2). Acceptable for internal builds?
-2. Dr. Fatima: how a vaper's Smoke-free points work in the quit plan, day 1 and after (PD6, decision 59). Due this round.
+1. ~~The phone-only beta forgets the erase time on a reinstall (PD2). Acceptable for internal builds?~~ **Answered (Dr. Fatima):** yes, a fresh install with a fresh consent is a new start; it ends with the first hosted project ([F15 checklist R4](../../compliance/f15-consent-checklist.md#24-no-re-import-after-a-delete-decision-53)).
+2. ~~How a vaper's Smoke-free points work in the quit plan, day 1 and after (PD6, decision 59).~~ **Answered (Dr. Fatima, 2 Dec 2026):** 3 up to and including the quit date, 6 from the next check-in day, back to 3 on 3-of-7 slips ([vape quit-plan ruling 2](../../compliance/vape-quit-plan-ruling-2026-12-02.md#2-the-ruling)); now in PD6.
+
+Still open, owned elsewhere: the vape-only value itself (scoring spec open item 5, clinical advisors); deletion lines marked LEGAL until counsel answers (W10) and the Google Play web deletion link (A11), both in the lawyer pack (founder).
 
 Decided 1 Dec 2026: export timing (56), account-delete retry on test builds (57), the deletion day's steps (58).
