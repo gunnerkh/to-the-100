@@ -101,7 +101,8 @@ describe('TabBarLabel on Android (RF-109)', () => {
 
   it('shrinks a title that is too wide to fit, but never below 14 pt', async () => {
     const { label, box, measureText } = await renderAndroid('Ana səhifə')
-    expect(fontSizeOf(label)).toBeCloseTo(tabLabelTargetSize(Dimensions.get('window').fontScale))
+    // First frame, before any measurement: 14 pt, which every title fits, so no ellipsis.
+    expect(fontSizeOf(label)).toBe(14)
     // 80 dp of room; 66.3 dp wide at 14 pt (Roboto Medium), so 79.5 dp at 16.8: shrinks to about 16.6.
     await fireEvent(box, 'layout', { nativeEvent: { layout: { width: 80, height: 20, x: 0, y: 0 } } })
     await fireEvent(measureText, 'textLayout', { nativeEvent: { lines: [{ width: 66.3 }] } })
@@ -109,6 +110,21 @@ describe('TabBarLabel on Android (RF-109)', () => {
     // A phone with much less room: held at 14 pt.
     await fireEvent(box, 'layout', { nativeEvent: { layout: { width: 50, height: 20, x: 0, y: 0 } } })
     expect(fontSizeOf(screen.getByText('Ana səhifə'))).toBe(14)
+  })
+
+  it('beside the icon, keeps the 5 dp gap and fits the label in the room left after it', async () => {
+    await render(
+      <ThemeProvider value={DefaultTheme}>
+        <TabBarLabel title="マイページ" color="#000" position="beside-icon" />
+      </ThemeProvider>,
+    )
+    await fireEvent(screen.getByTestId('tabBarLabel.box'), 'layout', { nativeEvent: { layout: { width: 80, height: 20, x: 0, y: 0 } } })
+    await fireEvent(screen.getByTestId('tabBarLabel.measureText', { includeHiddenElements: true }), 'textLayout', {
+      nativeEvent: { lines: [{ width: 69.8 }] },
+    })
+    const label = screen.getByText('マイページ')
+    expect(StyleSheet.flatten(label.props.style).marginStart).toBe(5)
+    expect(fontSizeOf(label)).toBeCloseTo((14 * 74) / 69.8)
   })
 
   it('hides the measuring copy from TalkBack, so the title is read once', async () => {
@@ -138,9 +154,18 @@ describe('fittedTabLabelSize (RF-109, Android)', () => {
     expect(fittedTabLabelSize({ target: small, available: 40, widthAtBase: 66.3 })).toBeCloseTo(small)
   })
 
-  it('uses the target size until both widths are measured', () => {
-    expect(fittedTabLabelSize({ target, available: null, widthAtBase: 66.3 })).toBe(target)
-    expect(fittedTabLabelSize({ target, available: 80, widthAtBase: null })).toBe(target)
+  it('draws at 14 pt until both widths are measured, so the first frame never shows an ellipsis', () => {
+    expect(fittedTabLabelSize({ target, available: null, widthAtBase: 66.3 })).toBe(14)
+    expect(fittedTabLabelSize({ target, available: 80, widthAtBase: null })).toBe(14)
+  })
+
+  it('draws a smaller-than-100% target as is until measured', () => {
+    const small = tabLabelTargetSize(0.85)
+    expect(fittedTabLabelSize({ target: small, available: null, widthAtBase: null })).toBeCloseTo(small)
+  })
+
+  it('takes the 5 dp icon gap out of the room when the label sits beside the icon', () => {
+    expect(fittedTabLabelSize({ target, available: 80, widthAtBase: 69.8, gap: 5 })).toBeCloseTo((14 * 74) / 69.8)
   })
 })
 

@@ -25,16 +25,21 @@ type FitInput = {
   // Width the label may use, and the label's own width when drawn at 14 pt; null until measured.
   available: number | null
   widthAtBase: number | null
+  // Space the label's own margin takes from `available`: the icon gap when beside the icon.
+  gap?: number
 }
 
 // Android: React Native 0.88 ignores `minimumFontScale` there (Fabric reads only `minimumFontSize`, which JS
 // can't set, and shrinks to 4 dp), so the label fits itself: as large as it fits, at most the target and never
 // below 14 pt (or below the target, when the system text is set smaller than 100%).
-export const fittedTabLabelSize = ({ target, available, widthAtBase }: FitInput): number => {
-  if (available === null || widthAtBase === null || widthAtBase <= 0) return target
+export const fittedTabLabelSize = ({ target, available, widthAtBase, gap = 0 }: FitInput): number => {
+  const floor = Math.min(typography.tabLabel, target)
+  // Until both widths are measured, draw at the floor: every title fits at 14 pt, so the first frame never
+  // shows an ellipsis, and the label only grows from there.
+  if (available === null || widthAtBase === null || widthAtBase <= 0) return floor
   // 1 dp spare for rounding in the measurement.
-  const fits = (typography.tabLabel * (available - 1)) / widthAtBase
-  return Math.max(Math.min(typography.tabLabel, target), Math.min(target, fits))
+  const fits = (typography.tabLabel * (available - gap - 1)) / widthAtBase
+  return Math.max(floor, Math.min(target, fits))
 }
 
 // RF-109 (design README, section 5 exception): the tab label grows with system text size only up to 1.2x
@@ -47,7 +52,10 @@ export const TabBarLabel = ({ title, color, position }: TabBarLabelProps) => {
   const { fontScale } = useWindowDimensions()
   const style = [styles.label, fonts.medium, position === 'beside-icon' && styles.besideIcon, { color }]
 
-  if (Platform.OS === 'android') return <AndroidTabBarLabel title={title} style={style} target={tabLabelTargetSize(fontScale)} />
+  if (Platform.OS === 'android') {
+    const gap = position === 'beside-icon' ? besideIconGap : 0
+    return <AndroidTabBarLabel title={title} style={style} target={tabLabelTargetSize(fontScale)} gap={gap} />
+  }
 
   return (
     <Text
@@ -66,13 +74,14 @@ type AndroidTabBarLabelProps = {
   title: string
   style: StyleProp<TextStyle>
   target: number
+  gap: number
 }
 
 // Sizes are set in dp with font scaling off, because the target already includes the capped system scale.
-const AndroidTabBarLabel = ({ title, style, target }: AndroidTabBarLabelProps) => {
+const AndroidTabBarLabel = ({ title, style, target, gap }: AndroidTabBarLabelProps) => {
   const [available, setAvailable] = useState<number | null>(null)
   const [widthAtBase, setWidthAtBase] = useState<number | null>(null)
-  const fontSize = fittedTabLabelSize({ target, available, widthAtBase })
+  const fontSize = fittedTabLabelSize({ target, available, widthAtBase, gap })
 
   const onLayout = (event: LayoutChangeEvent) => setAvailable(event.nativeEvent.layout.width)
   const onMeasure = (event: TextLayoutEvent) => setWidthAtBase(event.nativeEvent.lines[0]?.width ?? null)
@@ -98,10 +107,12 @@ const AndroidTabBarLabel = ({ title, style, target }: AndroidTabBarLabelProps) =
   )
 }
 
+// React Navigation's gap between icon and label when they sit side by side.
+const besideIconGap = 5
+
 const styles = StyleSheet.create({
   label: { fontSize: typography.tabLabel, textAlign: 'center', backgroundColor: 'transparent' },
-  // React Navigation's gap between icon and label when they sit side by side.
-  besideIcon: { marginStart: 5 },
+  besideIcon: { marginStart: besideIconGap },
   androidBox: { alignSelf: 'stretch', alignItems: 'center' },
   measure: { position: 'absolute', top: 0, start: 0, width: 1000, opacity: 0 },
   measureText: { fontSize: typography.tabLabel, alignSelf: 'flex-start', marginStart: 0 },
