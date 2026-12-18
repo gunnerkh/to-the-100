@@ -15,8 +15,8 @@ export const noStepDataAfterDays = 4
 // H8 and score display open point 1: the weekly review runs from onboarding day 3.
 export const firstReviewOnboardingDay = 3
 
-// TODO(Kataoka, Hirao): open question 2 of the build spec. No spec says how focus days are counted or how
-// many a focus needs, so the card uses the "3 of 5 days" example and counts no days yet.
+// Fallback target when an action is not in the focus library; each idea's own `targetDays` wins. Counted days come
+// from focus days (focus-detail.md, architecture 5.3.6), not from this number.
 export const focusTargetDays = 5
 
 // Build spec 4.2: the two Today buttons sit side by side unless the card is narrower than 288 pt.
