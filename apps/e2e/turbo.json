@@ -1,0 +1,18 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/mobile/src/**",
+        "$TURBO_ROOT$/packages/platform-storage/src/healthErase.ts",
+        "$TURBO_ROOT$/docs/design/other-screens.md",
+        "$TURBO_ROOT$/docs/design/pillar-detail.md",
+        "$TURBO_ROOT$/docs/design/quit-plan.md",
+        "$TURBO_ROOT$/docs/compliance/vape-quit-plan-ruling-2026-12-02.md"
+      ]
+    }
+  }
+}
