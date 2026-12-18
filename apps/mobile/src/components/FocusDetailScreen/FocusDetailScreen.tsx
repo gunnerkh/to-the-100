@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, findNodeHandle, ScrollView, StyleSheet, View, type TextInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { addDays } from '../../checkInAnswers'
-import { alcoholCaution, focusIdeaById, pillarLabelKeys, radius, spacing, type FocusIdea } from '../../consts'
+import { alcoholCaution, focusIdeaById, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
 import { useFocusDays, useFocusOffer, useOnboarding, useThemeColors } from '../../hooks'
 import { canCalculateScore } from '../../onboardingFlow'
 import { TopBar } from '../AreaDetailScreen'
@@ -22,8 +22,20 @@ export type FocusDetailScreenProps = {
 }
 
 const progressBarHeight = 8
+// S11: the skeleton alone for the first second, then "Loading…" under it.
+const loadingTextDelayMs = 1000
 
-type Announcement = 'counted' | 'undone'
+type FocusTarget = RefObject<Parameters<typeof findNodeHandle>[0]>
+// What to say after a Done or Undo, and where screen-reader focus goes then (5.1).
+type Announcement = { kind: 'counted' | 'undone'; focusTo: FocusTarget }
+
+const nodeOf = (ref: FocusTarget) => (ref.current ? findNodeHandle(ref.current) : null)
+
+// 5.1, 5.2: when the control focus should go to is not on the screen, focus goes to the progress line (E).
+const focusOn = (ref: FocusTarget, fallback: FocusTarget) => {
+  const node = nodeOf(ref) ?? nodeOf(fallback)
+  if (node) AccessibilityInfo.setAccessibilityFocus(node)
+}
 
 // Focus detail (docs/design/focus-detail.md): "Done today", yesterday in the morning, Undo, "Change focus". Every
 // button comes from Hirao's rule with the clock of the last refresh (5.3); the screen holds no time windows.
@@ -34,8 +46,15 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const { healthConsent, services } = useOnboarding()
   const focusDays = useFocusDays()
   const offer = useFocusOffer()
-  const [saveError, setSaveError] = useState(false)
+  // Goes up by one for each failed save, so a second failure moves focus to the line again; 0 = no error (S13).
+  const [saveErrors, setSaveErrors] = useState(0)
   const announcement = useRef<Announcement | null>(null)
+  const doneTodayRef = useRef<ViewInstance>(null)
+  const countedTodayRef = useRef<ViewInstance>(null)
+  const doneYesterdayRef = useRef<ViewInstance>(null)
+  const countedYesterdayRef = useRef<ViewInstance>(null)
+  const saveErrorRef = useRef<ViewInstance>(null)
+  const progressRef = useRef<TextInstance>(null)
   const hasConsent = canCalculateScore(healthConsent)
   const language = i18n.language
   // Dates and numbers in the person's region ("Sunday 6 December" in en-GB), as area detail.
@@ -55,23 +74,37 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const shown = focus.kind === 'active' ? focus : focus.kind === 'startsTomorrow' ? focus : null
   const progress = focus.kind === 'active' && week && view ? progressLineFor(t, view.done, week, clock.today) : null
 
-  // 5.1, 5.2: the only spoken feedback after a tap, with the line after the change.
+  // 5.1, 5.2: the only spoken feedback after a tap, with the line after the change. Focus then moves to what took the
+  // tapped control's place: "Counted for today" after Done today, "Done today" after its Undo (5.1), and the same for
+  // yesterday (5.2). Focus moves a frame after the announcement, so VoiceOver doesn't cut it off (as the check-in).
   useEffect(() => {
-    if (!announcement.current || !progress) return
-    const key = announcement.current === 'counted' ? 'focusDetail.announceCounted' : 'focusDetail.announceUndone'
+    const next = announcement.current
+    if (!next || !progress) return undefined
+    const key = next.kind === 'counted' ? 'focusDetail.announceCounted' : 'focusDetail.announceUndone'
     announcement.current = null
     AccessibilityInfo.announceForAccessibility(t(key, { progress }))
+    const frame = requestAnimationFrame(() => focusOn(next.focusTo, progressRef))
+    return () => cancelAnimationFrame(frame)
   }, [progress, view, t])
+
+  // S13: the save error line is announced and takes focus.
+  useEffect(() => {
+    if (saveErrors === 0) return undefined
+    const frame = requestAnimationFrame(() => focusOn(saveErrorRef, progressRef))
+    return () => cancelAnimationFrame(frame)
+  }, [saveErrors])
 
   if (!hasConsent) return null
 
   const write = async (action: () => Promise<void>, next: Announcement) => {
+    // Set before the write, so the announcement is there whenever the new state renders.
+    announcement.current = next
     try {
       await action()
-      setSaveError(false)
-      announcement.current = next
+      setSaveErrors(0)
     } catch {
-      setSaveError(true)
+      announcement.current = null
+      setSaveErrors((count) => count + 1)
       AccessibilityInfo.announceForAccessibility(t('focusDetail.saveError'))
     }
   }
@@ -106,14 +139,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
     )
   }
 
-  if (status === 'loading') {
-    return frame(
-      'focus.detail.state.loading',
-      <View accessible accessibilityLabel={t('common.loading')} style={styles.centered}>
-        <ActivityIndicator color={themeColors.accent} />
-      </View>,
-    )
-  }
+  if (status === 'loading') return frame('focus.detail.state.loading', <LoadingSkeleton />)
 
   if (!shown) {
     return frame(
@@ -145,18 +171,27 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const todayBlock = (() => {
     if (isStartsTomorrow || !week) return null
     if (markable.includes(today)) {
-      return <PrimaryButton label={t('focusDetail.doneToday')} onPress={() => void write(() => focusDays.mark(today), 'counted')} testID="focus.detail.doneToday" />
+      return (
+        <PrimaryButton
+          ref={doneTodayRef}
+          label={t('focusDetail.doneToday')}
+          onPress={() => void write(() => focusDays.mark(today), { kind: 'counted', focusTo: countedTodayRef })}
+          testID="focus.detail.doneToday"
+        />
+      )
     }
     if (!counted.includes(today)) return null
-    if (isCountedBySteps(week, days, today)) return <CountedLine text={t('focusDetail.countedTodaySteps')} testID="focus.detail.state.countedTodaySteps" />
+    if (isCountedBySteps(week, days, today)) {
+      return <CountedLine ref={countedTodayRef} text={t('focusDetail.countedTodaySteps')} testID="focus.detail.state.countedTodaySteps" />
+    }
     return (
       <>
-        <CountedLine text={t('focusDetail.countedToday')} testID="focus.detail.state.countedToday" />
+        <CountedLine ref={countedTodayRef} text={t('focusDetail.countedToday')} testID="focus.detail.state.countedToday" />
         {undoable.includes(today) ? (
           <TextLink
             label={t('focusDetail.undo')}
             accessibilityLabel={t('focusDetail.undoTodayA11y')}
-            onPress={() => void write(() => focusDays.undo(today), 'undone')}
+            onPress={() => void write(() => focusDays.undo(today), { kind: 'undone', focusTo: doneTodayRef })}
             testID="focus.detail.undoToday"
           />
         ) : null}
@@ -169,17 +204,22 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
     if (isStartsTomorrow || !week || !clock.inMorningWindow || yesterday < countsFrom) return null
     if (markable.includes(yesterday)) {
       return (
-        <SecondaryButton label={t('focusDetail.doneYesterday')} onPress={() => void write(() => focusDays.mark(yesterday), 'counted')} testID="focus.detail.doneYesterday" />
+        <SecondaryButton
+          ref={doneYesterdayRef}
+          label={t('focusDetail.doneYesterday')}
+          onPress={() => void write(() => focusDays.mark(yesterday), { kind: 'counted', focusTo: countedYesterdayRef })}
+          testID="focus.detail.doneYesterday"
+        />
       )
     }
     if (!undoable.includes(yesterday)) return null
     return (
       <>
-        <CountedLine text={t('focusDetail.countedYesterday')} testID="focus.detail.state.countedYesterday" />
+        <CountedLine ref={countedYesterdayRef} text={t('focusDetail.countedYesterday')} testID="focus.detail.state.countedYesterday" />
         <TextLink
           label={t('focusDetail.undo')}
           accessibilityLabel={t('focusDetail.undoYesterdayA11y')}
-          onPress={() => void write(() => focusDays.undo(yesterday), 'undone')}
+          onPress={() => void write(() => focusDays.undo(yesterday), { kind: 'undone', focusTo: doneYesterdayRef })}
           testID="focus.detail.undoYesterday"
         />
       </>
@@ -212,9 +252,9 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
           <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${fill * 100}%` }]} />
         </View>
       )}
-      <AppText testID="focus.detail.progress">{isStartsTomorrow ? t('home.focus.startsTomorrow') : progress}</AppText>
-      {saveError ? (
-        <View accessibilityLiveRegion="polite" testID="focus.detail.state.saveError">
+      <AppText ref={progressRef} testID="focus.detail.progress">{isStartsTomorrow ? t('home.focus.startsTomorrow') : progress}</AppText>
+      {saveErrors > 0 ? (
+        <View ref={saveErrorRef} accessible testID="focus.detail.state.saveError">
           <AppText>{t('focusDetail.saveError')}</AppText>
         </View>
       ) : null}
@@ -238,13 +278,42 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   )
 }
 
-type CountedLineProps = { text: string; testID: string }
+// S11: a still skeleton of B-E (no shimmer, so nothing to turn off for reduced motion) and no spinner; "Loading…"
+// shows under it after a second. A screen reader hears "Loading…" from the start.
+const LoadingSkeleton = () => {
+  const { t } = useTranslation()
+  const themeColors = useThemeColors()
+  const [showsText, setShowsText] = useState(false)
 
-// The tick is decorative: the words carry the meaning (no colour-only state).
-const CountedLine = ({ text, testID }: CountedLineProps) => {
+  useEffect(() => {
+    const timer = setTimeout(() => setShowsText(true), loadingTextDelayMs)
+    return () => clearTimeout(timer)
+  }, [])
+
+  const fill = { backgroundColor: themeColors.surface }
+  return (
+    <View accessible accessibilityLabel={t('common.loading')} accessibilityState={{ busy: true }} style={styles.section} testID="focus.detail.loading">
+      <View style={[styles.skeletonLine, styles.skeletonArea, fill]} />
+      <View style={[styles.skeletonLine, styles.skeletonAction, fill]} />
+      <View style={[styles.track, fill]} />
+      <View style={[styles.skeletonLine, styles.skeletonProgress, fill]} />
+      {showsText ? (
+        <AppText variant="secondary" testID="focus.detail.loadingText">
+          {t('common.loading')}
+        </AppText>
+      ) : null}
+    </View>
+  )
+}
+
+type CountedLineProps = { text: string; testID: string; ref?: RefObject<ViewInstance | null> }
+
+// The tick is decorative: the words carry the meaning (no colour-only state). One element for a screen reader, so
+// focus can land on it after "Done today" (5.1).
+const CountedLine = ({ text, testID, ref }: CountedLineProps) => {
   const themeColors = useThemeColors()
   return (
-    <View style={styles.counted} testID={testID}>
+    <View ref={ref} accessible style={styles.counted} testID={testID}>
       <Ionicons name="checkmark" size={22} color={themeColors.text} accessibilityElementsHidden importantForAccessibility="no" />
       <AppText>{text}</AppText>
     </View>
@@ -265,9 +334,20 @@ const styles = StyleSheet.create({
   header: {
     gap: spacing.item,
   },
-  centered: {
-    alignItems: 'center',
-    padding: spacing.section,
+  skeletonLine: {
+    borderRadius: 4,
+  },
+  skeletonArea: {
+    height: typography.secondary,
+    width: '50%',
+  },
+  skeletonAction: {
+    height: typography.sectionTitle,
+    width: '80%',
+  },
+  skeletonProgress: {
+    height: typography.body,
+    width: '35%',
   },
   track: {
     height: progressBarHeight,

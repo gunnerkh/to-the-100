@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentRef, ReactNode, Ref } from 'react'
 import { StyleSheet, Text, type AccessibilityRole } from 'react-native'
 import { maxFontSizeMultiplier, typography } from '../../consts'
 import { useThemeColors } from '../../hooks'
@@ -13,16 +13,19 @@ export type AppTextProps = {
   // Long press to copy (the cap state's support address, other-screens 3).
   selectable?: boolean
   testID?: string
+  // Lets a screen move screen-reader focus to this line (focus detail 5.1: the progress line as the fallback).
+  ref?: Ref<ComponentRef<typeof Text>>
 }
 
 // Text that scales up to 200% and never truncates (design README 5).
-export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, testID }: AppTextProps) => {
+export const AppText = ({ children, variant = 'body', accessibilityRole, accessibilityLabel, selectable, testID, ref }: AppTextProps) => {
   const themeColors = useThemeColors()
   const color = variant === 'secondary' ? themeColors.secondaryText : themeColors.text
   const isHeading = variant === 'title' || variant === 'question'
 
   return (
     <Text
+      ref={ref}
       accessibilityRole={accessibilityRole ?? (isHeading ? 'header' : undefined)}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
