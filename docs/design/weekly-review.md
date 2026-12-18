@@ -7,7 +7,7 @@
 | Entry points | Home review card (review day); the review-day reminder; Progress → Past weekly reviews (continue or change answers) |
 | Related | [PRD F5](../product/prd.md), [scoring spec 5, 6.1, 6.4, 6.7, 6.10, 6.11, 8, 9](../scoring/scoring-spec.md), [glossary](../process/glossary.md) (G40 weekly review, G41 focus), [string inventory 276-305](../localisation/string-inventory.md), [score display rules](score-display-rules.md), [Home](home-and-pillars.md), [daily check-in](daily-check-in.md), [paywall 3.6](paywall.md#3-when-the-paywall-appears) |
 | Data | `weekly_answers`, `periodic_answers`, `focus`, `profile.typical_day`, `checkins`, `health_daily.weight_kg` (migrations in `apps/backend/supabase/migrations`; mapping in [Build notes](#build-notes-for-sulaman)) |
-| Sign-off needed | Kataoka: **done** (K1-K7 answered as team decisions, 30 Nov 2026; see [Team decisions](#team-decisions)). Hirao: **done** (H1-H8 decided, [architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao); marked 18 Dec 2026). Still open: Dr. Fatima (F1-F8; and 8.2, `smokeFree.tellSomeone`, 18 Dec), Seima (all strings, section 16), Malik (section 18) |
+| Sign-off needed | Kataoka: **done** (K1-K7 answered as team decisions, 30 Nov 2026; see [Team decisions](#team-decisions)). Hirao: **done** (H1-H8 decided, [architecture 5.3.4](../architecture/architecture.md#534-weekly-review-data-decisions-h1-h8-and-the-check-in-done-time-30-nov-2026-hirao); marked 18 Dec 2026). Dr. Fatima: 8.2 **closed** (`smokeFree.tellSomeone` dropped and the `cravingPlan` filter, signed 18 Dec 2026, #405). Still open: Dr. Fatima (F1-F8), Seima (all strings, section 16), Malik (section 18) |
 
 ## 1. Rules this screen never breaks
 
@@ -385,7 +385,7 @@ Every focus library entry (content file) has: a stable `id` (≤ 64 characters),
 3. **A bigger target would make it unreachable or absurd.** With 5 days the user would be asked to have the same talk five times, or would see "1 of 5 days" all week, which reads as failing.
 4. **Dr. Fatima has checked the wording** (no health claim, no blame of anyone), as for every idea.
 
-**v1 library: the one-offs in this list** (changed 4 Dec 2026 from "exactly one", story WR12; full targets table and the check field in [focus detail 10](focus-detail.md#10-focus-library-check-field-and-targets-settled-4-dec-2026-round-26)): `smokeFree.smokeFreeHome`, `smokeFree.tellSomeone` (**proposed drop, pending Dr. Fatima, 8.2**), `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. The content test fails the build for any other `targetDays: 1`. The check type is the entry's `check` field in Hirao's `FocusCheck` shape (`{ type: 'tap' }` or `{ type: 'automatic', measure }`). `smokeFreeHome` "Talk with the people you live with about smoking outside" (Dr. Fatima F8, 1 Dec 2026; [area detail 11](pillar-detail.md#11-smoke-free)) is shown only when the home answer is "someone". A "get a reading" idea for Health numbers would also be one-off, but waits for the usability round (team decision K4). Hirao: `targetDays` must accept 1 (1-7).
+**v1 library: the one-offs in this list** (changed 4 Dec 2026 from "exactly one", story WR12; full targets table and the check field in [focus detail 10](focus-detail.md#10-focus-library-check-field-and-targets-settled-4-dec-2026-round-26)): `smokeFree.smokeFreeHome`, ~~`smokeFree.tellSomeone`~~ (**dropped**, Dr. Fatima signed 18 Dec 2026, #405; 8.2), `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. The content test fails the build for any other `targetDays: 1`. The check type is the entry's `check` field in Hirao's `FocusCheck` shape (`{ type: 'tap' }` or `{ type: 'automatic', measure }`). `smokeFreeHome` "Talk with the people you live with about smoking outside" (Dr. Fatima F8, 1 Dec 2026; [area detail 11](pillar-detail.md#11-smoke-free)) is shown only when the home answer is "someone". A "get a reading" idea for Health numbers would also be one-off, but waits for the usability round (team decision K4). Hirao: `targetDays` must accept 1 (1-7).
 
 **Home's focus card** ([Home 5](home-and-pillars.md#5-this-weeks-focus-card-slot-e)) uses the same states and keys as any focus; only the numbers and the plural change:
 
@@ -427,7 +427,9 @@ The "0 of 1 day" line is plain and neutral, as "0 of 5 days" is on a first day. 
 - **JA:** CLDR gives Japanese only `other`, so a `one` branch is never chosen; keep `one` and `other` identical for the shared structure. **Check (Seima, native reviewer):** with target 1 the batch 3 pattern gives 「1日中0日」, and 「1日中」 reads as いちにちじゅう ("all day long"). If it does, use an `=1` branch (exact match, works in JA) with a different shape, for example 「{done}/1日」; Seima's call.
 - `home.focus.a11yLabel` takes the rendered progress line, so it needs no change.
 
-### 8.2 `smokeFree.tellSomeone`: proposed drop (18 Dec 2026, Halimat; pending Dr. Fatima, RF-112)
+### 8.2 `smokeFree.tellSomeone`: dropped (signed by Dr. Fatima 18 Dec 2026, #405, RF-112)
+
+**Status: decided.** Dr. Fatima signed the drop for every group on 18 Dec 2026 (#405): delete, don't reword. Her `cravingPlan` ruling below is decided too. What's left is build and string work (end of this section).
 
 **The finding (Dr. Fatima, #400 review, 18 Dec).** "Tell someone you're staying smoke-free" (`focusIdea.smokeFree.tellSomeone`) reads as the social prompt about quitting that her [vape quit-plan ruling](../compliance/vape-quit-plan-ruling-2026-12-02.md) does not allow (section 4, "Not allowed": "Tell a buddy", "Share your progress" or any social prompt about quitting; section 7.2, decision 62). Smoking status is health data that is never shared, and a prompt pressures the user to disclose it.
 
@@ -443,18 +445,31 @@ Current smokers (level `quitPlan`), anyone with an active quit plan, and anyone 
 
 **Rewording doesn't fix it.** Any "tell", "share" or "let someone know" wording is still a social prompt about quitting. A non-social replacement would be a new Smoke-free idea for ex-smokers and vapers, which is new health wording with its own vaper version, and the area already has a one-off for that need (`cravingPlan`, "Plan what to do when a craving comes"). Support from other people stays where the quit plan already puts it, at the user's own choice: the pharmacist or doctor line (`quitPlan.support`), never a prompt.
 
-**Proposal: drop `smokeFree.tellSomeone` from the focus library.** Pending Dr. Fatima's confirmation that dropping (not rewording) closes her note; no wording is added or changed.
-- **Smoke-free ideas after the drop:** `smokeFree.cravingPlan`, plus `smokeFree.smokeFreeHome` when someone smokes at home (F8). So the picker shows **one or two** Smoke-free ideas, not three.
-- **Fewer than three ideas is normal, not an empty state:** the picker shows the ideas that fit, in library order, with no filler and no "more coming" text; "Keep" and "Choose another area" work as usual. (This already happens today when filters remove ideas, for example the step ideas for a wheelchair user; this sentence makes it explicit.)
+**Decision: `smokeFree.tellSomeone` is dropped from the focus library** (Dr. Fatima, 18 Dec 2026, #405; every group, every market). It is deleted, not reworded; no wording is added in its place.
 - **One-off list (8.1):** five ids instead of six: `smokeFree.smokeFreeHome`, `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. The content test uses the new list.
 - **A stored focus on the old id** (dev data only; no release yet): `focusIdeaById` returns `undefined` and Home shows "Pick one small step for this week." ([focus detail 10.4](focus-detail.md#104-notes-for-sulaman-round-26) item 3).
 
-**After Dr. Fatima confirms (not before):**
-- Sulaman: remove the entry from `focusLibrary` and `oneOffFocusIdeaIds` in `apps/mobile/src/consts/weeklyReview.ts`, update the content test, and remove `focusIdea.smokeFree.tellSomeone` from `packages/core-i18n` `en.ts`; Seima removes it from `az.ts` and `ja.ts`. **The string is already in all three files today** (en "Tell someone you're staying smoke-free"; az "Tüstüsüz qaldığınızı kiməsə deyin"; ja 「たばこを吸わないでいることを誰かに伝える」); this change doesn't touch them. Batch 9 row 30 ([native review batch 9](../localisation/native-review-batch-9.md)) is then closed as "idea dropped".
-- Halimat: update 8.1 and [focus detail 10.2](focus-detail.md#102-targets-idea-by-idea) (row 18 and the one-off list); Kataoka: story WR12 ([stories](../product/stories/weekly-review.md)).
-- Malik: `ideasFor('smokeFree', …)` for a vaper, a former smoker and a never-smoker (with and without smoking at home) never returns `smokeFree.tellSomeone`, and a string scan of the English focus ideas finds no "tell someone" or "share" in any Smoke-free idea.
+**`cravingPlan` only for vape-only and former users (Dr. Fatima, 18 Dec 2026, decided, RF-112).** For a never-smoker, "Plan what to do when a craving comes" is an accuracy and labelling problem (they have no cravings to plan for), not a claim. Fixed with a filter: `ideasFor` offers `smokeFree.cravingPlan` only when the tobacco answer is **vape-only or former** (former smokers and former vapers, including anyone whose quit plan has finished). Current smokers and anyone with an active plan never reach the Smoke-free ideas anyway (scoring spec 9). AZ: Seima uses G56 "Çəkmək istəyəndə…" ("Çəkmək istəyəndə nə edəcəyinizi əvvəlcədən planlaşdırın", batch 9 row 29), which also covers hookah and other tobacco; JA already matches G56.
 
-**Open, not part of this proposal:** `cravingPlan` is also offered to never-smokers who choose Smoke-free, where it means nothing. Option for the usability round: leave Smoke-free out of "Choose an area" for never-smokers unless someone smokes at home (nothing to gain there). Kataoka's call; no change now.
+**Smoke-free ideas after both changes:**
+
+| Who | Smoke-free ideas in the picker |
+|---|---|
+| Vape-only, no active plan | `cravingPlan` (+ `smokeFreeHome` if someone smokes at home) |
+| Former smoker or vaper, any time since quitting | `cravingPlan` (+ `smokeFreeHome` if someone smokes at home) |
+| Never used, someone smokes at home (11 of 13) | `smokeFreeHome` only |
+| Never used, nobody smokes at home (13 of 13) | **None** |
+
+- **Fewer than three ideas is normal, not an empty state:** the picker shows the ideas that fit, in library order, with no filler and no "more coming" text; "Keep" and "Choose another area" work as usual. (This already happens when filters remove ideas, for example the step ideas for a wheelchair user.)
+- **No ideas at all (never-smoker with full points):** the picker must never show "Ideas for Smoke-free" over an empty list. Smoke-free is never the suggested area for them (it has nothing to gain, and the suggestion skips an area with no fitting idea). **Whether Smoke-free is listed in "Choose an area" for them is Kataoka's call.** My recommendation: leave it out, so the list has no dead end; the helper line ("Only areas with data are listed…") stays true either way. If Kataoka keeps it listed, I spec a no-ideas state before it is built.
+
+**Follow-up work (set by Dr. Fatima, 18 Dec):**
+- **Sulaman:** delete `focusIdea.smokeFree.tellSomeone` from `packages/core-i18n/src/consts/en.ts` (line 733) in the same change as the library entry and the one-off id in `apps/mobile/src/consts/weeklyReview.ts` (lines 137 and 181); update the content test. Add the `cravingPlan` filter to `ideasFor` (a tobacco-status input in `IdeaOffer`, so every path gets it: picker, "Keep", area detail).
+- **Seima:** delete the key from `az.ts` and `ja.ts` (line 731 in each); mark `focusIdea.smokeFree.tellSomeone` **"retired, not allowed (decision 62)"** in the [string inventory](../localisation/string-inventory.md); close [batch 9](../localisation/native-review-batch-9.md) row 30 as **"idea dropped"**; apply G56 to the AZ `cravingPlan` (row 29).
+- **Malik:** a test that `ideasFor('smokeFree', …)` never returns `smokeFree.tellSomeone` for a vape-only user, a former smoker, **a former vaper whose quit plan finished on the anniversary** (decision 61) and a never-smoker, each with and without smoking at home; that `cravingPlan` is offered to the vape-only and former cases and never to a never-smoker; and a content check that the key is gone from all three language files.
+- **Halimat:** 8.1 and [focus detail 10.2](focus-detail.md#102-targets-idea-by-idea) are marked "dropped" in this change; the lists lose the id when the code does. **Kataoka:** story WR12 ([stories](../product/stories/weekly-review.md)) and the "Choose an area" call above.
+
+**Side check (Dr. Fatima): does a shared Family "Focus progress" ever show a Smoke-free focus's area or idea text?** No, by the specs. "Focus progress" is a day count only; the buddy view (`buddy_shared_status`) carries no area and no idea text for any focus ([focus detail](focus-detail.md) principle 7; [other screens 4](other-screens.md): smoking is never shareable). For a Smoke-free or Alcohol focus the day count is null as well (RF-82, migration `20261228100000_buddy_focus_never_shareable`, pgTAP 30; quit-plan test plan Q62-6). Not blocking. One thing for Malik to confirm when the Family tab is built (F10): a buddy sees a null count the same way as "no focus this week", so a null can't hint at a sensitive area.
 
 ## 9. What is stored (unanswered is not "no")
 
