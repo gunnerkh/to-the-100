@@ -7,7 +7,7 @@ import {
   tobaccoStatusFor,
   yearsSinceQuitFor,
 } from '@tothe100/core-scoring'
-import type { Level, PillarId, ScoreResult, ScoringConfig, ScoringInput, TobaccoUse } from '@tothe100/core-scoring'
+import type { Level, PillarId, ScoreResult, ScoringConfig, ScoringInput, TobaccoStatus as ScoringTobaccoStatus, TobaccoUse } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { MainFocus, OnboardingAnswers, TobaccoAnswers, TobaccoStatus } from './onboardingAnswers'
 
@@ -27,6 +27,10 @@ export const summarizeHealth = (report: HealthCoverageReport): HealthSummary => 
 })
 
 const tobaccoUse: Record<TobaccoStatus, TobaccoUse> = { never: 'never', usedTo: 'former', yes: 'current' }
+
+/** The scoring tobacco status from the onboarding answers, or null when the question was skipped. */
+export const onboardingTobaccoStatus = (tobacco: TobaccoAnswers): ScoringTobaccoStatus | null =>
+  tobacco.status ? tobaccoStatusFor(tobaccoUse[tobacco.status], tobacco.products) : null
 
 const tobaccoInput = (tobacco: TobaccoAnswers): ScoringInput['tobacco'] => {
   if (!tobacco.status) return undefined

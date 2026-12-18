@@ -728,7 +728,6 @@ export const az: TranslationResource = {
       cravingPlan: 'Siqaret istəyi gələndə nə edəcəyinizi planlaşdırın',
       // Seima's draft, 1 Dec 2026 (F8; needs native review). "tütün", not "siqaret" (G11: includes hookah)
       smokeFreeHome: 'Evdəkilərlə bayırda tütün çəkmək barədə danışın',
-      tellSomeone: 'Tüstüsüz qaldığınızı kiməsə deyin',
     },
   },
   // String inventory 7a (Seima's drafts, not native-approved).

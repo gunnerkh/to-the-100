@@ -150,8 +150,10 @@ describe('weekly review flow', () => {
 
   // Section 8 with an active quit plan (Halimat, #167): a Smoke-free focus finishes its week and is never carried on.
   describe('a Smoke-free focus this week', () => {
+    // A former smoker: `cravingPlan` is theirs to keep (8.2).
     const withSmokeFreeFocus: WeeklyReviewSetup = {
       ...known,
+      onboarding: { ...known.onboarding, tobacco: { ...emptyTobacco, status: 'usedTo', stoppedAgo: '1to5', smokeAtHome: false } },
       seed: async (db) => {
         await known.seed?.(db)
         await db.run(
@@ -161,8 +163,8 @@ describe('weekly review flow', () => {
     }
     const activePlan = { activeQuitDate: '2026-11-25', product: 'cigarettes' } as unknown as QuitPlanContextValue
 
-    const reachFocusStep = async (plan: QuitPlanContextValue | null) => {
-      const harness = await setUpWeeklyReview(withSmokeFreeFocus)
+    const reachFocusStep = async (plan: QuitPlanContextValue | null, setup: WeeklyReviewSetup = withSmokeFreeFocus) => {
+      const harness = await setUpWeeklyReview(setup)
       const onClose = jest.fn()
       await render(
         <harness.Providers>
@@ -182,6 +184,15 @@ describe('weekly review flow', () => {
       await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
       await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
       expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toMatchObject([{ pillar: 'smokeFree', action: 'smokeFree.cravingPlan' }])
+    })
+
+    it('RF-112: a never-smoker is not offered "Keep" for a stored `cravingPlan` focus, and nothing ticked writes no row', async () => {
+      const neverSmoked: WeeklyReviewSetup = { ...withSmokeFreeFocus, onboarding: known.onboarding }
+      const harness = await reachFocusStep(null, neverSmoked)
+      expect(screen.queryByTestId('weeklyReview.focus.keep')).toBeNull()
+      await fireEvent.press(screen.getByTestId('weeklyReview.focus.save'))
+      await waitFor(() => expect(harness.onClose).toHaveBeenCalledWith('weekSaved'))
+      expect(await harness.repositories.focus.listFocus('2026-11-30', '2026-12-31')).toEqual([])
     })
 
     it('(a) with an active plan there is no "Keep this week\'s focus"; (b) nothing ticked writes no focus row', async () => {
@@ -601,7 +612,7 @@ describe('score and storage', () => {
         dismissed: [],
         fallbackPillar: null,
         typicalDay: null,
-        offer: { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi },
+        offer: { wheelchair: false, smokeAtHome: null, hasRecentSteps: true, alcoholCaution: false, lowBmi, tobaccoStatus: null, heldBackIdeas: [] },
         hasActiveQuitPlan: false,
       })
       const harness = await setUpWeeklyReview(known)

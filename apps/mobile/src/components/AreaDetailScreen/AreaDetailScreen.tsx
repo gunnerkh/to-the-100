@@ -126,6 +126,7 @@ export const AreaDetailScreen = ({ pillar: pillarId, onOpen, onBack }: AreaDetai
         typicalDay: weekly?.status === 'ready' ? weekly.data.typicalDay : null,
         hasRecentSteps: offer.hasRecentSteps,
         alcoholCaution: offer.alcoholCaution,
+        heldBackIdeas: offer.heldBackIdeas,
         focus,
         quitPlan,
       })

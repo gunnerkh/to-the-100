@@ -131,10 +131,9 @@ export const focusStepsAtLeast = 7000
 export const alcoholCaution = { windowDays: 7, minDrinkDays: 6, freeDayIdeaId: 'alcohol.oneMoreFreeDay' } as const
 
 // The one-off ideas (target 1, tap): weekly review 8.1 as changed by focus-detail 10.2. The content test fails the build
-// on any other 1-day target.
+// on any other 1-day target. `smokeFree.tellSomeone` was dropped, not reworded (Dr. Fatima, 18 Dec 2026, #405; 8.2).
 export const oneOffFocusIdeaIds = [
   'smokeFree.smokeFreeHome',
-  'smokeFree.tellSomeone',
   'smokeFree.cravingPlan',
   'healthNumbers.bookCheck',
   'familyFriends.trySomething',
@@ -175,11 +174,14 @@ export const focusLibrary: readonly FocusIdea[] = [
   idea('purpose', 'helpSomeone', 2),
   idea('purpose', 'lookForward', 1),
   idea('healthNumbers', 'bookCheck', 1),
+  // Only for vape-only and former users (Dr. Fatima, 18 Dec 2026, weekly review 8.2): `ideasFor`.
   idea('smokeFree', 'cravingPlan', 1),
   // F8: offered only when someone smokes at home (pillar-detail 11; `ideasFor`, focus-detail 10.4 item 2).
   idea('smokeFree', 'smokeFreeHome', 1),
-  idea('smokeFree', 'tellSomeone', 1),
 ]
+
+// Weekly review 8.2: offered only when the tobacco status is vape-only or former.
+export const cravingPlanIdeaId = 'smokeFree.cravingPlan'
 
 export const focusIdeaById = (id: string): FocusIdea | undefined => focusLibrary.find((entry) => entry.id === id)
 

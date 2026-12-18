@@ -30,7 +30,6 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   const reviewToday = useReviewToday()
   const { answers, services } = useOnboarding()
   const hasActiveQuitPlan = (useOptionalQuitPlan()?.activeQuitDate ?? null) !== null
-  const offer = useFocusOffer()
   const focusDays = useOptionalFocusDays()
   const { fontScale } = useWindowDimensions()
   const handle = useRef<FocusPicker | null>(null)
@@ -41,6 +40,7 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   const rows = weekly.data.focus
   const variant = pickerMode === 'choose' ? 'choose' : focusTodayFor(rows, today).kind === 'startsTomorrow' ? 'changeNext' : 'change'
   const slot = focusSlotFor(rows, today, variant === 'changeNext')
+  const offer = useFocusOffer(slot.weekStart)
 
   useEffect(() => {
     if (checkIn.score.status === 'noConsent' || !reviewToday.hasConsent) onClose(false)

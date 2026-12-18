@@ -728,7 +728,6 @@ export const ja: TranslationResource = {
       cravingPlan: '吸いたくなったときにすることを決めておく',
       // Seima's draft, 1 Dec 2026 (F8; needs native review). 「家族」 avoided: housemates may not be family
       smokeFreeHome: '一緒に暮らす人と、たばこは家の外で吸うよう話し合う',
-      tellSomeone: 'たばこを吸わないでいることを誰かに伝える',
     },
   },
   // String inventory 7a (Seima's drafts, not native-approved).

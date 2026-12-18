@@ -287,7 +287,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
     setSavedMeasures((saved) => ({ ...saved, [kind]: true }))
   }
 
-  const focusOffer = useFocusOffer()
+  const focusOffer = useFocusOffer(week.focusWeekStart)
   const pickerInput: FocusPickerInput | null = result
     ? {
         result,

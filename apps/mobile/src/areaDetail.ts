@@ -104,6 +104,8 @@ export type NextStepContext = {
   hasRecentSteps: boolean
   // Dr. Fatima 5.4: drinks on 6 or 7 of the last 7 days. "An alcohol-free day" is not offered.
   alcoholCaution: boolean
+  // Weekly review 8.1: one-off ideas counted in this focus week or the 4 before it are not offered again yet.
+  heldBackIdeas: readonly string[]
   focus: CurrentFocus | null
   // An active quit plan (quit-plan 4): its phase from the quit date and today's check-in day, never from the points.
   quitPlan?: AreaQuitPlan | null
@@ -182,12 +184,14 @@ const smokeFreeStepFor = (context: NextStepContext): NextStep | null => {
   return null
 }
 
-const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, alcoholCaution, input, ageYears }: NextStepContext): IdeaOffer => ({
+const offerOf = ({ wheelchair, smokeAtHome, hasRecentSteps, alcoholCaution, heldBackIdeas, input, ageYears }: NextStepContext): IdeaOffer => ({
   wheelchair,
   smokeAtHome,
   hasRecentSteps,
   alcoholCaution,
   lowBmi: isLowBmiForIdeas(input?.body?.bmi, ageYears),
+  tobaccoStatus: input?.tobacco?.status ?? null,
+  heldBackIdeas,
 })
 
 // The same first idea as onboarding screen 8 (`firstIdeaForArea`, RF-33).
