@@ -120,6 +120,19 @@ describe('translation resources', () => {
     expect((valueAt(strings, 'aiConsent.statement') as string).endsWith(valueAt(strings, 'aiConsent.statementCheckbox') as string)).toBe(true)
   })
 
+  // RF-84: Dr. Fatima's signed English (14 Dec, #323) and the AZ/JA she approved (14 Dec, #331; batch 13 row R1),
+  // word for word. Each names vapes. Any change goes back to her; native reviewers may still change AZ/JA (batch 13).
+  it('pillar.smokeFree.why is the signed RF-84 text, with the vapes sentence, in every language', () => {
+    const signed = {
+      en: 'Not smoking is one of the habits most strongly linked to a longer, healthier life. Vapes count here too. After quitting, the points go up at 1, 5 and 15 years.',
+      az: 'Tütün çəkməmək uzun və sağlam həyatla ən güclü əlaqəsi olan vərdişlərdən biridir. Burada elektron siqaret də nəzərə alınır. Tərk etdikdən 1, 5 və 15 il keçəndə xallar artır.',
+      ja: 'たばこを吸わないことは、健康で長生きすることと最も強く関連している習慣のひとつです。電子たばこも、ここに含まれます。やめてから1年、5年、15年の節目に、点数が上がります。',
+    }
+    for (const language of supportedLanguages) {
+      expect(valueAt(translations[language], 'pillar.smokeFree.why'), language).toBe(signed[language])
+    }
+  })
+
   it('marks Azerbaijani and Japanese as needing native review', () => {
     expect(localeInfo.az.reviewStatus).toBe('needsNativeReview')
     expect(localeInfo.ja.reviewStatus).toBe('needsNativeReview')
