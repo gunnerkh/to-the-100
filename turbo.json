@@ -6,7 +6,7 @@
     "test": { "dependsOn": ["transit", "//#todo-owners:check"], "outputs": [] },
     "typecheck": { "dependsOn": ["transit"], "outputs": [] },
     "//#todo-owners:check": {
-      "inputs": ["apps/**", "packages/**", "tools/**", "scripts/todo-owners.sh", "docs/process/todo-owners.md"],
+      "inputs": ["apps/**", "packages/**", "tools/**", "scripts/todo-owners.sh", "docs/process/todo-owners.md", "!**/node_modules/**", "!**/.turbo/**"],
       "outputs": []
     }
   }

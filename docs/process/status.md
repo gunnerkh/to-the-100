@@ -161,7 +161,7 @@ Rounds 17-27 (1-5 Dec), the merged PR lists up to #211, the 1 Dec Android run, t
 
 ## TODO owners
 
-Every `TODO(Name)`, `TODO:` and `FIXME` in `apps/`, `packages/` and `tools/`, with file:line, owner ("none" when the TODO names nobody) and text: [todo-owners.md](todo-owners.md), generated from the code (RF-76, Sulaman risk 4). Regenerate it with `bash scripts/todo-owners.sh --write` and commit it with the change that adds, moves or removes a TODO. `pnpm test` runs `bash scripts/todo-owners.sh --check` (the root task `//#todo-owners:check` in `turbo.json`), which fails when a TODO is added, removed or reworded or its owner or file changes. Line numbers are not compared, so they may be stale after an edit above a TODO; `--write` refreshes them.
+Every `TODO(Name)`, `TODO:` and `FIXME` in `apps/`, `packages/` and `tools/`, with file:line, owner ("none" when the TODO names nobody) and text: [todo-owners.md](todo-owners.md), generated from the code (RF-76, Sulaman risk 4). Regenerate it with `bash scripts/todo-owners.sh --write` and commit it with the change that adds, moves or removes a TODO. `pnpm test` runs `bash scripts/todo-owners.sh --check` (the root task `//#todo-owners:check` in `turbo.json`), which fails when a TODO is added, removed or reworded or its owner or file changes. Line numbers are not compared, so they may be stale after an edit above a TODO; `--write` refreshes them. On a merge conflict in todo-owners.md, take either side and rerun `--write`.
 
 ## How to work in this repo
 - Every change goes through a branch and a pull request; never push to `main`. The founder merges by saying "merge PR #N". Merge one at a time.
