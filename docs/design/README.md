@@ -50,7 +50,7 @@ Bottom tab bar, always visible on top-level screens:
 
 - Check-in is a **button on Home**, not a tab. It opens as a full-screen sheet.
 - Pillar detail, How your score works, Areas to add flows, and the weekly review open as pushed screens with a back button.
-- Badges on tabs: later, not built yet (RF-110): a dot on Family when a buddy has news. No numbers on tabs.
+- Badges on tabs: a dot on Family when there is buddy news (a cheer received, or an invite you sent accepted), cleared by opening Family. No numbers on tabs. Specified, built with the Family tab (F10): [Family tab dot](other-screens.md#family-tab-dot-rf-110-18-dec-2026-halimat) (RF-110).
 - Status bar: on every screen and sheet, the strip behind the status bar is solid, in the screen's background colour (light or dark), with status-bar icons in the matching contrast. Content never draws behind the clock or icons; scrolled content is cut off at the bottom edge of the status bar. No divider, no blur. (MF-22; built on 12 screens in #286, test `statusBarInset.test.tsx`.)
 
 ## 3. Components
