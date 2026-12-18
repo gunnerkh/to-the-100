@@ -1,7 +1,8 @@
 import type { ImageKind } from '@tothe100/core-ai-extraction'
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, findNodeHandle, Image, StyleSheet, useWindowDimensions, View, type Pressable, type ViewInstance } from 'react-native'
+import { Image, StyleSheet, useWindowDimensions, View, type Pressable, type ViewInstance } from 'react-native'
+import { focusOn } from '../../accessibilityFocus'
 import { largeTextFontScale, radius, spacing } from '../../consts'
 import type { CapturedPhoto } from '../../snapCapture'
 import {
@@ -55,11 +56,6 @@ const sectionTitleKey = {
   people: 'snap.section.people',
 } as const
 
-const focusOn = (ref: { current: ViewInstance | null }) => {
-  const node = ref.current ? findNodeHandle(ref.current) : null
-  if (node) AccessibilityInfo.setAccessibilityFocus(node)
-}
-
 // The confirm screen (snap-confirm 3-7). Nothing is saved until "Looks right"; closing in any way discards.
 export const ConfirmView = ({
   source,
@@ -91,7 +87,7 @@ export const ConfirmView = ({
   const toCheck = itemsToCheck(items)
 
   useEffect(() => {
-    if (lastRemovedId) requestAnimationFrame(() => focusOn(undoRef))
+    if (lastRemovedId) focusOn(undoRef)
   }, [lastRemovedId])
 
   const change = (next: SnapItem[]) => {
@@ -109,7 +105,7 @@ export const ConfirmView = ({
   const looksRight = async () => {
     if (live.length === 0) {
       // Never greyed out: it points to the line that says why (snap-confirm 4.7).
-      requestAnimationFrame(() => focusOn(emptyRef))
+      focusOn(emptyRef)
       return
     }
     if (isSaving) return

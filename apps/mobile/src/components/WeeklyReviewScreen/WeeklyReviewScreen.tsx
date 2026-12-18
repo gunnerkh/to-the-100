@@ -4,7 +4,8 @@ import { supportedLanguages } from '@tothe100/core-i18n'
 import type { PeriodicAnswer, WeeklyAnswers } from '@tothe100/platform-storage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, ActivityIndicator, BackHandler, findNodeHandle, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { focusNow } from '../../accessibilityFocus'
 import { largeTextFontScale, spacing, weeklyReviewConfig } from '../../consts'
 import {
   useCheckIn,
@@ -178,8 +179,7 @@ const ReviewContent = ({ mode, week, onboardingDay, isFirstReview, onClose, onNe
 
   // A new screen puts screen reader focus on its step line (section 3, "Moving on").
   useEffect(() => {
-    const node = stepLineRef.current ? findNodeHandle(stepLineRef.current) : null
-    if (node) AccessibilityInfo.setAccessibilityFocus(node)
+    focusNow(stepLineRef)
   }, [index])
 
   const answer = useCallback((patch: Partial<WeeklyAnswers>) => weekly.answerWeek(week.weekStart, patch), [weekly, week.weekStart])

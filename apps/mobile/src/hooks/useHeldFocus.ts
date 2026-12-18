@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
-import { AccessibilityInfo, findNodeHandle, type ViewInstance } from 'react-native'
+import type { ViewInstance } from 'react-native'
+import { focusNow } from '../accessibilityFocus'
 
 /**
  * Screen-reader focus that may wait for a read, for at most `maxWaitMs` (need-help.md 3.1, "Read once, never switch
@@ -28,8 +29,7 @@ export const useHeldFocus = (ref: RefObject<ViewInstance | null>, waitFor: (() =
 
   useEffect(() => {
     if (isHeld) return
-    const node = ref.current ? findNodeHandle(ref.current) : null
-    if (node) AccessibilityInfo.setAccessibilityFocus(node)
+    focusNow(ref)
   }, [isHeld, ref])
 
   return isHeld
