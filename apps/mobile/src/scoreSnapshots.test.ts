@@ -16,6 +16,7 @@ import {
   checkInDayEnd,
   createScoreSnapshotStore,
   daysToBackfill,
+  pastDaysFloorFor,
   pastDaysToRewrite,
   scoreForDay,
   toScoreSnapshotInput,
@@ -204,24 +205,39 @@ describe('toScoreSnapshotInput', () => {
 })
 
 describe('daysToBackfill', () => {
+  const bounds = { today, onboardingDay: null, floorDay: null }
+  const none = new Set<string>()
+
   it('fills the 7 days before today when there is no row, never today', () => {
-    expect(daysToBackfill({ today, latestDay: null, onboardingDay: null })).toEqual([-7, -6, -5, -4, -3, -2, -1].map((back) => addDays(today, back)))
+    expect(daysToBackfill(none, bounds)).toEqual([-7, -6, -5, -4, -3, -2, -1].map((back) => addDays(today, back)))
   })
 
-  it('starts after the latest row and goes no further back than 7 days', () => {
-    expect(daysToBackfill({ today, latestDay: addDays(today, -3), onboardingDay: null })).toEqual([addDays(today, -2), addDays(today, -1)])
-    expect(daysToBackfill({ today, latestDay: addDays(today, -30), onboardingDay: null })).toHaveLength(7)
-    expect(daysToBackfill({ today, latestDay: addDays(today, -1), onboardingDay: null })).toEqual([])
+  it('fills every day of the 7 with no live row, gaps before a stored day included (a failed backfill is not lost)', () => {
+    const stored = new Set([addDays(today, -6), addDays(today, -3), addDays(today, -1)])
+    expect(daysToBackfill(stored, bounds)).toEqual([-7, -5, -4, -2].map((back) => addDays(today, back)))
+    expect(daysToBackfill(new Set([-7, -6, -5, -4, -3, -2, -1].map((back) => addDays(today, back))), bounds)).toEqual([])
   })
 
   it('never fills a day before onboarding', () => {
-    expect(daysToBackfill({ today, latestDay: null, onboardingDay: addDays(today, -2) })).toEqual([addDays(today, -2), addDays(today, -1)])
+    expect(daysToBackfill(none, { ...bounds, onboardingDay: addDays(today, -2) })).toEqual([addDays(today, -2), addDays(today, -1)])
   })
 
-  it('keeps answered past days inside the same window', () => {
-    expect(pastDaysToRewrite([addDays(today, -1), addDays(today, -1), today, addDays(today, -8)], { today, onboardingDay: null })).toEqual([
-      addDays(today, -1),
-    ])
+  it("never fills a day on or before the Health import floor's day (an erased day is not rescored)", () => {
+    expect(daysToBackfill(none, { ...bounds, floorDay: addDays(today, -3) })).toEqual([addDays(today, -2), addDays(today, -1)])
+    expect(daysToBackfill(none, { ...bounds, floorDay: today })).toEqual([])
+  })
+
+  it('keeps answered past days inside the same window and after the floor', () => {
+    expect(pastDaysToRewrite([addDays(today, -1), addDays(today, -1), today, addDays(today, -8)], bounds)).toEqual([addDays(today, -1)])
+    expect(pastDaysToRewrite([addDays(today, -2), addDays(today, -1)], { ...bounds, floorDay: addDays(today, -2) })).toEqual([addDays(today, -1)])
+  })
+})
+
+describe('pastDaysFloorFor', () => {
+  it("is the floor's local day (as the Health import skips it whole), none without an erase, and no writes when unknown", () => {
+    expect(pastDaysFloorFor({ canReadHealth: true, healthImportSince: new Date(2026, 11, 14, 23, 30).toISOString() })).toEqual({ canWrite: true, floorDay: '2026-12-14' })
+    expect(pastDaysFloorFor({ canReadHealth: true, healthImportSince: null })).toEqual({ canWrite: true, floorDay: null })
+    expect(pastDaysFloorFor({ canReadHealth: false, reason: 'offline' })).toEqual({ canWrite: false })
   })
 })
 
@@ -287,10 +303,9 @@ describe('writing past days to the phone table', () => {
     await repository.putSyncRecords([
       { id: 'tomb', updatedAt: at, deleted: true, deviceId: 'phone-b', day: gone, score: null, measuredCount: null, configVersion: null, pillarFractions: {} },
     ])
-    const latestDay = await store.latestDay()
-    expect(latestDay).toBeNull()
-    const days = daysToBackfill({ today, latestDay, onboardingDay: null })
-    expect(days).toContain(gone)
+    const stored = await store.storedDays(addDays(today, -7), addDays(today, -1))
+    expect(stored.has(gone)).toBe(false)
+    expect(daysToBackfill(stored, { today, onboardingDay: null, floorDay: null })).toContain(gone)
     await write([gone])
     expect(await db.getAll('SELECT id, deleted FROM score_snapshots ORDER BY deleted')).toEqual([
       { id: 's-1', deleted: 0 },

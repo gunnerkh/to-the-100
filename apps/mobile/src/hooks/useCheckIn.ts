@@ -3,7 +3,7 @@ import { readHealthCoverageReport, type HealthCoverageReport } from '@tothe100/p
 import type { CheckInAnswers, CheckInRecord } from '@tothe100/platform-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
+import { addDays, answeredCount, emptyAnswers, isCheckInDone, msUntilCheckInChange, planCheckIn, type AnswersPatch, type CheckInPlan } from '../checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor, hasSleepForLastNight } from '../checkInScore'
 import type { CheckInStore } from '../checkInStore'
 import { emptyCheckIn } from '../onboardingAnswers'
@@ -16,7 +16,7 @@ import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import type { ScoringQuitPlan } from '../quitPlan'
 import { logStorageFailure } from '../storageFailureLog'
-import { daysToBackfill, pastDaysToRewrite, writePastScoreSnapshots } from '../scoreSnapshots'
+import { backfillDayCount, daysToBackfill, pastDaysToRewrite, writePastScoreSnapshots } from '../scoreSnapshots'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
 export { historyDayCount } from '../checkInScore'
@@ -124,7 +124,8 @@ export const useCheckInState = (
   const storeRef = useRef<CheckInStore | null>(null)
   const recordsRef = useRef<CheckInRecord[]>([])
   const writeQueue = useRef<Promise<void>>(Promise.resolve())
-  const pastDaysAnswered = useRef(new Set<string>())
+  const pastDaysAnswered = useRef(new Map<string, number>())
+  const answerTick = useRef(0)
   const isReadyToLoad = onboardingStatus === 'ready' && completed
   const mayReadHealth = canReadHealth(healthConsent, answers)
   const hasScoreConsent = canCalculateScore(healthConsent)
@@ -163,6 +164,8 @@ export const useCheckInState = (
   // The time that load used. Until the new day's records are in, the score keeps it, so the old records are never
   // scored as if they were the new day's (Hirao's review of MF-18, 5).
   const [loadedAt, setLoadedAt] = useState<Date | null>(null)
+  // Counts successful loads: the score writer backfills once per load (a reload after an erase included).
+  const [loadCount, setLoadCount] = useState(0)
 
   const setAll = useCallback((next: CheckInRecord[]) => {
     recordsRef.current = next
@@ -218,6 +221,7 @@ export const useCheckInState = (
         storeRef.current = store
         loadedDay.current = today
         setLoadedAt(now)
+        setLoadCount((count) => count + 1)
         setAll(loaded)
         setDateKeys(keys)
         setHealth(report)
@@ -274,7 +278,7 @@ export const useCheckInState = (
   const answer = useCallback(
     (day: string, patch: AnswersPatch) => {
       // An answer for a past day (a card that records yesterday) rewrites that day's score row (RF-23 PR C).
-      if (day < checkInDayFor(services.now())) pastDaysAnswered.current.add(day)
+      if (day < checkInDayFor(services.now())) pastDaysAnswered.current.set(day, (answerTick.current += 1))
       const now = services.now().toISOString()
       const current = recordsRef.current
       const next = applyPatch(current.find((record) => record.day === day), day, patch, now)
@@ -346,17 +350,21 @@ export const useCheckInState = (
   const score = scored.state
 
   // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). Data only: nothing on
-  // screen reads these rows yet. After each recalculation today's row is saved from the score above (the repository
-  // writes and queues nothing when it is unchanged or has no number). Once per load, first the missed days since the
-  // latest row are backfilled (up to 7, Hirao Q3), then past days that got an answer since the last write are rewritten
-  // (never a row from an older config). Writes run in order on their own queue; a failure is logged and never shown,
-  // because the check-in answers themselves were saved.
+  // screen reads these rows yet. After each recalculation:
+  // 1. Past days, once the weekly answers are in (past rows are final): once per load the days of the last 7 with no
+  //    live row and yesterday (late Health for it), and every past day answered since the last write. Never on or
+  //    before the Health import floor's day, never before onboarding, never a row from an older config.
+  // 2. Then today's row from the score above, in its own step, so it is saved even when step 1 failed (the repository
+  //    writes and queues nothing when it is unchanged or has no number).
+  // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written, and a
+  // missed day has no row, so a later load still finds it. Writes run in order on their own queue; a failure is logged
+  // and never shown, because the check-in answers themselves were saved.
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
   const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled })
   snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled }
   const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
-  const backfilledLoad = useRef<Date | null>(null)
+  const backfilledLoad = useRef<number | null>(null)
   useEffect(() => {
     if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading) return
     const store = storeRef.current
@@ -366,26 +374,48 @@ export const useCheckInState = (
     const { completedAt: finishedAt, isWeeklySettled: weeklySettled, weeklyData: weeklyNow, ...rest } = snapshotSources.current
     const sources = { ...rest, weekly: weeklyNow }
     const onboardingDay = finishedAt ? checkInDayFor(new Date(finishedAt)) : null
-    // Past days are final, so they wait for the weekly answers (today's row is rewritten when they arrive); answered past
-    // days stay pending until then.
-    const shouldBackfill = weeklySettled && backfilledLoad.current !== loadedAt
-    if (shouldBackfill) backfilledLoad.current = loadedAt
-    const answeredPastDays = weeklySettled ? [...pastDaysAnswered.current] : []
-    if (weeklySettled) pastDaysAnswered.current.clear()
+    const shouldBackfill = weeklySettled && backfilledLoad.current !== loadCount
+    if (shouldBackfill) backfilledLoad.current = loadCount
+    // Each answered day with the tick of its latest answer: a day answered again while it is written stays pending.
+    const answered = weeklySettled ? [...pastDaysAnswered.current] : []
+    const writePastDays = async (): Promise<boolean> => {
+      if (!shouldBackfill && answered.length === 0) return true
+      const floor = await snapshotStore.pastDaysFloor()
+      if (!floor.canWrite) return false
+      const bounds = { today: day, onboardingDay, floorDay: floor.floorDay }
+      const missed = shouldBackfill
+        ? [...daysToBackfill(await snapshotStore.storedDays(addDays(day, -backfillDayCount), addDays(day, -1)), bounds), addDays(day, -1)]
+        : []
+      const past = pastDaysToRewrite([...missed, ...answered.map(([answeredDay]) => answeredDay)], bounds)
+      if (past.length === 0) return true
+      // Past days are scored from the stored check-ins, after any answer still being written.
+      await writeQueue.current.catch(() => undefined)
+      await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources })
+      return true
+    }
+    const retryLater = () => {
+      if (shouldBackfill && backfilledLoad.current === loadCount) backfilledLoad.current = null
+    }
     snapshotQueue.current = snapshotQueue.current
+      .then(writePastDays)
+      .then(
+        (written) => {
+          if (!written) {
+            retryLater()
+            return
+          }
+          for (const [answeredDay, tick] of answered) if (pastDaysAnswered.current.get(answeredDay) === tick) pastDaysAnswered.current.delete(answeredDay)
+        },
+        (error: unknown) => {
+          retryLater()
+          logStorageFailure('checkIn', error)
+        },
+      )
       .then(async () => {
-        // Read before today's row is saved, which would become the latest.
-        const latestDay = shouldBackfill ? await snapshotStore.latestDay() : null
         await snapshotStore.save(day, result)
-        const missed = shouldBackfill ? daysToBackfill({ today: day, latestDay, onboardingDay }) : []
-        const past = pastDaysToRewrite([...missed, ...answeredPastDays], { today: day, onboardingDay })
-        if (past.length === 0) return
-        // Past days are scored from the stored check-ins, after any answer still being written.
-        await writeQueue.current.catch(() => undefined)
-        await writePastScoreSnapshots(snapshotStore, past, { loadRecords: store.loadDays, sources })
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
-  }, [scored, snapshotStore, loadedAt])
+  }, [scored, snapshotStore, loadCount])
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {

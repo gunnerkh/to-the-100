@@ -1,5 +1,5 @@
 import { calculateScore, scoringConfigV1, type ScoreResult } from '@tothe100/core-scoring'
-import type { HealthCoverageReport } from '@tothe100/platform-health'
+import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
   PillarFractions,
@@ -8,6 +8,7 @@ import type {
   ScoreSnapshotRecord,
   ScoreSnapshotRepository,
 } from '@tothe100/platform-storage'
+import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays, dateOf } from './checkInAnswers'
 import { checkInHistoryFor, checkInScoringInputFor } from './checkInScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
@@ -17,7 +18,9 @@ import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScor
 // The writer of the daily score (RF-23 PR C; docs/architecture/rf-23-score-snapshots-plan.md section 3 and Hirao's Q3).
 // Data only: the Home trend, What changed and Past weekly reviews read these rows later (Sulaman, January).
 // - Today's row is saved after every recalculation (useCheckInState), from the score Home shows.
-// - On app open, the days since the latest row are backfilled, at most 7 days back and never before onboarding day.
+// - On each load, the days of the last 7 with no live row are backfilled, and yesterday is rewritten (Health that
+//   arrived late for it, Hirao's #420 review); never before the onboarding day, never on or before the Health import
+//   floor's day (an erased day is not rescored from what is left).
 // - An answer saved for a past day rewrites that day's row, but never a row from an older scoring config.
 
 /** How far back the backfill goes (Hirao, Q3). */
@@ -90,26 +93,49 @@ export const scoreForDay = (day: string, sources: DayScoringSources): ScoreResul
   return calculateScore(input)
 }
 
+/** The lower bounds a past day must meet. */
+export type PastDayBounds = {
+  today: string
+  /** The onboarding check-in day: no score before the app was set up. */
+  onboardingDay: string | null
+  /** The Health import floor's day (`floorDayOf`): only days after it are written. */
+  floorDay: string | null
+}
+
 /**
- * The missed days to backfill, oldest first: after the latest stored day, at most `backfillDayCount` days back, from
- * the onboarding day on (no score before the app was set up), and never today (the live score writes today).
+ * Where past days may be written from, after "Delete my health information" (decision 53). The same rule as
+ * `healthImportFloor.ts` for steps: the floor's local day is skipped whole, the next day is the first one that counts.
+ * When the floor can't be read (signed in and offline), nothing past is written this time; it is retried later.
  */
-export const daysToBackfill = ({ today, latestDay, onboardingDay }: { today: string; latestDay: string | null; onboardingDay: string | null }): string[] => {
+export type PastDaysFloor = { canWrite: false } | { canWrite: true; floorDay: string | null }
+
+export const pastDaysFloorFor = (floor: HealthImportFloor): PastDaysFloor =>
+  floor.canReadHealth
+    ? { canWrite: true, floorDay: floor.healthImportSince === null ? null : toLocalDateKey(new Date(floor.healthImportSince)) }
+    : { canWrite: false }
+
+const isWritablePastDay = (day: string, { today, onboardingDay, floorDay }: PastDayBounds): boolean =>
+  day < today &&
+  day >= addDays(today, -backfillDayCount) &&
+  (onboardingDay === null || day >= onboardingDay) &&
+  (floorDay === null || day > floorDay)
+
+/**
+ * The missed days to backfill, oldest first: the last `backfillDayCount` days with no live row (a failed backfill, a gap
+ * or a tombstone is filled on a later load), within the bounds, never today (the live score writes today).
+ */
+export const daysToBackfill = (storedDays: ReadonlySet<string>, bounds: PastDayBounds): string[] => {
   const days: string[] = []
   for (let back = backfillDayCount; back >= 1; back -= 1) {
-    const day = addDays(today, -back)
-    if (latestDay !== null && day <= latestDay) continue
-    if (onboardingDay !== null && day < onboardingDay) continue
-    days.push(day)
+    const day = addDays(bounds.today, -back)
+    if (!storedDays.has(day) && isWritablePastDay(day, bounds)) days.push(day)
   }
   return days
 }
 
-/** Past days (within the backfill window) whose answers changed since the last write, filtered to what may be written. */
-export const pastDaysToRewrite = (days: Iterable<string>, { today, onboardingDay }: { today: string; onboardingDay: string | null }): string[] => {
-  const earliest = addDays(today, -backfillDayCount)
-  return [...new Set(days)].filter((day) => day < today && day >= earliest && (onboardingDay === null || day >= onboardingDay)).sort()
-}
+/** Past days to score again (answered, missed, yesterday), once each, oldest first, within the bounds. */
+export const pastDaysToRewrite = (days: Iterable<string>, bounds: PastDayBounds): string[] =>
+  [...new Set(days)].filter((day) => isWritablePastDay(day, bounds)).sort()
 
 /** The writer's view of the `score_snapshots` repository. */
 export type ScoreSnapshotStore = {
@@ -117,7 +143,10 @@ export type ScoreSnapshotStore = {
   save: (day: string, result: ScoreResult) => Promise<SaveScoreSnapshotOutcome>
   /** The live row of a day, or null. */
   rowFor: (day: string) => Promise<ScoreSnapshotRecord | null>
-  latestDay: () => Promise<string | null>
+  /** Days from `fromDay` to `toDay` with a live row. */
+  storedDays: (fromDay: string, toDay: string) => Promise<Set<string>>
+  /** Where past days may be written from (the Health import floor). */
+  pastDaysFloor: () => Promise<PastDaysFloor>
 }
 
 export type ScoreSnapshotStoreDependencies = {
@@ -126,11 +155,13 @@ export type ScoreSnapshotStoreDependencies = {
   deviceId?: string
   /** After a save that queued a change (the app asks for a sync pass). */
   onSaved?: () => void
+  /** The Health import floor (appSync's `healthImportFloor`). Left out: no erase has happened (tests, phone-only). */
+  readHealthImportFloor?: () => Promise<HealthImportFloor>
 }
 
 export const createScoreSnapshotStore = (
   repository: ScoreSnapshotRepository,
-  { now, newId, deviceId, onSaved }: ScoreSnapshotStoreDependencies,
+  { now, newId, deviceId, onSaved, readHealthImportFloor }: ScoreSnapshotStoreDependencies,
 ): ScoreSnapshotStore => ({
   save: async (day, result) => {
     const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
@@ -138,7 +169,15 @@ export const createScoreSnapshotStore = (
     return outcome
   },
   rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
-  latestDay: () => repository.latestSnapshotDay(),
+  storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
+  pastDaysFloor: async () => {
+    if (!readHealthImportFloor) return { canWrite: true, floorDay: null }
+    try {
+      return pastDaysFloorFor(await readHealthImportFloor())
+    } catch {
+      return { canWrite: false }
+    }
+  },
 })
 
 /**
