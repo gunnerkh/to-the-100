@@ -93,9 +93,11 @@ export const createSyncScheduler = ({
     schedule(milliseconds)
   }
 
+  // A pass already due sooner is kept (RF-111 follow-up, #404 review): a failed pass whose settle asked for `settleHeld`
+  // must not push that 12 s pass out to the backoff. If the kept pass fails too, the next retry backs off further.
   const scheduleRetry = () => {
     failures += 1
-    schedule(backoffDelay(failures - 1, { baseDelayMs: retryBaseDelayMs, maxDelayMs: retryMaxDelayMs, random }))
+    scheduleBy(backoffDelay(failures - 1, { baseDelayMs: retryBaseDelayMs, maxDelayMs: retryMaxDelayMs, random }))
   }
 
   const pass = async () => {

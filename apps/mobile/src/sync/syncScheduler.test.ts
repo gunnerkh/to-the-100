@@ -78,6 +78,114 @@ describe('createSyncScheduler', () => {
     expect(run).toHaveBeenCalledTimes(3)
   })
 
+  describe('a failure retry keeps a pass that is due sooner (RF-111 follow-up, #404 review)', () => {
+    // The real case: `settleOnboardingCopies` asks for `settleHeld`, then the pass fails or throws in the same pass.
+    const failingPassThatAsksForSettleHeld = (outcome: 'failed' | 'thrown') => {
+      const holder: { scheduler?: ReturnType<typeof createSyncScheduler> } = {}
+      const run = jest.fn<Promise<SyncRunResult>, []>().mockImplementationOnce(async () => {
+        holder.scheduler?.request('settleHeld')
+        if (outcome === 'thrown') throw new Error('settle')
+        return failed(new Error('offline'))
+      })
+      run.mockResolvedValue(complete)
+      holder.scheduler = setUp({ run, retryBaseDelayMs: 30_000, retryMaxDelayMs: 15 * 60_000 }).scheduler
+      return { run, scheduler: holder.scheduler }
+    }
+
+    it.each(['failed', 'thrown'] as const)('settleHeld pending at 12 s, then a retry (%s pass): the pass still runs at 12 s', async (outcome) => {
+      const { run, scheduler } = failingPassThatAsksForSettleHeld(outcome)
+      scheduler.request('appStart')
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      expect(jest.getTimerCount()).toBe(1)
+      jest.advanceTimersByTime(11_900)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.advanceTimersByTime(200)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it('nothing runs twice: no pass at the backoff after the kept 12 s pass', async () => {
+      const { run, scheduler } = failingPassThatAsksForSettleHeld('failed')
+      scheduler.request('appStart')
+      await scheduler.settled()
+      jest.advanceTimersByTime(12_100)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+      expect(jest.getTimerCount()).toBe(0)
+      jest.advanceTimersByTime(15 * 60_000)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+
+    it('the kept 12 s pass fails too: one retry, at the next backoff step (60 s)', async () => {
+      const run = jest.fn<Promise<SyncRunResult>, []>().mockResolvedValue(failed(new Error('offline')))
+      const holder: { scheduler?: ReturnType<typeof createSyncScheduler> } = {}
+      run.mockImplementationOnce(async () => {
+        holder.scheduler?.request('settleHeld')
+        return failed(new Error('offline'))
+      })
+      const { scheduler } = setUp({ run, retryBaseDelayMs: 30_000, retryMaxDelayMs: 15 * 60_000 })
+      holder.scheduler = scheduler
+      scheduler.request('appStart')
+      await scheduler.settled()
+      jest.advanceTimersByTime(12_100)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+      expect(jest.getTimerCount()).toBe(1)
+      jest.advanceTimersByTime(59_900)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+      jest.advanceTimersByTime(100)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(3)
+    })
+
+    it('a retry with nothing sooner pending still waits the backoff', async () => {
+      const run = jest.fn<Promise<SyncRunResult>, []>().mockResolvedValueOnce(failed(new Error('offline'))).mockResolvedValue(complete)
+      const { scheduler } = setUp({ run, retryBaseDelayMs: 30_000, retryMaxDelayMs: 15 * 60_000 })
+      scheduler.request('appStart')
+      await scheduler.settled()
+      expect(jest.getTimerCount()).toBe(1)
+      jest.advanceTimersByTime(29_999)
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(1)
+      jest.advanceTimersByTime(1)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+      expect(jest.getTimerCount()).toBe(0)
+    })
+
+    it('a pending pass due later than the backoff is brought forward to it, and runs once', async () => {
+      const holder: { scheduler?: ReturnType<typeof createSyncScheduler> } = {}
+      const run = jest.fn<Promise<SyncRunResult>, []>().mockImplementationOnce(async () => {
+        holder.scheduler?.request('settleHeld')
+        return failed(new Error('offline'))
+      })
+      run.mockResolvedValue(complete)
+      const { scheduler } = setUp({ run, settleHeldDelayMs: 90_000, retryBaseDelayMs: 30_000, retryMaxDelayMs: 15 * 60_000 })
+      holder.scheduler = scheduler
+      scheduler.request('appStart')
+      await scheduler.settled()
+      expect(jest.getTimerCount()).toBe(1)
+      jest.advanceTimersByTime(30_000)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+      jest.advanceTimersByTime(90_000)
+      await flush()
+      await scheduler.settled()
+      expect(run).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('does nothing without sign-in or health-data consent', async () => {
     const { run, scheduler } = setUp({ canSync: jest.fn(async () => false) })
     scheduler.request('appStart')
