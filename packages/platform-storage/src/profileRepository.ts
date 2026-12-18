@@ -16,7 +16,8 @@ import type { RepositoryHooks } from './weeklyAnswersRepository'
  * - A real write (`save`, the weekly review's typical day) on the held copy changes the row but keeps the hold and
  *   queues nothing: its values are kept in `profileCopyEditedKey` as JSON `{ field: value }`, the latest value per field
  *   (Hirao's ruling on #272). So a reinstalled phone never sends its whole copy over the account's profile.
- * - `settleOnboardingCopy` runs after a complete pull of `profile`:
+ * - `settleOnboardingCopy` runs after a complete pull of `profile` that held nothing back (RF-111: no `has_more`,
+ *   no `held_back`):
  *   - no server row: the copy (edits included) is queued as an insert (`queued`);
  *   - a server row and edits: only the edited values are applied to the server row, queued as an update under its id,
  *     and the copy is dropped (`merged`; the app should push soon);
@@ -73,9 +74,10 @@ export type ProfileRepository = SyncedTable<ProfileRowSyncRecord> & {
    */
   save: (changes: Partial<ProfileFields>, options: WriteOptions) => Promise<void>
   /**
-   * After a complete pull of `profile`: `queued` (no server row, the copy goes up as an insert), `merged` (a server row;
-   * the edits made on the copy are applied to it and queued as an update: push soon), `dropped` (a server row and no
-   * edits; the copy and its outbox entry are gone) or `none` (no held copy).
+   * After a complete pull of `profile` that held nothing back (RF-111; the app checks): `queued` (no server row, the
+   * copy goes up as an insert), `merged` (a server row; the edits made on the copy are applied to it and queued as an
+   * update: push soon), `dropped` (a server row and no edits; the copy and its outbox entry are gone) or `none` (no held
+   * copy).
    */
   settleOnboardingCopy: () => Promise<SettleOnboardingCopyOutcome>
 }

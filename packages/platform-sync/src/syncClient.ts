@@ -31,6 +31,7 @@ type RunTotals = {
   reconciled: OutboxKey[]
   dropped: OutboxKey[]
   discarded: OutboxKey[]
+  heldBack: SyncTable[]
 }
 
 type Failure = { phase: 'push' | 'pull'; table: SyncTable; error: unknown }
@@ -282,7 +283,10 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         cursor = page.nextCursor
       }
       if (!page.hasMore) {
-        if (seenIds) await reconcile(table, seenIds, totals)
+        if (page.heldBack === true) totals.heldBack.push(table)
+        // RF-111: a full pull that held rows back has not seen the whole table, so rows it did not return may be young,
+        // not purged. The full-pull state stays; a later pass goes on from the cursor and reconciles then.
+        if (seenIds && page.heldBack !== true) await reconcile(table, seenIds, totals)
         return undefined
       }
       if (!moved) {
@@ -293,7 +297,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   const run = async (): Promise<SyncRunResult> => {
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], reconciled: [], dropped: [], discarded: [] }
+    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
     // Push before pull: a pulled page then never overwrites a change that is still waiting.
     const failure =
       (await pushAll(totals)) ??

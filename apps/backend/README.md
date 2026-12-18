@@ -96,7 +96,9 @@ and the [compliance doc](../../docs/compliance/compliance.md).
     by `(updated_at, id)`, tombstones included, up to 1000 per page, with `next_cursor` and
     `has_more`. Rows younger than 10 seconds are held back (settle window), because
     `updated_at` is the transaction start time and a slower transaction could still commit an
-    earlier one; 10 seconds is above the 8-second API statement timeout.
+    earlier one; 10 seconds is above the 8-second API statement timeout. `held_back` is true
+    when such younger rows exist, so the pull is not the whole table yet (RF-111); the app
+    settles an onboarding copy only after a pull with `has_more` and `held_back` both false.
   - `sync_table_mode(table)`: the list of synced tables and how each accepts pushes. A guard
     test checks it against every public table and its grants.
   - Both RPCs refuse every table except `consents`, `user_settings` and `events`
