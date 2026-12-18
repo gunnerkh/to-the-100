@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, BackHandler, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { largeTextFontScale, spacing } from '../../consts'
 import { focusSlotFor, focusTodayFor } from '../../focusDays'
-import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
+import { useCheckIn, useFocusOffer, useOnboarding, useOptionalFocusDays, useOptionalQuitPlan, useRecentFocusDaysLoaded, useReviewToday, useThemeColors, useWeeklyReview } from '../../hooks'
 import { dismissedPillarsFor } from '../../weeklyReview'
 import { AppText } from '../OnboardingParts'
 import { FocusScreen, type FocusPicker } from './FocusStep'
@@ -36,7 +36,9 @@ export const FocusPickerScreen = ({ onClose, mode: pickerMode = 'choose' }: Focu
   const [mode, setMode] = useState<FocusPicker['mode']>('ideas')
   const today = checkInDayFor(services.now())
   const result = checkIn.score.status === 'ready' ? checkIn.score.result : null
-  const isReady = weekly.status === 'ready' && result !== null
+  // Held-back one-offs (8.1) are read before the ideas show, as the review does.
+  const recentLoaded = useRecentFocusDaysLoaded()
+  const isReady = weekly.status === 'ready' && result !== null && recentLoaded
   const rows = weekly.data.focus
   const variant = pickerMode === 'choose' ? 'choose' : focusTodayFor(rows, today).kind === 'startsTomorrow' ? 'changeNext' : 'change'
   const slot = focusSlotFor(rows, today, variant === 'changeNext')

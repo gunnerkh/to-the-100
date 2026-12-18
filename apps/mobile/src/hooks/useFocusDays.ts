@@ -27,6 +27,9 @@ export type FocusDaysContextValue = {
   // Counted days of the latest focus rows (`recentFocusRowsLoaded`), with this week's live rows: which one-off ideas are
   // held back for 4 focus weeks (weekly review 8.1, `heldBackOneOffsFor`). Empty until loaded or when the read fails.
   recentDays: readonly FocusDay[]
+  // `recentDays` has been read (or the read failed) for the focus rows as they are now. Until then a picker shows
+  // "Loading…", so a held-back one-off never flashes up or gets ticked and then dropped (Hirao, RF-112 note 9).
+  recentLoaded: boolean
   view: FocusDayView | null
   // Both reject when the write fails; the screen keeps the button and says so (S13).
   mark: (day: string) => Promise<void>
@@ -55,6 +58,20 @@ export const recentFocusRowsLoaded = 6
 
 const recentWeekStartsOf = (rows: readonly FocusRecord[]): string[] =>
   [...new Set(rows.map((row) => row.weekStart))].sort((a, b) => b.localeCompare(a)).slice(0, recentFocusRowsLoaded)
+
+/**
+ * Whether a focus picker may show its ideas: the recent counted days are loaded (or no provider is mounted). Once true
+ * it stays true for the screen, so a later re-read (a synced row) never swaps the picker back to "Loading…" and loses
+ * a tick.
+ */
+export const useRecentFocusDaysLoaded = (): boolean => {
+  const loaded = useOptionalFocusDays()?.recentLoaded ?? true
+  const [hasLoaded, setHasLoaded] = useState(loaded)
+  useEffect(() => {
+    if (loaded) setHasLoaded(true)
+  }, [loaded])
+  return hasLoaded || loaded
+}
 
 const countingRowOf = (focus: FocusToday) => (focus.kind === 'active' ? focus : focus.kind === 'startsTomorrow' ? focus.current : null)
 
@@ -182,9 +199,16 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
   // leaves it empty, so marking days still works.
   const recentKey = rows ? recentWeekStartsOf(rows).join(',') : ''
   const [history, setHistory] = useState<readonly FocusDay[]>([])
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
   useEffect(() => {
-    if (!isReadyToLoad || recentKey === '') {
+    if (!isReadyToLoad) {
       setHistory([])
+      setLoadedKey(null)
+      return undefined
+    }
+    if (recentKey === '') {
+      setHistory([])
+      setLoadedKey('')
       return undefined
     }
     let isActive = true
@@ -192,10 +216,14 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
       try {
         const store = await openStore()
         const loaded = await Promise.all(recentKey.split(',').map((weekStart) => store.listFocusDays(weekStart)))
-        if (isActive) setHistory(loaded.flat())
+        if (!isActive) return
+        setHistory(loaded.flat())
+        setLoadedKey(recentKey)
       } catch (error) {
         logStorageFailure('focusDays', error)
-        if (isActive) setHistory([])
+        if (!isActive) return
+        setHistory([])
+        setLoadedKey(recentKey)
       }
     }
     void load()
@@ -217,6 +245,7 @@ export const useFocusDaysState = (openStore: () => Promise<FocusDaysStore>): Foc
     week,
     days,
     recentDays,
+    recentLoaded: isReadyToLoad && loadedKey === recentKey,
     view,
     mark,
     undo,
