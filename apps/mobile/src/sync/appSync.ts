@@ -804,10 +804,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
   // to the account's row (`merged`). A merge changed the local row after the pull told the screens, so they read again.
   // The two settles are independent: a throw in one still lets the other finish and ask for its push; the first error
   // is then rethrown, so the pass reports it.
-  const settleOnboardingCopies = async () => {
+  // RF-111: a table whose pull held back rows younger than the server's settle window is not settled on this pass. That
+  // pull may have left out another phone's row (a quit plan saved seconds ago), and a copy settled as "no server row"
+  // would be sent as an insert and land on that row. The copy stays held until a pass whose pull held nothing back.
+  const settleOnboardingCopies = async (heldBack: readonly SyncTable[]) => {
     const [tobaccoSettle, profileSettle] = await Promise.allSettled([
-      tobacco.settleOnboardingCopy(),
-      pullTables.includes('profile') ? profile.settleOnboardingCopy() : Promise.resolve('none' as const),
+      heldBack.includes('tobacco') ? Promise.resolve('none' as const) : tobacco.settleOnboardingCopy(),
+      pullTables.includes('profile') && !heldBack.includes('profile') ? profile.settleOnboardingCopy() : Promise.resolve('none' as const),
     ])
     const tobaccoOutcome = tobaccoSettle.status === 'fulfilled' ? tobaccoSettle.value : 'none'
     const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
@@ -821,7 +824,7 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (!client || !consentsOnly) throw new Error('No backend configured')
     const withHealth = await hasHealthConsent()
     const result = await eraseAware(withHealth ? client : consentsOnly)
-    if (withHealth && result.status === 'complete') await settleOnboardingCopies()
+    if (withHealth && result.status === 'complete') await settleOnboardingCopies(result.heldBack)
     return result
   }
 

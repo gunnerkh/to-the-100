@@ -57,6 +57,8 @@ const createFakeServer = () => {
     stallCursor: false,
     /** Cursors before this one are answered with cursorExpired. */
     expireCursorsBefore: undefined as undefined | string,
+    /** Tables whose pages say rows younger than the settle window were left out (RF-111). */
+    heldBack: new Set<SyncTable>(),
   }
 
   const seed = (table: SyncTable, row: Row) => rowsOf(table).set(row.id, { ...row, updatedAt: stamp() })
@@ -122,6 +124,7 @@ const createFakeServer = () => {
       records,
       nextCursor: control.stallCursor ? cursor : last ? keyOf(last) : cursor,
       hasMore: after.length > limit,
+      heldBack: control.heldBack.has(table),
       cursorExpired: false,
     }
   }
@@ -663,6 +666,29 @@ describe('createSyncClient: pull', () => {
     const result = await client.sync()
 
     expect(result).toMatchObject({ status: 'failed', phase: 'pull', error: { code: 'stalledCursor' } })
+  })
+
+  it('lists the tables whose last page held rows back (RF-111), and none once nothing is held back', async () => {
+    const { server, client } = setup({ pullTables: ['checkins', 'tobacco'] })
+    server.control.heldBack.add('tobacco')
+
+    expect(await client.sync()).toMatchObject({ status: 'complete', heldBack: ['tobacco'] })
+
+    server.control.heldBack.clear()
+    expect(await client.sync()).toMatchObject({ status: 'complete', heldBack: [] })
+  })
+
+  it('reads held_back from the last page only: an earlier page of a paged pull does not count', async () => {
+    const { server, client } = setup({ pullPageSize: 1 })
+    server.seed('checkins', record('a'))
+    server.seed('checkins', record('b'))
+    // Only the first page says held back; the pull goes on to the last page, which does not.
+    server.control.heldBack.add('checkins')
+    server.control.beforePull = async () => {
+      if (server.calls.pull.length === 2) server.control.heldBack.clear()
+    }
+
+    expect(await client.sync()).toMatchObject({ status: 'complete', heldBack: [] })
   })
 })
 

@@ -18,8 +18,9 @@ import type { RepositoryHooks } from './weeklyAnswersRepository'
  *
  * Pull before copying (Hirao, #167 review): the one-time copy of the onboarding answer never overwrites a server row.
  * - `saveOnboardingCopy` stores the copy on the phone only, not queued, and marks it (`tobaccoCopyPendingKey`).
- * - `settleOnboardingCopy` runs after a complete pull of `tobacco`: if a live row came from the server, the copy is
- *   dropped (with any outbox entry); if nothing came, the copy is queued as an insert. Either way the mark goes.
+ * - `settleOnboardingCopy` runs after a complete pull of `tobacco` that held nothing back (RF-111: no `has_more`, no
+ *   `held_back`): if a live row came from the server, the copy is dropped (with any outbox entry); if nothing came, the
+ *   copy is queued as an insert. Either way the mark goes.
  * - `save` is a real write (a quit date set or moved, Stop, "Yes", the anniversary end, a change in Me): queued at
  *   once, last write wins. A real write on the marked copy queues it as an insert and clears the mark.
  * Migration 12 marks the live row stored before sync the same way, so the first pull decides for it too.
@@ -79,8 +80,9 @@ export type TobaccoRepository = SyncedTable<TobaccoRowSyncRecord> & {
    */
   saveOnboardingCopy: (input: TobaccoInput, options: WriteOptions) => Promise<boolean>
   /**
-   * After a complete pull of `tobacco`: `queued` (no server row, the copy goes up as an insert), `dropped` (a server
-   * row is the answer; the copy and its outbox entry are gone) or `none` (no untouched copy).
+   * After a complete pull of `tobacco` that held nothing back (RF-111; the app checks): `queued` (no server row, the
+   * copy goes up as an insert), `dropped` (a server row is the answer; the copy and its outbox entry are gone) or `none`
+   * (no untouched copy).
    */
   settleOnboardingCopy: () => Promise<'queued' | 'dropped' | 'none'>
 }

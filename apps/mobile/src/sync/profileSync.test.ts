@@ -78,7 +78,8 @@ const profileServer = (initial: Record<string, unknown> | null = null) => {
   let row: Record<string, unknown> | null = initial ? { ...initial, updated_at: stamp() } : null
   let rowVersion = version
   const profilePushes: PushArgs['p_records'] = []
-  const control = { failPulls: false, unanswered: false }
+  // `young`: the row is younger than the settle window, so a profile pull leaves it out with held_back true (RF-111).
+  const control = { failPulls: false, unanswered: false, young: false }
   const rpc: RpcCaller = jest.fn(async (fn, args) => {
     if (control.unanswered) return new Promise<never>(() => undefined)
     if (fn === 'sync_push') {
@@ -103,6 +104,9 @@ const profileServer = (initial: Record<string, unknown> | null = null) => {
     }
     if (control.failPulls) return { data: null, error: { code: '22023', message: 'bad cursor' }, status: 400 }
     const from = args.p_cursor === null || args.p_cursor === undefined ? -1 : Number(args.p_cursor)
+    if (args.p_table === 'profile' && control.young) {
+      return { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false, held_back: true }, error: null }
+    }
     const records = args.p_table === 'profile' && row && rowVersion > from ? [row] : []
     return { data: { records, next_cursor: args.p_table === 'profile' ? String(version) : (args.p_cursor ?? null), has_more: false }, error: null }
   })
@@ -342,6 +346,28 @@ describe('pull first, then settle the onboarding copy (RF-89, Hirao on #272)', (
       },
     ])
     expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('RF-111: the account profile is younger than the settle window: the copy stays held, then is dropped, nothing sent', async () => {
+    const server = profileServer(accountProfile())
+    server.control.young = true
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    await finishOnboarding(onboardingStoreOf(sync))
+    const copyId = await heldCopyId()
+
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['profile'] })
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['profile'] })
+    expect(await heldCopyId()).toBe(copyId)
+    expect(await profileOutbox()).toEqual([])
+    expect(server.profilePushes).toEqual([])
+
+    server.control.young = false
+    await sync.syncNow()
+    await sync.syncNow()
+    expect(await heldCopyId()).toBeNull()
+    expect(server.profilePushes).toEqual([])
+    expect(await sync.profile.load()).toMatchObject({ id: accountProfileId, birthYear: 1961, sex: 'female' })
+    expect(server.row()).toMatchObject({ id: accountProfileId, birth_year: 1961 })
   })
 
   it('does not settle after a pass that did not complete, or without the health-data consent', async () => {

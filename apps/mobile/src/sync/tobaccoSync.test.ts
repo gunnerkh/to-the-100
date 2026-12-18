@@ -258,8 +258,10 @@ describe('tobacco sync (architecture 6.3)', () => {
 // A server holding one user's tobacco row. An insert that meets the live row is applied to it and comes back rekeyed;
 // every write gets a later server time; a pull returns the row when it changed since the cursor. `expireCursors` makes
 // every tobacco cursor handed out so far too old (decision 4: the phone was away more than 29 days), so a pull from one
-// is answered with cursor_expired and no records, as sync_pull does.
+// is answered with cursor_expired and no records, as sync_pull does. While `control.young` is set the row is younger
+// than the settle window: a tobacco pull leaves it out and answers held_back true (RF-111), as sync_pull does.
 const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
+  const control = { young: false }
   let version = 0
   const stamp = () => `2026-12-03T10:00:${String((version += 1)).padStart(2, '0')}.000000+00:00`
   let row: Record<string, unknown> | null = initial ? { ...initial, updated_at: stamp() } : null
@@ -293,6 +295,9 @@ const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
       expiredPulls.push(String(args.p_cursor))
       return { data: { records: [], next_cursor: null, has_more: false, cursor_expired: true }, error: null }
     }
+    if (args.p_table === 'tobacco' && control.young) {
+      return { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false, held_back: true }, error: null }
+    }
     const records = args.p_table === 'tobacco' && row && rowVersion > from ? [row] : []
     return { data: { records, next_cursor: args.p_table === 'tobacco' ? String(version) : (args.p_cursor ?? null), has_more: false }, error: null }
   })
@@ -300,7 +305,7 @@ const tobaccoServer = (initial: Record<string, unknown> | null = null) => {
     expiredUpTo = version
     version += 1
   }
-  return { rpc, tobaccoPushes, row: () => row, expireCursors, expiredPulls }
+  return { rpc, tobaccoPushes, row: () => row, expireCursors, expiredPulls, control }
 }
 
 const copyPendingId = async () =>
@@ -335,6 +340,31 @@ describe('pull before copying (Hirao, #167 review)', () => {
     expect(server.row()).toMatchObject({ id: serverPlan.id, status: 'quitting' })
     expect(await db.getFirst('SELECT count(*) AS n FROM tobacco')).toEqual({ n: 1 })
     expect(await sync.outbox.size()).toBe(0)
+  })
+
+  it('(a2) RF-111: the server row is younger than the settle window on B\'s first pull: the copy stays held, then gives way', async () => {
+    const server = tobaccoServer(serverPlan)
+    server.control.young = true
+    const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+    const store = quitPlanStoreOf(sync)
+    await store.saveOnboardingCopy(smoker)
+    const copyId = await copyPendingId()
+
+    // The pull comes back complete with nothing, but held_back: the copy is not settled, so nothing is queued or sent.
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['tobacco'] })
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['tobacco'] })
+    expect(await copyPendingId()).toBe(copyId)
+    expect(await sync.outbox.size()).toBe(0)
+    expect(server.tobaccoPushes).toEqual([])
+
+    // Past the window the plan comes down and the copy gives way: A's plan is untouched.
+    server.control.young = false
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: [] })
+    await sync.syncNow()
+    expect(await copyPendingId()).toBeNull()
+    expect(await store.load()).toMatchObject({ id: serverPlan.id, status: 'quitting', quitDate: '2026-12-04' })
+    expect(server.tobaccoPushes).toEqual([])
+    expect(server.row()).toMatchObject({ id: serverPlan.id, status: 'quitting', products: ['vape', 'cigarettes'] })
   })
 
   it('(b) no server row: B keeps its copy and sends it after the first pull', async () => {

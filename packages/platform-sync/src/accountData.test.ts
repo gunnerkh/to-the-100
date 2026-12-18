@@ -140,6 +140,7 @@ describe('another phone erased (E4)', () => {
     dropped: [],
     reconciled: [],
     discarded: [],
+    heldBack: [],
   })
 
   it('a health_erased answer erases this phone without a pending flag, stores the epoch and syncs again', async () => {

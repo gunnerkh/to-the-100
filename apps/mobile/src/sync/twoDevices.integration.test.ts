@@ -112,7 +112,13 @@ const closePhone = async (phone: Phone) => {
   await phone.db.close()
 }
 
-const openPhone = async (name: string, email: string, { consent = true } = {}): Promise<Phone> => {
+// `beforeFirstSync` runs on the new phone's local data before its first pass (say, onboarding answers saved before the
+// account existed on this phone).
+const openPhone = async (
+  name: string,
+  email: string,
+  { consent = true, beforeFirstSync }: { consent?: boolean; beforeFirstSync?: (sync: AppSync) => Promise<unknown> } = {},
+): Promise<Phone> => {
   const client = createBackendClient({
     url: url ?? '',
     publishableKey: publishableKey ?? '',
@@ -148,6 +154,7 @@ const openPhone = async (name: string, email: string, { consent = true } = {}): 
   const checkIns = createCheckInStore(sync.checkIns, { now: () => new Date(), newId: randomUUID, deviceId: sync.deviceId })
   const phone = { name, client, db, sync, checkIns, auth }
   openedPhones.push(phone)
+  if (beforeFirstSync) await step(`${name}: before the first pass`, beforeFirstSync(sync))
   // The health-data consent recorded in onboarding reaches the server first, so the counts below are the test's own.
   if (consent) await syncOk(phone)
   return phone
@@ -223,10 +230,10 @@ const serverCount = async (table: string, userId: string): Promise<number> => {
 const localCount = async (phone: Phone, table: string): Promise<number> =>
   (await phone.db.getFirst<{ n: number }>(`SELECT count(*) AS n FROM "${table}"`))?.n ?? 0
 
-// Past sync_pull's settle window, so the next pull returns every row written before this. RF-111: a first pull that
-// runs inside the window comes back "complete" without the young rows, so a held onboarding copy (tobacco, profile) is
-// settled as if the account had none and overwrites the account's row. The tobacco case waits here, which hides that
-// bug until RF-111 is fixed; then the wait can go and the case should still pass.
+// Past sync_pull's settle window, so the next pull returns every row written before this. A pull inside the window
+// leaves the young rows out and says so (held_back, RF-111); the app then keeps a held onboarding copy (tobacco,
+// profile) until a pull that held nothing back. The "first pass inside the window" case checks exactly that, without
+// this wait; the other cases wait so that their checks are about rows every pull returns.
 const waitForSettleWindow = () => new Promise((resolve) => setTimeout(resolve, settleWindowMs + 1000))
 
 describeIfStack('sync between two phones on one account (local Supabase)', () => {
@@ -663,6 +670,59 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       expect(await phoneB.sync.tobacco.load()).toMatchObject({ id: rowId, status: 'former', quitDate: '2026-12-20', answeredOn: '2026-12-21' })
     } finally {
       await step('delete the tobacco test user', admin().auth.admin.deleteUser(tobaccoUserId))
+    }
+  })
+
+  // RF-111 (Hirao's #397 review): B's first pass runs inside the settle window of A's quit plan. sync_pull leaves the
+  // plan out but says held_back, so B keeps its own onboarding copy held instead of sending it over A's plan. Its own
+  // account, so "no tobacco row yet" does not depend on the order of the tests.
+  it('tobacco: phone B\'s first pass inside the settle window keeps its copy held; A\'s plan survives and reaches B', async () => {
+    const heldEmail = `two-phones-held-${randomUUID()}@example.test`
+    const heldUserId = await createTestUser(heldEmail)
+    try {
+      const phoneA = await openPhone('A', heldEmail)
+      const answer = { quitDate: null, smokingAtHome: false, answeredOn: '2026-12-01', stoppedAgo: null } as const
+      const options = (sync: AppSync) => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: sync.deviceId })
+      const serverTobacco = async () => {
+        const { data, error } = await step('read the server tobacco', admin().from('tobacco').select('id, status, quit_date, products, deleted').eq('user_id', heldUserId).eq('deleted', false))
+        if (error) throw new Error('Could not read the server tobacco row')
+        return data
+      }
+
+      // A writes a quit plan. The server stamps it no earlier than this clock reading.
+      await phoneA.sync.tobacco.save({ ...answer, status: 'quitting', quitDate: '2026-12-20', products: ['cigarettes'] }, options(phoneA.sync))
+      const beforePlanPush = Date.now()
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+      const rowId = (await phoneA.sync.tobacco.load())?.id
+      const plan = { id: rowId, status: 'quitting', quit_date: '2026-12-20', products: ['cigarettes'], deleted: false }
+      expect(await serverTobacco()).toEqual([plan])
+
+      // B is a fresh phone with its own, different onboarding answer, held before its first pass. No wait.
+      const phoneB = await openPhone('B', heldEmail, {
+        beforeFirstSync: async (sync) => expect(await sync.tobacco.saveOnboardingCopy({ ...answer, status: 'current', products: ['vape'] }, options(sync))).toBe(true),
+      })
+      const firstPassEndedAfterMs = Date.now() - beforePlanPush
+      // Without this the case proves nothing: the plan would already be past the window on B's first pull.
+      if (firstPassEndedAfterMs >= settleWindowMs) {
+        throw new Error(`B's first pass ended ${firstPassEndedAfterMs} ms after A's push; it must end inside the ${settleWindowMs} ms window`)
+      }
+
+      // B's pull was held back: the copy is still held, nothing is queued, and a second pass sends nothing over the plan.
+      expect(await phoneB.sync.tobacco.load()).toMatchObject({ status: 'current', products: ['vape'] })
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+      await syncOk(phoneB)
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+      expect(await serverTobacco()).toEqual([plan])
+
+      // Past the window B gets A's plan, the copy gives way, and the plan on the server is unchanged.
+      await syncUntil(phoneB, async () => (await phoneB.sync.tobacco.load())?.status === 'quitting')
+      expect(await phoneB.sync.tobacco.load()).toMatchObject({ id: rowId, status: 'quitting', quitDate: '2026-12-20', products: ['cigarettes'] })
+      expect(await localCount(phoneB, 'tobacco')).toBe(1)
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+      await syncOk(phoneB)
+      expect(await serverTobacco()).toEqual([plan])
+    } finally {
+      await step('delete the held-back test user', admin().auth.admin.deleteUser(heldUserId))
     }
   })
 

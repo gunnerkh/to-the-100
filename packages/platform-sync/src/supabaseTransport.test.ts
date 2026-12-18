@@ -104,7 +104,12 @@ describe('createSupabaseTransport', () => {
     expect(push).toMatchObject({ rejected: [], dropped: [], rekeyed: [] })
 
     const pull = await createSupabaseTransport(respond({ records: [serverRow], next_cursor: 'c1', has_more: false })).pull('checkins', null, 500)
-    expect(pull).toMatchObject({ nextCursor: 'c1', hasMore: false, cursorExpired: false })
+    expect(pull).toMatchObject({ nextCursor: 'c1', hasMore: false, heldBack: false, cursorExpired: false })
+  })
+
+  it('maps held_back (RF-111): rows younger than the settle window were left out', async () => {
+    const page = await createSupabaseTransport(respond({ records: [], next_cursor: null, has_more: false, held_back: true, cursor_expired: false })).pull('checkins', null, 500)
+    expect(page).toEqual({ records: [], nextCursor: null, hasMore: false, heldBack: true, cursorExpired: false })
   })
 
   it('pulls with the cursor and limit and maps cursor_expired', async () => {
@@ -112,7 +117,7 @@ describe('createSupabaseTransport', () => {
     const page = await createSupabaseTransport(rpc).pull('checkins', 'old-cursor', 200)
 
     expect(rpc).toHaveBeenCalledWith('sync_pull', { p_table: 'checkins', p_cursor: 'old-cursor', p_limit: 200 })
-    expect(page).toEqual({ records: [], nextCursor: null, hasMore: false, cursorExpired: true })
+    expect(page).toEqual({ records: [], nextCursor: null, hasMore: false, heldBack: false, cursorExpired: true })
   })
 
   it.each([

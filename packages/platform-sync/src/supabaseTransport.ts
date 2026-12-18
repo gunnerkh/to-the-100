@@ -167,6 +167,7 @@ export const parsePullPage = (data: unknown): PullPage => {
     records: listField(data, 'records').map(fromWireRecord),
     nextCursor: nextCursor ?? null,
     hasMore: data.has_more === true,
+    heldBack: data.held_back === true,
     cursorExpired: data.cursor_expired === true,
   }
 }

@@ -31,6 +31,7 @@ type RunTotals = {
   reconciled: OutboxKey[]
   dropped: OutboxKey[]
   discarded: OutboxKey[]
+  heldBack: SyncTable[]
 }
 
 type Failure = { phase: 'push' | 'pull'; table: SyncTable; error: unknown }
@@ -282,6 +283,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         cursor = page.nextCursor
       }
       if (!page.hasMore) {
+        if (page.heldBack === true) totals.heldBack.push(table)
         if (seenIds) await reconcile(table, seenIds, totals)
         return undefined
       }
@@ -293,7 +295,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   }
 
   const run = async (): Promise<SyncRunResult> => {
-    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], reconciled: [], dropped: [], discarded: [] }
+    const totals: RunTotals = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], reconciled: [], dropped: [], discarded: [], heldBack: [] }
     // Push before pull: a pulled page then never overwrites a change that is still waiting.
     const failure =
       (await pushAll(totals)) ??

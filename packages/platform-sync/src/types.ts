@@ -165,6 +165,11 @@ export type PullPage = {
   nextCursor: SyncCursor | null
   hasMore: boolean
   /**
+   * The server left out rows younger than its settle window (RF-111): more changes exist that this pull did not return.
+   * Missing (an older server or a test fake) means false.
+   */
+  heldBack?: boolean
+  /**
    * The cursor is older than the server's tombstone purge can guarantee (29 days, architecture
    * 5.3.2 decision 4): no records, pull the table again from `null`.
    */
@@ -269,6 +274,11 @@ export type SyncRunSummary = {
   reconciled: readonly OutboxKey[]
   /** Unpushed changes that lost to a tombstone; removed from the outbox. */
   discarded: readonly OutboxKey[]
+  /**
+   * Tables whose last pull page of this run said rows younger than the server's settle window were held back (RF-111).
+   * Such a pull is not the whole table yet: the app does not settle an onboarding copy (tobacco, profile) after it.
+   */
+  heldBack: readonly SyncTable[]
 }
 
 export type SyncRunResult = SyncRunSummary &

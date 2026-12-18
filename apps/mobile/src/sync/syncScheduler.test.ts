@@ -4,7 +4,7 @@
 import { SyncTransportError, type SyncRunResult } from '@tothe100/platform-sync'
 import { createSyncScheduler, type SyncSchedulerOptions } from './syncScheduler'
 
-const summary = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], dropped: [], reconciled: [], discarded: [] }
+const summary = { pushed: 0, written: 0, rejected: [], parked: [], rekeyed: [], dropped: [], reconciled: [], discarded: [], heldBack: [] }
 const complete: SyncRunResult = { ...summary, status: 'complete' }
 const failed = (error: unknown): SyncRunResult => ({ ...summary, status: 'failed', phase: 'push', table: 'checkins', error })
 
