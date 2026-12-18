@@ -915,7 +915,10 @@ export const az: TranslationResource = {
       quitDayOneVape: 'Tərk etmə planınızın 1-ci günü. Tütünsüz sahəsi üzrə xallarınız planın 2-ci günü, saat {time} olanda artır.',
       pointsFromQuitVape: 'Tütünsüz sahəsi üzrə xallarınız tərk etmə tarixinizə qədər olduğu kimi qalır. Ertəsi gündən isə artır.',
       pointsUpTomorrowVape: 'Tütünsüz sahəsi üzrə xallarınız tərk etmə planınızın 2-ci günü, saat {time} olanda artır.',
-      why: 'Tütünsüz olmaq uzun və sağlam həyatla ən güclü əlaqəsi olan vərdişdir. Tərk etdikdən 1, 5 və 15 il keçəndə xallar artır.',
+      // RF-84: HW checked by Dr. Fatima 14 Dec (#331); NEEDS NATIVE REVIEW. Batch 13 row R1, word for word. Back-translation:
+      // "Not smoking tobacco is one of the habits with the strongest link to a long and healthy life. Electronic
+      // cigarettes are also taken into account here. When 1, 5 and 15 years have passed after quitting, the points go up."
+      why: 'Tütün çəkməmək uzun və sağlam həyatla ən güclü əlaqəsi olan vərdişlərdən biridir. Burada elektron siqaret də nəzərə alınır. Tərk etdikdən 1, 5 və 15 il keçəndə xallar artır.',
       tobaccoStatus: {
         name: 'Tütün və nikotin',
         status: {
