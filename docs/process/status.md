@@ -29,7 +29,7 @@ Last updated: 18 December 2026 (evening): "Now" rewritten: #374-#410 merged exce
 - RF-56 (#402): focus detail loading skeleton, focus moves after Done/Undo, the save error takes focus.
 - RF-112 (#405, #407, #408, #410): "Tell someone" focus idea dropped; `cravingPlan` only for vape-only and former users; an area with no fitting idea is never suggested.
 
-**Open:** #390 (Dependabot): Hirao recommends holding the Expo 59 pair; #412 adds the Dependabot config (`*-expo`, `@expo/*`). #411 (this refresh). No register row is in PR. In progress: RF-04 (advisors, founder item 8), RF-23 (PR C to come), RF-85 (blocked on 2 Android phones, founder item 18). Malik's device check for RF-109 is a follow-up.
+**Also merged 18 Dec:** #412 (RF-96: Dependabot holds `*-expo` and `@expo/*` majors for the hand-planned Expo SDK upgrade), #413 (one shared screen-reader focus helper; T14 e2e pointers), #411 (this refresh). **Open:** #390 (Dependabot), being rebuilt with only its four patch bumps; its Expo 59 pair waits for the SDK upgrade (RF-96). No register row is in PR. In progress: RF-04 (advisors, founder item 8), RF-23 (PR C to come), RF-85 (blocked on 2 Android phones, founder item 18). Malik's device check for RF-109 is a follow-up.
 
 **Register:** 78 fixed, 13 partly fixed, 3 open of 112 rows (line 9 of the [findings register](review-findings-2026-12-05.md)). The 3 open:
 - RF-59 (AZ number format): the AZ reviewer's answer (batch 8 F4), then Sulaman's `{steps}` placeholder and content test, then a device check (Malik or Sulaman).
