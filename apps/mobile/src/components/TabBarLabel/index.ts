@@ -1,2 +1,2 @@
-export { TabBarLabel, tabLabelMinimumFontScale } from './TabBarLabel'
+export { fittedTabLabelSize, TabBarLabel, tabLabelMinimumFontScale, tabLabelTargetSize } from './TabBarLabel'
 export type { TabBarLabelProps } from './TabBarLabel'

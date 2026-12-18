@@ -1,9 +1,10 @@
 import { createI18n, supportedLanguages } from '@tothe100/core-i18n'
-import { renderRouter, screen, within } from 'expo-router/testing-library'
-import { Stack } from 'expo-router'
-import { Text } from 'react-native'
+import { render } from '@testing-library/react-native'
+import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library'
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router'
+import { Dimensions, Platform, StyleSheet, Text } from 'react-native'
 import TabLayout from './app/(tabs)/_layout'
-import { tabLabelMinimumFontScale } from './components'
+import { fittedTabLabelSize, TabBarLabel, tabLabelMinimumFontScale, tabLabelTargetSize } from './components'
 import { tabs, typography } from './consts'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders } from './onboardingTestHarness'
 
@@ -49,9 +50,16 @@ describe.each(supportedLanguages)('tab bar labels in %s (RF-109)', (language) =>
     expect(label.props.maxFontSizeMultiplier).toBe(tabLabelCap)
     expect(label.props.numberOfLines).toBe(1)
     expect(label.props.adjustsFontSizeToFit).toBe(true)
-    // The whole title is drawn, not a shortened one; no clip mode that would cut it.
+    // Smallest size it can shrink to is 14 pt at the test's system text scale.
+    const { fontScale } = Dimensions.get('window')
+    expect(label.props.minimumFontScale).toBe(tabLabelMinimumFontScale(fontScale))
+    expect(tabLabelTargetSize(fontScale) * label.props.minimumFontScale).toBeCloseTo(14)
+    // The whole title is drawn, not a shortened one. React Native has no "no ellipsis" mode (head, middle and
+    // tail all add one; clip cuts), so the guarantee is that the label always fits: every title fits at 14 pt
+    // in a 360 dp phone's tab (see TabBarLabel.tsx), and shrink-to-fit never goes below 14 pt.
     expect(label.props.children).toBe(title)
-    expect(label.props.ellipsizeMode).not.toBe('clip')
+    expect(label.props.ellipsizeMode).toBeUndefined()
+    expect(title).not.toContain('…')
   })
 
   it.each(tabs.map((tab) => [tab.name, tab] as const))('the %s button gives screen readers and the large-content viewer the full title', async (_name, tab) => {
@@ -61,8 +69,78 @@ describe.each(supportedLanguages)('tab bar labels in %s (RF-109)', (language) =>
 
     expect(button.props.accessibilityLargeContentTitle).toBe(title)
     expect(button.props.accessibilityShowsLargeContentViewer).toBe(true)
-    const spoken = button.props['aria-label'] ?? button.props.accessibilityLabel ?? title
-    expect(spoken).toContain(title)
+    // iOS (the test platform): our translated label, which starts with the full title.
+    expect(button.props.accessibilityLabel).toBe(t('tabs.a11y.label', { label: title, position: tabs.indexOf(tab) + 1, count: tabs.length }))
+    expect(button.props.accessibilityLabel.startsWith(title)).toBe(true)
+  })
+})
+
+describe('TabBarLabel on Android (RF-109)', () => {
+  beforeEach(() => jest.replaceProperty(Platform, 'OS', 'android'))
+
+  const fontSizeOf = (element: { props: { style?: unknown } }) => StyleSheet.flatten(element.props.style as never).fontSize
+
+  const renderAndroid = async (title: string) => {
+    await render(
+      <ThemeProvider value={DefaultTheme}>
+        <TabBarLabel title={title} color="#000" position="below-icon" />
+      </ThemeProvider>,
+    )
+    const label = screen.getByText(title)
+    const hidden = { includeHiddenElements: true }
+    return { label, box: screen.getByTestId('tabBarLabel.box'), measure: screen.getByTestId('tabBarLabel.measure', hidden), measureText: screen.getByTestId('tabBarLabel.measureText', hidden) }
+  }
+
+  it('does not use shrink-to-fit, which has no 14 pt floor on Android, and draws the title on one line', async () => {
+    const { label } = await renderAndroid('Ana səhifə')
+    expect(label.props.adjustsFontSizeToFit).toBeUndefined()
+    expect(label.props.numberOfLines).toBe(1)
+    expect(label.props.ellipsizeMode).toBeUndefined()
+    expect(label.props.children).toBe('Ana səhifə')
+  })
+
+  it('shrinks a title that is too wide to fit, but never below 14 pt', async () => {
+    const { label, box, measureText } = await renderAndroid('Ana səhifə')
+    expect(fontSizeOf(label)).toBeCloseTo(tabLabelTargetSize(Dimensions.get('window').fontScale))
+    // 80 dp of room; 66.3 dp wide at 14 pt (Roboto Medium), so 79.5 dp at 16.8: shrinks to about 16.6.
+    await fireEvent(box, 'layout', { nativeEvent: { layout: { width: 80, height: 20, x: 0, y: 0 } } })
+    await fireEvent(measureText, 'textLayout', { nativeEvent: { lines: [{ width: 66.3 }] } })
+    expect(fontSizeOf(screen.getByText('Ana səhifə'))).toBeCloseTo((14 * 79) / 66.3)
+    // A phone with much less room: held at 14 pt.
+    await fireEvent(box, 'layout', { nativeEvent: { layout: { width: 50, height: 20, x: 0, y: 0 } } })
+    expect(fontSizeOf(screen.getByText('Ana səhifə'))).toBe(14)
+  })
+
+  it('hides the measuring copy from TalkBack, so the title is read once', async () => {
+    const { measure } = await renderAndroid('Yaxınlar')
+    expect(measure.props.importantForAccessibility).toBe('no-hide-descendants')
+    expect(screen.getAllByText('Yaxınlar')).toHaveLength(1)
+  })
+})
+
+describe('fittedTabLabelSize (RF-109, Android)', () => {
+  const target = tabLabelTargetSize(3.1)
+
+  it('uses the full 1.2x size when the title fits', () => {
+    expect(fittedTabLabelSize({ target, available: 80, widthAtBase: 50 })).toBeCloseTo(target)
+  })
+
+  it('shrinks to fit when the title is too wide at 1.2x', () => {
+    expect(fittedTabLabelSize({ target, available: 80, widthAtBase: 69.8 })).toBeCloseTo((14 * 79) / 69.8)
+  })
+
+  it('never goes below 14 pt, even where the title would need less', () => {
+    expect(fittedTabLabelSize({ target, available: 40, widthAtBase: 66.3 })).toBe(14)
+  })
+
+  it('follows a system text size below 100% without shrinking further', () => {
+    const small = tabLabelTargetSize(0.85)
+    expect(fittedTabLabelSize({ target: small, available: 40, widthAtBase: 66.3 })).toBeCloseTo(small)
+  })
+
+  it('uses the target size until both widths are measured', () => {
+    expect(fittedTabLabelSize({ target, available: null, widthAtBase: 66.3 })).toBe(target)
+    expect(fittedTabLabelSize({ target, available: 80, widthAtBase: null })).toBe(target)
   })
 })
 

@@ -1,36 +1,108 @@
-import type { ColorValue } from 'react-native'
-import { StyleSheet, Text, useWindowDimensions } from 'react-native'
+import { useTheme } from 'expo-router'
+import { useState } from 'react'
+import type { ColorValue, LayoutChangeEvent, StyleProp, TextLayoutEvent, TextStyle } from 'react-native'
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { tabLabelMaxFontSizeMultiplier, typography } from '../../consts'
 
 export type TabBarLabelProps = {
   title: string
   color: ColorValue
+  // From React Navigation: 'beside-icon' on iPad and in landscape, 'below-icon' otherwise.
+  position: 'beside-icon' | 'below-icon'
 }
 
-// Smallest font scale that keeps a shrunk label at 14 pt or more: the label is drawn at
+// Size the label is drawn at: 14 pt x the system text scale, capped at 1.2x (about 17 pt).
+export const tabLabelTargetSize = (fontScale: number): number =>
+  typography.tabLabel * Math.min(fontScale, tabLabelMaxFontSizeMultiplier)
+
+// iOS: smallest font scale that keeps a shrunk label at 14 pt or more. The label is drawn at
 // 14 pt x min(system scale, 1.2), so it may shrink back by that factor and no further.
 export const tabLabelMinimumFontScale = (fontScale: number): number =>
   1 / Math.max(1, Math.min(fontScale, tabLabelMaxFontSizeMultiplier))
 
+type FitInput = {
+  target: number
+  // Width the label may use, and the label's own width when drawn at 14 pt; null until measured.
+  available: number | null
+  widthAtBase: number | null
+}
+
+// Android: React Native 0.88 ignores `minimumFontScale` there (Fabric reads only `minimumFontSize`, which JS
+// can't set, and shrinks to 4 dp), so the label fits itself: as large as it fits, at most the target and never
+// below 14 pt (or below the target, when the system text is set smaller than 100%).
+export const fittedTabLabelSize = ({ target, available, widthAtBase }: FitInput): number => {
+  if (available === null || widthAtBase === null || widthAtBase <= 0) return target
+  // 1 dp spare for rounding in the measurement.
+  const fits = (typography.tabLabel * (available - 1)) / widthAtBase
+  return Math.max(Math.min(typography.tabLabel, target), Math.min(target, fits))
+}
+
 // RF-109 (design README, section 5 exception): the tab label grows with system text size only up to 1.2x
-// (about 17 pt) and stays on one line. If it still doesn't fit, it shrinks to fit, never below 14 pt.
-// The full title stays with the button: screen readers read it and the iOS long-press
-// large-content viewer shows it (React Navigation sets both from the screen's title).
-export const TabBarLabel = ({ title, color }: TabBarLabelProps) => {
+// (about 17 pt) and stays on one line. If it doesn't fit, it shrinks to fit, never below 14 pt. Every title
+// fits at 14 pt on a 360 dp phone (widest: "Ana səhifə" 66 dp, "マイページ" 70 dp, in 80 dp), so nothing is cut.
+// The full title stays with the button: screen readers read it and the iOS long-press large-content viewer
+// shows it (React Navigation sets both from the screen's title).
+export const TabBarLabel = ({ title, color, position }: TabBarLabelProps) => {
+  const { fonts } = useTheme()
   const { fontScale } = useWindowDimensions()
+  const style = [styles.label, fonts.medium, position === 'beside-icon' && styles.besideIcon, { color }]
+
+  if (Platform.OS === 'android') return <AndroidTabBarLabel title={title} style={style} target={tabLabelTargetSize(fontScale)} />
+
   return (
     <Text
       maxFontSizeMultiplier={tabLabelMaxFontSizeMultiplier}
       numberOfLines={1}
       adjustsFontSizeToFit
       minimumFontScale={tabLabelMinimumFontScale(fontScale)}
-      style={[styles.label, { color }]}
+      style={style}
     >
       {title}
     </Text>
   )
 }
 
+type AndroidTabBarLabelProps = {
+  title: string
+  style: StyleProp<TextStyle>
+  target: number
+}
+
+// Sizes are set in dp with font scaling off, because the target already includes the capped system scale.
+const AndroidTabBarLabel = ({ title, style, target }: AndroidTabBarLabelProps) => {
+  const [available, setAvailable] = useState<number | null>(null)
+  const [widthAtBase, setWidthAtBase] = useState<number | null>(null)
+  const fontSize = fittedTabLabelSize({ target, available, widthAtBase })
+
+  const onLayout = (event: LayoutChangeEvent) => setAvailable(event.nativeEvent.layout.width)
+  const onMeasure = (event: TextLayoutEvent) => setWidthAtBase(event.nativeEvent.lines[0]?.width ?? null)
+
+  return (
+    <View style={styles.androidBox} onLayout={onLayout} testID="tabBarLabel.box">
+      <Text allowFontScaling={false} numberOfLines={1} style={[style, { fontSize }]}>
+        {title}
+      </Text>
+      {/* Invisible copy at 14 pt with room to spare, only to measure the title's width. */}
+      <View
+        style={styles.measure}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        testID="tabBarLabel.measure"
+      >
+        <Text allowFontScaling={false} numberOfLines={1} style={[style, styles.measureText]} onTextLayout={onMeasure} testID="tabBarLabel.measureText">
+          {title}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
-  label: { fontSize: typography.tabLabel, fontWeight: '500', textAlign: 'center' },
+  label: { fontSize: typography.tabLabel, textAlign: 'center', backgroundColor: 'transparent' },
+  // React Navigation's gap between icon and label when they sit side by side.
+  besideIcon: { marginStart: 5 },
+  androidBox: { alignSelf: 'stretch', alignItems: 'center' },
+  measure: { position: 'absolute', top: 0, start: 0, width: 1000, opacity: 0 },
+  measureText: { fontSize: typography.tabLabel, alignSelf: 'flex-start', marginStart: 0 },
 })

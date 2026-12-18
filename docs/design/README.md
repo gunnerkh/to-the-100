@@ -50,7 +50,7 @@ Bottom tab bar, always visible on top-level screens:
 
 - Check-in is a **button on Home**, not a tab. It opens as a full-screen sheet.
 - Pillar detail, How your score works, Areas to add flows, and the weekly review open as pushed screens with a back button.
-- Badges on tabs: a dot on Family when a buddy has news. No numbers on tabs.
+- Badges on tabs: later, not built yet (RF-110): a dot on Family when a buddy has news. No numbers on tabs.
 - Status bar: on every screen and sheet, the strip behind the status bar is solid, in the screen's background colour (light or dark), with status-bar icons in the matching contrast. Content never draws behind the clock or icons; scrolled content is cut off at the bottom edge of the status bar. No divider, no blur. (MF-22; built on 12 screens in #286, test `statusBarInset.test.tsx`.)
 
 ## 3. Components
@@ -90,7 +90,7 @@ Sliders are not used anywhere (hard to use for older adults and with large text)
 - Body text 17-18 pt; secondary text at least 15 pt; nothing below 13 pt.
 - Tap targets at least 48 x 48 pt, with 8 pt between targets.
 - Support system text size up to 200%: layouts reflow, nothing truncates important information, "Start check-in" stays on Home's first screen.
-- Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt), stay on one line and are never cut; the full label is always read by screen readers and shown in the iOS long-press large-content viewer.
+- Exception: bottom tab labels grow with system text size only up to 1.2x (about 17 pt) and stay on one line. If a label still doesn't fit, it shrinks slightly, never below 14 pt, and is never cut. The full label is always read by screen readers and shown in the iOS long-press large-content viewer.
 - Contrast at least 4.5:1 for text and 3:1 for icons and borders.
 - Never use colour alone: every coloured state has a word or icon.
 - Screen readers: every control labelled; the score reads "To-the-100 score 68 out of 100, 3 higher than last week"; faces read "Very low", "Low", "Okay", "Happy", "Very happy" (glossary G28-G32; never "Good" or "Great", which are level words), followed by "1 of 5" to "5 of 5".
