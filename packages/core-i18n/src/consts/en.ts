@@ -1097,6 +1097,8 @@ export const en = {
       text: "If you're in danger now, call {number}.",
       button: 'Call {number}',
       police: 'Call {number} (police)',
+      // RF-55 follow-up (18 Dec): the plain label above the police number on a phone that can't call. Signed by Dr. Fatima 18 Dec.
+      policeLabel: 'Police: {number}',
     },
     lines: {
       heading: 'Talk to someone',

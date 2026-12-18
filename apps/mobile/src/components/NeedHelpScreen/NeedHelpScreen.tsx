@@ -114,13 +114,13 @@ const EmergencyBlock = ({ number, canCall, actions, secondEmergency }: Emergency
           {unbreakable(number)}
         </Text>
         <EmergencyCopy number={number} actions={actions} testID="needHelp.emergency.copy" />
-        {/* Without the Call buttons the second number needs its label (Japan: 110, police). */}
+        {/* Without the Call buttons the second number needs a plain label, not the button text (Japan: "Police: 110"). */}
         {secondEmergency ? (
           <AppText
-            accessibilityLabel={t(secondEmergency.labelKey, { number: spokenDigits(secondEmergency.number) })}
+            accessibilityLabel={t(secondEmergency.noCallsLabelKey, { number: spokenDigits(secondEmergency.number) })}
             testID="needHelp.emergency.secondLabel"
           >
-            {t(secondEmergency.labelKey, { number: unbreakable(secondEmergency.number) })}
+            {t(secondEmergency.noCallsLabelKey, { number: unbreakable(secondEmergency.number) })}
           </AppText>
         ) : null}
         {secondEmergency ? (
