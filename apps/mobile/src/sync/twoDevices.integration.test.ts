@@ -17,7 +17,7 @@ import {
   type AuthService,
   type SecureKeyValueStore,
 } from '@tothe100/platform-auth'
-import { createOnboardingRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { createOnboardingRepository, type HealthNumberInput, type SqlDatabase } from '@tothe100/platform-storage'
 import { SyncTransportError } from '@tothe100/platform-sync'
 import { randomUUID } from 'node:crypto'
 // The jest-expo preset replaces the global fetch with a mock; undici is Node's own fetch.
@@ -203,17 +203,35 @@ const serverRows = async (userId: string) => {
   return data
 }
 
+// A confirmed test user with the market the server checks health grants against (C3; the app syncs it read-only).
+const createTestUser = async (email: string): Promise<string> => {
+  const { data, error } = await step('create the test user', admin().auth.admin.createUser({ email, email_confirm: true }))
+  if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code} ${error?.name})`)
+  const settings = await step('set the market', admin().from('user_settings').insert({ user_id: data.user.id, consent_market: 'ww' }))
+  if (settings.error) throw new Error(`Could not set the market (${settings.error.code})`)
+  return data.user.id
+}
+
+// Every server row of one user in a table, live rows and tombstones (service role, so RLS hides none).
+const serverCount = async (table: string, userId: string): Promise<number> => {
+  const { count, error } = await step(`count the server ${table}`, admin().from(table).select('id', { count: 'exact', head: true }).eq('user_id', userId))
+  if (error || count === null) throw new Error(`Could not count the server ${table}`)
+  return count
+}
+
+// Every row of a table on a phone, live rows and tombstones.
+const localCount = async (phone: Phone, table: string): Promise<number> =>
+  (await phone.db.getFirst<{ n: number }>(`SELECT count(*) AS n FROM "${table}"`))?.n ?? 0
+
+// Past sync_pull's settle window, so the next pull returns every row written before this.
+const waitForSettleWindow = () => new Promise((resolve) => setTimeout(resolve, settleWindowMs + 1000))
+
 describeIfStack('sync between two phones on one account (local Supabase)', () => {
   const email = `two-phones-${randomUUID()}@example.test`
   let userId = ''
 
   beforeAll(async () => {
-    const { data, error } = await step('create the test user', admin().auth.admin.createUser({ email, email_confirm: true }))
-    if (error || !data.user) throw new Error(`Could not create the test user (${error?.status} ${error?.code} ${error?.name})`)
-    userId = data.user.id
-    // The market setting the server checks health grants against (C3). The app does not sync it yet (after F8).
-    const settings = await step('set the market', admin().from('user_settings').insert({ user_id: userId, consent_market: 'ww' }))
-    if (settings.error) throw new Error(`Could not set the market (${settings.error.code})`)
+    userId = await createTestUser(email)
   })
 
   afterEach(async () => {
@@ -460,6 +478,254 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
       expect(await phoneA.sync.outbox.size()).toBe(1)
     } finally {
       await step('delete the second user', admin().auth.admin.deleteUser(otherUserId))
+    }
+  })
+
+  // RF-25, Malik's cases (focus-days test plan FD4 and FD-S3a; architecture 5.3.6): Undo is a tombstone and delete wins.
+  it('focus days: a day marked on phone A then undone is gone on phone B, and B\'s old copy brings nothing back', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const week = '2026-12-07'
+    const action = 'sleep.sameBedtime'
+    const options = () => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId })
+
+    await phoneA.sync.focus.saveFocus({ weekStart: week, pillar: 'sleep', action, progressDays: 0, dismissedPillars: [] }, options())
+    const [kept, undone] = await phoneA.sync.focusDays.insertFocusDays(
+      [
+        { weekStart: week, day: '2026-12-08', action, source: 'tap', markedOn: '2026-12-08' },
+        { weekStart: week, day: '2026-12-09', action, source: 'tap', markedOn: '2026-12-09' },
+      ],
+      options(),
+    )
+    if (!kept || !undone) throw new Error('Phone A did not store the two focus days')
+    expect((await syncOk(phoneA)).pushed).toBe(3)
+
+    await syncUntil(phoneB, async () => (await phoneB.sync.focusDays.listFocusDays(week)).length === 2)
+    const bOldCopy = (await phoneB.sync.focusDays.getSyncRecords([undone.id])).get(undone.id)
+    expect(bOldCopy).toMatchObject({ deleted: false, day: '2026-12-09', action, source: 'tap' })
+
+    // Undo on A: the tap row becomes an empty tombstone (architecture 5.3.5).
+    await phoneA.sync.focusDays.tombstoneFocusDays([undone.id], { updatedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+    const { data: onServer, error } = await step(
+      'read the server focus days',
+      // By id: a focus_days tombstone keeps no week either (no natural key).
+      admin().from('focus_days').select('id, week_start, day, action, source, marked_on, deleted').in('id', [kept.id, undone.id]),
+    )
+    if (error) throw new Error('Could not read the server focus days')
+    expect(onServer).toHaveLength(2)
+    expect(onServer).toEqual(
+      expect.arrayContaining([
+        { id: kept.id, week_start: week, day: '2026-12-08', action, source: 'tap', marked_on: '2026-12-08', deleted: false },
+        { id: undone.id, week_start: null, day: null, action: null, source: null, marked_on: null, deleted: true },
+      ]),
+    )
+
+    await syncUntil(phoneB, async () => (await phoneB.sync.focusDays.listFocusDays(week)).length === 1)
+    expect(await phoneB.sync.focusDays.listFocusDays(week)).toMatchObject([{ id: kept.id, day: '2026-12-08' }])
+    expect((await phoneB.sync.focusDays.getSyncRecords([undone.id])).get(undone.id)).toMatchObject({ deleted: true, weekStart: null, day: null, action: null, source: null })
+
+    // FD-S3a: B pushes its old live copy (an older build replaying it): delete wins, the day does not come back.
+    if (!bOldCopy) throw new Error('Phone B had no copy of the undone day')
+    await phoneB.sync.outbox.enqueue('focus_days', { ...bOldCopy, updatedAt: new Date().toISOString() }, 'update')
+    await syncOk(phoneB)
+    const { data: after } = await step('read the undone focus day', admin().from('focus_days').select('deleted, day').eq('id', undone.id))
+    expect(after).toEqual([{ deleted: true, day: null }])
+    expect(await phoneB.sync.focusDays.listFocusDays(week)).toMatchObject([{ id: kept.id }])
+    await syncOk(phoneA)
+    expect(await phoneA.sync.focusDays.listFocusDays(week)).toMatchObject([{ id: kept.id }])
+  })
+
+  // RF-25 (architecture 5.3.7): readings are stored as entered, in the person's unit; nothing converts them on the way.
+  it('health numbers: readings entered on phone A reach phone B with their type and unit intact, then the delete', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    const options = () => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId })
+
+    const pressure = await phoneA.sync.healthNumbers.insertReading(
+      { numberType: 'blood_pressure', value: 128, valueSecondary: 82, unit: 'mmHg', measuredOn: '2026-12-10', inTargetRange: 'yes', source: 'manual' },
+      options(),
+    )
+    const hba1c = await phoneA.sync.healthNumbers.insertReading(
+      { numberType: 'hba1c', value: 48, valueSecondary: null, unit: 'mmol/mol', measuredOn: '2026-12-01', inTargetRange: 'not_sure', source: 'lab_photo' },
+      options(),
+    )
+    const ldl = await phoneA.sync.healthNumbers.insertReading(
+      { numberType: 'ldl_cholesterol', value: 3.4, valueSecondary: null, unit: 'mmol/L', measuredOn: '2026-12-01', inTargetRange: 'no', source: 'lab_photo' },
+      options(),
+    )
+    const glucose = await phoneA.sync.healthNumbers.insertReading(
+      { numberType: 'fasting_glucose', value: 99, valueSecondary: null, unit: 'mg/dL', measuredOn: '2026-12-02', inTargetRange: 'yes', source: 'manual' },
+      options(),
+    )
+    expect((await syncOk(phoneA)).pushed).toBe(4)
+
+    const { data: onServer, error } = await step(
+      'read the server health numbers',
+      admin().from('health_numbers').select('id, number_type, value, value_secondary, unit, measured_on, in_target_range, source, deleted').eq('user_id', userId),
+    )
+    if (error) throw new Error('Could not read the server health numbers')
+    expect(onServer).toEqual(
+      expect.arrayContaining([
+        { id: pressure.id, number_type: 'blood_pressure', value: 128, value_secondary: 82, unit: 'mmHg', measured_on: '2026-12-10', in_target_range: 'yes', source: 'manual', deleted: false },
+        { id: hba1c.id, number_type: 'hba1c', value: 48, value_secondary: null, unit: 'mmol/mol', measured_on: '2026-12-01', in_target_range: 'not_sure', source: 'lab_photo', deleted: false },
+        { id: ldl.id, number_type: 'ldl_cholesterol', value: 3.4, value_secondary: null, unit: 'mmol/L', measured_on: '2026-12-01', in_target_range: 'no', source: 'lab_photo', deleted: false },
+        { id: glucose.id, number_type: 'fasting_glucose', value: 99, value_secondary: null, unit: 'mg/dL', measured_on: '2026-12-02', in_target_range: 'yes', source: 'manual', deleted: false },
+      ]),
+    )
+
+    const ids = [pressure.id, hba1c.id, ldl.id, glucose.id]
+    await syncUntil(phoneB, async () => (await phoneB.sync.healthNumbers.getSyncRecords(ids)).size === 4)
+    const pulled = await phoneB.sync.healthNumbers.listReadings()
+    // Everything the person entered; the times are compared below.
+    const entered = (reading: HealthNumberInput & { id: string }) => ({
+      id: reading.id,
+      numberType: reading.numberType,
+      value: reading.value,
+      valueSecondary: reading.valueSecondary,
+      unit: reading.unit,
+      measuredOn: reading.measuredOn,
+      inTargetRange: reading.inTargetRange,
+      source: reading.source,
+    })
+    expect(pulled.filter((reading) => ids.includes(reading.id)).map(entered)).toEqual(
+      expect.arrayContaining([pressure, hba1c, ldl, glucose].map(entered)),
+    )
+    // Same moment of saving on both phones (the server writes "+00:00").
+    const bPressure = pulled.find((reading) => reading.id === pressure.id)
+    expect(new Date(bPressure?.savedAt ?? '').toISOString()).toBe(new Date(pressure.savedAt ?? '').toISOString())
+
+    await phoneA.sync.healthNumbers.deleteReading(pressure.id, { updatedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+    await syncUntil(phoneB, async () => (await phoneB.sync.healthNumbers.getSyncRecords([pressure.id])).get(pressure.id)?.deleted === true)
+    // No natural key, so the date is content too: the tombstone keeps none of it (architecture 5.3.5).
+    expect((await phoneB.sync.healthNumbers.getSyncRecords([pressure.id])).get(pressure.id)).toMatchObject({
+      deleted: true,
+      numberType: null,
+      value: null,
+      valueSecondary: null,
+      unit: null,
+      measuredOn: null,
+    })
+    expect((await phoneB.sync.healthNumbers.listReadings('blood_pressure')).map((reading) => reading.id)).not.toContain(pressure.id)
+  })
+
+  // RF-25 (architecture 6.3, "Pull first"): an untouched onboarding copy never overwrites the account's row.
+  it('tobacco: phone A\'s onboarding answer and quit plan reach phone B, whose own onboarding copy gives way', async () => {
+    const phoneA = await openPhone('A', email)
+    const phoneB = await openPhone('B', email)
+    expect(await serverCount('tobacco', userId)).toBe(0)
+    const options = (phone: Phone) => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phone.sync.deviceId })
+    const answer = { quitDate: null, smokingAtHome: false, answeredOn: '2026-12-01', stoppedAgo: null } as const
+
+    // A: the copy is held (not queued) until A's first complete pull of `tobacco` finds no server row, then goes up.
+    expect(await phoneA.sync.tobacco.saveOnboardingCopy({ ...answer, status: 'current', products: ['cigarettes'] }, options(phoneA))).toBe(true)
+    expect(await phoneA.sync.outbox.size()).toBe(0)
+    await syncOk(phoneA)
+    expect(await phoneA.sync.outbox.size()).toBe(1)
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+
+    // A starts a quit plan: a real write, last write wins.
+    await phoneA.sync.tobacco.save({ ...answer, status: 'quitting', quitDate: '2026-12-20', products: ['cigarettes'] }, options(phoneA))
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+    const rowId = (await phoneA.sync.tobacco.load())?.id
+    const serverTobacco = async () => {
+      const { data, error } = await step('read the server tobacco', admin().from('tobacco').select('id, status, quit_date, products, deleted').eq('user_id', userId).eq('deleted', false))
+      if (error) throw new Error('Could not read the server tobacco row')
+      return data
+    }
+    const plan = { id: rowId, status: 'quitting', quit_date: '2026-12-20', products: ['cigarettes'], deleted: false }
+    expect(await serverTobacco()).toEqual([plan])
+
+    // B has its own, different onboarding answer. Its first pull after the copy must find A's row, so B waits until the
+    // row is past the settle window (sync_pull holds back younger rows).
+    expect(await phoneB.sync.tobacco.saveOnboardingCopy({ ...answer, status: 'current', products: ['vape'] }, options(phoneB))).toBe(true)
+    await waitForSettleWindow()
+    await syncUntil(phoneB, async () => (await phoneB.sync.tobacco.load())?.status === 'quitting')
+    expect(await phoneB.sync.tobacco.load()).toMatchObject({ id: rowId, status: 'quitting', quitDate: '2026-12-20', products: ['cigarettes'], smokingAtHome: false })
+    // The copy and its mark are gone, nothing of it is queued, and the next pass leaves the plan as it is.
+    expect(await localCount(phoneB, 'tobacco')).toBe(1)
+    expect(await phoneB.sync.outbox.size()).toBe(0)
+    await syncOk(phoneB)
+    expect(await serverTobacco()).toEqual([plan])
+
+    // A finishes the plan ("Yes"): B follows.
+    await phoneA.sync.tobacco.save({ ...answer, status: 'former', quitDate: '2026-12-20', products: ['cigarettes'], answeredOn: '2026-12-21' }, options(phoneA))
+    expect((await syncOk(phoneA)).pushed).toBe(1)
+    await syncUntil(phoneB, async () => (await phoneB.sync.tobacco.load())?.status === 'former')
+    expect(await phoneB.sync.tobacco.load()).toMatchObject({ id: rowId, status: 'former', quitDate: '2026-12-20', answeredOn: '2026-12-21' })
+  })
+
+  // RF-25, F14 (F15 test plan DH8; architecture F15 5.3, E4): "Delete my health information" on phone A. Its own account,
+  // so the erase (and the epoch it raises) does not reach the other tests' data.
+  it('F14 erase on phone A: phone B\'s health data and tombstones are gone after its pull, and its queued edit never arrives', async () => {
+    const eraseEmail = `two-phones-erase-${randomUUID()}@example.test`
+    const eraseUserId = await createTestUser(eraseEmail)
+    try {
+      const phoneA = await openPhone('A', eraseEmail)
+      const phoneB = await openPhone('B', eraseEmail)
+      const options = () => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phoneA.sync.deviceId })
+
+      await phoneA.checkIns.saveAnswers('2026-12-02', { mood: 3, drinks: 1 })
+      await phoneA.checkIns.saveAnswers('2026-12-03', { mood: 2 })
+      const reading = await phoneA.sync.healthNumbers.insertReading(
+        { numberType: 'hba1c', value: 5.9, valueSecondary: null, unit: 'percent', measuredOn: '2026-12-01', inTargetRange: 'yes', source: 'manual' },
+        options(),
+      )
+      await phoneA.sync.tobacco.save({ status: 'current', quitDate: null, products: ['cigarettes'], smokingAtHome: null, answeredOn: '2026-12-01', stoppedAgo: null }, options())
+      await phoneA.sync.focus.saveFocus({ weekStart: '2026-11-30', pillar: 'sleep', action: 'sleep.sameBedtime', progressDays: 0, dismissedPillars: [] }, options())
+      await phoneA.sync.focusDays.insertFocusDays([{ weekStart: '2026-11-30', day: '2026-12-01', action: 'sleep.sameBedtime', source: 'tap', markedOn: '2026-12-01' }], options())
+      expect((await syncOk(phoneA)).pushed).toBe(6)
+      // A tombstone before the erase: the check-in of 3 Dec, deleted on A.
+      const deletedId = (await phoneA.sync.checkIns.loadDay('2026-12-03'))?.id ?? ''
+      await phoneA.sync.checkIns.deleteDay('2026-12-03', { updatedAt: new Date().toISOString(), deviceId: phoneA.sync.deviceId })
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+
+      await syncUntil(
+        phoneB,
+        async () =>
+          (await phoneB.sync.checkIns.loadDay('2026-12-02')) !== null &&
+          (await phoneB.sync.checkIns.getSyncRecords([deletedId])).get(deletedId)?.deleted === true &&
+          (await phoneB.sync.healthNumbers.getSyncRecords([reading.id])).size === 1 &&
+          (await phoneB.sync.tobacco.load()) !== null &&
+          (await phoneB.sync.focusDays.listFocusDays('2026-11-30')).length === 1,
+      )
+      // B, not synced yet: a change made before it hears of the erase.
+      await phoneB.checkIns.saveAnswers('2026-12-04', { mood: 5 })
+      expect(await phoneB.sync.outbox.size()).toBe(1)
+      const consentsBefore = await serverCount('consents', eraseUserId)
+
+      expect(await step('A: delete my health information', phoneA.sync.deleteHealthData())).toMatchObject({ status: 'erased', server: 'erased' })
+      // The server keeps no row of the health tables, tombstones included; the consent history stays.
+      for (const table of ['checkins', 'health_numbers', 'tobacco', 'focus', 'focus_days']) {
+        expect({ table, rows: await serverCount(table, eraseUserId) }).toEqual({ table, rows: 0 })
+      }
+      expect(await serverCount('consents', eraseUserId)).toBe(consentsBefore)
+      const { healthEpoch } = await (await phoneA.sync.healthEraseDeps()).local.getState()
+      expect(healthEpoch).toBeGreaterThan(0)
+
+      // B's next pass is refused with health_erased; B erases its own copy, takes the epoch and syncs again.
+      await syncOk(phoneB)
+      for (const table of ['checkins', 'health_numbers', 'tobacco', 'focus', 'focus_days']) {
+        expect({ table, rows: await localCount(phoneB, table) }).toEqual({ table, rows: 0 })
+      }
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+      expect(await (await phoneB.sync.healthEraseDeps()).local.getState()).toMatchObject({ healthEpoch, serverErasePending: false })
+      expect(await serverCount('checkins', eraseUserId)).toBe(0)
+
+      // After the settle window nothing comes back down to either phone.
+      await waitForSettleWindow()
+      await syncOk(phoneB)
+      await syncOk(phoneA)
+      for (const phone of [phoneA, phoneB]) {
+        expect({ phone: phone.name, checkins: await localCount(phone, 'checkins'), readings: await localCount(phone, 'health_numbers') }).toEqual({
+          phone: phone.name,
+          checkins: 0,
+          readings: 0,
+        })
+      }
+    } finally {
+      await step('delete the erase test user', admin().auth.admin.deleteUser(eraseUserId))
     }
   })
 })
