@@ -8,7 +8,7 @@
 #   3.1 fallback with "You chose another country, so this page shows general help." and the two links ("Change
 #   country", "Use my phone's region") under the directory button without scrolling; only one "Change country".
 #   The automatic sheet (need-help.md 4.3, AutoHelpSheet.tsx) opens only on typed or spoken self-harm words in Snap
-#   or onboarding "Something else", so this flow doesn't open it: (b) there is SH-W6 in docs/qa/self-harm-sheet-test-plan.md.
+#   or onboarding "Something else", so this flow doesn't open it; that part of (b) is SH-W6 in docs/qa/self-harm-sheet-test-plan.md.
 # T14 (c): "Use my phone's region" goes back to the region (Germany: the 3.1 fallback WITHOUT the line) at once and on
 #   the next open, and forgets the saved country, so the flow ends with nothing saved.
 # T14 (d) failed or unknown saved value and (e) late read and cold start can't be driven from Maestro: they are unit

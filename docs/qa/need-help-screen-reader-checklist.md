@@ -49,7 +49,7 @@
 | B11 | Android: the hold uses `no-hide-descendants` on the screen root | After the hold, every element is reachable by swiping (nothing stays hidden). Check the Call button and the last link specifically |
 | B12 | iOS: the hold uses `accessibilityElementsHidden` | After the hold, the rotor (Headings) lists the title and the section headings |
 
-## C. Automatic sheet (self-harm sheet, once built)
+## C. Automatic sheet (self-harm sheet)
 
 | # | Step | Expected |
 |---|---|---|
