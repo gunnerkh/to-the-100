@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, findNodeHandle, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, findNodeHandle, ScrollView, StyleSheet, View, type TextInstance, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { addDays } from '../../checkInAnswers'
 import { alcoholCaution, focusIdeaById, pillarLabelKeys, radius, spacing, typography, type FocusIdea } from '../../consts'
@@ -25,12 +25,15 @@ const progressBarHeight = 8
 // S11: the skeleton alone for the first second, then "Loading…" under it.
 const loadingTextDelayMs = 1000
 
-type FocusTarget = RefObject<ViewInstance | null>
+type FocusTarget = RefObject<Parameters<typeof findNodeHandle>[0]>
 // What to say after a Done or Undo, and where screen-reader focus goes then (5.1).
 type Announcement = { kind: 'counted' | 'undone'; focusTo: FocusTarget }
 
-const focusOn = (ref: FocusTarget) => {
-  const node = ref.current ? findNodeHandle(ref.current) : null
+const nodeOf = (ref: FocusTarget) => (ref.current ? findNodeHandle(ref.current) : null)
+
+// 5.1, 5.2: when the control focus should go to is not on the screen, focus goes to the progress line (E).
+const focusOn = (ref: FocusTarget, fallback: FocusTarget) => {
+  const node = nodeOf(ref) ?? nodeOf(fallback)
   if (node) AccessibilityInfo.setAccessibilityFocus(node)
 }
 
@@ -51,6 +54,7 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const doneYesterdayRef = useRef<ViewInstance>(null)
   const countedYesterdayRef = useRef<ViewInstance>(null)
   const saveErrorRef = useRef<ViewInstance>(null)
+  const progressRef = useRef<TextInstance>(null)
   const hasConsent = canCalculateScore(healthConsent)
   const language = i18n.language
   // Dates and numbers in the person's region ("Sunday 6 December" in en-GB), as area detail.
@@ -71,30 +75,35 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
   const progress = focus.kind === 'active' && week && view ? progressLineFor(t, view.done, week, clock.today) : null
 
   // 5.1, 5.2: the only spoken feedback after a tap, with the line after the change. Focus then moves to what took the
-  // tapped control's place: "Counted for today" after Done today, "Done today" after its Undo (5.1); yesterday the
-  // same way (the spec is silent there).
+  // tapped control's place: "Counted for today" after Done today, "Done today" after its Undo (5.1), and the same for
+  // yesterday (5.2). Focus moves a frame after the announcement, so VoiceOver doesn't cut it off (as the check-in).
   useEffect(() => {
     const next = announcement.current
-    if (!next || !progress) return
+    if (!next || !progress) return undefined
     const key = next.kind === 'counted' ? 'focusDetail.announceCounted' : 'focusDetail.announceUndone'
     announcement.current = null
     AccessibilityInfo.announceForAccessibility(t(key, { progress }))
-    focusOn(next.focusTo)
+    const frame = requestAnimationFrame(() => focusOn(next.focusTo, progressRef))
+    return () => cancelAnimationFrame(frame)
   }, [progress, view, t])
 
   // S13: the save error line is announced and takes focus.
   useEffect(() => {
-    if (saveErrors > 0) focusOn(saveErrorRef)
+    if (saveErrors === 0) return undefined
+    const frame = requestAnimationFrame(() => focusOn(saveErrorRef, progressRef))
+    return () => cancelAnimationFrame(frame)
   }, [saveErrors])
 
   if (!hasConsent) return null
 
   const write = async (action: () => Promise<void>, next: Announcement) => {
+    // Set before the write, so the announcement is there whenever the new state renders.
+    announcement.current = next
     try {
       await action()
       setSaveErrors(0)
-      announcement.current = next
     } catch {
+      announcement.current = null
       setSaveErrors((count) => count + 1)
       AccessibilityInfo.announceForAccessibility(t('focusDetail.saveError'))
     }
@@ -243,9 +252,9 @@ export const FocusDetailScreen = ({ onBack, onChange, onChoose, onClose }: Focus
           <View style={[styles.fill, { backgroundColor: themeColors.accent, width: `${fill * 100}%` }]} />
         </View>
       )}
-      <AppText testID="focus.detail.progress">{isStartsTomorrow ? t('home.focus.startsTomorrow') : progress}</AppText>
+      <AppText ref={progressRef} testID="focus.detail.progress">{isStartsTomorrow ? t('home.focus.startsTomorrow') : progress}</AppText>
       {saveErrors > 0 ? (
-        <View ref={saveErrorRef} accessible accessibilityLiveRegion="polite" testID="focus.detail.state.saveError">
+        <View ref={saveErrorRef} accessible testID="focus.detail.state.saveError">
           <AppText>{t('focusDetail.saveError')}</AppText>
         </View>
       ) : null}
@@ -297,7 +306,7 @@ const LoadingSkeleton = () => {
   )
 }
 
-type CountedLineProps = { text: string; testID: string; ref?: FocusTarget }
+type CountedLineProps = { text: string; testID: string; ref?: RefObject<ViewInstance | null> }
 
 // The tick is decorative: the words carry the meaning (no colour-only state). One element for a screen reader, so
 // focus can land on it after "Done today" (5.1).
