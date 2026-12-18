@@ -223,7 +223,10 @@ const serverCount = async (table: string, userId: string): Promise<number> => {
 const localCount = async (phone: Phone, table: string): Promise<number> =>
   (await phone.db.getFirst<{ n: number }>(`SELECT count(*) AS n FROM "${table}"`))?.n ?? 0
 
-// Past sync_pull's settle window, so the next pull returns every row written before this.
+// Past sync_pull's settle window, so the next pull returns every row written before this. RF-111: a first pull that
+// runs inside the window comes back "complete" without the young rows, so a held onboarding copy (tobacco, profile) is
+// settled as if the account had none and overwrites the account's row. The tobacco case waits here, which hides that
+// bug until RF-111 is fixed; then the wait can go and the case should still pass.
 const waitForSettleWindow = () => new Promise((resolve) => setTimeout(resolve, settleWindowMs + 1000))
 
 describeIfStack('sync between two phones on one account (local Supabase)', () => {
@@ -611,49 +614,56 @@ describeIfStack('sync between two phones on one account (local Supabase)', () =>
   })
 
   // RF-25 (architecture 6.3, "Pull first"): an untouched onboarding copy never overwrites the account's row.
+  // Its own account, so "no tobacco row yet" does not depend on the order of the tests.
   it('tobacco: phone A\'s onboarding answer and quit plan reach phone B, whose own onboarding copy gives way', async () => {
-    const phoneA = await openPhone('A', email)
-    const phoneB = await openPhone('B', email)
-    expect(await serverCount('tobacco', userId)).toBe(0)
-    const options = (phone: Phone) => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phone.sync.deviceId })
-    const answer = { quitDate: null, smokingAtHome: false, answeredOn: '2026-12-01', stoppedAgo: null } as const
+    const tobaccoEmail = `two-phones-tobacco-${randomUUID()}@example.test`
+    const tobaccoUserId = await createTestUser(tobaccoEmail)
+    try {
+      const phoneA = await openPhone('A', tobaccoEmail)
+      const phoneB = await openPhone('B', tobaccoEmail)
+      expect(await serverCount('tobacco', tobaccoUserId)).toBe(0)
+      const options = (phone: Phone) => ({ updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: phone.sync.deviceId })
+      const answer = { quitDate: null, smokingAtHome: false, answeredOn: '2026-12-01', stoppedAgo: null } as const
 
-    // A: the copy is held (not queued) until A's first complete pull of `tobacco` finds no server row, then goes up.
-    expect(await phoneA.sync.tobacco.saveOnboardingCopy({ ...answer, status: 'current', products: ['cigarettes'] }, options(phoneA))).toBe(true)
-    expect(await phoneA.sync.outbox.size()).toBe(0)
-    await syncOk(phoneA)
-    expect(await phoneA.sync.outbox.size()).toBe(1)
-    expect((await syncOk(phoneA)).pushed).toBe(1)
+      // A: the copy is held (not queued) until A's first complete pull of `tobacco` finds no server row, then goes up.
+      expect(await phoneA.sync.tobacco.saveOnboardingCopy({ ...answer, status: 'current', products: ['cigarettes'] }, options(phoneA))).toBe(true)
+      expect(await phoneA.sync.outbox.size()).toBe(0)
+      await syncOk(phoneA)
+      expect(await phoneA.sync.outbox.size()).toBe(1)
+      expect((await syncOk(phoneA)).pushed).toBe(1)
 
-    // A starts a quit plan: a real write, last write wins.
-    await phoneA.sync.tobacco.save({ ...answer, status: 'quitting', quitDate: '2026-12-20', products: ['cigarettes'] }, options(phoneA))
-    expect((await syncOk(phoneA)).pushed).toBe(1)
-    const rowId = (await phoneA.sync.tobacco.load())?.id
-    const serverTobacco = async () => {
-      const { data, error } = await step('read the server tobacco', admin().from('tobacco').select('id, status, quit_date, products, deleted').eq('user_id', userId).eq('deleted', false))
-      if (error) throw new Error('Could not read the server tobacco row')
-      return data
+      // A starts a quit plan: a real write, last write wins.
+      await phoneA.sync.tobacco.save({ ...answer, status: 'quitting', quitDate: '2026-12-20', products: ['cigarettes'] }, options(phoneA))
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+      const rowId = (await phoneA.sync.tobacco.load())?.id
+      const serverTobacco = async () => {
+        const { data, error } = await step('read the server tobacco', admin().from('tobacco').select('id, status, quit_date, products, deleted').eq('user_id', tobaccoUserId).eq('deleted', false))
+        if (error) throw new Error('Could not read the server tobacco row')
+        return data
+      }
+      const plan = { id: rowId, status: 'quitting', quit_date: '2026-12-20', products: ['cigarettes'], deleted: false }
+      expect(await serverTobacco()).toEqual([plan])
+
+      // B has its own, different onboarding answer. Its first pull after the copy must find A's row, so B waits until the
+      // row is past the settle window (sync_pull holds back younger rows).
+      expect(await phoneB.sync.tobacco.saveOnboardingCopy({ ...answer, status: 'current', products: ['vape'] }, options(phoneB))).toBe(true)
+      await waitForSettleWindow()
+      await syncUntil(phoneB, async () => (await phoneB.sync.tobacco.load())?.status === 'quitting')
+      expect(await phoneB.sync.tobacco.load()).toMatchObject({ id: rowId, status: 'quitting', quitDate: '2026-12-20', products: ['cigarettes'], smokingAtHome: false })
+      // The copy and its mark are gone, nothing of it is queued, and the next pass leaves the plan as it is.
+      expect(await localCount(phoneB, 'tobacco')).toBe(1)
+      expect(await phoneB.sync.outbox.size()).toBe(0)
+      await syncOk(phoneB)
+      expect(await serverTobacco()).toEqual([plan])
+
+      // A finishes the plan ("Yes"): B follows.
+      await phoneA.sync.tobacco.save({ ...answer, status: 'former', quitDate: '2026-12-20', products: ['cigarettes'], answeredOn: '2026-12-21' }, options(phoneA))
+      expect((await syncOk(phoneA)).pushed).toBe(1)
+      await syncUntil(phoneB, async () => (await phoneB.sync.tobacco.load())?.status === 'former')
+      expect(await phoneB.sync.tobacco.load()).toMatchObject({ id: rowId, status: 'former', quitDate: '2026-12-20', answeredOn: '2026-12-21' })
+    } finally {
+      await step('delete the tobacco test user', admin().auth.admin.deleteUser(tobaccoUserId))
     }
-    const plan = { id: rowId, status: 'quitting', quit_date: '2026-12-20', products: ['cigarettes'], deleted: false }
-    expect(await serverTobacco()).toEqual([plan])
-
-    // B has its own, different onboarding answer. Its first pull after the copy must find A's row, so B waits until the
-    // row is past the settle window (sync_pull holds back younger rows).
-    expect(await phoneB.sync.tobacco.saveOnboardingCopy({ ...answer, status: 'current', products: ['vape'] }, options(phoneB))).toBe(true)
-    await waitForSettleWindow()
-    await syncUntil(phoneB, async () => (await phoneB.sync.tobacco.load())?.status === 'quitting')
-    expect(await phoneB.sync.tobacco.load()).toMatchObject({ id: rowId, status: 'quitting', quitDate: '2026-12-20', products: ['cigarettes'], smokingAtHome: false })
-    // The copy and its mark are gone, nothing of it is queued, and the next pass leaves the plan as it is.
-    expect(await localCount(phoneB, 'tobacco')).toBe(1)
-    expect(await phoneB.sync.outbox.size()).toBe(0)
-    await syncOk(phoneB)
-    expect(await serverTobacco()).toEqual([plan])
-
-    // A finishes the plan ("Yes"): B follows.
-    await phoneA.sync.tobacco.save({ ...answer, status: 'former', quitDate: '2026-12-20', products: ['cigarettes'], answeredOn: '2026-12-21' }, options(phoneA))
-    expect((await syncOk(phoneA)).pushed).toBe(1)
-    await syncUntil(phoneB, async () => (await phoneB.sync.tobacco.load())?.status === 'former')
-    expect(await phoneB.sync.tobacco.load()).toMatchObject({ id: rowId, status: 'former', quitDate: '2026-12-20', answeredOn: '2026-12-21' })
   })
 
   // RF-25, F14 (F15 test plan DH8; architecture F15 5.3, E4): "Delete my health information" on phone A. Its own account,
