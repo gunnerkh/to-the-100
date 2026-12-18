@@ -284,7 +284,9 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       }
       if (!page.hasMore) {
         if (page.heldBack === true) totals.heldBack.push(table)
-        if (seenIds) await reconcile(table, seenIds, totals)
+        // RF-111: a full pull that held rows back has not seen the whole table, so rows it did not return may be young,
+        // not purged. The full-pull state stays; a later pass goes on from the cursor and reconciles then.
+        if (seenIds && page.heldBack !== true) await reconcile(table, seenIds, totals)
         return undefined
       }
       if (!moved) {

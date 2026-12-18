@@ -48,6 +48,36 @@ describe('createSyncScheduler', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
+  it('settleHeld (RF-111): one pass after the settle window plus a margin', async () => {
+    const { run, scheduler } = setUp()
+    scheduler.request('settleHeld')
+    jest.advanceTimersByTime(11_900)
+    expect(run).not.toHaveBeenCalled()
+    jest.advanceTimersByTime(200)
+    await scheduler.settled()
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('settleHeld keeps a pass that is due sooner, and brings a later one forward', async () => {
+    const run = jest.fn<Promise<SyncRunResult>, []>().mockResolvedValue(complete)
+    const { scheduler } = setUp({ run, saveDebounceMs: 2000, retryBaseDelayMs: 60_000, retryMaxDelayMs: 60_000 })
+    scheduler.request('recordSaved')
+    scheduler.request('settleHeld')
+    jest.advanceTimersByTime(2100)
+    await scheduler.settled()
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(jest.getTimerCount()).toBe(0)
+
+    // A failed pass waits a minute; settleHeld does not wait that long.
+    run.mockResolvedValueOnce(failed(new Error('offline')))
+    scheduler.request('foreground')
+    await scheduler.settled()
+    scheduler.request('settleHeld')
+    jest.advanceTimersByTime(12_100)
+    await scheduler.settled()
+    expect(run).toHaveBeenCalledTimes(3)
+  })
+
   it('does nothing without sign-in or health-data consent', async () => {
     const { run, scheduler } = setUp({ canSync: jest.fn(async () => false) })
     scheduler.request('appStart')

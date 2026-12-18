@@ -816,6 +816,15 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     const profileOutcome = profileSettle.status === 'fulfilled' ? profileSettle.value : 'none'
     if (profileOutcome === 'merged') listeners.get('profile')?.forEach((listener) => listener())
     if (tobaccoOutcome === 'queued' || profileOutcome === 'queued' || profileOutcome === 'merged') scheduler.request('recordSaved')
+    // RF-111 (Hirao, #401): a skipped settle needs a pass after the settle window. Nothing else may come for the whole
+    // session, and a real write on a held copy is queued as an insert (architecture 6.3 rule 6) that would land on the
+    // row the pull held back. One pass is asked for while a skipped table still has its held copy.
+    const stillHeld = await Promise.all(
+      heldOnboardingCopies
+        .filter(({ table }) => heldBack.includes(table) && (table !== 'profile' || pullTables.includes('profile')))
+        .map(async ({ key }) => (await state.get(key)) !== null),
+    )
+    if (stillHeld.includes(true)) scheduler.request('settleHeld')
     const failed = [tobaccoSettle, profileSettle].find((settle) => settle.status === 'rejected')
     if (failed?.status === 'rejected') throw failed.reason
   }

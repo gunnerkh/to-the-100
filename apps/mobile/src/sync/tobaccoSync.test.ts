@@ -367,6 +367,47 @@ describe('pull before copying (Hirao, #167 review)', () => {
     expect(server.row()).toMatchObject({ id: serverPlan.id, status: 'quitting', products: ['vape', 'cigarettes'] })
   })
 
+  it('(a3) RF-111 (Hirao, #401): a skipped settle asks for one pass after the settle window, which settles the copy', async () => {
+    jest.useFakeTimers()
+    try {
+      const server = tobaccoServer(serverPlan)
+      server.control.young = true
+      const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      const store = quitPlanStoreOf(sync)
+      await store.saveOnboardingCopy(smoker)
+
+      // Nothing else asks for a pass (no app start, foreground or save): only the skipped settle does.
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['tobacco'] })
+      expect(await copyPendingId()).toEqual(expect.any(String))
+      expect(jest.getTimerCount()).toBe(1)
+
+      // The row is past the window by the time the pass runs: the plan comes down, the copy gives way, nothing is sent.
+      server.control.young = false
+      await jest.advanceTimersByTimeAsync(12_000)
+      await sync.scheduler.settled()
+      expect(await copyPendingId()).toBeNull()
+      expect(await store.load()).toMatchObject({ id: serverPlan.id, status: 'quitting' })
+      expect(server.tobaccoPushes).toEqual([])
+      // Settled, so no further pass is asked for.
+      expect(jest.getTimerCount()).toBe(0)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('(a4) RF-111: no pass is asked for when the held-back table has no held copy', async () => {
+    jest.useFakeTimers()
+    try {
+      const server = tobaccoServer(serverPlan)
+      server.control.young = true
+      const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })
+      expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['tobacco'] })
+      expect(jest.getTimerCount()).toBe(0)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('(b) no server row: B keeps its copy and sends it after the first pull', async () => {
     const server = tobaccoServer()
     const sync = await open({ backend: { auth: fakeAuth(), rpc: server.rpc } })

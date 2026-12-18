@@ -59,6 +59,8 @@ const createFakeServer = () => {
     expireCursorsBefore: undefined as undefined | string,
     /** Tables whose pages say rows younger than the settle window were left out (RF-111). */
     heldBack: new Set<SyncTable>(),
+    /** Rows younger than the settle window: left out of every pull, which then says heldBack (RF-111). */
+    youngIds: new Set<string>(),
   }
 
   const seed = (table: SyncTable, row: Row) => rowsOf(table).set(row.id, { ...row, updatedAt: stamp() })
@@ -115,7 +117,9 @@ const createFakeServer = () => {
     if (cursor !== null && control.expireCursorsBefore !== undefined && cursor < control.expireCursorsBefore) {
       return { records: [], nextCursor: null, hasMore: false, cursorExpired: true }
     }
+    const young = [...rowsOf(table).keys()].some((id) => control.youngIds.has(id))
     const after = [...rowsOf(table).values()]
+      .filter((row) => !control.youngIds.has(row.id))
       .filter((row) => cursor === null || keyOf(row) > cursor)
       .sort((a, b) => keyOf(a).localeCompare(keyOf(b)))
     const records = after.slice(0, limit)
@@ -124,7 +128,7 @@ const createFakeServer = () => {
       records,
       nextCursor: control.stallCursor ? cursor : last ? keyOf(last) : cursor,
       hasMore: after.length > limit,
-      heldBack: control.heldBack.has(table),
+      heldBack: control.heldBack.has(table) || young,
       cursorExpired: false,
     }
   }
@@ -763,6 +767,31 @@ describe('createSyncClient: expired cursor', () => {
     const resumed = await client.sync()
 
     expect(resumed).toMatchObject({ status: 'complete', reconciled: [{ table: 'checkins', id: 'b' }] })
+    expect(local.rows('checkins').get('b')?.deleted).toBe(true)
+    expect(local.fullPulls.size).toBe(0)
+  })
+
+  it('does not reconcile after a full pull that held rows back (RF-111): the young row stays live, a later pass finishes', async () => {
+    const { server, local, client } = await awayForAMonth()
+    // c changed on the server seconds ago (another phone, or this phone's own push): younger than the settle window.
+    server.seed('checkins', record('c', { drinks: 2 }))
+    server.control.youngIds.add('c')
+
+    const held = await client.sync()
+
+    expect(held).toMatchObject({ status: 'complete', heldBack: ['checkins'], reconciled: [] })
+    expect(local.rows('checkins').get('c')?.deleted).toBe(false)
+    // b is gone on the server but not tombstoned yet: the full pull is not finished, and its state is kept.
+    expect(local.rows('checkins').get('b')?.deleted).toBe(false)
+    expect(local.fullPulls.get('checkins')?.seenIds).toEqual(['a', 'd', 'e', 'f'])
+
+    // Past the window: the pull goes on from the cursor, returns c, and only then reconciles.
+    server.control.youngIds.clear()
+    server.control.expireCursorsBefore = undefined
+    const resumed = await client.sync()
+
+    expect(resumed).toMatchObject({ status: 'complete', heldBack: [], reconciled: [{ table: 'checkins', id: 'b' }] })
+    expect(local.rows('checkins').get('c')).toMatchObject({ deleted: false, drinks: 2 })
     expect(local.rows('checkins').get('b')?.deleted).toBe(true)
     expect(local.fullPulls.size).toBe(0)
   })
