@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Redirect, Tabs } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { Platform } from 'react-native'
-import { OnboardingLoadingView, OnboardingStorageErrorView } from '../../components'
-import { tabs, typography } from '../../consts'
+import { OnboardingLoadingView, OnboardingStorageErrorView, TabBarLabel } from '../../components'
+import { tabs } from '../../consts'
 import { useOnboarding, useThemeColors } from '../../hooks'
 import { resumeStep, stepPaths } from '../../onboardingFlow'
 import { tabAccessibilityLabel } from '../../tabAccessibility'
@@ -25,11 +25,11 @@ const TabLayout = () => {
         tabBarActiveTintColor: themeColors.accent,
         tabBarInactiveTintColor: themeColors.secondaryText,
         tabBarStyle: { backgroundColor: themeColors.background },
-        tabBarLabelStyle: { fontSize: typography.tabLabel },
-        tabBarAllowFontScaling: true,
       }}
     >
       {tabs.map((tab, index) => (
+        // RF-109: our own one-line label, capped at 1.2x. The bar keeps its fixed height. React Navigation still takes
+        // the long-press large-content title from `title`, and the spoken label is set below.
         <Tabs.Screen
           key={tab.name}
           name={tab.name}
@@ -42,6 +42,7 @@ const TabLayout = () => {
               platform: Platform.OS,
             }),
             tabBarButtonTestID: tab.buttonTestID,
+            tabBarLabel: ({ color, children, position }) => <TabBarLabel title={children} color={color} position={position} />,
             // Icons always come with a text label, so the tab never relies on the icon alone.
             // React Navigation passes the tint colours set above, which are always strings.
             tabBarIcon: ({ color, size }) => (

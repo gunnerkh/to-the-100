@@ -93,6 +93,7 @@ export {
   primaryButtonHeight,
   radius,
   spacing,
+  tabLabelMaxFontSizeMultiplier,
   typography,
 } from './theme'
 export type { ColorScheme } from './theme'
