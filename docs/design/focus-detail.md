@@ -259,7 +259,7 @@ Only the rows marked changed or new differ from today's draft in code. Order ins
 | 15 | `healthNumbers.writeDown` | Write down your latest test results | 1 | — | — | **Held until F7 is built**, as row 13 |
 | 16 | `smokeFree.cravingPlan` | Plan what to do when a craving comes | 1 | 1 | tap | **One-off** (one plan) |
 | 17 | `smokeFree.smokeFreeHome` | Talk with the people you live with about smoking outside | 1 | 1 | tap | **One-off**, unchanged (Dr. Fatima F8). Offered only when the home answer is "someone" |
-| 18 | `smokeFree.tellSomeone` | Tell someone you're staying smoke-free | 1 | 1 | tap | **One-off** |
+| 18 | `smokeFree.tellSomeone` | Tell someone you're staying smoke-free | 1 | 1 | tap | **One-off.** **Proposed drop, pending Dr. Fatima (18 Dec 2026, RF-112):** a social prompt about quitting (vape quit-plan ruling 4 and 7.2, decision 62), seen mostly by vapers and recent quitters; [weekly review 8.2](weekly-review.md#82-smokefreetellsomeone-proposed-drop-18-dec-2026-halimat-pending-dr-fatima-rf-112) |
 
 **One-offs in v1 (the list 8.1 and the content test use):** `smokeFree.smokeFreeHome`, `smokeFree.tellSomeone`, `smokeFree.cravingPlan`, `healthNumbers.bookCheck`, `familyFriends.trySomething`, `purpose.lookForward`. Weekly review 8.1 is changed to match.
 
