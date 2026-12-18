@@ -107,6 +107,8 @@ One ESLint flat config at the repo root (`eslint.config.mjs`); each package runs
 
 Lint is not type-aware yet (no `parserOptions.project`), to keep it fast; `pnpm typecheck` covers types.
 
+**Turbo cache keys (18 Dec 2026, RF-71 follow-up).** Packages are consumed as TypeScript source, so there is no build task to chain on. The root `turbo.json` has a script-less `transit` task with `dependsOn: ["^transit"]`, and `test` and `typecheck` depend on `transit`: each package's cache key then includes the source of every workspace package it depends on, so a change only in, say, `core-i18n` re-runs the tests and typecheck of `apps/mobile` and `apps/e2e`. Transit tasks run no command and are not counted in the task total, and tasks still run in parallel. `lint` is left out on purpose: it is per-file and not type-aware. Files read from outside any dependency (migrations, docs) go in that package's own `turbo.json` `inputs`, which extends the root (#385, #393).
+
 ### 3.2 Features as folders in the app (Version 1; 6 Dec 2026, Hirao; team decision T-RS3, RF-28)
 
 **Decision.** For Version 1, features stay in `apps/mobile`. Each one gets its own folder, `apps/mobile/src/features/<name>/`, and a lint rule stops one feature folder importing another. 5.3.1 decision 4 (feature packages) is amended to match.

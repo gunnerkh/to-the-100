@@ -24,6 +24,66 @@
 
 **Safety:** block and remove a buddy from their row menu.
 
+### Family tab dot (RF-110, 18 Dec 2026, Halimat)
+
+Spec for build, together with the Family tab (F10). Until F10 ships, nothing in the app shows or mentions the dot (no "Coming soon").
+
+**What counts as news.** Only two things, both already in Version 1:
+1. **A cheer you received** (F10 preset cheers: "Well done", "Keep going", "Thinking of you", a heart).
+2. **An invite you sent was accepted**: someone who was "Waiting for Murad" is now a buddy.
+
+Never news, so never a dot: a buddy's shared activity or score changing (daily changes would turn the dot into pressure), a link ended, left, removed or blocked by the other person (that stays silent, see States above), a family-plan membership change, anything from the quit plan (smoking is never shared). An invite you *received* arrives through the link outside the app, so it is not tab news either.
+
+**What sets it.** At least one news item with a server time later than this phone's "Family last seen" time. One dot, never a number, whatever the count. No dot while the Family tab is the screen in front: news that arrives then just appears on the screen with "New".
+
+**What clears it.** Opening the Family tab, by any route: tapping the tab, the "You have a new cheer." notification, or a link from Home's Family card. Seeing the same cheer on Home's Family card does not clear it (one rule: the dot means "something new on Family"). "Family last seen" is set when the Family screen is shown. Items marked "New" keep the word for that visit and lose it on the next one.
+- If the only news came from someone who is then blocked, removed or ends the link, the dot goes quietly.
+- New install or new phone: "Family last seen" starts at the first time the tabs are shown on that phone, so older cheers are never a flood of news.
+
+**Per phone, not synced.** "Family last seen" is a screen marker in this phone's local settings. It is not synced, not health data and not in Export my data. Someone with two phones may see the dot on the second phone after reading the news on the first; opening Family there clears it. That is acceptable for a P2 nicety and avoids a new synced column.
+
+**Where the data comes from.** The phone checks for news when the app comes to the front, after each pull and when a cheer notification arrives. Accepted invites: the owner's `buddies` row changes status on pull (architecture 5.3.2). Received cheers: from the F10 cheers call, which Hirao designs with F10; the dot needs only a server time per cheer and the sender's link id. Offline, the dot keeps its last state.
+
+**Look.**
+- A filled circle, **10 pt** across, with a **2 pt ring in the tab bar's background colour** around it (14 pt overall), so it stays separate from the icon whether the icon is grey or blue.
+- Position: the dot's centre sits on the **top-end corner** of the 24 pt icon (start and end, so it mirrors in right-to-left later). It overlaps the icon, never the label. The icon, the label and the 48 pt touch area do not move.
+- Colour: the `accent` token. Light `#1F5FAD` on `#FFFFFF`, about 6.5:1; dark `#8AB4F8` on `#121212`, about 8.9:1. Both pass 3:1 for non-text marks. Never red, never orange.
+- No animation: it appears and goes without a pulse, bounce or fade, with or without reduced motion.
+- Draw it in the tab's icon component, not with `tabBarBadge` (sized for numbers, at least 18 pt, and has its own text). The dot itself is hidden from screen readers; the label carries the meaning.
+
+**Screen readers.** The words come with the label, never the dot alone.
+- iOS (VoiceOver): the tab's label becomes `tabs.a11y.labelNew`, "Family, new, tab, 3 of 4". VoiceOver adds "button" (and "selected") itself, as today.
+- Android (TalkBack): the label is set to `tabs.a11y.labelNewAndroid`, "Family, new". TalkBack adds "tab" and the position itself, as today.
+- Without news, the labels are exactly as now. The dot's arrival is not announced (no live region): it is heard when the user reaches the tab.
+- On the Family screen, each new item reads "New" first in its row label, matching the visible word.
+
+**Large text (RF-109 label rules unchanged).** The dot is on the icon, and the icon does not grow with text size, so the dot stays 10 pt at every size. The label keeps its rules: up to 1.2x, one line, shrinks to no less than 14 pt, never cut. The iOS long-press large-content viewer shows "Family" as today; the Family screen's "New" words are the large-text way to see what is new. At 200% the dot still never touches the label.
+
+**On the Family screen.** The Family layout did not say where a received cheer shows; this fills that gap and adds nothing else:
+- A received cheer shows on the sender's row, under the activity line: "Sent you a cheer: Keep going", or "Sent you a heart". Only the latest cheer from that buddy in the last 7 days is shown.
+- A newly accepted invite turns "Waiting for Murad" into Murad's buddy row.
+- Each news item carries the word **"New"** (a small neutral tag with the word, not a colour alone) on the visit when it is first seen.
+
+**Strings (English, new; Seima for AZ and JA; nothing here touches health, so no Dr. Fatima check needed):**
+
+| Key | English | Note |
+|---|---|---|
+| `tabs.a11y.labelNew` | {label}, new, tab, {position} of {count} | iOS only; a whole sentence, not a suffix, so AZ and JA can order the words |
+| `tabs.a11y.labelNewAndroid` | {label}, new | Android only |
+| `family.newTag` | New | Visible tag on new items, and read first in the row label |
+| `family.cheer.received` | Sent you a cheer: {cheer} | `{cheer}` is one of the preset cheer words |
+| `family.cheer.receivedHeart` | Sent you a heart | The heart cheer |
+
+**Checks for Malik.**
+1. A cheer received while on Home sets the dot; opening Family clears it; "New" shows once on that visit and not the next.
+2. A sent invite accepted sets the dot on the sender's phone only.
+3. The other person leaving, removing or blocking sets no dot, and clears a dot that only their cheer had set.
+4. Changes in a buddy's shared steps, score or check-in never set the dot.
+5. VoiceOver reads "Family, new, tab, 3 of 4"; TalkBack reads "Family, new" then its own "tab" and position; without news both read as today.
+6. Light and dark: the dot is visible with Family selected and not selected; no red.
+7. Text size at 200% (and Android font scale 2.0): the dot keeps its size and position and never covers the label.
+8. Tapping the cheer notification opens Family with no dot left behind.
+
 ## Quit mode
 
 > **Build spec (2 Dec 2026): [quit-plan.md](quit-plan.md).** It covers the date setup (one screen: Today · Tomorrow · Another day), the plan screen, change and stop, and smokers and vapers (decision 59). Setup steps 2-3, money saved, the recovery timeline and craving help below are **later**, not in that build ([quit plan 14](quit-plan.md#14-later-not-in-this-build)). The sketch below is kept for those. The buddy prompt is **removed for good** (decision 62, 2 Dec 2026): smoking is never shareable. The plan ends quietly at the first anniversary of the quit date (decision 61, [quit plan 6.3](quit-plan.md#63-the-first-anniversary-the-plan-ends-quietly-decision-61)).
