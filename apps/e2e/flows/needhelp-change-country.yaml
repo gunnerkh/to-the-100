@@ -7,12 +7,14 @@
 # T14 (b): "Another country" is saved (ZZ): every open, from Me, from the Mood card and after a restart, shows the
 #   3.1 fallback with "You chose another country, so this page shows general help." and the two links ("Change
 #   country", "Use my phone's region") under the directory button without scrolling; only one "Change country".
-#   The automatic sheet (section 4) is not built yet (TODO in NeedHelpScreen.tsx), so its open is not tested here.
+#   The automatic sheet (need-help.md 4.3, AutoHelpSheet.tsx) opens only on typed or spoken self-harm words in Snap
+#   or onboarding "Something else", so this flow doesn't open it: (b) there is SH-W6 in docs/qa/self-harm-sheet-test-plan.md.
 # T14 (c): "Use my phone's region" goes back to the region (Germany: the 3.1 fallback WITHOUT the line) at once and on
 #   the next open, and forgets the saved country, so the flow ends with nothing saved.
 # T14 (d) failed or unknown saved value and (e) late read and cold start can't be driven from Maestro: they are unit
-# tests in apps/mobile/src/needHelp.test.tsx; the 300 ms screen-reader hold in (e) is not built yet. See
-# docs/qa/e2e.md, "Need help T14".
+# tests in apps/mobile/src/needHelp.test.tsx. The 300 ms screen-reader hold in (e) (useHeldFocus) is unit-tested in
+# apps/mobile/src/needHelpFocus.test.tsx and checked by hand with docs/qa/need-help-screen-reader-checklist.md, part B.
+# See docs/qa/e2e.md, "Need help T14".
 # The saved country stays on the phone between flows (home-keep-state keeps data), so the flow first goes back to
 # "Use my phone's region" in case an earlier run stopped half-way, and always ends there.
 # Japan's crisis lines are all unverified today: release builds show the no-verified-line layout, development

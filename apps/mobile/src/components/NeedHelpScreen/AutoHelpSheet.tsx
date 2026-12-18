@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { AccessibilityInfo, BackHandler, findNodeHandle, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
+import { focusOn, type FocusTarget } from '../../accessibilityFocus'
 import { NeedHelpScreen } from './NeedHelpScreen'
 import type { AutoHelpKind, NeedHelpServices } from './types'
 
 // Anything screen-reader focus can go back to: a text field or a button.
-export type ReturnFocusTarget = Parameters<typeof findNodeHandle>[0]
+export type ReturnFocusTarget = FocusTarget
 
 export type AutoHelpSheetProps = {
   services: NeedHelpServices
@@ -28,10 +29,7 @@ export const AutoHelpSheet = ({ services, isOpen, onBackToLog, kind = 'log', ret
     if (!hasClosed || !returnFocusRef) return undefined
     // The content is un-hidden in this same commit; iOS can drop focus set on a view it still treats as hidden, so
     // focus moves one frame later (RF-88).
-    const frame = requestAnimationFrame(() => {
-      const node = returnFocusRef.current ? findNodeHandle(returnFocusRef.current) : null
-      if (node) AccessibilityInfo.setAccessibilityFocus(node)
-    })
+    const frame = focusOn(returnFocusRef)
     return () => cancelAnimationFrame(frame)
   }, [isOpen, returnFocusRef])
 

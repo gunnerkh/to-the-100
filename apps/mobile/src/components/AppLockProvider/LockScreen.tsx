@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AccessibilityInfo, findNodeHandle, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
+import { AccessibilityInfo, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { focusNow } from '../../accessibilityFocus'
 import { spacing } from '../../consts'
 import { useThemeColors } from '../../hooks'
 import { AppText, PrimaryButton, TextLink } from '../OnboardingParts'
@@ -23,8 +24,7 @@ export const LockScreen = ({ isStillLocked, onUnlock, onNeedHelp }: LockScreenPr
 
   // Screen reader focus starts on the title.
   useEffect(() => {
-    const node = titleRef.current ? findNodeHandle(titleRef.current) : null
-    if (node) AccessibilityInfo.setAccessibilityFocus(node)
+    focusNow(titleRef)
   }, [])
 
   // The "Still locked" line is announced when it appears (no red, no shake, no count).
