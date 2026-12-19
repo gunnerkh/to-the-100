@@ -12,7 +12,7 @@ Scrollable, about two screens. At default text, on a 390 x 844 pt iPhone and a 3
 ### First screen
 1. **Header:** "Good evening, Leyla" and the date. After 3 or more days away: "Welcome back, Leyla". No bell icon.
 2. **Score card:** score ring (number out of 100) + "To-the-100 score" + trend line + "How it works" link. Whole card taps to "How your score works".
-   - Trend line: "3 higher than last week" / "Same as last week" / "2 lower than last week · See why" (See why opens Progress → Why my score moved). No colour for direction beyond a neutral arrow icon.
+   - Trend line: "3 higher than last week" / "Same as last week" / "2 lower than last week · See why" (See why opens [Why my score moved](why-score-moved.md), or What changed this week when an area was added or paused: [score display rules rows 7 and 8](score-display-rules.md#decision-table)). No colour for direction beyond a neutral arrow icon.
    - First 7 days: "Building your baseline · day 3 of 7".
    - Fewer than 6 areas measured: no number; ring shows "X of 11" and the text "Building your score · add 2 more areas".
    - When more than one of these applies, [score display rules](score-display-rules.md) says which line wins.
@@ -115,7 +115,7 @@ Default layout: ring at the start, text column beside it, vertically centred; th
 | Target | Goes to | Notes |
 |---|---|---|
 | Whole card (one button) | How your score works. Building state: Areas to add. Consent off: the health-data consent screen (onboarding screen 3's consent on its own, with Back; decision 55, [pillar detail 5.4](pillar-detail.md#54-score-off-s1)), then back to Home | Screen reader label from the decision table, then "Button" |
-| "See why" (in the trend line) | Progress → Why my score moved | Separate target, 48 pt tall hit area, read after the card ("See why, link") |
+| "See why" (in the trend line) | Row 7 (a fall, no area added or paused): [Why my score moved](why-score-moved.md), a pushed screen. Row 8 (an area added or paused): How your score works at `?section=whatChanged` (#424) | Separate target, 48 pt tall hit area, read after the card ("See why, link") |
 | "See what changed" | How your score works → What changed this week | Same as See why |
 | "How it works" | How your score works | Visual cue only when the card already goes there; a separate link in the building and consent-off states |
 
@@ -374,7 +374,7 @@ First segment `area` exists (e2e 3). No ID equals a key: keys use `areasToAdd.*`
 
 ## Progress tab
 1. **Score history:** line chart, toggle 8 weeks / 6 months / 1 year. Points are weekly scores. Area changes (new area added, scoring update) marked with a small dot and label.
-2. **Why my score moved:** this week vs last week, the two biggest pillar changes ("+2 Activity · +1 Sleep"), plus notes like "New area added: Health numbers".
+2. **Why my score moved:** a row that pushes the [Why my score moved](why-score-moved.md) screen (this week vs the last weekly score, up to two area changes such as "Activity · 2 higher", and the What changed lines). Nothing of it is drawn on the tab itself.
 3. **Past weekly reviews:** list by week; each opens the summary and the focus chosen.
 4. Empty (first week): "Your progress appears after your first full week."
 
