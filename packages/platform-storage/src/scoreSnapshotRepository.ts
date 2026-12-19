@@ -23,7 +23,7 @@ export const scoreSnapshotPillars = [
 
 export type ScoreSnapshotPillar = (typeof scoreSnapshotPillars)[number]
 
-/** Measured pillars only, fraction 0-1. An unmeasured pillar is absent, never 0 (scoring spec 8, "New area added"). */
+/** Measured pillars only, fraction 0-1. An unmeasured pillar is absent, never 0 (scoring spec 8, "Now counted in your score: {area}."). */
 export type PillarFractions = Readonly<Partial<Record<ScoreSnapshotPillar, number>>>
 
 /** What the writer passes: core-scoring's `ScoreResult` reduced to what is stored. */

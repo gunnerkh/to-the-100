@@ -1,7 +1,7 @@
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import type { ScoreSnapshotRecord } from '@tothe100/platform-storage'
 import { homeViewFor, type HomeInput } from './homeState'
-import { areaChangesFor, lastReviewDayBefore, lastWeeklyScoreFor, readWeeklyScore } from './scoreTrend'
+import { areaChangesFor, isSameWeeklyScore, lastReviewDayBefore, lastWeeklyScoreFor, readWeeklyScore, weeklyMovesFor } from './scoreTrend'
 
 // RF-23 reader 1: the weekly score Home's trend compares with (score display rules rows 4b, 7 and 8).
 
@@ -17,6 +17,7 @@ const result = (score: number | null, measured: PillarId[], configVersion = 'v1'
 })
 
 const sixPillars: PillarId[] = ['activity', 'food', 'sleep', 'alcohol', 'body', 'mood']
+const halves = (ids: PillarId[]) => Object.fromEntries(ids.map((id) => [id, 0.5]))
 
 const row = (day: string, score: number, configVersion: string, measured: PillarId[] = sixPillars): ScoreSnapshotRecord => ({
   id: `row-${day}`,
@@ -47,7 +48,7 @@ describe('readWeeklyScore', () => {
 
   it("reads the review day's row as it is when it is from the current scoring config", async () => {
     const weekly = await readWeeklyScore(storeWith([row('2026-11-29', 64, 'v1')]), { day: '2026-11-29', configVersion: 'v1', recalculate: noRecalculation })
-    expect(weekly).toEqual({ day: '2026-11-29', score: 64, measured: sixPillars })
+    expect(weekly).toEqual({ day: '2026-11-29', score: 64, fractions: halves(sixPillars) })
   })
 
   it('is null with no row that day (no number, or erased): Home shows the waiting line', async () => {
@@ -58,7 +59,7 @@ describe('readWeeklyScore', () => {
     const recalculate = jest.fn(async () => result(61, [...sixPillars, 'purpose'], 'v2'))
     const weekly = await readWeeklyScore(storeWith([row('2026-11-29', 64, 'v1')]), { day: '2026-11-29', configVersion: 'v2', recalculate })
     expect(recalculate).toHaveBeenCalledWith('2026-11-29')
-    expect(weekly).toEqual({ day: '2026-11-29', score: 61, measured: [...sixPillars, 'purpose'] })
+    expect(weekly).toEqual({ day: '2026-11-29', score: 61, fractions: halves([...sixPillars, 'purpose']) })
   })
 
   it('row 7: a recalculation with fewer than 6 areas has no number, so there is nothing to compare with', async () => {
@@ -72,7 +73,7 @@ describe('readWeeklyScore', () => {
 })
 
 describe('lastWeeklyScoreFor', () => {
-  const weekly = { day: '2026-11-29', score: 64, measured: sixPillars }
+  const weekly = { day: '2026-11-29', score: 64, fractions: halves(sixPillars) }
 
   it('row 7: the same areas measured, so no area change', () => {
     expect(lastWeeklyScoreFor({ status: 'ready', weekly }, result(67, [...sixPillars].reverse()))).toEqual({ score: 64, areasChanged: false })
@@ -93,7 +94,7 @@ describe('lastWeeklyScoreFor', () => {
 })
 
 describe('areaChangesFor (What changed this week, pillar-detail 14.4)', () => {
-  const weekly = { day: '2026-11-29', score: 64, measured: sixPillars }
+  const weekly = { day: '2026-11-29', score: 64, fractions: halves(sixPillars) }
 
   it('lists the areas measured now and not at the weekly score, and the ones no longer counted', () => {
     expect(areaChangesFor({ status: 'ready', weekly }, result(67, ['activity', 'food', 'sleep', 'alcohol', 'body', 'healthNumbers']))).toEqual({
@@ -122,6 +123,59 @@ describe('areaChangesFor (What changed this week, pillar-detail 14.4)', () => {
   it('is empty while the weekly score is read and when there is none (nothing to compare with)', () => {
     expect(areaChangesFor({ status: 'pending' }, result(67, ['healthNumbers']))).toEqual({ added: [], paused: [] })
     expect(areaChangesFor({ status: 'ready', weekly: null }, result(67, ['healthNumbers']))).toEqual({ added: [], paused: [] })
+  })
+})
+
+describe('readWeeklyScore fractions (Why your score moved)', () => {
+  it("keeps the row's own fractions under the same config", async () => {
+    const stored = { ...row('2026-11-29', 64, 'v1'), pillarFractions: { activity: 0.7, food: 0.42, sleep: 0, alcohol: 1, body: 0.5, mood: 0.33 } }
+    const weekly = await readWeeklyScore(storeWith([stored]), { day: '2026-11-29', configVersion: 'v1', recalculate: async () => result(1, []) })
+    expect(weekly?.fractions).toEqual(stored.pillarFractions)
+  })
+
+  it("takes the recalculated fractions under another config, never the old row's", async () => {
+    const recalculated = result(61, [...sixPillars, 'purpose'], 'v2')
+    const withValues = {
+      ...recalculated,
+      pillars: [...recalculated.pillars.map((item) => (item.id === 'sleep' ? { ...item, fraction: 0.81 } : item)), pillar('fitness', null)],
+    }
+    const weekly = await readWeeklyScore(storeWith([row('2026-11-29', 64, 'v1')]), { day: '2026-11-29', configVersion: 'v2', recalculate: async () => withValues })
+    expect(weekly?.fractions).toEqual({ ...halves([...sixPillars, 'purpose']), sleep: 0.81 })
+  })
+})
+
+describe('isSameWeeklyScore', () => {
+  const weekly = { day: '2026-11-29', score: 64, fractions: halves(sixPillars) }
+
+  it('is the same for an equal re-read, in any key order', () => {
+    expect(isSameWeeklyScore(weekly, { ...weekly, fractions: halves([...sixPillars].reverse()) })).toBe(true)
+    expect(isSameWeeklyScore(null, null)).toBe(true)
+  })
+
+  it('differs when a fraction, the set of pillars, the score or the day changes', () => {
+    expect(isSameWeeklyScore(weekly, { ...weekly, fractions: { ...weekly.fractions, sleep: 0.51 } })).toBe(false)
+    expect(isSameWeeklyScore(weekly, { ...weekly, fractions: halves([...sixPillars, 'purpose']) })).toBe(false)
+    expect(isSameWeeklyScore(weekly, { ...weekly, fractions: halves(sixPillars.slice(1)) })).toBe(false)
+    expect(isSameWeeklyScore(weekly, { ...weekly, fractions: { ...halves(sixPillars.slice(1)), purpose: 0.5 } })).toBe(false)
+    expect(isSameWeeklyScore(weekly, { ...weekly, score: 65 })).toBe(false)
+    expect(isSameWeeklyScore(weekly, { ...weekly, day: '2026-11-22' })).toBe(false)
+    expect(isSameWeeklyScore(weekly, null)).toBe(false)
+  })
+})
+
+describe('weeklyMovesFor', () => {
+  const weekly = { day: '2026-11-29', score: 64, fractions: halves(sixPillars) }
+
+  it("is scoreMoves against the weekly score's fractions", () => {
+    const current = result(67, [...sixPillars, 'purpose'])
+    const moved = { ...current, pillars: current.pillars.map((item) => (item.id === 'activity' ? { ...item, fraction: 1 } : item)) }
+    // Weight 1 each, W = 7: activity n = 50, 50 / 7 = 7.14 -> 7.
+    expect(weeklyMovesFor({ status: 'ready', weekly }, moved)).toEqual({ added: ['purpose'], paused: [], moves: [{ pillarId: 'activity', points: 7 }] })
+  })
+
+  it('is null while the weekly score is read or when there is none', () => {
+    expect(weeklyMovesFor({ status: 'pending' }, result(67, sixPillars))).toBeNull()
+    expect(weeklyMovesFor({ status: 'ready', weekly: null }, result(67, sixPillars))).toBeNull()
   })
 })
 

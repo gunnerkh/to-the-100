@@ -299,7 +299,7 @@ Exception: a current smoker, **or a vape-only user before their quit date,** see
   - **Past days are never written:** more than 7 days back; before the onboarding day; on or before the calendar date of the Health import floor (set by "Delete my health information"; an erase between 00:00 and 03:59 also skips the check-in day that starts that morning); over a row from an older config version (section 10).
 - **Weekly score:** the daily snapshot at the end of the user's weekly review day.
 - **Trend:** this week's score minus last week's, shown as "X higher than last week" or "X lower than last week · See why". Hidden until 7 days of data exist ("Building your baseline").
-- **Why my score moved:** for each pillar, the change in its contribution `100 × fraction_p × weight_p / Σ weights of measured pillars` between the two weeks. Show the two largest changes. When the set of measured pillars changed, say so ("New area added: Health numbers").
+- **Why my score moved:** for each pillar measured in both weeks, `100 × weight_p × (fraction_p this week − fraction_p last week) ÷ Σ weights of the pillars measured this week`, rounded half away from zero per pillar. Show the two largest. Pillars added or paused are listed by name, with no number ("Now counted in your score: {area}."). Built as `scoreMoves` in core-scoring ([why your score moved 3.1-3.4](../design/why-score-moved.md#3-the-area-lines-part-4)).
 - **Time zones:** each record keeps its local date; travelling never creates duplicate or missing days.
 
 ## 9. Weekly focus
