@@ -6,7 +6,7 @@ stale after an edit above a TODO, and `--write` refreshes them. Every `TODO(...)
 `apps/`, `packages/` and `tools/` (Markdown and JSON skipped). The owner is the name in the brackets; "none"
 when the TODO names nobody. A TODO with two names counts for both in the totals.
 
-52 TODOs. By owner: Sulaman 31, Halimat 7, Gunduz 5, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
+50 TODOs. By owner: Sulaman 29, Halimat 7, Gunduz 5, Hirao 4, Malik 4, Kataoka 2, founder 2, none 2, Dr. Fatima 1, Seima 1.
 
 | Where | Owner | Text |
 |---|---|---|
@@ -17,7 +17,6 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/app.config.ts:5` | founder | TODO(founder): the company reverse-domain bundle ID (decision 43: neutral, no "To-the-100" or "Hale"), for |
 | `apps/mobile/app.config.ts:94` | founder | TODO(founder): run `eas init` after the EAS organisation exists; it adds extra.eas.projectId and owner here. |
 | `apps/mobile/release/notBuiltGate.ts:6` | Kataoka | TODO(Kataoka): list the dead ends that may stay visible in the first external build (F2/F8 gap-check rows). |
-| `apps/mobile/src/app/how-score-works.tsx:5` | Sulaman | How your score works (pillar-detail 14). TODO(Sulaman): `?section=whatChanged` scrolls to What changed this week |
 | `apps/mobile/src/app/snap.tsx:32` | Sulaman | TODO(Sulaman): the paywall is not built; the stub says so. |
 | `apps/mobile/src/components/AreaDetailScreen/PointsSection.tsx:85` | Sulaman | TODO(Sulaman): "Latest data: {when}" (section 8 line 6) needs the newest input time per area. |
 | `apps/mobile/src/components/AreaDetailScreen/WhatCountsSection.tsx:126` | Sulaman | TODO(Sulaman): the value as entered, and the target answer sheet, from the stored readings (F7 part 2, Q-H3). |
@@ -35,7 +34,6 @@ when the TODO names nobody. A TODO with two names counts for both in the totals.
 | `apps/mobile/src/components/OnboardingSteps/AlcoholStep.tsx:13` | Dr. Fatima, Kataoka | TODO(Dr. Fatima, Kataoka): the 3 AUDIT-C questions for "Yes" wait for the WHO licence and the validated |
 | `apps/mobile/src/components/OnboardingSteps/CheckInStep.tsx:22` | Halimat | TODO(Halimat): custom face drawings; until then each face is a labelled answer button. |
 | `apps/mobile/src/components/OnboardingSteps/SignInStep.tsx:74` | Hirao, Sulaman | TODO(Hirao, Sulaman): restore an account that already has onboarding answers (status "Still open"). |
-| `apps/mobile/src/components/ScoreInfoScreen/ScoreInfoScreen.tsx:156` | Sulaman | TODO(Sulaman): What changed this week (14.4) once weekly snapshots and the scoring-update check exist. |
 | `apps/mobile/src/components/ScoreInfoScreen/WhyMattersScreen.tsx:19` | Sulaman | TODO(Sulaman): source rows open the DOI in the in-app browser ("Needs internet" offline) once the content file has DOIs. |
 | `apps/mobile/src/components/SnapScreen/StateViews.tsx:182` | Sulaman, Gunduz | TODO(Sulaman, Gunduz): "Plus is free for your first month." only when the store says the user is trial-eligible; |
 | `apps/mobile/src/components/WeeklyReviewScreen/ReviewProgressEntry.tsx:14` | Sulaman | TODO(Sulaman): the rest of Past weekly reviews (each week's weekly score) once weekly score snapshots exist. |

@@ -105,7 +105,6 @@ export const proposedAreaFlowTestIds: readonly string[] = [...areaDetailTestIds,
  * once one appears in apps/mobile/src, so each entry goes in the change that adds it.
  */
 export const areaIdsAwaitingApp: Readonly<Record<string, string>> = {
-  'scoreInfo.section.whatChanged': 'What changed this week (pillar-detail 14.4): TODO(Sulaman) in ScoreInfoScreen.tsx, waits for weekly snapshots',
   'area.detail.latest': 'the "Latest data" line on area detail (pillar-detail 19) is not built',
   'scoreInfo.screen.methodLink': 'K4: no "Full method and sources" link in v1, by design; asserted absent',
 }

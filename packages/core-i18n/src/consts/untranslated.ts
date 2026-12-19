@@ -16,6 +16,9 @@
 //
 // Empty again since Seima's RF-55 translations (17 Dec): `help.noCalls.copy` and `help.noCalls.copied` (English signed
 // by Dr. Fatima 17 Dec) are AZ/JA drafts awaiting native review.
+//
+// Empty again since Seima's #424 drafts (19 Dec): `progress.moved.newArea` and `scoreInfo.change.paused` are AZ/JA drafts
+// awaiting native review; Dr. Fatima checked the health wording 19 Dec (back-translation).
 export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
   az: [],
   ja: [],

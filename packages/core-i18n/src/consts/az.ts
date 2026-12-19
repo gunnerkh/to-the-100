@@ -1005,6 +1005,13 @@ export const az: TranslationResource = {
     // Sentence 4 (EN sentence 3), Seima, 2 Dec 2026: "ən azı 3 günündə" keeps the ending off the number.
     smokeFreeQuit:
       'Tütün çəkənlər üçün bu sahə tərk etmə gününə qədər, o gün də daxil olmaqla, 0 xal verir. Ertəsi gündən etibarən xalların bir hissəsini verir. Tərk etmə tarixindən 1, 5 və 15 il keçəndə xal daha da artır. Son 7 günün ən azı 3 günündə tütün çəkildiyi qeyd olunsa, bu dəyişənə qədər sahə yenə 0 xal verir.',
+    // What changed this week (pillar-detail 14.4): an area counted at the last weekly score and not counted now. Never
+    // "dropped", "lost" or "expired".
+    change: {
+      // NEEDS NATIVE REVIEW: Seima's draft (19 Dec 2026, #424) of the English Dr. Fatima signed 19 Dec (string inventory row 575).
+      // Health wording checked by Dr. Fatima 19 Dec 2026 (back-translation, #424).
+      paused: '{area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq.',
+    },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). "Tərk etmə planı" (G53) for
   // everyone; "elektron siqaret" for vapes (onboarding term); "tütün", not "siqaret", for smokers (G11, includes
@@ -1064,6 +1071,15 @@ export const az: TranslationResource = {
       noHelper: 'Tərk etmə tarixiniz silinəcək. İstədiyiniz vaxt yeni plana başlaya bilərsiniz.',
       toast: 'Tərk etmə planı dayandırıldı.',
       keptToast: 'Tərk etmə tarixiniz saxlanıldı.',
+    },
+  },
+  // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
+  // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
+  progress: {
+    moved: {
+      // NEEDS NATIVE REVIEW: Seima's draft (19 Dec 2026, #424) of the English Dr. Fatima signed 19 Dec (string inventory row 273).
+      // Health wording checked by Dr. Fatima 19 Dec 2026 (back-translation, #424).
+      newArea: '{area} sahəsi artıq balınıza hesablanır.',
     },
   },
   help: {
