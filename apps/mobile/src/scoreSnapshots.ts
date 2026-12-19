@@ -1,4 +1,4 @@
-import { calculateScore, scoringConfigV1, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
+import { calculateScore, measuredPillars as measuredOf, scoringConfigV1, type MeasuredPillar, type ScoreResult } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
@@ -26,9 +26,11 @@ import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScor
 /** How far back the backfill goes (Hirao, Q3). */
 export const backfillDayCount = 7
 
-/** The pillars a score measured, as a snapshot stores them: measured, with a fraction. The Home trend uses the same set. */
-export const measuredPillars = (result: ScoreResult): (PillarResult & { fraction: number })[] =>
-  result.pillars.filter((pillar): pillar is PillarResult & { fraction: number } => pillar.measured && pillar.fraction !== null)
+/**
+ * The pillars a score measured, as a snapshot stores them: measured, with a fraction. The Home trend and `scoreMoves` use
+ * the same set (core-scoring's `measuredPillars`, the one source).
+ */
+export const measuredPillars = (result: ScoreResult): MeasuredPillar[] => measuredOf(result.pillars)
 
 /** What is stored from a score: measured pillars only, an unmeasured pillar absent (never 0). */
 export const toScoreSnapshotInput = (result: ScoreResult): ScoreSnapshotInput => {
