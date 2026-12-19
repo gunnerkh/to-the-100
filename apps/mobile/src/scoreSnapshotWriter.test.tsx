@@ -1,0 +1,310 @@
+import { act, render, screen } from '@testing-library/react-native'
+import { eraseHealthData } from '@tothe100/platform-storage'
+import type { HealthImportFloor } from '@tothe100/platform-sync'
+import { isDeepStrictEqual } from 'node:util'
+import { useState, type ReactNode } from 'react'
+import { createScoreSnapshotRepository, createSyncOutboxRepository, type CheckInRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import { Text } from 'react-native'
+import { addDays } from './checkInAnswers'
+import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
+import { scoringConfigV1 } from '@tothe100/core-scoring'
+import { emptySnapshot, useCheckIn, WeeklyReviewContext, type CheckInContextValue } from './hooks'
+import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
+import type { WeeklyScoringData } from './weeklyReviewScore'
+import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
+import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
+import { openTestDatabase } from './sync/testDatabase'
+
+// RF-23 PR C: the check-in saves the daily score after each recalculation and backfills missed days (plan section 3).
+// The rows are data only; nothing on screen reads them yet.
+
+const today = '2026-11-30'
+const yesterday = addDays(today, -1)
+// setUpCheckIn's onboarding finished on 20 Nov, so the whole 7-day window (23-29 Nov) is after onboarding.
+const backfillDays = [-7, -6, -5, -4, -3, -2, -1].map((back) => addDays(today, back))
+
+const onboarding: Partial<OnboardingAnswers> = {
+  profile: { ...emptyProfile, birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 74 },
+  tobacco: { ...emptyTobacco, status: 'never' },
+  baseline: { ...emptyBaseline, closePeople: '3-5', strengthDays: '2+' },
+}
+// setUpCheckIn stores a drinker unless told otherwise.
+const answers: OnboardingAnswers = { ...emptyAnswers, alcohol: 'yes', ...onboarding }
+
+const seeded: CheckInRecord[] = Array.from({ length: 40 }, (_, index) => {
+  const day = addDays(today, index - 39)
+  return checkInRecord(day, { mood: 2 + (index % 4), drinks: index % 3, goodGroups: ['vegetables', 'fruit'], limitAnswer: false })
+})
+
+let latest: CheckInContextValue | null = null
+const Probe = () => {
+  latest = useCheckIn()
+  return <Text testID="probe">{latest.score.status}</Text>
+}
+
+let db: SqlDatabase
+let repository: ScoreSnapshotRepository
+let ids = 0
+
+// The Health import floor the store reads (appSync's `healthImportFloor`), changed by a test's erase.
+let floor: HealthImportFloor = { canReadHealth: true, healthImportSince: null }
+// Saves that fail (a full disk): day → how many more times; Infinity until cleared.
+let failingSaves = new Map<string, number>()
+// "Delete my health information" ran: the check-in reloads from scratch (MF-21).
+let eraseListeners = new Set<() => void>()
+
+// The weekly review context, set by a test (null: no review provider, as in the other tests).
+let setWeekly: ((value: WeeklyReviewContextValue | null) => void) | null = null
+const WeeklyHost = ({ initial, children }: { initial: WeeklyReviewContextValue | null; children: ReactNode }) => {
+  const [value, setValue] = useState(initial)
+  setWeekly = setValue
+  return value ? <WeeklyReviewContext.Provider value={value}>{children}</WeeklyReviewContext.Provider> : <>{children}</>
+}
+const weeklyValue = (status: WeeklyReviewContextValue['status'], data: WeeklyScoringData) =>
+  ({ status, data: { ...emptySnapshot, weeks: data.weeks, periodic: data.periodic } }) as unknown as WeeklyReviewContextValue
+
+const mount = async (setup: CheckInSetup = {}, { weekly = null }: { weekly?: WeeklyReviewContextValue | null } = {}) => {
+  const harness = setUpCheckIn({ onboarding, records: [...seeded], ...setup })
+  const base = createScoreSnapshotStore(repository, {
+    now: () => new Date(2026, 10, 30, 15, 0),
+    newId: () => `s-${(ids += 1)}`,
+    deviceId: 'phone-a',
+    readHealthImportFloor: async () => floor,
+  })
+  harness.store.scoreSnapshots = {
+    ...base,
+    save: async (day, result) => {
+      const left = failingSaves.get(day) ?? 0
+      if (left > 0) {
+        failingSaves.set(day, left - 1)
+        throw new Error('disk full')
+      }
+      return base.save(day, result)
+    },
+  }
+  harness.store.onHealthErased = (listener) => {
+    eraseListeners.add(listener)
+    return () => eraseListeners.delete(listener)
+  }
+  const view = await render(
+    <WeeklyHost initial={weekly}>
+      <harness.Providers>
+        <Probe />
+      </harness.Providers>
+    </WeeklyHost>,
+  )
+  return { ...harness, view }
+}
+
+// Lets the providers' loads and the writer's queue run. Database reads stay outside act: async waitFor callbacks overlap.
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+const until = async (check: () => Promise<boolean>) => {
+  for (let attempt = 0; attempt < 150; attempt += 1) {
+    if (await check()) return
+    await settle()
+  }
+  throw new Error('timed out waiting for the score rows')
+}
+
+const rowsFrom = async (fromDay: string) => repository.listScoreSnapshots(fromDay, today)
+const stored = (row: { score: number; measuredCount: number; configVersion: string; pillarFractions: object }) => ({
+  score: row.score,
+  measuredCount: row.measuredCount,
+  configVersion: row.configVersion,
+  pillarFractions: row.pillarFractions,
+})
+const outboxSize = async () => (await createSyncOutboxRepository(db).peek(500)).filter((entry) => entry.table === 'score_snapshots').length
+
+const sourcesWith = (records: readonly CheckInRecord[]): DayScoringSources => ({
+  answers,
+  records,
+  country: 'GB',
+  health: null,
+  weekly: null,
+  quitPlan: null,
+  tobaccoRow: null,
+})
+
+beforeEach(async () => {
+  ids = 0
+  latest = null
+  floor = { canReadHealth: true, healthImportSince: null }
+  failingSaves = new Map()
+  eraseListeners = new Set()
+  setWeekly = null
+  db = await openTestDatabase()
+  repository = createScoreSnapshotRepository(db)
+})
+
+describe('the score writer in the check-in', () => {
+  it("saves today's row from the score Home shows, and backfills the 7 missed days from each day's own data", async () => {
+    await mount()
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
+    const rows = await rowsFrom(backfillDays[0]!)
+    const score = latest!.score
+    if (score.status !== 'ready') throw new Error('score not ready')
+    expect(score.result.score).not.toBeNull()
+
+    expect(stored(rows.find((row) => row.day === today)!)).toEqual(toScoreSnapshotInput(score.result))
+    for (const day of backfillDays) {
+      expect(stored(rows.find((row) => row.day === day)!)).toEqual(toScoreSnapshotInput(scoreForDay(day, sourcesWith(seeded))))
+    }
+    // Nothing older than 7 days.
+    expect(await repository.listScoreSnapshots('2026-01-01', addDays(today, -8))).toEqual([])
+  })
+
+  it('queues nothing more when the app opens again with nothing changed (yesterday is scored again, unchanged)', async () => {
+    const first = await mount()
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
+    const queued = await outboxSize()
+    expect(queued).toBe(8)
+    await first.view.unmount()
+
+    await mount()
+    await until(async () => screen.queryByText('ready') !== null)
+    // Let the writer's queue run.
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect(await outboxSize()).toBe(queued)
+    expect(await db.getAll('SELECT id FROM score_snapshots')).toHaveLength(8)
+  })
+
+  it("rewrites yesterday's row when an answer is saved for yesterday", async () => {
+    const { store } = await mount()
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
+    const before = (await rowsFrom(yesterday)).find((row) => row.day === yesterday)!
+
+    await act(async () => latest!.answer(yesterday, { mood: 1, drinks: 9 }))
+    const rowYesterday = async () => (await repository.listScoreSnapshots(yesterday, yesterday))[0]!
+    await until(async () => !isDeepStrictEqual(stored(await rowYesterday()), stored(before)))
+    const after = await rowYesterday()
+    expect(stored(after)).toEqual(toScoreSnapshotInput(scoreForDay(yesterday, sourcesWith(store.records))))
+    expect(stored(after)).not.toEqual(stored(before))
+    expect(after.id).toBe(before.id)
+  })
+
+  it('never rewrites a past row from an older scoring config, even when that day gets an answer', async () => {
+    await repository.saveScoreSnapshot(yesterday, { score: 40, measuredCount: 6, configVersion: 'v0', pillarFractions: { sleep: 0.5 } }, { updatedAt: 't', newId: () => 'old' })
+    await mount()
+    await until(async () => (await rowsFrom(today)).length === 1)
+    await act(async () => latest!.answer(yesterday, { mood: 1 }))
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect(await repository.listScoreSnapshots(yesterday, yesterday)).toMatchObject([{ id: 'old', score: 40, configVersion: 'v0' }])
+    // The days with no row were backfilled around it.
+    expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([...backfillDays, today])
+  })
+
+  it('writes nothing without the health-data consent (no score is calculated)', async () => {
+    await mount({ consent: false })
+    await until(async () => screen.queryByText('noConsent') !== null)
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect(await db.getAll('SELECT id FROM score_snapshots')).toEqual([])
+  })
+
+  it('writes nothing while the score is still being built (fewer than 6 areas)', async () => {
+    await mount({ onboarding: {}, records: [] })
+    await until(async () => screen.queryByText('ready') !== null)
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect(latest!.score.status === 'ready' && latest!.score.result.score).toBeNull()
+    expect(await db.getAll('SELECT id FROM score_snapshots')).toEqual([])
+  })
+
+  it("after \"Delete my health information\", writes no row for a day on or before the floor's day; only today's", async () => {
+    await mount()
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
+    // The erase this morning: rows gone, the floor moves to today. The check-ins are left in the memory store on purpose:
+    // the worst case, where something is still there to rescore.
+    floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 30, 9, 0).toISOString() }
+    await eraseHealthData(db, { at: floor.healthImportSince!, serverErasePending: false })
+    expect(await db.getAll('SELECT id FROM score_snapshots WHERE deleted = 0')).toEqual([])
+    await act(async () => eraseListeners.forEach((listener) => listener()))
+    await until(async () => (await rowsFrom(today)).length === 1)
+    for (let tick = 0; tick < 10; tick += 1) await settle()
+    expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([today])
+  })
+
+  it('with an erase three days ago, backfills only the days after it; with the floor unknown (offline), only today', async () => {
+    floor = { canReadHealth: true, healthImportSince: new Date(2026, 10, 27, 12, 0).toISOString() }
+    const first = await mount()
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 3)
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([addDays(today, -2), yesterday, today])
+    await first.view.unmount()
+
+    await db.run('DELETE FROM score_snapshots')
+    floor = { canReadHealth: false, reason: 'offline' }
+    await mount()
+    await until(async () => (await rowsFrom(today)).length === 1)
+    for (let tick = 0; tick < 10; tick += 1) await settle()
+    expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([today])
+  })
+
+  it('writes only today while the weekly answers load; then the backfill and an answered past day, with them counted', async () => {
+    const weekly: WeeklyScoringData = { weeks: [], periodic: [{ id: 'p', answerType: 'purpose', answeredOn: addDays(today, -12), value: 4, itemAnswers: null, updatedAt: 't' }] }
+    const { store } = await mount({}, { weekly: weeklyValue('loading', weekly) })
+    await until(async () => (await rowsFrom(today)).length === 1)
+    await act(async () => latest!.answer(yesterday, { mood: 1, drinks: 9 }))
+    for (let tick = 0; tick < 10; tick += 1) await settle()
+    expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([today])
+
+    await act(async () => setWeekly!(weeklyValue('ready', weekly)))
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    const withWeekly = { ...sourcesWith(store.records), weekly }
+    for (const day of backfillDays) {
+      const row = (await repository.listScoreSnapshots(day, day))[0]!
+      expect(stored(row)).toEqual(toScoreSnapshotInput(scoreForDay(day, withWeekly)))
+      // Purpose is measured only from the weekly answer.
+      expect(row.pillarFractions).toHaveProperty('purpose')
+    }
+    // Yesterday carries the answer given while the weekly answers were loading.
+    expect(stored((await repository.listScoreSnapshots(yesterday, yesterday))[0]!)).not.toEqual(
+      toScoreSnapshotInput(scoreForDay(yesterday, { ...sourcesWith(seeded), weekly })),
+    )
+  })
+
+  it("saves today when the backfill fails, and the next load fills the missed days", async () => {
+    // The oldest day fails for the whole first load, retries included.
+    failingSaves = new Map([[backfillDays[0]!, Infinity]])
+    const first = await mount()
+    await until(async () => (await rowsFrom(today)).length === 1)
+    for (let tick = 0; tick < 10; tick += 1) await settle()
+    expect((await rowsFrom(backfillDays[0]!)).map((row) => row.day)).toEqual([today])
+    await first.view.unmount()
+    failingSaves.clear()
+
+    await mount()
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
+    for (const day of backfillDays) {
+      expect(stored((await repository.listScoreSnapshots(day, day))[0]!)).toEqual(toScoreSnapshotInput(scoreForDay(day, sourcesWith(seeded))))
+    }
+  })
+
+  it('keeps an answered past day pending when its write fails, and writes it on the next recalculation', async () => {
+    const { store } = await mount()
+    await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
+    for (let tick = 0; tick < 5; tick += 1) await settle()
+    failingSaves = new Map([[yesterday, 1]])
+    await act(async () => latest!.answer(yesterday, { mood: 1, drinks: 9 }))
+    for (let tick = 0; tick < 10; tick += 1) await settle()
+    expect(failingSaves.get(yesterday)).toBe(0)
+    const expected = () => toScoreSnapshotInput(scoreForDay(yesterday, sourcesWith(store.records)))
+    expect(stored((await repository.listScoreSnapshots(yesterday, yesterday))[0]!)).not.toEqual(expected())
+
+    await act(async () => latest!.answer(today, { mood: 4 }))
+    await until(async () => isDeepStrictEqual(stored((await repository.listScoreSnapshots(yesterday, yesterday))[0]!), expected()))
+  })
+
+  it("scores yesterday again on each load, so Health that arrived late for it reaches its row", async () => {
+    await repository.saveScoreSnapshot(
+      yesterday,
+      { score: 41, measuredCount: 6, configVersion: scoringConfigV1.version, pillarFractions: { sleep: 0.5 } },
+      { updatedAt: 't', newId: () => 'mine' },
+    )
+    await mount()
+    await until(async () => (await repository.listScoreSnapshots(yesterday, yesterday))[0]!.score !== 41)
+    expect((await repository.listScoreSnapshots(yesterday, yesterday))[0]).toMatchObject({
+      id: 'mine',
+      ...toScoreSnapshotInput(scoreForDay(yesterday, sourcesWith(seeded))),
+    })
+  })
+})

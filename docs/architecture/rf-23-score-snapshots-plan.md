@@ -1,6 +1,6 @@
 # RF-23 score snapshots: storage and sync plan
 
-Gunduz, 14 Dec 2026. **Status: agreed by Hirao, 14 Dec 2026, with his decisions in section 10.** PR B merged (#332); PR A (the server migration, section 7) in PR on 16 Dec; PR C to come.
+Gunduz, 14 Dec 2026. **Status: agreed by Hirao, 14 Dec 2026, with his decisions in section 10.** PR B merged (#332) and PR A merged (#342, the server migration, section 7); PR C (the writer, section 3) in PR on 18 Dec, data only. The readers (Home trend, What changed, Past weekly reviews) stay with Sulaman in January.
 
 Register row: [RF-23](../process/review-findings-2026-12-05.md). Decisions: T-RS5 (storage and sync merge before any screen writes a new table, with a guard test over the sync, erase, export and unsynced-count lists), T-SP9 (RF-23 starts this sprint, storage and sync first), and the 12 Dec status check (drop `focus.progress_days` inside the RF-23 migration, not in its own PR). Readers: the Home trend (score display rules rows 6-8), What changed (Score info 14.4) and Past weekly reviews (`ReviewProgressEntry.tsx`).
 
@@ -58,7 +58,7 @@ So RF-23 is mainly a phone storage and sync job, plus one small server migration
 
 **When the phone writes (the writer, PR C):**
 - After each recalculation (app open, saved answer, Health import), save **today's** row. It is rewritten during the day and is final once the day ends. This replaces "stored once at local midnight" (scoring spec 8), which a phone can't do reliably because the app is usually closed at midnight. The buddy view then shows today's running score, as it does now from the same table.
-- On app open, **backfill** the days since `latestSnapshotDay()`, up to 7 days back, calculating each day as described in Q3. Without this, a week with the app unopened on review day has no weekly score.
+- On app open, **backfill** the days since `latestSnapshotDay()`, up to 7 days back, calculating each day as described in Q3. Without this, a week with the app unopened on review day has no weekly score. **Changed in PR C after Hirao's #420 review:** the missed days are the last 7 with no live row (so a failed backfill or a gap is filled on a later load), yesterday is scored again on each load (late Health), past days wait for the weekly answers, and no past day on or before the Health import floor's day is written (an erased day is never rescored). Follow-ups: RF-113.
 - Data entered for a past date recalculates and rewrites that day's row (scoring spec 10), **but only when the row's `config_version` is the current one**. A row from an older config is never rewritten (scoring spec 10: "keep old snapshots with their version"). The trend after a config change recalculates last week in memory (score display rules row 7) and stores nothing.
 - The **weekly score** is not stored separately. It is read as the live row for the last day of the user's review week, so a change of review day needs no migration.
 

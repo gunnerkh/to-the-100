@@ -1,4 +1,5 @@
 import type { CheckInAnswers, CheckInRecord, CheckInRepository } from '@tothe100/platform-storage'
+import type { ScoreSnapshotStore } from './scoreSnapshots'
 import type { ProductEventName } from './sync'
 
 // Everything the check-in writes. Saves go to the encrypted database, which also queues them for sync; they
@@ -14,6 +15,9 @@ export type CheckInStore = {
   // "Delete my health information" ran, here or followed from another phone (MF-21): the check-in loads again from
   // scratch, Health included (the import floor moved), so Home and the area pages rescore without a restart.
   onHealthErased?: (listener: () => void) => () => void
+  // The daily score rows (RF-23 PR C): the check-in saves today's score after each recalculation and backfills missed
+  // days. Left out in tests and stories that don't store scores.
+  scoreSnapshots?: ScoreSnapshotStore
 }
 
 export type CheckInStoreDependencies = {
@@ -27,11 +31,12 @@ export type CheckInStoreDependencies = {
   onEvent?: (name: ProductEventName) => void
   onExternalChange?: CheckInStore['onExternalChange']
   onHealthErased?: CheckInStore['onHealthErased']
+  scoreSnapshots?: ScoreSnapshotStore
 }
 
 export const createCheckInStore = (
   repository: CheckInRepository,
-  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased }: CheckInStoreDependencies,
+  { now, newId, deviceId, onSaved, onEvent, onExternalChange, onHealthErased, scoreSnapshots }: CheckInStoreDependencies,
 ): CheckInStore => {
   const options = () => ({ updatedAt: now().toISOString(), newId, deviceId })
   const andNotify = async (write: Promise<void>) => {
@@ -51,5 +56,6 @@ export const createCheckInStore = (
     },
     onExternalChange,
     onHealthErased,
+    scoreSnapshots,
   }
 }

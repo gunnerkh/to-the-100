@@ -19,13 +19,20 @@ import {
 } from '@tothe100/core-scoring'
 import type { HealthCoverageReport } from '@tothe100/platform-health'
 import type { CheckInRecord } from '@tothe100/platform-storage'
-import { isLimitAnswered } from './checkInAnswers'
+import { addDays, isLimitAnswered } from './checkInAnswers'
 import { toScoringInput } from './firstScore'
 import type { OnboardingAnswers } from './onboardingAnswers'
 import { tobaccoScoringBaseFor, type ScoringQuitPlan, type TobaccoRowValues } from './quitPlan'
 
 // Builds today's score input from onboarding answers, saved check-ins and the health import. This file only
 // maps stored records to core-scoring types; every window and rule is in core-scoring.
+
+// The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
+export const historyDayCount = 30
+
+// The check-in days a score for `checkInDay` reads, oldest first, ending on that day.
+export const checkInHistoryFor = (checkInDay: string): string[] =>
+  Array.from({ length: historyDayCount }, (_, index) => addDays(checkInDay, index - historyDayCount + 1))
 
 // The check-in answers of one day as core-scoring reads them. Unanswered stays null (never 0 or "no").
 // "Yes" on question 2 with no chip yet is not a count, so it stays null too.
