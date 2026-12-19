@@ -39,7 +39,7 @@ const Probe = () => {
       <Text testID="probe.score">{checkIn.score.status === 'ready' ? JSON.stringify(checkIn.score.result) : checkIn.score.status}</Text>
       <Text testID="probe.mood">{String(checkIn.answersFor(checkIn.checkInDay)?.mood ?? 'none')}</Text>
       <Pressable testID="probe.retry" onPress={checkIn.retry} />
-      <Pressable testID="probe.answer"onPress={() => checkIn.answer(checkIn.checkInDay, { mood: 5 })} />
+      <Pressable testID="probe.answer" onPress={() => checkIn.answer(checkIn.checkInDay, { mood: 5 })} />
       <Pressable
         testID="probe.finish"
         onPress={() => {
