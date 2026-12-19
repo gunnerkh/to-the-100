@@ -38,7 +38,8 @@ const Probe = () => {
       <Text testID="probe.done">{checkIn.status === 'ready' ? String(checkIn.isDone) : 'loading'}</Text>
       <Text testID="probe.score">{checkIn.score.status === 'ready' ? JSON.stringify(checkIn.score.result) : checkIn.score.status}</Text>
       <Text testID="probe.mood">{String(checkIn.answersFor(checkIn.checkInDay)?.mood ?? 'none')}</Text>
-      <Pressable testID="probe.answer" onPress={() => checkIn.answer(checkIn.checkInDay, { mood: 5 })} />
+      <Pressable testID="probe.retry" onPress={checkIn.retry} />
+      <Pressable testID="probe.answer"onPress={() => checkIn.answer(checkIn.checkInDay, { mood: 5 })} />
       <Pressable
         testID="probe.finish"
         onPress={() => {
@@ -119,6 +120,34 @@ describe('the check-in day while the app stays open (MF-18)', () => {
     await sendForeground()
     await waitFor(() => expect(screen.getByTestId('probe.day')).toHaveTextContent('2026-12-01'))
     expect(screen.getByTestId('probe.done')).toHaveTextContent('false')
+  })
+
+  it('retry() reads the day again, so a reload after the clock moves (the dev seeds) loads the new day', async () => {
+    const { clock, store, view } = setUp()
+    await render(view)
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('true'))
+    const loadDays = jest.spyOn(store, 'loadDays')
+
+    // No foreground and no clock timer: only the reload.
+    clock.now = new Date(2026, 11, 1, 8, 30)
+    await fireEvent.press(screen.getByTestId('probe.retry'))
+    await waitFor(() => expect(screen.getByTestId('probe.day')).toHaveTextContent('2026-12-01'))
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('false'))
+    expect(loadDays).toHaveBeenCalledTimes(1)
+    expect(loadDays.mock.calls[0]?.[0]).toContain('2026-12-01')
+  })
+
+  it('retry() on the same day loads once, with no second load or loop', async () => {
+    const { store, view } = setUp()
+    await render(view)
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('true'))
+    const loadDays = jest.spyOn(store, 'loadDays')
+
+    await fireEvent.press(screen.getByTestId('probe.retry'))
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('true'))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(loadDays).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('probe.day')).toHaveTextContent('2026-11-30')
   })
 
   it("an answer given during the new day's quiet reload stays on screen (Hirao's review, 4)", async () => {
