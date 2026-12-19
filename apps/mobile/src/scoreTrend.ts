@@ -3,7 +3,7 @@ import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import type { LastWeeklyScore } from './homeState'
 import type { ReviewDay } from './onboardingAnswers'
-import { measuredPillars, toScoreSnapshotInput, type ScoreSnapshotStore } from './scoreSnapshots'
+import { measuredPillarsOf, toScoreSnapshotInput, type ScoreSnapshotStore } from './scoreSnapshots'
 
 // The Home trend's side of the daily score rows (RF-23 reader 1, and What changed, reader 2; score display rules rows 4b, 7 and 8; scoring spec 8).
 // The weekly score is the live row of the user's last review day (plan section 3: not stored separately). Read only:
@@ -33,8 +33,8 @@ export const lastReviewDayBefore = (today: string, reviewDay: ReviewDay): string
   return addDays(today, -(back === 0 ? 7 : back))
 }
 
-/** The ids of the pillars a score measured, the same set a snapshot stores (`measuredPillars`). */
-export const measuredPillarsOf = (result: ScoreResult): string[] => measuredPillars(result).map((pillar) => pillar.id)
+/** The ids of the pillars a score measured, the same set a snapshot stores (`measuredPillarsOf`). */
+export const measuredPillarIds = (result: ScoreResult): string[] => measuredPillarsOf(result).map((pillar) => pillar.id)
 
 /**
  * Reads the weekly score for `day`. No live row (no number that day, or erased): null, so Home shows the waiting line

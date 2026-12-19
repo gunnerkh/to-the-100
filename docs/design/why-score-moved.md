@@ -90,7 +90,7 @@ The next area takes a skipped area's place. A skipped area still counts as a who
 
 ### 3.4 Shared function (Hirao, #425)
 
-`scoreMoves(today, lastWeek)` in `core-scoring`, with **no config argument**. It returns the added and paused areas and each area's `n` and `points`, unit-tested with the 3.2 vectors. Home's `areasChanged` flag (row 8), weekly review step 1 and this screen all use it. The 3.3 exclusions stay **in the app**, not in `scoreMoves`.
+`scoreMoves(today, lastWeek)` in `core-scoring`, with **no config argument**. It returns the added and paused areas and, for each whole-point mover, its `points`. An area's `n` is its **weighted change in hundredths**: its weight times the change in its fraction, each fraction rounded to hundredths first (`n = weight × (h_today − h_review)`, 3.2), so Activity at weight 15 going from 0.60 to 0.70 has n = 15 × 10 = 150. `points` is `n` divided by `W` (the weights measured today) and rounded half away from zero in whole numbers: `points = sign(n) × floor((2|n| + W) / (2W))`; an area whose `points` is 0 is left out. `scoreMoves` sorts by `n` (3.2) but does not return it. It is unit-tested with the 3.2 vectors. Home's `areasChanged` flag (row 8), weekly review step 1 and this screen all use it. The 3.3 exclusions stay **in the app**, not in `scoreMoves`.
 
 ## 4. When nothing explains the change
 
