@@ -34,6 +34,7 @@ const Probe = () => {
   const checkIn = useCheckIn()
   return (
     <>
+      <Text testID="probe.status">{checkIn.status}</Text>
       <Text testID="probe.day">{checkIn.checkInDay}</Text>
       <Text testID="probe.done">{checkIn.status === 'ready' ? String(checkIn.isDone) : 'loading'}</Text>
       <Text testID="probe.score">{checkIn.score.status === 'ready' ? JSON.stringify(checkIn.score.result) : checkIn.score.status}</Text>
@@ -148,6 +149,65 @@ describe('the check-in day while the app stays open (MF-18)', () => {
     await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
     expect(loadDays).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('probe.day')).toHaveTextContent('2026-11-30')
+  })
+
+  // Holds the next loadDays until the test releases it.
+  const holdNextRead = (store: ReturnType<typeof setUp>['store']) => {
+    const held = { release: () => undefined as void, started: jest.fn() }
+    const loadDays = store.loadDays
+    store.loadDays = (keys) => {
+      store.loadDays = loadDays
+      held.started()
+      const read = loadDays(keys)
+      return new Promise((resolve) => {
+        held.release = () => void read.then(resolve)
+      })
+    }
+    return held
+  }
+
+  it("retry() after a load error on a new day shows loading, then the new day (Hirao's #427 review)", async () => {
+    const { clock, store, view } = setUp()
+    await render(view)
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('true'))
+
+    // The next load fails: the error screen is up, and Monday stays the last good day.
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const loadDays = store.loadDays
+    store.loadDays = async () => {
+      store.loadDays = loadDays
+      throw new Error('disk locked')
+    }
+    await fireEvent.press(screen.getByTestId('probe.retry'))
+    await waitFor(() => expect(screen.getByTestId('probe.status')).toHaveTextContent('error'))
+
+    // Tuesday: retry() moves the day on, and the spinner replaces the error while the read is held.
+    clock.now = new Date(2026, 11, 1, 8, 30)
+    const held = holdNextRead(store)
+    await fireEvent.press(screen.getByTestId('probe.retry'))
+    await waitFor(() => expect(held.started).toHaveBeenCalled())
+    expect(screen.getByTestId('probe.status')).toHaveTextContent('loading')
+
+    await act(async () => held.release())
+    await waitFor(() => expect(screen.getByTestId('probe.status')).toHaveTextContent('ready'))
+    expect(screen.getByTestId('probe.day')).toHaveTextContent('2026-12-01')
+    expect(screen.getByTestId('probe.done')).toHaveTextContent('false')
+  })
+
+  it('after a good load, a new-day foreground reloads quietly: no loading state while the read is held', async () => {
+    const { clock, store, view } = setUp()
+    await render(view)
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('true'))
+
+    const held = holdNextRead(store)
+    clock.now = new Date(2026, 11, 1, 8, 30)
+    await sendForeground()
+    await waitFor(() => expect(held.started).toHaveBeenCalled())
+    expect(screen.getByTestId('probe.status')).toHaveTextContent('ready')
+
+    await act(async () => held.release())
+    await waitFor(() => expect(screen.getByTestId('probe.done')).toHaveTextContent('false'))
+    expect(screen.getByTestId('probe.status')).toHaveTextContent('ready')
   })
 
   it("an answer given during the new day's quiet reload stays on screen (Hirao's review, 4)", async () => {

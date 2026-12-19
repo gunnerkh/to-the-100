@@ -121,6 +121,9 @@ export const useCheckInState = (
   // The plan is read (and ended on its anniversary) before anything is scored (architecture 6.3 section 3).
   const isQuitPlanLoading = quitPlanState?.status === 'loading'
   const [status, setStatus] = useState<CheckInStatus>('loading')
+  // Read by the load below without reloading on each change: a retry after an error shows loading, even on a new day.
+  const statusRef = useRef(status)
+  statusRef.current = status
   const [records, setRecords] = useState<CheckInRecord[]>([])
   const [dateKeys, setDateKeys] = useState<readonly string[]>([])
   const [health, setHealth] = useState<HealthCoverageReport | null>(null)
@@ -183,7 +186,8 @@ export const useCheckInState = (
     if (!isReadyToLoad) return undefined
     let isActive = true
     const isNewDay = loadedDay.current !== null && loadedDay.current !== today
-    if (!isNewDay) setStatus('loading')
+    // A new day reloads quietly, unless the error screen is up: then retry() shows loading (Hirao's #427 review).
+    if (!isNewDay || statusRef.current === 'error') setStatus('loading')
     const load = async () => {
       try {
         const store = await openStore()
