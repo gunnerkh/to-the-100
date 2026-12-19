@@ -199,12 +199,15 @@ describe('Why your score moved: the number state (section 2)', () => {
       .getAllByText(/./, { normalizer: (text) => text })
       .map((node) => String(node.props.children))
     expect(nowText).toBe('今のスコア：\u206066')
-    expect(thenText).toBe('12月13日（日）\u2060のふ\u2060り\u2060か\u2060え\u2060り\u2060：\u206068')
+    // The date's characters are joined too, so 「12月13日（日）」 never breaks inside.
+    const joinedDate = [...'12月13日（日）'].join('\u2060')
+    expect(thenText).toBe(`${joinedDate}\u2060のふ\u2060り\u2060か\u2060え\u2060り\u2060：\u206068`)
     const trend = String(screen.getByTestId('progress.why.trend').props.children)
     expect(trend).toBe('先週より2点ダウン')
     expect(trend).not.toMatch(/[０-９]/)
-    // The screen reader label has no joiners.
+    // The screen reader label has no joiners: the plain date.
     expect(summary.props.accessibilityLabel).not.toContain('\u2060')
+    expect(summary.props.accessibilityLabel).toContain('12月13日（日）')
     expect(summary.props.accessibilityLabel).toContain('先週より2点ダウン。')
   })
 
