@@ -42,7 +42,10 @@ env:
     id: home.score.state.building
 - assertNotVisible:
     id: home.score.howItWorks
-# No trend yet: weekly snapshots are not built, so "See why" and "See what changed" never show.
+# No trend in this flow: `sixAreas` leaves the onboarding day alone, so on a recent install Home shows the baseline days
+# or the waiting line, never a comparison, and "See why" and "See what changed" never show. The trend states have their
+# own seeds and flows:
+# home-trend-up.yaml, home-trend-down.yaml, home-trend-waiting.yaml and home-trend-old-config.yaml.
 - assertNotVisible:
     id: home.score.seeWhy
 - assertNotVisible:

@@ -51,6 +51,10 @@ describe('Home and Need help flows', () => {
       'home-consent-off.yaml',
       'home-large-text.yaml',
       'home-score-number.yaml',
+      'home-trend-down.yaml',
+      'home-trend-old-config.yaml',
+      'home-trend-up.yaml',
+      'home-trend-waiting.yaml',
     ])
     expect(helpFlows.map((flow) => flow.name)).toEqual([
       'needhelp-azerbaijan.yaml',
@@ -62,10 +66,17 @@ describe('Home and Need help flows', () => {
   })
 
   // health-off-promise.yaml is not `pending`: it fails on A4 (an app bug) until the fix lands, and must stay red.
-  it('all run by default; only the number and health-off flows need the seed link (development build, --dev-server)', () => {
+  it('all run by default; only the number, trend and health-off flows need the seed link (development build, --dev-server)', () => {
     const pending = [...homeFlows, ...helpFlows].filter((flow) => !isRunnableByDefault(flow)).map((flow) => flow.name)
     expect(pending).toEqual([])
-    expect([...homeFlows, ...helpFlows].filter(needsSeedLink).map((flow) => flow.name)).toEqual(['health-off-promise.yaml', 'home-score-number.yaml'])
+    expect([...homeFlows, ...helpFlows].filter(needsSeedLink).map((flow) => flow.name)).toEqual([
+      'health-off-promise.yaml',
+      'home-score-number.yaml',
+      'home-trend-down.yaml',
+      'home-trend-old-config.yaml',
+      'home-trend-up.yaml',
+      'home-trend-waiting.yaml',
+    ])
   })
 
   // Every flow that opens a development-only link (tothe100://debug/...) says so with the `seed` tag, and the seed
@@ -86,7 +97,7 @@ describe('Home and Need help flows', () => {
         expect(inApp(scenario), `${flow.name}: unknown seed scenario ${scenario}`).toBe(true)
       }
     }
-    expect([...used].sort()).toEqual(['reviewDay', 'sixAreas'])
+    expect([...used].sort()).toEqual(['reviewDay', 'sixAreas', 'trendDown', 'trendOldConfig', 'trendUp', 'trendWaiting'])
   })
 
   // iOS reads a button with a label as one element and hides what is inside it, so these IDs can never be found
@@ -179,6 +190,38 @@ const expectedTexts: Record<string, Expected[]> = {
       key: 'home.score.a11y.number',
       values: { score: 100 },
       then: [{ key: 'home.score.a11y.baseline', values: { day: 3, total: 7 } }, { key: 'home.score.a11y.areas', values: { count: 6, total: 11 } }],
+    },
+  ],
+  // The trend states (rows 4b and 7), from the trend seeds.
+  'home-trend-up.yaml': [
+    {
+      language: 'en',
+      key: 'home.score.a11y.number',
+      values: { score: 61 },
+      then: [{ key: 'home.score.a11y.trendUp', values: { count: 3 } }, { key: 'home.score.a11y.areas', values: { count: 6, total: 11 } }],
+    },
+  ],
+  'home-trend-down.yaml': [
+    {
+      language: 'en',
+      key: 'home.score.a11y.number',
+      values: { score: 61 },
+      then: [{ key: 'home.score.a11y.trendDown', values: { count: 2 } }, { key: 'home.score.a11y.areas', values: { count: 6, total: 11 } }],
+    },
+    { language: 'en', key: 'home.score.seeWhy' },
+  ],
+  'home-trend-waiting.yaml': (['sat', 'sun', 'mon'] as const).map((day) => ({
+    language: 'en' as const,
+    key: 'home.score.a11y.number' as const,
+    values: { score: 61 },
+    then: [{ key: `home.score.a11y.waiting.${day}` as const }, { key: 'home.score.a11y.areas' as const, values: { count: 6, total: 11 } }],
+  })),
+  'home-trend-old-config.yaml': [
+    {
+      language: 'en',
+      key: 'home.score.a11y.number',
+      values: { score: 61 },
+      then: [{ key: 'home.score.a11y.trendSame' }, { key: 'home.score.a11y.areas', values: { count: 6, total: 11 } }],
     },
   ],
   'home-large-text.yaml': [

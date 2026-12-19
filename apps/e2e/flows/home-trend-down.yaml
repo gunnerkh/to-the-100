@@ -1,0 +1,40 @@
+# Home trend, down (score display rules row 7; RF-23 reader 1).
+# Expected: the card's label reads "To-the-100 score N out of 100. 2 lower than last week. 6 of 11 areas measured.";
+# "See why" shows under the card (a fall always offers it). Its screen (Why my score moved) is not built yet, so the
+# flow does not tap it.
+# Data: `trendDown`: as `trendUp`, with the review day's row 2 points over today's score.
+# Setup: a fresh install (subflows/snap-fresh-user.yaml, English only: clearing the data also clears the Android
+# per-app language), then the development-only seed link (apps/mobile/src/debugSeed.ts, "Home trend scenarios"):
+# onboarding with 4 areas moved 10 days back (the 7 baseline days are over), score consent given, and a review day
+# picked from today's weekday so the last one is 2 to 6 days back (never today or yesterday; the clock is not moved).
+# Tag `seed`: the link works only in a development build whose JavaScript was bundled with EXPO_PUBLIC_E2E_SEED=1
+# (start Metro with it), so the runner runs this flow only with --dev-server (docs/qa/e2e.md, "Seed link").
+# The status line sits inside the card's button, so it is read from the card's label (iOS hides what is inside).
+appId: com.tothe100.app
+name: Home - trend down with See why
+tags:
+  - home
+  - seed
+env:
+  LANGUAGE: en
+  LOCALE: en_GB
+---
+- runFlow:
+    file: subflows/snap-fresh-user.yaml
+    env:
+      LANGUAGE: ${LANGUAGE}
+      LOCALE: ${LOCALE}
+- openLink: tothe100://debug/seed-home?scenario=trendDown
+- extendedWaitUntil:
+    visible:
+      id: home.score.state.number
+      text: 'To-the-100 score ([1-9]|[1-9][0-9]|100) out of 100\. 2 lower than last week\. 6 of 11 areas measured\.'
+    timeout: 20000
+- assertNotVisible:
+    id: debug.seed.state.error
+- assertVisible:
+    id: home.score.seeWhy
+    text: 'See why'
+- assertNotVisible:
+    id: home.score.seeWhatChanged
+- takeScreenshot: home-trend-down-${LANGUAGE}

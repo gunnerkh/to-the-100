@@ -30,9 +30,11 @@ import { setUpWeeklyReview } from './weeklyReviewTestHarness'
 // The seed link (tothe100://debug/seed-home?scenario=...) writes test data, so it must do nothing in a release
 // build. Two guards, both checked here: `__DEV__` and the build-time flag EXPO_PUBLIC_E2E_SEED=1.
 
+// The link's scenario; a test may change it.
+let mockScenario = 'sixAreas'
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => <MockText testID="test.redirect">{href}</MockText>,
-  useLocalSearchParams: () => ({ scenario: 'sixAreas' }),
+  useLocalSearchParams: () => ({ scenario: mockScenario }),
   useRouter: () => ({ replace: jest.fn(), back: jest.fn(), push: jest.fn() }),
 }))
 
@@ -57,6 +59,7 @@ const setBuild = (isDev: boolean, flag: string | undefined) => {
 }
 
 afterEach(() => {
+  mockScenario = 'sixAreas'
   devGlobal.__DEV__ = originalDev
   if (originalFlag === undefined) delete process.env.EXPO_PUBLIC_E2E_SEED
   else process.env.EXPO_PUBLIC_E2E_SEED = originalFlag
@@ -97,6 +100,42 @@ describe('seed link guard', () => {
     expect(screen.queryByTestId('debug.seed')).toBeNull()
     expect(openAppCheckInStore).not.toHaveBeenCalled()
     expect(store.records).toEqual([])
+  })
+
+  // The Home trend scenarios write check-ins, move onboarding and write score rows: none of it may happen without the gate.
+  // The check-in store (and its score snapshot store) is never opened, and the dev clock's file is never opened either
+  // (its mock above throws).
+  it.each([
+    ['trendUp', false, '1'],
+    ['trendUp', true, undefined],
+    ['trendDown', false, '1'],
+    ['trendDown', true, ''],
+    ['trendWaiting', false, '1'],
+    ['trendWaiting', true, 'true'],
+    ['trendOldConfig', false, '1'],
+    ['trendOldConfig', true, undefined],
+  ])('%s with __DEV__ %s and EXPO_PUBLIC_E2E_SEED %p only goes Home and writes nothing', async (scenario, isDev, flag) => {
+    setBuild(isDev, flag)
+    mockScenario = scenario
+    expect(isSeedScenarioName(scenario)).toBe(true)
+    const snapshotSave = jest.fn()
+    const { Providers, store, repository } = setUpCheckIn({ consent: false })
+    store.scoreSnapshots = { save: snapshotSave, rowFor: jest.fn(), storedDays: jest.fn(), pastDaysFloor: jest.fn() }
+    const answersBefore = repository.state?.answers
+    const completedBefore = repository.state?.completedAt
+    await render(
+      <Providers>
+        <SeedHomeRoute />
+      </Providers>,
+    )
+    expect(screen.getByTestId('test.redirect')).toHaveTextContent('/')
+    expect(screen.queryByTestId('debug.seed')).toBeNull()
+    expect(openAppCheckInStore).not.toHaveBeenCalled()
+    expect(store.records).toEqual([])
+    expect(snapshotSave).not.toHaveBeenCalled()
+    expect(repository.state?.answers).toBe(answersBefore)
+    expect(repository.state?.completedAt).toBe(completedBefore)
+    expect(repository.consents.filter((consent) => consent.granted)).toEqual([])
   })
 
   it('in a development build with the flag it shows the seed screen', async () => {

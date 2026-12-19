@@ -110,6 +110,7 @@ apps/e2e/
 | home-building, -check-in-done, -consent-off | home | Yes | Real IDs from Sulaman's Home (PR #51). Syntax-checked; first device run still to do. |
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
+| home-trend-up, -down, -waiting, -old-config | home, seed | Only with `--dev-server` | RF-23 reader 1, score display rules rows 4b and 7: "3 higher than last week" (no See why), "2 lower than last week" with See why, the waiting line, and an old-config row recalculated in memory ("Same as last week"). Fresh install, then the trend seeds (section 2, "Home trend scenarios"). English only; for large text and AZ/JA see "Trend states at large text and in AZ/JA" there. Not run on a device yet. |
 | health-off-promise | home, seed, ai | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. A4 is fixed (#97). It also checks that Today hides the Sleep and Steps rows (F6): **A5**, fixed in #112 ([f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)); expected to pass completely, device confirmation in the next quiet window. `home-consent-off` has the same check (its "Turn it on" block was updated for decision 55 in #121: [F15 plan F9](f15-test-plan.md#1-findings-please-read-first)). Jest twin: `apps/mobile/src/healthOffPromise.test.tsx` (the A5 case is a plain `it` and passes). |
 | needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
 | needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
@@ -206,6 +207,10 @@ tothe100://debug/seed-home?scenario=sixAreas
 | `reviewDay` | Review day Sunday and **the app's clock moved forward to the next Sunday** (0 to 6 days); onboarding moved to 6 days before that Sunday; 4 areas, non-smoker, drinker, score consent given; sleep 2 days ago, sleep and food yesterday (2 check-in days) | "Your weekly review is ready · about 1 minute" (the first review; "Fill in other days" lists 6 days) |
 | `monthlyReviewDue` | Like `reviewDay` (clock moved to the next Sunday), but onboarding moved to **35 days** before that Sunday: past the first review, the onboarding weight (75 kg) over 28 days old, the 13-week quarterly block not due. 4 areas, non-smoker, non-drinker, score consent given; sleep and food on the 5 days before Sunday | "Your weekly review is ready · about 1 minute"; the review has the monthly block with "Your weight" only (WHO-5 is off until the licence, WR5) and no "Fill in other days". For MT-WR-08 (Persona A). Run on a fresh install: a weight typed in an earlier review makes it not due |
 | `monthlyReviewDueHideWeight` | The same with "Hide my weight" on | The same; after entering a weight only "Saved" shows (MT-WR-08, Persona C) |
+| `trendUp` | Onboarding with 4 areas **moved 10 days back**, score consent given, a review day from today's weekday (below), sleep and food on each of the last 37 days, and **the last review day's score row 3 points under today's score** | "3 higher than last week", no "See why" |
+| `trendDown` | The same, with the row 2 points over today's score | "2 lower than last week" and "See why" |
+| `trendWaiting` | The same onboarding and review day, with the `sixAreas` check-ins only (the review day has no number, so no row) | "First comparison after your review on Saturday/Sunday/Monday" |
+| `trendOldConfig` | The same as `trendUp`, with the row stored under config `seed-old-config`, 30 points away from today | "Same as last week" (the day is recalculated in memory; the old number never shows) |
 
 **The `reviewDay` clock** (also `monthlyReviewDue` and `monthlyReviewDueHideWeight`). The weekly review runs only on the review day, and the iOS simulator follows the Mac's
 clock, so this scenario moves the app's "now" (`services.now()`) forward by whole days, keeping the time of day
@@ -215,6 +220,42 @@ real time. Store timestamps (`updated_at`) and the fake AI client keep the real 
 `onboarding_state.completed_at`, which the app otherwise never moves. A release build never reads the file:
 `withAppDevClock` returns the services untouched unless the seed is enabled, which
 `apps/mobile/release/releaseSafety.test.ts` checks.
+
+**Home trend scenarios** (`trendUp`, `trendDown`, `trendWaiting`, `trendOldConfig`). The trend compares today's
+score with the daily score row of the last review day (RF-23). The clock is **not** moved (the check-in reads its
+day once, when it loads); the scenario picks the review day from today's real weekday so the last one is 2 to 6 days
+back, never today (Home would offer the review) or yesterday (the app rescores yesterday on every load, which would
+replace the seeded row): Monday gives Saturday, Tuesday to Friday give Sunday, Saturday and Sunday give Monday. It
+works out today's score the way the app's backfill does (`scoreForDay`, from the stored check-ins and onboarding
+answers, the Health report the check-in read, no weekly answers), then writes the review day's row through the app's
+snapshot store (not SQL). If the device has Health data or weekly answers the seed did not count, today's score
+on Home can differ from the seed's and the exact "3 higher" can be off: run on a fresh simulator. The scenario
+rewrites `onboarding_state.completed_at` and leaves it moved, so a later flow that keeps state sees an onboarding 10
+days old. Jest twin: `apps/mobile/src/debugSeedTrend.test.tsx` (real SQLite snapshot repository).
+
+**Trend states at large text and in AZ/JA.** The four trend flows assert English text and start from a fresh install,
+which on Android also clears the per-app language, so they run in English only. For the other checks, seed by hand
+and compare the screenshots (status line whole, not cut to one line; "See why" reachable):
+
+```sh
+# iOS simulator. Large text on (about 194%, the closest step to 200%):
+xcrun simctl ui booted content_size accessibility-large
+# Language: launch in Azerbaijani (or "(ja)" and ja_JP), finish onboarding by hand, then open a trend seed:
+xcrun simctl launch booted com.tothe100.app -AppleLanguages "(az)" -AppleLocale az_AZ
+xcrun simctl openurl booted 'tothe100://debug/seed-home?scenario=trendDown'
+# Afterwards: normal text size again.
+xcrun simctl ui booted content_size large
+
+# Android emulator (Android 13 or newer):
+adb shell settings put system font_scale 2.0
+adb shell cmd locale set-app-locales com.tothe100.app --locales az-AZ    # or ja-JP
+adb shell am start -a android.intent.action.VIEW -d 'tothe100://debug/seed-home?scenario=trendDown'
+adb shell settings put system font_scale 1.0
+```
+
+The same development build with `EXPO_PUBLIC_E2E_SEED=1` is needed (below). Try each of `trendUp`, `trendDown` and
+`trendWaiting`: the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
+ertəsi, icmaldan sonra") and the down state adds "See why" ("Səbəbinə baxın") under the card. Record the result in the PR (PR checklist, "Large text").
 
 The code is `apps/mobile/src/debugSeed.ts` and `src/app/debug/seed-home.tsx`. Onboarding must be finished first
 (`subflows/home-keep-state.yaml` does that); the screen (`debug.seed`) writes the records, reloads the check-in and
