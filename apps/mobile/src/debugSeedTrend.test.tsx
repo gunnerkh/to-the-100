@@ -1,9 +1,11 @@
-import { act, render, screen, waitFor } from '@testing-library/react-native'
-import { scoringConfigV1 } from '@tothe100/core-scoring'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { scoringConfigV1, type PillarId } from '@tothe100/core-scoring'
 import { createScoreSnapshotRepository, type ScoreSnapshotRepository, type TobaccoInput } from '@tothe100/platform-storage'
+import { useState } from 'react'
 import { setUpCheckIn } from './checkInTestHarness'
 import { checkInHistoryFor } from './checkInScore'
-import { DebugSeedScreen, HomeScreen } from './components'
+import HomeRoute from './app/(tabs)/index'
+import { DebugSeedScreen, HomeScreen, WhyScoreMovedScreen } from './components'
 import {
   seedClockOffsetMs,
   seedOldConfigVersion,
@@ -18,10 +20,15 @@ import { createDevClock, type DevClockStorage } from './devClock'
 import { useHomeView } from './hooks'
 import { emptyAnswers, parseAnswers, type OnboardingAnswers } from './onboardingAnswers'
 import type { SyncedProfile } from './onboardingStore'
-import { createScoreSnapshotStore, scoreForDay } from './scoreSnapshots'
+import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 
-// The Home trend seed scenarios (debugSeed.ts: trendUp, trendDown, trendWaiting, trendOldConfig) take Home to the trend
+// Home's route (app/(tabs)/index.tsx) pushes through the router: `mockPush` records the href, and the test's navigator
+// swaps Home for the pushed screen.
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }) }))
+
+// The Home trend seed scenarios (debugSeed.ts: trendUp, trendDown, trendDownAreas, trendWaiting, trendOldConfig) take Home to the trend
 // states of score display rules rows 4b and 7, through the real check-in state and a real SQLite snapshot repository
 // (the same setup as homeTrend.test.tsx). Maestro opens the same scenarios on a device (apps/e2e/flows/home-trend-*.yaml).
 
@@ -39,7 +46,17 @@ beforeEach(async () => {
   repository = createScoreSnapshotRepository(await openTestDatabase())
   ids = 0
   seen = []
+  mockPush.mockReset()
 })
+
+// Home's real route, and Why your score moved once Home has pushed `/why-score-moved` (as the app's stack does).
+const HomeNavigator = () => {
+  const [path, setPath] = useState('/')
+  mockPush.mockImplementation((href: unknown) => {
+    if (typeof href === 'string') setPath(href)
+  })
+  return path === '/why-score-moved' ? <WhyScoreMovedScreen onOpen={jest.fn()} onBack={jest.fn()} /> : <HomeRoute />
+}
 
 const StatusRecorder = () => {
   const { scoreCard } = useHomeView()
@@ -71,12 +88,14 @@ type SeedOptions = {
   withTobaccoStore?: boolean
   // The synced profile row (RF-89) the onboarding store lays over the answers; the seed writes the scenario's profile to it.
   syncedProfile?: SyncedProfile
+  // Home's real route and the screen it pushes (HomeNavigator) instead of the Home screen alone.
+  withRoute?: boolean
 }
 
 // A fresh install, as in the Maestro flows: no clock offset (`offset`: one left by an earlier review scenario).
 const seed = async (
   scenario: SeedScenarioName,
-  { withSnapshots = true, offset = null, onboarding, tobacco, withTobaccoStore = true, syncedProfile }: SeedOptions = {},
+  { withSnapshots = true, offset = null, onboarding, tobacco, withTobaccoStore = true, syncedProfile, withRoute = false }: SeedOptions = {},
 ) => {
   const storage = memoryStorage(offset)
   const clock = createDevClock({ storage, realNow: () => realNow })
@@ -105,7 +124,7 @@ const seed = async (
         saveSyncedProfile={syncedProfile ? saveSyncedProfile : undefined}
         openQuitPlanStore={openQuitPlanStore}
       />
-      <HomeScreen onOpen={jest.fn()} />
+      {withRoute ? <HomeNavigator /> : <HomeScreen onOpen={jest.fn()} />}
       <StatusRecorder />
     </harness.Providers>,
   )
@@ -135,7 +154,7 @@ const todayScoreOf = (harness: Awaited<ReturnType<typeof seed>>) =>
   })
 
 describe('Home trend seed scenarios', () => {
-  it.each(['trendUp', 'trendDown', 'trendWaiting', 'trendOldConfig'] as const)('%s keeps the real clock and moves onboarding 10 days back', (name) => {
+  it.each(['trendUp', 'trendDown', 'trendDownAreas', 'trendWaiting', 'trendOldConfig'] as const)('%s keeps the real clock and moves onboarding 10 days back', (name) => {
     expect(seedClockOffsetMs(name, realNow)).toBe(0)
     expect(seedOnboardingFinishFor(name, today)).toBe(new Date(2026, 10, 21, 12, 0).toISOString())
     expect(seedReviewDayFor(name, today)).toBe('sun')
@@ -180,6 +199,59 @@ describe('Home trend seed scenarios', () => {
     expect(line).toHaveTextContent('2 lower than last week')
     expect(screen.getByTestId('home.score.seeWhy')).toBeTruthy()
     expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: todayScoreOf(harness).score! + 2 }])
+  })
+
+  // The coordinator, 20 Dec: trendDown's row has today's fractions, so Why your score moved only ever showed part 6 on a
+  // device. trendDownAreas has real area moves: today Food 0.78 and Family and friends 0.75; on the review day 0.89 and
+  // 1, and Sleep 0.97 (today 1), out of the 56 weight measured.
+  it('trendDownAreas: the row is today with three area fractions changed, scored by the config (no hand-set total)', async () => {
+    const harness = await seed('trendDownAreas')
+    await waitFor(() => expect(harness.onFinished).toHaveBeenCalledTimes(1))
+    await statusLine()
+
+    const todayFractions = toScoreSnapshotInput(todayScoreOf(harness)).pillarFractions as Partial<Record<PillarId, number>>
+    expect(todayFractions).toEqual({ food: 0.78, smokeFree: 1, sleep: 1, familyFriends: 0.75, alcohol: 1, body: 1 })
+    const [row] = await repository.listScoreSnapshots(reviewDay, reviewDay)
+    const rowFractions = row!.pillarFractions as Partial<Record<PillarId, number>>
+    expect(rowFractions).toEqual({ ...todayFractions, food: 0.89, familyFriends: 1, sleep: 0.97 })
+    // The score from the weights in the config, worked out here on its own: round(Σ hundredths × weight / Σ weight).
+    const measured = Object.entries(rowFractions) as [PillarId, number][]
+    const weightSum = measured.reduce((sum, [id]) => sum + scoringConfigV1.weights[id], 0)
+    const hundredths = measured.reduce((sum, [id, fraction]) => sum + Math.round(fraction * 100) * scoringConfigV1.weights[id], 0)
+    expect(weightSum).toBe(56)
+    expect(row).toMatchObject({ score: Math.round(hundredths / weightSum), measuredCount: 6, configVersion: scoringConfigV1.version })
+    expect(row!.score).toBe(97)
+    expect(todayScoreOf(harness).score).toBe(91)
+  })
+
+  it('trendDownAreas: Home says "6 lower", See why opens /why-score-moved, and it shows two area lines, biggest first, each in two texts', async () => {
+    const harness = await seed('trendDownAreas', { withRoute: true })
+    await waitFor(() => expect(harness.onFinished).toHaveBeenCalledTimes(1))
+
+    const line = await statusLine()
+    expect(line).toHaveTextContent('6 lower than last week')
+    expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toBe(
+      'To-the-100 score 91 out of 100. 6 lower than last week. 6 of 11 areas measured.',
+    )
+    expect(screen.queryByTestId('home.score.seeWhatChanged')).toBeNull()
+    await fireEvent.press(screen.getByTestId('home.score.seeWhy'))
+    expect(mockPush).toHaveBeenCalledWith('/why-score-moved')
+
+    expect(await screen.findByTestId('progress.why.state.number')).toBeTruthy()
+    expect(screen.getByTestId('progress.why.trend')).toHaveTextContent('6 lower than last week')
+    expect(screen.getByTestId('progress.why.moved')).toHaveTextContent('Areas that moved')
+    const areaLines = screen.getAllByTestId(/^progress\.why\.area\./)
+    expect(areaLines.map((node) => node.props.testID)).toEqual(['progress.why.area.familyFriends', 'progress.why.area.food'])
+    const texts = areaLines.map((node) => within(node).getAllByText(/./).filter((text) => text.props.accessibilityElementsHidden !== true).map((text) => text.props.children))
+    expect(texts).toEqual([
+      ['Family and friends · ', '4 lower'],
+      ['Food · ', '3 lower'],
+    ])
+    expect(areaLines.map((node) => node.props.accessibilityLabel)).toEqual(['Family and friends, 4 points lower.', 'Food, 3 points lower.'])
+    // Sleep's rise (0.43 of a point) has no line; part 3 and part 6 stay hidden (no area added or paused, two lines shown).
+    expect(screen.queryByTestId('progress.why.area.sleep')).toBeNull()
+    expect(screen.queryByTestId('progress.why.whatChanged')).toBeNull()
+    expect(screen.queryByTestId('progress.why.small')).toBeNull()
   })
 
   it('trendWaiting: the waiting line, and no row for the review day even after the backfill', async () => {

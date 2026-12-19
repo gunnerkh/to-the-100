@@ -111,6 +111,7 @@ apps/e2e/
 | home-large-text | home, largeText | Yes | Keeps state, so the score card may be in any state; checks the Today layout and saves screenshots. |
 | home-score-number | home, seed | Only with `--dev-server` | A fresh install reaches at most 4 areas on day 1, so it opens the seed link (section 2, "Seed link"). Without `--dev-server` the runner prints SKIP for it. |
 | home-trend-up, -down, -waiting, -old-config | home, seed | Only with `--dev-server` | RF-23 reader 1, score display rules rows 4b and 7: "3 higher than last week" (no See why), "2 lower than last week" with See why, the waiting line, and an old-config row recalculated in memory ("Same as last week"). Fresh install, then the trend seeds (section 2, "Home trend scenarios"). English only; for large text and AZ/JA see "Trend states at large text and in AZ/JA" there. Not run on a device yet. |
+| home-why-moved-areas | home, seed | Only with `--dev-server` | RF-23, Why your score moved part 4: the `trendDownAreas` seed, Home "6 lower than last week", See why, then exactly two area lines read from their labels, "Family and friends, 4 points lower." then "Food, 3 points lower.", no Sleep line and no "Small changes added up". Fresh install; English only. The wrap split ("Family and friends · " and "4 lower" as two texts) is checked on the 200% screenshots (section 2, "Trend states at large text and in AZ/JA") and in `apps/mobile/src/debugSeedTrend.test.tsx`. Not run on a device yet. |
 | health-off-promise | home, seed, ai | Only with `--dev-server` | The `reviewDay` seed, AI reading on, then Me → Health information → Turn off. A4 is fixed (#97). It also checks that Today hides the Sleep and Steps rows (F6): **A5**, fixed in #112 ([f8-test-plan.md Q4](f8-test-plan.md#1-findings-before-the-build-please-read-first)); expected to pass completely, device confirmation in the next quiet window. `home-consent-off` has the same check (its "Turn it on" block was updated for decision 55 in #121: [F15 plan F9](f15-test-plan.md#1-findings-please-read-first)). Jest twin: `apps/mobile/src/healthOffPromise.test.tsx` (the A5 case is a plain `it` and passes). |
 | needhelp-entry-points, -azerbaijan, -not-covered, -change-country | needHelp | Yes | The runner sets the app locale on Android (region decides the list). Calls are never placed (below). |
 | needhelp-large-text | needHelp, largeText | Yes | Test T7 of [need-help.md](../design/need-help.md#8-test-cases-for-malik-and-the-advisor-compliance-61-asks-for-documented-crisis-flow-tests). |
@@ -223,6 +224,7 @@ reset to it, since the live row is the scoring base.
 | `monthlyReviewDueHideWeight` | The same with "Hide my weight" on | The same; after entering a weight only "Saved" shows (MT-WR-08, Persona C) |
 | `trendUp` | Onboarding with 4 areas **moved 10 days back**, score consent given, a review day from today's weekday (below), sleep and food on each of the last 37 days, and **the last review day's score row 3 points under today's score** | "3 higher than last week", no "See why" |
 | `trendDown` | The same, with the row 2 points over today's score | "2 lower than last week" and "See why" |
+| `trendDownAreas` | The same as `trendUp`, but the row is today's areas with Food 0.89 (today 0.78), Family and friends 1 (today 0.75) and Sleep 0.97 (today 1), its score worked out by core-scoring (`combinePillars`) from those fractions, 97 against 91 on the steady data | "6 lower than last week" and "See why"; Why your score moved shows "Family and friends · 4 lower" then "Food · 3 lower" (Sleep moved under half a point: no line) |
 | `trendWaiting` | The same onboarding and review day, with the `sixAreas` check-ins only (the review day has no number, so no row) | "First comparison after your review on Saturday/Sunday/Monday" |
 | `trendOldConfig` | The same as `trendUp`, with the row stored under config `seed-old-config`, 30 points away from today | "Same as last week" (the day is recalculated in memory; the old number never shows) |
 
@@ -235,7 +237,7 @@ real time. Store timestamps (`updated_at`) and the fake AI client keep the real 
 `withAppDevClock` returns the services untouched unless the seed is enabled, which
 `apps/mobile/release/releaseSafety.test.ts` checks.
 
-**Home trend scenarios** (`trendUp`, `trendDown`, `trendWaiting`, `trendOldConfig`). The trend compares today's
+**Home trend scenarios** (`trendUp`, `trendDown`, `trendDownAreas`, `trendWaiting`, `trendOldConfig`). The trend compares today's
 score with the daily score row of the last review day (RF-23). The clock is **not** moved (the check-in reads its
 day once, when it loads); the scenario picks the review day from today's real weekday so the last one is 2 to 6 days
 back, never today (Home would offer the review) or yesterday (the app rescores yesterday on every load, which would
@@ -248,7 +250,7 @@ fresh simulator is still the usual start. The scenario
 rewrites `onboarding_state.completed_at` and leaves it moved, so a later flow that keeps state sees an onboarding 10
 days old. Jest twin: `apps/mobile/src/debugSeedTrend.test.tsx` (real SQLite snapshot repository).
 
-**Trend states at large text and in AZ/JA.** The four trend flows assert English text and start from a fresh install,
+**Trend states at large text and in AZ/JA.** The trend flows and `home-why-moved-areas` assert English text and start from a fresh install,
 which on Android also clears the per-app language, so they run in English only. For the other checks, seed by hand
 and compare the screenshots (status line whole, not cut to one line; "See why" reachable):
 
@@ -268,8 +270,9 @@ adb shell am start -a android.intent.action.VIEW -d 'tothe100://debug/seed-home?
 adb shell settings put system font_scale 1.0
 ```
 
-The same development build with `EXPO_PUBLIC_E2E_SEED=1` is needed (below). Try each of `trendUp`, `trendDown` and
-`trendWaiting`: the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
+The same development build with `EXPO_PUBLIC_E2E_SEED=1` is needed (below). Try each of `trendUp`, `trendDown`,
+`trendDownAreas` (then "See why": each area line wraps as the name with its "·" on line 1 and the whole change, "4
+lower", on line 2, never split; AZ "Ailə və dostlar · " then "4 bal az") and `trendWaiting`: the waiting line is the longest status line (AZ on a Saturday or Sunday run: "İlk müqayisə bazar
 ertəsi, icmaldan sonra") and the down state adds "See why" ("Səbəbinə baxın") under the card. Record the result in the PR (PR checklist, "Large text").
 
 The code is `apps/mobile/src/debugSeed.ts` and `src/app/debug/seed-home.tsx`. Onboarding must be finished first
