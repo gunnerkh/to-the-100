@@ -8,8 +8,11 @@ const brandName = 'To-the-100'
 // G01: non-breaking hyphens, so the name never splits across lines. Visible text only; screen readers get the plain name.
 export const keepNameTogether = (text: string): string => text.replaceAll(brandName, brandName.replaceAll('-', '‑'))
 
-export const statusText = (t: TFunction, status: ScoreStatus): string => {
+// Null while the last weekly score is read (the card shows a placeholder line).
+export const statusText = (t: TFunction, status: ScoreStatus): string | null => {
   switch (status.kind) {
+    case 'pending':
+      return null
     case 'baseline':
       return t('home.score.baseline', { day: status.day, total: status.total })
     case 'waiting':
@@ -31,8 +34,10 @@ export const statusLineFor = (t: TFunction, card: ScoreCardView): string | null 
   return null
 }
 
-const statusA11y = (t: TFunction, status: ScoreStatus): string => {
+const statusA11y = (t: TFunction, status: ScoreStatus): string | null => {
   switch (status.kind) {
+    case 'pending':
+      return null
     case 'baseline':
       return t('home.score.a11y.baseline', { day: status.day, total: status.total })
     case 'waiting':
@@ -60,6 +65,8 @@ export const scoreCardA11yLabel = (t: TFunction, card: ScoreCardView): string =>
         t('home.score.a11y.number', { score: card.score }),
         statusA11y(t, card.status),
         t('home.score.a11y.areas', { count: card.measured, total: card.total }),
-      ].join(' ')
+      ]
+        .filter((part) => part !== null)
+        .join(' ')
   }
 }

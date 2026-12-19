@@ -13,6 +13,9 @@ export type Greeting = 'morning' | 'afternoon' | 'evening' | 'welcomeBack'
 export type ScoreStatus =
   // Rows 3 and 4 (H4): baseline days 1-7.
   | { kind: 'baseline'; day: number; total: number }
+  // Day 8 or later while the last weekly score is still being read (a moment after load): the number shows, the status
+  // line waits, so the waiting line never flashes before the trend (rule 8, nothing changes under the user's eyes).
+  | { kind: 'pending' }
   // Row 4b (H5): day 8 or later, no earlier weekly score with a number.
   | { kind: 'waiting'; reviewDay: ReviewDay }
   // Row 6 (H6): a scoring config update changed this user's score, within 7 days.
@@ -59,8 +62,9 @@ export type HomeInput = {
   baselineStart: string | null
   // Check-in day (04:00 boundary) onboarding finished: onboarding day 1.
   onboardingDay: string | null
-  // The last completed weekly score with a number, under the current scoring version.
-  lastWeeklyScore: LastWeeklyScore | null
+  // The last completed weekly score with a number, under the current scoring version (scoreTrend.ts); 'pending' while
+  // it is read.
+  lastWeeklyScore: LastWeeklyScore | null | 'pending'
   // Row 6: the scoring config changed this user's score by 1 or more in the last 7 days.
   scoringUpdated: boolean
   reviewDay: ReviewDay
@@ -97,6 +101,7 @@ export const greetingFor = (now: Date, lastActiveDay: string | null): Greeting =
 const statusFor = (score: number, input: HomeInput): ScoreStatus => {
   const baselineDay = input.baselineStart === null ? 1 : dayNumber(input.baselineStart, checkInDayFor(input.now))
   if (baselineDay <= baselineDays) return { kind: 'baseline', day: Math.max(1, baselineDay), total: baselineDays }
+  if (input.lastWeeklyScore === 'pending') return { kind: 'pending' }
   if (input.lastWeeklyScore === null) return { kind: 'waiting', reviewDay: input.reviewDay }
   if (input.scoringUpdated) return { kind: 'updated' }
   const change = score - input.lastWeeklyScore.score

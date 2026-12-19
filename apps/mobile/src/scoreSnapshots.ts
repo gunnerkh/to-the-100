@@ -1,4 +1,4 @@
-import { calculateScore, scoringConfigV1, type ScoreResult } from '@tothe100/core-scoring'
+import { calculateScore, scoringConfigV1, type PillarResult, type ScoreResult } from '@tothe100/core-scoring'
 import { toLocalDateKey, type HealthCoverageReport } from '@tothe100/platform-health'
 import type {
   CheckInRecord,
@@ -16,7 +16,7 @@ import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
 
 // The writer of the daily score (RF-23 PR C; docs/architecture/rf-23-score-snapshots-plan.md section 3 and Hirao's Q3).
-// Data only: the Home trend, What changed and Past weekly reviews read these rows later (Sulaman, January).
+// Read by the Home trend (scoreTrend.ts); What changed and Past weekly reviews read them next.
 // - Today's row is saved after every recalculation (useCheckInState), from the score Home shows.
 // - On each load, the days of the last 7 with no live row are backfilled, and yesterday is rewritten (Health that
 //   arrived late for it, Hirao's #420 review); never before the onboarding day, never on or before the Health import
@@ -26,10 +26,14 @@ import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScor
 /** How far back the backfill goes (Hirao, Q3). */
 export const backfillDayCount = 7
 
+/** The pillars a score measured, as a snapshot stores them: measured, with a fraction. The Home trend uses the same set. */
+export const measuredPillars = (result: ScoreResult): (PillarResult & { fraction: number })[] =>
+  result.pillars.filter((pillar): pillar is PillarResult & { fraction: number } => pillar.measured && pillar.fraction !== null)
+
 /** What is stored from a score: measured pillars only, an unmeasured pillar absent (never 0). */
 export const toScoreSnapshotInput = (result: ScoreResult): ScoreSnapshotInput => {
   const pillarFractions: Partial<Record<string, number>> = {}
-  for (const pillar of result.pillars) if (pillar.measured && pillar.fraction !== null) pillarFractions[pillar.id] = pillar.fraction
+  for (const pillar of measuredPillars(result)) pillarFractions[pillar.id] = pillar.fraction
   return { score: result.score, measuredCount: result.measuredCount, configVersion: result.configVersion, pillarFractions: pillarFractions as PillarFractions }
 }
 
