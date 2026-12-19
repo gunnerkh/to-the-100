@@ -34,7 +34,7 @@ const HomeRoute = () => {
       router.push('/focus')
       return
     }
-    // Area detail and How your score works (pillar-detail 2.1). What changed scrolls there once it is built.
+    // Area detail and How your score works (pillar-detail 2.1). "See what changed" opens it scrolled to What changed (14.4).
     if (link.to === 'area') {
       router.push({ pathname: '/area/[pillar]', params: { pillar: link.pillar } })
       return

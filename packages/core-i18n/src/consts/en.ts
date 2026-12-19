@@ -1016,6 +1016,12 @@ export const en = {
     // Smokers only ("people who smoke"): a vaper's 3-of-7 case goes back to 3, never 0.
     smokeFreeQuit:
       'For people who smoke, this area counts 0 points until the day after their quit date. From then it gives part of the points, with more after 1, 5 and 15 years. If smoking is reported on 3 or more of the last 7 days, it counts 0 again until that changes.',
+    // What changed this week (pillar-detail 14.4): an area counted at the last weekly score and not counted now. Never
+    // "dropped", "lost" or "expired".
+    change: {
+      // EN signed by Dr. Fatima, 19 Dec 2026 (#424; name last so plural names read right). Shown only for an area with no score, never for one at 0 points.
+      paused: "Not counted in your score right now: {area}. This area counts again once there's recent data for it.",
+    },
   },
   // Quit plan (docs/design/quit-plan.md 12.2-12.4, Halimat, 2 Dec 2026). `product` is `vape` (vape is the only
   // product) or `smoke` (any tobacco, including heated tobacco). HW lines signed by Dr. Fatima, 2 Dec 2026.
@@ -1077,6 +1083,14 @@ export const en = {
       noHelper: 'Your quit date is removed. You can start a new plan any time.',
       toast: 'Quit plan stopped.',
       keptToast: 'Your quit date is kept.',
+    },
+  },
+  // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
+  // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
+  progress: {
+    moved: {
+      // EN signed by Dr. Fatima, 19 Dec 2026 (#424; name last so plural names read right): one line for an area counting for the first time and again after a pause.
+      newArea: 'Now counted in your score: {area}.',
     },
   },
   // Need help? (docs/design/need-help.md 0.4, section 7.1: EN approved by Dr. Fatima). Keys marked new are not in 7.1.
