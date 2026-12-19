@@ -94,7 +94,7 @@ export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished, clock,
       // The Home trend scenarios: the review day's score row, written through the app's snapshot store after the
       // check-ins, so the reload below compares with it (the backfill leaves a day with a row alone).
       if (chosen.trend) {
-        if (!store.scoreSnapshots || !seededAnswers) throw new Error('No score snapshot store')
+        if (!store.scoreSnapshots || !seededAnswers) throw new Error('Trend seed could not run: no score snapshot store or no seeded answers')
         const row = seedTrendRowFor(scenario, today, {
           answers: seededAnswers,
           records: await store.loadDays(checkInHistoryFor(today)),

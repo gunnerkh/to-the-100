@@ -192,6 +192,8 @@ Plain Maestro also works for one flow: `maestro test apps/e2e/flows/smoke-launch
 
 ### Seed link (development builds only)
 
+Never seed while signed in to an account whose server data matters. Seeded check-ins, consents and score rows go to the sync outbox like real ones and are pushed on the next sync.
+
 Some Home states need several days of check-ins, which a fresh install cannot have. A development build can write
 them with a deep link:
 
