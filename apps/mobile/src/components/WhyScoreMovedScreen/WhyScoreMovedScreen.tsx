@@ -92,8 +92,8 @@ const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineBu
       style={({ pressed }) => [styles.line, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.lineParts}>
-        {parts.map((part) => (
-          <Text key={part} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.lineText, { color: themeColors.text }]}>
+        {parts.map((part, index) => (
+          <Text key={index} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.lineText, { color: themeColors.text }]}>
             {part}
           </Text>
         ))}
