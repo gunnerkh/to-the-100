@@ -587,9 +587,9 @@ Why this order: added and paused areas come from comparing today's score with **
 | An added area | "{area} counts in your score now." | `progress.moved.newArea` (inventory 273; **English changed**, signed by Dr. Fatima, #424). The same key on Why my score moved and in weekly review step 1 (4.1 row 2) | Measured today, not in the last weekly score's `pillar_fractions` |
 | A paused area (data stopped or expired) | "{area} isn't counted right now. It counts again once there's recent data for it." | `scoreInfo.change.paused` (inventory 575; **English changed**, signed by Dr. Fatima, #424) | In the last weekly score's `pillar_fractions`, not measured today |
 
-- "See what changed" on Home and in the weekly review scrolls here. If nothing is listed, the screen opens at the top.
+- These scroll here (`?section=whatChanged`): "See what changed" on Home (score display rules row 6) and on weekly review step 1; "See why" on Home in row 8 (an area added or paused); and the same "See why" on weekly review step 1. If nothing is listed, the screen opens at the top.
 - **No weekly score yet** (baseline days, or score display rules row 4b): there is no row to compare with, so only a scoring update can be listed.
-- The same three lines, with the same keys, are on [Why my score moved](why-score-moved.md) (section 4).
+- The same three lines, with the same keys, are on [Why my score moved](why-score-moved.md) (section 2, part 3).
 - Never a warning icon, never "dropped", "lost" or "expired". No point figure on any line here (K1: points per area change live only on Why my score moved).
 
 ### 14.5 States
@@ -641,7 +641,7 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 
 Back · title (heading) · measured line · each section heading followed by its text · group headings · area rows ("Activity. Up to 15 points. Research: strong. Button.", `scoreInfo.areaRowA11y`) · level lines ("Getting started: under 45% of the area's points.") · What changed items · ("Full method and sources, link", not in v1) · version line · footer.
 
-**Opened with `?section=whatChanged`** (Home's "See what changed", the weekly review, the deep link): the screen scrolls to What changed this week **and** moves screen reader focus to its heading "What changed this week", so the user hears the list first. Rules:
+**Opened with `?section=whatChanged`** (Home's "See what changed", Home's "See why" in score display rules row 8, the same two links on weekly review step 1, the deep link): the screen scrolls to What changed this week **and** moves screen reader focus to its heading "What changed this week", so the user hears the list first. Rules:
 - **Once**, when the screen opens. Coming back to this screen with Back (from an area detail) keeps focus where the user left it; it doesn't jump again.
 - **Only when the section is shown.** If nothing is listed (or score consent is off, 14.5), there is no heading to go to: the screen opens at the top with focus on the title, as with no `section`.
 - Reading goes on from the heading through the items, then the rest of the screen in the order above.
@@ -742,7 +742,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 4. **Approved English, ready for Seima (Dr. Fatima, 1 Dec 2026):** `scoreInfo.whatItIsnt` (F2), `scoreInfo.evidence.*` and `scoreInfo.evidenceMeaning.*` with `moderate` replacing `good` (F1), `pillar.smokeFree.home.noOne` / `.someone` (F8), `focusIdea.smokeFree.smokeFreeHome` (F8). Also the ICU plural on `target` for `home.focus.days`, `.reached` and `.startsToday`, exact English in [weekly review 8.1](weekly-review.md#81-the-focus-library-check-type-and-target-one-off-ideas-1-dec-2026).
 6. **Changed English (1 Dec 2026, Seima's points):** `pillar.body.bmi.gapHeight` "Add your height in Me"; `pillar.healthNumbers.gapExpired` (**N**, split from `pillar.detail.gapExpired`) "Last added {monthYear}. Add a reading from the last 12 months."; `scoreInfo.updates` "Your score is calculated on your phone when you open the app and after you add something. Your first 7 days build your baseline. After that, it's compared with your last weekly review day."
 5. Inventory updates: 253 and 255 changed, 262 and 263 retired, 265 and 266 split.
-7. **Changed English, signed by Dr. Fatima (#424, 19 Dec 2026), ready for Seima:** `progress.moved.newArea` "{area} counts in your score now." (inventory 273; was "New area added: {area}") and `scoreInfo.change.paused` "{area} isn't counted right now. It counts again once there's recent data for it." (inventory 575; was "…It comes back when new data arrives."). Redo both AZ and JA. AZ: `{area}` must not take a suffix (put "sahəsi" after it, as in the old paused draft). `newArea` is also used on Why my score moved and in weekly review step 1.
+7. **Changed English, signed by Dr. Fatima (#424, 19 Dec 2026), ready for Seima:** `progress.moved.newArea` "{area} counts in your score now." (inventory 273; was "New area added: {area}") and `scoreInfo.change.paused` "{area} isn't counted right now. It counts again once there's recent data for it." (inventory 575; was "…It comes back when new data arrives."). Dr. Fatima checked AZ and JA for both in #424; the exact text is in [Why my score moved 8](why-score-moved.md#8-azerbaijani-and-japanese). AZ: `{area}` never takes a suffix ("sahəsi" follows it), and score points are "bal", not "xal". `newArea` is also used on Why my score moved and in weekly review step 1.
 
 ## 19. Test IDs
 
