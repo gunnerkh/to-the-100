@@ -144,7 +144,7 @@ The first two lines that qualify, in this order. Every number comes from the rev
 | # | English (final) | Key | Qualifies when |
 |---|---|---|---|
 | 1 | 6 smoke-free days this week | `weeklyReview.week.smokeFreeDays` **changed** (was "Smoke-free days: 6 of 7", which made unanswered days read as smoking days) | Quit mode, 1 or more days answered "Yes" on the Smoke-free card |
-| 2 | Health numbers counts in your score now. | `progress.moved.newArea` (reused; English signed by Dr. Fatima, #424, the same line as [pillar detail 14.4](pillar-detail.md#144-what-changed-this-week) and [Why my score moved](why-score-moved.md)) | An area became measured this week that wasn't measured at the last weekly score. Two added areas: the first in Home order |
+| 2 | Now counted in your score: Health numbers. | `progress.moved.newArea` (reused; English signed by Dr. Fatima, #424, the same line as [pillar detail 14.4](pillar-detail.md#144-what-changed-this-week) and [Why my score moved](why-score-moved.md)) | An area became measured this week that wasn't measured at the last weekly score. Two added areas: the first in Home order |
 | 3 | Over 8,000 steps on 5 of 7 days | `weeklyReview.week.stepsDays` **changed** (word order from the inventory's fixed English) | 3 or more days at or over the step goal shown in Home's Steps row ([Home open question 4](home-and-pillars.md#10-open-questions-home-build)); Activity measured |
 | 4 | 3 alcohol-free days this week | `weeklyReview.week.alcoholFreeDays` **changed** ("this week" added) | Drinker; 2 or more days answered "None" on the Alcohol card (unanswered days never count). In the app only, never in a notification, a buddy view or a share. Approved (Dr. Fatima F8) |
 | 5 | Vegetables on 4 days | `weeklyReview.week.vegetableDays` **new** | 3 or more days with Vegetables on (check-in or confirmed meal logs) |
@@ -505,7 +505,7 @@ The score is recalculated on the phone after each saved answer, as after a check
 | Close people, groups | Family and friends: close people (2), groups (2) | Valid 6 months |
 | Typical day | None | Wording and focus ideas only |
 
-- **Trend:** the next review's step 1 compares with this week's weekly score. A jump caused by a newly measured area shows "See why" in both directions, which opens What changed this week with "{area} counts in your score now." ([score display rules row 8](score-display-rules.md#decision-table)).
+- **Trend:** the next review's step 1 compares with this week's weekly score. A jump caused by a newly measured area shows "See why" in both directions, which opens What changed this week with "Now counted in your score: {area}." ([score display rules row 8](score-display-rules.md#decision-table)).
 - **Focus:** the suggestion in step 5 uses the score after this review's answers (section 8). The saved focus starts the day after the review day; its progress is counted with the focus-day rule (team decision K6 below).
 
 ## 11. Changing answers after done

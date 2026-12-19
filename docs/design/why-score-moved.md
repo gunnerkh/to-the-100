@@ -143,8 +143,8 @@ Allow 40% extra for Azerbaijani; Japanese line height 1.6, breaks between phrase
 
 | String | EN | AZ | JA | Rule |
 |---|---|---|---|---|
-| Added line (`progress.moved.newArea`) | {area} counts in your score now. | **Checked:** "{area} sahəsi artıq balınıza hesablanır." | **Checked:** 「{area}がスコアに入るようになりました。」 | Wraps |
-| Paused line (`scoreInfo.change.paused`) | {area} isn't counted right now. It counts again once there's recent data for it. | **Checked:** "{area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq." (+50%) | **Checked:** 「{area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。」 (2-3 lines) | Wraps |
+| Added line (`progress.moved.newArea`) | Now counted in your score: {area}. | **Checked:** "{area} sahəsi artıq balınıza hesablanır." | **Checked:** 「{area}がスコアに入るようになりました。」 | Wraps |
+| Paused line (`scoreInfo.change.paused`) | Not counted in your score right now: {area}. This area counts again once there's recent data for it. | **Checked:** "{area} sahəsi hazırda balınıza hesablanmır. Bu sahə üzrə təzə məlumat olanda yenidən hesablanacaq." (+50%) | **Checked:** 「{area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。」 (2-3 lines) | Wraps |
 | Area line | Activity · 2 higher | Draft "Hərəkət · 2 bal çox"; longest "Sağlamlıq göstəriciləri · 2 bal çox" (+80%) | Draft 「活動量・2点アップ」: Seima to check アップ/ダウン sound neutral (batch 1, 123) | Name and change may split onto 2 lines |
 | Summary line 2 | On your review day, Sunday 13 December: 68 | Draft "Həftəlik nəticə günü, 13 dekabr, bazar: 68" (date from `Intl`, no suffix on the date) | Draft 「振り返りの日（12月13日（日））：68」 | Wraps |
 | Points note | Score points out of 100, compared with your review day. | Draft, with "bal" | Draft | Wraps |
@@ -186,8 +186,8 @@ Route `/why-score-moved` (`app/why-score-moved.tsx`), deep link `tothe100://why-
 | `progress.moved.small` | No one area moved by a whole point. Small changes added up. | N | HW |
 | `progress.moved.notYet` | After your first review day, you'll see here what moved your score. | N | — |
 | `progress.moved.noNumber` | When your score shows a number, you'll see here what moved it. | N | — |
-| `progress.moved.newArea` | {area} counts in your score now. | C (signed, #424; AZ/JA checked, section 8) | PZ |
-| `scoreInfo.change.paused` | {area} isn't counted right now. It counts again once there's recent data for it. | C (signed, #424; AZ/JA checked, section 8) | PZ, LEN |
+| `progress.moved.newArea` | Now counted in your score: {area}. | C (signed, #424; AZ/JA checked, section 8) | PZ |
+| `scoreInfo.change.paused` | Not counted in your score right now: {area}. This area counts again once there's recent data for it. | C (signed, #424; AZ/JA checked, section 8) | PZ, LEN |
 
 Reused (**E**): `home.score.trendUp`, `.trendSame`, `.trendDown`, `.updated`, `.baseline`, `.waiting.*`, `.building`, `.off`, `.loadingA11yLabel`, `home.score.a11y.*`, `scoreInfo.whatChanged`, `scoreInfo.change.updated`, `scoreChanges.<version>.<n>`, `scoreInfo.title`, `scoreInfo.footer`, `common.back`, `term.pillar.*`.
 
