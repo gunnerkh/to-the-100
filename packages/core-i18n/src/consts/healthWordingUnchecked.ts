@@ -8,6 +8,8 @@
 
 export const healthWordingUncheckedKeys: Record<'az' | 'ja', readonly string[]> = {
   // F7 batch 13 rows 23-30: waiting for the physician (Dr. Fatima, 14 Dec 2026).
+  // Why your score moved (#425, inventory 272g): Seima's draft of `progress.moved.small`, 20 Dec 2026; waiting for
+  // Dr. Fatima's back-translation check.
   az: [
     'healthNumbers.check.confirmTitle',
     'healthNumbers.check.confirmBody',
@@ -17,6 +19,7 @@ export const healthWordingUncheckedKeys: Record<'az' | 'ja', readonly string[]> 
     'healthNumbers.safety.callButton',
     'healthNumbers.safety.remeasure',
     'healthNumbers.safety.doctor',
+    'progress.moved.small',
   ],
   ja: [
     'healthNumbers.check.confirmTitle',
@@ -27,5 +30,6 @@ export const healthWordingUncheckedKeys: Record<'az' | 'ja', readonly string[]> 
     'healthNumbers.safety.callButton',
     'healthNumbers.safety.remeasure',
     'healthNumbers.safety.doctor',
+    'progress.moved.small',
   ],
 }

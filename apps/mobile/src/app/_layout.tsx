@@ -139,6 +139,8 @@ const RootLayout = () => {
                       <Stack.Screen name="area/[pillar]/index" />
                       <Stack.Screen name="area/[pillar]/why" />
                       <Stack.Screen name="how-score-works" />
+                      {/* Why your score moved: pushed like How your score works (why-score-moved 2). */}
+                      <Stack.Screen name="why-score-moved" />
                       {/* F15 delete flows: pushed with their own Back arrow. No edge swipe, so Back stays disabled while a
                           delete runs. */}
                       <Stack.Screen name="delete-health" options={{ gestureEnabled: false }} />

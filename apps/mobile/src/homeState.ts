@@ -21,7 +21,8 @@ export type ScoreStatus =
   // Row 6 (H6): a scoring config update changed this user's score, within 7 days.
   | { kind: 'updated' }
   // Rows 7 and 8 (H7). "See why" shows when the score went down, or in both directions when an area changed.
-  | { kind: 'trend'; change: number; seeWhy: boolean }
+  // `areasChanged` (row 8) sends "See why" to What changed this week instead of Why your score moved (#424).
+  | { kind: 'trend'; change: number; seeWhy: boolean; areasChanged: boolean }
 
 export type ScoreCardView =
   // Build spec 3.4: only the very first time, before any score exists. Never a 0.
@@ -105,7 +106,8 @@ const statusFor = (score: number, input: HomeInput): ScoreStatus => {
   if (input.lastWeeklyScore === null) return { kind: 'waiting', reviewDay: input.reviewDay }
   if (input.scoringUpdated) return { kind: 'updated' }
   const change = score - input.lastWeeklyScore.score
-  return { kind: 'trend', change, seeWhy: input.lastWeeklyScore.areasChanged || change < 0 }
+  const { areasChanged } = input.lastWeeklyScore
+  return { kind: 'trend', change, seeWhy: areasChanged || change < 0, areasChanged }
 }
 
 export const scoreCardFor = (result: ScoreResult, input: HomeInput): ScoreCardView => {
