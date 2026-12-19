@@ -1,19 +1,22 @@
-import type { ScoreResult } from '@tothe100/core-scoring'
+import { scoreMoves, type PillarFractionMap, type ScoreMoves, type ScoreResult } from '@tothe100/core-scoring'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import type { LastWeeklyScore } from './homeState'
 import type { ReviewDay } from './onboardingAnswers'
-import { measuredPillars, type ScoreSnapshotStore } from './scoreSnapshots'
+import { measuredPillars, toScoreSnapshotInput, type ScoreSnapshotStore } from './scoreSnapshots'
 
 // The Home trend's side of the daily score rows (RF-23 reader 1, and What changed, reader 2; score display rules rows 4b, 7 and 8; scoring spec 8).
 // The weekly score is the live row of the user's last review day (plan section 3: not stored separately). Read only:
 // nothing here writes a row.
 
-/** The last weekly score, under the current scoring config: its number and the pillars measured then. */
+/**
+ * The last weekly score, under the current scoring config: its number and the fraction of each pillar measured then
+ * (an absent pillar was not measured), for Why your score moved (`scoreMoves`).
+ */
 export type WeeklyScore = {
   day: string
   score: number
-  measured: readonly string[]
+  fractions: PillarFractionMap
 }
 
 /** The weekly score as the check-in has read it: `pending` until the first read after a load. */
@@ -44,46 +47,46 @@ export const readWeeklyScore = async (
 ): Promise<WeeklyScore | null> => {
   const row = await store.rowFor(day)
   if (!row) return null
-  if (row.configVersion === configVersion) return { day, score: row.score, measured: Object.keys(row.pillarFractions) }
+  if (row.configVersion === configVersion) return { day, score: row.score, fractions: row.pillarFractions }
   const result = await recalculate(day)
   if (result.score === null) return null
-  return { day, score: result.score, measured: measuredPillarsOf(result) }
+  return { day, score: result.score, fractions: toScoreSnapshotInput(result).pillarFractions }
 }
 
-const sameSet = (first: readonly string[], second: readonly string[]): boolean => {
-  const firstSet = new Set(first)
-  const secondSet = new Set(second)
-  return firstSet.size === secondSet.size && [...firstSet].every((item) => secondSet.has(item))
-}
-
-/** The areas measured now that were not at the weekly score (`added`), and the other way round (`paused`). */
-export type AreaChanges = { added: readonly string[]; paused: readonly string[] }
-
-const areaChangesSince = (weekly: WeeklyScore, current: ScoreResult): AreaChanges => {
-  const now = measuredPillarsOf(current)
-  const before = new Set(weekly.measured)
-  const nowSet = new Set(now)
-  return { added: now.filter((id) => !before.has(id)), paused: weekly.measured.filter((id) => !nowSet.has(id)) }
+const sameFractions = (first: PillarFractionMap, second: PillarFractionMap): boolean => {
+  const firstKeys = Object.keys(first) as (keyof PillarFractionMap)[]
+  return firstKeys.length === Object.keys(second).length && firstKeys.every((id) => second[id] === first[id])
 }
 
 /**
+ * What moved the score since the last weekly score (`scoreMoves`, why-score-moved 3.4): the areas added and paused, and
+ * each whole-point move. Null while the weekly score is read or when there is none (row 4b): nothing to compare with.
+ */
+export const weeklyMovesFor = (state: WeeklyScoreState, current: ScoreResult): ScoreMoves | null =>
+  state.status === 'ready' && state.weekly !== null ? scoreMoves(current, state.weekly.fractions) : null
+
+/** The areas measured now that were not at the weekly score (`added`), and the other way round (`paused`), in Home order. */
+export type AreaChanges = { added: readonly string[]; paused: readonly string[] }
+
+/**
  * What changed this week (pillar-detail 14.4): the areas added and the areas no longer counted since the last weekly
- * score, the same comparison as Home's row 8. Nothing while the weekly score is read or when there is none (row 4b):
- * without that row there is nothing to compare with.
+ * score, the same comparison as Home's row 8 (both from `scoreMoves`). Nothing while the weekly score is read or when
+ * there is none (row 4b).
  */
 export const areaChangesFor = (state: WeeklyScoreState, current: ScoreResult): AreaChanges => {
-  if (state.status === 'pending' || state.weekly === null) return { added: [], paused: [] }
-  return areaChangesSince(state.weekly, current)
+  const moves = weeklyMovesFor(state, current)
+  return moves ? { added: moves.added, paused: moves.paused } : { added: [], paused: [] }
 }
 
-/** What Home compares with: the weekly score, and whether an area was added or dropped since (row 8). */
+/** What Home compares with: the weekly score, and whether an area was added or paused since (row 8, from `scoreMoves`). */
 export const lastWeeklyScoreFor = (state: WeeklyScoreState, current: ScoreResult): LastWeeklyScore | null | 'pending' => {
   if (state.status === 'pending') return 'pending'
   if (state.weekly === null) return null
-  const { added, paused } = areaChangesSince(state.weekly, current)
+  const { added, paused } = scoreMoves(current, state.weekly.fractions)
   return { score: state.weekly.score, areasChanged: added.length > 0 || paused.length > 0 }
 }
 
+/** Same day, score and pillar fractions: a re-read that changed nothing keeps the old object (no re-render). */
 export const isSameWeeklyScore = (first: WeeklyScore | null, second: WeeklyScore | null): boolean =>
   first === second ||
-  (first !== null && second !== null && first.day === second.day && first.score === second.score && sameSet(first.measured, second.measured))
+  (first !== null && second !== null && first.day === second.day && first.score === second.score && sameFractions(first.fractions, second.fractions))

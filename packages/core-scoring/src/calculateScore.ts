@@ -91,7 +91,8 @@ export const buildPillarResult = (
 }
 
 /** A 2-decimal fraction as a whole number of hundredths, so sums are exact integers. */
-const toHundredths = (fraction: number): number => Math.round(fraction * 100)
+/** A fraction as whole hundredths, the precision the score is added up in. */
+export const toHundredths = (fraction: number): number => Math.round(fraction * 100)
 
 /**
  * Combines pillar results into the overall score:
@@ -99,10 +100,17 @@ const toHundredths = (fraction: number): number => Math.round(fraction * 100)
  * Sums run in integer hundredths so an exact .5 is never lost to floating-point error.
  * Returns null when fewer than `minPillarsForScore` pillars are measured.
  */
+/** A pillar the score counts: measured, with a fraction. */
+export type MeasuredPillar = PillarResult & { fraction: number }
+
+/** The pillars a score counts. The one test of "measured" for the score, the stored snapshot and Why my score moved. */
+export const measuredPillars = (pillars: readonly PillarResult[]): MeasuredPillar[] =>
+  pillars.filter((pillar): pillar is MeasuredPillar => pillar.measured && pillar.fraction !== null)
+
 export const combinePillars = (pillars: PillarResult[], config: ScoringConfig = scoringConfigV1): ScoreResult => {
-  const measured = pillars.filter((pillar) => pillar.measured && pillar.fraction !== null)
+  const measured = measuredPillars(pillars)
   const weightSum = measured.reduce((sum, pillar) => sum + pillar.weight, 0)
-  const weightedHundredths = measured.reduce((sum, pillar) => sum + toHundredths(pillar.fraction ?? 0) * pillar.weight, 0)
+  const weightedHundredths = measured.reduce((sum, pillar) => sum + toHundredths(pillar.fraction) * pillar.weight, 0)
   const hasEnough = measured.length >= config.minPillarsForScore && weightSum > 0
 
   return {
