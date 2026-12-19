@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | **12 Dec 2026** (Halimat, RF-74): Alcohol safety line slot D2 (section 3); the focus helper on the next step card is the plain count, as built (5.3 rule 1, 14a). **12 Dec 2026** (Dr. Fatima): open item F7 resolved, `pillar.healthNumbers.askDoctor` and `gapExpired` signed ([F7 ruling 11.4](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)). **1.2**, 2 Dec 2026, round 22 (Halimat): Smoke-free quit-mode rows split into smoker and vaper rows (Day 1 lines for both, no "smoke-free days" for a vaper, section 11); the pre-approved 3-of-7 sentence placed with its test ID (section 14.3); the plan ends at the first anniversary (decision 61). **1.1**, 1 Dec 2026 (Halimat): founder decisions 54 (quit day 1) and 55 ("Turn it on"), and answers to Sulaman's three F8 questions (S1-S3, below). 1.0 for build, 30 Nov 2026. Scope approved by the founder on 30 Nov 2026. Replaces the short "How your score works" and "Pillar detail" sections in [Home, pillars and Progress](home-and-pillars.md) |
+| Status | **19 Dec 2026** (Halimat, #424 review): What changed this week lists items since the last weekly review day, scoring update first, then added, then paused areas in Home order (14.4); its two lines use Dr. Fatima's signed English; `?section=whatChanged` moves screen reader focus to the heading (16.2); per-area test IDs (19). Why my score moved has its own spec, [why-score-moved.md](why-score-moved.md). **12 Dec 2026** (Halimat, RF-74): Alcohol safety line slot D2 (section 3); the focus helper on the next step card is the plain count, as built (5.3 rule 1, 14a). **12 Dec 2026** (Dr. Fatima): open item F7 resolved, `pillar.healthNumbers.askDoctor` and `gapExpired` signed ([F7 ruling 11.4](../compliance/health-numbers-ruling-2026-12-05.md#11-sign-off-design-h-strings-call-button-area-detail-lines-12-dec-2026)). **1.2**, 2 Dec 2026, round 22 (Halimat): Smoke-free quit-mode rows split into smoker and vaper rows (Day 1 lines for both, no "smoke-free days" for a vaper, section 11); the pre-approved 3-of-7 sentence placed with its test ID (section 14.3); the plan ends at the first anniversary (decision 61). **1.1**, 1 Dec 2026 (Halimat): founder decisions 54 (quit day 1) and 55 ("Turn it on"), and answers to Sulaman's three F8 questions (S1-S3, below). 1.0 for build, 30 Nov 2026. Scope approved by the founder on 30 Nov 2026. Replaces the short "How your score works" and "Pillar detail" sections in [Home, pillars and Progress](home-and-pillars.md) |
 | Goal | Show one area plainly: where you are, what counts, what's missing (without blame), and one small next step. Explain the score honestly: what it is, what it isn't, and how strong the research behind each area is |
-| Entry points | Home: Your areas rows, Health numbers row, Today's Sleep and Steps rows, score card ("How it works"). Me: "How your score works". Progress: Why my score moved (when Progress is built). Deep links (section 2.3) |
+| Entry points | Home: Your areas rows, Health numbers row, Today's Sleep and Steps rows, score card ("How it works"). Me: "How your score works". [Why my score moved](why-score-moved.md) (area lines). Deep links (section 2.3) |
 | Related | [PRD F8, F2, F5, F7, F9, F13](../product/prd.md), [scoring spec 3-10](../scoring/scoring-spec.md), [score display rules](score-display-rules.md), [Home build spec 6](home-and-pillars.md#6-your-areas-the-pillar-row-slot-f), [weekly review 8 (focus picker) and K6 (focus days)](weekly-review.md), [Need help 2](need-help.md#2-how-to-reach-it), [compliance 2.2, 2.3, 6.3, 6.4](../compliance/compliance.md), [glossary](../process/glossary.md) (G03, G04, G24-G27, G42, G46, G53, G59-G63), [string inventory 252-268](../localisation/string-inventory.md), [e2e test IDs](../qa/e2e.md#3-test-id-convention) |
 | Data | `ScoreResult` and `PillarResult` from `@tothe100/core-scoring` (per-component `earned`/`max`), the input builder's windows, `focus`, `weekly_answers`, `periodic_answers`, `checkins`, `health_daily`, health number readings, profile (hide weight numbers, quit mode), score consent |
 | Sign-off needed | Dr. Fatima (F4, F9 before release, and every string marked HW), Seima (all strings; AZ and JA), Malik (sections 19 and 22), Hirao (build note 20.3, progress counts). Kataoka's K1-K6 and Dr. Fatima's F1, F2, F3, F5, F6, F7 (12 Dec 2026), F8: resolved, see below |
@@ -64,7 +64,7 @@
 | How your score works | Area row `scoreInfo.area.<pillarId>` | Area detail |
 | Area detail | "Why this matters" | Why this matters screen for that area (section 12) |
 | Area detail | "How your score works" | How your score works |
-| Progress, Why my score moved (later build) | Each area change line | Area detail |
+| [Why my score moved](why-score-moved.md) | Each area line | Area detail |
 
 Not entry points in v1: notifications (none opens an area; the "Area to add" nudge is Coming soon, decision 71), the focus card (opens focus detail), the weekly review (its score card is not a button).
 
@@ -273,7 +273,7 @@ Small text (secondary size, at least 15 pt), after everything else. Heading "Poi
 6. **Latest data:** "Latest data: {when}" (`pillar.detail.latest`): "today at 09:12", "yesterday", or a date (`pillar.detail.when.*`). It is the time of the newest input in this area, not of the recalculation.
 7. Links (each 48 pt tall): **"Why this matters"** (`pillar.detail.whyMatters`) → section 12; **"How your score works"** (`scoreInfo.title`) → section 14.
 
-**What "share of the score" means here (K1, decided by the founder on 30 Nov 2026):** the area's weight ("worth up to 15 of the 100 points") and the user's points inside the area ("11 of 15"). We do **not** show the area's contribution to today's total (`100 × fraction × weight ÷ Σ measured weights`, scoring spec 8): it changes when another area is added, which reads as the area changing by itself. That figure stays in Progress → Why my score moved, as changes only.
+**What "share of the score" means here (K1, decided by the founder on 30 Nov 2026):** the area's weight ("worth up to 15 of the 100 points") and the user's points inside the area ("11 of 15"). We do **not** show the area's contribution to today's total (`100 × fraction × weight ÷ Σ measured weights`, scoring spec 8): it changes when another area is added, which reads as the area changing by itself. That figure stays in [Why my score moved](why-score-moved.md), as changes only, and nowhere else.
 
 **Rounding.** Area points: `earned` rounded half up to a whole number; `max` is always whole. Part points: whole numbers by the **largest remainder** method so the part lines add up exactly to the area line shown. Never decimals, never a minus sign.
 
@@ -539,7 +539,7 @@ Pushed screen, title "How your score works" (`scoreInfo.title`, G46). One column
 | 7 | Levels | Heading "Levels". "On Home, each area shows a word instead of points:" then three lines with the level pills: "Getting started · under 45% of the area's points" · "Good · 45% to 79%" · "Great · 80% or more" · "— · not added yet" | `scoreInfo.levelsTitle`, `scoreInfo.levelsLine`, `scoreInfo.level.gettingStarted`, `.good`, `.great`, `.notAdded` |
 | 8 | How strong the research is | Heading "How strong the research is". "Each area shows how much research links it to a longer, healthier life. It describes the studies, not you." Then the three words and meanings (14.2) | `scoreInfo.evidenceTitle`, `scoreInfo.evidenceIntro`, 14.2 keys **HW** |
 | 9 | When it changes | Heading "When your score changes". "Your score is calculated on your phone when you open the app and after you add something. Your first 7 days build your baseline. After that, it's compared with your last weekly review day." | `scoreInfo.updatesTitle`, `scoreInfo.updates` (**changed 1 Dec 2026**: "worked out" → "calculated"; Seima: "worked out" is an idiom that also means "exercised", and it translates badly) |
-| 10 | What changed this week | Only when something changed in the last 7 days (14.4). Heading "What changed this week" | `scoreInfo.whatChanged` (inventory 257, now a heading) |
+| 10 | What changed this week | Only when something changed since your last weekly review day (14.4). Heading "What changed this week" | `scoreInfo.whatChanged` (inventory 257, now a heading) |
 | 11 | Links | **Hidden in v1** (K4: the public method page is Coming soon). When the page exists: "Full method and sources" (public page, in-app browser, in the app language; offline: "Needs internet"). Gate it on a method page URL being set in the content file, so it appears without an app change | `scoreInfo.methodLink` (inventory 256; keep the key, not shown in v1) |
 | 12 | Version line | **Now (as built):** "Method version {version}" (secondary). **Once the scoring config has `releasedOn`:** "Method version {version} · {date}". Both values come from the scoring config: `version` and the new `releasedOn` (ISO date the config version was locked; Hirao adds it in `core-scoring`, S3). `{date}` is a full date in the app language (`Intl.DateTimeFormat`, day, long month, year: "1 December 2026"; AZ "1 dekabr 2026"; JA 「2026年12月1日」). `{version}` is shown without the internal "v" ("Method version 1", not "v1"). Never the date the phone calculated the score | `scoreInfo.version` (**C** when the date arrives: one change, Seima) |
 | 13 | Footer | "A habits score, not a medical test." | `scoreInfo.footer` (inventory 258, G62, exists in batch 1) |
@@ -573,16 +573,24 @@ The meaning keys are `scoreInfo.evidenceMeaning.<level>`, a sibling of `scoreInf
 
 ### 14.4 What changed this week
 
-Items from the last 7 days, newest first, each one line:
+Items since your last weekly review day, each one line, in this order (19 Dec 2026, #424):
 
-| Item | Line | Key |
-|---|---|---|
-| Scoring config update that changed this user's score (score display rules row 6) | "Scoring updated on {date}." then one plain line per change from the release notes in the content file ("Sleep: 7 to 8 hours now gets full points.") | `scoreInfo.change.updated`, content `scoreChanges.<version>.<n>` |
-| A newly measured area | "New area added: {area}" | `progress.moved.newArea` (inventory 273, exists) |
-| An area that stopped counting (data stopped or expired) | "{area} isn't counted right now. It comes back when new data arrives." | `scoreInfo.change.paused` |
+1. **A scoring update** first (it is the only item with a date).
+2. **Added areas**, in Home order.
+3. **Paused areas**, in Home order.
 
-- "See what changed" on Home and in the weekly review scrolls here. If nothing is listed (the change is older than 7 days), the screen opens at the top.
-- Never a warning icon, never "dropped", "lost" or "expired".
+Why this order: added and paused areas come from comparing today's score with **one row**, the weekly score on your last review day (the same row as Home's trend). So they have no date of their own and can't be sorted by date. Home order keeps the list the same every time it's opened.
+
+| Item | Line (English) | Key | Shown when |
+|---|---|---|---|
+| Scoring config update that changed this user's score (score display rules row 6) | "Scoring updated on {date}." then one plain line per change from the release notes in the content file ("Sleep: 7 to 8 hours now gets full points.") | `scoreInfo.change.updated`, content `scoreChanges.<version>.<n>` | The config's `releasedOn` is after the last weekly review day, and the update changed this user's score by 1 or more |
+| An added area | "{area} counts in your score now." | `progress.moved.newArea` (inventory 273; **English changed**, signed by Dr. Fatima, #424). The same key on Why my score moved and in weekly review step 1 (4.1 row 2) | Measured today, not in the last weekly score's `pillar_fractions` |
+| A paused area (data stopped or expired) | "{area} isn't counted right now. It counts again once there's recent data for it." | `scoreInfo.change.paused` (inventory 575; **English changed**, signed by Dr. Fatima, #424) | In the last weekly score's `pillar_fractions`, not measured today |
+
+- "See what changed" on Home and in the weekly review scrolls here. If nothing is listed, the screen opens at the top.
+- **No weekly score yet** (baseline days, or score display rules row 4b): there is no row to compare with, so only a scoring update can be listed.
+- The same three lines, with the same keys, are on [Why my score moved](why-score-moved.md) (section 4).
+- Never a warning icon, never "dropped", "lost" or "expired". No point figure on any line here (K1: points per area change live only on Why my score moved).
 
 ### 14.5 States
 
@@ -632,6 +640,11 @@ Applies at iOS AX1 and up and Android font scale 1.5 and up.
 ### 16.2 How your score works reading order
 
 Back · title (heading) · measured line · each section heading followed by its text · group headings · area rows ("Activity. Up to 15 points. Research: strong. Button.", `scoreInfo.areaRowA11y`) · level lines ("Getting started: under 45% of the area's points.") · What changed items · ("Full method and sources, link", not in v1) · version line · footer.
+
+**Opened with `?section=whatChanged`** (Home's "See what changed", the weekly review, the deep link): the screen scrolls to What changed this week **and** moves screen reader focus to its heading "What changed this week", so the user hears the list first. Rules:
+- **Once**, when the screen opens. Coming back to this screen with Back (from an area detail) keeps focus where the user left it; it doesn't jump again.
+- **Only when the section is shown.** If nothing is listed (or score consent is off, 14.5), there is no heading to go to: the screen opens at the top with focus on the title, as with no `section`.
+- Reading goes on from the heading through the items, then the rest of the screen in the order above.
 
 ### 16.3 Other rules
 
@@ -729,6 +742,7 @@ Every key in sections 5-14 is listed in its table. This section adds the shared 
 4. **Approved English, ready for Seima (Dr. Fatima, 1 Dec 2026):** `scoreInfo.whatItIsnt` (F2), `scoreInfo.evidence.*` and `scoreInfo.evidenceMeaning.*` with `moderate` replacing `good` (F1), `pillar.smokeFree.home.noOne` / `.someone` (F8), `focusIdea.smokeFree.smokeFreeHome` (F8). Also the ICU plural on `target` for `home.focus.days`, `.reached` and `.startsToday`, exact English in [weekly review 8.1](weekly-review.md#81-the-focus-library-check-type-and-target-one-off-ideas-1-dec-2026).
 6. **Changed English (1 Dec 2026, Seima's points):** `pillar.body.bmi.gapHeight` "Add your height in Me"; `pillar.healthNumbers.gapExpired` (**N**, split from `pillar.detail.gapExpired`) "Last added {monthYear}. Add a reading from the last 12 months."; `scoreInfo.updates` "Your score is calculated on your phone when you open the app and after you add something. Your first 7 days build your baseline. After that, it's compared with your last weekly review day."
 5. Inventory updates: 253 and 255 changed, 262 and 263 retired, 265 and 266 split.
+7. **Changed English, signed by Dr. Fatima (#424, 19 Dec 2026), ready for Seima:** `progress.moved.newArea` "{area} counts in your score now." (inventory 273; was "New area added: {area}") and `scoreInfo.change.paused` "{area} isn't counted right now. It counts again once there's recent data for it." (inventory 575; was "…It comes back when new data arrives."). Redo both AZ and JA. AZ: `{area}` must not take a suffix (put "sahəsi" after it, as in the old paused draft). `newArea` is also used on Why my score moved and in weekly review step 1.
 
 ## 19. Test IDs
 
@@ -748,7 +762,7 @@ Format from [e2e 3](../qa/e2e.md#3-test-id-convention). **Two new first segments
 | Change focus sheet | `area.changeFocus` | `area.changeFocus.confirm`, `.keep`, `.close` |
 | Why this matters | `area.why` | `area.why.title`, `area.why.text`, `area.why.evidence`, `area.why.source0` … `.source2`, `area.why.needsInternet`, `area.why.howScoreWorks` |
 | Toast | | `home.toast.focusSaved` (shown over area detail; shared toast host) |
-| How your score works | `scoreInfo.screen` | `scoreInfo.back`, `scoreInfo.screen.title`, `scoreInfo.screen.measured`, `scoreInfo.turnOn` (score off); sections `scoreInfo.section.whatItIs`, `.whatItIsnt`, `.addsUp`, `.extras`, `.missing`, `.levels`, `.evidence`, `.updates`, `.whatChanged`; groups `scoreInfo.group.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; area rows `scoreInfo.area.<pillarId>`; `scoreInfo.screen.smokeFreeQuit` (new, 2 Dec 2026: the Smoke-free method line including the 3-of-7 sentence, section 14.3); `scoreInfo.whatChanged.item0` …; `scoreInfo.screen.version`, `scoreInfo.screen.footer`. Not in v1 (K4): `scoreInfo.screen.methodLink`, `scoreInfo.screen.methodOffline`. **No test ID may equal a translation key** (`scoreInfo.measured`, `.version`, `.footer`, `.methodLink` are keys): the ID reader in `apps/e2e/src/appTestIds.ts` skips such literals unless the line says `testID` |
+| How your score works | `scoreInfo.screen` | `scoreInfo.back`, `scoreInfo.screen.title`, `scoreInfo.screen.measured`, `scoreInfo.turnOn` (score off); sections `scoreInfo.section.whatItIs`, `.whatItIsnt`, `.addsUp`, `.extras`, `.missing`, `.levels`, `.evidence`, `.updates`, `.whatChanged`; groups `scoreInfo.group.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; area rows `scoreInfo.area.<pillarId>`; `scoreInfo.screen.smokeFreeQuit` (new, 2 Dec 2026: the Smoke-free method line including the 3-of-7 sentence, section 14.3); What changed items (14.4), one per area so the IDs stay the same when the list changes (Sulaman's IDs, agreed with Hirao, #424): `scoreInfo.screen.change.updated` (the scoring update line), `scoreInfo.screen.change.added.<pillarId>`, `scoreInfo.screen.change.paused.<pillarId>` (`scoreInfo.whatChanged.item0` … is **retired**); `scoreInfo.screen.version`, `scoreInfo.screen.footer`. Not in v1 (K4): `scoreInfo.screen.methodLink`, `scoreInfo.screen.methodOffline`. **No test ID may equal a translation key** (`scoreInfo.measured`, `.version`, `.footer`, `.methodLink` are keys): the ID reader in `apps/e2e/src/appTestIds.ts` skips such literals unless the line says `testID` |
 | Me | | `tabs.me.howScoreWorks` (the new row) |
 
 Maestro: open area detail by `home.area.<pillarId>` or `openLink: tothe100://area/<pillarId>`; assert `area.detail.pillar.<pillarId>` and one `area.detail.state.*`.

@@ -150,6 +150,7 @@ Participants are aged 40-70, at least 2 per language aged 60+, at least 2 on the
 | Review day (H3): "Is there anything new for you today?" | 4 of 5 find the review card |
 | Onboarding O1 to O9b, clickable prototype, timed | Median under 2 minutes; no one stuck on screen 3 |
 | Label read-back: "What does Fiziki forma və güc / Sağlamlıq göstəriciləri cover?" (Azerbaijani only) | 4 of 5 match the meaning |
+| **AZ at 200% on a narrow phone** (promised in #423; Azerbaijani only, on a 360 x 800 dp Android phone set to 200% text, ours if the participant's is wider). Seeded Home with "2 lower than last week · See why" (row 7), then a second seed with Health numbers just added (row 8). Ask: "What does the line under your score say? Find out why it changed." | Moderator and Malik check: the grey arrow sits at the start of the trend line's first line and is the text's size; the trend line wraps without cutting "Səbəbinə baxın" or an ellipsis; "See why" is tappable (48 pt). 4 of 5 open "See why" without help and can say in their own words why the score changed (row 7: an area name from [Why my score moved](../why-score-moved.md); row 8: "Sağlamlıq göstəriciləri" now counts). Nobody calls the arrow or the line a warning |
 
 Malik joins the large-text sessions to log truncation bugs. Dr. Fatima reviews the AUDIT-C and reveal wording before the sessions.
 
