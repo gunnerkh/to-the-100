@@ -156,8 +156,8 @@ importers:
         specifier: ~58.0.18
         version: 58.0.18(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
       expo-status-bar:
-        specifier: ~58.0.5
-        version: 58.0.5(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
+        specifier: ~58.0.6
+        version: 58.0.6(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
       expo-system-ui:
         specifier: ~58.0.7
         version: 58.0.7(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))
@@ -231,21 +231,27 @@ importers:
       '@tothe100/core-health-numbers':
         specifier: workspace:*
         version: link:../core-health-numbers
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/core-health-numbers:
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/core-i18n:
     dependencies:
@@ -256,8 +262,8 @@ importers:
         specifier: 5.5.0
         version: 5.5.0
       '@formatjs/intl-pluralrules':
-        specifier: 7.1.0
-        version: 7.1.0
+        specifier: 7.2.1
+        version: 7.2.1
       i18next:
         specifier: ^27.2.10
         version: 27.2.10(typescript@5.9.3)
@@ -280,6 +286,9 @@ importers:
 
   packages/core-scoring:
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
@@ -291,7 +300,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/core-self-harm-check:
     devDependencies:
@@ -311,6 +320,9 @@ importers:
         specifier: ^2.120.0
         version: 2.120.1
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
       expo:
         specifier: ~58.1.0
         version: 58.1.0(@babel/core@7.29.19)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-router@58.0.34)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.14.0(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
@@ -328,13 +340,16 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/platform-health:
     devDependencies:
       '@kingstinct/react-native-healthkit':
         specifier: ^16.2.0
         version: 16.2.0(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
       expo:
         specifier: ~58.1.0
         version: 58.1.0(@babel/core@7.29.19)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-router@58.0.34)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.14.0(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
@@ -355,7 +370,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/platform-notifications:
     dependencies:
@@ -363,12 +378,15 @@ importers:
         specifier: workspace:*
         version: link:../core-scoring
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/platform-storage:
     dependencies:
@@ -376,6 +394,9 @@ importers:
         specifier: workspace:*
         version: link:../core-scoring
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
       '@types/sql.js':
         specifier: ^1.4.9
         version: 1.16.1
@@ -408,7 +429,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   packages/platform-sync:
     dependencies:
@@ -416,6 +437,9 @@ importers:
         specifier: workspace:*
         version: link:../core-scoring
     devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
@@ -424,7 +448,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
+        version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
 
   tools/ai-eval:
     dependencies:
@@ -1471,8 +1495,8 @@ packages:
     resolution: {integrity: sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg==}
     hasBin: true
 
-  '@formatjs/bigdecimal@0.2.10':
-    resolution: {integrity: sha512-npIs6UARNOg5amJY5UOVsd6HUQQfzYjet0sa0SWIqzsnVhxLSpaIx2DjoIVrr/vqmjURjvroeW6dItjfy3Uf8A==}
+  '@formatjs/bigdecimal@0.2.12':
+    resolution: {integrity: sha512-KSFLj/KBZfanDW3BpMytGLrZFB8gGvxbtJkB2NBkw3SW0nR8Yno2Ea2s62vCFaJ4GHfGMWDoXfBxzpfKwOfgAg==}
 
   '@formatjs/fast-memoize@3.1.7':
     resolution: {integrity: sha512-zXfhLpvA6T7+efdt9JLbBwZ00tT7NsBMDVnDu8rpHeNNv8KfRZAMo2gkG0k9lK/Nzc//3kJ9pImsfuJxk3KhUA==}
@@ -1492,11 +1516,11 @@ packages:
   '@formatjs/intl-locale@5.5.0':
     resolution: {integrity: sha512-PmM3wB2Uo5Bu8y8itD5Z4NZGOak+1NKsiQydFgxuSXVzOV1GQd3ytkqQ/jOCLDNowcqw7xbL42fYBN9xzm08gA==}
 
-  '@formatjs/intl-localematcher@0.10.1':
-    resolution: {integrity: sha512-gBqglQK9rXuHsLmM8wzTMBy4Xo4d0jamirIVKuEL8F1rwbskWdpMA1kZarSkny+uvr5q/K6GSzE0Rcq1wZLl3g==}
+  '@formatjs/intl-localematcher@0.10.4':
+    resolution: {integrity: sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A==}
 
-  '@formatjs/intl-pluralrules@7.1.0':
-    resolution: {integrity: sha512-4uPvqKd9uke8VuimXDbPlK8jEdqpH9q0wFTCOtth15F2xtjLOOfadnCxBNn5eZjOt/7dbTmMCsN8W6FGSDftzg==}
+  '@formatjs/intl-pluralrules@7.2.1':
+    resolution: {integrity: sha512-/SXm39m5lNf72aAOvvLVI47jqYIOGbLFIWRsferH+9gdM3DUPvrGAoHioPNmIcMNNmOIq9VhTAWMYukwMJvdGw==}
 
   '@formatjs/intl-supportedvaluesof@3.1.0':
     resolution: {integrity: sha512-JPnyvQq+ze3ek7A4xqjYUDaOLT9uE2OGnovxdkDHPoKHTz2MuxuuMyDyv37jrSn6NJgbR3vtu2VFTvBUdql99Q==}
@@ -2381,9 +2405,6 @@ packages:
 
   '@types/node@22.20.8':
     resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
-
-  '@types/node@26.6.12':
-    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/react-reconciler@0.33.1':
     resolution: {integrity: sha512-0kF59ji2mKuHUd5wytHSpmORybMYVerJvq0K10pz9ZFoOlJ3e+w1LBjLshWpCrokeyQOioRodNbO4PH4ddvRfg==}
@@ -3538,8 +3559,8 @@ packages:
       react: '*'
       react-native: '*'
 
-  expo-status-bar@58.0.5:
-    resolution: {integrity: sha512-Lq1h7QpNY2FY7+Dyrn15atrFZs1Yd4IfMfhwyyWb3TqWc+vwtYZH54W9VhhjqXtgitXe+RVAX7YZoCekjbLmug==}
+  expo-status-bar@58.0.6:
+    resolution: {integrity: sha512-gIIWZtPJlLmVBpsEfNxVZ+w0K0vahcVUxtqEt+JyaZ62hONFljnNVf4OCGUPu6dEaR+Tur9/EkkfYf+Gwynuag==}
     peerDependencies:
       expo: '*'
       react: '*'
@@ -5315,9 +5336,6 @@ packages:
   undici-types@6.21.0:
     resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
 
-  undici-types@8.9.0:
-    resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
-
   undici@6.29.2:
     resolution: {integrity: sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w==}
     engines: {node: '>=18.17'}
@@ -6879,7 +6897,7 @@ snapshots:
       chalk: 4.1.2
       js-yaml: 4.3.2
 
-  '@formatjs/bigdecimal@0.2.10': {}
+  '@formatjs/bigdecimal@0.2.12': {}
 
   '@formatjs/fast-memoize@3.1.7': {}
 
@@ -6898,14 +6916,14 @@ snapshots:
       '@formatjs/intl-getcanonicallocales': 3.4.0
       '@formatjs/intl-supportedvaluesof': 3.1.0
 
-  '@formatjs/intl-localematcher@0.10.1':
+  '@formatjs/intl-localematcher@0.10.4':
     dependencies:
-      '@formatjs/fast-memoize': 3.1.7
+      '@formatjs/fast-memoize': 3.1.8
 
-  '@formatjs/intl-pluralrules@7.1.0':
+  '@formatjs/intl-pluralrules@7.2.1':
     dependencies:
-      '@formatjs/bigdecimal': 0.2.10
-      '@formatjs/intl-localematcher': 0.10.1
+      '@formatjs/bigdecimal': 0.2.12
+      '@formatjs/intl-localematcher': 0.10.4
 
   '@formatjs/intl-supportedvaluesof@3.1.0':
     dependencies:
@@ -7847,11 +7865,6 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
-  '@types/node@26.6.12':
-    dependencies:
-      undici-types: 8.9.0
-    optional: true
-
   '@types/react-reconciler@0.33.1(@types/react@19.3.4)':
     dependencies:
       '@types/react': 19.3.4
@@ -8073,15 +8086,6 @@ snapshots:
       magic-string: 1.4.5
     optionalDependencies:
       vite: 7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)
-
-  '@vitest/mocker@5.1.2(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@vitest/spy': 5.1.2
-      estree-walker: 3.0.3
-      magic-string: 1.4.5
-    optionalDependencies:
-      vite: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)
 
   '@vitest/spy@5.1.2': {}
 
@@ -9008,7 +9012,7 @@ snapshots:
       expo-glass-effect: 58.0.6(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
       expo-linking: 58.0.17(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
       expo-server: 58.1.1
-      expo-status-bar: 58.0.5(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
+      expo-status-bar: 58.0.6(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
       nanoid: 3.3.20
       react: 19.3.1
       react-fast-compare: 3.2.4
@@ -9070,7 +9074,7 @@ snapshots:
       react: 19.3.1
       react-native: 0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1)
 
-  expo-status-bar@58.0.5(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1):
+  expo-status-bar@58.0.6(expo@58.1.0)(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1):
     dependencies:
       expo: 58.1.0(@babel/core@7.29.19)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-router@58.0.34)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.14.0(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.19)(@react-native/metro-config@0.88.1(@babel/core@7.29.19))(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
       react: 19.3.1
@@ -11289,9 +11293,6 @@ snapshots:
 
   undici-types@6.21.0: {}
 
-  undici-types@8.9.0:
-    optional: true
-
   undici@6.29.2: {}
 
   unicode-canonical-property-names-ecmascript@2.0.1: {}
@@ -11374,21 +11375,6 @@ snapshots:
       terser: 5.51.4
       tsx: 4.23.16
 
-  vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16):
-    dependencies:
-      esbuild: 0.28.2
-      fdir: 6.5.0(picomatch@4.0.7)
-      picomatch: 4.0.7
-      postcss: 8.5.35
-      rollup: 4.71.1
-      tinyglobby: 0.2.17
-    optionalDependencies:
-      '@types/node': 26.6.12
-      fsevents: 2.3.3
-      lightningcss: 1.33.0
-      terser: 5.51.4
-      tsx: 4.23.16
-
   vitest@5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@22.20.8)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)):
     dependencies:
       '@types/chai': 5.2.3
@@ -11407,29 +11393,6 @@ snapshots:
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 22.20.8
-      '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
-      jsdom: 26.1.0
-    transitivePeerDependencies:
-      - msw
-
-  vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0)(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.5
-      tinyexec: 1.4.0
-      tinyglobby: 0.2.17
-      vite: 7.3.8(@types/node@26.6.12)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.16)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@types/node': 26.6.12
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
       jsdom: 26.1.0
     transitivePeerDependencies:
