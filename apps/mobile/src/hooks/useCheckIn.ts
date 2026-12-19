@@ -16,7 +16,7 @@ import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import type { ScoringQuitPlan } from '../quitPlan'
 import { logStorageFailure } from '../storageFailureLog'
-import { backfillDayCount, daysToBackfill, pastDaysToRewrite, scoreForDay, writePastScoreSnapshots } from '../scoreSnapshots'
+import { backfillDayCount, daysToBackfill, pastDaysToRewrite, scoreForDay, writePastScoreSnapshots, type DayScoringSources } from '../scoreSnapshots'
 import { isSameWeeklyScore, lastReviewDayBefore, readWeeklyScore, type WeeklyScore, type WeeklyScoreState } from '../scoreTrend'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
@@ -70,6 +70,10 @@ export type CheckInContextValue = {
   lastWeeklyScore: WeeklyScoreState
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
+  // Everything but the check-ins that today's score is calculated from, as they are now: the onboarding answers, the
+  // country, Health, the weekly review answers, the quit plan and the tobacco row. Read by the dev seed (DebugSeedScreen),
+  // so a row it writes is scored from the same sources as Home.
+  scoringSources: () => Omit<DayScoringSources, 'records'>
   toast: CheckInToast | null
   toastPlace: CheckInToastPlace
   showToast: (toast: CheckInToast, place?: CheckInToastPlace) => void
@@ -366,6 +370,10 @@ export const useCheckInState = (
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
   const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled })
   snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled }
+  const scoringSources = useCallback((): Omit<DayScoringSources, 'records'> => {
+    const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow } = snapshotSources.current
+    return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow }
+  }, [])
   const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
   const backfilledLoad = useRef<number | null>(null)
   // The weekly score, read after each writer pass (so a review day just backfilled is in it). Keyed by the load and the
@@ -479,7 +487,7 @@ export const useCheckInState = (
   }, [services])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry],
   )
 }

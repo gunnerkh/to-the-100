@@ -201,6 +201,18 @@ them with a deep link:
 tothe100://debug/seed-home?scenario=sixAreas
 ```
 
+**Finish onboarding first** on a manual run (the flows do it with `complete-onboarding.yaml`). Before that the screen
+says "Finish onboarding first" (`debug.seed.state.notOnboarded`) and writes nothing; a scenario name that doesn't exist
+says "Unknown scenario" (`debug.seed.state.unknownScenario`). Both are plain English development-only text, not in
+core-i18n. Any other failure shows the general error (`debug.seed.state.error`) and, in a development build, logs the
+cause to the Metro console as `[debug seed] <scenario> failed: ...`.
+
+Every scenario also writes its profile (birth year, sex, height, wheelchair, hide weight) to the synced profile row, a
+real write like an edit in Me: each load lays that row over the onboarding answers (RF-89), so on a fresh install the
+empty row would blank the seeded height and Body would drop out (5 of 11 instead of 6). A stored tobacco row that
+disagrees with the scenario's answer (all scenarios are non-smokers; for example a vape row from a quit-plan seed) is
+reset to it, since the live row is the scoring base.
+
 | Scenario | What it writes (on top of the stored onboarding) | Home shows |
 |---|---|---|
 | `sixAreas` | Onboarding with 4 areas, score consent given, sleep confirmed on the last 4 mornings, food on the last 3 days | The number, "6 of 11 areas measured" |
@@ -228,10 +240,11 @@ score with the daily score row of the last review day (RF-23). The clock is **no
 day once, when it loads); the scenario picks the review day from today's real weekday so the last one is 2 to 6 days
 back, never today (Home would offer the review) or yesterday (the app rescores yesterday on every load, which would
 replace the seeded row): Monday gives Saturday, Tuesday to Friday give Sunday, Saturday and Sunday give Monday. It
-works out today's score the way the app's backfill does (`scoreForDay`, from the stored check-ins and onboarding
-answers, the Health report the check-in read, no weekly answers), then writes the review day's row through the app's
-snapshot store (not SQL). If the device has Health data or weekly answers the seed did not count, today's score
-on Home can differ from the seed's and the exact "3 higher" can be off: run on a fresh simulator. The scenario
+works out today's score the way the app's backfill does (`scoreForDay`, from the stored check-ins and the seeded
+answers), with the live sources Home scores from (the check-in's `scoringSources()`: the quit plan, the tobacco row,
+the weekly answers and the Health report), then writes the review day's row through the app's snapshot store (not
+SQL). So Health data or weekly answers already on the device count on both sides, and the exact "3 higher" holds; a
+fresh simulator is still the usual start. The scenario
 rewrites `onboarding_state.completed_at` and leaves it moved, so a later flow that keeps state sees an onboarding 10
 days old. Jest twin: `apps/mobile/src/debugSeedTrend.test.tsx` (real SQLite snapshot repository).
 
@@ -372,7 +385,7 @@ Already in the app (`apps/mobile`):
 | Your areas | `home.areas` | Group cards `home.areas.physical`, `.dailyHabits`, `.mindPeople`, `.healthNumbers`; rows `home.area.<pillarId>` (`activity`, `fitness`, `sleep`, `body`, `food`, `smokeFree`, `alcohol`, `mood`, `familyFriends`, `purpose`, `healthNumbers`) |
 | Toasts | | `home.toast.checkInDone`, `home.toast.changesSaved`, `home.toast.snapSaved` ("Saved to today.") |
 | Not built stub | `home.notBuilt` | `.title`, `.back`, and `home.notBuilt.target.<link>` (an empty view, not an accessibility element): `.target.areasToAdd`, `.howScoreWorks`, `.scoreConsent`, `.whatChanged`, `.whyScoreMoved`, `.weeklyReview`, `.connectedData`, `.focusDetail`, `.focusPicker`, `.target.area.<pillarId>`. Every Home link except the check-in opens it |
-| Seed link | `debug.seed` | `.state.seeding`, `.state.error` (development builds with the seed flag only, section 2) |
+| Seed link | `debug.seed` | `.state.seeding`, `.state.notOnboarded`, `.state.unknownScenario`, `.state.error` (development builds with the seed flag only, section 2) |
 | Snap or say scenario link | `debug.snapFake` | `.state.applying`, `.state.error` (development builds with the seed flag only, section 2) |
 | Need help | `needHelp.screen` | `needHelp.close`, `.title`, `.debugBanner` (development builds), `.footer`; layouts `needHelp.state.lines`, `.state.noVerifiedLine` (Azerbaijan, 5.1), `.state.notCovered` (3.1); `needHelp.emergency.text`, `needHelp.emergency.call`, `.emergency.second` (Japan 110), `.emergency.number` and `.emergency.secondNumber` with `needHelp.noCalls` (device can't call, or a tel:/sms: link failed); `needHelp.lines`, cards `needHelp.line.0` ... `.line.2` with `.number`, `.call`, `.text`, `.chat`; `needHelp.trust`, `.trust.message`; `needHelp.directory`; `needHelp.country.change`, `.country.list`, `.country.option.phoneRegion`, `.country.option.az` (`jp`, `us`, `gb`, `ie`, `ca`, `au`, `in`, `other`); while "Another country" (ZZ) is saved: `needHelp.country.otherShowing` (the line), `.country.otherShowing.links` (the block under the directory) holding `needHelp.country.change` and `.country.otherShowing.useRegion` |
 

@@ -14,7 +14,7 @@ import {
 import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
 import { notBuiltTargetTestID } from './notBuiltTarget'
 import { parseAnswers } from './onboardingAnswers'
-import { openAppCheckInStore } from './onboardingServices'
+import { openAppCheckInStore, openAppQuitPlanStore, openAppSync } from './onboardingServices'
 import {
   checkInDaysIn,
   emptyLocalState,
@@ -39,7 +39,7 @@ jest.mock('expo-router', () => ({
 }))
 
 // The real store opens the encrypted database; in these tests it must never be reached at all.
-jest.mock('./onboardingServices', () => ({ openAppCheckInStore: jest.fn(), openAppDatabase: jest.fn() }))
+jest.mock('./onboardingServices', () => ({ openAppCheckInStore: jest.fn(), openAppDatabase: jest.fn(), openAppQuitPlanStore: jest.fn(), openAppSync: jest.fn() }))
 // The dev clock's key-value file is native; the route test must not open it either.
 jest.mock('expo-sqlite/kv-store', () => ({
   SQLiteStorage: jest.fn(() => {
@@ -64,6 +64,8 @@ afterEach(() => {
   if (originalFlag === undefined) delete process.env.EXPO_PUBLIC_E2E_SEED
   else process.env.EXPO_PUBLIC_E2E_SEED = originalFlag
   jest.mocked(openAppCheckInStore).mockReset()
+  jest.mocked(openAppQuitPlanStore).mockReset()
+  jest.mocked(openAppSync).mockReset()
 })
 
 describe('seed link guard', () => {
@@ -131,6 +133,8 @@ describe('seed link guard', () => {
     expect(screen.getByTestId('test.redirect')).toHaveTextContent('/')
     expect(screen.queryByTestId('debug.seed')).toBeNull()
     expect(openAppCheckInStore).not.toHaveBeenCalled()
+    expect(openAppQuitPlanStore).not.toHaveBeenCalled()
+    expect(openAppSync).not.toHaveBeenCalled()
     expect(store.records).toEqual([])
     expect(snapshotSave).not.toHaveBeenCalled()
     expect(repository.state?.answers).toBe(answersBefore)
@@ -208,9 +212,55 @@ describe('seed scenarios', () => {
         <DebugSeedScreen scenario="everything" openCheckInStore={async () => store} onFinished={onFinished} />
       </Providers>,
     )
-    expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
+    expect(await screen.findByTestId('debug.seed.state.unknownScenario')).toBeTruthy()
+    expect(screen.getByText('Unknown scenario')).toBeTruthy()
+    expect(screen.queryByTestId('debug.seed.state.error')).toBeNull()
     expect(onFinished).not.toHaveBeenCalled()
     expect(store.records).toEqual([])
+  })
+
+  // `tobacco: null`: with the quit plan provider, as in the app (it reads nothing before onboarding is finished).
+  it.each([
+    ['without', undefined],
+    ['with', null],
+  ] as const)('before onboarding is finished (%s the quit plan provider) it writes nothing and says to finish onboarding first', async (_name, tobacco) => {
+    const { Providers, store, repository } = setUpCheckIn({ consent: false, completedAt: null, tobacco })
+    const answersBefore = repository.state?.answers
+    const onFinished = jest.fn()
+    await render(
+      <Providers>
+        <DebugSeedScreen scenario="sixAreas" openCheckInStore={async () => store} onFinished={onFinished} />
+      </Providers>,
+    )
+    expect(await screen.findByTestId('debug.seed.state.notOnboarded')).toBeTruthy()
+    expect(screen.getByText('Finish onboarding first')).toBeTruthy()
+    expect(screen.queryByTestId('debug.seed.state.error')).toBeNull()
+    expect(onFinished).not.toHaveBeenCalled()
+    expect(store.records).toEqual([])
+    expect(repository.state?.answers).toBe(answersBefore)
+  })
+
+  it('a failed seed logs the cause in a development build and shows the error state', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { Providers, store } = setUpCheckIn({ consent: false })
+    const onFinished = jest.fn()
+    await render(
+      <Providers>
+        <DebugSeedScreen
+          scenario="sixAreas"
+          openCheckInStore={async () => {
+            throw new Error('store closed')
+          }}
+          onFinished={onFinished}
+        />
+      </Providers>,
+    )
+    expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[debug seed] sixAreas failed: '))
+    expect(warn.mock.calls.flat().join(' ')).toContain('store closed')
+    expect(onFinished).not.toHaveBeenCalled()
+    expect(store.records).toEqual([])
+    warn.mockRestore()
   })
 })
 

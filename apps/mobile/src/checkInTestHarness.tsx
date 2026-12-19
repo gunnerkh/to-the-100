@@ -7,6 +7,7 @@ import { CheckInProvider, QuitPlanProvider, QuitPlanToastHost } from './componen
 import { healthConsentPurpose } from './consts'
 import type { CheckInSettings, OnboardingServices } from './hooks'
 import { emptyAnswers, serializeAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import type { SyncedProfile } from './onboardingStore'
 import type { QuitPlanStore } from './quitPlanStore'
 import { createFakeServices, createMemoryRepository, OnboardingTestProviders, type MemoryRepository } from './onboardingTestHarness'
 
@@ -88,11 +89,13 @@ export type CheckInSetup = {
   now?: Date
   records?: CheckInRecord[]
   settings?: CheckInSettings
-  // When onboarding finished (ISO time); Home counts the baseline and review days from it.
-  completedAt?: string
+  // When onboarding finished (ISO time); Home counts the baseline and review days from it. Null: not finished yet.
+  completedAt?: string | null
   services?: Partial<OnboardingServices>
   // With a quit plan provider (the app's order): the tobacco row, or null for the one-time copy from onboarding.
   tobacco?: TobaccoInput | null
+  // The synced profile row (RF-89) the onboarding store lays over the answers on every load. Left out: none.
+  syncedProfile?: SyncedProfile | null
 }
 
 // A user who finished onboarding (a drinker by default, with score consent).
@@ -105,6 +108,7 @@ export const setUpCheckIn = ({
   completedAt = '2026-11-20T10:00:00.000Z',
   services: serviceOverrides = {},
   tobacco,
+  syncedProfile,
 }: CheckInSetup = {}) => {
   const repository: MemoryRepository = createMemoryRepository({
     currentStep: 'save',
@@ -117,6 +121,8 @@ export const setUpCheckIn = ({
   const store = createMemoryCheckInStore(records)
   const quitPlanStore = tobacco === undefined ? null : createMemoryQuitPlanStore(store, tobacco)
   const openQuitPlanStore = async () => quitPlanStore as QuitPlanStore
+  const profileRow = { value: syncedProfile ?? null }
+  const profile = syncedProfile === undefined ? undefined : { load: async () => profileRow.value }
   const Providers = ({ children }: { children: ReactNode }) => {
     const checkIn = (
       <CheckInProvider openStore={async () => store} settings={settings}>
@@ -124,7 +130,7 @@ export const setUpCheckIn = ({
       </CheckInProvider>
     )
     return (
-      <OnboardingTestProviders repository={repository} services={services}>
+      <OnboardingTestProviders repository={repository} services={services} profile={profile}>
         {quitPlanStore ? (
           <QuitPlanProvider openStore={openQuitPlanStore}>
             {checkIn}
@@ -136,5 +142,5 @@ export const setUpCheckIn = ({
       </OnboardingTestProviders>
     )
   }
-  return { store, quitPlanStore, repository, Providers }
+  return { store, quitPlanStore, repository, profileRow, Providers }
 }

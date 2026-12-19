@@ -4,6 +4,7 @@ import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
 import { scoreForDay, type DayScoringSources } from './scoreSnapshots'
+import type { TobaccoRowValues } from './quitPlan'
 import { lastReviewDayBefore } from './scoreTrend'
 
 // Development-only test data for the Maestro flows (docs/qa/e2e.md, "Seed link"):
@@ -265,3 +266,17 @@ export const seedTrendRowFor = (
   const configVersion = trend.kind === 'oldConfig' ? seedOldConfigVersion : current.configVersion
   return { day: lastReviewDayBefore(today, trendReviewDayFor(today)), result: { ...current, score, configVersion } }
 }
+
+const sameProducts = (a: readonly string[], b: readonly string[]): boolean => [...a].sort().join(',') === [...b].sort().join(',')
+
+/**
+ * True when a stored tobacco row says something else than the row the scenario's tobacco answer makes (status, quit
+ * date, products, smoking at home, stopped ago; `answeredOn` is left out). The live row is the scoring base (architecture
+ * 6.3), so the seed resets such a row: otherwise Home scores a vape row left by an earlier run, never the scenario.
+ */
+export const isOtherTobaccoRow = (stored: TobaccoRowValues, wanted: TobaccoRowValues): boolean =>
+  stored.status !== wanted.status ||
+  stored.quitDate !== wanted.quitDate ||
+  !sameProducts(stored.products, wanted.products) ||
+  stored.smokingAtHome !== wanted.smokingAtHome ||
+  stored.stoppedAgo !== wanted.stoppedAgo

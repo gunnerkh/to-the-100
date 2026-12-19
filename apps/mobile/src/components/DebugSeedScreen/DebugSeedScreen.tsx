@@ -1,4 +1,5 @@
 import { checkInDayFor } from '@tothe100/core-scoring'
+import { describeStorageFailure } from '@tothe100/platform-storage'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
@@ -6,6 +7,7 @@ import type { CheckInStore } from '../../checkInStore'
 import { spacing } from '../../consts'
 import { checkInHistoryFor } from '../../checkInScore'
 import {
+  isOtherTobaccoRow,
   isSeedScenarioName,
   seedClockOffsetMs,
   seedOnboardingFinishFor,
@@ -15,8 +17,10 @@ import {
   seedTrendRowFor,
 } from '../../debugSeed'
 import type { DevClock } from '../../devClock'
-import { useCheckIn, useOnboarding, useThemeColors } from '../../hooks'
-import type { OnboardingAnswers } from '../../onboardingAnswers'
+import { useCheckIn, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
+import type { OnboardingAnswers, ProfileAnswers } from '../../onboardingAnswers'
+import { scoringQuitPlanFor, tobaccoRowFromOnboarding, type TobaccoRowValues } from '../../quitPlan'
+import type { QuitPlanStore } from '../../quitPlanStore'
 import { AppText, StatusMessage } from '../OnboardingParts'
 
 export type DebugSeedScreenProps = {
@@ -32,13 +36,35 @@ export type DebugSeedScreenProps = {
   // `monthlyReviewDue`, `monthlyReviewDueHideWeight`) and the Home trend ones (`trendUp`, `trendDown`, `trendWaiting`,
   // `trendOldConfig`).
   moveOnboardingFinish?: (completedAt: string) => Promise<void>
+  // Writes the scenario's profile to the synced profile row (debugSeedServices.ts). Every load lays that row over the
+  // answers (RF-89), so without it a fresh install's empty row blanks the seeded birth year, sex and height.
+  saveSyncedProfile?: (profile: ProfileAnswers) => Promise<void>
+  // The tobacco row: a stored row that disagrees with the scenario's tobacco answer is reset to it. Without the store
+  // such a row stops the seed with the error state instead.
+  openQuitPlanStore?: () => Promise<QuitPlanStore>
 }
 
-type Phase = 'seeding' | 'error'
+type Phase = 'seeding' | 'notOnboarded' | 'unknownScenario' | 'error'
+
+// Development-only text, never shown in a release build (the route renders this screen only in a development build with
+// the seed flag), so it is plain English and not in core-i18n: a key there would need AZ and JA and hold the
+// untranslated-strings gate. The general error keeps the app's string.
+const devText = {
+  notOnboarded: 'Finish onboarding first',
+  unknownScenario: 'Unknown scenario',
+} as const
 
 // Writes a seed scenario (debugSeed.ts) and hands back to Home. The route renders this only in a development build
 // bundled with EXPO_PUBLIC_E2E_SEED=1. Needs a finished onboarding (the check-in is not loaded before that).
-export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished, clock, moveOnboardingFinish }: DebugSeedScreenProps) => {
+export const DebugSeedScreen = ({
+  scenario,
+  openCheckInStore,
+  onFinished,
+  clock,
+  moveOnboardingFinish,
+  saveSyncedProfile,
+  openQuitPlanStore,
+}: DebugSeedScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const onboarding = useOnboarding()
@@ -46,17 +72,26 @@ export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished, clock,
   const [phase, setPhase] = useState<Phase>('seeding')
   const hasStarted = useRef(false)
   const isReady = onboarding.status === 'ready'
-  const { completed, update, recordHealthConsent, services, retry: reloadOnboarding } = onboarding
-  const { retry } = checkIn
-  // Health as the check-in read it, for today's score in the trend scenarios (null on a simulator without Health).
-  const healthRef = useRef(checkIn.health)
-  healthRef.current = checkIn.health
+  const { completed, completedAt, update, recordHealthConsent, services, retry: reloadOnboarding } = onboarding
+  // Home's scoring sources (Health, weekly answers, quit plan, tobacco row), read when today's score is worked out.
+  const { retry, scoringSources } = checkIn
+  const quitPlan = useOptionalQuitPlan()
+  const reloadQuitPlan = quitPlan?.retry
+  // The tobacco row is read before the seed starts, so the live sources hold it (no quit plan provider: nothing to read).
+  const isQuitPlanRead = quitPlan === null || quitPlan.status !== 'loading'
 
   useEffect(() => {
     if (!isReady || hasStarted.current) return
+    // Before onboarding is finished the quit plan is never read, so this is checked before waiting for it.
+    if (!completed) {
+      hasStarted.current = true
+      setPhase('notOnboarded')
+      return
+    }
+    if (!isQuitPlanRead) return
     hasStarted.current = true
-    if (!completed || !isSeedScenarioName(scenario)) {
-      setPhase('error')
+    if (!isSeedScenarioName(scenario)) {
+      setPhase('unknownScenario')
       return
     }
     const chosen = seedScenarioOf(scenario)
@@ -84,8 +119,26 @@ export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished, clock,
       })
       // Queued after the answers above, so once it resolves both are stored.
       await recordHealthConsent(chosen.healthConsent)
+      // The synced profile row too, before any reload lays it over the answers.
+      const profile = chosen.onboarding.profile
+      if (profile && saveSyncedProfile) await saveSyncedProfile(profile)
       const finishedAt = seedOnboardingFinishFor(scenario, today)
       if (finishedAt && moveOnboardingFinish) await moveOnboardingFinish(finishedAt)
+      // The live tobacco row is the scoring base: one that disagrees with the scenario (a vape row from an earlier run)
+      // is reset to the scenario's answer, or stops the seed when there is no store to reset it with.
+      let resetRow: TobaccoRowValues | null = null
+      const tobacco = chosen.onboarding.tobacco
+      const answeredOn = checkInDayFor(new Date(finishedAt ?? completedAt ?? now.toISOString()))
+      const wantedRow = tobacco ? tobaccoRowFromOnboarding(tobacco, answeredOn) : null
+      if (wantedRow) {
+        const tobaccoStore = openQuitPlanStore ? await openQuitPlanStore() : null
+        const stored = tobaccoStore ? await tobaccoStore.load() : scoringSources().tobaccoRow
+        if (stored && isOtherTobaccoRow(stored, wantedRow)) {
+          if (!tobaccoStore) throw new Error('The stored tobacco row disagrees with the scenario and there is no store to reset it')
+          await tobaccoStore.save(wantedRow)
+          resetRow = wantedRow
+        }
+      }
       const store = await openCheckInStore()
       for (const record of seedRecordsFor(scenario, today, now)) {
         await store.saveAnswers(record.day, record.answers)
@@ -95,14 +148,12 @@ export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished, clock,
       // check-ins, so the reload below compares with it (the backfill leaves a day with a row alone).
       if (chosen.trend) {
         if (!store.scoreSnapshots || !seededAnswers) throw new Error('Trend seed could not run: no score snapshot store or no seeded answers')
+        // Home's sources, with the answers just stored and, after a reset, the row Home reads once it reloads.
         const row = seedTrendRowFor(scenario, today, {
+          ...scoringSources(),
           answers: seededAnswers,
           records: await store.loadDays(checkInHistoryFor(today)),
-          country: services.region ?? '',
-          health: healthRef.current,
-          weekly: null,
-          quitPlan: null,
-          tobaccoRow: null,
+          ...(resetRow ? { tobaccoRow: resetRow, quitPlan: scoringQuitPlanFor(resetRow) } : {}),
         })
         if (row) await store.scoreSnapshots.save(row.day, row.result)
       }
@@ -111,12 +162,18 @@ export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished, clock,
       // (before, it kept the real day until the app next came to the foreground).
       if (finishedAt || hadOffset || (clock?.offsetMs() ?? 0) !== 0) reloadOnboarding()
       retry()
+      if (resetRow) reloadQuitPlan?.()
       onFinished()
     }
-    seed().catch(() => setPhase('error'))
+    seed().catch((error: unknown) => {
+      if (__DEV__) console.warn(`[debug seed] ${scenario} failed: ${describeStorageFailure(error)}`)
+      setPhase('error')
+    })
   }, [
     isReady,
+    isQuitPlanRead,
     completed,
+    completedAt,
     scenario,
     update,
     recordHealthConsent,
@@ -127,11 +184,19 @@ export const DebugSeedScreen = ({ scenario, openCheckInStore, onFinished, clock,
     onFinished,
     clock,
     moveOnboardingFinish,
+    saveSyncedProfile,
+    openQuitPlanStore,
+    scoringSources,
+    reloadQuitPlan,
   ])
 
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background }]} testID="debug.seed">
-      {phase === 'error' ? (
+      {phase === 'notOnboarded' ? (
+        <StatusMessage text={devText.notOnboarded} testID="debug.seed.state.notOnboarded" />
+      ) : phase === 'unknownScenario' ? (
+        <StatusMessage text={devText.unknownScenario} testID="debug.seed.state.unknownScenario" />
+      ) : phase === 'error' ? (
         <StatusMessage text={t('checkIn.loadError')} testID="debug.seed.state.error" />
       ) : (
         <AppText testID="debug.seed.state.seeding">{t('common.loading')}</AppText>
