@@ -181,7 +181,7 @@ Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 1
 | `extras` | **Planned (no phone table).** Day, extra type (non-food Extras only) |
 | `focus` | Week, pillar, action, counts from (mid-week change), dismissed pillars; progress days is deprecated (5.3.6) |
 | `focus_days` | One row per counted focus day: week, day, action, source (tap or automatic), marked on (5.3.6) |
-| `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; written by the check-in since RF-23 PR C (#420), see section 6 |
+| `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; written by the phone after each recalculation since RF-23 PR C (#420), see section 6 |
 | `events` | **Planned (no phone table).** Pseudonymous product events (neutral names) |
 | `onboarding_state` | One row: current step, answers so far, completed at. Local only |
 | `weekly_review_state` | Key and value for the weekly review screens (5.3.4). Local only |
