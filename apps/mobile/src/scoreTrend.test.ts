@@ -1,7 +1,7 @@
 import type { PillarId, PillarResult, ScoreResult } from '@tothe100/core-scoring'
 import type { ScoreSnapshotRecord } from '@tothe100/platform-storage'
 import { homeViewFor, type HomeInput } from './homeState'
-import { lastReviewDayBefore, lastWeeklyScoreFor, readWeeklyScore } from './scoreTrend'
+import { areaChangesFor, lastReviewDayBefore, lastWeeklyScoreFor, readWeeklyScore } from './scoreTrend'
 
 // RF-23 reader 1: the weekly score Home's trend compares with (score display rules rows 4b, 7 and 8).
 
@@ -89,6 +89,33 @@ describe('lastWeeklyScoreFor', () => {
   it('passes on "pending" and "none"', () => {
     expect(lastWeeklyScoreFor({ status: 'pending' }, result(67, sixPillars))).toBe('pending')
     expect(lastWeeklyScoreFor({ status: 'ready', weekly: null }, result(67, sixPillars))).toBeNull()
+  })
+})
+
+describe('areaChangesFor (What changed this week, pillar-detail 14.4)', () => {
+  const weekly = { day: '2026-11-29', score: 64, measured: sixPillars }
+
+  it('lists the areas measured now and not at the weekly score, and the ones no longer counted', () => {
+    expect(areaChangesFor({ status: 'ready', weekly }, result(67, ['activity', 'food', 'sleep', 'alcohol', 'body', 'healthNumbers']))).toEqual({
+      added: ['healthNumbers'],
+      paused: ['mood'],
+    })
+  })
+
+  it('is empty when the same areas are measured, in any order', () => {
+    expect(areaChangesFor({ status: 'ready', weekly }, result(67, [...sixPillars].reverse()))).toEqual({ added: [], paused: [] })
+  })
+
+  it('still lists the changes when today has fewer than 6 areas (no number)', () => {
+    expect(areaChangesFor({ status: 'ready', weekly }, result(null, ['activity', 'food', 'sleep', 'alcohol', 'body']))).toEqual({
+      added: [],
+      paused: ['mood'],
+    })
+  })
+
+  it('is empty while the weekly score is read and when there is none (nothing to compare with)', () => {
+    expect(areaChangesFor({ status: 'pending' }, result(67, ['healthNumbers']))).toEqual({ added: [], paused: [] })
+    expect(areaChangesFor({ status: 'ready', weekly: null }, result(67, ['healthNumbers']))).toEqual({ added: [], paused: [] })
   })
 })
 

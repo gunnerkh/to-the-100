@@ -5,7 +5,7 @@ import type { LastWeeklyScore } from './homeState'
 import type { ReviewDay } from './onboardingAnswers'
 import { measuredPillars, type ScoreSnapshotStore } from './scoreSnapshots'
 
-// The Home trend's side of the daily score rows (RF-23 reader 1; score display rules rows 4b, 7 and 8; scoring spec 8).
+// The Home trend's side of the daily score rows (RF-23 reader 1, and What changed, reader 2; score display rules rows 4b, 7 and 8; scoring spec 8).
 // The weekly score is the live row of the user's last review day (plan section 3: not stored separately). Read only:
 // nothing here writes a row.
 
@@ -56,11 +56,32 @@ const sameSet = (first: readonly string[], second: readonly string[]): boolean =
   return firstSet.size === secondSet.size && [...firstSet].every((item) => secondSet.has(item))
 }
 
+/** The areas measured now that were not at the weekly score (`added`), and the other way round (`paused`). */
+export type AreaChanges = { added: string[]; paused: string[] }
+
+const areaChangesSince = (weekly: WeeklyScore, current: ScoreResult): AreaChanges => {
+  const now = measuredPillarsOf(current)
+  const before = new Set(weekly.measured)
+  const nowSet = new Set(now)
+  return { added: now.filter((id) => !before.has(id)), paused: weekly.measured.filter((id) => !nowSet.has(id)) }
+}
+
+/**
+ * What changed this week (pillar-detail 14.4): the areas added and the areas no longer counted since the last weekly
+ * score, the same comparison as Home's row 8. Nothing while the weekly score is read or when there is none (row 4b):
+ * without that row there is nothing to compare with.
+ */
+export const areaChangesFor = (state: WeeklyScoreState, current: ScoreResult): AreaChanges => {
+  if (state.status === 'pending' || state.weekly === null) return { added: [], paused: [] }
+  return areaChangesSince(state.weekly, current)
+}
+
 /** What Home compares with: the weekly score, and whether an area was added or dropped since (row 8). */
 export const lastWeeklyScoreFor = (state: WeeklyScoreState, current: ScoreResult): LastWeeklyScore | null | 'pending' => {
   if (state.status === 'pending') return 'pending'
   if (state.weekly === null) return null
-  return { score: state.weekly.score, areasChanged: !sameSet(state.weekly.measured, measuredPillarsOf(current)) }
+  const { added, paused } = areaChangesSince(state.weekly, current)
+  return { score: state.weekly.score, areasChanged: added.length > 0 || paused.length > 0 }
 }
 
 export const isSameWeeklyScore = (first: WeeklyScore | null, second: WeeklyScore | null): boolean =>

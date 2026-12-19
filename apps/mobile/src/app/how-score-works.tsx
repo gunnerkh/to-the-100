@@ -1,13 +1,15 @@
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { hrefForAreaLink } from '../areaRoutes'
 import { ScoreInfoScreen } from '../components'
 
-// How your score works (pillar-detail 14). TODO(Sulaman): `?section=whatChanged` scrolls to What changed this week
-// once that section is built.
+// How your score works (pillar-detail 14). `?section=whatChanged` ("See what changed") opens it scrolled to What changed
+// this week (14.4).
 const ScoreInfoRoute = () => {
   const router = useRouter()
+  const { section } = useLocalSearchParams<{ section?: string }>()
   return (
     <ScoreInfoScreen
+      section={section === 'whatChanged' ? 'whatChanged' : undefined}
       onOpen={(link) => router.push(hrefForAreaLink(link))}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
     />

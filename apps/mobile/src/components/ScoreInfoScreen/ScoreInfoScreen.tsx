@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { scoringConfigV1, type PillarId } from '@tothe100/core-scoring'
 import type { TranslationKey } from '@tothe100/core-i18n'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { missingAreasForNumber } from '../../firstScore'
+import { areaChangesFor } from '../../scoreTrend'
 import {
   areaGroups,
   evidenceByPillar,
@@ -24,6 +25,9 @@ import { AppText, TextLink } from '../OnboardingParts'
 export type ScoreInfoScreenProps = {
   onOpen: OpenAreaLink
   onBack: () => void
+  // "See what changed" (Home, weekly review) opens the screen scrolled to What changed this week (14.4). When that
+  // section isn't shown, the screen opens at the top.
+  section?: 'whatChanged'
 }
 
 type Group = { id: string; testID: string; titleKey: TranslationKey; pillars: readonly PillarId[] }
@@ -36,8 +40,12 @@ const groups: readonly Group[] = [
 
 const weights = scoringConfigV1.weights
 
-const Section = ({ testID, title, children }: { testID: string; title: string; children: ReactNode }) => (
-  <View testID={testID} style={styles.section}>
+const homeOrder: readonly PillarId[] = groups.flatMap((group) => group.pillars)
+
+type SectionProps = { testID: string; title: string; children: ReactNode; onLayout?: (y: number) => void }
+
+const Section = ({ testID, title, children, onLayout }: SectionProps) => (
+  <View testID={testID} style={styles.section} onLayout={onLayout ? (event) => onLayout(event.nativeEvent.layout.y) : undefined}>
     <AppText variant="question">{title}</AppText>
     {children}
   </View>
@@ -45,11 +53,33 @@ const Section = ({ testID, title, children }: { testID: string; title: string; c
 
 // How your score works (pillar-detail 14): the method, the same for everyone. No primary button, nothing behind a
 // tap, no user levels or points. The public method link is hidden in v1 (K4).
-export const ScoreInfoScreen = ({ onOpen, onBack }: ScoreInfoScreenProps) => {
+export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  const { score } = useCheckIn()
+  const { score, lastWeeklyScore } = useCheckIn()
+  const scrollView = useRef<ScrollViewInstance | null>(null)
+  const scrolledToSection = useRef(false)
+
+  // What changed this week (14.4): today's areas against the last weekly score (the review day's row, as Home's trend
+  // reads it). Hidden with score consent off (14.5) and when nothing changed. Added areas first, then areas no longer
+  // counted, each in Home order.
+  const changes = score.status === 'ready' ? areaChangesFor(lastWeeklyScore, score.result) : { added: [], paused: [] }
+  const changeLines = [
+    ...homeOrder
+      .filter((id) => changes.added.includes(id))
+      .map((id) => ({ testID: `scoreInfo.screen.change.added.${id}`, text: t('progress.moved.newArea', { area: t(pillarLabelKeys[id]) }) })),
+    ...homeOrder
+      .filter((id) => changes.paused.includes(id))
+      .map((id) => ({ testID: `scoreInfo.screen.change.paused.${id}`, text: t('scoreInfo.change.paused', { area: t(pillarLabelKeys[id]) }) })),
+  ]
+
+  // No animation on this screen (16.3), so the jump is instant. Once only: a later layout change doesn't move the user.
+  const scrollToWhatChanged = (y: number) => {
+    if (section !== 'whatChanged' || scrolledToSection.current) return
+    scrolledToSection.current = true
+    scrollView.current?.scrollTo({ y, animated: false })
+  }
 
   const measuredLine = (() => {
     if (score.status === 'noConsent') {
@@ -66,7 +96,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack }: ScoreInfoScreenProps) => {
 
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
-      <ScrollView testID="scoreInfo.screen" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
+      <ScrollView ref={scrollView} testID="scoreInfo.screen" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
         <TopBar onBack={onBack} testID="scoreInfo.back" />
         <AppText variant="title" testID="scoreInfo.screen.title">
           {t('scoreInfo.title')}
@@ -153,7 +183,16 @@ export const ScoreInfoScreen = ({ onOpen, onBack }: ScoreInfoScreenProps) => {
         <Section testID="scoreInfo.section.updates" title={t('scoreInfo.updatesTitle')}>
           <AppText>{t('scoreInfo.updates')}</AppText>
         </Section>
-        {/* TODO(Sulaman): What changed this week (14.4) once weekly snapshots and the scoring-update check exist. */}
+        {/* The scoring-update item (14.4 row 1) waits for the scoring-update check (score display rules row 6, `useHomeView`). */}
+        {changeLines.length > 0 ? (
+          <Section testID="scoreInfo.section.whatChanged" title={t('scoreInfo.whatChanged')} onLayout={scrollToWhatChanged}>
+            {changeLines.map((line) => (
+              <AppText key={line.testID} testID={line.testID}>
+                {line.text}
+              </AppText>
+            ))}
+          </Section>
+        ) : null}
 
         <View testID="scoreInfo.screen.version">
           <AppText variant="secondary">{t('scoreInfo.version', { version: scoringConfigV1.version })}</AppText>

@@ -16,7 +16,10 @@
 //
 // Empty again since Seima's RF-55 translations (17 Dec): `help.noCalls.copy` and `help.noCalls.copied` (English signed
 // by Dr. Fatima 17 Dec) are AZ/JA drafts awaiting native review.
+//
+// RF-23 What changed (Sulaman, 19 Dec): `progress.moved.newArea` and `scoreInfo.change.paused` (pillar-detail 14.4),
+// English only until Seima translates them.
 export const untranslatedKeys: Record<'az' | 'ja', readonly string[]> = {
-  az: [],
-  ja: [],
+  az: ['progress.moved.newArea', 'scoreInfo.change.paused'],
+  ja: ['progress.moved.newArea', 'scoreInfo.change.paused'],
 }

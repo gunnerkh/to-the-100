@@ -16,7 +16,7 @@ import type { ScoringQuitPlan, TobaccoRowValues } from './quitPlan'
 import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScore'
 
 // The writer of the daily score (RF-23 PR C; docs/architecture/rf-23-score-snapshots-plan.md section 3 and Hirao's Q3).
-// Read by the Home trend (scoreTrend.ts); What changed and Past weekly reviews read them next.
+// Read by the Home trend and What changed (scoreTrend.ts); Past weekly reviews read them next.
 // - Today's row is saved after every recalculation (useCheckInState), from the score Home shows.
 // - On each load, the days of the last 7 with no live row are backfilled, and yesterday is rewritten (Health that
 //   arrived late for it, Hirao's #420 review); never before the onboarding day, never on or before the Health import

@@ -1006,6 +1006,11 @@ export const ja: TranslationResource = {
     // 「当日まで」 includes the quit date; 「翌日から」 starts the points the next day. Sentence 3, Seima, 2 Dec 2026.
     smokeFreeQuit:
       'たばこを吸う人の場合、この項目は禁煙開始日の当日まで0点です。翌日から点数の一部が入り、1年、5年、15年たつと、さらに増えます。直近7日のうち3日以上たばこを吸ったと記録された場合は、その状況が変わるまで、また0点になります。',
+    // What changed this week (pillar-detail 14.4): an area counted at the last weekly score and not counted now. Never
+    // "dropped", "lost" or "expired".
+    change: {
+      paused: "{area} isn't counted right now. It comes back when new data arrives.",
+    },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). 「禁煙プラン」 (G53) and
   // 「禁煙開始日」 are the plan's names for everyone, vapers included; vaper branches say 電子たばこ and never pair it
@@ -1065,6 +1070,13 @@ export const ja: TranslationResource = {
       noHelper: '禁煙開始日は削除されます。新しいプランはいつでも始められます。',
       toast: '禁煙プランを終了しました。',
       keptToast: '禁煙開始日はそのままです。',
+    },
+  },
+  // Progress (home-and-pillars, Progress tab; string inventory 270-275). `moved.newArea` is also a line of How your
+  // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
+  progress: {
+    moved: {
+      newArea: 'New area added: {area}',
     },
   },
   help: {
