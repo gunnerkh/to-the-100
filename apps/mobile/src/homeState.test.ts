@@ -58,8 +58,8 @@ describe('score card (decision table)', () => {
 
   it('H7 and row 8: neutral trend; "See why" when lower, or in both directions after an area changed', () => {
     expect(view().scoreCard).toMatchObject({ score: 68, status: { kind: 'trend', change: 3, seeWhy: false } })
-    expect(view({ lastWeeklyScore: { score: 70, areasChanged: false } }).scoreCard).toMatchObject({ status: { change: -2, seeWhy: true } })
-    expect(view({ lastWeeklyScore: { score: 64, areasChanged: true } }).scoreCard).toMatchObject({ status: { change: 4, seeWhy: true } })
+    expect(view({ lastWeeklyScore: { score: 70, areasChanged: false } }).scoreCard).toMatchObject({ status: { change: -2, seeWhy: true, areasChanged: false } })
+    expect(view({ lastWeeklyScore: { score: 64, areasChanged: true } }).scoreCard).toMatchObject({ status: { change: 4, seeWhy: true, areasChanged: true } })
   })
 
   it('shows the loading state, never 0, until the first score exists', () => {

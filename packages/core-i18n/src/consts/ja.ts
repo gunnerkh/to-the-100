@@ -1078,6 +1078,25 @@ export const ja: TranslationResource = {
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
     moved: {
+      // NEEDS NATIVE REVIEW: Seima's drafts (20 Dec 2026, #425) of the English Dr. Fatima signed on #425 (string inventory
+      // rows 271, 272, 272a-272i; why-score-moved 8 and 10). スコア (G02), score points 点, 「アップ」/「ダウン」 as Home's
+      // `home.score.trend*` (G08), areas 項目 (G04), 「ふりかえり」 (G40). `then` puts `{date}` first, so the date's own
+      // （日） never sits inside another bracket.
+      title: 'スコアが変わった理由',
+      now: '今のスコア：{score}',
+      then: '{date}のふりかえり：{score}',
+      summaryA11y: '今のスコアは{now}です。{date}のふりかえりでは{then}でした。{trend}',
+      biggestTitle: '変わった項目',
+      higher: '{area}・{count}点アップ',
+      lower: '{area}・{count}点ダウン',
+      higherA11y: '{area}、{count, plural, other {#点}}アップ。',
+      lowerA11y: '{area}、{count, plural, other {#点}}ダウン。',
+      pointsNote: '100点満点のスコアの点数で、ふりかえりの日と比べた変化です。',
+      // NEEDS NATIVE REVIEW. Health wording checked by Dr. Fatima 20 Dec 2026 (back-translation, #425).
+      // Back-translation: "No area changed by 1 point or more. It is the result of small changes adding up."
+      small: '1点以上変わった項目はありません。小さな変化が積み重なった結果です。',
+      notYet: 'はじめての週のふりかえりのあと、スコアが変わった理由をここで確認できます。',
+      noNumber: 'スコアが数字で表示されるようになると、変わった理由をここで確認できます。',
       // NEEDS NATIVE REVIEW: Seima's draft (19 Dec 2026, #424) of the English Dr. Fatima signed 19 Dec (string inventory row 273).
       // Health wording checked by Dr. Fatima 19 Dec 2026 (back-translation, #424).
       newArea: '{area}がスコアに入るようになりました。',

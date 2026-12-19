@@ -1077,6 +1077,25 @@ export const az: TranslationResource = {
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
     moved: {
+      // NEEDS NATIVE REVIEW: Seima's drafts (20 Dec 2026, #425) of the English Dr. Fatima signed on #425 (string inventory
+      // rows 271, 272, 272a-272i; why-score-moved 8 and 10). Score points are "bal" (G02, G08), never "xal" (G03, area
+      // detail only). "çox" / "az" as Home's `home.score.trend*`. "Review day" = "həftəlik icmal günü" (G40); `{date}` is
+      // in brackets so the formatted date never takes a suffix.
+      title: 'Balınız niyə dəyişdi',
+      now: 'Hazırkı balınız: {score}',
+      then: 'Həftəlik icmal günü ({date}): {score}',
+      summaryA11y: 'Hazırkı balınız: {now}. Həftəlik icmal günü, {date}: {then}. {trend}',
+      biggestTitle: 'Dəyişən sahələr',
+      higher: '{area} · {count} bal çox',
+      lower: '{area} · {count} bal az',
+      higherA11y: '{area}, {count, plural, other {# bal}} çox.',
+      lowerA11y: '{area}, {count, plural, other {# bal}} az.',
+      pointsNote: 'Dəyişiklik 100 ballıq balınız üzrə, həftəlik icmal gününüzlə müqayisədə göstərilir.',
+      // NEEDS NATIVE REVIEW. Health wording checked by Dr. Fatima 20 Dec 2026 (back-translation, #425).
+      // Back-translation: "No area changed by a whole point. Small changes together made this difference."
+      small: 'Heç bir sahə tam bir bal dəyişməyib. Kiçik dəyişikliklər birlikdə bu fərqi yaradıb.',
+      notYet: 'İlk həftəlik icmalınızdan sonra balınızın niyə dəyişdiyini burada görəcəksiniz.',
+      noNumber: 'Balınız rəqəmlə göstəriləndə onun niyə dəyişdiyini burada görəcəksiniz.',
       // NEEDS NATIVE REVIEW: Seima's draft (19 Dec 2026, #424) of the English Dr. Fatima signed 19 Dec (string inventory row 273).
       // Health wording checked by Dr. Fatima 19 Dec 2026 (back-translation, #424).
       newArea: '{area} sahəsi artıq balınıza hesablanır.',

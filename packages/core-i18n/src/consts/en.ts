@@ -1089,6 +1089,22 @@ export const en = {
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
     moved: {
+      // EN signed by Dr. Fatima, 19 Dec 2026 (#425): Why your score moved (docs/design/why-score-moved.md 10). Changes
+      // only, never today's shares (K1); "higher" and "lower", never a sign. `{date}` comes already formatted (`Intl`).
+      title: 'Why your score moved',
+      now: 'Your score now: {score}',
+      then: 'On your review day, {date}: {score}',
+      // `{trend}` is the Home screen reader trend line (`home.score.a11y.trend*`).
+      summaryA11y: 'Your score now, {now}. On your review day, {date}, {then}. {trend}',
+      biggestTitle: 'Areas that moved',
+      higher: '{area} · {count} higher',
+      lower: '{area} · {count} lower',
+      higherA11y: '{area}, {count, plural, one {# point} other {# points}} higher.',
+      lowerA11y: '{area}, {count, plural, one {# point} other {# points}} lower.',
+      pointsNote: 'Score points out of 100, compared with your review day.',
+      small: 'No one area moved by a whole point. Small changes added up.',
+      notYet: "After your first review day, you'll see here what moved your score.",
+      noNumber: "When your score shows a number, you'll see here what moved it.",
       // EN signed by Dr. Fatima, 19 Dec 2026 (#424; name last so plural names read right): one line for an area counting for the first time and again after a pause.
       newArea: 'Now counted in your score: {area}.',
     },

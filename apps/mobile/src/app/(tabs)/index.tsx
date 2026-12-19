@@ -39,6 +39,12 @@ const HomeRoute = () => {
       router.push({ pathname: '/area/[pillar]', params: { pillar: link.pillar } })
       return
     }
+    // "See why" (score display rules rows 7 and 8): a fall with no area added or paused opens Why your score moved; row 8
+    // sends `whatChanged` instead (ScoreCard).
+    if (link.to === 'whyScoreMoved') {
+      router.push('/why-score-moved')
+      return
+    }
     if (link.to === 'howScoreWorks' || link.to === 'whatChanged') {
       router.push(link.to === 'whatChanged' ? { pathname: '/how-score-works', params: { section: 'whatChanged' } } : '/how-score-works')
       return

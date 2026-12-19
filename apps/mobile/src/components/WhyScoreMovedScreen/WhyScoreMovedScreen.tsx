@@ -1,0 +1,368 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import type { PillarId, ScoreMove } from '@tothe100/core-scoring'
+import type { TFunction } from 'i18next'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { focusOn } from '../../accessibilityFocus'
+import { areaGroups, maxFontSizeMultiplier, minTapTarget, pillarLabelKeys, spacing, typography } from '../../consts'
+import { useCheckIn, useHomeView, useOnboarding, useOptionalQuitPlan, useThemeColors } from '../../hooks'
+import { localeFor } from '../../locale'
+import { quitDateLabel } from '../../quitPlan'
+import { skippedPillarsFor, whyViewFor, type WhyChanges, type WhyTrend, type WhyView } from '../../whyScoreMoved'
+import { TopBar } from '../AreaDetailScreen'
+import { AppText, TextLink } from '../OnboardingParts'
+
+export type WhyScoreMovedLink = { to: 'area'; pillar: PillarId } | { to: 'scoreConsent' } | { to: 'howScoreWorks' }
+
+export type WhyScoreMovedScreenProps = {
+  onOpen: (link: WhyScoreMovedLink) => void
+  onBack: () => void
+  // Goes up each time the screen comes back into view (the route's focus effect): screen-reader focus returns to the
+  // area line that was opened (section 6).
+  returnFocusKey?: number
+}
+
+// Home order (14.3), Health numbers last: the order of part 3's items.
+const homeOrder: readonly PillarId[] = [...areaGroups.flatMap((group) => group.pillars), 'healthNumbers']
+
+const trendLine = (t: TFunction, trend: WhyTrend): string => {
+  if (trend.kind === 'updated') return t('home.score.updated')
+  if (trend.change > 0) return t('home.score.trendUp', { count: trend.change })
+  if (trend.change < 0) return t('home.score.trendDown', { count: -trend.change })
+  return t('home.score.trendSame')
+}
+
+const trendA11y = (t: TFunction, trend: WhyTrend): string => {
+  if (trend.kind === 'updated') return t('home.score.a11y.updated')
+  if (trend.change > 0) return t('home.score.a11y.trendUp', { count: trend.change })
+  if (trend.change < 0) return t('home.score.a11y.trendDown', { count: -trend.change })
+  return t('home.score.a11y.trendSame')
+}
+
+// The same grey arrow as Home's card; none for "Scoring updated".
+const trendIcon = (trend: WhyTrend) => {
+  if (trend.kind !== 'trend') return null
+  if (trend.change > 0) return 'arrow-up' as const
+  if (trend.change < 0) return 'arrow-down' as const
+  return 'remove' as const
+}
+
+// "Sunday 13 December"; JA 「12月13日（日）」 (section 2).
+const reviewDayLabel = (day: string, language: string, locale: string): string => {
+  if (language !== 'ja') return quitDateLabel(day, locale)
+  const [, month, date] = day.split('-').map(Number)
+  const weekday = new Intl.DateTimeFormat('ja', { weekday: 'short' }).format(new Date(`${day}T12:00:00`))
+  return `${month}月${date}日（${weekday}）`
+}
+
+type LineButtonProps = {
+  label: string
+  // Part 4: the area name the label starts with (`{area}` comes first in EN, AZ and JA), so the change can move to
+  // line 2 as one piece (section 7). Part 3 sentences wrap freely.
+  area?: string
+  a11yLabel?: string
+  onPress: () => void
+  testID: string
+  lineRef?: (node: ComponentRef<typeof Pressable> | null) => void
+}
+
+// "Activity · 2 higher" as ["Activity · ", "2 higher"]: the name with its separator, then the change. A label that
+// doesn't start with the name stays whole.
+export const splitAreaLine = (label: string, area: string): readonly string[] => {
+  if (!label.startsWith(area)) return [label]
+  const rest = label.slice(area.length)
+  const separator = /^\s*[·・]\s*/.exec(rest)?.[0] ?? ''
+  const change = rest.slice(separator.length)
+  return change ? [area + separator, change] : [label]
+}
+
+// An area line (parts 3 and 4): full width, 48 pt or taller, the chevron at the end, top-aligned and decorative.
+const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineButtonProps) => {
+  const themeColors = useThemeColors()
+  const parts = area ? splitAreaLine(label, area) : [label]
+  return (
+    <Pressable
+      ref={lineRef}
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel ?? label}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [styles.line, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <View style={styles.lineParts}>
+        {parts.map((part, index) => (
+          <Text key={index} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.lineText, { color: themeColors.text }]}>
+            {part}
+          </Text>
+        ))}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={themeColors.secondaryText} style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no" />
+    </Pressable>
+  )
+}
+
+// Why your score moved (docs/design/why-score-moved.md): which areas moved the score since the review day, as changes
+// only, in words and small whole numbers. No primary button, no colour, no signs. Reads Home's score card and the
+// check-in's `lastWeeklyScore`, never the weekly row itself.
+export const WhyScoreMovedScreen = ({ onOpen, onBack, returnFocusKey = 0 }: WhyScoreMovedScreenProps) => {
+  const { i18n } = useTranslation()
+  const { answers, services } = useOnboarding()
+  const checkIn = useCheckIn()
+  const { scoreCard } = useHomeView()
+  const quitPlan = useOptionalQuitPlan()
+
+  const result = checkIn.score.status === 'ready' ? checkIn.score.result : null
+  const smokeFree = result?.pillars.find((pillar) => pillar.id === 'smokeFree')
+  const input = checkIn.score.status === 'ready' ? checkIn.score.input : undefined
+  const skipped = skippedPillarsFor({
+    tobaccoStatus: input?.tobacco?.status ?? null,
+    inQuitPlan: Boolean(quitPlan ? quitPlan.activeQuitDate : checkIn.quitDate) || smokeFree?.level === 'quitPlan' || input?.tobacco?.inQuitPlan === true,
+    hideWeight: answers.profile.hideWeight,
+  })
+  const live = whyViewFor({ card: scoreCard, weekly: checkIn.lastWeeklyScore, result, skipped })
+
+  // Rule 6: worked out when the screen opens, then kept. Only a loading view or "score off" (the user may turn it on
+  // and come back) gives way to a newer one.
+  const [kept, setKept] = useState<WhyView>(live)
+  const isPassing = kept.kind === 'loading' || kept.kind === 'scoreOff'
+  const view = isPassing ? live : kept
+  useEffect(() => {
+    if (isPassing && live.kind !== kept.kind) setKept(live)
+  }, [isPassing, live, kept])
+
+  return <WhyScoreMovedView view={view} locale={localeFor(i18n.language, services.region)} onOpen={onOpen} onBack={onBack} returnFocusKey={returnFocusKey} />
+}
+
+export type WhyScoreMovedViewProps = WhyScoreMovedScreenProps & { view: WhyView; locale: string }
+
+// What the screen shows for a worked-out view (exported for the tests).
+export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey = 0 }: WhyScoreMovedViewProps) => {
+  const { t, i18n } = useTranslation()
+  const themeColors = useThemeColors()
+  const insets = useSafeAreaInsets()
+  const textScale = Math.min(useWindowDimensions().fontScale, maxFontSizeMultiplier)
+  const title = useRef<ComponentRef<typeof Text> | null>(null)
+  const lineNodes = useRef(new Map<string, ComponentRef<typeof Pressable>>())
+  const opened = useRef<string | null>(null)
+
+  // Focus starts on the title (section 6).
+  useEffect(() => {
+    const frame = focusOn(title)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  // Back from an area detail: focus returns to the line that was opened.
+  useEffect(() => {
+    if (returnFocusKey === 0 || opened.current === null) return
+    const node = lineNodes.current.get(opened.current) ?? null
+    const frame = focusOn({ current: node })
+    return () => cancelAnimationFrame(frame)
+  }, [returnFocusKey])
+
+  const openArea = (pillar: PillarId, testID: string) => {
+    opened.current = testID
+    onOpen({ to: 'area', pillar })
+  }
+  const keepLine = (testID: string) => (node: ComponentRef<typeof Pressable> | null) => {
+    if (node) lineNodes.current.set(testID, node)
+    else lineNodes.current.delete(testID)
+  }
+  const area = (id: PillarId) => t(pillarLabelKeys[id])
+
+  // Part 3 (pillar-detail 14.4 items, same keys and order). The scoring-update item waits for the scoring-update check
+  // (score display rules row 6, `useHomeView`), as on How your score works.
+  const whatChanged = (changes: WhyChanges) => {
+    const items = [
+      ...homeOrder.filter((id) => changes.added.includes(id)).map((id) => ({ id, testID: `progress.why.change.added.${id}`, text: t('progress.moved.newArea', { area: area(id) }) })),
+      ...homeOrder.filter((id) => changes.paused.includes(id)).map((id) => ({ id, testID: `progress.why.change.paused.${id}`, text: t('scoreInfo.change.paused', { area: area(id) }) })),
+    ]
+    if (items.length === 0) return null
+    return (
+      <View style={styles.section}>
+        <AppText variant="question" testID="progress.why.whatChanged">
+          {t('scoreInfo.whatChanged')}
+        </AppText>
+        {items.map((item) => (
+          <LineButton key={item.testID} label={item.text} onPress={() => openArea(item.id, item.testID)} testID={item.testID} lineRef={keepLine(item.testID)} />
+        ))}
+      </View>
+    )
+  }
+
+  // Part 4: at most two lines, biggest first. "·" is never read; no sign, no colour.
+  const areaLines = (lines: readonly ScoreMove[]) => (
+    <View style={styles.section}>
+      <AppText variant="question" testID="progress.why.moved">
+        {t('progress.moved.biggestTitle')}
+      </AppText>
+      {lines.map((move) => {
+        const testID = `progress.why.area.${move.pillarId}`
+        const params = { area: area(move.pillarId), count: Math.abs(move.points) }
+        return (
+          <LineButton
+            key={testID}
+            label={move.points > 0 ? t('progress.moved.higher', params) : t('progress.moved.lower', params)}
+            area={params.area}
+            a11yLabel={move.points > 0 ? t('progress.moved.higherA11y', params) : t('progress.moved.lowerA11y', params)}
+            onPress={() => openArea(move.pillarId, testID)}
+            testID={testID}
+            lineRef={keepLine(testID)}
+          />
+        )
+      })}
+      <AppText variant="secondary" testID="progress.why.pointsNote">
+        {t('progress.moved.pointsNote')}
+      </AppText>
+    </View>
+  )
+
+  const stateContent = () => {
+    switch (view.kind) {
+      case 'loading':
+        return (
+          <View accessible accessibilityLabel={t('home.score.loadingA11yLabel')} testID="progress.why.state.loading" style={styles.section}>
+            {[0.6, 0.8, 0.5].map((width) => (
+              <View key={width} style={[styles.skeleton, { width: `${width * 100}%`, height: typography.body * 1.3 * textScale, backgroundColor: themeColors.surface }]} />
+            ))}
+          </View>
+        )
+      case 'scoreOff':
+        return (
+          <View testID="progress.why.state.scoreOff">
+            <TextLink role="link" label={t('home.score.off')} onPress={() => onOpen({ to: 'scoreConsent' })} testID="progress.why.turnOn" />
+          </View>
+        )
+      case 'building':
+        return (
+          <View testID="progress.why.state.building" style={styles.state}>
+            <AppText>{t('home.score.building', { missing: view.missing })}</AppText>
+            <AppText>{t('progress.moved.noNumber')}</AppText>
+            {whatChanged(view.changes)}
+          </View>
+        )
+      case 'baseline':
+        return (
+          <View testID="progress.why.state.baseline" style={styles.state}>
+            <AppText>{t('home.score.baseline', { day: view.day, total: view.total })}</AppText>
+            <AppText>{t('progress.moved.notYet')}</AppText>
+          </View>
+        )
+      case 'waiting':
+        return (
+          <View testID="progress.why.state.waiting" style={styles.state}>
+            <AppText>{t(`home.score.waiting.${view.reviewDay}`)}</AppText>
+            <AppText>{t('progress.moved.notYet')}</AppText>
+          </View>
+        )
+      case 'number': {
+        const date = reviewDayLabel(view.then.day, i18n.language, locale)
+        const icon = trendIcon(view.trend)
+        const lineHeight = typography.body * 1.3 * textScale
+        const iconSize = 18 * textScale
+        return (
+          <View testID="progress.why.state.number" style={styles.state}>
+            <View
+              accessible
+              accessibilityLabel={t('progress.moved.summaryA11y', { now: view.now, then: view.then.score, date, trend: trendA11y(t, view.trend) })}
+              testID="progress.why.summary"
+              style={styles.summary}
+            >
+              <AppText>{t('progress.moved.now', { score: view.now })}</AppText>
+              <AppText>{t('progress.moved.then', { date, score: view.then.score })}</AppText>
+              <View style={styles.trendRow}>
+                {icon ? (
+                  <Ionicons
+                    name={icon}
+                    size={iconSize}
+                    color={themeColors.secondaryText}
+                    style={{ marginTop: (lineHeight - iconSize) / 2 }}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                    testID="progress.why.trendIcon"
+                  />
+                ) : null}
+                <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="progress.why.trend" style={[styles.trend, { color: themeColors.text }]}>
+                  {trendLine(t, view.trend)}
+                </Text>
+              </View>
+            </View>
+            {whatChanged(view.changes)}
+            {view.lines.length > 0 ? areaLines(view.lines) : null}
+            {view.small ? <AppText testID="progress.why.small">{t('progress.moved.small')}</AppText> : null}
+          </View>
+        )
+      }
+    }
+  }
+
+  return (
+    <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
+      <ScrollView testID="progress.why" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
+        <TopBar onBack={onBack} testID="progress.why.back" />
+        <AppText variant="title" ref={title} testID="progress.why.title">
+          {t('progress.moved.title')}
+        </AppText>
+        {stateContent()}
+        <TextLink role="link" label={t('scoreInfo.title')} onPress={() => onOpen({ to: 'howScoreWorks' })} testID="progress.why.howScoreWorks" />
+        <View testID="progress.why.footer">
+          <AppText variant="secondary">{t('scoreInfo.footer')}</AppText>
+        </View>
+      </ScrollView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: spacing.screenPadding,
+    gap: spacing.section,
+  },
+  state: {
+    gap: spacing.section,
+  },
+  section: {
+    gap: spacing.item,
+  },
+  summary: {
+    gap: 4,
+  },
+  trendRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 4,
+  },
+  trend: {
+    flexShrink: 1,
+    fontSize: typography.body,
+    lineHeight: typography.body * 1.3,
+  },
+  line: {
+    minHeight: minTapTarget,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.item,
+    paddingVertical: spacing.item,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  lineParts: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  lineText: {
+    flexShrink: 1,
+    fontSize: typography.body,
+    lineHeight: typography.body * 1.4,
+  },
+  chevron: {
+    marginTop: 4,
+  },
+  skeleton: {
+    borderRadius: 4,
+  },
+})

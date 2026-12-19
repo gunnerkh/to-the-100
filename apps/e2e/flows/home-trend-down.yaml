@@ -1,7 +1,7 @@
 # Home trend, down (score display rules row 7; RF-23 reader 1).
 # Expected: the card's label reads "To-the-100 score N out of 100. 2 lower than last week. 6 of 11 areas measured.";
-# "See why" shows under the card (a fall always offers it). Its screen (Why my score moved) is not built yet, so the
-# flow does not tap it.
+# "See why" shows under the card (a fall always offers it) and opens Why your score moved (row 7, no area added or
+# paused): its summary's trend line is Home's, word for word.
 # Data: `trendDown`: as `trendUp`, with the review day's row 2 points over today's score.
 # Setup: a fresh install (subflows/snap-fresh-user.yaml, English only: clearing the data also clears the Android
 # per-app language), then the development-only seed link (apps/mobile/src/debugSeed.ts, "Home trend scenarios"):
@@ -38,3 +38,17 @@ env:
 - assertNotVisible:
     id: home.score.seeWhatChanged
 - takeScreenshot: home-trend-down-${LANGUAGE}
+- tapOn:
+    id: home.score.seeWhy
+- extendedWaitUntil:
+    visible:
+      id: progress.why.state.number
+    timeout: 10000
+- assertVisible:
+    id: progress.why.trend
+    text: '2 lower than last week'
+- takeScreenshot: why-score-moved-${LANGUAGE}
+- tapOn:
+    id: progress.why.back
+- assertVisible:
+    id: home.score.seeWhy

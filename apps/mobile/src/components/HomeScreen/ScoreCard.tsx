@@ -152,6 +152,9 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
   )
 
   const seeWhy = status?.kind === 'trend' && status.seeWhy
+  // Row 7 (a fall, no area added or paused): Why your score moved. Row 8 (an area added or paused, either direction):
+  // How your score works at What changed this week (score display rules, #424).
+  const seeWhyLink = status?.kind === 'trend' && status.areasChanged ? ({ to: 'whatChanged' } as const) : ({ to: 'whyScoreMoved' } as const)
   const seeWhatChanged = status?.kind === 'updated'
   // In the building and consent-off states the card goes elsewhere, so "How it works" is its own link.
   const ownHowItWorks = card.kind === 'building' || card.kind === 'off'
@@ -180,7 +183,7 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
         )}
         {text}
       </Pressable>
-      {seeWhy ? <TextLink role="link" label={t('home.score.seeWhy')} onPress={() => onOpen({ to: 'whyScoreMoved' })} testID="home.score.seeWhy" /> : null}
+      {seeWhy ? <TextLink role="link" label={t('home.score.seeWhy')} onPress={() => onOpen(seeWhyLink)} testID="home.score.seeWhy" /> : null}
       {seeWhatChanged ? (
         <TextLink role="link" label={t('home.score.seeWhatChanged')} onPress={() => onOpen({ to: 'whatChanged' })} testID="home.score.seeWhatChanged" />
       ) : null}
