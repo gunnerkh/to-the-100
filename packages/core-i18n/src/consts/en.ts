@@ -1019,7 +1019,8 @@ export const en = {
     // What changed this week (pillar-detail 14.4): an area counted at the last weekly score and not counted now. Never
     // "dropped", "lost" or "expired".
     change: {
-      paused: "{area} isn't counted right now. It comes back when new data arrives.",
+      // EN signed by Dr. Fatima, 19 Dec 2026 (#424). Shown only for an area with no score, never for one at 0 points.
+      paused: "{area} isn't counted right now. It counts again once there's recent data for it.",
     },
   },
   // Quit plan (docs/design/quit-plan.md 12.2-12.4, Halimat, 2 Dec 2026). `product` is `vape` (vape is the only
@@ -1088,7 +1089,8 @@ export const en = {
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
     moved: {
-      newArea: 'New area added: {area}',
+      // EN signed by Dr. Fatima, 19 Dec 2026 (#424): one line for an area counting for the first time and again after a pause.
+      newArea: '{area} counts in your score now.',
     },
   },
   // Need help? (docs/design/need-help.md 0.4, section 7.1: EN approved by Dr. Fatima). Keys marked new are not in 7.1.

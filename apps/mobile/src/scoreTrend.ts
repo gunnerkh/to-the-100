@@ -57,7 +57,7 @@ const sameSet = (first: readonly string[], second: readonly string[]): boolean =
 }
 
 /** The areas measured now that were not at the weekly score (`added`), and the other way round (`paused`). */
-export type AreaChanges = { added: string[]; paused: string[] }
+export type AreaChanges = { added: readonly string[]; paused: readonly string[] }
 
 const areaChangesSince = (weekly: WeeklyScore, current: ScoreResult): AreaChanges => {
   const now = measuredPillarsOf(current)

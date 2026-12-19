@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { scoringConfigV1, type PillarId } from '@tothe100/core-scoring'
 import type { TranslationKey } from '@tothe100/core-i18n'
-import { useRef, type ReactNode } from 'react'
+import { useRef, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { focusOn } from '../../accessibilityFocus'
 import { missingAreasForNumber } from '../../firstScore'
 import { areaChangesFor } from '../../scoreTrend'
 import {
@@ -42,11 +43,19 @@ const weights = scoringConfigV1.weights
 
 const homeOrder: readonly PillarId[] = groups.flatMap((group) => group.pillars)
 
-type SectionProps = { testID: string; title: string; children: ReactNode; onLayout?: (y: number) => void }
+type SectionProps = {
+  testID: string
+  title: string
+  children: ReactNode
+  onLayout?: (y: number) => void
+  headingRef?: Ref<ComponentRef<typeof Text>>
+}
 
-const Section = ({ testID, title, children, onLayout }: SectionProps) => (
+const Section = ({ testID, title, children, onLayout, headingRef }: SectionProps) => (
   <View testID={testID} style={styles.section} onLayout={onLayout ? (event) => onLayout(event.nativeEvent.layout.y) : undefined}>
-    <AppText variant="question">{title}</AppText>
+    <AppText variant="question" ref={headingRef}>
+      {title}
+    </AppText>
     {children}
   </View>
 )
@@ -60,6 +69,8 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
   const { score, lastWeeklyScore } = useCheckIn()
   const scrollView = useRef<ScrollViewInstance | null>(null)
   const scrolledToSection = useRef(false)
+  const userScrolled = useRef(false)
+  const whatChangedHeading = useRef<ComponentRef<typeof Text> | null>(null)
 
   // What changed this week (14.4): today's areas against the last weekly score (the review day's row, as Home's trend
   // reads it). Hidden with score consent off (14.5) and when nothing changed. Added areas first, then areas no longer
@@ -74,11 +85,16 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
       .map((id) => ({ testID: `scoreInfo.screen.change.paused.${id}`, text: t('scoreInfo.change.paused', { area: t(pillarLabelKeys[id]) }) })),
   ]
 
-  // No animation on this screen (16.3), so the jump is instant. Once only: a later layout change doesn't move the user.
+  // "See what changed": scroll to the section and move screen-reader focus to its heading, when the section is shown.
+  // No animation on this screen (16.3), so the jump is instant. Once only: a later layout change doesn't move the user,
+  // and neither does a section that appears after the user has started scrolling (Halimat, #424).
   const scrollToWhatChanged = (y: number) => {
     if (section !== 'whatChanged' || scrolledToSection.current) return
     scrolledToSection.current = true
+    if (userScrolled.current) return
     scrollView.current?.scrollTo({ y, animated: false })
+    // One frame later, after the scroll, so the screen reader doesn't drop it (Android and iOS, accessibilityFocus.ts).
+    focusOn(whatChangedHeading)
   }
 
   const measuredLine = (() => {
@@ -96,7 +112,14 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
 
   return (
     <View style={[styles.screen, { backgroundColor: themeColors.background, paddingTop: insets.top }]}>
-      <ScrollView ref={scrollView} testID="scoreInfo.screen" contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}>
+      <ScrollView
+        ref={scrollView}
+        onScrollBeginDrag={() => {
+          userScrolled.current = true
+        }}
+        testID="scoreInfo.screen"
+        contentContainerStyle={[styles.content, { paddingTop: spacing.item, paddingBottom: insets.bottom + spacing.section }]}
+      >
         <TopBar onBack={onBack} testID="scoreInfo.back" />
         <AppText variant="title" testID="scoreInfo.screen.title">
           {t('scoreInfo.title')}
@@ -185,7 +208,7 @@ export const ScoreInfoScreen = ({ onOpen, onBack, section }: ScoreInfoScreenProp
         </Section>
         {/* The scoring-update item (14.4 row 1) waits for the scoring-update check (score display rules row 6, `useHomeView`). */}
         {changeLines.length > 0 ? (
-          <Section testID="scoreInfo.section.whatChanged" title={t('scoreInfo.whatChanged')} onLayout={scrollToWhatChanged}>
+          <Section testID="scoreInfo.section.whatChanged" title={t('scoreInfo.whatChanged')} onLayout={scrollToWhatChanged} headingRef={whatChangedHeading}>
             {changeLines.map((line) => (
               <AppText key={line.testID} testID={line.testID}>
                 {line.text}

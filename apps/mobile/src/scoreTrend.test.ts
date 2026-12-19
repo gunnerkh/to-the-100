@@ -102,6 +102,12 @@ describe('areaChangesFor (What changed this week, pillar-detail 14.4)', () => {
     })
   })
 
+  it('never lists an area at 0 points as not counted: 0 is measured (Dr. Fatima, #424)', () => {
+    const current = result(40, sixPillars)
+    const atZero = { ...current, pillars: current.pillars.map((item) => (item.id === 'mood' ? { ...item, fraction: 0 } : item)) }
+    expect(areaChangesFor({ status: 'ready', weekly }, atZero)).toEqual({ added: [], paused: [] })
+  })
+
   it('is empty when the same areas are measured, in any order', () => {
     expect(areaChangesFor({ status: 'ready', weekly }, result(67, [...sixPillars].reverse()))).toEqual({ added: [], paused: [] })
   })

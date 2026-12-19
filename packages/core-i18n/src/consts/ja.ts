@@ -1009,7 +1009,9 @@ export const ja: TranslationResource = {
     // What changed this week (pillar-detail 14.4): an area counted at the last weekly score and not counted now. Never
     // "dropped", "lost" or "expired".
     change: {
-      paused: "{area} isn't counted right now. It comes back when new data arrives.",
+      // NEEDS NATIVE REVIEW: Seima's draft (19 Dec 2026, #424) of the English Dr. Fatima signed 19 Dec (string inventory row 575).
+      // Health wording checked by Dr. Fatima 19 Dec 2026 (back-translation, #424).
+      paused: '{area}は、今はスコアに入っていません。この項目の最近のデータがあれば、またスコアに入ります。',
     },
   },
   // Seima, 2 Dec 2026 (quit-plan.md 12.2-12.4; inventory 638-659; needs native review). 「禁煙プラン」 (G53) and
@@ -1076,7 +1078,9 @@ export const ja: TranslationResource = {
   // score works, What changed this week (pillar-detail 14.4), and of the weekly review's step 1.
   progress: {
     moved: {
-      newArea: 'New area added: {area}',
+      // NEEDS NATIVE REVIEW: Seima's draft (19 Dec 2026, #424) of the English Dr. Fatima signed 19 Dec (string inventory row 273).
+      // Health wording checked by Dr. Fatima 19 Dec 2026 (back-translation, #424).
+      newArea: '{area}がスコアに入るようになりました。',
     },
   },
   help: {

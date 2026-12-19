@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
-import { ScrollView } from 'react-native'
+import { AccessibilityInfo, ScrollView } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { ScoreInfoScreen } from './components'
@@ -8,6 +8,10 @@ import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type Onboardin
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { measuredPillarsOf } from './scoreTrend'
 import { openTestDatabase } from './sync/testDatabase'
+
+// The test renderer has no native views, so findNodeHandle answers null there and nothing would be focused: a fixed
+// node lets the tests see each setAccessibilityFocus call (as needHelpFocus.test.tsx).
+jest.mock('react-native', () => Object.setPrototypeOf({ findNodeHandle: () => 42 }, jest.requireActual('react-native')))
 
 // RF-23 reader 2: How your score works, What changed this week (pillar-detail 14.4). Today's areas against the last
 // review day's daily score row, the same row Home's trend reads.
@@ -38,13 +42,19 @@ let ids = 0
 
 // One spy for the file, cleared before each test, so a failed scroll test can't pass its calls on to the next one.
 let scrollTo: jest.SpyInstance
+let focus: jest.SpyInstance
 beforeAll(() => {
   scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined)
+  focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => undefined)
 })
-afterAll(() => scrollTo.mockRestore())
+afterAll(() => {
+  scrollTo.mockRestore()
+  focus.mockRestore()
+})
 
 beforeEach(async () => {
   scrollTo.mockClear()
+  focus.mockClear()
   db = await openTestDatabase()
   repository = createScoreSnapshotRepository(db)
   ids = 0
@@ -61,8 +71,10 @@ const settle = async () => {
   for (let tick = 0; tick < 25; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 }
 
-const renderInfo = async ({ consent = true, section }: { consent?: boolean; section?: 'whatChanged' } = {}) => {
-  const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now, consent })
+type RenderOptions = { consent?: boolean; section?: 'whatChanged'; setup?: Partial<OnboardingAnswers> }
+
+const renderInfo = async ({ consent = true, section, setup = onboarding }: RenderOptions = {}) => {
+  const { Providers, store } = setUpCheckIn({ onboarding: setup, records: [...seeded], now, consent })
   store.scoreSnapshots = createScoreSnapshotStore(repository, {
     now: () => now,
     newId: () => `s-${(ids += 1)}`,
@@ -76,6 +88,9 @@ const renderInfo = async ({ consent = true, section }: { consent?: boolean; sect
   await screen.findByTestId('scoreInfo.screen')
   await settle()
 }
+
+// Lets `focusOn`'s frame run.
+const nextFrames = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
 
 // An area the score measures on both days, and one it measures on neither.
 const measuredToday = measuredPillarsOf(todayScore)
@@ -91,9 +106,9 @@ describe('What changed this week from the daily score rows', () => {
 
     const section = screen.getByTestId('scoreInfo.section.whatChanged')
     expect(section).toHaveTextContent(
-      "What changed this week" + 'New area added: Food' + "Health numbers isn't counted right now. It comes back when new data arrives.",
+      'What changed this week' + 'Food counts in your score now.' + "Health numbers isn't counted right now. It counts again once there's recent data for it.",
     )
-    expect(screen.getByTestId('scoreInfo.screen.change.added.food')).toHaveTextContent('New area added: Food')
+    expect(screen.getByTestId('scoreInfo.screen.change.added.food')).toHaveTextContent('Food counts in your score now.')
     expect(screen.getByTestId('scoreInfo.screen.change.paused.healthNumbers')).toBeTruthy()
     // Never a warning word.
     expect(section).not.toHaveTextContent(/dropped|lost|expired/i)
@@ -123,15 +138,43 @@ describe('What changed this week from the daily score rows', () => {
     expect(screen.queryByTestId('scoreInfo.section.whatChanged')).toBeNull()
   })
 
-  it('"See what changed" (?section=whatChanged) scrolls to the section once, without animation', async () => {
+  it('"See what changed" (?section=whatChanged) scrolls to the section once, without animation, and focuses its heading once', async () => {
     const { food: _added, ...fractions } = reviewDayFractions()
     await seedReviewDay({ pillarFractions: fractions })
     await renderInfo({ section: 'whatChanged' })
 
     const section = screen.getByTestId('scoreInfo.section.whatChanged')
     await fireEvent(section, 'layout', { nativeEvent: { layout: { x: 0, y: 1240, width: 390, height: 120 } } })
+    await nextFrames()
     await fireEvent(section, 'layout', { nativeEvent: { layout: { x: 0, y: 1300, width: 390, height: 120 } } })
+    await nextFrames()
     expect(scrollTo.mock.calls).toEqual([[{ y: 1240, animated: false }]])
+    expect(focus.mock.calls).toEqual([[42]])
+  })
+
+  it('leaves the user where they are when they scrolled before the section appeared: no scroll, no focus move', async () => {
+    const { food: _added, ...fractions } = reviewDayFractions()
+    await seedReviewDay({ pillarFractions: fractions })
+    await renderInfo({ section: 'whatChanged' })
+
+    await fireEvent(screen.getByTestId('scoreInfo.screen'), 'scrollBeginDrag')
+    await fireEvent(screen.getByTestId('scoreInfo.section.whatChanged'), 'layout', { nativeEvent: { layout: { x: 0, y: 1240, width: 390, height: 120 } } })
+    await nextFrames()
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  it('Smoke-free at 0 points (a current smoker) still counts, so it is never listed as not counted (Dr. Fatima, #424)', async () => {
+    const smoker: Partial<OnboardingAnswers> = { ...onboarding, tobacco: { ...emptyTobacco, status: 'yes', products: ['cigarettes'], perDay: 10 } }
+    const smokerToday = scoreForDay(today, { ...sources, answers: { ...answers, ...smoker } })
+    const smokeFree = smokerToday.pillars.find((pillar) => pillar.id === 'smokeFree')
+    expect(smokeFree).toMatchObject({ measured: true, fraction: 0 })
+    // The review day's row had Smoke-free above 0; today it counts 0 points.
+    await seedReviewDay({ pillarFractions: { ...reviewDayFractions(), smokeFree: 0.6 } })
+    await renderInfo({ setup: smoker })
+
+    expect(screen.queryByTestId('scoreInfo.screen.change.paused.smokeFree')).toBeNull()
+    expect(screen.queryByText(/Smoke-free isn't counted/)).toBeNull()
   })
 
   it('opens at the top without the section parameter', async () => {
@@ -140,6 +183,8 @@ describe('What changed this week from the daily score rows', () => {
     await renderInfo()
 
     await fireEvent(screen.getByTestId('scoreInfo.section.whatChanged'), 'layout', { nativeEvent: { layout: { x: 0, y: 1240, width: 390, height: 120 } } })
+    await nextFrames()
     expect(scrollTo).not.toHaveBeenCalled()
+    expect(focus).not.toHaveBeenCalled()
   })
 })
