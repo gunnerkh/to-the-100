@@ -479,7 +479,12 @@ export const useCheckInState = (
     setToastPlace(place)
     setToast(next)
   }, [])
-  const retry = useCallback(() => setAttempt((value) => value + 1), [])
+  // A reload reads today's check-in day again too: a dev seed can move the clock just before it (RF-23). On the same
+  // day the value is unchanged, so React skips it and the load runs once, for the new attempt.
+  const retry = useCallback(() => {
+    setToday(checkInDayFor(services.now()))
+    setAttempt((value) => value + 1)
+  }, [services])
 
   return useMemo(
     () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, scoringSources, toast, toastPlace, showToast, dismissToast, retry }),

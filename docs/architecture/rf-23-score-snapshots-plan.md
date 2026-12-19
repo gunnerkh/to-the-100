@@ -44,7 +44,7 @@ So RF-23 is mainly a phone storage and sync job, plus one small server migration
 - Live-only unique index on `day where deleted = 0`, like the server.
 - The tombstone trigger and its entry in `consts/tombstoneContent.ts` (architecture 5.3.5), so a tombstone on the phone keeps no score either.
 - `localTableClasses.score_snapshots = 'health'`. That one line puts it in "Delete my health information" on the phone and in "Export my data" (`exportedLocalTables` is derived from the classes; live rows only).
-- An unmeasured pillar is **absent** from `pillar_fractions`, not 0, so "New area added" (scoring spec 8) can tell the two apart.
+- An unmeasured pillar is **absent** from `pillar_fractions`, not 0, so "Now counted in your score: {area}." (scoring spec 8) can tell the two apart.
 
 ## 3. How the phone writes and syncs it
 

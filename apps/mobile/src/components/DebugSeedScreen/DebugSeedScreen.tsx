@@ -158,7 +158,8 @@ export const DebugSeedScreen = ({
         if (row) await store.scoreSnapshots.save(row.day, row.result)
       }
       // Reload from the database, so Home shows exactly what is stored. A moved clock or onboarding day reloads
-      // onboarding too, which reloads the check-in and the weekly review for the new today.
+      // onboarding too. retry() reads the check-in day again from the moved clock, so the check-in loads for the new today
+      // (before, it kept the real day until the app next came to the foreground).
       if (finishedAt || hadOffset || (clock?.offsetMs() ?? 0) !== 0) reloadOnboarding()
       retry()
       if (resetRow) reloadQuitPlan?.()

@@ -1,4 +1,5 @@
-export { calculateScore, combinePillars, levelFor, pickFocus } from './calculateScore'
+export { calculateScore, combinePillars, levelFor, measuredPillars, pickFocus } from './calculateScore'
+export type { MeasuredPillar } from './calculateScore'
 export { checkInDayFor, isMorningWindow } from './checkInDay'
 export {
   alcoholFromCheckIns,
@@ -50,6 +51,8 @@ export type {
   NewFocusDay,
 } from './focusDays'
 export { isBuilding, pillarProgress } from './progress'
+export { scoreMoves } from './scoreMoves'
+export type { PillarFractionMap, ScoreMove, ScoreMoves } from './scoreMoves'
 export {
   bodyMassIndexFor,
   closePeopleAnswerFor,
