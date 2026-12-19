@@ -181,7 +181,7 @@ Checked against `main` on 17 Dec 2026 (RF-73): 17 tables after phone migration 1
 | `extras` | **Planned (no phone table).** Day, extra type (non-food Extras only) |
 | `focus` | Week, pillar, action, counts from (mid-week change), dismissed pillars; progress days is deprecated (5.3.6) |
 | `focus_days` | One row per counted focus day: week, day, action, source (tap or automatic), marked on (5.3.6) |
-| `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; the writer is RF-23 PR C |
+| `score_snapshots` | Day, score, measured count, config version, per-pillar fractions. Built: phone migration 16; written by the phone after each recalculation since RF-23 PR C (#420), see section 6 |
 | `events` | **Planned (no phone table).** Pseudonymous product events (neutral names) |
 | `onboarding_state` | One row: current step, answers so far, completed at. Local only |
 | `weekly_review_state` | Key and value for the weekly review screens (5.3.4). Local only |
@@ -930,7 +930,7 @@ No new copy: `unknown*`, `failedBody` and `deletedNotice` cover every path (9.5 
 - Pure TypeScript, no platform or network code; runs on the phone and can run on the server for checks.
 - Input: a `ScoringInput` snapshot built from the local database for a given date (rolling windows already aggregated). Output: score, measured count, per-pillar earned/available/fraction/level, per-component detail, and the config version.
 - Weights, thresholds and tables live in a versioned config object (`scoringConfigV1`). The public method page is generated from the same config.
-- Recalculation: on app open and after each check-in or import. There is no timed run at local midnight or at the 04:00 day boundary (the app is usually closed then). The first recalculation of a new check-in day (04:00 boundary, `checkInDayFor`) writes that day's row in `score_snapshots`, later ones rewrite it, and the row is final once the check-in day ends ([RF-23 plan](rf-23-score-snapshots-plan.md), section 3 and Q2; the writer is PR C).
+- Recalculation: on app open and after each check-in or import. There is no timed run at local midnight or at the 04:00 day boundary (the app is usually closed then). Daily snapshots (written since #420, RF-23 PR C): one `score_snapshots` row per check-in day (04:00 boundary, `checkInDayFor`), saved after each recalculation and final once the day ends; each load also backfills up to 7 missed days and rescores yesterday, and an answer for a past day rewrites that day, within the limits in [scoring spec 8](../scoring/scoring-spec.md#8-updates-trends-and-history) ([RF-23 plan](rf-23-score-snapshots-plan.md#3-how-the-phone-writes-and-syncs-it), section 3; follow-ups RF-113).
 - Tested with the scoring spec's test cases plus property tests (score always 0-100, missing data never lowers the score).
 - Rounding: each pillar fraction is rounded to 2 decimals first, and both the level and the score use that rounded value. The score is summed in integer hundredths and rounded half up, so an exact .5 (for example 55.5) always becomes the next whole number instead of being lost to floating-point error.
 
