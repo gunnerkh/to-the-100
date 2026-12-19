@@ -182,7 +182,7 @@ Route `/why-score-moved` (`app/why-score-moved.tsx`), deep link `tothe100://why-
 | `progress.moved.lower` | {area} · {count} lower | N (inventory 272 split) | PZ, GL G08 |
 | `progress.moved.higherA11y` | {area}, {count, plural, one {# point} other {# points}} higher. | N | PZ |
 | `progress.moved.lowerA11y` | {area}, {count, plural, one {# point} other {# points}} lower. | N | PZ |
-| `progress.moved.pointsNote` | Score points out of 100, compared with your review day. | N | GL G03; AZ "bal", not "xal" |
+| `progress.moved.pointsNote` | Score points out of 100, compared with your review day. | N | GL G08, G02 (score points); AZ "bal", not "xal" (G03 is area points) |
 | `progress.moved.small` | No one area moved by a whole point. Small changes added up. | N | HW |
 | `progress.moved.notYet` | After your first review day, you'll see here what moved your score. | N | — |
 | `progress.moved.noNumber` | When your score shows a number, you'll see here what moved it. | N | — |
