@@ -115,8 +115,8 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
       <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
         {keepNameTogether(t('home.score.label'))}
       </Text>
-      {card.kind === 'loading' ? (
-        <View style={[styles.skeleton, { backgroundColor: themeColors.surface }]} />
+      {statusLine === null ? (
+        <View style={[styles.skeleton, { backgroundColor: themeColors.surface }]} testID="home.score.status.pending" />
       ) : (
         <View style={styles.statusRow}>
           {icon ? <Ionicons name={icon} size={18} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" /> : null}

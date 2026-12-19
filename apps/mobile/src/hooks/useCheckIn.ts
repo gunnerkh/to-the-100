@@ -16,7 +16,8 @@ import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import type { ScoringQuitPlan } from '../quitPlan'
 import { logStorageFailure } from '../storageFailureLog'
-import { backfillDayCount, daysToBackfill, pastDaysToRewrite, writePastScoreSnapshots } from '../scoreSnapshots'
+import { backfillDayCount, daysToBackfill, pastDaysToRewrite, scoreForDay, writePastScoreSnapshots } from '../scoreSnapshots'
+import { isSameWeeklyScore, lastReviewDayBefore, readWeeklyScore, type WeeklyScore, type WeeklyScoreState } from '../scoreTrend'
 
 // The mood window (30 days) is the longest check-in window in the scoring spec (section 5).
 export { historyDayCount } from '../checkInScore'
@@ -65,6 +66,8 @@ export type CheckInContextValue = {
   // Done with at least one answer: marks today done and shows the toast. Resolves false if nothing is answered.
   finish: (plan: CheckInPlan) => Promise<boolean>
   score: CheckInScoreState
+  // The last weekly score Home's trend compares with (RF-23 reader; score display rules rows 4b, 7 and 8).
+  lastWeeklyScore: WeeklyScoreState
   // The 30-day Apple Health or Health Connect import; null without health consent, a connection or data.
   health: HealthCoverageReport | null
   toast: CheckInToast | null
@@ -349,8 +352,7 @@ export const useCheckInState = (
   }, [answers, dateKeys, hasScoreConsent, health, isQuitPlanLoading, quitPlan, tobaccoRow, records, services, status, weeklyData, today, loadedAt])
   const score = scored.state
 
-  // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). Data only: nothing on
-  // screen reads these rows yet. After each recalculation:
+  // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). After each recalculation:
   // 1. Past days, once the weekly answers are in (past rows are final): once per load the days of the last 7 with no
   //    live row and yesterday (late Health for it), and every past day answered since the last write. Never on or
   //    before the Health import floor's day, never before onboarding, never a row from an older config.
@@ -359,12 +361,27 @@ export const useCheckInState = (
   // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written, and a
   // missed day has no row, so a later load still finds it. Writes run in order on their own queue; a failure is logged
   // and never shown, because the check-in answers themselves were saved.
+  // 3. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
   const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled })
   snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled }
   const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
   const backfilledLoad = useRef<number | null>(null)
+  // The weekly score, read after each writer pass (so a review day just backfilled is in it). Keyed by the load and the
+  // review day: after a new load (an erase reload included), a new day or a changed review day it is pending again, so
+  // an old comparison never shows.
+  const reviewDay = answers.rhythm.reviewDay
+  const weeklyKey = `${loadCount}|${lastReviewDayBefore(scored.day, reviewDay)}`
+  const [weeklyRead, setWeeklyRead] = useState<{ key: string; weekly: WeeklyScore | null } | null>(null)
+  const weeklyStatus = weekly?.status ?? null
+  const isMounted = useRef(true)
+  useEffect(() => {
+    isMounted.current = true
+    return () => {
+      isMounted.current = false
+    }
+  }, [])
   useEffect(() => {
     if (!snapshotStore || scored.state.status !== 'ready' || scored.isNewDayLoading) return
     const store = storeRef.current
@@ -396,6 +413,26 @@ export const useCheckInState = (
     const retryLater = () => {
       if (shouldBackfill && backfilledLoad.current === loadCount) backfilledLoad.current = null
     }
+    // Read once the weekly answers have loaded (or failed to): the backfill waits for them, and a read before it would
+    // show the waiting line and then the trend.
+    const readWeekly = async () => {
+      if (weeklyStatus === 'loading') return
+      const reviewDayBefore = lastReviewDayBefore(day, reviewDay)
+      const key = `${loadCount}|${reviewDayBefore}`
+      let next: WeeklyScore | null = null
+      try {
+        next = await readWeeklyScore(snapshotStore, {
+          day: reviewDayBefore,
+          configVersion: result.configVersion,
+          recalculate: async (pastDay) => scoreForDay(pastDay, { ...sources, records: await store.loadDays(checkInHistoryFor(pastDay)) }),
+        })
+      } catch (error) {
+        // Without the row there is nothing to compare with: the waiting line, never a guessed trend.
+        logStorageFailure('checkIn', error)
+      }
+      if (!isMounted.current) return
+      setWeeklyRead((current) => (current?.key === key && isSameWeeklyScore(current.weekly, next) ? current : { key, weekly: next }))
+    }
     snapshotQueue.current = snapshotQueue.current
       .then(writePastDays)
       .then(
@@ -415,7 +452,19 @@ export const useCheckInState = (
         await snapshotStore.save(day, result)
       })
       .catch((error: unknown) => logStorageFailure('checkIn', error))
-  }, [scored, snapshotStore, loadCount])
+      .then(readWeekly)
+  }, [scored, snapshotStore, loadCount, reviewDay, weeklyStatus])
+
+  // Without a snapshot store (no score yet, or a build without one) there is nothing to read: the waiting line.
+  const lastWeeklyScore = useMemo(
+    (): WeeklyScoreState =>
+      !snapshotStore
+        ? { status: 'ready', weekly: null }
+        : weeklyRead?.key === weeklyKey
+          ? { status: 'ready', weekly: weeklyRead.weekly }
+          : { status: 'pending' },
+    [snapshotStore, weeklyRead, weeklyKey],
+  )
 
   const dismissToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((next: CheckInToast, place: CheckInToastPlace = 'home') => {
@@ -425,7 +474,7 @@ export const useCheckInState = (
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
   return useMemo(
-    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, toastPlace, showToast, dismissToast, retry }),
-    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, health, toast, toastPlace, showToast, dismissToast, retry],
+    () => ({ status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, toast, toastPlace, showToast, dismissToast, retry }),
+    [status, checkInDay, quitDate, answersFor, planNow, isDone, answer, saveError, finish, score, lastWeeklyScore, health, toast, toastPlace, showToast, dismissToast, retry],
   )
 }

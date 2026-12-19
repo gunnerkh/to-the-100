@@ -7,6 +7,7 @@ import { focusIdeaById } from '../consts'
 import { homeViewFor, type HomeView } from '../homeState'
 import { canCalculateScore } from '../onboardingFlow'
 import { sleepRowFor, stepsRowFor, type SleepRow, type StepsRow } from '../homeToday'
+import { lastWeeklyScoreFor } from '../scoreTrend'
 import { currentFocusFor } from '../weeklyReview'
 import { historyDayCount, useCheckIn } from './useCheckIn'
 import { useOptionalFocusDays } from './useFocusDays'
@@ -123,9 +124,11 @@ export const useHomeView = (): HomeData => {
       // (04:00 boundary), so "Day N" and the review card change at 04:00 like the rest of Home (RF-53 follow-up).
       baselineStart: onboardingCheckInDay,
       onboardingDay: onboardingCheckInDay,
-      // TODO(Gunduz, Sulaman): weekly score snapshots and the scoring-update check are not built, so the
-      // trend (rows 7, 8) and "Scoring updated" (row 6) never show yet; after day 7 the waiting line shows.
-      lastWeeklyScore: null,
+      // Rows 4b, 7 and 8 from the daily score rows (RF-23): the last review day's row, recalculated in memory when it is
+      // from another scoring config.
+      lastWeeklyScore: checkIn.score.status === 'ready' ? lastWeeklyScoreFor(checkIn.lastWeeklyScore, checkIn.score.result) : null,
+      // TODO(Sulaman): the scoring-update check (row 6) is not built: nothing records when a config update reached this
+      // phone or whether it moved this user's score. Only one config exists, so it can't be true yet.
       scoringUpdated: false,
       reviewDay: answers.rhythm.reviewDay,
       reviewSavedToday: reviewToday.review?.completed ?? false,
