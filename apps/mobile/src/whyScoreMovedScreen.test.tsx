@@ -73,6 +73,7 @@ describe('Why your score moved: the number state (section 2)', () => {
     await renderView(numberView())
     const summary = screen.getByTestId('progress.why.summary')
     // (The arrow's icon glyph sits before the trend line, hence the pattern.)
+    // (The default normaliser reads the no-break spaces as spaces; the test below checks them.)
     expect(summary).toHaveTextContent(/^Your score now: 66On your review day, Sunday 13 December: 68.?2 lower than last week$/)
     expect(summary.props.accessibilityLabel).toBe('Your score now, 66. On your review day, Sunday 13 December, 68. 2 lower than last week.')
     expect(screen.getByTestId('progress.why.trend')).toHaveTextContent('2 lower than last week')
@@ -167,6 +168,46 @@ describe('Why your score moved: the number state (section 2)', () => {
     expect(line.props.accessibilityLabel).not.toContain('·')
   })
 
+  // Section 7: on the simulator at 200% EN wrapped as "On your review day, / Monday, December 14: / 93". A no-break
+  // space before the score, and inside the date on the review-day line, keeps the score with its label.
+  it.each([
+    ['en', /^Your score now:\u00A066$/, /^On your review day, (.+):\u00A068$/, 'On your review day, Sunday 13 December, 68.'],
+    ['az', /^Hazırkı balınız:\u00A066$/, /^Həftəlik icmal günü \((.+)\):\u00A068$/, null],
+  ])('%s: a no-break space before the score on both lines; the review-day date has no plain space', async (language, now, then, a11y) => {
+    await renderView(numberView(), language)
+    const summary = screen.getByTestId('progress.why.summary')
+    const [nowText = '', thenText = ''] = within(summary)
+      .getAllByText(/./, { normalizer: (text) => text })
+      .map((node) => String(node.props.children))
+    expect(nowText).toMatch(now)
+    expect(thenText).toMatch(then)
+    const date = then.exec(thenText)![1]!
+    expect(date).toMatch(/\u00A0/)
+    expect(date).not.toContain(' ')
+    // The screen reader label reads the plain date.
+    expect(summary.props.accessibilityLabel).not.toContain('\u00A0')
+    if (a11y) expect(summary.props.accessibilityLabel).toContain(a11y)
+  })
+
+  // Section 7, JA: on the simulator at 200% the line broke as 「12月14日（月）のふりか / えり：93」. Word joiners keep
+  // 「ふりかえり」 whole, 「：」 with the score and the date with 「の」, so the line breaks only after 「の」. The trend line
+  // keeps half-width digits, as the scores.
+  it('ja: word joiners keep 「ふりかえり」 and 「：」 with the score; the trend has half-width digits', async () => {
+    await renderView(numberView(), 'ja')
+    const summary = screen.getByTestId('progress.why.summary')
+    const [nowText = '', thenText = ''] = within(summary)
+      .getAllByText(/./, { normalizer: (text) => text })
+      .map((node) => String(node.props.children))
+    expect(nowText).toBe('今のスコア：\u206066')
+    expect(thenText).toBe('12月13日（日）\u2060のふ\u2060り\u2060か\u2060え\u2060り\u2060：\u206068')
+    const trend = String(screen.getByTestId('progress.why.trend').props.children)
+    expect(trend).toBe('先週より2点ダウン')
+    expect(trend).not.toMatch(/[０-９]/)
+    // The screen reader label has no joiners.
+    expect(summary.props.accessibilityLabel).not.toContain('\u2060')
+    expect(summary.props.accessibilityLabel).toContain('先週より2点ダウン。')
+  })
+
   it('JA: 「活動量・」 then 「2点アップ」', async () => {
     await renderView(numberView({ lines: [{ pillarId: 'activity', points: 2 }] }), 'ja')
     const line = screen.getByTestId('progress.why.area.activity')
@@ -176,6 +217,28 @@ describe('Why your score moved: the number state (section 2)', () => {
   it('JA date: 12月13日（日）', async () => {
     await renderView(numberView(), 'ja')
     expect(screen.getByTestId('progress.why.summary').props.accessibilityLabel).toContain('12月13日（日）')
+  })
+})
+
+// The shared TopBar (pillar-detail 2.2), here on Why your score moved: Halimat's 200% review (20 Dec) found the 24 pt
+// chevron too small beside the text, so it grows with the text up to 150% (36 pt).
+describe('TopBar back chevron', () => {
+  it.each([
+    [1, 24, true],
+    [1.3, 31, true],
+    [1.5, 36, false],
+    [2, 36, false],
+  ])('text at %s: chevron %s pt; the word "Back" shown: %s; the screen reader says "Back"', async (fontScale, size, wordShown) => {
+    mockFontScale = fontScale
+    await renderView(numberView())
+    const back = screen.getByTestId('progress.why.back')
+    expect(back.props.accessibilityLabel).toBe('Back')
+    // The icon font's glyph: the first child, hidden from screen readers, `size` as its font size.
+    const [chevron] = back.children
+    if (chevron === undefined || typeof chevron === 'string') throw new Error('no chevron')
+    expect(chevron.props.accessibilityElementsHidden).toBe(true)
+    expect(StyleSheet.flatten(chevron.props.style).fontSize).toBe(size)
+    expect(within(back).queryByText('Back') !== null).toBe(wordShown)
   })
 })
 

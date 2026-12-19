@@ -1092,8 +1092,10 @@ export const en = {
       // EN signed by Dr. Fatima, 19 Dec 2026 (#425): Why your score moved (docs/design/why-score-moved.md 10). Changes
       // only, never today's shares (K1); "higher" and "lower", never a sign. `{date}` comes already formatted (`Intl`).
       title: 'Why your score moved',
-      now: 'Your score now: {score}',
-      then: 'On your review day, {date}: {score}',
+      // `\u00A0` before `{score}` (and in `{date}` on `then`, why-score-moved.md 7): a no-break space so the score never
+      // sits alone on a line at 200% text. Layout only, not a wording change: Dr. Fatima's sign-off above still holds.
+      now: 'Your score now:\u00A0{score}',
+      then: 'On your review day, {date}:\u00A0{score}',
       // `{trend}` is the Home screen reader trend line (`home.score.a11y.trend*`).
       summaryA11y: 'Your score now, {now}. On your review day, {date}, {then}. {trend}',
       biggestTitle: 'Areas that moved',

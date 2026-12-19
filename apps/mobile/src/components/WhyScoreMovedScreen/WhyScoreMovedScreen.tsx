@@ -258,6 +258,9 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         )
       case 'number': {
         const date = reviewDayLabel(view.then.day, i18n.language, locale)
+        // Section 7: no-break spaces inside the date too, so "December 14: 93" wraps as one piece. The screen reader
+        // label keeps the plain date.
+        const dateKept = date.replace(/ /g, '\u00A0')
         const icon = trendIcon(view.trend)
         const lineHeight = typography.body * 1.3 * textScale
         const iconSize = 18 * textScale
@@ -270,7 +273,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
               style={styles.summary}
             >
               <AppText>{t('progress.moved.now', { score: view.now })}</AppText>
-              <AppText>{t('progress.moved.then', { date, score: view.then.score })}</AppText>
+              <AppText>{t('progress.moved.then', { date: dateKept, score: view.then.score })}</AppText>
               <View style={styles.trendRow}>
                 {icon ? (
                   <Ionicons
