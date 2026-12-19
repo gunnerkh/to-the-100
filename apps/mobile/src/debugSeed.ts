@@ -1,8 +1,10 @@
-import { checkInDayFor } from '@tothe100/core-scoring'
+import { checkInDayFor, type ScoreResult } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
 import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ReviewDay } from './onboardingAnswers'
+import { scoreForDay, type DayScoringSources } from './scoreSnapshots'
+import { lastReviewDayBefore } from './scoreTrend'
 
 // Development-only test data for the Maestro flows (docs/qa/e2e.md, "Seed link"):
 //   tothe100://debug/seed-home?scenario=sixAreas
@@ -46,7 +48,27 @@ export type SeedScenario = {
   // `onboardingDaysAgo` days before that day. Every other scenario sets the clock back to the real time and leaves the
   // onboarding day alone.
   reviewDay?: { day: ReviewDay; onboardingDaysAgo: number }
+  // Only the Home trend scenarios (score display rules rows 4b and 7; RF-23). The clock is not moved: the review day is
+  // picked from the real weekday (`trendReviewDayFor`), onboarding is moved `onboardingDaysAgo` days back (the 7
+  // baseline days are over), and `row` is the score row the seed writes for the last review day, after the check-ins,
+  // through the app's score snapshot store.
+  trend?: { row: SeedTrendRow; onboardingDaysAgo: number }
 }
+
+/**
+ * The last review day's daily score row, against today's score as the seed works it out from what is stored
+ * (`seedTrendRowFor`):
+ * - `change`: a row `change` points under today's score, with today's areas (row 7: "N higher", or "N lower" and
+ *   "See why" when `change` is negative);
+ * - `oldConfig`: a row from another scoring config, 30 points away from today. Home recalculates the day in memory
+ *   (scoring spec 10), so the old number never shows; with the same check-ins every day that is "Same as last week";
+ * - `none`: no row. The review day's own data has fewer than 6 areas, so the app's backfill writes none either and
+ *   Home shows the waiting line (row 4b).
+ */
+export type SeedTrendRow = { kind: 'change'; change: number } | { kind: 'oldConfig' } | { kind: 'none' }
+
+/** The config version of the `oldConfig` row: never a real one. */
+export const seedOldConfigVersion = 'seed-old-config'
 
 // Tobacco, alcohol, body and family and friends from onboarding: 4 areas (same as apps/mobile/src/home.test.tsx).
 const fourAreasProfile: OnboardingAnswers['profile'] = { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false }
@@ -71,6 +93,12 @@ const monthlyReviewDue = (hideWeight: boolean): SeedScenario => ({
   days: [5, 4, 3, 2, 1].map((daysAgo) => ({ daysAgo, sleep: true, answers: foodAnswers, done: false })),
   reviewDay: { day: 'sun', onboardingDaysAgo: 35 },
 })
+
+// The Home trend scenarios: onboarding 10 days back, so the 7 baseline days are over. Steady data: the same sleep and
+// food on each of the last 37 days, so the review day's 30-day window (at most 6 days back) holds the same check-ins
+// as today's.
+const steadyDays: SeedDay[] = Array.from({ length: 37 }, (_, index) => ({ daysAgo: 36 - index, sleep: true, answers: foodAnswers, done: false }))
+const trendOnboardingDaysAgo = 10
 
 export const seedScenarios = {
   // 4 areas from onboarding, sleep on the last 4 mornings, food on the last 3 days: 6 of 11, the number shows.
@@ -114,6 +142,37 @@ export const seedScenarios = {
   monthlyReviewDue: monthlyReviewDue(false),
   // The same with "Hide my weight" on (Persona C): after entering, only "Saved" shows, never the number.
   monthlyReviewDueHideWeight: monthlyReviewDue(true),
+  // Home trend, row 7: "3 higher than last week", no "See why" (same areas as on the review day).
+  trendUp: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    trend: { row: { kind: 'change', change: 3 }, onboardingDaysAgo: trendOnboardingDaysAgo },
+  },
+  // Home trend, row 7: "2 lower than last week" and "See why".
+  trendDown: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    trend: { row: { kind: 'change', change: -2 }, onboardingDaysAgo: trendOnboardingDaysAgo },
+  },
+  // Home trend, row 4b: "First comparison after your review on <day>". The `sixAreas` check-ins (sleep on the last 4
+  // mornings, food on the last 3 days), so today has 6 areas and the review day, 2 to 6 days back, at most 4 (no
+  // number, so no row, and the backfill writes none either).
+  trendWaiting: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: lastFourDays.map((daysAgo) => ({ daysAgo, sleep: true, answers: daysAgo <= 2 ? foodAnswers : {}, done: false })),
+    trend: { row: { kind: 'none' }, onboardingDaysAgo: trendOnboardingDaysAgo },
+  },
+  // Home trend after a scoring config change: the review day's row is from an old config and is recalculated in memory:
+  // "Same as last week", never the old row's 30 points.
+  trendOldConfig: {
+    onboarding: fourAreas,
+    healthConsent: true,
+    days: steadyDays,
+    trend: { row: { kind: 'oldConfig' }, onboardingDaysAgo: trendOnboardingDaysAgo },
+  },
 } satisfies Record<string, SeedScenario>
 
 export type SeedScenarioName = keyof typeof seedScenarios
@@ -144,8 +203,9 @@ export const seedRecordsFor = (name: SeedScenarioName, today: string, now: Date)
 const weekdayOf = (day: ReviewDay): number => reviewDayOptions.find((option) => option.value === day)?.weekday ?? 0
 
 /**
- * How far the dev clock moves for a scenario, from the real time: for `reviewDay`, forward to the same time of day
- * on the next review day (0 when the check-in day already is one, at most 6 days); 0 for every other scenario.
+ * How far the dev clock moves for a scenario, from the real time: for a scenario with `reviewDay`, forward to the same
+ * time of day on the next review day (0 when the check-in day already is one, at most 6 days); 0 for every other
+ * scenario.
  * The check-in day starts at 04:00, so at 02:00 on a Monday the check-in day is still Sunday.
  */
 export const seedClockOffsetMs = (name: SeedScenarioName, realNow: Date): number => {
@@ -160,7 +220,48 @@ export const seedClockOffsetMs = (name: SeedScenarioName, realNow: Date): number
 
 /** When onboarding finished for a scenario that moves it (noon, `onboardingDaysAgo` days before `today`), else null. */
 export const seedOnboardingFinishFor = (name: SeedScenarioName, today: string): string | null => {
-  const review = seedScenarioOf(name).reviewDay
-  if (!review) return null
-  return dateOf(addDays(today, -review.onboardingDaysAgo)).toISOString()
+  const { reviewDay, trend } = seedScenarioOf(name)
+  const daysAgo = reviewDay?.onboardingDaysAgo ?? trend?.onboardingDaysAgo
+  if (daysAgo === undefined) return null
+  return dateOf(addDays(today, -daysAgo)).toISOString()
+}
+
+/**
+ * The review day of the Home trend scenarios, from today's weekday: the last one before today is 2 to 6 days back,
+ * never today (Home would offer the review) and never yesterday (the app rescores yesterday on every load, which would
+ * replace the seeded row). Monday: Saturday; Tuesday to Friday: Sunday; Saturday and Sunday: Monday.
+ */
+export const trendReviewDayFor = (today: string): ReviewDay => {
+  const weekday = dateOf(today).getDay()
+  if (weekday === 1) return 'sat'
+  if (weekday === 0 || weekday === 6) return 'mon'
+  return 'sun'
+}
+
+/** The review day a scenario stores, or null to leave the user's own. */
+export const seedReviewDayFor = (name: SeedScenarioName, today: string): ReviewDay | null => {
+  const { reviewDay, trend } = seedScenarioOf(name)
+  if (reviewDay) return reviewDay.day
+  return trend ? trendReviewDayFor(today) : null
+}
+
+/**
+ * The row a Home trend scenario writes for the last review day before `today`, or null (`none`, or not a trend
+ * scenario). Today's score is worked out like the app's backfill of today (`scoreForDay`), from the stored check-ins
+ * and the seeded onboarding answers, so the change Home shows is known. Throws when today has no number or the row's
+ * score would leave 0 to 100: the seed then shows its error instead of a wrong state.
+ */
+export const seedTrendRowFor = (
+  name: SeedScenarioName,
+  today: string,
+  sources: DayScoringSources,
+): { day: string; result: ScoreResult } | null => {
+  const trend = seedScenarioOf(name).trend?.row
+  if (!trend || trend.kind === 'none') return null
+  const current = scoreForDay(today, sources)
+  if (current.score === null) throw new Error('No score today')
+  const score = trend.kind === 'change' ? current.score - trend.change : current.score >= 50 ? current.score - 30 : current.score + 30
+  if (score < 0 || score > 100) throw new Error('The row would leave 0 to 100')
+  const configVersion = trend.kind === 'oldConfig' ? seedOldConfigVersion : current.configVersion
+  return { day: lastReviewDayBefore(today, trendReviewDayFor(today)), result: { ...current, score, configVersion } }
 }
