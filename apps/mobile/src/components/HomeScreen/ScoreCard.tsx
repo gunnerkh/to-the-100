@@ -83,10 +83,17 @@ const testIdFor: Record<ScoreCardView['kind'], string> = {
   number: 'home.score.state.number',
 }
 
+const statusLineHeight = typography.body * 1.3
+const trendIconSize = 18
+
 // Home's score card, slot B (build spec 3; score display rules decision table and H1, H3-H7).
 export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
   const { t } = useTranslation()
   const themeColors = useThemeColors()
+  // The status line's text scale, capped like the text itself: the arrow and the placeholder bar follow it (Halimat, #423).
+  const textScale = Math.min(useWindowDimensions().fontScale, maxFontSizeMultiplier)
+  const lineHeight = statusLineHeight * textScale
+  const iconSize = trendIconSize * textScale
   const sizes = scoreRing[layout]
   const isLarge = layout === 'large'
 
@@ -116,10 +123,21 @@ export const ScoreCard = ({ card, layout, failed, onOpen }: ScoreCardProps) => {
         {keepNameTogether(t('home.score.label'))}
       </Text>
       {statusLine === null ? (
-        <View style={[styles.skeleton, { backgroundColor: themeColors.surface }]} testID="home.score.status.pending" />
+        <View style={[styles.skeleton, { height: lineHeight, backgroundColor: themeColors.surface }]} testID="home.score.status.pending" />
       ) : (
         <View style={styles.statusRow}>
-          {icon ? <Ionicons name={icon} size={18} color={themeColors.secondaryText} accessibilityElementsHidden importantForAccessibility="no" /> : null}
+          {icon ? (
+            // Top-aligned with the first line when the status wraps.
+            <Ionicons
+              name={icon}
+              size={iconSize}
+              color={themeColors.secondaryText}
+              style={{ marginTop: (lineHeight - iconSize) / 2 }}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              testID="home.score.trendIcon"
+            />
+          ) : null}
           <Text maxFontSizeMultiplier={maxFontSizeMultiplier} testID="home.score.status" style={[styles.status, { color: themeColors.text }]}>
             {statusLine}
           </Text>
@@ -211,7 +229,7 @@ const styles = StyleSheet.create({
   },
   statusRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 4,
   },
   status: {
@@ -224,7 +242,6 @@ const styles = StyleSheet.create({
     lineHeight: typography.secondary * 1.4,
   },
   skeleton: {
-    height: typography.body,
     width: '80%',
     borderRadius: 4,
   },

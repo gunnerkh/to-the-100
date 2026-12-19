@@ -1,10 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { scoringConfigV1 } from '@tothe100/core-scoring'
-import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
+import {
+  createScoreSnapshotRepository,
+  eraseHealthData,
+  type CheckInRecord,
+  type ScoreSnapshotRepository,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
+import { useState, type ReactNode } from 'react'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { HomeScreen } from './components'
+import { emptySnapshot, useHomeView, WeeklyReviewContext } from './hooks'
+import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
@@ -33,15 +42,39 @@ const sources: DayScoringSources = { answers, records: seeded, country: 'GB', he
 const todayScore = scoreForDay(today, sources)
 const reviewDayScore = scoreForDay(reviewDay, sources)
 
+let db: SqlDatabase
 let repository: ScoreSnapshotRepository
 let floor: HealthImportFloor = { canReadHealth: true, healthImportSince: null }
 let ids = 0
+// "Delete my health information" ran: the check-in reloads from scratch (MF-21).
+let eraseListeners = new Set<() => void>()
+// Every status Home's score card had, render by render, so a status that showed for one render is caught.
+let seen: string[] = []
 
 beforeEach(async () => {
-  repository = createScoreSnapshotRepository(await openTestDatabase())
+  db = await openTestDatabase()
+  repository = createScoreSnapshotRepository(db)
   floor = { canReadHealth: true, healthImportSince: null }
   ids = 0
+  eraseListeners = new Set()
+  seen = []
 })
+
+const StatusRecorder = () => {
+  const { scoreCard } = useHomeView()
+  const status = scoreCard.kind === 'number' ? scoreCard.status.kind : scoreCard.kind
+  if (seen.at(-1) !== status) seen.push(status)
+  return null
+}
+
+// The weekly review context, changed by a test (null: no review provider).
+let setWeekly: ((value: WeeklyReviewContextValue | null) => void) | null = null
+const WeeklyHost = ({ initial, children }: { initial: WeeklyReviewContextValue | null; children: ReactNode }) => {
+  const [value, setValue] = useState(initial)
+  setWeekly = setValue
+  return value ? <WeeklyReviewContext.Provider value={value}>{children}</WeeklyReviewContext.Provider> : <>{children}</>
+}
+const weeklyValue = (status: WeeklyReviewContextValue['status']) => ({ status, data: emptySnapshot }) as unknown as WeeklyReviewContextValue
 
 // A row as the writer saves it, with another score (and other areas, or another config, when given).
 const seedReviewDay = (score: number, change: { configVersion?: string; pillarFractions?: Record<string, number> } = {}) =>
@@ -51,18 +84,25 @@ const seedReviewDay = (score: number, change: { configVersion?: string; pillarFr
     { updatedAt: 't', newId: () => `seed-${(ids += 1)}` },
   )
 
-const renderHome = async () => {
+const renderHome = async ({ weekly = null }: { weekly?: WeeklyReviewContextValue | null } = {}) => {
   const { Providers, store } = setUpCheckIn({ onboarding, records: [...seeded], now })
   store.scoreSnapshots = createScoreSnapshotStore(repository, {
     now: () => now,
     newId: () => `s-${(ids += 1)}`,
     readHealthImportFloor: async () => floor,
   })
+  store.onHealthErased = (listener) => {
+    eraseListeners.add(listener)
+    return () => eraseListeners.delete(listener)
+  }
   const onOpen = jest.fn()
   await render(
-    <Providers>
-      <HomeScreen onOpen={onOpen} />
-    </Providers>,
+    <WeeklyHost initial={weekly}>
+      <Providers>
+        <HomeScreen onOpen={onOpen} />
+        <StatusRecorder />
+      </Providers>
+    </WeeklyHost>,
   )
   await screen.findByTestId('home.score.state.number')
   return { onOpen }
@@ -158,5 +198,40 @@ describe('Home trend from the daily score rows', () => {
     expect(line).toHaveTextContent('2 lower than last week')
     expect(line.props.numberOfLines).toBeUndefined()
     expect(screen.getByTestId('home.score.seeWhy')).toBeTruthy()
+  })
+
+  it('after "Delete my health information" and the reload, shows the waiting line and never the old trend', async () => {
+    await seedReviewDay(todayScore.score! - 3)
+    await renderHome()
+    expect(await statusLine()).toHaveTextContent('3 higher than last week')
+
+    // The erase this morning removes the rows; the review day is before the new floor, so it is never rescored.
+    floor = { canReadHealth: true, healthImportSince: new Date(2026, 11, 1, 9, 0).toISOString() }
+    await eraseHealthData(db, { at: floor.healthImportSince!, serverErasePending: false })
+    seen = []
+    await act(async () => eraseListeners.forEach((listener) => listener()))
+    for (let tick = 0; tick < 150 && !screen.queryByText('First comparison after your review on Sunday'); tick += 1) {
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    }
+
+    expect(screen.getByTestId('home.score.status')).toHaveTextContent('First comparison after your review on Sunday')
+    expect(seen).toContain('waiting')
+    expect(seen).not.toContain('trend')
+    expect(screen.queryByTestId('home.score.seeWhy')).toBeNull()
+  })
+
+  it('waits for late weekly answers: pending, then the trend from the backfilled review day, never the waiting line between', async () => {
+    await renderHome({ weekly: weeklyValue('loading') })
+    for (let tick = 0; tick < 10; tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(screen.getByTestId('home.score.status.pending')).toBeTruthy()
+    expect(screen.queryByTestId('home.score.status')).toBeNull()
+    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toEqual([])
+
+    await act(async () => setWeekly!(weeklyValue('ready')))
+    expect(await statusLine()).toHaveTextContent(/than last week$|^Same as last week$/)
+    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toHaveLength(1)
+    expect(seen).toContain('pending')
+    expect(seen).not.toContain('waiting')
+    expect(seen.at(-1)).toBe('trend')
   })
 })
