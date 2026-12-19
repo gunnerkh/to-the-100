@@ -171,7 +171,7 @@ Levels: **M** Maestro flow (file), **R** RNTL component test, **U** unit test, *
 | C1 | 25 | D1 | "6 of 11 areas measured."; F2 text; groups "Physical · 39 points", "Daily habits · 34 points", "Mind and people · 17 points", "Health numbers · 10 points"; 11 rows "Up to … points · Research: …"; Fitness "Functional test (2 points): coming soon"; K5 line (#94); "Research: Moderate", never "Good" (F1); footer; version line; no primary button | M `scoreinfo-screen` |
 | C2 | 26 | 5 areas | "5 of 11 areas measured. Add 1 more to see your score." | R, H |
 | C3 | 27 | Scoring config update in the last 7 days | Home "See what changed" opens scrolled to What changed with the release lines; older than 7 days: hidden, opens at the top | R (needs a config fixture), M (top only) |
-| C4 | — | New area added / area paused | "New area added: {area}"; "{area} isn't counted right now. It comes back when new data arrives." Never "dropped", "lost", "expired" | R |
+| C4 | — | New area added / area paused | "Now counted in your score: {area}."; "Not counted in your score right now: {area}. This area counts again once there's recent data for it." Never "dropped", "lost", "expired" | R |
 | C5 | 14.2 | Research words | Plain text, no pill, colour, stars or bars; "Moderate" only right after "Research:" | R, W1 |
 | C6 | 14.5 | Loading | Never (content ships with the app) | R |
 
