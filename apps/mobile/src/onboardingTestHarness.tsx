@@ -24,7 +24,7 @@ import WelcomeRoute from './app/onboarding/welcome'
 import { OnboardingProvider } from './components'
 import { healthConsentPurpose } from './consts'
 import type { OnboardingServices } from './hooks'
-import { createOnboardingStore } from './onboardingStore'
+import { createOnboardingStore, type OnboardingStoreDependencies } from './onboardingStore'
 
 export type MemoryRepository = OnboardingRepository & {
   state: OnboardingState | null
@@ -103,12 +103,14 @@ type HarnessProps = {
   language?: string
   // The onboarding store's `readHealthEraseCount` (RF-101). Left out: the store reads no erase count.
   readHealthEraseCount?: () => Promise<number>
+  // The onboarding store's synced profile row (RF-89). Left out: the answers alone, as before sync.
+  profile?: OnboardingStoreDependencies['profile']
   children: ReactNode
 }
 
 let idCounter = 0
 
-export const OnboardingTestProviders = ({ repository, services, language = 'en', readHealthEraseCount, children }: HarnessProps) => (
+export const OnboardingTestProviders = ({ repository, services, language = 'en', readHealthEraseCount, profile, children }: HarnessProps) => (
   <SafeAreaProvider initialMetrics={safeAreaMetrics}>
     <I18nextProvider i18n={createI18n({ language })}>
       <OnboardingProvider
@@ -120,6 +122,7 @@ export const OnboardingTestProviders = ({ repository, services, language = 'en',
             region: services.region,
             language,
             readHealthEraseCount,
+            profile,
           })
         }
         services={services}

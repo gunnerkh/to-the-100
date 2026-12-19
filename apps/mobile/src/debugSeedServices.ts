@@ -1,10 +1,12 @@
 import { createOnboardingRepository } from '@tothe100/platform-storage'
+import { randomUUID } from 'expo-crypto'
 import { SQLiteStorage } from 'expo-sqlite/kv-store'
 import { appSeedFlags } from './debugSeed'
 import { createDevClock, withDevClock, type DevClockStorage } from './devClock'
-import { openAppDatabase } from './onboardingServices'
+import type { ProfileAnswers } from './onboardingAnswers'
+import { openAppDatabase, openAppSync } from './onboardingServices'
 
-// The app's side of the dev seed (debugSeed.ts): the dev clock and backdating onboarding. Development builds with
+// The app's side of the dev seed (debugSeed.ts): the dev clock, backdating onboarding and the synced profile. Development builds with
 // EXPO_PUBLIC_E2E_SEED=1 only: the root layout applies the clock through `withAppDevClock`, which leaves a release
 // build's services untouched, and only the seed routes (app/debug/seed-home.tsx, app/debug/seed-quit-plan.tsx) move the
 // clock; only seed-home moves the onboarding day.
@@ -43,4 +45,17 @@ export const moveAppOnboardingFinish = async (completedAt: string): Promise<void
   const state = await repository.loadState()
   if (!state?.completedAt) throw new Error('Onboarding is not finished')
   await repository.saveState({ ...state, completedAt, updatedAt: new Date().toISOString() })
+}
+
+/**
+ * Writes a scenario's profile to the synced profile row (RF-89), a real write like an edit in Me. The onboarding store
+ * lays that row's birth year, sex, height, wheelchair and hide weight over the answers on every load, so on a fresh
+ * install (a row with those unanswered) the seeded body values would be blanked at the next reload.
+ */
+export const saveAppSeedProfile = async ({ birthYear, sex, heightCm, wheelchair, hideWeight }: ProfileAnswers): Promise<void> => {
+  const sync = await openAppSync()
+  await sync.profile.save(
+    { birthYear, sex, heightCm, wheelchair, hideWeight },
+    { updatedAt: new Date().toISOString(), newId: randomUUID, deviceId: sync.deviceId },
+  )
 }

@@ -2,8 +2,8 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { DebugSeedScreen } from '../../components'
 import { appSeedFlags, isDebugSeedEnabled } from '../../debugSeed'
-import { appDevClock, moveAppOnboardingFinish } from '../../debugSeedServices'
-import { openAppCheckInStore } from '../../onboardingServices'
+import { appDevClock, moveAppOnboardingFinish, saveAppSeedProfile } from '../../debugSeedServices'
+import { openAppCheckInStore, openAppQuitPlanStore } from '../../onboardingServices'
 
 // tothe100://debug/seed-home?scenario=sixAreas: writes Maestro test data (debugSeed.ts, docs/qa/e2e.md "Seed link").
 // Inert unless this is a development build bundled with EXPO_PUBLIC_E2E_SEED=1: otherwise it only goes to Home.
@@ -22,6 +22,8 @@ const SeedHomeRoute = () => {
       onFinished={goHome}
       clock={appDevClock}
       moveOnboardingFinish={moveAppOnboardingFinish}
+      saveSyncedProfile={saveAppSeedProfile}
+      openQuitPlanStore={openAppQuitPlanStore}
     />
   )
 }

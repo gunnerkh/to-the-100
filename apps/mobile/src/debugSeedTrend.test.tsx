@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react-native'
 import { scoringConfigV1 } from '@tothe100/core-scoring'
-import { createScoreSnapshotRepository, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
+import { createScoreSnapshotRepository, type ScoreSnapshotRepository, type TobaccoInput } from '@tothe100/platform-storage'
 import { setUpCheckIn } from './checkInTestHarness'
 import { checkInHistoryFor } from './checkInScore'
 import { DebugSeedScreen, HomeScreen } from './components'
@@ -16,7 +16,8 @@ import { addDays } from './checkInAnswers'
 import { lastReviewDayBefore } from './scoreTrend'
 import { createDevClock, type DevClockStorage } from './devClock'
 import { useHomeView } from './hooks'
-import { parseAnswers } from './onboardingAnswers'
+import { emptyAnswers, parseAnswers, type OnboardingAnswers } from './onboardingAnswers'
+import type { SyncedProfile } from './onboardingStore'
 import { createScoreSnapshotStore, scoreForDay } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 
@@ -58,12 +59,34 @@ const memoryStorage = (initial: string | null): DevClockStorage & { value: strin
   return storage
 }
 
+type SeedOptions = {
+  withSnapshots?: boolean
+  // A clock offset left by an earlier review scenario.
+  offset?: string | null
+  // The onboarding answers already stored (left out: the harness's drinker).
+  onboarding?: Partial<OnboardingAnswers>
+  // With the quit plan provider: the stored tobacco row, or null for none (the provider then copies the answer).
+  tobacco?: TobaccoInput | null
+  // The seed screen gets the quit plan store (the app's route does); false: the provider alone.
+  withTobaccoStore?: boolean
+  // The synced profile row (RF-89) the onboarding store lays over the answers; the seed writes the scenario's profile to it.
+  syncedProfile?: SyncedProfile
+}
+
 // A fresh install, as in the Maestro flows: no clock offset (`offset`: one left by an earlier review scenario).
-const seed = async (scenario: SeedScenarioName, { withSnapshots = true, offset = null }: { withSnapshots?: boolean; offset?: string | null } = {}) => {
+const seed = async (
+  scenario: SeedScenarioName,
+  { withSnapshots = true, offset = null, onboarding, tobacco, withTobaccoStore = true, syncedProfile }: SeedOptions = {},
+) => {
   const storage = memoryStorage(offset)
   const clock = createDevClock({ storage, realNow: () => realNow })
   // A fresh install: onboarding finished on the real today, no score consent yet.
-  const harness = setUpCheckIn({ consent: false, completedAt: realNow.toISOString(), services: { now: clock.now } })
+  const harness = setUpCheckIn({ consent: false, completedAt: realNow.toISOString(), services: { now: clock.now }, onboarding, tobacco, syncedProfile })
+  const saveSyncedProfile = jest.fn(async ({ birthYear, sex, heightCm, wheelchair, hideWeight }: OnboardingAnswers['profile']) => {
+    harness.profileRow.value = { birthYear, sex, heightCm, wheelchair, hideWeight }
+  })
+  const quitPlanStore = harness.quitPlanStore
+  const openQuitPlanStore = quitPlanStore && withTobaccoStore ? async () => quitPlanStore : undefined
   if (withSnapshots) harness.store.scoreSnapshots = createScoreSnapshotStore(repository, { now: clock.now, newId: () => `s-${(ids += 1)}` })
   const moveOnboardingFinish = jest.fn(async (completedAt: string) => {
     const state = harness.repository.state
@@ -79,12 +102,14 @@ const seed = async (scenario: SeedScenarioName, { withSnapshots = true, offset =
         onFinished={onFinished}
         clock={clock}
         moveOnboardingFinish={moveOnboardingFinish}
+        saveSyncedProfile={syncedProfile ? saveSyncedProfile : undefined}
+        openQuitPlanStore={openQuitPlanStore}
       />
       <HomeScreen onOpen={jest.fn()} />
       <StatusRecorder />
     </harness.Providers>,
   )
-  return { ...harness, storage, onFinished, moveOnboardingFinish }
+  return { ...harness, storage, onFinished, moveOnboardingFinish, saveSyncedProfile }
 }
 
 const statusLine = async () => {
@@ -180,6 +205,51 @@ describe('Home trend seed scenarios', () => {
     expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([
       { score: current >= 50 ? current - 30 : current + 30, configVersion: seedOldConfigVersion },
     ])
+  })
+
+  // Malik, 19 Dec: today's score was worked out with no tobacco row, while Home scored the stored row.
+  it('trendDown over a stored vape-only row: the row is reset to "never" and Home says "2 lower than last week"', async () => {
+    const vapeOnly: TobaccoInput = { status: 'current', quitDate: null, products: ['vape'], smokingAtHome: false, answeredOn: '2026-11-21', stoppedAgo: null }
+    const harness = await seed('trendDown', { tobacco: vapeOnly })
+    await waitFor(() => expect(harness.onFinished).toHaveBeenCalledTimes(1))
+
+    const line = await statusLine()
+    expect(line).toHaveTextContent('2 lower than last week')
+    expect(screen.getByTestId('home.score.seeWhy')).toBeTruthy()
+    expect(harness.quitPlanStore?.row).toMatchObject({ status: 'never', quitDate: null, products: [], smokingAtHome: false, stoppedAgo: null })
+    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: todayScoreOf(harness).score! + 2 }])
+  })
+
+  it('without the tobacco store a stored row that disagrees stops the seed with the error state', async () => {
+    const vapeOnly: TobaccoInput = { status: 'current', quitDate: null, products: ['vape'], smokingAtHome: false, answeredOn: '2026-11-21', stoppedAgo: null }
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const harness = await seed('trendDown', { tobacco: vapeOnly, withTobaccoStore: false })
+    // The quit plan provider has read the row before the seed starts.
+    expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
+    expect(harness.onFinished).not.toHaveBeenCalled()
+    expect(harness.quitPlanStore?.row).toMatchObject({ status: 'current', products: ['vape'] })
+    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toEqual([])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('disagrees with the scenario'))
+    warn.mockRestore()
+  })
+
+  // The coordinator, 19 Dec: complete-onboarding.yaml on a fresh install (nothing picked, consent declined, "Looks right"
+  // with nothing set, "Not now" to the score) leaves an empty synced profile row. Every load lays it over the answers,
+  // so the seeded height was blanked by the reload and Body went unmeasured: 5 of 11, "add 1 more area".
+  it('trendDown after a fresh onboarding with an empty synced profile row: 6 of 11 and "2 lower than last week"', async () => {
+    const harness = await seed('trendDown', {
+      onboarding: { ...emptyAnswers },
+      tobacco: null,
+      syncedProfile: { birthYear: null, sex: null, heightCm: null, wheelchair: null, hideWeight: false },
+    })
+    await waitFor(() => expect(harness.onFinished).toHaveBeenCalledTimes(1))
+
+    const line = await statusLine()
+    expect(line).toHaveTextContent('2 lower than last week')
+    expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toMatch(/ 6 of 11 areas measured\.$/)
+    expect(harness.profileRow.value).toEqual({ birthYear: 1965, sex: 'male', heightCm: 175, wheelchair: false, hideWeight: false })
+    expect(harness.quitPlanStore?.row).toMatchObject({ status: 'never' })
+    expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: todayScoreOf(harness).score! + 2 }])
   })
 
   it('sets an earlier review scenario\'s clock offset back to the real time', async () => {
