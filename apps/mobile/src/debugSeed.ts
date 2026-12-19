@@ -301,6 +301,7 @@ export const withFractions = (current: ScoreResult, fractions: PillarFractionMap
   const pillars = current.pillars.map((pillar) => {
     const fraction = fractions[pillar.id]
     if (fraction === undefined) return pillar
+    // `components` stay today's: the stored row keeps only the fractions (`toScoreSnapshotInput`), and `combinePillars` reads only fraction and weight.
     return { ...pillar, fraction, earned: Math.round(fraction * pillar.available * 100) / 100, level: levelFor(fraction, scoringConfigV1) }
   })
   const result = combinePillars(pillars, scoringConfigV1)
