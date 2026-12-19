@@ -1092,7 +1092,7 @@ export const ja: TranslationResource = {
       higherA11y: '{area}、{count, plural, other {#点}}アップ。',
       lowerA11y: '{area}、{count, plural, other {#点}}ダウン。',
       pointsNote: '100点満点のスコアの点数で、ふりかえりの日と比べた変化です。',
-      // HW-UNCHECKED: waiting for Dr. Fatima's JA check (#425, inventory 272g).
+      // NEEDS NATIVE REVIEW. Health wording checked by Dr. Fatima 20 Dec 2026 (back-translation, #425).
       // Back-translation: "No area changed by 1 point or more. It is the result of small changes adding up."
       small: '1点以上変わった項目はありません。小さな変化が積み重なった結果です。',
       notYet: 'はじめての週のふりかえりのあと、スコアが変わった理由をここで確認できます。',

@@ -1,7 +1,7 @@
-import { scoreMoves, type PillarId, type ScoreMove, type ScoreResult, type TobaccoStatus } from '@tothe100/core-scoring'
+import type { PillarId, ScoreMove, ScoreResult, TobaccoStatus } from '@tothe100/core-scoring'
 import type { ReviewDay } from './onboardingAnswers'
 import type { ScoreCardView } from './homeState'
-import type { WeeklyScoreState } from './scoreTrend'
+import { weeklyMovesFor, type WeeklyScoreState } from './scoreTrend'
 
 // Why your score moved (docs/design/why-score-moved.md; Dr. Fatima's rulings, compliance 6.4). Which state the screen
 // shows and which area lines it gives. The numbers come from Home's score card and `scoreMoves` (core-scoring); the
@@ -88,7 +88,7 @@ export const whyViewFor = ({ card, weekly, result, skipped }: WhyViewInput): Why
   if (card.kind === 'loading') return { kind: 'loading' }
   if (card.kind === 'off') return { kind: 'scoreOff' }
   const weeklyScore = weekly.status === 'ready' ? weekly.weekly : null
-  const moves = result && weeklyScore ? scoreMoves(result, weeklyScore.fractions) : null
+  const moves = result ? weeklyMovesFor(weekly, result) : null
   if (card.kind === 'building') {
     return { kind: 'building', missing: card.missing, changes: moves ? { updated: false, added: moves.added, paused: moves.paused } : noChanges }
   }

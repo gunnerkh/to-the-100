@@ -88,7 +88,8 @@ describe('Why your score moved: the number state (section 2)', () => {
     const { onOpen } = await renderView(numberView({ lines: [{ pillarId: 'activity', points: 2 }, { pillarId: 'sleep', points: -1 }] }))
     expect(screen.getByTestId('progress.why.moved')).toHaveTextContent('Areas that moved')
     const activity = screen.getByTestId('progress.why.area.activity')
-    expect(within(activity).getByText('Activity · 2 higher')).toBeTruthy()
+    expect(within(activity).getByText('Activity · ')).toBeTruthy()
+    expect(within(activity).getByText('2 higher')).toBeTruthy()
     expect(activity.props.accessibilityLabel).toBe('Activity, 2 points higher.')
     expect(screen.getByTestId('progress.why.area.sleep').props.accessibilityLabel).toBe('Sleep, 1 point lower.')
     expect(screen.getByTestId('progress.why.pointsNote')).toHaveTextContent('Score points out of 100, compared with your review day.')
@@ -102,7 +103,7 @@ describe('Why your score moved: the number state (section 2)', () => {
     expect(screen.getByTestId('progress.why')).not.toHaveTextContent(/[+−]|-\d|lost|dropped|fell|worse|missed|because you/i)
     // No colour from the direction: a higher and a lower line look the same.
     const colourOf = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color
-    expect(colourOf('Activity · 2 higher')).toBe(colourOf('Sleep · 1 lower'))
+    expect(colourOf('2 higher')).toBe(colourOf('1 lower'))
   })
 
   it('part 6 when nothing explains the change; no area heading', async () => {
@@ -149,8 +150,27 @@ describe('Why your score moved: the number state (section 2)', () => {
     await renderView(numberView({ lines: [{ pillarId: 'healthNumbers', points: 2 }] }))
     const line = screen.getByTestId('progress.why.area.healthNumbers')
     expect(StyleSheet.flatten(line.props.style).minHeight).toBeGreaterThanOrEqual(48)
-    expect(within(line).getByText('Health numbers · 2 higher').props.numberOfLines).toBeUndefined()
+    expect(within(line).getByText('Health numbers · ').props.numberOfLines).toBeUndefined()
+    expect(within(line).getByText('2 higher').props.numberOfLines).toBeUndefined()
     expect(screen.getByTestId('progress.why.trend').props.numberOfLines).toBeUndefined()
+  })
+
+  it('AZ at 200%: the area name and the change are two texts in a wrapping row, so "2 bal çox" moves to line 2 whole (section 7)', async () => {
+    mockFontScale = 2
+    await renderView(numberView({ lines: [{ pillarId: 'healthNumbers', points: 2 }] }), 'az')
+    const line = screen.getByTestId('progress.why.area.healthNumbers')
+    const texts = within(line).getAllByText(/./).filter((node) => node.props.accessibilityElementsHidden !== true)
+    expect(texts.map((node) => node.props.children)).toEqual(['Sağlamlıq göstəriciləri · ', '2 bal çox'])
+    for (const node of texts) expect(node.props.numberOfLines).toBeUndefined()
+    expect(StyleSheet.flatten(texts[0]!.parent!.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' })
+    // The button's label is unchanged: one sentence, no dot.
+    expect(line.props.accessibilityLabel).not.toContain('·')
+  })
+
+  it('JA: 「活動量・」 then 「2点アップ」', async () => {
+    await renderView(numberView({ lines: [{ pillarId: 'activity', points: 2 }] }), 'ja')
+    const line = screen.getByTestId('progress.why.area.activity')
+    expect(within(line).getByText('2点アップ')).toBeTruthy()
   })
 
   it('JA date: 12月13日（日）', async () => {

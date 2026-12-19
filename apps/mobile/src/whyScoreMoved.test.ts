@@ -166,7 +166,7 @@ describe('whyViewFor states (section 5)', () => {
     })
   })
 
-  it('scoring updated: part 4 as normal, part 3 has the update, no part 6', () => {
+  it('scoring updated: part 4 as normal, the update is recorded in the changes (not shown in part 3 yet), no part 6', () => {
     const today = { ...base, activity: { weight: 15, fraction: 0.7 } }
     expect(whyViewFor({ card: numberCard(62, { kind: 'updated' }), weekly, result: resultOf(today), skipped: none })).toMatchObject({
       kind: 'number',

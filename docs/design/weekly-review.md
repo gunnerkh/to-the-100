@@ -134,6 +134,7 @@ Shown top to bottom, in this order. Nothing on it can be answered.
 | Primary | Continue | `common.continue` | Always |
 
 - The score card is **not a button** here (no trip to How your score works in the middle of the review). Only "See why" and "See what changed" are links; they push their screen and Back returns to step 1. "See why" goes where Home's does ([score display rules rows 7 and 8](score-display-rules.md#decision-table)): Why my score moved for a fall, What changed this week when an area was added or paused.
+- **Build note (20 Dec 2026, #431):** step 1 has no trend line in the app yet, so the step 1 "See why" link is not built; it comes with the step 1 trend line, using Home's row 7 / row 8 choice (`areasChanged` on the trend status).
 - The score shown is the score **when step 1 opened**. It does not change while the user is in the review (nothing changes under the user's eyes). The review's own answers are scored as they are saved; Home shows the new number after the review ([score display rules, rule 8](score-display-rules.md#rules-for-ties)).
 - No confetti, no count-up, no "Well done".
 

@@ -1091,7 +1091,7 @@ export const az: TranslationResource = {
       higherA11y: '{area}, {count, plural, other {# bal}} çox.',
       lowerA11y: '{area}, {count, plural, other {# bal}} az.',
       pointsNote: 'Dəyişiklik 100 ballıq balınız üzrə, həftəlik icmal gününüzlə müqayisədə göstərilir.',
-      // HW-UNCHECKED: waiting for Dr. Fatima's AZ check (#425, inventory 272g).
+      // NEEDS NATIVE REVIEW. Health wording checked by Dr. Fatima 20 Dec 2026 (back-translation, #425).
       // Back-translation: "No area changed by a whole point. Small changes together made this difference."
       small: 'Heç bir sahə tam bir bal dəyişməyib. Kiçik dəyişikliklər birlikdə bu fərqi yaradıb.',
       notYet: 'İlk həftəlik icmalınızdan sonra balınızın niyə dəyişdiyini burada görəcəksiniz.',

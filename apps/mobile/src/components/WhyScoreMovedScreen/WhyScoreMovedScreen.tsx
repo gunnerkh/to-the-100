@@ -57,11 +57,31 @@ const reviewDayLabel = (day: string, language: string, locale: string): string =
   return `${month}月${date}日（${weekday}）`
 }
 
-type LineButtonProps = { label: string; a11yLabel?: string; onPress: () => void; testID: string; lineRef?: (node: ComponentRef<typeof Pressable> | null) => void }
+type LineButtonProps = {
+  label: string
+  // Part 4: the area name the label starts with (`{area}` comes first in EN, AZ and JA), so the change can move to
+  // line 2 as one piece (section 7). Part 3 sentences wrap freely.
+  area?: string
+  a11yLabel?: string
+  onPress: () => void
+  testID: string
+  lineRef?: (node: ComponentRef<typeof Pressable> | null) => void
+}
+
+// "Activity · 2 higher" as ["Activity · ", "2 higher"]: the name with its separator, then the change. A label that
+// doesn't start with the name stays whole.
+export const splitAreaLine = (label: string, area: string): readonly string[] => {
+  if (!label.startsWith(area)) return [label]
+  const rest = label.slice(area.length)
+  const separator = /^\s*[·・]\s*/.exec(rest)?.[0] ?? ''
+  const change = rest.slice(separator.length)
+  return change ? [area + separator, change] : [label]
+}
 
 // An area line (parts 3 and 4): full width, 48 pt or taller, the chevron at the end, top-aligned and decorative.
-const LineButton = ({ label, a11yLabel, onPress, testID, lineRef }: LineButtonProps) => {
+const LineButton = ({ label, area, a11yLabel, onPress, testID, lineRef }: LineButtonProps) => {
   const themeColors = useThemeColors()
+  const parts = area ? splitAreaLine(label, area) : [label]
   return (
     <Pressable
       ref={lineRef}
@@ -71,9 +91,13 @@ const LineButton = ({ label, a11yLabel, onPress, testID, lineRef }: LineButtonPr
       testID={testID}
       style={({ pressed }) => [styles.line, { borderColor: themeColors.border, opacity: pressed ? 0.7 : 1 }]}
     >
-      <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.lineText, { color: themeColors.text }]}>
-        {label}
-      </Text>
+      <View style={styles.lineParts}>
+        {parts.map((part) => (
+          <Text key={part} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.lineText, { color: themeColors.text }]}>
+            {part}
+          </Text>
+        ))}
+      </View>
       <Ionicons name="chevron-forward" size={18} color={themeColors.secondaryText} style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no" />
     </Pressable>
   )
@@ -180,6 +204,7 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
           <LineButton
             key={testID}
             label={move.points > 0 ? t('progress.moved.higher', params) : t('progress.moved.lower', params)}
+            area={params.area}
             a11yLabel={move.points > 0 ? t('progress.moved.higherA11y', params) : t('progress.moved.lowerA11y', params)}
             onPress={() => openArea(move.pillarId, testID)}
             testID={testID}
@@ -324,8 +349,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.item,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  lineText: {
+  lineParts: {
     flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  lineText: {
+    flexShrink: 1,
     fontSize: typography.body,
     lineHeight: typography.body * 1.4,
   },
