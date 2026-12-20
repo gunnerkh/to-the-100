@@ -172,6 +172,8 @@ describe('translation resources', () => {
     ['snap.drink.sizeEach', 'hər biri {ml}\u00A0ml'],
     // Seima's #446 review list (20 Dec): the area status lines, drinks, minutes and the area progress units.
     ['pillar.activity.steps.status', 'Gündə orta hesabla {steps}\u00A0addım'],
+    // Seima's and Hirao's #454 reviews: the wheelchair line next to it, which #448 missed.
+    ['pillar.activity.pushes.status', 'Gündə orta hesabla {pushes}\u00A0itələmə'],
     ['pillar.activity.sitting.status', 'Gündə təxminən {hours}\u00A0saat'],
     ['pillar.activity.tv.status', 'Gündə təxminən {hours}\u00A0saat'],
     ['pillar.food.goodGroups.status', 'Gündə orta hesabla {avg} qrup, {days, plural, other {#\u00A0gün}} qeyd olunub'],
@@ -218,8 +220,31 @@ describe('translation resources', () => {
   it.each([
     ['onboarding.profile.heightValue', '{value}\u00A0cm'],
     ['onboarding.profile.weightValue', '{value}\u00A0kg'],
+    // RF-23, simulator at 200% (20 Dec): 「野菜を食べた日：7 / 日」. Japanese can break between any two characters, so
+    // a word joiner (U+2060), not a space, keeps the number with its counter (glossary, "No-break space after a number").
+    ['weeklyReview.week.smokeFreeDays', '今週たばこを吸わなかった日：{count, plural, other {#\u2060日}}'],
+    ['weeklyReview.week.vapeFreeDays', '今週電子たばこを吸わなかった日：{count, plural, other {#\u2060日}}'],
+    ['weeklyReview.week.stepsDays', '7\u2060日中{count}\u2060日、{steps}\u2060歩以上'],
+    ['weeklyReview.week.alcoholFreeDays', '今週お酒を飲まなかった日：{count, plural, other {#\u2060日}}'],
+    ['weeklyReview.week.vegetableDays', '野菜を食べた日：{count, plural, other {#\u2060日}}'],
+    ['weeklyReview.week.sleepNights', '7〜9時間眠れた夜：{count, plural, other {#\u2060晩}}'],
+    ['weeklyReview.week.checkInDays', '今日のチェックをした日：{count, plural, other {#\u2060日}}'],
+    [
+      'quitPlan.freeDays',
+      '{product, select, vape {これまでに電子たばこを吸わなかった日：{count, plural, other {#\u2060日}}} other {これまでにたばこを吸わなかった日：{count, plural, other {#\u2060日}}}}',
+    ],
   ])('ja %s keeps the number and its unit on one line', (key, value) => {
     expect(valueAt(translations.ja, key)).toBe(value)
+  })
+
+  // The joiner is layout only: without it the shown text is the same words as before.
+  it('ja weekly review lines show the number joined to its counter, with the wording unchanged', () => {
+    const { t } = createI18n({ language: 'ja' })
+    const shown = t('weeklyReview.week.vegetableDays', { count: 7 })
+    expect(shown).toBe('野菜を食べた日：7\u2060日')
+    expect(shown.replaceAll('\u2060', '')).toBe('野菜を食べた日：7日')
+    expect(t('weeklyReview.week.sleepNights', { count: 5 }).replaceAll('\u2060', '')).toBe('7〜9時間眠れた夜：5晩')
+    expect(t('weeklyReview.week.stepsDays', { count: 4, steps: '8,000' }).replaceAll('\u2060', '')).toBe('7日中4日、8,000歩以上')
   })
 
   it.each([

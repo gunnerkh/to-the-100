@@ -798,7 +798,7 @@ export const az: TranslationResource = {
       data: 'Addımlar, son 7 gün',
       why: 'Gün ərzində daha çox hərəkət etmək, o cümlədən gəzmək, uzun və sağlam həyatla əlaqəlidir. Ən böyük fərq ilk bir neçə min addımdadır, sonra artım yavaşlayır, ona görə həddindən artıq çox addım lazım deyil.',
       steps: { name: 'Addımlar', status: 'Gündə orta hesabla {steps}\u00A0addım' },
-      pushes: { name: 'Təkərli kreslo itələmələri', status: 'Gündə orta hesabla {pushes} itələmə' },
+      pushes: { name: 'Təkərli kreslo itələmələri', status: 'Gündə orta hesabla {pushes}\u00A0itələmə' },
       activeMinutes: {
         name: 'Aktiv dəqiqələr',
         help: 'Cəld yerişdən başlayaraq. Daha ağır məşq iki qat sayılır.',
