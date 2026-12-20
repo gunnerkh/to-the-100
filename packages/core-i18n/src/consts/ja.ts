@@ -495,17 +495,20 @@ export const ja: TranslationResource = {
       title: '今週のまとめ',
       firstWeek: 'はじめの1週間・ここがスタート地点です',
       wentWell: 'うまくいったこと',
+      // RF-23, iPhone simulator at 200% (20 Dec): 「野菜を食べた日：7 / 日」. Japanese may break between any two characters,
+      // so a no-break space does not help: a word joiner (U+2060) keeps each number with its counter (日, 晩, 歩).
+      // Layout only, no wording change. The lines have no screen reader twin; U+2060 is not spoken.
       quiet: '静かな1週間でした。それで大丈夫です。',
       insightTeaser: 'Plusなら毎週ここにあなただけの気づきが表示されます',
-      smokeFreeDays: '今週たばこを吸わなかった日：{count, plural, other {#日}}',
+      smokeFreeDays: '今週たばこを吸わなかった日：{count, plural, other {#\u2060日}}',
       // Seima, 2 Dec 2026 (quit-plan 12.5, G108; needs native review)
-      vapeFreeDays: '今週電子たばこを吸わなかった日：{count, plural, other {#日}}',
-      stepsDays: '7日中{count}日、{steps}歩以上',
-      alcoholFreeDays: '今週お酒を飲まなかった日：{count, plural, other {#日}}',
-      vegetableDays: '野菜を食べた日：{count, plural, other {#日}}',
+      vapeFreeDays: '今週電子たばこを吸わなかった日：{count, plural, other {#\u2060日}}',
+      stepsDays: '7\u2060日中{count}\u2060日、{steps}\u2060歩以上',
+      alcoholFreeDays: '今週お酒を飲まなかった日：{count, plural, other {#\u2060日}}',
+      vegetableDays: '野菜を食べた日：{count, plural, other {#\u2060日}}',
       // RF-58: nights take 「晩」, as `pillar.sleep.duration.status` 「1晩平均」
-      sleepNights: '7〜9時間眠れた夜：{count, plural, other {#晩}}',
-      checkInDays: '今日のチェックをした日：{count, plural, other {#日}}',
+      sleepNights: '7〜9時間眠れた夜：{count, plural, other {#\u2060晩}}',
+      checkInDays: '今日のチェックをした日：{count, plural, other {#\u2060日}}',
     },
     typicalDay: {
       title: 'ふだんの1日',
@@ -1022,8 +1025,9 @@ export const ja: TranslationResource = {
     startsOn: '{date}に始まります',
     dayHero: '{day, selectordinal, other {#}}日目',
     quitDateLine: '禁煙開始日：{date}',
+    // RF-23 (20 Dec): word joiner (U+2060) between the number and 日, as the weekly review's `week.*Days` lines.
     freeDays:
-      '{product, select, vape {これまでに電子たばこを吸わなかった日：{count, plural, other {#日}}} other {これまでにたばこを吸わなかった日：{count, plural, other {#日}}}}',
+      '{product, select, vape {これまでに電子たばこを吸わなかった日：{count, plural, other {#\u2060日}}} other {これまでにたばこを吸わなかった日：{count, plural, other {#\u2060日}}}}',
     freeDaysHelper: '今日のチェックの回答から数えています。',
     howTitle: 'プランのしくみ',
     how: {
