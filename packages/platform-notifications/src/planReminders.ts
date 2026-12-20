@@ -1,4 +1,4 @@
-import { checkInDayFor, scoringConfigV1, type ScoringConfig } from '@tothe100/core-scoring'
+import { checkInDayFor, currentScoringConfig, type ScoringConfig } from '@tothe100/core-scoring'
 
 import {
   defaultDayStartsAt,
@@ -30,7 +30,7 @@ export const outsideQuietHours = (time: LocalTime): LocalTime => (isInQuietHours
 // stays in core-scoring's `checkInDayFor` (RF-95).
 const configStartingAt = (dayStartsAt: LocalTime): ScoringConfig => {
   const [hour, minute] = dayStartsAt.split(':').map(Number) as [number, number]
-  return { ...scoringConfigV1, checkIn: { ...scoringConfigV1.checkIn, dayStartsAt: { hour, minute } } }
+  return { ...currentScoringConfig, checkIn: { ...currentScoringConfig.checkIn, dayStartsAt: { hour, minute } } }
 }
 
 const request = (kind: ReminderKind, day: LocalDay, time: LocalTime): ReminderRequest => ({

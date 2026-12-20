@@ -1,4 +1,4 @@
-import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
+import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
 import type { ScoringInput, TobaccoStatus } from './types'
 
 // Helpers that turn raw answers and device data into ScoringInput, so the windows and answer bands live
@@ -18,7 +18,7 @@ export type DailyStepsOptions = {
 export const activityFromDailySteps = (
   dailySteps: readonly (number | null)[],
   { lastDayIsToday }: DailyStepsOptions,
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): ScoringInput['activity'] => {
   const completeDays = lastDayIsToday ? dailySteps.slice(0, -1) : dailySteps
   const steps = present(completeDays.slice(-config.windows.activityDays))
@@ -31,7 +31,7 @@ export const activityFromDailySteps = (
  */
 export const sleepFromNightlyHours = (
   nightlyHours: readonly (number | null)[],
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): ScoringInput['sleep'] => {
   const hours = present(nightlyHours.slice(-config.windows.sleepNights))
   const avgHours = average(hours)
@@ -44,7 +44,7 @@ export type QuitAgoAnswer = 'under1' | '1to5' | '5to15' | 'over15'
 const quitAgoOrder: readonly QuitAgoAnswer[] = ['under1', '1to5', '5to15', 'over15']
 
 /** The lower bound in years of the quit-year band an answer belongs to (0, 1, 5 or 15 in config v1). */
-export const yearsSinceQuitFor = (answer: QuitAgoAnswer, config: ScoringConfig = scoringConfigV1): number => {
+export const yearsSinceQuitFor = (answer: QuitAgoAnswer, config: ScoringConfig = currentScoringConfig): number => {
   const starts = config.smokeFree.quitYearBands.map((band) => band.atLeast).sort((a, b) => a - b)
   const start = starts[quitAgoOrder.indexOf(answer)]
   if (start === undefined) throw new Error(`No quit-year band for answer ${answer}`)

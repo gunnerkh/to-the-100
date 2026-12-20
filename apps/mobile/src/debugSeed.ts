@@ -1,4 +1,4 @@
-import { checkInDayFor, combinePillars, levelFor, scoringConfigV1, type PillarFractionMap, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
+import { checkInDayFor, combinePillars, levelFor, currentScoringConfig, type PillarFractionMap, type PillarId, type ScoreResult } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import { addDays, dateOf } from './checkInAnswers'
 import { reviewDayOptions } from './consts'
@@ -302,9 +302,9 @@ export const withFractions = (current: ScoreResult, fractions: PillarFractionMap
     const fraction = fractions[pillar.id]
     if (fraction === undefined) return pillar
     // `components` stay today's: the stored row keeps only the fractions (`toScoreSnapshotInput`), and `combinePillars` reads only fraction and weight.
-    return { ...pillar, fraction, earned: Math.round(fraction * pillar.available * 100) / 100, level: levelFor(fraction, scoringConfigV1) }
+    return { ...pillar, fraction, earned: Math.round(fraction * pillar.available * 100) / 100, level: levelFor(fraction, currentScoringConfig) }
   })
-  const result = combinePillars(pillars, scoringConfigV1)
+  const result = combinePillars(pillars, currentScoringConfig)
   if (result.score === null || result.configVersion !== current.configVersion) throw new Error('The row has no score under today\'s config')
   return result
 }

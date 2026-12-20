@@ -7,7 +7,7 @@ import {
   type PillarProgress,
   type PillarResult,
   type ScoringInput,
-  scoringConfigV1,
+  currentScoringConfig,
 } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import type { FocusIdea, TypicalDay } from './consts'
@@ -45,7 +45,7 @@ export const shownParts = (pillar: PillarResult, who5Enabled: boolean): Componen
 
 // With the score off there is no result, so What counts lists the parts from the scoring config, none earned (4.2).
 export const configParts = (pillar: PillarId, who5Enabled: boolean): ComponentResult[] =>
-  Object.entries(scoringConfigV1.components[pillar])
+  Object.entries(currentScoringConfig.components[pillar])
     .filter(([id]) => canShowPart(pillar, id, who5Enabled))
     .map(([id, max]) => ({ id, max, earned: null }) as ComponentResult)
 

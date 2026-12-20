@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { scoringConfigV1 } from '@tothe100/core-scoring'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import {
   createScoreSnapshotRepository,
   eraseHealthData,
@@ -177,7 +177,7 @@ describe('Home trend from the daily score rows', () => {
     expect(reviewDayScore.score).not.toBe(12)
     expect(await statusLine()).toHaveTextContent(trendText(todayScore.score! - reviewDayScore.score!))
     expect(await repository.listScoreSnapshots(reviewDay, reviewDay)).toMatchObject([{ score: 12, configVersion: 'v0' }])
-    expect(scoringConfigV1.version).not.toBe('v0')
+    expect(currentScoringConfig.version).not.toBe('v0')
   })
 
   it('row 4b: no row for the review day (erased with health information) shows the waiting line, never an old trend', async () => {

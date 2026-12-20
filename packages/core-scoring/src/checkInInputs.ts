@@ -1,4 +1,4 @@
-import { scoringConfigV1, type ScoringConfig } from './consts/scoringConfig'
+import { currentScoringConfig, type ScoringConfig } from './consts/scoringConfig'
 import type { ScoringInput } from './types'
 
 /**
@@ -32,7 +32,7 @@ const average = (values: readonly number[]): number => values.reduce((sum, value
  */
 export const foodFromCheckIns = (
   days: readonly CheckInDay[],
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): ScoringInput['food'] => {
   const logged = lastDays(days, config.windows.foodDays).flatMap((day) =>
     day.goodGroups === null || day.limitGroups === null ? [] : [{ good: day.goodGroups, limit: day.limitGroups }],
@@ -54,7 +54,7 @@ export type AlcoholFromCheckInsOptions = {
 export const alcoholFromCheckIns = (
   days: readonly CheckInDay[],
   { nonDrinker }: AlcoholFromCheckInsOptions,
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): ScoringInput['alcohol'] => {
   if (nonDrinker) return { nonDrinker: true, daysAnswered: 0, totalDrinks7d: 0, maxDrinksOneDay: 0 }
   const answered = lastDays(days, config.windows.drinkDays).flatMap((day) => (day.drinks === null ? [] : [day.drinks]))
@@ -70,7 +70,7 @@ export const alcoholFromCheckIns = (
 /** Mood taps over the mood window (30 days), oldest first. Undefined without any tap. */
 export const moodFromCheckIns = (
   days: readonly CheckInDay[],
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): ScoringInput['mood'] => {
   const taps = lastDays(days, config.windows.moodDays).flatMap((day) => (day.mood === null ? [] : [day.mood]))
   return taps.length === 0 ? undefined : { taps30d: taps.length, avgMood: average(taps) }
@@ -81,12 +81,12 @@ export type RestedInput = { restedAnswers: number; avgRested: number }
 /** "How rested do you feel?" answers over the last 7 days. Undefined without any answer. */
 export const restedFromCheckIns = (
   days: readonly CheckInDay[],
-  config: ScoringConfig = scoringConfigV1,
+  config: ScoringConfig = currentScoringConfig,
 ): RestedInput | undefined => {
   const answers = lastDays(days, config.windows.restedNights).flatMap((day) => (day.rested === null ? [] : [day.rested]))
   return answers.length === 0 ? undefined : { restedAnswers: answers.length, avgRested: average(answers) }
 }
 
 /** Quit mode: days with "I slipped" in the last 7. Unanswered days count as neither smoke-free nor smoking. */
-export const smokingDaysFromCheckIns = (days: readonly CheckInDay[], config: ScoringConfig = scoringConfigV1): number =>
+export const smokingDaysFromCheckIns = (days: readonly CheckInDay[], config: ScoringConfig = currentScoringConfig): number =>
   lastDays(days, config.windows.smokingDays).filter((day) => day.smokeFree === false).length

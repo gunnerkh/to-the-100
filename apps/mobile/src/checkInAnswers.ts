@@ -1,4 +1,4 @@
-import { checkInDayFor, isMorningWindow, scoringConfigV1, type ClockTime, type ScoringConfig } from '@tothe100/core-scoring'
+import { checkInDayFor, isMorningWindow, currentScoringConfig, type ClockTime, type ScoringConfig } from '@tothe100/core-scoring'
 import type { CheckInAnswers } from '@tothe100/platform-storage'
 import { clockTimeFormat } from './locale'
 
@@ -122,7 +122,7 @@ export const addDays = (day: string, days: number): string => {
 // after it. Never more than an hour ahead, so a timer paused in the background or a clock change catches up soon.
 export const checkInClockMaxWaitMs = 60 * 60 * 1000
 
-export const msUntilCheckInChange = (now: Date, config: ScoringConfig = scoringConfigV1): number => {
+export const msUntilCheckInChange = (now: Date, config: ScoringConfig = currentScoringConfig): number => {
   const boundaries = [config.checkIn.dayStartsAt, config.checkIn.morningUntil].flatMap(({ hour, minute }) =>
     [0, 1].map((daysAhead) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, hour, minute).getTime()),
   )
@@ -132,12 +132,12 @@ export const msUntilCheckInChange = (now: Date, config: ScoringConfig = scoringC
 
 // The quit plan's "Today" (scoring spec 6.3, decision 54): the current check-in day, not the calendar date, so "Today"
 // at 02:00 is the day before. Day 1 then scores 0 and points start at 04:00 the next morning.
-export const quitDateForToday = (now: Date, config: ScoringConfig = scoringConfigV1): string => checkInDayFor(now, config)
+export const quitDateForToday = (now: Date, config: ScoringConfig = currentScoringConfig): string => checkInDayFor(now, config)
 
 // The start of the check-in day as a clock time for the locale from localeFor (language plus the phone's region, RF-108):
 // "04:00" on a GB phone, "4:00 AM" on a US one, 「4:00」 in Japanese. For the day-1 quit-plan lines' {time} (Dr. Fatima,
 // 2 Dec 2026): it comes from the scoring config, never typed into a string.
-export const dayStartTimeLabel = (locale: string, config: ScoringConfig = scoringConfigV1): string =>
+export const dayStartTimeLabel = (locale: string, config: ScoringConfig = currentScoringConfig): string =>
   clockTimeLabel(locale, config.checkIn.dayStartsAt)
 
 // A config clock time (`checkIn.dayStartsAt`, `checkIn.morningUntil`) for the locale from localeFor.
@@ -172,7 +172,7 @@ export type CheckInPlanInput = {
   extrasTurnedOn: boolean
   // The check-in day onboarding finished on ("YYYY-MM-DD"), or null when not known. Default: null.
   onboardingDay?: string | null
-  // The check-in day start and morning window (scoring spec 5, RF-26). Default: scoringConfigV1.
+  // The check-in day start and morning window (scoring spec 5, RF-26). Default: currentScoringConfig.
   config?: ScoringConfig
 }
 
@@ -190,7 +190,7 @@ export const planCheckIn = ({
   quitDate,
   extrasTurnedOn,
   onboardingDay = null,
-  config = scoringConfigV1,
+  config = currentScoringConfig,
 }: CheckInPlanInput): CheckInPlan => {
   const checkInDay = checkInDayFor(now, config)
   const yesterday = addDays(checkInDay, -1)

@@ -7,7 +7,7 @@ import { createScoreSnapshotRepository, createSyncOutboxRepository, type CheckIn
 import { Text } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
-import { scoringConfigV1 } from '@tothe100/core-scoring'
+import { currentScoringConfig } from '@tothe100/core-scoring'
 import { emptySnapshot, useCheckIn, WeeklyReviewContext, type CheckInContextValue } from './hooks'
 import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import type { WeeklyScoringData } from './weeklyReviewScore'
@@ -297,7 +297,7 @@ describe('the score writer in the check-in', () => {
   it("scores yesterday again on each load, so Health that arrived late for it reaches its row", async () => {
     await repository.saveScoreSnapshot(
       yesterday,
-      { score: 41, measuredCount: 6, configVersion: scoringConfigV1.version, pillarFractions: { sleep: 0.5 } },
+      { score: 41, measuredCount: 6, configVersion: currentScoringConfig.version, pillarFractions: { sleep: 0.5 } },
       { updatedAt: 't', newId: () => 'mine' },
     )
     await mount()
