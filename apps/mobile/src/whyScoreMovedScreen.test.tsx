@@ -161,7 +161,7 @@ describe('Why your score moved: the number state (section 2)', () => {
     await renderView(numberView({ lines: [{ pillarId: 'healthNumbers', points: 2 }] }), 'az')
     const line = screen.getByTestId('progress.why.area.healthNumbers')
     const texts = within(line).getAllByText(/./).filter((node) => node.props.accessibilityElementsHidden !== true)
-    expect(texts.map((node) => node.props.children)).toEqual(['Sağlamlıq göstəriciləri · ', '2 bal çox'])
+    expect(texts.map((node) => node.props.children)).toEqual(['Sağlamlıq göstəriciləri · ', '2\u00A0bal\u00A0çox'])
     for (const node of texts) expect(node.props.numberOfLines).toBeUndefined()
     expect(StyleSheet.flatten(texts[0]!.parent!.props.style)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' })
     // The button's label is unchanged: one sentence, no dot.
