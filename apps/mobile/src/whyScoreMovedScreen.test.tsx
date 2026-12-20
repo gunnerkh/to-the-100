@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
 import { createI18n } from '@tothe100/core-i18n'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
@@ -14,6 +15,12 @@ import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type Onboardin
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 import type { WhyView } from './whyScoreMoved'
+
+// The icon font renders its glyph as text: the character for an Ionicons name.
+const glyph = (name: keyof typeof Ionicons.glyphMap): string => {
+  const code = Ionicons.glyphMap[name]
+  return typeof code === 'number' ? String.fromCodePoint(code) : code
+}
 
 // The test renderer has no native views, so findNodeHandle answers null there and nothing would be focused: a fixed
 // node lets the tests see each setAccessibilityFocus call (as whatChanged.test.tsx).
@@ -83,6 +90,14 @@ describe('Why your score moved: the number state (section 2)', () => {
     expect(screen.getByTestId('progress.why.title')).toHaveTextContent('Why your score moved')
     expect(screen.getByTestId('progress.why.howScoreWorks')).toBeTruthy()
     expect(screen.getByTestId('progress.why.footer')).toHaveTextContent('A habits score, not a medical test.')
+  })
+
+  it('the same score: Home\'s "Same as last week" with a level arrow, never a minus sign (RF-113 item 10)', async () => {
+    await renderView(numberView({ trend: { kind: 'trend', change: 0 } }))
+    expect(screen.getByTestId('progress.why.trend')).toHaveTextContent('Same as last week')
+    const icon = screen.getByTestId('progress.why.trendIcon', { includeHiddenElements: true })
+    expect(icon).toHaveTextContent(glyph('arrow-forward'))
+    expect(icon.props.accessibilityElementsHidden).toBe(true)
   })
 
   it('area lines: "Activity · 2 higher" and "Sleep · 1 lower", labels without the dot, each opens its area; the points note', async () => {
