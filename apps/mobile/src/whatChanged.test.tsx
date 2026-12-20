@@ -6,7 +6,7 @@ import { checkInRecord, setUpCheckIn } from './checkInTestHarness'
 import { ScoreInfoScreen } from './components'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
-import { measuredPillarsOf } from './scoreTrend'
+import { measuredPillarIds } from './scoreTrend'
 import { openTestDatabase } from './sync/testDatabase'
 
 // The test renderer has no native views, so findNodeHandle answers null there and nothing would be focused: a fixed
@@ -93,7 +93,7 @@ const renderInfo = async ({ consent = true, section, setup = onboarding }: Rende
 const nextFrames = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
 
 // An area the score measures on both days, and one it measures on neither.
-const measuredToday = measuredPillarsOf(todayScore)
+const measuredToday = measuredPillarIds(todayScore)
 const notMeasured = (['healthNumbers', 'purpose', 'fitness', 'familyFriends'] as const).find((id) => !measuredToday.includes(id))!
 
 describe('What changed this week from the daily score rows', () => {

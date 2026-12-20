@@ -112,6 +112,8 @@ describe('seed link guard', () => {
     ['trendUp', true, undefined],
     ['trendDown', false, '1'],
     ['trendDown', true, ''],
+    ['trendDownAreas', false, '1'],
+    ['trendDownAreas', true, undefined],
     ['trendWaiting', false, '1'],
     ['trendWaiting', true, 'true'],
     ['trendOldConfig', false, '1'],
