@@ -854,7 +854,13 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
       if (owner !== null && (await state.get(firstFullPullKey)) !== owner) {
         if (result.heldBack.length === 0) {
           await state.set(firstFullPullKey, owner)
-          firstPullListeners.forEach((listener) => listener())
+          firstPullListeners.forEach((listener) => {
+            try {
+              listener()
+            } catch {
+              // A screen's re-read must not end the pass before the onboarding copies settle (Gunduz, #462).
+            }
+          })
         } else {
           // RF-113 13: `held_back` includes this phone's own recent pushes, so a fresh install can hold back on every
           // pass; one more pass after the settle window finishes the first pull, not the next foreground (Hirao, #462).

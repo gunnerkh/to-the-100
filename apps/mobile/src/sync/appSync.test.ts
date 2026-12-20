@@ -438,6 +438,10 @@ describe('createAppSync', () => {
 
     // Home's baseline start is read again when the first pull ends (RF-113 14), once.
     const later = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    // A listener that throws neither fails the pass nor stops the next one.
+    later.onFirstPullFinished(() => {
+      throw new Error('listener')
+    })
     const finished = jest.fn()
     later.onFirstPullFinished(finished)
     expect(await later.syncNow()).toMatchObject({ status: 'complete', heldBack: [] })
@@ -452,6 +456,8 @@ describe('createAppSync', () => {
     // Signed out, the bound owner's flag still counts.
     auth.setUser(null)
     expect(await later.hasFinishedFirstPull()).toBe(true)
+    // The held-back pass asked for settleHeld (RF-113 13): stop both, so no timer outlives the test.
+    ;[sync, later].forEach((each) => each.scheduler.stop())
   })
 
   it('RF-113 13: a first pull that held rows back asks for one more pass after the settle window; a later held pass does not', async () => {
