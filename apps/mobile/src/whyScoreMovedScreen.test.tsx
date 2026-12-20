@@ -48,11 +48,11 @@ const numberView = (change: Partial<Extract<WhyView, { kind: 'number' }>> = {}):
   ...change,
 })
 
-const renderView = async (view: WhyView, language = 'en') => {
+const renderView = async (view: WhyView, language = 'en', locale = language === 'en' ? 'en-GB' : language) => {
   const onOpen = jest.fn()
   await render(
     <Wrap language={language}>
-      <WhyScoreMovedView view={view} locale={language === 'en' ? 'en-GB' : language} onOpen={onOpen} onBack={jest.fn()} />
+      <WhyScoreMovedView view={view} locale={locale} onOpen={onOpen} onBack={jest.fn()} />
     </Wrap>,
   )
   return { onOpen }
@@ -169,12 +169,15 @@ describe('Why your score moved: the number state (section 2)', () => {
   })
 
   // Section 7: on the simulator at 200% EN wrapped as "On your review day, / Monday, December 14: / 93". A no-break
-  // space before the score, and inside the date on the review-day line, keeps the score with its label.
+  // space before the score, and inside the date on the review-day line, keeps the score with its label. The space
+  // after a comma in the date stays plain: an all-no-break "Monday, December 14: 97" is wider than a line at 200%,
+  // and iOS broke it by force just before the score (simulator, 20 Dec).
   it.each([
-    ['en', /^Your score now:\u00A066$/, /^On your review day, (.+):\u00A068$/, 'On your review day, Sunday 13 December, 68.'],
-    ['az', /^Hazırkı balınız:\u00A066$/, /^Həftəlik icmal günü \((.+)\):\u00A068$/, null],
-  ])('%s: a no-break space before the score on both lines; the review-day date has no plain space', async (language, now, then, a11y) => {
-    await renderView(numberView(), language)
+    ['en', 'en-GB', /^Your score now:\u00A066$/, /^On your review day, (.+):\u00A068$/, 'On your review day, Sunday 13 December, 68.'],
+    ['en', 'en-US', /^Your score now:\u00A066$/, /^On your review day, (.+):\u00A068$/, 'On your review day, Sunday, December 13, 68.'],
+    ['az', 'az', /^Hazırkı balınız:\u00A066$/, /^Həftəlik icmal günü \((.+)\):\u00A068$/, null],
+  ])('%s (%s): a no-break space before the score on both lines; the date breaks only after its comma', async (language, locale, now, then, a11y) => {
+    await renderView(numberView(), language, locale)
     const summary = screen.getByTestId('progress.why.summary')
     const [nowText = '', thenText = ''] = within(summary)
       .getAllByText(/./, { normalizer: (text) => text })
@@ -183,7 +186,9 @@ describe('Why your score moved: the number state (section 2)', () => {
     expect(thenText).toMatch(then)
     const date = then.exec(thenText)![1]!
     expect(date).toMatch(/\u00A0/)
-    expect(date).not.toContain(' ')
+    // Every plain space in the date comes right after a comma; every other space is U+00A0.
+    expect(date.replace(/, /g, ',')).not.toContain(' ')
+    if (locale !== 'en-GB') expect(date).toMatch(/, \S/)
     // The screen reader label reads the plain date.
     expect(summary.props.accessibilityLabel).not.toContain('\u00A0')
     if (a11y) expect(summary.props.accessibilityLabel).toContain(a11y)
