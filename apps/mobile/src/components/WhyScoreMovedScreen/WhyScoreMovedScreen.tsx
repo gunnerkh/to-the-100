@@ -57,6 +57,18 @@ const reviewDayLabel = (day: string, language: string, locale: string): string =
   return `${month}月${date}日（${weekday}）`
 }
 
+// Section 7: no-break spaces inside the date, so "December 14: 93" wraps as one piece. The space after a comma stays a
+// plain space: an all-no-break "Monday, December 14: 93" is wider than a line at 200%, and iOS then breaks it by force,
+// on the simulator just before the score. JA has no spaces: word joiners between the date's characters keep it whole
+// (Halimat, #434). Split and join rather than a lookbehind regex.
+const unbreakableDate = (date: string, language: string): string =>
+  language === 'ja'
+    ? [...date].join('\u2060')
+    : date
+        .split(', ')
+        .map((part) => part.replace(/ /g, '\u00A0'))
+        .join(', ')
+
 type LineButtonProps = {
   label: string
   // Part 4: the area name the label starts with (`{area}` comes first in EN, AZ and JA), so the change can move to
@@ -258,10 +270,8 @@ export const WhyScoreMovedView = ({ view, locale, onOpen, onBack, returnFocusKey
         )
       case 'number': {
         const date = reviewDayLabel(view.then.day, i18n.language, locale)
-        // Section 7: no-break spaces inside the date too, so "December 14: 93" wraps as one piece. The screen reader
-        // label keeps the plain date.
-        // JA has no spaces: word joiners between the date's characters keep it whole (Halimat, #434).
-        const dateNoBreak = i18n.language === 'ja' ? [...date].join('\u2060') : date.replace(/ /g, '\u00A0')
+        // The screen reader label keeps the plain date.
+        const dateNoBreak = unbreakableDate(date, i18n.language)
         const icon = trendIcon(view.trend)
         const lineHeight = typography.body * 1.3 * textScale
         const iconSize = 18 * textScale
