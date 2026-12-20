@@ -38,6 +38,9 @@ export type ScoreCardView =
 
 export type HomeLayout = 'default' | 'large'
 
+// Home's large-text layout (build spec 3) from the system text size: 150% and up. Weekly review step 1 uses the same rule.
+export const homeLayoutFor = (fontScale: number): HomeLayout => (fontScale >= largeTextFontScale ? 'large' : 'default')
+
 export type HomeView = {
   layout: HomeLayout
   greeting: Greeting
@@ -137,7 +140,7 @@ export const isReviewDayFor = (now: Date, input: Pick<HomeInput, 'onboardingDay'
 }
 
 export const homeViewFor = (input: HomeInput): HomeView => {
-  const layout: HomeLayout = input.fontScale >= largeTextFontScale ? 'large' : 'default'
+  const layout = homeLayoutFor(input.fontScale)
   const base = {
     layout,
     greeting: greetingFor(input.now, input.lastActiveDay),
