@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { AppState, type AppStateStatus } from 'react-native'
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native'
+import { AppState, StyleSheet, type AppStateStatus } from 'react-native'
 import { createScoreSnapshotRepository, type CheckInRecord, type ScoreSnapshotRepository } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { addDays } from './checkInAnswers'
@@ -226,6 +226,27 @@ describe('weekly review step 1 trend (RF-23)', () => {
     expect(line).toHaveTextContent(/lower than last week$/)
     expect(line.props.numberOfLines).toBeUndefined()
     expect(screen.getByTestId('weeklyReview.week.seeWhy')).toBeTruthy()
+  })
+
+  // Section 15: the score card stacks as on Home (Home's rule, `homeLayoutFor`: 150% and up), and "out of 100" moves
+  // out of the ring beside it, as on Home, so nothing is cut at the ring's edge.
+  it.each([1.5, 2])('stacks the ring above the text at %s text, with "out of 100" beside the ring, not in it', async (fontScale) => {
+    mockFontScale = fontScale
+    await renderReview({ row: { score: 100 } })
+
+    expect(StyleSheet.flatten(screen.getByTestId('weeklyReview.week.score').props.style).flexDirection).not.toBe('row')
+    expect(within(screen.getByTestId('weeklyReview.week.ring', { includeHiddenElements: true })).queryByText('out of 100', { includeHiddenElements: true })).toBeNull()
+    const outOf100 = screen.getByText('out of 100')
+    expect(outOf100.props.allowFontScaling).not.toBe(false)
+    expect(screen.getByTestId('weeklyReview.week.status')).toHaveTextContent(/lower than last week$/)
+  })
+
+  it('keeps the ring beside the text below 150%, with "out of 100" inside the ring, as on Home', async () => {
+    mockFontScale = 1.4
+    await renderReview({ row: { score: 100 } })
+
+    expect(StyleSheet.flatten(screen.getByTestId('weeklyReview.week.score').props.style).flexDirection).toBe('row')
+    expect(within(screen.getByTestId('weeklyReview.week.ring', { includeHiddenElements: true })).getByText('out of 100', { includeHiddenElements: true })).toBeTruthy()
   })
 
   it('change 0: "Same as last week" with Home\'s screen reader text and no "See why"', async () => {

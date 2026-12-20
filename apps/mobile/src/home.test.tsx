@@ -1,5 +1,6 @@
 import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
 import { CheckInSheet, HomeScreen } from './components'
@@ -236,5 +237,15 @@ describe('Home at 200% text', () => {
     expect(screen.getByTestId('home.score.state.number').props.accessibilityLabel).toContain('6 of 11 areas measured.')
     const inOrder = screen.getAllByTestId(/^home\.today\.(finishCheckIn|checkInRow)$/).map((node) => node.props.testID as string)
     expect(inOrder).toEqual(['home.today.finishCheckIn', 'home.today.checkInRow'])
+  })
+
+  it('stacks the ring above the text, with "out of 100" beside the ring as text that grows, not in the ring', async () => {
+    setFontScale(2)
+    await renderHome({ records: sixAreaRecords })
+
+    expect(StyleSheet.flatten(screen.getByTestId('home.score.state.number').props.style).flexDirection).not.toBe('row')
+    const ring = within(screen.getByTestId('home.score.ring', { includeHiddenElements: true }))
+    expect(ring.queryByText('out of 100', { includeHiddenElements: true })).toBeNull()
+    expect(screen.getByText('out of 100').props.allowFontScaling).not.toBe(false)
   })
 })

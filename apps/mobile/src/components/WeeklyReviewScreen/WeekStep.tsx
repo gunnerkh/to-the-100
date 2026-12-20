@@ -3,12 +3,22 @@ import type { TranslationKey } from '@tothe100/core-i18n'
 import type { PillarId } from '@tothe100/core-scoring'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
-import { maxFontSizeMultiplier, pillarLabelKeys, radius, scoreRing, spacing, typography } from '../../consts'
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { maxFontSizeMultiplier, pillarLabelKeys, radius, spacing, typography } from '../../consts'
 import { useOptionalQuitPlan, useThemeColors } from '../../hooks'
-import type { TrendStatus } from '../../homeState'
+import { homeLayoutFor, type TrendStatus } from '../../homeState'
 import type { WentWellLine } from '../../weeklyReview'
-import { keepNameTogether, ScoreRing, ScoreStatusLine, SeeWhyLink, statusA11y, statusText, trendIconFor, type ScoreReasonLink } from '../HomeScreen'
+import {
+  keepNameTogether,
+  ScoreRingBlock,
+  scoreRowStyles,
+  ScoreStatusLine,
+  SeeWhyLink,
+  statusA11y,
+  statusText,
+  trendIconFor,
+  type ScoreReasonLink,
+} from '../HomeScreen'
 import { AppText, TextLink } from '../OnboardingParts'
 
 export type ReviewScore =
@@ -77,7 +87,8 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
   const { t } = useTranslation()
   const isVaper = useOptionalQuitPlan()?.product === 'vape'
   const themeColors = useThemeColors()
-  const sizes = scoreRing.default
+  // Home's large-text rule (150% and up): the ring block stacks above the text, as on Home (section 15).
+  const layout = homeLayoutFor(useWindowDimensions().fontScale)
   const { score, focus } = view
   const status = score ? statusFor(t, score, view.isFirstReview) : null
   const trend = score ? trendOf(score, view.isFirstReview) : null
@@ -88,20 +99,9 @@ export const WeekStep = ({ view, locale, onOpenTeaser, onOpenScoreReason }: Week
       {score ? (
         // Not a button here: no trip to How your score works in the middle of the review. Only "See why" is a link.
         <View style={[styles.card, { borderColor: themeColors.border }]}>
-          <View accessible accessibilityLabel={a11yFor(t, score, status, trend)} style={styles.scoreRow} testID="weeklyReview.week.score">
-            <ScoreRing
-              size={sizes.size}
-              stroke={sizes.stroke}
-              fill={score.kind === 'number' ? { kind: 'fill', fraction: score.score / 100 } : { kind: 'segments', filled: score.measured, total: score.total }}
-            >
-              <Text allowFontScaling={false} style={[styles.ringNumber, { fontSize: score.kind === 'number' ? sizes.numberSize : sizes.buildingSize, color: themeColors.text }]}>
-                {score.kind === 'number' ? score.score : score.measured}
-              </Text>
-              <Text allowFontScaling={false} style={{ fontSize: sizes.smallSize, color: themeColors.secondaryText }}>
-                {score.kind === 'number' ? t('home.score.outOf100') : t('home.score.ringTotal', { total: score.total })}
-              </Text>
-            </ScoreRing>
-            <View style={styles.scoreText}>
+          <View accessible accessibilityLabel={a11yFor(t, score, status, trend)} style={scoreRowStyles[layout]} testID="weeklyReview.week.score">
+            <ScoreRingBlock card={score} layout={layout} testID="weeklyReview.week.ring" />
+            <View style={[styles.scoreText, layout === 'large' && styles.scoreTextLarge]}>
               <Text maxFontSizeMultiplier={maxFontSizeMultiplier} style={[styles.label, { color: themeColors.text }]}>
                 {keepNameTogether(t('home.score.label'))}
               </Text>
@@ -163,19 +163,12 @@ const styles = StyleSheet.create({
     padding: spacing.card,
     gap: spacing.item,
   },
-  scoreRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.card,
-  },
   scoreText: {
     flex: 1,
-    minWidth: 160,
     gap: 4,
   },
-  ringNumber: {
-    fontWeight: '700',
+  scoreTextLarge: {
+    flex: 0,
   },
   label: {
     fontSize: typography.body,
