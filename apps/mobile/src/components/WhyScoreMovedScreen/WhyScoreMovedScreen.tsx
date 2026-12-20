@@ -61,13 +61,17 @@ const reviewDayLabel = (day: string, language: string, locale: string): string =
 // plain space: an all-no-break "Monday, December 14: 93" is wider than a line at 200%, and iOS then breaks it by force,
 // on the simulator just before the score. JA has no spaces: word joiners between the date's characters keep it whole
 // (Halimat, #434). Split and join rather than a lookbehind regex.
-const unbreakableDate = (date: string, language: string): string =>
-  language === 'ja'
-    ? [...date].join('\u2060')
-    : date
-        .split(', ')
-        .map((part) => part.replace(/ /g, '\u00A0'))
-        .join(', ')
+// A date with no comma (en-GB "Monday 14 December") keeps a plain space after the weekday instead, or the whole date
+// is one piece wider than a line at 200% and iOS leaves the score alone on the next line (simulator, 20 Dec).
+const noBreak = (text: string): string => text.replace(/ /g, '\u00A0')
+
+const unbreakableDate = (date: string, language: string): string => {
+  if (language === 'ja') return [...date].join('\u2060')
+  if (date.includes(', ')) return date.split(', ').map(noBreak).join(', ')
+  const weekdayEnd = date.indexOf(' ')
+  if (weekdayEnd < 0) return date
+  return `${date.slice(0, weekdayEnd)} ${noBreak(date.slice(weekdayEnd + 1))}`
+}
 
 type LineButtonProps = {
   label: string
