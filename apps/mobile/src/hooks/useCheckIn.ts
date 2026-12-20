@@ -16,7 +16,18 @@ import { useOptionalWeeklyReview } from './useWeeklyReview'
 import { useOptionalQuitPlan } from './useQuitPlan'
 import type { ScoringQuitPlan } from '../quitPlan'
 import { logStorageFailure } from '../storageFailureLog'
-import { backfillDayCount, daysToBackfill, pastDaysToRewrite, scoreForDay, writePastScoreSnapshots, type DayScoringSources } from '../scoreSnapshots'
+import {
+  backfillDayCount,
+  daysAfterWeeklyChanges,
+  daysToBackfill,
+  isHealthMissing,
+  pastDaysToRewrite,
+  scoreForDay,
+  weeklyAnswerSaves,
+  writePastScoreSnapshots,
+  type DayScoringSources,
+  type WeeklyAnswerSaves,
+} from '../scoreSnapshots'
 import {
   isSameWeeklyScore,
   lastReviewDayBefore,
@@ -268,7 +279,15 @@ export const useCheckInState = (
 
   // Sync wrote check-ins from another phone: reload quietly, after any local write still in the queue.
   const loadHistory = useCallback((store: CheckInStore) => store.loadDays(dateKeys), [dateKeys])
-  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHistory, apply: setAll })
+  // A pull can change the past days the row 7 recalculation is scored from, so it counts as a past-day change too.
+  const applyPulled = useCallback(
+    (loaded: CheckInRecord[]) => {
+      answerTick.current += 1
+      setAll(loaded)
+    },
+    [setAll],
+  )
+  useExternalReload({ isReady: status === 'ready', storeRef, localWrites: writeQueue, load: loadHistory, apply: applyPulled })
 
   // The current day straight away; its records arrive with the quiet reload above.
   const checkInDay = today
@@ -373,7 +392,10 @@ export const useCheckInState = (
   // RF-23 PR C, the score writer (docs/architecture/rf-23-score-snapshots-plan.md section 3). After each recalculation:
   // 1. Past days, once the weekly answers are in (past rows are final): once per load the days of the last 7 with no
   //    live row and yesterday (late Health for it), and every past day answered since the last write. Never on or
-  //    before the Health import floor's day, never before onboarding, never a row from an older config.
+  //    before the Health import floor's day, never before onboarding, never a row from an older config. Weekly review
+  //    answers that changed (a review filed late for a finished week) make the days that count them answered days
+  //    (RF-113 1). Past days wait for this phone's first full pull when signed in (RF-113 2) and while Health is
+  //    connected but returned nothing (RF-113 3): no past row is stored without the steps and sleep it should have.
   // 2. Then today's row from the score above, in its own step, so it is saved even when step 1 failed (the repository
   //    writes and queues nothing when it is unchanged or has no number).
   // A failed or skipped step 1 is tried again on the next recalculation; answered days stay pending until written, and a
@@ -382,14 +404,16 @@ export const useCheckInState = (
   // 3. Then the weekly score Home's trend compares with is read from the rows (scoreTrend.ts).
   const snapshotStore = status === 'ready' ? (storeRef.current?.scoreSnapshots ?? null) : null
   const isWeeklySettled = weekly === null || weekly.status === 'ready'
-  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled })
-  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled }
+  const snapshotSources = useRef({ answers, country: '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled, mayReadHealth })
+  snapshotSources.current = { answers, country: services.region ?? '', health, weeklyData, quitPlan, tobaccoRow, completedAt, isWeeklySettled, mayReadHealth }
   const scoringSources = useCallback((): Omit<DayScoringSources, 'records'> => {
     const { answers: answersNow, country, health: healthNow, weeklyData: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow } = snapshotSources.current
     return { answers: answersNow, country, health: healthNow, weekly: weeklyNow, quitPlan: planSource, tobaccoRow: rowNow }
   }, [])
   const snapshotQueue = useRef<Promise<void>>(Promise.resolve())
   const backfilledLoad = useRef<number | null>(null)
+  // The weekly review answers as the writer last saw them; a change marks the past days that count them (RF-113 1).
+  const weeklySeen = useRef<WeeklyAnswerSaves | null>(null)
   // The weekly score, read after each writer pass (so a review day just backfilled is in it). Keyed by the load and the
   // review day: after a new load (an erase reload included), a new day or a changed review day it is pending again, so
   // an old comparison never shows.
@@ -411,15 +435,25 @@ export const useCheckInState = (
     if (!store) return
     const { result } = scored.state
     const day = scored.day
-    const { completedAt: finishedAt, isWeeklySettled: weeklySettled, weeklyData: weeklyNow, ...rest } = snapshotSources.current
+    const { completedAt: finishedAt, isWeeklySettled: weeklySettled, weeklyData: weeklyNow, mayReadHealth: healthExpected, ...rest } = snapshotSources.current
     const sources = { ...rest, weekly: weeklyNow }
     const onboardingDay = finishedAt ? checkInDayFor(new Date(finishedAt)) : null
+    if (weeklySettled && weeklyNow) {
+      const saves = weeklyAnswerSaves(weeklyNow)
+      if (weeklySeen.current) {
+        for (const changedDay of daysAfterWeeklyChanges(weeklySeen.current, saves, day)) pastDaysAnswered.current.set(changedDay, (answerTick.current += 1))
+      }
+      weeklySeen.current = saves
+    }
+    const isHealthMissingNow = isHealthMissing(healthExpected, rest.health)
     const shouldBackfill = weeklySettled && backfilledLoad.current !== loadCount
     if (shouldBackfill) backfilledLoad.current = loadCount
     // Each answered day with the tick of its latest answer: a day answered again while it is written stays pending.
     const answered = weeklySettled ? [...pastDaysAnswered.current] : []
     const writePastDays = async (): Promise<boolean> => {
       if (!shouldBackfill && answered.length === 0) return true
+      // Health is read once per load, so this waits for a later load; answered days stay pending.
+      if (isHealthMissingNow) return false
       const floor = await snapshotStore.pastDaysFloor()
       if (!floor.canWrite) return false
       const bounds = { today: day, onboardingDay, floorDay: floor.floorDay }
@@ -448,7 +482,8 @@ export const useCheckInState = (
           day: reviewDayBefore,
           configVersion: result.configVersion,
           recalculate: async (pastDay) => scoreForDay(pastDay, { ...sources, records: await store.loadDays(checkInHistoryFor(pastDay)) }),
-          cache: { key, entry: weeklyRecalculation },
+          // Past-day answers, weekly changes and pulls bump `answerTick`: the review day is scored again after them.
+          cache: { key: `${key}|${answerTick.current}`, entry: weeklyRecalculation },
         })
       } catch (error) {
         // Without the row there is nothing to compare with: the waiting line, never a guessed trend.

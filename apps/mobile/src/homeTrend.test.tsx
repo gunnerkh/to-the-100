@@ -18,6 +18,7 @@ import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
+import type { WeeklyScoringData } from './weeklyReviewScore'
 
 // RF-23 reader 1: Home's trend reads the last review day's daily score row (score display rules rows 4b, 7 and 8).
 
@@ -82,7 +83,14 @@ const WeeklyHost = ({ initial, children }: { initial: WeeklyReviewContextValue |
   setWeekly = setValue
   return value ? <WeeklyReviewContext.Provider value={value}>{children}</WeeklyReviewContext.Provider> : <>{children}</>
 }
-const weeklyValue = (status: WeeklyReviewContextValue['status']) => ({ status, data: emptySnapshot }) as unknown as WeeklyReviewContextValue
+const weeklyValue = (status: WeeklyReviewContextValue['status'], data: WeeklyScoringData = { weeks: [], periodic: [] }) =>
+  ({ status, data: { ...emptySnapshot, weeks: data.weeks, periodic: data.periodic } }) as unknown as WeeklyReviewContextValue
+// A weekly review row (Family and friends counts social days from 2 answered weeks).
+const weekRow = (weekStart: string, updatedAt: string) => ({
+  id: weekStart, weekStart, socialDays: 0, callShare: null, strengthDays: null, sittingHours: null, tvHours: null, cigarettes: null, completedAt: 't', updatedAt,
+})
+// Sync pulled check-ins from another phone (the check-in store's `onExternalChange`).
+let pullListeners = new Set<() => void>()
 
 // A row as the writer saves it, with another score (and other areas, or another config, when given).
 const seedReviewDay = (score: number, change: { configVersion?: string; pillarFractions?: Record<string, number> } = {}) =>
@@ -108,6 +116,11 @@ const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyRevie
     newId: () => `s-${(ids += 1)}`,
     readHealthImportFloor: async () => floor,
   })
+  pullListeners = new Set()
+  store.onExternalChange = (listener) => {
+    pullListeners.add(listener)
+    return () => pullListeners.delete(listener)
+  }
   store.onHealthErased = (listener) => {
     eraseListeners.add(listener)
     return () => eraseListeners.delete(listener)
@@ -123,7 +136,7 @@ const renderHome = async ({ weekly = null, completedAt }: { weekly?: WeeklyRevie
     </WeeklyHost>,
   )
   await screen.findByTestId('home.score.state.number')
-  return { onOpen }
+  return { onOpen, store }
 }
 
 const statusLine = async () => {
@@ -137,6 +150,11 @@ const statusLine = async () => {
 
 const trendText = (change: number) =>
   change > 0 ? `${change} higher than last week` : change < 0 ? `${-change} lower than last week` : 'Same as last week'
+
+const waitUntil = async (check: () => boolean) => {
+  for (let tick = 0; tick < 150 && !check(); tick += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  expect(check()).toBe(true)
+}
 
 const cardLabel = () => screen.getByTestId('home.score.state.number').props.accessibilityLabel as string
 
@@ -215,6 +233,45 @@ describe('Home trend from the daily score rows', () => {
     expect(recalculations()).toBe(1)
   })
 
+  it('row 7 after a config change: a late review in the same load refreshes the review day\'s recalculation', async () => {
+    await seedReviewDay(12, { configVersion: 'v0' })
+    // The week before the review day's week is answered; the review day's own week is filed late, today.
+    const earlier = weekRow(addDays(reviewDay, -13), 't1')
+    await renderHome({ weekly: weeklyValue('ready', { weeks: [earlier], periodic: [] }) })
+    await statusLine()
+    const reviewDayHistory = checkInHistoryFor(reviewDay).join()
+    const recalculations = () => loads.filter((keys) => keys.join() === reviewDayHistory).length
+    await waitUntil(() => recalculations() === 1)
+
+    const filed: WeeklyScoringData = { weeks: [earlier, weekRow(addDays(reviewDay, -6), 't2')], periodic: [] }
+    await act(async () => setWeekly!(weeklyValue('ready', filed)))
+    await waitUntil(() => recalculations() === 2)
+    const withWeek = { ...sources, weekly: filed }
+    const expected = scoreForDay(today, withWeek).score! - scoreForDay(reviewDay, withWeek).score!
+    // The late week changes the review day's score, so a stale recalculation would show another number.
+    expect(scoreForDay(reviewDay, withWeek).score).not.toBe(scoreForDay(reviewDay, { ...sources, weekly: { weeks: [earlier], periodic: [] } }).score)
+    await waitUntil(() => cardLabel().includes(`. ${trendText(expected)}.`))
+  })
+
+  it('row 7 after a config change: check-ins pulled from another phone refresh the review day\'s recalculation', async () => {
+    await seedReviewDay(12, { configVersion: 'v0' })
+    const { store } = await renderHome()
+    await statusLine()
+    const reviewDayHistory = checkInHistoryFor(reviewDay).join()
+    const recalculations = () => loads.filter((keys) => keys.join() === reviewDayHistory).length
+    await waitUntil(() => recalculations() === 1)
+
+    // The other phone answered the review day: many drinks that day.
+    const pulled = checkInRecord(reviewDay, { mood: 1, drinks: 12, goodGroups: [], limitAnswer: true })
+    store.records = [...store.records.filter((record) => record.day !== reviewDay), pulled].sort((a, b) => a.day.localeCompare(b.day))
+    await act(async () => pullListeners.forEach((listener) => listener()))
+    await waitUntil(() => recalculations() === 2)
+    const withPull = { ...sources, records: store.records }
+    expect(scoreForDay(reviewDay, withPull).score).not.toBe(reviewDayScore.score)
+    const expected = scoreForDay(today, withPull).score! - scoreForDay(reviewDay, withPull).score!
+    await waitUntil(() => cardLabel().includes(`. ${trendText(expected)}.`))
+  })
+
   it('row 4b: no row for the review day shows the waiting line, never an old trend', async () => {
     // The review day is on or before the Health import floor, so it is never rescored. An earlier row keeps the baseline
     // start on the onboarding day (day 12); with no rows at all the baseline week starts again (see the baseline tests).
@@ -256,6 +313,15 @@ describe('Home trend from the daily score rows', () => {
     expect(seen).toContain('baseline:1')
     expect(seen).not.toContain('trend')
     expect(screen.queryByTestId('home.score.seeWhy')).toBeNull()
+  })
+
+  it('a weekly review load that failed ends the wait: the trend shows, never a pending line left up', async () => {
+    // The backfill waits for the weekly answers, so it never runs here: an earlier row keeps the baseline start.
+    await repository.saveScoreSnapshot('2026-11-20', toScoreSnapshotInput(reviewDayScore), { updatedAt: 't', newId: () => 'seed-first' })
+    await seedReviewDay(todayScore.score! - 3)
+    await renderHome({ weekly: weeklyValue('error') })
+    expect(await statusLine()).toHaveTextContent('3 higher than last week')
+    expect(screen.queryByTestId('home.score.status.pending')).toBeNull()
   })
 
   it('waits for late weekly answers: pending, then the trend from the backfilled review day, never the waiting line between', async () => {

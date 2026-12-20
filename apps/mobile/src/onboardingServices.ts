@@ -345,6 +345,8 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       onSaved: () => sync.request('recordSaved'),
       // An erased day is never rescored (decision 53): past rows start after the Health import floor's day.
       readHealthImportFloor: () => sync.healthImportFloor(),
+      // Another phone's rows for past days are pulled before any is written here (RF-113 2).
+      hasFinishedFirstPull: () => sync.hasFinishedFirstPull(),
     }),
   })
 }

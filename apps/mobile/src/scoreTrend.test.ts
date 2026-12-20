@@ -99,6 +99,16 @@ describe('readWeeklyScore', () => {
     expect(recalculate).toHaveBeenCalledTimes(3)
   })
 
+  it('row 7: a new current config recalculates again under the same key (Hirao, #460 review)', async () => {
+    const recalculate = jest.fn(async (): Promise<ScoreResult> => result(61, sixPillars, 'v2'))
+    const entry: WeeklyRecalculationCache = { current: null }
+    const read = (configVersion: string) =>
+      readWeeklyScore(storeWith([row('2026-11-29', 64, 'v1')]), { day: '2026-11-29', configVersion, recalculate, cache: { key: 'k', entry } })
+    await read('v2')
+    await read('v3')
+    expect(recalculate).toHaveBeenCalledTimes(2)
+  })
+
   it('row 7: a cached recalculation with no number stays null without recalculating', async () => {
     const recalculate = jest.fn(async () => result(null, ['activity'], 'v2'))
     const entry: WeeklyRecalculationCache = { current: null }

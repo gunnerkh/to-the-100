@@ -15,7 +15,7 @@ The score card has three parts: the **ring** (number, or "X of 11" when there is
 
 Definitions:
 - **Areas measured:** pillars measured under scoring spec section 3 (0-11).
-- **Baseline day N:** day 1 is the local date the score **first showed a number** (usually the onboarding day). Day 8 is the first day a trend can show. If a user only reaches 6 areas on day 10 after onboarding, their baseline starts then.
+- **Baseline day N:** day 1 is the local date the score **first showed a number** (usually the onboarding day). Day 8 is the first day a trend can show. If a user only reaches 6 areas on day 10 after onboarding, their baseline starts then. In the app, baseline day 1 is the earliest stored daily score (a day is stored only when it has a number), and after "Delete my health information" the baseline week starts again.
 - **Trend:** the current score minus the last completed weekly score (snapshot at the end of the user's review day), as in scoring spec section 8.
 
 ## Decision table

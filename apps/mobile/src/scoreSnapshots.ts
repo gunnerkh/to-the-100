@@ -21,7 +21,10 @@ import { weeklyScoringSources, type WeeklyScoringData } from './weeklyReviewScor
 // - On each load, the days of the last 7 with no live row are backfilled, and yesterday is rewritten (Health that
 //   arrived late for it, Hirao's #420 review); never before the onboarding day, never on or before the Health import
 //   floor's day (an erased day is not rescored from what is left).
-// - An answer saved for a past day rewrites that day's row, but never a row from an older scoring config.
+// - An answer saved for a past day rewrites that day's row, but never a row from an older scoring config. So does a
+//   change to the weekly review answers (a review filed late for a finished week): the days that count them (RF-113 1).
+// - Past days wait for this phone's first full pull when signed in (RF-113 2), and are not written while Health is
+//   connected but returned nothing (RF-113 3).
 
 /** How far back the backfill goes (Hirao, Q3). */
 export const backfillDayCount = 7
@@ -139,6 +142,46 @@ export const daysToBackfill = (storedDays: ReadonlySet<string>, bounds: PastDayB
   return days
 }
 
+/**
+ * Health is connected but the import returned nothing: the read failed, or no steps and no sleep at all in 30 days
+ * (permission denied, or not yet granted). Past days scored now would be stored without steps and sleep, so they wait
+ * for a later load (RF-113 3).
+ */
+export const isHealthMissing = (mayReadHealth: boolean, health: HealthCoverageReport | null): boolean =>
+  mayReadHealth &&
+  (health === null || (health.days.every((entry) => entry.steps === null) && health.nights.every((night) => night.sessionCount === 0)))
+
+/** Each weekly review row and periodic answer by key: the first day it counts on, and its last save. */
+export type WeeklyAnswerSaves = ReadonlyMap<string, { from: string; savedAt: string }>
+
+/**
+ * A week's answers count from its review day (`weekStart` + 6, `weeklyScoringSources`), a periodic answer from the day
+ * it was answered.
+ */
+export const weeklyAnswerSaves = ({ weeks, periodic }: WeeklyScoringData): WeeklyAnswerSaves =>
+  new Map([
+    ...weeks.map((week) => [`week:${week.weekStart}`, { from: addDays(week.weekStart, 6), savedAt: week.updatedAt }] as const),
+    ...periodic.map((answer) => [`periodic:${answer.id}`, { from: answer.answeredOn, savedAt: answer.updatedAt }] as const),
+  ])
+
+/**
+ * The past days to score again after weekly review answers changed (saved, pulled or removed): from the first day a
+ * changed answer counts on to yesterday, at most `backfillDayCount` days back. The writer's bounds still apply.
+ */
+export const daysAfterWeeklyChanges = (before: WeeklyAnswerSaves, after: WeeklyAnswerSaves, today: string): string[] => {
+  const windowStart = addDays(today, -backfillDayCount)
+  const days = new Set<string>()
+  for (const key of new Set([...before.keys(), ...after.keys()])) {
+    const was = before.get(key)
+    const now = after.get(key)
+    if (was?.savedAt === now?.savedAt && was?.from === now?.from) continue
+    // The earliest day it counted on, before or after the change.
+    const from = [was?.from, now?.from].filter((day): day is string => day !== undefined).sort()[0]!
+    for (let day = from < windowStart ? windowStart : from; day < today; day = addDays(day, 1)) days.add(day)
+  }
+  return [...days].sort()
+}
+
 /** Past days to score again (answered, missed, yesterday), once each, oldest first, within the bounds. */
 export const pastDaysToRewrite = (days: Iterable<string>, bounds: PastDayBounds): string[] =>
   [...new Set(days)].filter((day) => isWritablePastDay(day, bounds)).sort()
@@ -153,7 +196,7 @@ export type ScoreSnapshotStore = {
   storedDays: (fromDay: string, toDay: string) => Promise<Set<string>>
   /** The earliest day with a live row, or null: Home's baseline day 1. */
   earliestDay: () => Promise<string | null>
-  /** Where past days may be written from (the Health import floor). */
+  /** Where past days may be written from (the Health import floor), or not yet (before the first full pull). */
   pastDaysFloor: () => Promise<PastDaysFloor>
 }
 
@@ -165,11 +208,17 @@ export type ScoreSnapshotStoreDependencies = {
   onSaved?: () => void
   /** The Health import floor (appSync's `healthImportFloor`). Left out: no erase has happened (tests, phone-only). */
   readHealthImportFloor?: () => Promise<HealthImportFloor>
+  /**
+   * Whether this phone has finished its first full pull (appSync's `hasFinishedFirstPull`). Until then another phone's
+   * rows for these days may not be here yet, and a past day written now would replace one scored from more data
+   * (RF-113 2). Left out: nothing to pull (tests, phone-only).
+   */
+  hasFinishedFirstPull?: () => Promise<boolean>
 }
 
 export const createScoreSnapshotStore = (
   repository: ScoreSnapshotRepository,
-  { now, newId, deviceId, onSaved, readHealthImportFloor }: ScoreSnapshotStoreDependencies,
+  { now, newId, deviceId, onSaved, readHealthImportFloor, hasFinishedFirstPull }: ScoreSnapshotStoreDependencies,
 ): ScoreSnapshotStore => ({
   save: async (day, result) => {
     const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
@@ -180,8 +229,9 @@ export const createScoreSnapshotStore = (
   storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
   earliestDay: () => repository.earliestSnapshotDay(),
   pastDaysFloor: async () => {
-    if (!readHealthImportFloor) return { canWrite: true, floorDay: null }
     try {
+      if (hasFinishedFirstPull && !(await hasFinishedFirstPull())) return { canWrite: false }
+      if (!readHealthImportFloor) return { canWrite: true, floorDay: null }
       return pastDaysFloorFor(await readHealthImportFloor())
     } catch {
       return { canWrite: false }

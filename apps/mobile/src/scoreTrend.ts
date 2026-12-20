@@ -37,8 +37,9 @@ export const lastReviewDayBefore = (today: string, reviewDay: ReviewDay): string
 }
 
 /**
- * The last in-memory recalculation of a row from another config (row 7), kept by the read's key plus the row's config
- * version (Hirao, #423 review 3): one recalculation per load and review day, not one per answer. A ref from the caller.
+ * The last in-memory recalculation of a row from another config (row 7), kept by the read's key plus the row's and the
+ * current config version (Hirao, #423 review 3): recalculated only when the key changes, not on every answer. The
+ * caller's key names what the review day is scored from (load, review day, past-day answer changes). A ref from the caller.
  */
 export type WeeklyRecalculationCache = { current: { key: string; weekly: WeeklyScore | null } | null }
 
@@ -49,7 +50,7 @@ export const measuredPillarIds = (result: ScoreResult): string[] => measuredPill
  * Reads the weekly score for `day`. No live row (no number that day, or erased): null, so Home shows the waiting line
  * (row 4b). A row from another scoring config is recalculated in memory under the current one (row 7, scoring spec 10),
  * so the config change never shows as a rise or fall; the row itself is kept as it is and nothing is stored. With a
- * `cache`, that recalculation runs once for its `key` and the row's config version.
+ * `cache`, that recalculation runs once for its `key` and the row's and current config versions.
  */
 export const readWeeklyScore = async (
   store: Pick<ScoreSnapshotStore, 'rowFor'>,
@@ -68,7 +69,7 @@ export const readWeeklyScore = async (
   const row = await store.rowFor(day)
   if (!row) return null
   if (row.configVersion === configVersion) return { day, score: row.score, fractions: row.pillarFractions }
-  const cacheKey = cache ? `${cache.key}|${row.configVersion}` : null
+  const cacheKey = cache ? `${cache.key}|${row.configVersion}|${configVersion}` : null
   if (cache && cache.entry.current?.key === cacheKey) return cache.entry.current.weekly
   const result = await recalculate(day)
   const weekly = result.score === null ? null : { day, score: result.score, fractions: toScoreSnapshotInput(result).pillarFractions }

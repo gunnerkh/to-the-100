@@ -417,6 +417,34 @@ describe('createAppSync', () => {
     expect(await sync.outbox.size()).toBe(0)
   })
 
+  it('RF-113 2: the first full pull is finished only after a complete pass with nothing held back, per account', async () => {
+    expect(await (await open({ backend: null })).hasFinishedFirstPull()).toBe(true)
+    expect(await (await open({ backend: { auth: fakeAuth(null), rpc: fakeRpc().rpc } })).hasFinishedFirstPull()).toBe(true)
+
+    // Signed in: held until a pass pulls everything. A pull that held a young row back (RF-111) does not count.
+    const heldBack = jest.fn(async (fn: string, args: Record<string, unknown>) =>
+      fn === 'sync_push'
+        ? { data: { accepted: [] }, error: null }
+        : { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false, held_back: args.p_table === 'score_snapshots' }, error: null },
+    ) as unknown as RpcCaller
+    const auth = fakeAuth('user-1')
+    const sync = await open({ backend: { auth, rpc: heldBack } })
+    expect(await sync.hasFinishedFirstPull()).toBe(false)
+    expect(await sync.syncNow()).toMatchObject({ status: 'complete', heldBack: ['score_snapshots'] })
+    expect(await sync.hasFinishedFirstPull()).toBe(false)
+
+    const later = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    expect(await later.syncNow()).toMatchObject({ status: 'complete', heldBack: [] })
+    expect(await later.hasFinishedFirstPull()).toBe(true)
+
+    // Another account signed in on user-1's database has pulled nothing here.
+    auth.setUser('user-2')
+    expect(await later.hasFinishedFirstPull()).toBe(false)
+    // Signed out, the bound owner's flag still counts.
+    auth.setUser(null)
+    expect(await later.hasFinishedFirstPull()).toBe(true)
+  })
+
   it('unparks parked changes once after an app update', async () => {
     const outbox = createSyncOutboxRepository(db)
     await outbox.enqueue('checkins', { id: 'a', updatedAt: now().toISOString(), deleted: false, deviceId: null }, 'update')
