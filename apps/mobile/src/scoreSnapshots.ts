@@ -285,33 +285,47 @@ export const createScoreSnapshotStore = (
     onFirstPullFinished,
     healthEmptyLoads = memoryHealthEmptyLoads(),
   }: ScoreSnapshotStoreDependencies,
-): ScoreSnapshotStore => ({
-  save: async (day, result) => {
-    const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
-    if (outcome === 'stored' || outcome === 'updated') onSaved?.()
-    return outcome
-  },
-  rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
-  storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
-  earliestDay: () => repository.earliestSnapshotDay(),
-  eraseFloorDay: async () => {
-    const since = readStoredHealthImportSince ? await readStoredHealthImportSince() : null
-    return since === null ? null : toLocalDateKey(new Date(since))
-  },
-  hasFinishedFirstPull: async () => (hasFinishedFirstPull ? hasFinishedFirstPull() : true),
-  onFirstPullFinished: (listener) => onFirstPullFinished?.(listener) ?? (() => undefined),
-  pastDaysFloor: async () => {
-    try {
-      if (hasFinishedFirstPull && !(await hasFinishedFirstPull())) return { canWrite: false }
-      if (!readHealthImportFloor) return { canWrite: true, floorDay: null }
-      return pastDaysFloorFor(await readHealthImportFloor())
-    } catch {
-      return { canWrite: false }
-    }
-  },
-  noteHealthEmptyLoad: async (day) => isHealthWaitOver(await healthEmptyLoads.record(day)),
-  clearHealthEmptyLoads: () => healthEmptyLoads.clear(),
-})
+): ScoreSnapshotStore => {
+  // Set when Health returned data, until the stored count is cleared: a clear that failed is tried again before the
+  // next empty load is counted, so that load starts from 1, never from the old count (Hirao's #466 review, note 3).
+  let isClearPending = false
+  return {
+    save: async (day, result) => {
+      const outcome = await repository.saveScoreSnapshot(day, toScoreSnapshotInput(result), { updatedAt: now().toISOString(), newId, deviceId })
+      if (outcome === 'stored' || outcome === 'updated') onSaved?.()
+      return outcome
+    },
+    rowFor: async (day) => (await repository.listScoreSnapshots(day, day))[0] ?? null,
+    storedDays: async (fromDay, toDay) => new Set((await repository.listScoreSnapshots(fromDay, toDay)).map((row) => row.day)),
+    earliestDay: () => repository.earliestSnapshotDay(),
+    eraseFloorDay: async () => {
+      const since = readStoredHealthImportSince ? await readStoredHealthImportSince() : null
+      return since === null ? null : toLocalDateKey(new Date(since))
+    },
+    hasFinishedFirstPull: async () => (hasFinishedFirstPull ? hasFinishedFirstPull() : true),
+    onFirstPullFinished: (listener) => onFirstPullFinished?.(listener) ?? (() => undefined),
+    pastDaysFloor: async () => {
+      try {
+        if (hasFinishedFirstPull && !(await hasFinishedFirstPull())) return { canWrite: false }
+        if (!readHealthImportFloor) return { canWrite: true, floorDay: null }
+        return pastDaysFloorFor(await readHealthImportFloor())
+      } catch {
+        return { canWrite: false }
+      }
+    },
+    noteHealthEmptyLoad: async (day) => {
+      // If this clear fails too, nothing is counted and the error reaches the writer, which keeps the past days waiting.
+      if (isClearPending) await healthEmptyLoads.clear()
+      isClearPending = false
+      return isHealthWaitOver(await healthEmptyLoads.record(day))
+    },
+    clearHealthEmptyLoads: async () => {
+      isClearPending = true
+      await healthEmptyLoads.clear()
+      isClearPending = false
+    },
+  }
+}
 
 /**
  * Writes past days: each is scored with `scoreForDay` and saved, except a day whose row is from another scoring config
