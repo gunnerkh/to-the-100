@@ -89,10 +89,10 @@ describe('nightLine', () => {
 
   it('shows asleep time, falling back to in-bed time for phone-only schedules', () => {
     expect(nightLine(t, { date: '2026-11-30', sessionCount: 1, asleepMinutes: 425, inBedMinutes: 480, sourceIds: [] })).toBe(
-      '2026-11-30: 7 h 5 min asleep',
+      '2026-11-30: 7\u00A0h 5\u00A0min asleep',
     )
     expect(nightLine(t, { date: '2026-11-30', sessionCount: 1, asleepMinutes: 0, inBedMinutes: 480, sourceIds: [] })).toBe(
-      '2026-11-30: 8 h 0 min in bed',
+      '2026-11-30: 8\u00A0h 0\u00A0min in bed',
     )
     expect(nightLine(t, { date: '2026-11-30', sessionCount: 0, asleepMinutes: 0, inBedMinutes: 0, sourceIds: [] })).toBe(
       '2026-11-30: no sleep recorded',

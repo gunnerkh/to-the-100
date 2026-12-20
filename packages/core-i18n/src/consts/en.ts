@@ -270,8 +270,8 @@ export const en = {
     },
     drink: {
       times: "{kind} × {count}",
-      size: "{ml} ml",
-      sizeEach: "{ml} ml each",
+      size: "{ml}\u00A0ml",
+      sizeEach: "{ml}\u00A0ml each",
       line: "{size} · about {count, plural, one {# drink} other {# drinks}}",
     },
     drinkKind: {
@@ -436,7 +436,7 @@ export const en = {
       finish: 'Finish your weekly review',
     },
     sleepLabel: 'Sleep',
-    sleepValue: '{hours} h {minutes} min',
+    sleepValue: '{hours}\u00A0h {minutes}\u00A0min',
     sleepConfirm: 'Confirm in check-in',
     stepsLabel: 'Steps',
     // Both numbers are already formatted for the language ("6,240 / 8,000")
@@ -526,9 +526,9 @@ export const en = {
       notWorking: 'Not working right now',
     },
     value: {
-      days: '{count, plural, one {# day} other {# days}}',
-      hours: '{count, plural, one {# hour} other {# hours}}',
-      cigarettes: '{count, plural, one {# cigarette} other {# cigarettes}}',
+      days: '{count, plural, one {#\u00A0day} other {#\u00A0days}}',
+      hours: '{count, plural, one {#\u00A0hour} other {#\u00A0hours}}',
+      cigarettes: '{count, plural, one {#\u00A0cigarette} other {#\u00A0cigarettes}}',
     },
     sameAsLastWeek: 'Same as last week · {value}',
     typeValueHint: 'Type a number',
@@ -972,7 +972,7 @@ export const en = {
       "It's a habits score, not a medical test. It doesn't diagnose anything or predict how long you'll live. Talk to your doctor if you have questions about your health.",
     addsUpTitle: 'How it adds up',
     addsUpLine: 'Points for each area, out of 100:',
-    groupPoints: '{group} · {points} points',
+    groupPoints: '{group} · {points}\u00A0points',
     extras: 'Extras, like water or sunscreen, earn ticks only. They never add or take away points.',
     missingTitle: "Areas you haven't added",
     measured: "Areas you haven't added don't lower your score. It's based only on the areas you've added.",
@@ -1007,7 +1007,7 @@ export const en = {
     methodLink: 'Full method and sources',
     version: 'Method version {version}',
     footer: 'A habits score, not a medical test.',
-    areaRow: 'Up to {weight} points · Research: {level}',
+    areaRow: 'Up to {weight}\u00A0points · Research: {level}',
     areaRowA11y: '{area}. Up to {weight} points. Research: {level}.',
     fitnessComingSoon: 'Functional test (2 points): coming soon',
     // K5 condition, Halimat's final copy with Dr. Fatima's wording (1 Dec 2026); decision 54 change approved by
@@ -1299,9 +1299,9 @@ export const en = {
       sexNotSay: 'Prefer not to say',
       sexNotSayHint: "We'll use averages to set your targets.",
       height: 'Height',
-      heightValue: '{value} cm',
+      heightValue: '{value}\u00A0cm',
       weight: 'Weight',
-      weightValue: '{value} kg',
+      weightValue: '{value}\u00A0kg',
       wheelchair: 'Do you use a wheelchair?',
       hideWeight: 'Hide my weight numbers',
     },
@@ -1477,8 +1477,8 @@ export const en = {
       nothing: '{date}: nothing recorded',
     },
     night: {
-      asleep: '{date}: {hours} h {minutes} min asleep',
-      inBed: '{date}: {hours} h {minutes} min in bed',
+      asleep: '{date}: {hours}\u00A0h {minutes}\u00A0min asleep',
+      inBed: '{date}: {hours}\u00A0h {minutes}\u00A0min in bed',
       nothing: '{date}: no sleep recorded',
     },
     sources: {

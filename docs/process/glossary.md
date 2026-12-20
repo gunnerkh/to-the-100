@@ -61,9 +61,13 @@ Rule since 14 Dec 2026 (Seima, from Halimat's interim note of the same day). It 
 - Sulaman: the `{steps}` placeholder for the step idea label, and the content test that checks AZ and JA numbers.
 - Device check (Malik or Sulaman): focus detail for the step idea in Azerbaijani on one Android phone and the iPhone; the title and the "how" line both show "7.000".
 
-### No-break space after a number (AZ, 200% text)
+### No-break space after a number (AZ, EN, JA cm/kg; 200% text)
 
 Rule since 20 Dec 2026 (Seima, from the 200% text review, RF-23; first applied to G08 in #441). **In visible AZ text, put a no-break space between a number and the short word after it** (bal, xal, gün, saat, dəq, sm, kq, ml, addım, siqaret), **and before a trailing "az" or "çox"**, so the word is never left alone on a line: "Keçən həftədən {count}\u00A0bal\u00A0az", "{value}\u00A0sm", "{hours}\u00A0saat {minutes}\u00A0dəq", "7 gündən {count}\u00A0gün {steps}\u00A0addımdan\u00A0çox". Write it as the `\u00A0` escape in `az.ts`. Keep a plain space where the line may break (between "saat" and "{minutes}", before "{steps}"). Screen reader strings (`*A11y` keys) keep plain spaces. Wording never changes for this; it is layout only. `packages/core-i18n/src/i18n.test.ts` checks every key that has it.
+
+The AZ word list also covers gün, gecə, həftə, içki and dəqiqə (Seima's #446 review list, 20 Dec): the area status lines ("{steps}\u00A0addım", "{hours}\u00A0saat", "{avg}\u00A0gün", "#\u00A0gün qeyd olunub"), "#\u00A0içki", "#\u00A0dəqiqə" and the area progress ("{have}/{need}\u00A0gün"). Left as they are: `pillar.detail.weight`, the tobacco "# il əvvəl" line, and numbers written into the text ("1 dəqiqə", "30 gün", "7-9 saat").
+
+**English** follows the same rule (20 Dec) for a number and its short unit in visible text: cm, kg, h, min, points, ml, day(s), hour(s), cigarette(s). Examples: "{value}\u00A0cm", "{value}\u00A0kg", "{hours}\u00A0h {minutes}\u00A0min" (plain space between the two parts), "{points}\u00A0points", "Up to {weight}\u00A0points", "{ml}\u00A0ml each", "#\u00A0days". **Japanese** writes most units with no space ("{points}点"); only "{value}\u00A0cm" and "{value}\u00A0kg" had a space, and they take the no-break space too. Screen reader strings keep plain spaces in every language. Maestro flows that assert such text match the no-break space with `.` (for example `'500.ml'`), not `\s`: Maestro's Java regex `\s` does not match U+00A0.
 
 ---
 

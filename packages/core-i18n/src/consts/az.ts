@@ -267,14 +267,14 @@ export const az: TranslationResource = {
       removed: "Silindi: {name}",
       undo: "Geri qaytarın",
       undoA11yLabel: "Geri qaytarın: {name}",
-      minutes: "{count, plural, other {# dəqiqə}}",
+      minutes: "{count, plural, other {#\u00A0dəqiqə}}",
       minutesUnknown: "Müddət deyilməyib",
     },
     drink: {
       times: "{kind} × {count}",
       size: "{ml}\u00A0ml",
       sizeEach: "hər biri {ml}\u00A0ml",
-      line: "{size} · təxminən {count, plural, other {# içki}}",
+      line: "{size} · təxminən {count, plural, other {#\u00A0içki}}",
     },
     drinkKind: {
       water: "Su",
@@ -333,7 +333,7 @@ export const az: TranslationResource = {
       strength: "Spirt dərəcəsi",
       strengthNotSure: "Əmin deyiləm",
       howMany: "Neçə",
-      total: "Təxminən {count, plural, other {# içki}}",
+      total: "Təxminən {count, plural, other {#\u00A0içki}}",
       activity: "Hərəkət",
       minutes: "Dəqiqə",
       who: "Kiminlə",
@@ -485,7 +485,7 @@ export const az: TranslationResource = {
     loadError: 'Həftəlik icmal hazırda açılmır. Yenidən cəhd edin.',
     saveError: 'Son cavabınız yadda saxlanılmadı. Yenidən cəhd edin.',
     step: {
-      time: 'Təxminən {minutes, plural, one {# dəqiqə} other {# dəqiqə}}',
+      time: 'Təxminən {minutes, plural, one {#\u00A0dəqiqə} other {#\u00A0dəqiqə}}',
       questions: 'Bu həftənin sualları · {current}/{total}',
       monthly: 'Aylıq suallar · {current}/{total}',
       quarterly: 'Hər 3 aydan bir · {current}/{total}',
@@ -741,7 +741,7 @@ export const az: TranslationResource = {
       addHelper: 'Əlavə etmədiyiniz sahələr balınızı aşağı salmır.',
       levelBuilding: 'Formalaşır · {progress}',
       progress:
-        '{unit, select, days {{have}/{need} gün} nights {{have}/{need} gecə} taps {{have}/{need} əhval qeydi} weeks {{have}/{need} həftə} other {{have}/{need}}}',
+        '{unit, select, days {{have}/{need}\u00A0gün} nights {{have}/{need}\u00A0gecə} taps {{have}/{need} əhval qeydi} weeks {{have}/{need}\u00A0həftə} other {{have}/{need}}}',
       buildingLine: 'Hələlik {progress}. Bu say {unit, select, other {{need}}} olanda, {area} sahəsi balınıza qoşulacaq.',
       buildingDoneToday: 'Bu gün başqa heç nə lazım deyil.',
       buildingAuto: 'Məlumatlar telefonunuzdan və ya ağıllı saatınızdan özü gəlir.',
@@ -797,15 +797,15 @@ export const az: TranslationResource = {
       add: 'Addımlar telefonunuzdan və ya ağıllı saatınızdan gəlir. Hələ heç bir məlumat gəlməyib.',
       data: 'Addımlar, son 7 gün',
       why: 'Gün ərzində daha çox hərəkət etmək, o cümlədən gəzmək, uzun və sağlam həyatla əlaqəlidir. Ən böyük fərq ilk bir neçə min addımdadır, sonra artım yavaşlayır, ona görə həddindən artıq çox addım lazım deyil.',
-      steps: { name: 'Addımlar', status: 'Gündə orta hesabla {steps} addım' },
+      steps: { name: 'Addımlar', status: 'Gündə orta hesabla {steps}\u00A0addım' },
       pushes: { name: 'Təkərli kreslo itələmələri', status: 'Gündə orta hesabla {pushes} itələmə' },
       activeMinutes: {
         name: 'Aktiv dəqiqələr',
         help: 'Cəld yerişdən başlayaraq. Daha ağır məşq iki qat sayılır.',
         status: 'Son 7 gündə {minutes, plural, other {# aktiv dəqiqə}}',
       },
-      sitting: { name: 'İşdən kənar oturma vaxtı', status: 'Gündə təxminən {hours} saat' },
-      tv: { name: 'Televizor və videolar', status: 'Gündə təxminən {hours} saat' },
+      sitting: { name: 'İşdən kənar oturma vaxtı', status: 'Gündə təxminən {hours}\u00A0saat' },
+      tv: { name: 'Televizor və videolar', status: 'Gündə təxminən {hours}\u00A0saat' },
     },
     food: {
       add: 'Bugünkü gündəlik qeyddə yemək sualına cavab verin.',
@@ -815,18 +815,18 @@ export const az: TranslationResource = {
       goodGroups: {
         name: 'Faydalı qida qrupları',
         help: 'Tərəvəz, meyvə, tam taxıl, paxlalılar, qoz-fındıq və tum, balıq, zeytun və ya bitki yağı',
-        status: 'Gündə orta hesabla {avg} qrup, {days, plural, other {# gün}} qeyd olunub',
+        status: 'Gündə orta hesabla {avg} qrup, {days, plural, other {#\u00A0gün}} qeyd olunub',
       },
       limitFoods: {
         name: 'Azaltmağa dəyər qidalar',
         help: 'Kolbasa və sosiska, şirin içkilər, qızartma və fast-fud, şirniyyat və şirin xəmir, çox duzlu yeməklər',
-        status: 'Gündə orta hesabla {avg} növ, {days, plural, other {# gün}} qeyd olunub',
+        status: 'Gündə orta hesabla {avg} növ, {days, plural, other {#\u00A0gün}} qeyd olunub',
       },
     },
     alcohol: {
       add: 'Bugünkü gündəlik qeyddə spirtli içkilər sualına cavab verin.',
       data: 'Spirtli içkilər, son 7 gün',
-      dataRow: '{count, plural, other {# içki}}',
+      dataRow: '{count, plural, other {#\u00A0içki}}',
       why: 'Daha az spirtli içki uzun və sağlam həyatla əlaqəlidir. Heç içməmək bütün xalları verir.',
       pattern: {
         name: 'Son 7 gündə spirtli içkilər',
@@ -860,7 +860,7 @@ export const az: TranslationResource = {
       practice: {
         name: 'Seçdiyiniz məşğələ',
         help: 'Sakit dəqiqələr, yoqa, açıq havada vaxt və ya seçdiyiniz başqa məşğələ',
-        status: 'Son 4 həftədə həftədə orta hesabla {days} gün',
+        status: 'Son 4 həftədə həftədə orta hesabla {days}\u00A0gün',
       },
     },
     fitness: {
@@ -871,12 +871,12 @@ export const az: TranslationResource = {
         help: 'Bəzi ağıllı saatlar bunu ölçür (VO2 max)',
         gap: 'Bunu ölçən ağıllı saat lazımdır. Belə saatınız olmasa da, balınız aşağı düşmür.',
       },
-      strength: { name: 'Güc məşqi olan günlər', status: 'Son 4 həftədə həftədə orta hesabla {avg} gün' },
+      strength: { name: 'Güc məşqi olan günlər', status: 'Son 4 həftədə həftədə orta hesabla {avg}\u00A0gün' },
     },
     familyFriends: {
       add: 'Arxalana biləcəyiniz insanlar barədə bir suala cavab verin.',
       why: 'Əziz bildiyiniz insanlarla müntəzəm ünsiyyət uzun və sağlam həyatla əlaqəlidir.',
-      socialDays: { name: 'Səmimi söhbət olan günlər', status: 'Son 4 həftədə həftədə orta hesabla {avg} gün' },
+      socialDays: { name: 'Səmimi söhbət olan günlər', status: 'Son 4 həftədə həftədə orta hesabla {avg}\u00A0gün' },
       closePeople: { name: 'Arxalana biləcəyiniz insanlar', status: 'Cavabınız: {band}' },
       groups: { name: 'Müntəzəm toplaşan qrup', status: 'Cavabınız: {answer}' },
     },

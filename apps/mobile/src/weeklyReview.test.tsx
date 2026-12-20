@@ -350,7 +350,7 @@ describe('weekly review flow', () => {
     )
     expect(await screen.findByTestId('weeklyReview.social')).toBeTruthy()
     expect(screen.getByTestId('weeklyReview.edit.hint')).toHaveTextContent('You can change these until Sunday.')
-    expect(screen.getByTestId('weeklyReview.social.days.value').props.accessibilityValue).toEqual({ text: '2 days' })
+    expect(screen.getByTestId('weeklyReview.social.days.value').props.accessibilityValue).toEqual({ text: '2\u00A0days' })
     await fireEvent.press(screen.getByTestId('weeklyReview.skip'))
     await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
     await fireEvent.press(await screen.findByTestId('weeklyReview.skip'))
