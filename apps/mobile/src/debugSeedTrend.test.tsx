@@ -350,16 +350,20 @@ describe('Home trend seed scenarios', () => {
     })
 
     it('trendWaiting after trendDownAreas on the same install: the seed stops with its error, never a trend line', async () => {
+      // Restored even when an expectation fails, so a failure here never hides later warnings.
       const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
-      const harness = await seed('trendWaiting', { before: 'trendDownAreas' })
-      await waitFor(() => expect(harness.onBeforeFinished).toHaveBeenCalledTimes(1))
-      expect(await statusLine()).toHaveTextContent('6 lower than last week')
+      try {
+        const harness = await seed('trendWaiting', { before: 'trendDownAreas' })
+        await waitFor(() => expect(harness.onBeforeFinished).toHaveBeenCalledTimes(1))
+        expect(await statusLine()).toHaveTextContent('6 lower than last week')
 
-      await act(async () => harness.seedNext())
-      expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
-      expect(harness.onFinished).not.toHaveBeenCalled()
-      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/trendWaiting failed: .*already has a score row.*fresh install/))
-      warn.mockRestore()
+        await act(async () => harness.seedNext())
+        expect(await screen.findByTestId('debug.seed.state.error')).toBeTruthy()
+        expect(harness.onFinished).not.toHaveBeenCalled()
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/trendWaiting failed: .*already has a score row.*fresh install/))
+      } finally {
+        warn.mockRestore()
+      }
     })
 
     it('trendOldConfig: "Same as last week" from the review day recalculated in memory; the old row is kept as it is', async () => {
@@ -374,7 +378,6 @@ describe('Home trend seed scenarios', () => {
         { score: current >= 50 ? current - 30 : current + 30, configVersion: seedOldConfigVersion },
       ])
     })
-
   })
 
   // Malik, 19 Dec: today's score was worked out with no tobacco row, while Home scored the stored row.
