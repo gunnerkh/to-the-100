@@ -7,7 +7,7 @@ import { CheckInSheet, HomeScreen, WeeklyReviewScreen } from './components'
 import { FocusScreen, type FocusPicker, type FocusPickerInput } from './components/WeeklyReviewScreen/FocusStep'
 import { QuitPlanContext, type QuitPlanContextValue } from './hooks'
 import { createMemoryFocusDaysStore, type FocusDaysStore } from './focusDaysStore'
-import { emptyBaseline, emptyTobacco } from './onboardingAnswers'
+import { emptyBaseline, emptyTobacco, type OnboardingAnswers, type ProfileAnswers } from './onboardingAnswers'
 import { reviewSunday, setUpWeeklyReview, type WeeklyReviewSetup } from './weeklyReviewTestHarness'
 
 // React Native's Jest setup reports a font scale of 2; most tests here check the default text size.
@@ -24,13 +24,17 @@ const weekStart = '2026-11-23'
 
 // Tobacco, alcohol, body and family from onboarding (4 areas), like Home's tests. Typical day already known, so a
 // normal week is: step 1, social, strength, sitting and TV, fill in other days (no check-ins yet), focus.
+// Kept as its own typed values (not only inside WeeklyReviewSetup, where onboarding is optional and partial) so tests
+// can spread a full profile and change one field.
+const knownProfile: ProfileAnswers = { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false }
+const knownOnboarding = {
+  tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
+  alcohol: 'noOrRarely',
+  profile: knownProfile,
+  baseline: { ...emptyBaseline, closePeople: '3-5' },
+} satisfies Partial<OnboardingAnswers>
 const known: WeeklyReviewSetup = {
-  onboarding: {
-    tobacco: { ...emptyTobacco, status: 'never', smokeAtHome: false },
-    alcohol: 'noOrRarely',
-    profile: { birthYear: 1965, sex: 'male', heightCm: 175, weightKg: 75, wheelchair: false, hideWeight: false },
-    baseline: { ...emptyBaseline, closePeople: '3-5' },
-  },
+  onboarding: knownOnboarding,
   seed: async (db) => {
     await db.run("INSERT INTO weekly_review_state (key, value, updated_at) VALUES ('typicalDay', 'mostlySitting', 't')")
   },
@@ -657,7 +661,7 @@ describe('score and storage', () => {
   describe('a Body focus this week', () => {
     const withBodyFocus = (weightKg: number | null, heightCm: number | null = 175): WeeklyReviewSetup => ({
       ...known,
-      onboarding: { ...known.onboarding, profile: { ...known.onboarding.profile, heightCm, weightKg } },
+      onboarding: { ...knownOnboarding, profile: { ...knownProfile, heightCm, weightKg } },
       seed: async (db) => {
         await known.seed?.(db)
         await db.run("INSERT INTO focus (id, week_start, pillar, action, updated_at) VALUES ('f', '2026-11-23', 'body', 'body.eatSlowly', 't')")

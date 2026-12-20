@@ -6,6 +6,7 @@
     "e2e": "pnpm --filter @tothe100/e2e e2e",
     "e2e:check": "pnpm --filter @tothe100/e2e e2e:check",
     "lint": "turbo run lint",
+    "same-basename:check": "bash scripts/same-basename.sh",
     "test": "turbo run test",
     "todo-owners:check": "bash scripts/todo-owners.sh --check",
     "typecheck": "turbo run typecheck"
