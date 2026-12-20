@@ -851,9 +851,15 @@ export const createAppSync = async (dependencies: AppSyncDependencies): Promise<
     if (withHealth && result.status === 'complete') {
       // RF-113 2: a pull that held rows back has not seen the whole account yet (RF-111).
       const owner = await state.get(syncedUserKey)
-      if (owner !== null && result.heldBack.length === 0 && (await state.get(firstFullPullKey)) !== owner) {
-        await state.set(firstFullPullKey, owner)
-        firstPullListeners.forEach((listener) => listener())
+      if (owner !== null && (await state.get(firstFullPullKey)) !== owner) {
+        if (result.heldBack.length === 0) {
+          await state.set(firstFullPullKey, owner)
+          firstPullListeners.forEach((listener) => listener())
+        } else {
+          // RF-113 13: `held_back` includes this phone's own recent pushes, so a fresh install can hold back on every
+          // pass; one more pass after the settle window finishes the first pull, not the next foreground (Hirao, #462).
+          scheduler.request('settleHeld')
+        }
       }
       await settleOnboardingCopies(result.heldBack)
     }

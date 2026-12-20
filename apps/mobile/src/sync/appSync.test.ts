@@ -454,6 +454,31 @@ describe('createAppSync', () => {
     expect(await later.hasFinishedFirstPull()).toBe(true)
   })
 
+  it('RF-113 13: a first pull that held rows back asks for one more pass after the settle window; a later held pass does not', async () => {
+    const heldBack = jest.fn(async (fn: string, args: Record<string, unknown>) =>
+      fn === 'sync_push'
+        ? { data: { accepted: [] }, error: null }
+        : { data: { records: [], next_cursor: args.p_cursor ?? null, has_more: false, held_back: args.p_table === 'score_snapshots' }, error: null },
+    ) as unknown as RpcCaller
+    const auth = fakeAuth('user-1')
+
+    // A fresh install whose passes hold back its own recent pushes: the first pull is not finished, so settleHeld.
+    const fresh = await open({ backend: { auth, rpc: heldBack } })
+    const freshRequest = jest.spyOn(fresh.scheduler, 'request')
+    expect(await fresh.syncNow()).toMatchObject({ status: 'complete', heldBack: ['score_snapshots'] })
+    expect(freshRequest).toHaveBeenCalledWith('settleHeld')
+
+    // Once the first pull has finished, a pass that holds rows back asks for nothing more.
+    const full = await open({ backend: { auth, rpc: fakeRpc().rpc } })
+    expect(await full.syncNow()).toMatchObject({ status: 'complete', heldBack: [] })
+    const done = await open({ backend: { auth, rpc: heldBack } })
+    const doneRequest = jest.spyOn(done.scheduler, 'request')
+    expect(await done.syncNow()).toMatchObject({ status: 'complete', heldBack: ['score_snapshots'] })
+    expect(await done.hasFinishedFirstPull()).toBe(true)
+    expect(doneRequest).not.toHaveBeenCalledWith('settleHeld')
+    ;[fresh, full, done].forEach((sync) => sync.scheduler.stop())
+  })
+
   it('unparks parked changes once after an app update', async () => {
     const outbox = createSyncOutboxRepository(db)
     await outbox.enqueue('checkins', { id: 'a', updatedAt: now().toISOString(), deleted: false, deviceId: null }, 'update')
