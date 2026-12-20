@@ -114,5 +114,5 @@ env:
 - assertNotVisible:
     id: home.score.state.off
 - assertNotVisible:
-    text: '.*\d+ h \d+ min.*'
+    text: '.*\d+.h \d+.min.*'
 - takeScreenshot: privacy-delete-health-off-05-home-on-${LANGUAGE}

@@ -156,7 +156,7 @@ env:
 - assertNotVisible:
     text: '.*\b\d+ of 8 points\b.*'
 - assertNotVisible:
-    text: '.*\d+ h \d+ min.*'
+    text: '.*\d+.h \d+.min.*'
 - takeScreenshot: area-health-off-03-sleep-off-${LANGUAGE}
 - tapOn:
     id: area.back
