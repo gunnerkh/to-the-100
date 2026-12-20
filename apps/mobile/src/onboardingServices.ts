@@ -14,6 +14,7 @@ import { backendConfigWarning } from './backendConfigWarning'
 import { createHealthAdapter } from '@tothe100/platform-health'
 import { cancelAllReminders } from '@tothe100/platform-notifications'
 import {
+  clearHealthEmptyLoads,
   createOnboardingRepository,
   createSyncStateRepository,
   createWeeklyReviewStateRepository,
@@ -22,6 +23,7 @@ import {
   openEncryptedDatabase,
   readHealthEraseCount,
   readLastAppOpenDay,
+  recordHealthEmptyLoad,
   storeLastAppOpenDay,
   type SqlDatabase,
 } from '@tothe100/platform-storage'
@@ -37,7 +39,7 @@ import { getLocales } from 'expo-localization'
 import { getNetworkStateAsync } from 'expo-network'
 import { Linking } from 'react-native'
 import { createCheckInStore, type CheckInStore } from './checkInStore'
-import { createScoreSnapshotStore } from './scoreSnapshots'
+import { createHealthEmptyLoadCount, createScoreSnapshotStore } from './scoreSnapshots'
 import {
   checkDeletionReceiptOnStart,
   createAppDeletionReceiptCrypto,
@@ -328,6 +330,13 @@ export const isSignedIn = async (): Promise<boolean> => ((await appBackend()?.au
 /** A build with a backend can sign in (RF-29); the phone-only build has nothing to sign in to. */
 export const canSignIn = (): boolean => appBackend() !== null
 
+// The empty-Health load count, counted across restarts (`sync_state`, platform-storage healthEmptyLoads.ts). Built once:
+// it remembers a clear that failed after Health data until the next count (#466, Hirao's note 3).
+const appHealthEmptyLoads = createHealthEmptyLoadCount({
+  record: async (day) => recordHealthEmptyLoad(await openAppDatabase(), day),
+  clear: async () => clearHealthEmptyLoads(await openAppDatabase()),
+})
+
 export const openAppCheckInStore = async (): Promise<CheckInStore> => {
   const sync = await openAppSync()
   return createCheckInStore(sync.checkIns, {
@@ -351,6 +360,9 @@ export const openAppCheckInStore = async (): Promise<CheckInStore> => {
       readStoredHealthImportSince: () => sync.storedHealthImportSince(),
       // Home's baseline start waits for the first pull, then is read again (RF-113 14).
       onFirstPullFinished: sync.onFirstPullFinished,
+      // Past days wait while Health is connected but empty, at most 3 loads over 2 days (RF-113 12): one count for the
+      // app, since a new store is opened on each load (#466).
+      healthEmptyLoads: appHealthEmptyLoads,
     }),
   })
 }

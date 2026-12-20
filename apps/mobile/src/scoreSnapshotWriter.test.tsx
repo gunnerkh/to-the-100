@@ -3,7 +3,16 @@ import { eraseHealthData } from '@tothe100/platform-storage'
 import type { HealthImportFloor } from '@tothe100/platform-sync'
 import { isDeepStrictEqual } from 'node:util'
 import { useState, type ReactNode } from 'react'
-import { createScoreSnapshotRepository, createSyncOutboxRepository, type CheckInRecord, type ScoreSnapshotRepository, type SqlDatabase } from '@tothe100/platform-storage'
+import {
+  clearHealthEmptyLoads,
+  createScoreSnapshotRepository,
+  createSyncOutboxRepository,
+  readHealthEmptyLoads,
+  recordHealthEmptyLoad,
+  type CheckInRecord,
+  type ScoreSnapshotRepository,
+  type SqlDatabase,
+} from '@tothe100/platform-storage'
 import { Text } from 'react-native'
 import { addDays } from './checkInAnswers'
 import { checkInRecord, setUpCheckIn, type CheckInSetup } from './checkInTestHarness'
@@ -13,7 +22,15 @@ import type { WeeklyReviewContextValue } from './hooks/useWeeklyReview'
 import type { WeeklyScoringData } from './weeklyReviewScore'
 import { emptyAnswers, emptyBaseline, emptyProfile, emptyTobacco, type OnboardingAnswers } from './onboardingAnswers'
 import { createFakeHealthAdapter } from './onboardingTestHarness'
-import { createScoreSnapshotStore, scoreForDay, toScoreSnapshotInput, type DayScoringSources } from './scoreSnapshots'
+import type { HealthAdapter } from '@tothe100/platform-health'
+import {
+  createHealthEmptyLoadCount,
+  createScoreSnapshotStore,
+  scoreForDay,
+  toScoreSnapshotInput,
+  type DayScoringSources,
+  type HealthEmptyLoadCount,
+} from './scoreSnapshots'
 import { openTestDatabase } from './sync/testDatabase'
 
 // RF-23 PR C: the check-in saves the daily score after each recalculation and backfills missed days (plan section 3).
@@ -55,6 +72,9 @@ let failingSaves = new Map<string, number>()
 let eraseListeners = new Set<() => void>()
 // This phone's first full pull (appSync's `hasFinishedFirstPull`), changed by a test.
 let pulled = true
+// The app's empty-Health load count, built once as in onboardingServices.ts; its clear fails this many more times.
+let healthCount: HealthEmptyLoadCount
+let clearFailures = 0
 
 // The weekly review context, set by a test (null: no review provider, as in the other tests).
 let setWeekly: ((value: WeeklyReviewContextValue | null) => void) | null = null
@@ -74,6 +94,8 @@ const mount = async (setup: CheckInSetup = {}, { weekly = null }: { weekly?: Wee
     deviceId: 'phone-a',
     readHealthImportFloor: async () => floor,
     hasFinishedFirstPull: async () => pulled,
+    // On the phone database, so a remount keeps the count (RF-113 12); one count shared by every load's store (#466).
+    healthEmptyLoads: healthCount,
   })
   harness.store.scoreSnapshots = {
     ...base,
@@ -137,7 +159,18 @@ beforeEach(async () => {
   eraseListeners = new Set()
   pulled = true
   setWeekly = null
+  clearFailures = 0
   db = await openTestDatabase()
+  healthCount = createHealthEmptyLoadCount({
+    record: (day) => recordHealthEmptyLoad(db, day),
+    clear: async () => {
+      if (clearFailures > 0) {
+        clearFailures -= 1
+        throw new Error('disk full')
+      }
+      await clearHealthEmptyLoads(db)
+    },
+  })
   repository = createScoreSnapshotRepository(db)
 })
 
@@ -372,6 +405,103 @@ describe('the score writer in the check-in', () => {
     await mount({ ...connected, services: { healthAdapter: createFakeHealthAdapter('android', granted) } })
     await until(async () => (await rowsFrom(backfillDays[0]!)).length === 8)
     expect(latest!.health?.days.some((entry) => entry.steps !== null)).toBe(true)
+  })
+
+  describe('RF-113 12: the Health wait ends after 3 empty loads over at least 2 days', () => {
+    const connected = { ...onboarding, healthConnection: 'connected' } as const
+    const nothing = (): HealthAdapter => ({
+      ...createFakeHealthAdapter('android'),
+      readDailySteps: jest.fn(async (range: { dateKeys: readonly string[] }) => range.dateKeys.map((date) => ({ date, steps: null }))),
+    })
+    const granted = { state: 'granted', canRequest: false, grantedDataTypes: ['steps', 'sleep'] } as const
+    const at = (day: string) => new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)), 15, 0)
+    // One app start on `day`, Health connected; stays mounted until the next call unmounts it.
+    let open: Awaited<ReturnType<typeof mount>> | null = null
+    const start = async (day: string, healthAdapter = nothing(), weekly: WeeklyReviewContextValue | null = null) => {
+      await open?.view.unmount()
+      open = await mount({ now: at(day), onboarding: connected, services: { healthAdapter } }, { weekly })
+      await until(async () => (await repository.listScoreSnapshots(day, day)).length === 1)
+      for (let tick = 0; tick < 10; tick += 1) await settle()
+    }
+    const pastDays = async () => (await rowsFrom(backfillDays[0]!)).map((row) => row.day)
+    afterEach(async () => {
+      await open?.view.unmount()
+      open = null
+    })
+
+    it('3 empty loads on one day still wait; the next on another day writes the past days, across restarts', async () => {
+      for (let load = 0; load < 3; load += 1) await start(yesterday)
+      expect(await pastDays()).toEqual([yesterday])
+      expect(await readHealthEmptyLoads(db)).toEqual({ loads: 3, firstDay: yesterday, lastDay: yesterday })
+      await start(today)
+      await until(async () => (await pastDays()).length === 8)
+      expect(await pastDays()).toEqual([...backfillDays, today])
+      // Scored without Health, as Home shows them.
+      for (const day of backfillDays) {
+        expect(stored((await repository.listScoreSnapshots(day, day))[0]!)).toEqual(toScoreSnapshotInput(scoreForDay(day, sourcesWith(seeded))))
+      }
+    })
+
+    it('an answered past day is written once the wait ends, and needs no answer kept in memory across the restart', async () => {
+      await start(yesterday)
+      await start(today)
+      expect(await pastDays()).toEqual([yesterday, today])
+      await act(async () => latest!.answer(yesterday, { mood: 1, drinks: 9 }))
+      for (let tick = 0; tick < 10; tick += 1) await settle()
+      // Still waiting: 2 loads. The answer is in the check-ins, not only in memory.
+      expect(await pastDays()).toEqual([yesterday, today])
+      const records = [...open!.store.records]
+      await open!.view.unmount()
+      open = await mount({ now: at(today), onboarding: connected, records, services: { healthAdapter: nothing() } })
+      await until(async () => (await pastDays()).length === 8)
+      expect(stored((await repository.listScoreSnapshots(yesterday, yesterday))[0]!)).toEqual(
+        toScoreSnapshotInput(scoreForDay(yesterday, sourcesWith(records))),
+      )
+    })
+
+    it('Health with data starts the count again', async () => {
+      await start(yesterday)
+      await start(yesterday)
+      expect(await readHealthEmptyLoads(db)).toEqual({ loads: 2, firstDay: yesterday, lastDay: yesterday })
+      await start(today, createFakeHealthAdapter('android', granted))
+      await until(async () => (await pastDays()).length === 8)
+      expect(await readHealthEmptyLoads(db)).toBeNull()
+      await start(today)
+      expect(await readHealthEmptyLoads(db)).toEqual({ loads: 1, firstDay: today, lastDay: today })
+    })
+
+    it('a Health-data load whose clear fails still restarts the count: the next empty load is 1 (#466 note 3)', async () => {
+      await start(yesterday)
+      await start(yesterday)
+      expect(await readHealthEmptyLoads(db)).toEqual({ loads: 2, firstDay: yesterday, lastDay: yesterday })
+      // Health returns data, but the clear fails (the first-pull wait keeps this load from writing past days).
+      pulled = false
+      clearFailures = 1
+      await start(yesterday, createFakeHealthAdapter('android', granted))
+      expect(await readHealthEmptyLoads(db)).toEqual({ loads: 2, firstDay: yesterday, lastDay: yesterday })
+      pulled = true
+      // Empty again the next day, in a new load with a new store: the count starts from 1 and the past days wait.
+      await start(today)
+      expect(await readHealthEmptyLoads(db)).toEqual({ loads: 1, firstDay: today, lastDay: today })
+      expect(await pastDays()).toEqual([yesterday, today])
+    })
+
+    it('does not end the first-pull wait (RF-113 2) or the weekly answers wait', async () => {
+      pulled = false
+      await start(yesterday)
+      await start(yesterday)
+      await start(today)
+      // The Health wait is over, but this phone has not finished its first full pull.
+      expect(await readHealthEmptyLoads(db)).toEqual({ loads: 3, firstDay: yesterday, lastDay: today })
+      expect(await pastDays()).toEqual([yesterday, today])
+
+      pulled = true
+      const weekly: WeeklyScoringData = { weeks: [], periodic: [] }
+      await start(today, nothing(), weeklyValue('loading', weekly))
+      expect(await pastDays()).toEqual([yesterday, today])
+      await act(async () => setWeekly!(weeklyValue('ready', weekly)))
+      await until(async () => (await pastDays()).length === 8)
+    })
   })
 
   it('RF-113 3: a Health read that fails holds the past days the same way', async () => {
