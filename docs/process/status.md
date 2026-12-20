@@ -1,8 +1,8 @@
 # Project status and handoff
 
-Last updated: 20 December 2026 (night): #450-#456 added; follow-ups updated; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
+Last updated: 21 December 2026: #457-#463 added; RF-113 open items now 8, 10, 12; follow-ups updated (register counts unchanged). Earlier: 20 December (night): #450-#456 added; turbo now 41 tasks. Earlier on 20 December: #444-#448 added, RF-113 items 7-11 given owners; #440-#443 added; "Now" rewritten for #414-#439; founder list rebuilt. Earlier update notes: [archive](status-archive.md#old-last-updated-entries-statusmd-line-3-moved-20-dec). **A new Claude Code session should read this file first**, then `docs/README.md`.
 
-## Now (20 Dec 2026)
+## Now (21 Dec 2026)
 
 **Merged 18 Dec (late) to 20 Dec: #414-#439** (all but #415), each after the local checks (GitHub Actions is paused). #411-#413 are under 18 Dec below. By finding:
 
@@ -35,13 +35,22 @@ Last updated: 20 December 2026 (night): #450-#456 added; follow-ups updated; tur
 - **RF-23 (#455, Sulaman):** AZ push-ups line keeps number and unit together; JA word joiner (U+2060) keeps day counts with 日/晩.
 - **RF-23 (#456, Sulaman, Halimat):** below 150% text, "out of 100" sits under the score ring, on Home and step 1.
 
+**Merged 21 Dec: #457-#463.**
+- **#457 (Kataoka):** status adds #450-#456 and Hirao's owner nits.
+- **Japanese line breaks (#458, Hirao, Kataoka, Seima):** architecture 4.1 "Japanese line breaks: no BudouX in Version 1".
+- **RF-113 items 1-3 (#459, Gunduz):** changed weekly review answers rescore the days that count them; past days wait until the phone has finished its first full pull (`hasFinishedFirstPull`) and while Health is connected but returned nothing.
+- **RF-113 items 7, 9, 11 (#460, Sulaman):** the row 7 recalculation is cached; Home's baseline reads the earliest stored row; the last weekly score is a tagged union.
+- **Japanese line breaks (#461, Halimat):** the design specs no longer promise JA phrase breaks.
+- **RF-113 items 13 and 14 (#462, Sulaman; reviewed by Hirao, Halimat, Gunduz):** baseline day 1 is the onboarding day, or the day after an erase; an extra sync pass finishes a fresh install's first pull about 12 s later, not at the next foreground.
+- **RF-23 (#463, Malik):** the `trendWaiting` seed stops with an error on a used install. The wrong line on the simulator came from data left by the seed opened before it, not from Sundays. `docs/qa/e2e.md` now says to use a fresh install.
+
 **Open:** #415 (Health Connect), on hold until Android testing resumes; the founder said to test only on the iPhone simulator for now.
 
 **Register (recounted from the 113 rows, 20 Dec):** 10 verified, **78 fixed, 13 partly fixed**, 4 done by founder decision, 3 in progress (RF-04, RF-23, RF-85), **4 open**, 1 closed. The 4 open:
 - RF-59 (AZ number format): AZ reviewer's answer, then Sulaman's `{steps}` placeholder, then a device check.
 - RF-96 (package upgrades): Hirao, one upgrade per PR after the sprint (ends 24 Dec).
 - RF-110 (Family tab dot): Sulaman builds it with the Family tab (F10).
-- RF-113 (snapshot writer follow-ups, new since 18 Dec): Gunduz, items 1-3 and 5; Sulaman, items 7-9 and 11, and Halimat with Sulaman, item 10 (from the #423 reviews; owners set 20 Dec); item 4 done (#421); item 6 is watch only.
+- RF-113 (snapshot writer follow-ups): done 1-4, 7, 9, 11, 13, 14 (#421, #459, #460, #462). Still open: 8 (Sulaman), 10 (Halimat with Sulaman, in progress this round) and 12 (Gunduz, in progress). Item 5 no change now; item 6 is watch only.
 
 **Environment:**
 - GitHub Actions is still paused. Local checks before every merge: 41 turbo tasks (see "How to work" below).
@@ -54,7 +63,10 @@ Last updated: 20 December 2026 (night): #450-#456 added; follow-ups updated; tur
 - When Android testing resumes: Malik measures Home on a 360×800 Android phone, with the review day outside the baseline week, to see whether the focus card title stays above the fold after #456. Halimat's written fallback: 2 pt gap, line height 1.3.
 - Native JA check on a device at 200%: the word-joined day counts (stepsDays with a 5-digit count, quitPlan.freeDays, with VoiceOver) and the JA counters left alone (home.focus chip, food and alcohol status lines); JA "170 cm" or "170cm" (Seima's #448 review): Seima.
 - Native AZ check at 200%: alcohol, active-minutes and push-ups status lines: Seima.
-- Japanese phrase breaking: decided 20 Dec, no BudouX in Version 1; hand-placed word joiners stay ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). Follow-ups: ~~Halimat corrects the design specs that promise phrase breaks from `lineBreakStrategyIOS="standard"`~~ done (Halimat, #461); Sulaman adds Android `wordBreak="auto-phrase"` after the RN upgrade that brings it (Hirao tracks under RF-96); Seima's 200% review lists split words (key, screen, text size, where it broke) and a native Japanese reviewer confirms which read badly before joiners are added; Malik checks the joiners with JA VoiceOver (TalkBack when Android resumes); Hirao spikes a build-time BudouX script only if more than about 10 bad splits are confirmed.
+- Japanese phrase breaking: decided 20 Dec, no BudouX in Version 1; hand-placed word joiners stay ([architecture 4.1](../architecture/architecture.md#41-japanese-line-breaks-no-budoux-in-version-1-20-dec-2026-hirao)). Follow-ups: ~~Halimat corrects the design specs that promise phrase breaks from `lineBreakStrategyIOS="standard"`~~ done (Halimat, #461); Sulaman adds Android `wordBreak="auto-phrase"` after the RN upgrade that brings it (Hirao tracks under RF-96); Seima's 200% review lists split words (key, screen, text size, where it broke) and a native Japanese reviewer confirms which read badly before joiners are added; Malik's joiner check (below); Hirao spikes a build-time BudouX script only if more than about 10 bad splits are confirmed.
+- Malik checks that JA VoiceOver reads the word joiners correctly (TalkBack when Android resumes): about 0.25 day.
+- F10 (Family tab): Malik checks that a database owned by another account (`otherAccount`) never leaves a user on Home, since its first pull never finishes and Home's status line would wait for ever (RF-113 note, #462).
+- Halimat's note: Home's score card should not change height when its status line appears (waiting → trend, and when "See why" is added): Sulaman, with RF-113 item 10.
 - Scoring-update line on Why your score moved (`progress.why.change.updated`): waits.
 - Native review of every AZ/JA string marked NEEDS NATIVE REVIEW (the #424 and #425 drafts included).
 - VoiceOver three-finger scroll check.
